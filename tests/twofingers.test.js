@@ -72,6 +72,26 @@ module.exports = {
     await page.waitForFunction(() => window.taps.length === 2, null, { timeout: 60000 });
     eq(await page.evaluate(() => window.taps), ['s0', 'big']);
   }),
+  'a skill tapped before the finger that drinks a potion has lifted is still cast': inMist(
+    async (page, { touch, at }) => {
+      await page.evaluate(() => {
+        const u = R.lead;
+        u.c.inv.fill(null);
+        u.c.inv[0] = { k: 'potion', q: 2 };
+        Object.assign(u, { hp: 5, bagCd: 0, ccd: 0 });
+        raidHud();
+      });
+      const A = await at('.rwb.pot[data-rb]', 0),
+        B = await at('.rwb[data-ra="w:wall"]', 1);
+      await touch('touchStart', A);
+      await touch('touchStart', A, B);
+      await touch('touchEnd', A);
+      // (Drunk: the count on its button is another, and the wheel was drawn anew.)
+      await page.waitForFunction(() => R.lead.c.inv[0].q === 1, null, { timeout: 60000 });
+      await touch('touchEnd', B);
+      await page.waitForFunction(() => R.lead.wall > 0, null, { timeout: 60000 });
+    },
+  ),
   'another finger’s tap does not swing an ability that is still being aimed': inMist(
     async (page, { touch, at }) => {
       const sweep = '.rwb[data-ra="c:sweep"]',

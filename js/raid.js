@@ -323,8 +323,7 @@ export function startBattle(cfg) {
     };
   });
   const gobs = [];
-  // Fewer monsters for the smaller party (RAID.share).
-  map.camps.forEach(k => (k.n = Math.max(1, Math.round(k.n * RAID.share))));
+  map.camps.forEach(k => (k.n = fewer(k.n)));
   map.camps.forEach(k => {
     const sizes = packSizes(k),
       spots = packSpots(map, k, Math.max(1, sizes.length)),
@@ -508,16 +507,19 @@ function defenseMap(count) {
     pillars: [],
   };
 }
+// How many of a camp's or a wave's n monsters come: fewer for the smaller party (RAID.share).
+const fewer = (/** @type {number} */ n) => Math.max(1, Math.round(n * RAID.share));
 // Starts the fight against a dungeon break. The battle opens paused, with a briefing.
 export function startDefense() {
   if (RUN.busy || R || !S.breakQ || S.breakQ <= 0) return;
   const L = S.unlocked || 1,
     M = mon(L),
     T = famOf(M.name),
-    n = Math.max(1, Math.ceil(M.count * BREAK.share)),
+    map = defenseMap(Math.max(1, Math.ceil(M.count * BREAK.share))),
     team = defenders();
   if (!team.length) {
-    // Nobody home: every invader gets through.
+    // Nobody home: every invader gets through, as many as defenders would have met.
+    const n = map.camps.reduce((all, k) => all + fewer(k.n), 0);
     S.breakQ--;
     delete S.brokeIn;
     S.report = t('raid.unguarded', { n, mon: M.name.toLowerCase(), dmg: breakDamage(1) });
@@ -525,7 +527,6 @@ export function startDefense() {
     emit('redraw');
     return;
   }
-  const map = defenseMap(n);
   startBattle({
     mode: 'defense',
     L,

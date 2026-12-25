@@ -220,6 +220,110 @@ module.exports = {
       );
     }),
 
+  'when some have died the guard asks for no more than are left, and never for the dead': () =>
+    withPage(flat(), async page => {
+      await no3d(page);
+      await text(page, 1.3);
+      await page.tap('#town');
+      await page.waitForSelector('#opening:not([hidden])');
+      await page.evaluate(() => {
+        openingChoose();
+        openingTake(S.opening.five.findIndex(c => c.role === 'tank'));
+        openingOn(true);
+        // The healer and one more have died: whom to take along is still to be chosen.
+        const h = S.bench.find(c => c.role === 'healer');
+        S.bench = S.bench.filter(c => c !== h).slice(0, 2);
+        draw();
+      });
+      const says = () => page.evaluate(() => document.getElementById('opening').innerText);
+      eq(await step(page), 'out', 'setting out');
+      ok(await page.isDisabled('[data-op=go]'), 'nobody chosen yet');
+      ok(!/other two|healer/.test(await says()), 'nothing of a healer or of two who stay');
+      await page.tap('.op-cast button:nth-child(1)');
+      await page.waitForTimeout(500);
+      if (await page.isDisabled('[data-op=go]')) await page.tap('.op-cast button:nth-child(2)');
+      ok(await page.isEnabled('[data-op=go]'), 'the portal opens');
+      ok(!/other two|healer/.test(await says()), 'still nothing of them');
+      eq(await wrong(page), [], 'it fits');
+      await page.evaluate(() => {
+        S.opening.step = 'after';
+        S.last = 'loss';
+        draw();
+      });
+      ok((await says()).includes(await page.evaluate(() => t('open.after.lost'))), 'after a loss');
+      eq(await wrong(page), [], 'that fits too');
+      await page.evaluate(() => {
+        S.last = 'win';
+        draw();
+      });
+      ok(!/Take the healer/.test(await says()), 'the dead healer is not asked for');
+    }),
+
+  'a name of one’s own: checked as it is typed, never one of the others’, or drawn by lot; and a look':
+    () =>
+      withPage(flat(), async page => {
+        await no3d(page);
+        await page.tap('#town');
+        await page.evaluate(() => (openingChoose(), draw()));
+        await page.tap('.op-cast button:nth-child(2)');
+        await tap(page, 'naming');
+        const five = await page.evaluate(() => S.opening.five.map(c => c.name)),
+          named = () => page.evaluate(() => S.opening.five[1].name),
+          type = async name => {
+            await page.fill('#opname', name);
+            return page.textContent('.op-why');
+          };
+        const why = (key, parts) => page.evaluate(([k, p]) => t(k, p), [key, parts]);
+        eq(await type(''), await why('hero.why.name'), 'no name');
+        await tap(page, 'named');
+        eq([!!(await page.$('#opname')), await named()], [true, five[1]], 'it is asked again');
+        eq(await type('R2-D2'), await why('hero.why.letters'), 'letters only');
+        eq(await type(five[1]), '', 'their own name is theirs');
+        await type(five[3]);
+        await tap(page, 'named');
+        eq(
+          [await page.textContent('.op-why'), await named()],
+          [await why('hero.why.taken', { name: five[3] }), five[1]],
+          'the name of another of the five',
+        );
+        // By lot: a new one each time, that will do.
+        await type('');
+        await tap(page, 'dice');
+        const lot = await page.inputValue('#opname');
+        ok(lot && !five.includes(lot), 'by lot: ' + lot);
+        eq(await page.textContent('.op-why'), '', 'and nothing against it');
+        // The looks come with the name typed so far.
+        await type('Łucja');
+        await tap(page, 'looks');
+        await page.waitForSelector('#atelier[open]');
+        const before = await page.evaluate(() => JSON.stringify(S.opening.five[1].look));
+        await page.tap('#atelier [data-do=shuffle]');
+        await page.tap('#atelier .apply');
+        await page.waitForSelector('#atelier', { state: 'detached' });
+        const kept = await page.evaluate(() => {
+          const c = JSON.parse(localStorage.getItem('skyhold')).opening.five[1];
+          return [c.name, JSON.stringify(c.look)];
+        });
+        eq(kept[0], 'Łucja', 'the name is kept');
+        ok(kept[1] !== before, 'and the new look');
+        // Out to the first page and back: the same five, one of them with a new name.
+        await page.tap('.op-lobby');
+        eq(await page.evaluate(() => UI.view), 'lobby', 'the ✕ leads out');
+        await page.tap('#town');
+        eq(await step(page), 'choose', 'and the game goes on there');
+        await tap(page, 'named');
+        await tap(page, 'take');
+        eq(
+          await page.evaluate(() => [
+            S.heroName,
+            S.champs.map(c => [c.name, JSON.stringify(c.look)]),
+            S.bench.map(c => c.name),
+          ]),
+          ['Łucja', [kept], five.filter((_, i) => i !== 1)],
+          'who steps out of the portal',
+        );
+      }),
+
   'whoever has played before on this phone may skip the lines and the fight, never the choice':
     () =>
       withPage(flat(LARGE), async page => {

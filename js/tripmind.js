@@ -8,7 +8,7 @@ import { rand } from './core.js';
 import { loadInfo, craft } from './pack.js';
 import { exhausted, toggleCamp } from './camping.js';
 import { band, nightAt } from './mist.js';
-import { findsNow, jobWaits, within } from './finds.js';
+import { findsNow, jobWaits, tickFinds, within } from './finds.js';
 
 const M = TRIP.mind;
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -155,6 +155,7 @@ const stale = (r, o) =>
 /** One look at how things stand, every TRIP.mind.every seconds. */
 export function tripMind(r, dt) {
   const m = r.mist;
+  tickFinds(r, dt); // (what they come upon, whoever leads them)
   if (!m.auto || r.over) return;
   m.think = (m.think || 0) - dt;
   if (m.think > 0) return;

@@ -24,10 +24,9 @@ import { isOut } from './wildgate.js';
 import { portal, spend, stock, townMoney, townPay } from './money.js';
 import { portalPrice, portalWaits } from './portal.js';
 import { trip, tripWhy } from './trip.js';
-import { mistStatus } from './mist.js';
 import { openTrip } from './tripview.js';
 import { farPlan } from './findsview.js';
-import { foodLasts, tripOdds } from './tripodds.js';
+import { foodHtml, goHtml, tripNow } from './guildwarn.js';
 import { DAY, LIMIT, dmul, gSlots, left } from './defenses.js';
 import { worldNow } from './clock.js';
 import { jailTab } from './jailview.js';
@@ -230,11 +229,11 @@ export function panelHtml(side) {
               }) + (L.bn ? ' ' + t('portal.bottleneck') : '');
     d += short;
     if (full)
-      body = `${seenL(UI.sel) ? matchupHtml(L.name) : ''}<div class="lvr"><button data-act="lvm" aria-label="${t('portal.prev')}">−</button><span>${t('portal.levelN', { level: UI.sel })}</span><button data-act="lvp" aria-label="${t('portal.next')}">+</button></div>`;
+      body = `<div class="lvr"><button data-act="lvm" aria-label="${t('portal.prev')}">−</button><span>${t('portal.levelN', { level: UI.sel })}</span><button data-act="lvp" aria-label="${t('portal.next')}">+</button></div>`;
     // (What the page is for, choosing a level and going in, must be in sight on a phone: the
-    // button comes right after the level, and the rest below it.)
+    // button comes right after the level, and the rest, whom you may meet too, below it.)
     if (full)
-      after = `<p class="pn">${(S.firstDone || []).includes(UI.sel) ? t('portal.claimed') : t('portal.reward', { relic: seenL(UI.sel) ? relicOf(UI.sel)[1] + ' ' + relicOf(UI.sel)[2] + ' ×' + relicAmt(UI.sel) : t('portal.unknownRelic') })}</p>${cap < S.unlocked && low ? `<p class="pn">${t('portal.cap', { level: cap, name: low.name, done: floorOf(low) ? t('portal.cleared', { level: floorOf(low) }) : t('portal.none') })}</p>` : ''}<p class="pn">${t('portal.growth')}</p><p class="pn">${t('portal.breaks', { left: `<b class="cdv">${left()}</b>` })}</p>`;
+      after = `${seenL(UI.sel) ? matchupHtml(L.name) : ''}<p class="pn">${(S.firstDone || []).includes(UI.sel) ? t('portal.claimed') : t('portal.reward', { relic: seenL(UI.sel) ? relicOf(UI.sel)[1] + ' ' + relicOf(UI.sel)[2] + ' ×' + relicAmt(UI.sel) : t('portal.unknownRelic') })}</p>${cap < S.unlocked && low ? `<p class="pn">${t('portal.cap', { level: cap, name: low.name, done: floorOf(low) ? t('portal.cleared', { level: floorOf(low) }) : t('portal.none') })}</p>` : ''}<p class="pn">${t('portal.growth')}</p><p class="pn">${t('portal.breaks', { left: `<b class="cdv">${left()}</b>` })}</p>`;
     // Someone out in the Mist cannot fight here too: say who, and where to change the party.
     const gone = S.champs.filter(c => isOut(c.name));
     if (gone.length)
@@ -336,13 +335,6 @@ export function mapHtml() {
     );
   return town + ov + hudHtml() + panelHtml(side) + barHtml();
 }
-// The trip under way, with the way to its page, or ''.
-function tripNow() {
-  const out = trip();
-  if (!out) return '';
-  const m = mistStatus(out);
-  return `<p>${t('trip.day', { day: m.day, days: TRIP.days })} · ${t('trip.left', { left: m.left })}</p><button class="pb" data-act="trip">${t('trip.title')}</button>`;
-}
 // At the Explorers' Guild (js/guildview.js): the trip under way, or what to pack for the next one.
 export function mistOffer() {
   const out = tripNow();
@@ -362,18 +354,12 @@ export function mistOffer() {
   // The dungeon does not wait for them. (A trip takes less than its 7 days of the town's time, as
   // the party's own runs faster asleep: how much less nobody knows yet, so this says "may".)
   const breakFirst = LIMIT - (worldNow() - S.clearedAt) < TRIP.days * DAY;
-  // The first meal they would miss, and whether they last until they are pulled home.
-  const food = foodLasts(plan.fed),
-    low =
-      food === 'full'
-        ? ''
-        : `<p class="tired">${t(food === 'thin' ? 'map.mist.foodThin' : 'map.mist.foodLow', { day: plan.fed + 1, hours: Math.ceil(100 / TRIP.hunger) })}</p>`;
   return box(`<div class="mistChoices">
         <p><b>${t('far.label')}</b> · ${t('far.tip')}</p>${farPlan(packing)}
         <p>${t('map.mist.rules', { days: TRIP.days, hours: TRIP.days, rest: TRIP.rest })}</p>
         ${breakFirst ? `<p class="tired">${t('map.mist.break', { left: `<b class="cdv">${left()}</b>` })}</p>` : ''}
         <div class="fedRow"><button type="button" data-act="pack-fed-" aria-label="${t('map.mist.less')}" ${plan.fed <= 1 ? 'disabled' : ''}>−</button><b>${t('map.mist.fed')} · ${plan.fed}</b><button type="button" data-act="pack-fed+" aria-label="${t('map.mist.more')}" ${plan.fed >= TRIP.days ? 'disabled' : ''}>+</button></div>
-        <p>${t('map.mist.food', { n: plan.food, have: Math.floor(S.res.food) })}</p>${low}
+        <p>${t('map.mist.food', { n: plan.food, have: Math.floor(S.res.food) })}</p>${foodHtml(plan.fed)}
         <div><span>${t('map.mist.kits')}</span>${[0, 1, 2, 3].map(i => pick('kits' + i, i, plan.kits === i)).join('')}</div>
         <div>${pick('light', (plan.lantern ? '✓ ' : '') + t('map.mist.lantern', { cost: COST.lantern }), plan.lantern)}</div>
         <p>${t('map.mist.night')}</p>
@@ -392,15 +378,11 @@ export function mistOffer() {
           <ul>${['kit', 'lantern', 'repair'].map(k => `<li>${t('packtown.tip.' + k, { n: COST.torch })}</li>`).join('')}</ul>
         </details></div>`);
 }
-/** The way out, always in sight at the foot of the guild's page: how dangerous it looks for these
- * champions this far out, and the button (or what is missing). '' while a party is out. */
+/** The way out, at the foot of the guild's page (js/guildwarn.js). '' while a party is out. */
 export function mistGo() {
   if (trip()) return '';
-  const plan = expeditionPlan(S.champs.length, packing),
-    full = S.champs.length > 0,
-    missing = tripWhy() || shortage(S, plan),
-    odds = full ? tripOdds(S.champs, plan.far, plan.fed) : null;
-  return `<div class="guildgo">${odds ? `<p class="odds ${odds.k}"><b>${t('odds.' + odds.k)}</b> ${t('odds.' + odds.why + '.why', { far: t('far.' + plan.far).toLowerCase(), day: plan.fed + 1 })}</p>` : ''}<button class="pb" data-act="mist" ${!full || UI.busy || missing ? 'disabled' : ''}>${missing || t('map.mist.enter', { n: TRIP.days })}</button></div>`;
+  const plan = expeditionPlan(S.champs.length, packing);
+  return goHtml(plan, tripWhy() || shortage(S, plan));
 }
 const packing = {
   region: 'woods',
@@ -576,9 +558,12 @@ const SOON = 500;
 let paid = -SOON,
   paidFor = /** @type {number | string | null} */ (null);
 function tap(/** @type {string | undefined} */ a) {
-  if (a === 'build' || a === 'up' || a === 'repair') {
-    // (By the tap's own time too: a slow phone may still be busy with the first when it hears of the next.)
+  const pays = a === 'build' || a === 'up' || a === 'repair';
+  // (By the tap's own time too: a slow phone may still be busy with the first when it hears of the
+  // next. The way in may be what is new there, beside the next level.)
+  if (pays || a === 'inside')
     if (paidFor === UI.msel && (performance.now() - paid < SOON || tapRepeats())) return;
+  if (pays) {
     paid = performance.now();
     paidFor = UI.msel;
   }

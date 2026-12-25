@@ -96,6 +96,34 @@ module.exports = {
         eq(r.away, r.left, 'while the party is in the Mist');
       }),
 
+  'with nobody home, the town reads of as many goblins as its defenders would have met': () =>
+    withGame({ seed: 'empty' }, async game => {
+      await game.found(2);
+      const r = await game.evaluate(() => {
+        S.breakQ = 2;
+        startDefense();
+        const met = R.gobs.length;
+        raidForget();
+        RUN.busy = false;
+        S.trip = { team: allC().map(c => c.name) };
+        startDefense();
+        const [said, dmg] = t('raid.unguarded', {
+          n: met,
+          mon: mon(1).name.toLowerCase(),
+          dmg: '|',
+        }).split('|');
+        return {
+          met,
+          fight: !!R,
+          report: S.report.startsWith(said) && S.report.length > said.length + dmg.length,
+          first: S.report.slice(0, 60),
+          waves: S.breakQ,
+        };
+      });
+      eq([r.met, r.fight, r.waves], [4, false, 1], 'met at the gate; no fight; one break is over');
+      ok(r.report, 'it says: ' + r.first);
+    }),
+
   'guards fight a quarter harder, 1% more for each level of the job, and on patrol half of that':
     () =>
       withGame({ seed: 'guards' }, async game => {

@@ -69,7 +69,7 @@ export const CLASS_SKILLS = {
     cd: 8,
     pow: 1.6,
     wide: 16,
-    d: 'One arrow through every monster in a straight line.',
+    d: 'One arrow through every monster in a straight line, as far as the first wall.',
   },
   blink: {
     n: 'Blink',
@@ -99,7 +99,7 @@ export const CLASS_SKILLS = {
     mp: 35,
     cd: 12,
     reach: 260,
-    d: 'The nearest fallen monster gets up and fights for you. 3 at most.',
+    d: 'The nearest fallen monster gets up and fights for the party, 3 at most.',
   },
   boneburst: {
     n: 'Bone Burst',

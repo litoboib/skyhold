@@ -2,6 +2,7 @@
 // order, drag to look around, hold for a monster's card), the speed buttons and the HUD across the
 // top. The party's portraits are in js/raidparty.js.
 import { t } from './text.js';
+import { save } from './core.js';
 import { contractView } from './contracts.js';
 import { RAID, TRIP } from './dungeons.js';
 import { byId, qs, tapRepeats, turnShown } from './dom.js';
@@ -57,6 +58,7 @@ import { packBind, packDraw, packHtml, packIsOpen, packToggle } from './packview
 import { findsDraw } from './findsview.js';
 import { mistStatus, nightAt, span } from './mist.js';
 import { trip, tripLeave, tripRun } from './trip.js';
+import { picture, saveOwed } from './mistrecovery.js';
 import { worldNow } from './clock.js';
 import { byItself } from './tripmind.js';
 import { streetHud, streetSkip, streetTop } from './openingstreetview.js';
@@ -316,7 +318,15 @@ export function raidOpen() {
     const dt = Math.min(0.05, Math.max(0, now - R.last) / 1000);
     R.last = now;
     if (!R.mist) for (let i = 0; i < R.speed; i++) raidStep(dt);
-    else if (trip()) tripRun(true);
+    else if (trip()) {
+      picture.on = true;
+      try {
+        tripRun(true);
+      } finally {
+        // (in a turn of its own, straight after this picture)
+        if (saveOwed()) setTimeout(save);
+      }
+    }
     // Read back at most one portrait before submitting more 3D work. Leave
     // the opening frames free for the map and controls, even if art loads late.
     if (openingFrames > 0) openingFrames--;
