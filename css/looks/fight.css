@@ -120,6 +120,13 @@
   box-shadow: var(--btn-in);
   color: var(--btn-ink);
 }
+/* (The champions' small portraits under the attack button are round and bare: css/switch.css.) */
+[data-look] .rbar #rswitch button {
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  box-shadow: none;
+}
 [data-look] .rbar button.on:not(#rret) {
   border-color: var(--on-edge);
   background: var(--on);

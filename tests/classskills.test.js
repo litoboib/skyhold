@@ -43,6 +43,8 @@ const tapSkill = async (page, id) => {
     R.speed = 0;
     const u = R.lead;
     R.gobs.forEach((g, i) => Object.assign(g, { x: u.x + 24 + i * 12, y: u.y - 12 + i * 12 }));
+    // (And whoever was raised stands where it rose: its master may have backed away from it.)
+    for (const c of R.clones || []) Object.assign(c, { x: u.x + 48, y: u.y + 12 });
   });
   await page.locator(b).tap({ timeout: LONG }); // (once it stands still)
   await page.waitForFunction(id => R.lead.hcd[id] > 0, id, { timeout: LONG });

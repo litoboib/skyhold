@@ -3,11 +3,13 @@
 // rules (docs/PORTING.md); called once from raidStep (js/raidfight.js).
 import { tickCamp } from './camping.js';
 import { tickFinds } from './finds.js';
+import { tickMore } from './findmore.js';
 import { tripMind } from './tripmind.js';
 
 /** @param {any} r the battle @param {number} dt seconds */
 export function tripTick(r, dt) {
   tickCamp(r, dt);
   tickFinds(r, dt);
+  tickMore(r);
   tripMind(r, dt);
 }

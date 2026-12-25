@@ -1,6 +1,7 @@
 // The battle screen (js/raid.js starts and ends battles): the map and its controls (tap to
 // order, drag to look around, hold for a monster's card), the speed buttons and the HUD across the
 // top. The party's portraits are in js/raidparty.js.
+import { switchHud } from './switchview.js';
 import { t } from './text.js';
 import { save } from './core.js';
 import { contractView } from './contracts.js';
@@ -58,6 +59,7 @@ import { POTION } from './gear.js';
 import { potionGone, potionTap } from './potionwheel.js';
 import { packBind, packDraw, packHtml, packIsOpen, packToggle } from './packview.js';
 import { findsDraw } from './findsview.js';
+import { giftMul, inThick } from './findlast.js';
 import { mistStatus, nightAt, span } from './mist.js';
 import { trip, tripLeave, tripRun } from './trip.js';
 import { picture, saveOwed } from './mistrecovery.js';
@@ -78,7 +80,7 @@ export function raidOpen() {
       .map(s => `<button data-rs="${s}">${s}×</button>`)
       .join(
         '',
-      )}</div><button id="rpack" aria-controls="rrecipes" aria-expanded="false" hidden></button><button id="rcamp" hidden></button><button id="rauto" hidden></button><button id="rrest" hidden></button><button id="rgather" hidden></button><button id="rret" hidden></button></div>${packHtml()}${miniSheet()}<div class="rres" id="rres" hidden></div></div>`;
+      )}</div><button id="rpack" aria-controls="rrecipes" aria-expanded="false" hidden></button><button id="rcamp" hidden></button><button id="rauto" hidden></button><button id="rrest" hidden></button><button id="rgather" hidden></button><button id="rret" hidden></button><div id="rswitch" class="rswitch" role="group" hidden></div></div>${packHtml()}${miniSheet()}<div class="rres" id="rres" hidden></div></div>`;
     document.body.appendChild(o);
     miniBind(o);
     infoBind(o);
@@ -403,6 +405,7 @@ export function raidHud(full) {
   raidMark(g('raid'), 'data-weather', m?.weather || 'Clear');
   g('raid').classList.toggle('weatherPaused', !R.speed || R.over);
   g('raid').classList.toggle('mistNight', !!m && nightAt(R));
+  g('raid').classList.toggle('mistThick', inThick(R));
   g('raid').classList.toggle('litCamp', !!m && !!(m.lantern || m.sleepUntil));
   if (m) {
     raidSay(
@@ -435,6 +438,7 @@ export function raidHud(full) {
   g('rret').classList.toggle('on', !!R.won);
   raidSelHud();
   dashHud();
+  switchHud();
   // Before a town's defense: a slim bar, so that the champions can be seen and placed.
   const waiting = !!R.brief && !R.over;
   g('rres').classList.toggle('brief', waiting);
@@ -488,7 +492,14 @@ function mistHud(r) {
       m.night ? (m.lantern ? 'raid.mist.litNight' : 'raid.mist.night') : 'raid.mist.day',
     ),
     where = t(m.region === 'frost' ? 'raid.mist.reach' : 'raid.mist.woods', { rank: m.rank }),
-    sky = m.weather && m.weather !== 'Clear' ? ' · ' + t('raid.mist.wx.' + m.weather) : '',
+    sky = m.round
+      ? ' · ' + t('raid.mist.wx.round', { left: span((m.round.until - r.t) / m.hour) })
+      : inThick(r)
+        ? ' · ' + t('raid.mist.wx.thick')
+        : m.weather && m.weather !== 'Clear'
+          ? ' · ' + t('raid.mist.wx.' + m.weather)
+          : '',
+    gift = giftMul(r) > 1 ? ` · ⚔+${Math.round(giftMul(r) * 100 - 100)}%` : '',
     // A trip from before trips lasted days counts down its seconds.
     clock = m.short
       ? t('raid.mist.recall', {
@@ -506,7 +517,7 @@ function mistHud(r) {
               : 'raid.mist.foodNone',
           { n: m.foodDays },
         );
-  return `<b>${clock}</b><span>${time} · ${where}${sky}</span><span style="color:#87e8ff">◆ ${m.crystals}</span><span>🪵 ${m.wood} 🪨 ${m.stone} ⚔ ${m.gear.length}</span><span class="${m.short || m.foodDays ? '' : 'tired'}">🍞 ${m.rations}${food}</span><span class="${exhausted(m) ? 'tired' : ''}">${t(exhausted(m) ? 'raid.mist.tired' : 'raid.mist.fatigue', { n: Math.floor(m.fatigue || 0) })}</span>${warning}`;
+  return `<b>${clock}</b><span>${time} · ${where}${sky}</span><span style="color:#87e8ff">◆ ${m.crystals}</span><span>🪵 ${m.wood} 🪨 ${m.stone} ⚔ ${m.gear.length}</span><span class="${m.short || m.foodDays ? '' : 'tired'}">🍞 ${m.rations}${food}</span><span class="${exhausted(m) ? 'tired' : ''}">${t(exhausted(m) ? 'raid.mist.tired' : 'raid.mist.fatigue', { n: Math.floor(m.fatigue || 0) })}${gift}</span>${warning}`;
 }
 
 // The job's place and how it stands. Its choice is on the card (js/findsview.js).

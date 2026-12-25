@@ -2,7 +2,8 @@
 
 Status: **measurements only, 25 December 2026.** Nothing here changes a rule, an amount or a look.
 Three questions were asked after the big merge; each has its numbers below and what I would
-recommend. The owner decides.
+recommend. The owner decides. **Decided by the owner (25 December 2026): the running speed stays
+as it is** (section 3).
 
 **How to read it.** Every number was played by the game itself with seeded dice, the same seeds on
 each version, so a difference comes from the game and not from luck in the draw. Luck still shows
@@ -24,7 +25,7 @@ party, 3 or 4 trips either way can be chance. The versions:
   to within one battle in 400, with a person leading and with the computer playing.
 - **A lone shooter is unhurt by one slow monster, and always was.** The new "running" speed only
   matters against a monster as fast as a champion: there it saves about 4 of the archer's 59
-  health in a fight. **I would leave it as it is.**
+  health in a fight. **The owner's choice: it stays as it is.**
 
 ## 1. Is the start of a Mist trip easier?
 
@@ -126,7 +127,8 @@ goblin with a blow of a million, set down right beside a shooter. The running sp
 against monsters as fast as a champion or faster (wolves 105, the Mist's hounds), and there it
 saves a few points of health in a fight. It does not decide fights.
 
-**What I would recommend:** leave `RAID.stand.run` at 1.15. A person chased by a wolf runs; a
+**Decided by the owner (25 December 2026): `RAID.stand.run` stays at 1.15.** What I had
+recommended: leave it. A person chased by a wolf runs; a
 shooter who only walks from one looks wrong, and the cost in balance is a few points of health.
 If the owner would rather a fast monster always catches a shooter, set it to 1: nothing else needs
 to change.

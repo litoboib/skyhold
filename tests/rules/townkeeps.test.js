@@ -15,18 +15,19 @@ const LOTS = [
     [22.3, -6.39, 4.99],
     [-16.97, -15.82, 0.82],
   ],
+  // (the middle of each, to a tenth: a building may be turned where it stands)
   NAMED = {
-    apothecary: [22.85, 3.98],
-    bank: [23.29, 28.76],
-    blacksmith: [-36.54, 5.81],
-    'budget-inn': [-50.14, 6.15],
-    enchanter: [-35.84, 11.99],
-    'explorers-guild': [-50.53, -9.91],
-    fountain: [-0.01, 0],
-    inn: [14.2, 49.54],
-    'notice-board': [4.68, -15.29],
-    tavern: [-21.68, -8.32],
-    'town-hall': [-6.9, -22.98],
+    apothecary: [22.8, 4],
+    bank: [23.3, 28.8],
+    blacksmith: [-36.5, 5.8],
+    'budget-inn': [-50.1, 6.2],
+    enchanter: [-35.8, 12],
+    'explorers-guild': [-50.6, -9.8],
+    fountain: [0, 0],
+    inn: [14.2, 49.5],
+    'notice-board': [4.7, -15.3],
+    tavern: [-21.7, -8.3],
+    'town-hall': [-7, -23],
   },
   HOMES = [
     [4.78, 45.38],
@@ -42,10 +43,11 @@ module.exports = {
     withGame({}, async game => {
       const got = await game.evaluate(() => {
         const r2 = v => Math.round(v * 100) / 100;
+        const r1 = v => Math.round(v * 10) / 10 || 0;
         const named = {};
         for (const [n, ...m] of PLACES.placed)
           if (!/^(house|lamp|bench|tree|terrace|stair|market)/.test(n))
-            (named[n] ||= []).push([r2(m[9]), r2(m[11])]);
+            (named[n] ||= []).push(outline(n, m).mid.map(r1));
         return {
           lots: PLACES.lots.map(l => l.slice(0, 3).map(r2)),
           named,
@@ -53,6 +55,12 @@ module.exports = {
           portal: [PORTAL.deg, PORTAL.r],
           moved: MOVED,
           own: OWN,
+          // Which way the doors on the way from the portal face (north is -z), and whether a
+          // champion can stand before each.
+          doors: ['blacksmith', 'budget-inn', 'enchanter'].map(n => {
+            const d = placeDoor({ model: n, m: placedAt(n), at: [0, 0] });
+            return [n, Math.round(d.fx), Math.round(d.fz), blocked(d.x, d.z)];
+          }),
         };
       });
       eq(got.lots, LOTS, 'the eight lots, in plot order');
@@ -62,6 +70,17 @@ module.exports = {
         'the named buildings, one of each',
       );
       eq(got.homes, HOMES, 'the six homes');
+      // (owner, 25 December 2026: turned where they stand, so a new player coming from the portal
+      // meets their doors, not their backs)
+      eq(
+        got.doors,
+        [
+          ['blacksmith', 0, -1, false],
+          ['budget-inn', 0, -1, false],
+          ['enchanter', 1, 0, false],
+        ],
+        'the Blacksmith and the Budget Inn face the West Gate street, the Enchanter the lane off it',
+      );
       eq(got.portal, [272, 13.5], 'the portal, on the west side of the Great Square');
       eq(
         got.moved,

@@ -1,6 +1,7 @@
 # Solid houses in the goblin town: do they make it easier?
 
-Status: **measured, nothing changed. One question for the owner at the end.**
+Status: **decided by the owner, 25 December 2026: the solid houses stay as built, and no number
+changes.**
 
 Since 25 December 2026 the goblin town's ruined houses are solid (`js/townwalls.js`): nobody walks
 through one, and no arrow or spell passes. The first balance report after that showed more wins
@@ -66,6 +67,6 @@ were left alone:
 Careful play, the other classes as third champion, parties of two and three stars, and the Mist
 (which has no houses).
 
-## Question for the owner
+## The owner's answer
 
-1. Solid houses stay as they are, with no number changed? (That is what is built.)
+1. Solid houses stay as they are, with no number changed? **Yes** (25 December 2026).

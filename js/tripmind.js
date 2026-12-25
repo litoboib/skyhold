@@ -8,6 +8,7 @@ import { rand } from './core.js';
 import { loadInfo, craft } from './pack.js';
 import { exhausted, toggleCamp } from './camping.js';
 import { band, nightAt } from './mist.js';
+import { giftMul } from './findlast.js';
 import { findsNow, jobWaits, within } from './finds.js';
 
 const M = TRIP.mind;
@@ -40,6 +41,7 @@ export function risk(r, foes) {
     guard = mean(alive, u => u.def),
     ours =
       (exhausted(r.mist) ? 0.8 : 1) *
+      giftMul(r) *
       alive.reduce(
         (n, u) => n + Math.max(1, u.atk * RAID.heroDmg - armor) / (RAID.atkCd[u.beh] || 1.2),
         0,
@@ -171,6 +173,7 @@ export function tripMind(r, dt) {
     return doing('fight');
   }
   if (m.sleepUntil) return doing('sleep');
+  if (m.round) return doing('round'); // (js/findmore.js leads them)
   // They stand and wait for the player's word (js/finds.js).
   if (m.ask) {
     if (gap(r.lead, m.ask.from) > 40) goTo(r, m.ask.from);

@@ -26,6 +26,8 @@ document.body.appendChild(again);
 let aside = /** @type {any} */ (null),
   told = '';
 
+// (Their second answer is already to walk on.)
+const OWNWAY = ['vein', 'traveler', 'stone'];
 const face = (/** @type {NonNullable<ReturnType<typeof askView>>} */ v) =>
   `${findPic(v.kind)}<div class="fbody"><h2 id="findt">${v.title}</h2><p>${v.text}</p><div class="fans">${v.answers
     .map(
@@ -34,7 +36,7 @@ const face = (/** @type {NonNullable<ReturnType<typeof askView>>} */ v) =>
     )
     .join(
       '',
-    )}</div><footer><span class="fwait"><i><i></i></i><small></small></span>${v.kind === 'vein' ? '' : `<button type="button" data-ans="leave">${t('find.leave')}</button>`}</footer></div><button type="button" class="fx" data-ans="aside" aria-label="${t('find.later')}" title="${t('find.later')}">✕</button>`;
+    )}</div><footer><span class="fwait"><i><i></i></i><small></small></span>${OWNWAY.includes(v.kind) ? '' : `<button type="button" data-ans="leave">${t('find.leave')}</button>`}</footer></div><button type="button" class="fx" data-ans="aside" aria-label="${t('find.later')}" title="${t('find.later')}">✕</button>`;
 const outcome = () =>
   `<div class="fbody ftold"><p>${told}</p><footer><button type="button" class="go" data-ans="done">${t('trip.done')}</button></footer></div>`;
 
