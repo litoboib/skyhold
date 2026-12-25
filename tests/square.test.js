@@ -96,7 +96,19 @@ module.exports = {
             }
           }
         }
-        if (arrived.size !== 2) return [false];
+        // (For a failure: what each of the townspeople was about, the two watched first.)
+        if (arrived.size !== 2)
+          return [
+            false,
+            ...TW.men
+              .filter(m => !m.mine)
+              .map(m =>
+                [
+                  ...[m.c.name, m.r, m.phase, m.duty, m.stall?.pr.n, m.browsed, m.errand],
+                  ...[m.path.length, Math.round(m.x), Math.round(m.z), Math.round(m.wait)],
+                ].join(' '),
+              ),
+          ];
         setWorld(new Date(2026, 5, 12, 19).getTime());
         TW.phase = 'dusk';
         folkStep(0.05);
