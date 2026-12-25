@@ -1272,7 +1272,7 @@
         [41.4, -20.5, 0.9, 7.3], [43, -18, 1.8, 6.7], // by the Church Stair
         [43.7, -3.2, 0.8, 7.3], // on the way to the River Gate
         [-39, 29.5, 4.6, 7.2], // behind the houses south of the West Gate street
-        [-33.9, 11.5, 0.6, 6.6], // the forge yard
+        [-37.9, 12.4, 0.6, 6.6], // the forge yard, behind the Enchanter
         [15.2, -20.8, 4.7, 7], [-2.5, -34, 4.1, 7.1], // the terrace
         [-27, -8, 3, 6.8], [-26.4, -10, 0.9, 7.2], // behind the Tavern
         [-28.4, 26.6, 5.4, 6.6], // off the lane south of the smithy
@@ -2221,7 +2221,8 @@
         hearth.position.set(SMITHY.width * 0.25, 0.7, SMITHY.width * 0.56);
         holder.add(hearth);
         holder.position.copy(smithy.position);
-        holder.rotation.y = Math.PI / 2 - a + Math.PI;
+        // (its open front faces the West Gate street, the way from the portal)
+        holder.rotation.y = Math.PI / 2 - a;
         scene.add(holder);
         smithy.visible = false;
         hearth.visible = true;
@@ -2311,13 +2312,13 @@
       // The Explorers' Guild faces the West Gate street (south, toward the camera), its lookout
       // tower on the right.
       swapIn(guildStandIn, window.EXPLORERS_GUILD_GLB || 'explorers-guild.glb', across(11), 180);
-      // The budget inn: its door is on the model's +x gable end, turned to face the centre.
+      // The budget inn: its porch (the model's +z side) faces the West Gate street.
       swapIn(
         hostelStandIn,
         window.BUDGET_INN_GLB || 'budget-inn.glb',
         across(8),
         undefined,
-        -Math.PI / 2,
+        Math.PI / 2,
       );
       swapIn(lodgeStandIn, window.LODGE_GLB || 'wayfarers-lodge.glb', across(11));
       // The bank's columned front and vault door face the ring road.
@@ -2328,8 +2329,9 @@
       // model's -x side: turned to face the square.
       swapIn(tavernStandIn, window.TAVERN_GLB || 'tavern.glb', across(9.5), undefined, Math.PI / 2);
       // The Enchanter's Workshop is tiny on purpose (a little taller than two champions), its round
-      // door facing south like the Blacksmith's front.
-      swapIn(enchanterStandIn, window.ENCHANTER_GLB || 'enchanter.glb', tall(4.2), 180);
+      // door facing east, onto the lane that comes down from the West Gate street (the Blacksmith's
+      // back wall stands to its north).
+      swapIn(enchanterStandIn, window.ENCHANTER_GLB || 'enchanter.glb', tall(4.2), 90);
       loadModel(CHURCH.url, m => {
         const box = new THREE.Box3().setFromObject(m),
           k = CHURCH.length / (box.max.x - box.min.x),

@@ -41,7 +41,7 @@ module.exports = {
       await page.evaluate(() => {
         const p = SBP.list.find(p => p.q && p.q.key === 0);
         SQ.x = p.door[0];
-        SQ.z = p.door[1] + 3;
+        SQ.z = p.door[1] - 3; // (on the West Gate street, which its door faces)
         SQ.path = [];
         TW.men = [TW.you]; // (nobody strolls in front of it: a tap would pick them)
       });
