@@ -135,7 +135,7 @@ Cut on 25 December 2026 (`docs/proposals/MODULES_TOWN.md` has the detail). Its c
 - **`square3dparts.js`** (22): `shade`, `painted`, `joined`, which the lots and the portal share.
 - **Stays**: `placeMatrix`, `modelSpot`, `SBP`, `sbPlaces`, `sbPlacesStep`, `sbPick`.
 
-### 8. `map.js` (614 → 266): done, 25 December 2026
+### 8. `map.js` (614 → 265): done, 25 December 2026
 
 Cut on 25 December 2026. Its ceiling is gone.
 
