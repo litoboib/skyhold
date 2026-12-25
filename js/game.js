@@ -204,6 +204,10 @@ import * as m_openingstreet3d from './openingstreet3d.js';
 import * as m_town3drig from './town3drig.js';
 import * as m_town3dfig from './town3dfig.js';
 import * as m_delve3d from './delve3d.js';
+import * as m_delve3dhalls from './delve3dhalls.js';
+import * as m_delve3dtown from './delve3dtown.js';
+import * as m_delve3dfield from './delve3dfield.js';
+import * as m_delve3dprops from './delve3dprops.js';
 import * as m_delve3dpaint from './delve3dpaint.js';
 import * as m_beast3d from './beast3d.js';
 import * as m_delve3dready from './delve3dready.js';
@@ -442,6 +446,10 @@ for (const m of [
   m_town3drig,
   m_town3dfig,
   m_delve3d,
+  m_delve3dhalls,
+  m_delve3dtown,
+  m_delve3dfield,
+  m_delve3dprops,
   m_delve3dpaint,
   m_beast3d,
   m_delve3dready,

@@ -106,13 +106,12 @@ Cut by moving code only into `town3dart.js` (205), `town3dcam.js` (57), `town3dg
   (`t3Ensure`, `t3Create`, `t3Verify`, `t3Safe`, `t3Why`), the building blocks (`t3Batch`, `t3Clean`).
 - Order: gfx, memory, art (the art loader is the one most others wait on).
 
-### 5. `delve3d.js` (885; ceiling 867) → 5 files, all showing
+### 5. `delve3d.js` (885): done (code moved only), now 274
 
-- **`delve3dhalls.js`** (about 170): `d3Halls`. **`delve3dtown.js`** (about 160): `d3GroundTex`, `d3Town`.
-  **`delve3dfield.js`** (about 125): `d3Field`. **`delve3dprops.js`** (about 140): `d3Props`, `d3Flame`.
-- **Stays** (about 290): `D3`, `LIGHT`, the textures, the fog (`d3Fogged`, `d3FogAll`, `d3FogUpdate`),
-  `d3Build` (which calls the four), the decal, `d3Dispose`.
-- Order: props, field, town, halls. Each is one function `d3Build` calls.
+- **`delve3dhalls.js`** (178): `d3Halls`. **`delve3dtown.js`** (176): `d3GroundTex`, `d3Town`.
+  **`delve3dfield.js`** (134): `d3Field`. **`delve3dprops.js`** (146): `d3Props`, `d3Flame`.
+- **Stays**: `D3`, `LIGHT`, the textures, the fog (`d3Fogged`, `d3FogAll`, `d3FogUpdate`), `d3Build`
+  (which calls the four), the decal, `d3Dispose`.
 
 ### 6. `delve3dframe.js` (760; ceiling 723) → 3 files, all showing
 

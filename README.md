@@ -1307,7 +1307,11 @@ js/                 Game code, loaded in this order. Data and rules files never 
   town3dfree.js     Freeing graphics memory when a view closes, and keeping the shaders built so far
   town3dfig.js      Champion figures for every 3D view, what they hold, how they move
   town3drig.js      Champions with a model of their own (T3CUSTOM): which is theirs, rigged or a puppet
-  delve3d.js        Dungeons in 3D, part 1: halls and the goblin town, fog of war, torches
+  delve3d.js        Dungeons in 3D, part 1: building the scene, its light and textures, fog of war
+  delve3dhalls.js   Dungeons in 3D: stone halls, their floors and walls
+  delve3dtown.js    Dungeons in 3D: the goblin town's ruins, and the painted ground of every open map
+  delve3dfield.js   Dungeons in 3D: the field of a town's defense
+  delve3dprops.js   Dungeons in 3D: doors, chests, torches and fires, which change as a level is explored
   delve3dfig.js     Dungeons in 3D, part 2: monsters and champions in the halls
   delve3dpaint.js   Dungeons in 3D, what is drawn as one: champions' clothes, the party's rings, one palette for all
   beast3d.js        Dungeons in 3D, four-legged beasts: the shape of wolves, hounds and the hart, and how it moves
