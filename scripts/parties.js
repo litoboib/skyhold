@@ -4,7 +4,7 @@
 // Not a test: it prints a table. Every party has the same dice.
 // Usage: node scripts/parties.js                 200 battles a row, 1★ and 2★ (over an hour)
 //        node scripts/parties.js 40 star=1       40 battles a row, only 1★
-//        node scripts/parties.js 40 only=Mage    only parties with a Mage
+//        node scripts/parties.js 40 only=Mage,healer+Archer   only parties with a Mage, or with both of those
 //        node scripts/parties.js 40 kit=new      only that kit (KITS)
 //        node scripts/parties.js 40 set='RAID.heroDmg=1.1'   with one number changed, for this run only
 //        node scripts/parties.js 40 game=<dir>   the game in another folder
@@ -73,7 +73,9 @@ for (const star of opt('star', '1,2').split(',').map(Number))
     );
   }
 const only = opt('only', ''),
-  todo = rows.filter(r => !only || only.split('+').every(w => r.who.includes(w))),
+  todo = rows.filter(
+    r => !only || only.split(',').some(p => p.split('+').every(w => r.who.includes(w))),
+  ),
   jobs = todo.flatMap(row =>
     Array.from({ length: Math.ceil(N / CHUNK) }, (_, i) => ({
       row,

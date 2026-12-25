@@ -376,7 +376,11 @@ function sqModels(/** @type {Record<string, number[][]>} */ byKind) {
         nightAdd(o, name);
         placed.push(o);
       }
-      if (CROWD.test(name)) crowdAdd(scene, g.scene, placed);
+      if (CROWD.test(name))
+        // (Its pictures go to the graphics chip now, one model a frame: sent on the first step into a
+        // street, those of every kind of house would hold up the same picture.)
+        for (const { material: paint } of crowdAdd(scene, g.scene, placed))
+          for (const pic of [paint.map, paint.emissiveMap]) if (pic) T3?.ren.initTexture(pic);
       if (name === 'house-b') bridgesHang(scene, g.scene);
       const s = SQ.standIns[name];
       if (s) {
