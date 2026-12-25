@@ -190,6 +190,9 @@ module.exports = {
             next = missing()[0];
           if (next ? !afford(bcost(next, 0)) : S.res.wood < 10) {
             fight(1);
+            // (These only bring wood and stone. How often somebody falls there is measured by npm run
+            // balance; here one unlucky town in a hundred would fail the proof about work and tax.)
+            for (const u of R.units) u.hp = u.max = 1e6;
             for (let n = 0; !R.over && n < 40000; n++) raidStep(0.05);
             raidClose();
             battles++;

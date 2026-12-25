@@ -4,10 +4,8 @@
 // frame and the bars are made of, are in css/raidparty.css (docs/looks/PORTRAIT_FRAME.md).
 import { t } from './text.js';
 import { AILMENTS } from './monsters.js';
-import { S } from './core.js';
-import { leaderOf } from './delve.js';
-import { UI, byId, qs } from './dom.js';
-import { figAhead, figFace, figPic, figReady } from './fig3d.js';
+import { byId, qs } from './dom.js';
+import { figFace, figReady, figSoon } from './fig3d.js';
 import { fxOn } from './fx.js';
 import { portrait } from './hero.js';
 import { ICONS } from './icons.js';
@@ -18,7 +16,6 @@ import { BUFF_ICON, DPS_SKILLS, HEAL_SKILLS } from './skills.js';
 import { bannerBy } from './supportskills.js';
 import { selfHeals } from './selfheal.js';
 import { t3Want } from './town3d.js';
-import { trip } from './trip.js';
 
 const PARTY = {
   column: 4, // small portraits down the left edge; more stand to the right of these
@@ -63,18 +60,6 @@ export function partyBind(/** @type {HTMLElement} */ root) {
 export function partyFresh() {
   byId('rparty').dataset.sig = '';
 }
-// Whether champion c shows their 3D figure's face, not a picture of their own (js/hero.js).
-const drawnAs = (/** @type {Champion | undefined} */ c) =>
-  !!c && !portrait(c, true).includes('<img');
-/** The page a battle (or a trip into the Mist) is entered from is open: the party's faces are drawn already. */
-export function facesAhead() {
-  const page = () =>
-      !R &&
-      UI.view !== 'lobby' &&
-      ((UI.tab === 'town' && UI.msel === 'portal') || (UI.tab === 'wild' && !trip())),
-    lead = leaderOf(S.champs);
-  if (page()) figAhead([lead, ...S.champs.filter(c => c !== lead)].filter(drawnAs), page);
-}
 // Draws at most one champion's face, so that a frame is never held up by more. The one in the large
 // place gets a close picture too, once everyone has a face.
 export function nextFace() {
@@ -84,12 +69,16 @@ export function nextFace() {
   const last = i >= R.units.length,
     n = last ? places[0] : i,
     por = box.children[n]?.querySelector('.por');
+  // (one of their own, or drawn already: on to the next)
+  const c = R.units[n].c,
+    own = !por || !!por.querySelector(':scope > img'),
+    drawn = last || own ? '' : figSoon(c);
+  if (drawn === null) return; // (being drawn)
   if (!last) box.dataset.nextFace = String(i + 1);
-  if (!por || por.querySelector(':scope > img')) return;
+  if (!por || own) return;
   let face = /** @type {HTMLElement | null} */ (por.querySelector('.pfc'));
   if (last && (!face || face.dataset.close)) return;
-  const c = R.units[n].c,
-    url = last ? /src="([^"]+)"/.exec(figFace(c))?.[1] : figPic(c);
+  const url = last ? /src="([^"]+)"/.exec(figFace(c))?.[1] : drawn;
   if (last && face) face.dataset.close = url ? 'yes' : 'none';
   if (!url) return;
   if (!face) {

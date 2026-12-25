@@ -262,7 +262,7 @@ export const TEXT = {
   'mats.attempt': 'Cost per attempt',
   'bld.chamber': 'The Inn · summoning',
   'bld.chamber.first':
-    'A new town calls five champions. Choose one as your own, and take two of the others along.',
+    'Stonebridge calls five champions. Choose one as your own, and take two of the others along.',
   'bld.chamber.hero': '👑 Call for help',
   'bld.chamber.summon':
     'Half of all the crystals the town receives fill the portal. When it holds enough and the Budget Inn has a free bed, a champion comes through by itself and waits in your reserve. Any role can appear. Price: {each} for each champion living in town, never less than {least}.',
@@ -315,7 +315,7 @@ export const TEXT = {
     'A party can also go through here into the Mist for days. Plan it at the Explorers’ Guild.',
   'portal.short':
     '<b>Your party has {n} of {max} champions:</b> you can go in short-handed, but every empty spot makes it harder.',
-  'portal.noHero': 'Create your hero and call your champions before you enter.',
+  'portal.noHero': 'Choose your champion at The Inn before you enter.',
   'portal.empty': 'Your party is empty. Add someone under Champions.',
   'portal.raid':
     'Goblins hold the ruined town beyond the portal: {n} districts, and their warchief at the town hall. Whoever falls there never returns.',
@@ -775,10 +775,12 @@ export const TEXT = {
   'raid.gather.tag': 'To me!',
   'raid.state.gather': 'Gathering',
   'raid.aim.none': 'Nothing there to hit',
+  'raid.aim.self': '{skill} aims itself: just tap it',
   'raid.snared': 'Held',
   'raid.ab.wallNote': 'Halves damage taken for 5 seconds.',
   // Told once ever, when it first happens (teach() in js/raidcasts.js).
   'raid.teach.chant': 'A shaman chants! Break it with Shield Bash, or kill it first',
+  'raid.teach.chantKill': 'A shaman chants! Kill it before it is done',
   'raid.teach.shield': 'Its shield stops blows from the front! Go round behind it',
   'raid.teach.snare': 'A kobold laid a snare! Walk round the ring',
   'raid.teach.aimed': 'An archer takes aim! Step off the red line',
@@ -1577,12 +1579,13 @@ export const TEXT = {
     'Mind the sparks. Every {ore} ore and {wood} wood we get become a piece of gear for your stash.',
   'sq.keeper.smith.forge':
     'Mind the sparks. This forge keeps every champion’s weapon keen: +{now}% attack. New gear is made at a smithy.',
-  'sq.keeper.guild': 'Welcome to the Explorers’ Guild. Planning a trip into the Mist?',
+  'sq.keeper.guild':
+    'Welcome to the Explorers’ Guild. The big crystals are out in the Mist. Planning a trip?',
   // What someone calls out to you as you come up to them.
-  'sq.call.smith': 'Come in, the forge is hot. Need some gear?',
+  'sq.call.smith': 'Come in, the forge is hot. Is your weapon holding up?',
   'sq.call.smith.forge': 'Come in, the forge is hot. Are those blades still keen?',
   'sq.call.guild': 'There you are! Shall we plan a trip into the Mist?',
-  'sq.call.hello': 'Hello, {name}. Out for a walk?',
+  'sq.call.hello': 'Hello, {name}. Still in one piece?',
   'sq.call.friend': '{name}! Good to see you. Stop and talk a while?',
   // Short lines from people close by: about what they are doing, or the weather.
   'sq.say.grief': 'I miss {name}.',
@@ -1592,7 +1595,7 @@ export const TEXT = {
   'sq.say.supper': 'Now that smells good.',
   'sq.say.toWork': 'Back to work, then.',
   'sq.say.working': 'Plenty to do today.',
-  'sq.say.patrol': 'All quiet on this street.',
+  'sq.say.patrol': 'No goblins on this street.',
   'sq.say.watch': 'I’ve got my eye on that portal.',
   'sq.say.muster': 'Morning muster already?',
   'sq.say.training': 'Again, from the top.',
@@ -1655,7 +1658,7 @@ export const TEXT = {
   'soc.recall.feast': 'I still remember sitting down to eat with {name}. We talked for hours.',
   'soc.recall.swore': 'I made a promise with {name}. I mean to keep it.',
   'soc.voice.Cheerful': 'I’ve got a new marching song. Will you sing the second part?',
-  'soc.voice.Brave': 'When we go through the gate, let me go first.',
+  'soc.voice.Brave': 'When we go through the portal, let me go first.',
   'soc.voice.Shy': 'I had a whole speech ready. Can we just sit here a while?',
   'soc.voice.Hot-headed': 'I need a sparring partner. Someone who won’t pull their punches.',
   'soc.voice.Calm': 'Listen. You can hear the wind change before the flags turn.',
@@ -1679,7 +1682,7 @@ export const TEXT = {
   'walk.plans.home': 'I’m heading home. Supper at my own table tonight.',
   'walk.plans.dusk': 'I can smell supper from here. See you at the inn?',
   'walk.plans.dawn': 'The night watch is coming off duty. I’ll meet them by the Town Hall.',
-  'walk.plans.day': 'I’m stopping by The Inn. I want to meet the new arrivals.',
+  'walk.plans.day': 'I’m going round the square, to see who needs a hand.',
   'walk.plans.job': 'One more shift. I’ll put the tools away before I leave.',
   'walk.plans.work': 'Just stretching my legs before I get back to work.',
   'walk.plans.post':
