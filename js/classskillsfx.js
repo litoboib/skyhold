@@ -240,6 +240,10 @@ const FLOOR = {
     }
   },
 };
+/** Whether mark f is ground a champion's skill lies on for a while: it goes under what warns of a blow
+ * (js/raidcontrol.js). @param {any} f */
+export const underfoot = f =>
+  f.k === 'ring' && !!f.full && ['rain', 'burn', 'hands'].includes(f.as);
 /** Draws a class skill's mark on the floor; false if this is not one. @param {Ctx} x @param {any} f */
 export function classMark(x, f) {
   const draw = f.full && FLOOR[f.as];
