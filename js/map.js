@@ -7,7 +7,7 @@ import { BLD, BLD_CAT } from './buildings.js';
 import { TRIP } from './dungeons.js';
 import { RESI, RESN } from './life.js';
 import { S, afford, have } from './core.js';
-import { UI, tapRepeats } from './dom.js';
+import { UI, tapRepeats, tapTime } from './dom.js';
 import { wxNow } from './weather.js';
 import { freeChampions } from './units.js';
 import { newTown } from './unitsview.js';
@@ -198,14 +198,14 @@ export function act(a) {
 const SOON = 500;
 let paid = -SOON,
   paidFor = /** @type {number | string | null} */ (null);
-function tap(/** @type {string | undefined} */ a) {
+function tap(/** @type {string | undefined} */ a, /** @type {Event} */ e) {
   const pays = a === 'build' || a === 'up' || a === 'repair';
   // (By the tap's own time too: a slow phone may still be busy with the first when it hears of the
   // next. The way in may be what is new there, beside the next level.)
   if (pays || a === 'inside')
-    if (paidFor === UI.msel && (performance.now() - paid < SOON || tapRepeats())) return;
+    if (paidFor === UI.msel && (tapTime(e) - paid < SOON || tapRepeats())) return;
   if (pays) {
-    paid = performance.now();
+    paid = tapTime(e);
     paidFor = UI.msel;
   }
   act(a);
@@ -229,7 +229,7 @@ export function bindMap(el) {
         draw();
       }),
   );
-  el.querySelectorAll('[data-act]').forEach(b => (b.onclick = () => tap(b.dataset.act)));
+  el.querySelectorAll('[data-act]').forEach(b => (b.onclick = e => tap(b.dataset.act, e)));
   // Talking to a champion strolling on the map (js/wanderview.js).
   el.querySelectorAll('[data-mt]').forEach(
     b =>

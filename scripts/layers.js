@@ -90,6 +90,7 @@ module.exports = {
     'raidmove.js',
     'raidhits.js',
     'dash.js',
+    'freeshot.js',
     'raidorders.js',
     'raidskills.js',
     'supportpick.js',

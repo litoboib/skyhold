@@ -57,7 +57,17 @@ const play = (page, until = '') =>
     for (let i = 0; i < 40 * 60 * 5 && !R.over && R.street.k !== until; i++) {
       if (i % 8 === 0)
         if (R.street.k === 'walk') delveTap(R.gobs[0].x, R.gobs[0].y + 20);
-        else raidHitNearest(you);
+        else {
+          // Who shoots turns to the nearest and holds the button, or walks nearer (js/freeshot.js).
+          const g = raidNearestGob(
+            you,
+            R.gobs.filter(g => R.t >= g.spawnAt),
+          );
+          if (!aimsOwn(you) || !g) raidHitNearest(you);
+          else if (rdist(you, g) < RAID.shootRange * 0.9)
+            raidFire(true, Math.atan2(g.y - you.y, g.x - you.x));
+          else delveTap(g.x, g.y);
+        }
       raidStep(0.025);
     }
     raidHud(true);

@@ -11,6 +11,7 @@
 //        npm run balance -- 100 potions=1   every party carries five Regular healing potions
 //        npm run balance -- 100 kit=full 1:1:Mage+Archer:person    a second fighter in the healer's
 //                                           place, and all other healing together (scripts/kits.js)
+//        npm run balance -- 100 lead=ranged the player leads the Archer, Mage or Necromancer
 //        npm run balance -- 100 set='TANK_SKILLS.wind.pow = 0.015'   numbers changed for this run
 //        npm run balance -- 100 game=<dir>  the game in another folder, led by today's players
 // Only level 1 is checked for now (the owner's choice): deeper levels are not tuned yet.
@@ -65,6 +66,7 @@ const set = [
       return OFF[k];
     }),
   opt('potions') ? 'balancePotions = 1' : '',
+  opt('lead') ? 'balanceLead = 1' : '',
   opt('set'),
 ].join(';');
 let rows = args.filter(a => /^\d+:\d/.test(a));

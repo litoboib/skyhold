@@ -109,6 +109,7 @@ import * as m_gather from './gather.js';
 import * as m_aim from './aim.js';
 import * as m_raidrest from './raidrest.js';
 import * as m_raidorders from './raidorders.js';
+import * as m_freeshot from './freeshot.js';
 import * as m_selfheal from './selfheal.js';
 import * as m_potionwheel from './potionwheel.js';
 import * as m_raidcontrol from './raidcontrol.js';
@@ -236,6 +237,7 @@ import * as m_audio from './audio.js';
 import * as m_keys from './keys.js';
 import * as m_stick from './stick.js';
 import * as m_slidedash from './slidedash.js';
+import * as m_fireview from './fireview.js';
 import * as m_fig3d from './fig3d.js';
 import * as m_flatface from './flatface.js';
 import * as m_itemart from './itemart.js';
@@ -356,6 +358,7 @@ for (const m of [
   m_aim,
   m_raidrest,
   m_raidorders,
+  m_freeshot,
   m_selfheal,
   m_potionwheel,
   m_raidcontrol,
@@ -483,6 +486,7 @@ for (const m of [
   m_keys,
   m_stick,
   m_slidedash,
+  m_fireview,
   m_fig3d,
   m_flatface,
   m_itemart,

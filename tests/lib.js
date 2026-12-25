@@ -319,6 +319,7 @@ module.exports = {
   stopClock,
   shows,
   tapsAt,
+  tapMadeAt,
   restThumb,
   ok,
   eq,
@@ -360,6 +361,26 @@ async function tapsAt(page, x, y, n, every = 0, from = Date.now()) {
   }
   await cdp.detach();
   return from;
+}
+
+/**
+ * A tap whose finger came down at `ms` (a time of the test's own machine; it left a twentieth of a second
+ * later), handed to the page now. It is back once the page has heard of the finger leaving, and of the click if one came.
+ */
+async function tapMadeAt(page, at, ms) {
+  const input = await page.context().newCDPSession(page),
+    touch = (type, touchPoints, ms) =>
+      input.send('Input.dispatchTouchEvent', { type, touchPoints, timestamp: ms / 1000 });
+  await page.evaluate(() => {
+    window.ups = 0;
+    addEventListener('pointerup', () => window.ups++, { capture: true, once: true });
+  });
+  await touch('touchStart', [at], ms);
+  await touch('touchEnd', [], ms + 50);
+  await page.waitForFunction(() => window.ups > 0);
+  // (The click, if one comes of it, follows at once.)
+  await page.waitForTimeout(150);
+  await input.detach();
 }
 
 // Opens a page, runs fn(page), checks it logged no errors, and closes it.

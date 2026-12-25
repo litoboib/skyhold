@@ -160,6 +160,7 @@ const person = () => {
       const foes = raidAggro();
       if (!foes.length) {
         post = null;
+        globalThis.raidFire?.(false);
         calm(u);
         return;
       }
@@ -175,7 +176,18 @@ const person = () => {
         if (globalThis.balanceOff !== 'tricks') tricks(u, foes);
       }
       skills(u, foes);
-      if (!u.order && !R.dest) raidHitNearest(u);
+      // Who shoots aims for themselves (js/freeshot.js): they turn to the nearest monster in reach and
+      // hold the button, or walk nearer. Anyone else goes for the nearest.
+      if (globalThis.aimsOwn?.(u)) {
+        const g = raidNearestGob(u, foes),
+          far = g ? rdist(u, g) : 0;
+        if (g && far < RAID.shootRange * 0.9 && dClear(u, g))
+          raidFire(true, Math.atan2(g.y - u.y, g.x - u.x));
+        else if (g && !R.dest) {
+          raidFire(false);
+          delveTap(g.x + ((u.x - g.x) / far) * 60, g.y + ((u.y - g.y) / far) * 60);
+        }
+      } else if (!u.order && !R.dest) raidHitNearest(u);
     };
   };
 };
@@ -186,6 +198,9 @@ const battle = ([L, who]) => {
   window.skyAuto = who === 'computer';
   startDungeon(L);
   if (R.raf) cancelAnimationFrame(R.raf);
+  // (npm run balance -- lead=ranged: the player leads the one who shoots, if there is one.)
+  const shoots = globalThis.balanceLead && R.units.find(u => u.beh === 'ranged');
+  if (shoots && who !== 'computer') raidSelect(shoots);
   const think = balancePerson(who === 'person', u => {
     // Rest until everyone is close to full, then walk to the nearest pack of the next camp.
     const tired = raidAlive().some(o => o.hp / o.max < 0.97 || o.mp / o.mmax < 0.9);
