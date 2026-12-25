@@ -162,7 +162,7 @@ import * as m_delve3dpaint from './delve3dpaint.js';
 import * as m_beast3d from './beast3d.js';
 import * as m_delve3dready from './delve3dready.js';
 import * as m_delve3dfig from './delve3dfig.js';
-import * as m_delve3dshaders from './delve3dshaders.js';
+import * as m_battleshaders from './battleshaders.js';
 import * as m_delve3dframe from './delve3dframe.js';
 import * as m_inside3dparts from './inside3dparts.js';
 import * as m_inside3dpieces from './inside3dpieces.js';
@@ -350,7 +350,7 @@ for (const m of [
   m_beast3d,
   m_delve3dready,
   m_delve3dfig,
-  m_delve3dshaders,
+  m_battleshaders,
   m_delve3dframe,
   m_inside3dparts,
   m_inside3dpieces,

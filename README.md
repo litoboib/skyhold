@@ -1223,7 +1223,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   delve3dpaint.js   Dungeons in 3D, what is drawn as one: champions' clothes, the party's rings, one palette for all
   beast3d.js        Dungeons in 3D, four-legged beasts: the shape of wolves, hounds and the hart, and how it moves
   delve3dready.js   Dungeons in 3D: monsters' figures built before anyone can see them, one in each picture
-  delve3dshaders.js Every shader a battle can need, asked for in one place: on the page before it, or as it opens
+  battleshaders.js  Every shader a battle can need, asked for in one place: on the page before it, or as it opens
   delve3dframe.js   Dungeons in 3D, part 3: camera, each frame, taps
   inside3d.js       Building interiors in 3D, part 1: the room, its furniture and Build mode's grid
   inside3dparts.js  Building interiors in 3D, what they are made from: shapes, flames, light, fitted furniture

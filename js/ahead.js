@@ -1,11 +1,11 @@
 // What a battle needs, made ready on the page it is entered from: the party's portraits and the
-// battle's shaders (which: js/delve3dshaders.js). Made in the battle, they hold up its first seconds; here nobody notices, for
-// it is done in small steps, while no finger is on the screen and none was a moment ago. What is
-// not ready in time the battle makes itself, as ever.
+// battle's shaders (which: js/battleshaders.js). Made in the battle, they hold up its first
+// seconds; here nobody notices, for it is done in small steps, while no finger is on the screen
+// and none was a moment ago. What is not ready in time the battle makes itself, as ever.
 import { S } from './core.js';
 import { UI } from './dom.js';
 import { leaderOf } from './delve.js';
-import { sceneJobs } from './delve3dshaders.js';
+import { sceneJobs } from './battleshaders.js';
 import { figJobs } from './fig3d.js';
 import { portrait } from './hero.js';
 import { R } from './raid.js';

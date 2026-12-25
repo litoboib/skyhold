@@ -63,7 +63,7 @@ interface Delve3D {
   figs: Map<any, any>;
   look: Vec3 | null;
   clock: number;
-  /** whether its shaders have been asked for (js/delve3dshaders.js) */
+  /** whether its shaders have been asked for (js/battleshaders.js) */
   warm?: boolean;
   shaded?: boolean;
   /** fog of war: one texel per map cell, read by the floor and wall shaders */
