@@ -90,9 +90,8 @@ async function withGame(opts, fn) {
     const { storage, init, ...rest } = opts;
     // (Only as the page first opens: a reload keeps what the game has saved since.)
     const plant = `if (!localStorage.length) for (const [k, v] of Object.entries(${JSON.stringify(storage || {})})) localStorage.setItem(k, v);`;
-    // (Start-up code given as text is called here, as in Node; a page would only read it.)
-    const call = init && `;(${init})();`;
-    rest.init = storage ? plant + (call || '') : typeof init === 'string' ? call : init;
+    // (Always as text that calls it: a page only reads a function that was given as text.)
+    rest.init = (storage ? plant : '') + (init ? `;(${init})();` : '');
     return withPage(rest, page =>
       fn({
         // (Code given as text is a function here too, as in world.js; a page would only read it.)
