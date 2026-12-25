@@ -32,13 +32,7 @@ export function askShaders(view, party) {
 }
 /** The same as a battle opens, for one that was not made ready on the page before. */
 export function battleShaders(/** @type {Delve3D} */ view) {
-  // (The boss is made with the rest, unseen as yet: nobody else wears a crown.)
-  for (const g of R.gobs)
-    if (g.boss && !g.breach && !view.figs.has(g)) {
-      const f = d3MakeFig(g, true);
-      f.g.visible = false;
-      view.figs.set(g, f);
-    }
+  // (One monster of every kind stands in it by now, the crowned boss too: js/delve3dready.js.)
   askShaders(
     view,
     R.units.flatMap(u => view.figs.get(u) || []),

@@ -2,7 +2,6 @@ import { gradeOf } from './inventory.js';
 import { healPose } from './healcast.js';
 // Dungeons in 3D, part 2 of 3 (js/delve3d.js starts it): champions and monsters as animated
 // figures, by family and kind (monLook in js/combat.js).
-// ---------- figures ----------
 // Monsters: goblins and orcs in the green of the pack's zombie skin, skeletons in bone,
 // wraiths from its shadow creature, and beasts made in js/beast3d.js (the pack has no animals).
 import { have } from './core.js';
@@ -10,7 +9,8 @@ import { T3S, ctx2d } from './dom.js';
 import { kindOf, monLook } from './combat.js';
 import { R, RCOL, rdist } from './raid.js';
 import { fxOffset, fxOn } from './fx.js';
-import { chillOf, hitFlash } from './hitfx.js';
+import { hitFlash } from './hitfx.js';
+import { chillOf } from './woundmarks.js';
 import { sitDown } from './restview.js';
 import { trickGlow } from './castmarks.js';
 import { carryShield, shield3d } from './trickmarks.js';

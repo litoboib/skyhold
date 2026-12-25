@@ -1,8 +1,7 @@
-// The town's places in Stonebridge (docs/proposals/TOWN_IN_GAME.md, section 7): where each of the
-// island town's places stands now, the eight building lots and what is built on them, the dungeon
-// portal on the Great Square, the names over them, and which of them a tap is on. The places keep
-// their island keys (plot numbers, 'lodge', 'portal', ...), so their panels, rooms and screens
-// are the same as before (js/townwalk.js); only where they stand moved.
+// The town's places in Stonebridge (docs/proposals/TOWN_IN_GAME.md, section 7): where each place
+// stands, the eight building lots and what is built on them, the dungeon portal on the Great
+// Square, the names over them, and which of them a tap is on. The places keep their island keys
+// (plot numbers, 'lodge', 'portal', ...), so their panels, rooms and screens are as before.
 import { tfxOn } from './townfx.js';
 import { t } from './text.js';
 import { BLD } from './buildings.js';
@@ -40,7 +39,8 @@ const PROP_OF = {
   'market-stall-herbs': 'herbs',
   'market-stall-cloth': 'cloth',
 };
-const NAME_NEAR = 17; // names show over places this near your champion
+// Names show over places this near your champion.
+const NAME_NEAR = 17;
 
 /**
  * A place in Stonebridge: its island place (q) or prop (pr), the box a tap finds it by, the spot
