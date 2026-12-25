@@ -106,6 +106,16 @@ const GUARD = guardLook(0);
 /** What kind of champion c is, in a word. */
 const kind = (/** @type {Champion} */ c) => t('open.kind.' + (c.cls || c.role));
 
+/** The guard's last word: who to take, if they still live; after a lost journey, to try again. */
+function lastWord() {
+  if (S.last === 'loss') return t('open.after.lost');
+  const healer = you().role === 'healer',
+    alive = openingFriends().some(c =>
+      healer ? ['Archer', 'Mage'].includes(c.cls || '') : c.role === 'healer',
+    );
+  return t('open.after.' + (!alive ? 'none' : healer ? 'healer' : 'other'));
+}
+
 /** @type {Record<string, () => Look>} */
 const STEPS = {
   bells: () => ({
@@ -148,11 +158,15 @@ const STEPS = {
       ...{ who: GUARD, name: t('open.guard') },
       words: t('open.out', { name: you().name }),
       more:
-        n < 2
-          ? ''
-          : left > 0 && best
+        left > 0
+          ? n > 1 && best
             ? t('open.duo.' + need, { name: best.name, n: left })
-            : t('open.duoDone'),
+            : t(n > 1 ? 'open.duo.any' : 'open.duo.one', { n: left })
+          : [
+              '',
+              t('open.duoDoneOne', { name: four.find(c => !at.duo.includes(c.name))?.name }),
+              t('open.duoDone'),
+            ][four.length - n],
       acts: button('go', t('open.portal'), true, left > 0),
     };
   },
@@ -170,7 +184,7 @@ const STEPS = {
       town: true,
       who: GUARD,
       name: t('open.guard'),
-      words: t('open.after.' + (you().role === 'healer' ? 'healer' : 'other')),
+      words: lastWord(),
     },
     acts: button('guild', t('open.guild')) + button('done', t('open.around'), false),
   }),
