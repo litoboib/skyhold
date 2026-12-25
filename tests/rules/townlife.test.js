@@ -220,7 +220,7 @@ module.exports = {
         const dissolved = [ambition(C).kind, C.life.quest || null];
         die(B, { L: 1, by: 'x' });
         const q = { ...A.life.quest },
-          then = [q.kind, q.who === B.name, q.goal.includes('memorial'), kept(A)];
+          then = [q.kind, q.who === B.name, q.goal.includes('funeral'), kept(A)];
         const stories = ledger().honors.map(h => h.name === B.name && !h.held);
         townAction('honor', null, null, B.name);
         return { early, dissolved, then, stories, after: kept(A) };

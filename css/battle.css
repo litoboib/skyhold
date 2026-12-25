@@ -413,7 +413,8 @@
   overflow-y: auto;
   padding: 16px;
   border-radius: 14px;
-  background: var(--panel);
+  --paper: var(--panel);
+  background: var(--paper);
   color: var(--ink);
   border: 1px solid #8a7458;
   box-shadow:
@@ -424,7 +425,7 @@
 .rres > #rdone {
   position: sticky;
   bottom: 0;
-  box-shadow: 0 0 0 16px var(--panel);
+  box-shadow: 0 0 0 16px var(--paper);
   clip-path: inset(-8px -16px -16px);
 }
 .rres h2 {
