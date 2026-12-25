@@ -170,6 +170,7 @@
    room there, whatever size is set. */
 @media (max-height: 480px) {
   #finddlg.field {
+    container: find / inline-size;
     --ts: 1;
     --top: 62px;
     --under: 60px;
@@ -177,7 +178,8 @@
     top: calc(var(--top) + var(--st, 0px));
     right: calc(212px + var(--sr, 0px));
     bottom: auto;
-    left: calc(var(--left) + var(--sl, 0px));
+    /* (never narrower than 246: then it may stand over the stick's outline) */
+    left: min(calc(var(--left) + var(--sl, 0px)), calc(100vw - 458px - var(--sr, 0px)));
     width: auto;
     max-height: calc(100dvh - var(--top) - var(--under) - var(--st, 0px) - var(--sb, 0px));
     margin: 0;
@@ -206,12 +208,16 @@
     min-height: 40px;
   }
 }
-/* (Little room between them: a small picture beside the name, and smaller words.) */
 @media (max-height: 480px) and (max-width: 760px) {
   #finddlg.field {
     --top: 56px;
     --under: 53px;
     --left: 182px;
+  }
+}
+/* (Little room, as on a phone with a notch: a small picture beside the name, and smaller words.) */
+@container find (max-width: 360px) {
+  #finddlg.field .fbody {
     font-size: 12px;
     line-height: 1.15;
   }
