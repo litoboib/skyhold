@@ -737,7 +737,7 @@ defend the town keep their post.
 
 The rules are in `js/homes.js`, the plan in `docs/proposals/INN_QUARTER.md`. The first party home
 after all 7 days brings a page from a lost diary, which opens the Inn Quarter for good
-(`S.quarter`, missing until then). From then on The Inn has a page (`js/homesview.js`) with its six
+(`S.quarter`, missing until then). From then on the Summoning Hall has a page (`js/homesview.js`) with its six
 houses. The player chooses a house and who moves in, answers a clear question, and the town pays
 1,500 crystals. Nobody buys by themselves. A married couple moves in together. A home costs nothing
 a night; those who live in one still eat from the pantry. It is theirs for life: after a death the
@@ -790,7 +790,7 @@ personalities clash. A ✨ marks a wanderer who found something in the last few 
 The Town tab opens on **Stonebridge**: the Great Square round its fountain, with the buildings on
 its streets, eight building lots facing the square and the dungeon portal on its west side.
 (Before your first summon, with **🗺️ Map**, and where 3D cannot run, it shows the town's map seen
-from above instead.) New champions arrive at The Inn, champions live at the Budget Inn, the guard
+from above instead.) New champions are called at the Summoning Hall, champions live at the Budget Inn, the guard
 is at the Town Hall, trips are planned at the Explorers' Guild and the synthesizer is at the
 Enchanter.
 You walk as a champion you choose (**Walk as…**, remembered). Drag the left side to walk (the
