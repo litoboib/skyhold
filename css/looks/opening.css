@@ -24,8 +24,12 @@
 [data-look] :is(.op-words > b, .op-say label, .op-cast .on b, .op-gift) {
   color: var(--title);
 }
-[data-look] :is(.op-say small, .op-cast i) {
+[data-look] .op-say small {
   color: var(--slab-mute);
+}
+/* (Over the portal's light.) */
+[data-look] .op-cast i {
+  color: var(--slab-ink);
 }
 [data-look] .op-face {
   border-color: var(--trim);

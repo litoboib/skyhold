@@ -257,3 +257,38 @@
 [data-look] .ifur {
   border-radius: var(--r);
 }
+
+/* ---------- What stays in sight over a place's words (css/town.css) ---------- */
+@media (max-height: 480px) {
+  [data-look] .ip > .pb:not(#_, .ip > .pb ~ .pb),
+  [data-look] .ip > .pb:not(#_, .ip > .pb ~ .pb) + .pb {
+    box-shadow:
+      var(--go-in),
+      0 7px 0 5px var(--plate-flat);
+  }
+}
+/* (In large letters one of the two may take two lines: both stand as tall.) */
+@media (max-height: 400px) {
+  [data-look] .ip > .pb:not(#_, .ip > .pb ~ .pb),
+  [data-look] .ip > .pb:not(#_, .ip > .pb ~ .pb) + .pb {
+    min-height: calc((var(--ts, 1) - 1) * 214px);
+  }
+}
+/* ---------- A champion's page: its unseen heading scrolls with it, and adds no empty page below ---------- */
+[data-look] .dt {
+  position: relative;
+}
+/* ---------- What somebody of the town says on a page (js/bowlview.js and its like) ---------- */
+[data-look] .hcard:not(#hero *) h3 {
+  color: var(--title);
+}
+/* (After a tap a phone goes on taking the finger to lie there: no button stays lit for it.) */
+@media (hover: none) {
+  [data-look] #journal button:not(:disabled, [aria-pressed='true']):hover {
+    border-color: var(--btn-edge);
+  }
+}
+/* ---------- The words of the streets, beside the round button that lies over their corner in large letters ---------- */
+[data-look] #townwalk:has(> .nbub:not([hidden])) #tpan:not(.tk, :has(button)) {
+  padding-right: clamp(12px, (var(--ts, 1) - 1) * 600px, 80px);
+}
