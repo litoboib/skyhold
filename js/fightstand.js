@@ -14,23 +14,27 @@ import { between, manner } from './manner.js';
 
 const K = RAID.stand;
 const turned = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
-const free = (from, p) => dWalk(p.x, p.y, true) && dClear(from, p);
+// (The town's edge is as good as a wall: js/delvewalk.js stops a walker `EDGE` short of it.)
+const EDGE = 20,
+  inside = p => p.x >= EDGE && p.y >= EDGE && p.x <= R.map.w - EDGE && p.y <= R.map.h - EDGE;
+const free = (from, p) => inside(p) && dWalk(p.x, p.y, true) && dClear(from, p);
 
-// A step toward (x, y). A champion holding their ground (js/delve.js: u.tether, the spot they hold)
-// goes no further from it than their leash allows: they stop there, rather than being called back.
+// The spot a champion holds (js/delve.js: u.tether), for one who holds their ground on a level the
+// player leads the party through; null for everybody else.
+const tether = u => (R.ex && !R.auto && u.stance !== 'engage' ? u.tether : null);
+const MOST = DELVE.leash - K.leash;
+// Spot p, or as far toward it as a leash round t allows.
+function within(t, p) {
+  const d = t ? rdist(p, t) : 0;
+  return d > MOST ? { x: t.x + ((p.x - t.x) * MOST) / d, y: t.y + ((p.y - t.y) * MOST) / d } : p;
+}
+// A step toward (x, y). One who holds their ground goes no further from their spot than their
+// leash allows: they stop there, rather than being called back.
 function go(u, x, y, spd, dt) {
-  // (Only one who holds, on a level the player leads the party through: the spot is this step's.)
-  const t = R.ex && !R.auto && u.stance !== 'engage' ? u.tether : null,
-    most = DELVE.leash - K.leash;
-  if (t) {
-    const d = Math.hypot(x - t.x, y - t.y);
-    if (d > most) {
-      x = t.x + ((x - t.x) * most) / d;
-      y = t.y + ((y - t.y) * most) / d;
-      if (rdist(u, { x, y }) < 3) return;
-    }
-  }
-  raidMoveTo(u, x, y, spd, dt);
+  const t = tether(u),
+    p = within(t, { x, y });
+  if (t && p.x !== x && rdist(u, p) < 3) return;
+  raidMoveTo(u, p.x, p.y, spd, dt);
 }
 // Whether champion u has noticed the fight yet: the first moment of one, they have not.
 function awake(u) {
@@ -91,6 +95,28 @@ function wayOut(u, foes, away) {
   }
   return null;
 }
+// The way out for one whose leash, or a wall, ends the straight way: of the ways all round them
+// that they can walk and that stay on their leash, the one that leaves every monster furthest off
+// at its end, past none of them closer than `pass`; in a corner with no such way, they push out
+// past the monster's side. They keep to a way once taken unless another is clearly better, and
+// stay where they are when none is better than standing.
+function wayRound(u, foes, t, nd, pass = K.pass) {
+  let best = null,
+    most = nd;
+  for (let i = 0; i < K.ways; i++) {
+    const a = (i / K.ways) * 2 * Math.PI;
+    for (const far of [K.flee, K.flee / 2]) {
+      const p = within(t, { x: u.x + Math.cos(a) * far, y: u.y + Math.sin(a) * far });
+      if (rdist(u, p) < K.near || !free(u, p)) continue;
+      const mid = { x: (u.x + p.x) / 2, y: (u.y + p.y) / 2 };
+      if (foes.some(g => rdist(mid, g) < pass)) continue;
+      const kept = u.way != null && Math.abs(turned(u.way, a)) < 0.01 ? K.same : 0,
+        off = Math.min(...foes.map(g => rdist(p, g))) + kept;
+      if (off > most) [best, most, u.way] = [p, off, a];
+    }
+  }
+  return best || (pass ? wayRound(u, foes, t, nd, 0) : null);
+}
 /** Champion u shoots, casts or heals from behind the fighters. spot: where the party's shape would
  * have them (so far behind the front, on their own side); near: the nearest monster, nd away;
  * stay: they are fine where they are. Gives back 'kite' while they give ground, else 'back'. */
@@ -98,14 +124,18 @@ export function standBack(u, spot, near, nd, foes, away, stay, dt) {
   const ready = awake(u);
   // Pressed: they give ground until they are well clear, not only one step out of reach.
   if (nd < RAID.kiteAt) u.pressed = true;
-  else if (nd >= RAID.kiteAt + K.clear) u.pressed = false;
+  else if (nd >= RAID.kiteAt + K.clear) u.pressed = u.round = false;
   if (u.pressed && nd < RAID.kiteAt + K.clear) {
-    const p = wayOut(u, foes, away) || {
-      x: u.x + ((u.x - near.x) / (nd || 1)) * K.flee,
-      y: u.y + ((u.y - near.y) / (nd || 1)) * K.flee,
-    };
+    const t = tether(u),
+      out = wayOut(u, foes, away),
+      straight = out && within(t, out);
+    // (Where their leash ends that way before it takes them any further from the monster, or a
+    // wall stands in every such way: round, and so on until they are clear, not to and fro.)
+    if (!straight || !free(u, straight) || rdist(straight, near) < nd + K.near) u.round = true;
+    const p = u.round ? wayRound(u, foes, t, nd) : straight;
     // (Running from one right beside them; only stepping back from one that has not come so near.)
-    go(u, p.x, p.y, u.spd * (nd < RAID.kiteAt ? K.run : 1), dt);
+    // (In a corner with no way out they stand, and shoot from there.)
+    if (p) go(u, p.x, p.y, u.spd * (nd < RAID.kiteAt ? K.run : 1), dt);
     u.moving = false;
     return 'kite';
   }

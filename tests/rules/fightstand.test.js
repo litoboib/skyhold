@@ -161,6 +161,64 @@ module.exports = {
     },
   ),
 
+  // (Among the goblin town's own houses, which are solid: against each side of each of them in
+  // turn. Before, they stood still in about half of these, some 10 seconds in.)
+  'told to hold, a shooter pressed at the end of their leash against a house gets away round it':
+    () =>
+      withGame({ seed: 'nook' }, async game => {
+        await game.found(2);
+        const r = await game.evaluate(`() => {
+          (${party})(1, 1, [0, 1, 3]);
+          S.formation = 'ranks';
+          startDungeon(1);
+          if (R.raf) cancelAnimationFrame(R.raf);
+          const [T, H, A] = R.units,
+            one = R.gobs.find(g => !g.boss && !g.rng);
+          R.units.forEach(u => Object.assign(u, { scd: 1e6, ccd: 1e6, kcd: 1e6, bcd: 1e6, wcd: 1e6, mp: 0, cd: 1e6 }));
+          R.map.chests = [{ x: 20, y: 20 }];
+          const out = { scenes: 0, held: 0, caught: 0, stood: 0, past: 0 };
+          for (const h of R.map.houses.slice(0, 14))
+            for (const [sx, sy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+              // The archer with their back to the wall, as far from their spot as their leash
+              // lets them; the player's tank stands; a slow goblin that can neither hurt nor be
+              // hurt comes at the archer from their spot.
+              const far = { x: h.x + sx * (h.w / 2 + 22), y: h.y + sy * (h.w / 2 + 22) },
+                spot = { x: far.x + sx * (DELVE.leash - 2), y: far.y + sy * (DELVE.leash - 2) };
+              if (!dWalk(far.x, far.y, true) || !dWalk(spot.x, spot.y, true)) continue;
+              R.lead = T;
+              R.dest = null;
+              R.dir = { x: -sx, y: -sy };
+              Object.assign(T, { x: spot.x + 22 * sy - sx * 56, y: spot.y + 22 * sx - sy * 56 });
+              T.home = { x: T.x, y: T.y };
+              Object.assign(H, { x: T.x + sx * 56 + 44 * sy, y: T.y + sy * 56 + 44 * sx });
+              Object.assign(A, { x: far.x, y: far.y, pressed: false, round: false, moving: false });
+              const g = { ...one, k: 'goblin', x: spot.x - sx * 20, y: spot.y - sy * 20, spawnAt: 0, aggro: true, hp: 1e6, max: 1e6 };
+              Object.assign(g, { hx: g.x, hy: g.y, atk: 0, def: 0, spd: 45, cd: 1e6, agi: -1e3, rng: 0, pack: 0, threat: new Map([[A, 5]]) });
+              R.gobs = [g];
+              let caught = 0,
+                was = { x: A.x, y: A.y };
+              for (let i = 0; i < 600; i++) {
+                g.tgt = A;
+                raidStep(0.05);
+                if (rdist(A, g) < 30) caught += 0.05;
+                if (rdist(A, g) < RAID.kiteAt && rdist(A, was) < 0.3) out.stood += 0.05;
+                if (!dWalk(A.x, A.y, true)) out.past++;
+                was = { x: A.x, y: A.y };
+              }
+              out.scenes++;
+              out.caught += caught;
+              if (caught > 5) out.held++;
+            }
+          return out;
+        }`);
+        ok(r.scenes >= 30, `houses with room to try it: ${r.scenes}`);
+        eq(r.past, 0, 'steps taken inside a house');
+        // (A monster that stops the only way out of a corner does hold them: a few scenes of 44; 31 before.)
+        ok(r.held <= r.scenes / 5, `scenes where the goblin kept them over 5 s: ${r.held} of ${r.scenes}`); // prettier-ignore
+        ok(r.caught < r.scenes * 3, `seconds of 30 it had them in reach, on average: ${(r.caught / r.scenes).toFixed(1)}`); // prettier-ignore
+        ok(r.stood < r.scenes * 3, `seconds of 30 they stood with it beside them, on average: ${(r.stood / r.scenes).toFixed(1)}`); // prettier-ignore
+      }),
+
   'everyone takes a moment of their own to notice a fight, the same every time': fight(
     'notice',
     2,
