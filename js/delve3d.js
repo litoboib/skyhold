@@ -13,16 +13,8 @@ import { raidGround } from './raiddraw.js';
 import { DCELL, delveSeen, delveVis } from './delve.js';
 import { d3Snow, d3Trinkets } from './delve3dpaint.js';
 import { streetBuild } from './openingstreet3d.js';
-import {
-  T3,
-  gfxLight,
-  t3Batch,
-  t3DrawnTex,
-  t3Free,
-  t3KeepPrograms,
-  t3Merge,
-  t3Want,
-} from './town3d.js';
+import { T3, gfxLight, t3Batch, t3DrawnTex, t3Merge, t3Want } from './town3d.js';
+import { t3Free, t3KeepPrograms } from './town3dfree.js';
 
 /** @type {Delve3D | null} */
 export let D3 = null;

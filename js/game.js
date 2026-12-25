@@ -149,6 +149,7 @@ import * as m_square3dbuild from './square3dbuild.js';
 import * as m_square3dview from './square3dview.js';
 import * as m_square3d from './square3d.js';
 import * as m_townfx from './townfx.js';
+import * as m_town3dfree from './town3dfree.js';
 import * as m_town3d from './town3d.js';
 import * as m_openingstage from './openingstage.js';
 import * as m_openingtown from './openingtown.js';
@@ -334,6 +335,7 @@ for (const m of [
   m_square3dview,
   m_square3d,
   m_townfx,
+  m_town3dfree,
   m_town3d,
   m_openingstage,
   m_openingtown,
