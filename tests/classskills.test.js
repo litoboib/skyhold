@@ -47,6 +47,133 @@ const phone = {
 };
 /** @type {Record<string, any>} */
 module.exports = {};
+for (const [width, height] of [
+  [640, 360],
+  [840, 640],
+])
+  module.exports[`hold and slide sends Blink where the thumb says, at ${width}x${height}`] = () =>
+    withPage({ ...phone, viewport: { width, height } }, async page => {
+      await lead(page, 'Mage', ['blink']);
+      await page.evaluate(() => (R.speed = 0));
+      const b = page.locator('#rwheel [data-ra="d:blink"]');
+      await b.scrollIntoViewIfNeeded();
+      const box = /** @type {any} */ (await b.boundingBox()),
+        cdp = await page.context().newCDPSession(page),
+        x = box.x + box.width / 2,
+        y = box.y + box.height / 2,
+        send = (/** @type {any} */ type, /** @type {number[][]} */ ...at) =>
+          cdp.send('Input.dispatchTouchEvent', {
+            type,
+            touchPoints: at.map(([x, y]) => ({ x, y })),
+          }),
+        from = await page.evaluate(() => [R.lead.x, R.lead.y]);
+      await send('touchStart', [x, y]);
+      await page.waitForFunction(() => R.pv?.ring.look?.(null));
+      await send('touchMove', [x - 20, y]);
+      await send('touchMove', [x - 60, y]);
+      await page.waitForFunction(() => R.pv?.off?.x < -40);
+      // (What the ground shows as the thumb lifts is where they land.)
+      const shown = await page.evaluate(() => {
+        const { off, ring } = R.pv,
+          p = ring.look({ x: R.lead.x + off.x, y: R.lead.y + off.y }).at;
+        return [p.x, p.y];
+      });
+      await send('touchEnd');
+      const at = await page.evaluate(() => [R.lead.x, R.lead.y]);
+      ok(at[0] < from[0] - 20, `to the left: ${from} to ${at}`);
+      ok(Math.hypot(at[0] - shown[0], at[1] - shown[1]) < 1, `as shown: ${shown}, not ${at}`);
+    });
+module.exports[
+  'held, a skill that cannot be aimed says it aims itself, and one that can does not'
+] = () =>
+  withPage(phone, async page => {
+    await lead(page, 'Necromancer', ['raise', 'withertouch']);
+    await page.evaluate(() => (R.speed = 0));
+    const cdp = await page.context().newCDPSession(page),
+      hold = async (/** @type {string} */ id) => {
+        const b = /** @type {any} */ (
+          await page.locator(`#rwheel [data-ra="d:${id}"]`).boundingBox()
+        );
+        await page.evaluate(() => Object.assign(R, { msg: '', msgT: 0 }));
+        await cdp.send('Input.dispatchTouchEvent', {
+          type: 'touchStart',
+          touchPoints: [{ x: b.x + b.width / 2, y: b.y + b.height / 2 }],
+        });
+        await page.waitForFunction(() => R.pv);
+        // (Set after the button's own: by then it has said what it has to say.)
+        await page.evaluate(() => new Promise(done => setTimeout(done, 450)));
+        const msg = await page.evaluate(() => R.msg);
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        return msg;
+      };
+    const says = await page.evaluate(() => t('raid.aim.self', { skill: DPS_SKILLS.raise.n }));
+    eq(await hold('raise'), says, 'Raise');
+    eq(await hold('withertouch'), '', 'Wither Touch shows its mark and can be slid');
+  });
+module.exports['who vanishes in the middle of a 3D fight is seen through, then solid again'] = () =>
+  withPage(phone, async page => {
+    await lead(page, 'Assassin', ['vanish']);
+    await page.evaluate(() => {
+      R.speed = 0;
+      SET.t3d = true;
+      t3Ensure();
+    });
+    await page.waitForFunction(() => D3?.R === R && D3.figs?.get(R.lead), null, { timeout: LONG });
+    // Which program draws them: the solid one paints over whatever `opacity` says.
+    const solid = (/** @type {number} */ hid) =>
+      page.evaluate(async hid => {
+        R.lead.hid = hid;
+        const m = D3.figs.get(R.lead).mats[0],
+          v = m.version;
+        for (let i = 0; i < 4; i++) await new Promise(requestAnimationFrame);
+        return [m.transparent, m.version - v];
+      }, hid);
+    eq(await solid(0), [false, 0], 'solid, and left alone');
+    eq(await solid(3), [true, 1], 'seen through, and the card is told once');
+    eq(await solid(0), [false, 1], 'solid again');
+  });
+module.exports[
+  'a button without the mana for it says how much it takes; Raise rests with nobody fallen'
+] = () =>
+  withPage(phone, async page => {
+    await lead(page, 'Necromancer', ['raise', 'withertouch']);
+    const look = (/** @type {number} */ mp, /** @type {boolean} */ dead) =>
+      page.evaluate(
+        ([mp, dead]) => {
+          R.speed = 0;
+          Object.assign(R.lead, { mp, scd: 0, hcd: {} });
+          R.gobs[2].dead = dead;
+          raidHud(true);
+          return ['raise', 'withertouch'].map(id => {
+            const b = /** @type {any} */ (document.querySelector(`[data-ra="d:${id}"]`)),
+              em = b.querySelector('em');
+            return [
+              b.classList.contains('off'),
+              b.classList.contains('dry'),
+              em.textContent,
+              em.scrollWidth <= em.clientWidth + 1,
+            ];
+          });
+        },
+        [mp, dead],
+      );
+    const need = await page.evaluate(() => [35, 25].map(n => t('raid.needs', { n })));
+    eq(
+      await look(0, true),
+      need.map(s => [true, true, s, true]),
+      'no mana',
+    );
+    eq(
+      await look(100, true),
+      need.map(() => [false, false, '', true]),
+      'ready',
+    );
+    eq(
+      (await look(100, false)).map(b => b[0]),
+      [true, false],
+      'nobody to raise',
+    );
+  });
 for (const [cls, skills] of Object.entries({
   Brawler: ['charge', 'grit', 'whirl'],
   Assassin: ['finish', 'bleed'],

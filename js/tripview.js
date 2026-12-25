@@ -14,6 +14,7 @@ import { mistStatus } from './mist.js';
 import { trip, tripLook, watching } from './trip.js';
 import { portrait } from './hero.js';
 import { R } from './raid.js';
+import { within } from './finds.js';
 import { farNow, farTap, findsDraw, openFind } from './findsview.js';
 
 const esc = x =>
@@ -77,7 +78,7 @@ function jobHtml(r) {
     ? t('trip.jobDone')
     : c.hold
       ? t('job.hold', { n: Math.ceil(c.hold) })
-      : t(c.seen ? 'trip.jobChoice' : 'trip.jobOpen');
+      : t(!within(r, c) ? 'trip.jobFar' : c.seen ? 'trip.jobChoice' : 'trip.jobOpen');
   return `<p><b>${t('trip.job')} · ${c.title}</b> ${how}</p>`;
 }
 function pageHtml(r) {

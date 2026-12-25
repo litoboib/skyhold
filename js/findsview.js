@@ -38,6 +38,31 @@ const face = (/** @type {NonNullable<ReturnType<typeof askView>>} */ v) =>
 const outcome = () =>
   `<div class="fbody ftold"><p>${told}</p><footer><button type="button" class="go" data-ans="done">${t('trip.done')}</button></footer></div>`;
 
+// In the field the card comes up where people tap to walk and to strike. So its answers wait a moment,
+// and a finger that was down before they could be taken never answers.
+const WAIT = 600; // ms
+let fresh = false,
+  freshT = 0,
+  shown = /** @type {any} */ (null); // the question on the card
+const early = new Set(); // the fingers that came down too soon
+let lifted = { early: false, at: -Infinity }; // the last finger to leave the screen
+addEventListener(
+  'pointerdown',
+  e => {
+    if (fresh || !dlg.open) early.add(e.pointerId);
+    else early.delete(e.pointerId);
+  },
+  true,
+);
+addEventListener(
+  'pointerup',
+  e => (lifted = { early: early.delete(e.pointerId), at: performance.now() }),
+  true,
+);
+const tooSoon = () =>
+  dlg.classList.contains('field') &&
+  (fresh || (lifted.early && performance.now() - lifted.at < 400));
+
 // Draws the card only when what it says has changed, so that no tap is lost.
 function paint(/** @type {string} */ html) {
   if (dlg.dataset.html === html) return;
@@ -47,6 +72,19 @@ function paint(/** @type {string} */ html) {
 function show(/** @type {boolean} */ field) {
   dlg.setAttribute('aria-labelledby', 'findt');
   dlg.classList.toggle('field', field);
+  const ask = trip()?.mist.ask;
+  if (field && (!dlg.open || shown !== ask)) {
+    fresh = true;
+    const turn = ++freshT,
+      now = () => {
+        if (turn !== freshT) return;
+        fresh = false;
+        findsDraw();
+      };
+    // (From when it is on the screen: a slow phone may take a while to draw it.)
+    requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(now, WAIT)));
+  }
+  shown = ask;
   if (dlg.open) return;
   if (field) dlg.show();
   else dlg.showModal();
@@ -64,6 +102,8 @@ export function openFind() {
   draw(r, true);
   return true;
 }
+// (The potions to choose from lie where the card does.)
+const potsOpen = () => !!document.querySelector('[data-pots][aria-expanded="true"]');
 function draw(/** @type {any} */ r, open = dlg.open) {
   const v = askView(r),
     field = watching();
@@ -71,13 +111,14 @@ function draw(/** @type {any} */ r, open = dlg.open) {
   if (!v || !open) return hide();
   paint(face(v));
   show(field);
+  dlg.classList.toggle('fresh', field && fresh);
   // They fight first: the answers wait (the card itself is put away in the field).
   const fight = hunted(r);
   dlg.classList.toggle('fight', fight);
   for (const b of dlg.querySelectorAll('[data-ans]')) {
     const e = /** @type {HTMLButtonElement} */ (b),
       a = v.answers.find(x => x.k === e.dataset.ans);
-    e.disabled = !!a?.off || (fight && e.dataset.ans !== 'aside');
+    e.disabled = !!a?.off || ((fight || (field && fresh)) && e.dataset.ans !== 'aside');
   }
   qs(dlg, '.fwait i i').style.width = Math.round((100 * v.left) / v.wait) + '%';
   const say = fight ? t('find.fight') : t('find.waits', { n: Math.max(1, Math.ceil(v.left / 60)) }),
@@ -97,7 +138,7 @@ export function findsDraw() {
     else if (dlg.open && !told) hide();
     return;
   }
-  const clear = !!ask && !hunted(r) && !packIsOpen() && !miniIsOpen();
+  const clear = !!ask && !hunted(r) && !packIsOpen() && !miniIsOpen() && !potsOpen();
   if (aside !== ask) aside = null;
   again.hidden = !clear || !aside;
   if (!again.hidden && !again.innerHTML) again.innerHTML = `<b>?</b> ${t('find.again')}`;
@@ -118,7 +159,7 @@ dlg.addEventListener('click', e => {
     return hide();
   }
   // (A double tap must not strike the vein twice, nor answer what comes after.)
-  if (!r || tapRepeats()) return;
+  if (!r || tapRepeats() || tooSoon()) return;
   const town = !watching();
   if (!askChoose(r, k)) return draw(r);
   emit('trip:answered'); // (the light on the Mist button goes out at once)
@@ -146,6 +187,10 @@ export const farHtml = (/** @type {string} */ now) =>
         `<button type="button" data-far="${k}" aria-pressed="${k === now}">${t('far.' + k)}</button>`,
     )
     .join('')}</div>`;
+/** For the trip being planned, with a word when the job they took may lie further out. */
+export const farPlan = (/** @type {any} */ plan) =>
+  farHtml(plan.far) +
+  (plan.contract && plan.far === 'near' ? `<p class="tired">${t('far.job')}</p>` : '');
 /** The same for the trip under way: on its page, and on the map in the field. */
 export const farNow = (/** @type {any} */ r) => farHtml(howFar(r));
 export function farTap(/** @type {Event} */ e) {

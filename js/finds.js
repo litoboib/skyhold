@@ -155,6 +155,16 @@ function open(/** @type {any} */ r, /** @type {any} */ a) {
   note(r, t('find.met.' + (a.kind === 'job' ? 'job' : a.kind), { title: m.contract?.title || '' }));
   save();
 }
+// They walk on. (Of the job: they will ask again, if there is still time to and they go that far.)
+function passBy(/** @type {any} */ r) {
+  const m = r.mist,
+    c = m.contract,
+    kind = m.ask.kind,
+    ends =
+      kind === 'job' && (!within(r, c) || r.t + (ASK.jobAgain + ASK.wait) * m.hour > m.duration);
+  note(r, t(ends ? 'find.passed.last' : 'find.passed.' + kind, { title: c?.title || '' }));
+  shut(r);
+}
 function shut(/** @type {any} */ r) {
   const m = r.mist,
     a = m.ask;
@@ -178,8 +188,7 @@ export function tickFinds(/** @type {any} */ r, /** @type {number} */ dt) {
     const gone =
       a.kind === 'pack' && !pack(r, a).some((/** @type {any} */ g) => g.asleep && !g.aggro);
     if (gone || r.t >= a.until || (!fight && !m.auto && gap(L, a.from) > ASK.leave)) {
-      note(r, t('find.passed.' + a.kind, { title: m.contract?.title || '' }));
-      shut(r);
+      passBy(r);
       save();
     }
     return;
@@ -195,7 +204,7 @@ export function tickFinds(/** @type {any} */ r, /** @type {number} */ dt) {
     !c.hold &&
     jobChoices(r).length &&
     gap(L, c) <= 80 &&
-    (jobTime(r) || !m.auto)
+    (jobWaits(r) || !m.auto)
   ) {
     c.asked = c.seen = true;
     return open(r, { kind: 'job', x: c.x, y: c.y, from, seed: Math.floor(c.x * 31 + c.y) });
@@ -226,6 +235,15 @@ function room(/** @type {any} */ r, /** @type {number} */ w, kinds = LEAVE, now 
     q = now ? r : { ...r, mist: m };
   for (const k of kinds) while (loadInfo(q).free < w && m[k] > 0) m[k]--;
   return Math.min(w, loadInfo(q).free);
+}
+// What the card says of it: "12 wood and 3 stone stay behind", or `none` when nothing has to.
+function behind(/** @type {any} */ r, /** @type {number} */ w, kinds = LEAVE, none = '') {
+  const q = { ...r, mist: { ...r.mist } };
+  room(q, w, kinds, true);
+  const what = kinds
+    .filter(k => q.mist[k] < r.mist[k])
+    .map(k => t('find.left.' + k, { n: r.mist[k] - q.mist[k] }));
+  return what.length ? t('find.left', { what: what.join(', ') }) : none;
 }
 // Who creeps best, and how likely it goes well.
 function creeper(/** @type {any} */ r) {
@@ -276,7 +294,9 @@ const ANSWERS = {
       answer(
         'carry',
         t('find.box.carry'),
-        t(fits ? 'find.box.weighs' : 'find.box.full', { n: B.weighs }),
+        fits
+          ? t('find.box.weighs', { n: B.weighs }) + behind(r, B.weighs)
+          : t('find.box.full', { n: B.weighs }),
         {
           off: !fits,
         },
@@ -289,14 +309,20 @@ const ANSWERS = {
       m = r.mist,
       wood = room(r, C.wood, ['stone']);
     return [
-      answer('sleep', t('find.camp.sleep'), t('find.camp.found', { odds: oneIn(C.found) }), {
+      // (C.found comes on top of any night's own ambushes: together they came on 47 nights of 48.)
+      answer('sleep', t('find.camp.sleep'), t('find.camp.found'), {
         danger: true,
-        odds: 1 - C.found,
+        odds: 0,
         off: m.duration - r.t < m.nap || disturbed(r),
       }),
-      answer('strip', t('find.camp.strip', { n: wood }), t(wood ? 'find.safe' : 'field.full'), {
-        off: !wood,
-      }),
+      answer(
+        'strip',
+        t('find.camp.strip', { n: wood }),
+        wood ? t('find.safe') + behind(r, C.wood, ['stone']) : t('field.full'),
+        {
+          off: !wood,
+        },
+      ),
     ];
   },
   pack(r, a) {
@@ -332,7 +358,7 @@ const ANSWERS = {
 /** The question that is open, as the card shows it, or null. */
 export function askView(/** @type {any} */ r) {
   const a = r?.mist?.ask;
-  if (!a || r.over) return null;
+  if (!a || r.over || !living(r).length) return null;
   const c = r.mist.contract,
     job = a.kind === 'job',
     n = a.kind === 'pack' ? pack(r, a).length : a.step * FINDS.vein.pays;
@@ -442,10 +468,8 @@ export function askChoose(/** @type {any} */ r, /** @type {string} */ k) {
   if (!v || !a || (k !== 'leave' && (!q || q.off))) return false;
   // (Nobody strikes a vein or a camp's tent while monsters are at them.)
   if (r.gobs.some((/** @type {any} */ g) => g.aggro && !g.dead)) return false;
-  if (k === 'leave') {
-    note(r, t('find.passed.' + a.kind, { title: v.title }));
-    shut(r);
-  } else {
+  if (k === 'leave') passBy(r);
+  else {
     if (!a.step) r.mist.answered = (r.mist.answered || 0) + 1;
     if (a.kind === 'job') {
       if (

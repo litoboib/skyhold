@@ -2,7 +2,7 @@
 // measured trips (scripts/tripodds.js), not from the party's own guess before each fight, which
 // is poor. The numbers in ODDS are what that script fitted; run it again after a change to fights,
 // monsters or trips.
-import { RAID } from './dungeons.js';
+import { RAID, TRIP } from './dungeons.js';
 import { bondMul } from './relationships.js';
 import { stats } from './units.js';
 import { raidBeh } from './tactics.js';
@@ -49,8 +49,25 @@ export function tripRisk(/** @type {Champion[]} */ team, /** @type {string} */ f
     n = tripSigns(team).reduce((sum, x, i) => sum + x * (fit[i] || 0), 0);
   return 1 / (1 + Math.exp(-n));
 }
-/** The warning in one word: 'safe', 'risky' or 'doomed' (js/text.js: 'odds.'). */
-export function tripOdds(/** @type {Champion[]} */ team, /** @type {string} */ far) {
-  const p = tripRisk(team, far);
-  return { k: p < ODDS.safe ? 'safe' : p > ODDS.doomed ? 'doomed' : 'risky', p };
+/** Whether food for this many days lasts: 'full', 'thin' (hungry, but alive) or 'starve'. */
+export function foodLasts(/** @type {number} */ fed) {
+  if (fed >= TRIP.days) return 'full';
+  return 24 * (TRIP.days - fed) - TRIP.mealAt < Math.ceil(100 / TRIP.hunger) ? 'thin' : 'starve';
+}
+/** The warning in one word: 'safe', 'risky' or 'doomed' (js/text.js: 'odds.'), and why. With less
+ * food than the trip needs it is never safe, whoever goes. */
+export function tripOdds(
+  /** @type {Champion[]} */ team,
+  /** @type {string} */ far,
+  fed = TRIP.days,
+) {
+  const p = tripRisk(team, far),
+    food = foodLasts(fed),
+    k =
+      p > ODDS.doomed || food === 'starve'
+        ? 'doomed'
+        : p < ODDS.safe && food === 'full'
+          ? 'safe'
+          : 'risky';
+  return { k, p, why: food === 'full' ? k : 'hungry' };
 }

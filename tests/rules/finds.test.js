@@ -169,6 +169,68 @@ module.exports = {
       );
     }),
 
+  'what the card and the guild promise is what happens': () =>
+    withGame({ seed: 'promise' }, async game => {
+      await setOut(game);
+      const r = await game.evaluate(() => {
+        const out = {};
+        // The strongbox names everything that has to stay behind, and nothing else does.
+        const r = meet('box', 5),
+          m = r.mist,
+          goods = () => LEFT.map(k => m[k]);
+        const LEFT = ['stone', 'wood', 'ore', 'herbs'];
+        Object.assign(m, { stone: 2, wood: 1, ore: 0, herbs: 0 });
+        while (loadInfo(r).free > 0) m.herbs++;
+        const was = goods(),
+          said = askView(r).answers[0].sub;
+        askChoose(r, 'carry');
+        out.box = LEFT.map((k, i) => {
+          const n = was[i] - m[k];
+          return n > 0 ? said.includes(`${n} ${k}`) : !said.includes(k);
+        });
+        out.herbs = was[3] > m.herbs;
+        // The job: "again tomorrow" only when there is one, and never sooner by themselves.
+        const L = r.lead,
+          job = () => {
+            m.contract = { ...board(S, 'woods')[0], x: L.x, y: L.y };
+            Object.assign(m, { ask: null, askIn: 0, finds: [], auto: true });
+            tickFinds(r, 0.05);
+            askChoose(r, 'leave');
+            return m.log[0].text;
+          };
+        out.again = /tomorrow/.test(job());
+        Object.assign(m, { askIn: 0 });
+        m.contract.asked = false;
+        tickFinds(r, 0.05);
+        out.soon = !!m.ask;
+        const t = r.t;
+        r.t = m.duration - 5 * m.hour;
+        out.last = /tomorrow/.test(job());
+        r.t = t;
+        // Nobody left alive to ask.
+        meet('pack', 5);
+        for (const u of r.units) u.dead = true;
+        out.nobody = askView(r);
+        // Without food for the whole trip it is never "Safe", however strong they are.
+        const strong = S.champs.map(c => ({ ...c, star: 6 }));
+        out.food = [7, 6, 5, 1].map(fed => tripOdds(strong, 'near', fed).k);
+        return out;
+      });
+      eq(
+        r,
+        {
+          box: [true, true, true, true],
+          herbs: true,
+          again: true,
+          soon: false,
+          last: false,
+          nobody: null,
+          food: ['safe', 'risky', 'doomed', 'doomed'],
+        },
+        'the words',
+      );
+    }),
+
   'closing the game over an open card brings back the same card with the same outcome': () =>
     withGame({ seed: 'same' }, async game => {
       await setOut(game);

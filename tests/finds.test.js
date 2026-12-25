@@ -164,6 +164,7 @@ module.exports = {
               const r = document.querySelector(sel).getBoundingClientRect();
               return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
             }, sel);
+        await page.waitForSelector('[data-ans="salvage"]:not(:disabled)');
         const thumb = { ...(await mid('#raid .stick-home')), id: 0 },
           pushed = { ...thumb, x: thumb.x + 30 },
           other = { ...(await mid('[data-ans="salvage"]')), id: 1 };
@@ -174,6 +175,44 @@ module.exports = {
         await page.waitForFunction(() => R.mist.contract.action === 'salvage');
         await touch('touchEnd', pushed);
       }),
+
+  'a tap meant for the ground never answers a card that has only just opened': () =>
+    withPage(phone('early'), async page => {
+      await newGame(page, 0);
+      await setOut(page);
+      await page.evaluate(() => tripLook());
+      const input = await page.context().newCDPSession(page),
+        touch = (type, ...touchPoints) =>
+          input.send('Input.dispatchTouchEvent', { type, touchPoints }),
+        // A vein right where they stand; the middle of its first answer, and whether it is asked still.
+        find = () =>
+          page.evaluate(() => {
+            Object.assign(R.mist, { ask: null, askIn: 0, last: null, crystals: 0 });
+            R.mist.finds = [{ kind: 'vein', x: R.lead.x, y: R.lead.y, day: 0, seed: 5 }];
+            tickFinds(R, 0.05);
+            raidHud();
+            const b = document.querySelector('[data-ans="strike"]').getBoundingClientRect();
+            return { x: b.x + b.width / 2, y: b.y + b.height / 2, id: 0 };
+          }),
+        struck = () => page.evaluate(() => R.mist.crystals);
+      const at = await find();
+      await touch('touchStart', at);
+      await touch('touchEnd');
+      eq(await struck(), 0, 'a tap at once');
+      // A finger that was down before the card came, and leaves once the answers can be taken.
+      await page.evaluate(() => {
+        R.mist.ask = null;
+        raidHud();
+      });
+      await touch('touchStart', at);
+      await find();
+      await page.waitForSelector('[data-ans="strike"]:not(:disabled)');
+      await touch('touchEnd');
+      await page.evaluate(() => new Promise(requestAnimationFrame));
+      eq(await struck(), 0, 'a finger that was already down');
+      await page.tap('[data-ans="strike"]');
+      await page.waitForFunction(() => R.mist.crystals === FINDS.vein.pays);
+    }),
 
   'how far out is told on the trip’s page and on the map, and they keep to it': () =>
     withPage(phone('far'), async page => {
