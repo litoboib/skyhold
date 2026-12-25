@@ -183,13 +183,14 @@ module.exports = {
           forge: at({ k: 'forge', l: 2, hp: 140, w: [] }),
           smithy: at({ k: 'smithy', l: 1, hp: 100, w: [] }),
           busy: at({ k: 'smithy', l: 1, hp: 100, w: ['Someone'] }),
+          call: t('sq.call.smith'),
         };
       });
       ok(/\+12% attack/.test(said.forge[0]), said.forge[0]);
-      ok(!/need some gear/i.test(said.forge[1]), said.forge[1]);
+      ok(said.forge[1] !== said.call, said.forge[1]);
       for (const words of [said.smithy, said.busy]) {
         ok(/3 ore and 2 wood/.test(words[0]), words[0]);
-        ok(/need some gear/i.test(words[1]), words[1]);
+        eq(words[1], said.call, 'called in to be served');
       }
     }),
 };
