@@ -9,7 +9,7 @@ import { SQ, SQV, sqStand } from './square3d.js';
 import { lens } from './square3dview.js';
 import { heightAt } from './stonebridgeground.js';
 import { placeDoor, placeSpots } from './stonebridgespots.js';
-import { t3Free } from './town3d.js';
+import { t3Free } from './town3dfree.js';
 import { t3Man, t3Pace, t3Stale } from './town3dfig.js';
 import { townView } from './townwalk.js';
 import { cheer, uncheer } from './openingstage.js';

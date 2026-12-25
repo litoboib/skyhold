@@ -5,8 +5,10 @@ import { ING_BY, INGREDIENTS } from './ingredients.js';
 import { S } from './core.js';
 import { UI, qs } from './dom.js';
 import { RARES } from './gatehome.js';
-import { act, mistGo, mistOffer } from './map.js';
+import { act, mistOffer } from './map.js';
+import { mistGo } from './guildgo.js';
 import { inMist, restLeft } from './trip.js';
+import { thirtyBind, thirtyHtml } from './thirtyview.js';
 import { ico } from './unitsview.js';
 import { draw } from './ui.js';
 
@@ -25,7 +27,7 @@ export function guildHtml() {
     )
     .join('');
   return `<div class="sth"><h2 style="margin:0">${t('guild.title')}</h2><button class="chip" id="wdb">${t('wild.backToTown')}</button></div>
-  <p class="syp">${t('guild.about')}</p>
+  ${thirtyHtml()}<p class="syp">${t('guild.about')}</p>
   <div class="guild"><section><h2>${t('guild.who')}</h2>${party ? `<div class="party">${party}</div>` : `<p class="syp">${t('portal.empty')}</p>`}<button class="chip" id="wdp">${t('guild.party')}</button></section>
   <section>${mistOffer()}</section></div>
   ${pantryHtml()}${raresHtml()}${mistGo()}`;
@@ -41,6 +43,7 @@ export function bindGuild(/** @type {HTMLElement} */ el) {
     const e = /** @type {HTMLElement} */ (b);
     e.onclick = () => act('pack-far-' + e.dataset.far);
   });
+  thirtyBind(el, draw);
   el.querySelectorAll('[data-act]').forEach(b => {
     const e = /** @type {HTMLElement} */ (b);
     e.onclick = () => act(e.dataset.act);

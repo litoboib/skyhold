@@ -2,7 +2,6 @@ import { gradeOf } from './inventory.js';
 import { healPose } from './healcast.js';
 // Dungeons in 3D, part 2 of 3 (js/delve3d.js starts it): champions and monsters as animated
 // figures, by family and kind (monLook in js/combat.js).
-// ---------- figures ----------
 // Monsters: goblins and orcs in the green of the pack's zombie skin, skeletons in bone,
 // wraiths from its shadow creature, and beasts made in js/beast3d.js (the pack has no animals).
 import { have } from './core.js';
@@ -10,12 +9,16 @@ import { T3S, ctx2d } from './dom.js';
 import { kindOf, monLook } from './combat.js';
 import { R, RCOL, rdist } from './raid.js';
 import { fxOffset, fxOn } from './fx.js';
-import { chillOf, hitFlash } from './hitfx.js';
+import { hitFlash } from './hitfx.js';
+import { chillOf } from './woundmarks.js';
 import { sitDown } from './restview.js';
 import { trickGlow } from './castmarks.js';
 import { carryShield, shield3d } from './trickmarks.js';
-import { T3, t3DrawnTex, t3Free } from './town3d.js';
-import { T3Q, t3Arm, t3Body, t3CustomOf, t3Hair, t3Own, t3QFig, t3Size } from './town3dfig.js';
+import { T3 } from './town3d.js';
+import { t3DrawnTex } from './town3dkit.js';
+import { t3Free } from './town3dfree.js';
+import { T3Q, t3Arm, t3Body, t3Hair, t3QFig, t3Size } from './town3dfig.js';
+import { t3CustomOf, t3Own } from './town3drig.js';
 import { D3, d3Vis } from './delve3d.js';
 import { d3Suit } from './delve3dpaint.js';
 import { d3Beast, d3BeastMove } from './beast3d.js';
@@ -553,9 +556,7 @@ export function d3Figures(dt, gdt) {
     if (g.breach) return;
     const show = R.t >= g.spawnAt && d3Vis(g);
     let f = view.figs.get(g);
-    // (A level's boss is made as the battle opens: nobody else wears a crown, and its shader would
-    // else be built as they first come into view.)
-    if (!f && !show && !(g.boss && !view.warm && !R.mist)) return;
+    if (!f && !show) return;
     if (!f) view.figs.set(g, (f = d3MakeFig(g, true)));
     seen.add(g);
     if (show) d3Pose(g, f, dt, gdt);

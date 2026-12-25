@@ -5,7 +5,7 @@ import { board } from './contracts.js';
 import { ELS, PARTY_MAX, SUMMON } from './champions.js';
 import { MONSTER } from './monsters.js';
 import { BLD, BLD_CAT, JOB, MEALS, ROOMS } from './buildings.js';
-import { expeditionPlan, shortage, TOWER_COST, canBuildTower } from './mist.js';
+import { expeditionPlan, TOWER_COST, canBuildTower } from './mist.js';
 import { RAID, TRIP } from './dungeons.js';
 import { COST } from './economy.js';
 import { RESI, RESN, WX, WXL } from './life.js';
@@ -23,10 +23,12 @@ import { hpBarHtml, hpMini } from './townview.js';
 import { isOut } from './wildgate.js';
 import { portal, spend, stock, townMoney, townPay } from './money.js';
 import { portalPrice, portalWaits } from './portal.js';
-import { trip, tripWhy } from './trip.js';
+import { trip } from './trip.js';
+import { mistStatus } from './mist.js';
 import { openTrip } from './tripview.js';
 import { farPlan } from './findsview.js';
-import { foodHtml, goHtml, tripNow } from './guildwarn.js';
+import { foodLasts } from './tripodds.js';
+import { packing } from './guildgo.js';
 import { DAY, LIMIT, dmul, gSlots, left } from './defenses.js';
 import { worldNow } from './clock.js';
 import { jailTab } from './jailview.js';
@@ -335,6 +337,13 @@ export function mapHtml() {
     );
   return town + ov + hudHtml() + panelHtml(side) + barHtml();
 }
+// The trip under way, with the way to its page, or ''.
+function tripNow() {
+  const out = trip();
+  if (!out) return '';
+  const m = mistStatus(out);
+  return `<p>${t('trip.day', { day: m.day, days: TRIP.days })} · ${t('trip.left', { left: m.left })}</p><button class="pb" data-act="trip">${t('trip.title')}</button>`;
+}
 // At the Explorers' Guild (js/guildview.js): the trip under way, or what to pack for the next one.
 export function mistOffer() {
   const out = tripNow();
@@ -354,12 +363,18 @@ export function mistOffer() {
   // The dungeon does not wait for them. (A trip takes less than its 7 days of the town's time, as
   // the party's own runs faster asleep: how much less nobody knows yet, so this says "may".)
   const breakFirst = LIMIT - (worldNow() - S.clearedAt) < TRIP.days * DAY;
+  // The first meal they would miss, and whether they last until they are pulled home.
+  const food = foodLasts(plan.fed),
+    low =
+      food === 'full'
+        ? ''
+        : `<p class="tired">${t(food === 'thin' ? 'map.mist.foodThin' : 'map.mist.foodLow', { day: plan.fed + 1, hours: Math.ceil(100 / TRIP.hunger) })}</p>`;
   return box(`<div class="mistChoices">
         <p><b>${t('far.label')}</b> · ${t('far.tip')}</p>${farPlan(packing)}
         <p>${t('map.mist.rules', { days: TRIP.days, hours: TRIP.days, rest: TRIP.rest })}</p>
         ${breakFirst ? `<p class="tired">${t('map.mist.break', { left: `<b class="cdv">${left()}</b>` })}</p>` : ''}
         <div class="fedRow"><button type="button" data-act="pack-fed-" aria-label="${t('map.mist.less')}" ${plan.fed <= 1 ? 'disabled' : ''}>−</button><b>${t('map.mist.fed')} · ${plan.fed}</b><button type="button" data-act="pack-fed+" aria-label="${t('map.mist.more')}" ${plan.fed >= TRIP.days ? 'disabled' : ''}>+</button></div>
-        <p>${t('map.mist.food', { n: plan.food, have: Math.floor(S.res.food) })}</p>${foodHtml(plan.fed)}
+        <p>${t('map.mist.food', { n: plan.food, have: Math.floor(S.res.food) })}</p>${low}
         <div><span>${t('map.mist.kits')}</span>${[0, 1, 2, 3].map(i => pick('kits' + i, i, plan.kits === i)).join('')}</div>
         <div>${pick('light', (plan.lantern ? '✓ ' : '') + t('map.mist.lantern', { cost: COST.lantern }), plan.lantern)}</div>
         <p>${t('map.mist.night')}</p>
@@ -378,21 +393,6 @@ export function mistOffer() {
           <ul>${['kit', 'lantern', 'repair'].map(k => `<li>${t('packtown.tip.' + k, { n: COST.torch })}</li>`).join('')}</ul>
         </details></div>`);
 }
-/** The way out, at the foot of the guild's page (js/guildwarn.js). '' while a party is out. */
-export function mistGo() {
-  if (trip()) return '';
-  const plan = expeditionPlan(S.champs.length, packing);
-  return goHtml(plan, tripWhy() || shortage(S, plan));
-}
-const packing = {
-  region: 'woods',
-  far: 'far',
-  fed: TRIP.days,
-  kits: 0,
-  lantern: false,
-  frame: false,
-  contract: '',
-};
 let postingOpen = false;
 function contractChoices() {
   const offers = board(S, packing.region);

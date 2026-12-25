@@ -47,7 +47,7 @@ interface Town3D {
   /** textures made on a canvas, by key (js/delve3d.js) */
   dtex?: Record<string, Tex3>;
   flame?: Tex3;
-  /** figure geometry by kind (js/town3dfig.js) */
+  /** figure geometry by kind (js/town3drig.js, js/beast3d.js) */
   cgeo?: Record<string, Geo3>;
 }
 
@@ -63,7 +63,7 @@ interface Delve3D {
   figs: Map<any, any>;
   look: Vec3 | null;
   clock: number;
-  /** whether its shaders have been asked for (js/delve3dframe.js) */
+  /** whether its shaders have been asked for (js/battleshaders.js) */
   warm?: boolean;
   shaded?: boolean;
   /** fog of war: one texel per map cell, read by the floor and wall shaders */
