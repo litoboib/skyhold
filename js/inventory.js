@@ -315,10 +315,11 @@ export function unequip(c, s) {
   return '';
 }
 // ---------- Moving gear (each returns what to tell the player, or '') ----------
-// Puts bag slot i's item in the stash.
+// Puts bag slot i's item in the stash. (An empty slot has none.)
 /** @param {Champion} c @param {number} i */
 export function toStash(c, i) {
   have(c.inv);
+  if (!c.inv[i]) return '';
   stashAdd(c.inv[i]);
   c.inv[i] = null;
   return '';

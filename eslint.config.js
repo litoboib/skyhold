@@ -91,6 +91,12 @@ module.exports = [
     plugins: { skyhold: { rules: { words: require('./scripts/wordrule.js').rule } } },
     rules: { 'skyhold/words': 'error' },
   },
+  // No file grows into several things at once (scripts/sizes.js, docs/MODULES.md).
+  {
+    files: ['js/**/*.js'],
+    plugins: { sizes: { rules: { size: require('./scripts/sizes.js').rule } } },
+    rules: { 'sizes/size': 'error' },
+  },
   // Looks only: these may use Math.random (nothing here changes what happens in the game).
   {
     files: [
@@ -138,6 +144,7 @@ module.exports = [
       'scripts/openingjourney.js',
       'scripts/parties.js',
       'scripts/perf.js',
+      'scripts/perffight.js',
       'scripts/trips.js',
       'scripts/townlife.js',
     ],

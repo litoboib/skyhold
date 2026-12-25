@@ -185,19 +185,27 @@ with `started(page)` rather than a fixed pause, and put a save in place with `re
 machine is slower than yours. A tap or a wait may take a minute before it counts as failed; `npm run lint`
 stops at a test that gives one less (`scripts/waitrule.js`).
 
+Lint also stops a file of `js/` that grows too long (600 lines, tables apart; `scripts/sizes.js`).
+The game's systems, which files own each, and how the ten files that were already longer are to be
+cut: `docs/MODULES.md`. `node --no-warnings scripts/balanceprint.js` proves a change to the fight's
+code changed no fight (99 seeded battles compared at every step).
+
 Drawing 3D without a graphics chip takes most of a run's time, so `tests/quality.js` says how each
 test file has it: in full (files that judge the picture, its speed or memory), off (files that only
 check panels, rules and saves) or, for every other file, at Low. On the built file every case
 draws in full, as players see it. Put a new file that judges the
 picture in `FULL`. The longest cases start first, by the times `tests/times.js` keeps: each run
-notes this computer's own, and `npm run times` measures the ones in `tests/times.json`, which share
-the cases out fairly over GitHub's machines (worth doing after adding many or long cases).
+notes this computer's own, and `npm run times` measures the ones in `tests/times.json`. GitHub's
+machines share the cases out by what each took there (`tests/timesci.json`, written by
+`node scripts/citimes.js owner/repo <run id>` from a finished Check run: worth doing after adding
+many or long cases); a case not yet timed there goes by `tests/times.json`.
 
 To see where each frame's time goes in the main scenes (the 3D town, a dungeon, the goblin town
 battle, a room, the town's map):
 
 ```bash
 node scripts/perf.js
+node scripts/perffight.js   # one crowded battle with every effect, on a processor slowed 4 and 6 times
 ```
 
 For each scene: frames drawn, the game's own work per frame, drawing time, draw calls (the main
@@ -489,6 +497,7 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
   ordinary ones (`RAID.circle`; a boss's in proportion, `RAID.bossBlow`). Walk your leader out. The
   others step out by themselves, a little late, so a slow one is sometimes caught. A leader's short
   step in a fight (`DELVE.aside`) is theirs alone: the others fight on. A longer walk takes everyone.
+  So is a Blink, however far. A Blink or a Shoulder Charge ends a walk the leader was on, as a dash does.
 - **Casts**: a monster that casts stops and glows while a bar fills over its head. Shield Bash (every
   tank has it), Shadow Step and Spark break it if they land in time; their buttons pulse
   while a caster is near. Bash also dazes for a moment (not a boss). Out of reach, the tank runs up first.
@@ -591,7 +600,7 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
   Spells for one monster and those right beside it (Frost Shard, Stone Spike, and those that jump, like
   Spark) are only tapped; held, they say so.
 - **What a held skill shows** (`js/classpick.js`): held still, a class's own skill marks whom a quick
-  tap would take: a ring round each monster, the way Long Shot flies, the spot Blink jumps to. The
+  tap would take: a ring round each monster, the way Long Shot flies (to the first wall: neither it nor Pinning Arrow goes through one), the spot Blink jumps to. The
   screen and the skill ask the same function, so what is shown is what is struck. Slide to choose:
   Pinning Arrow, Shoulder Charge, Shadow Step and Wither Touch take the monster nearest the thumb's
   spot (`aim: 'one'`), Long Shot flies that way (`'line'`), Blink goes there, or as far as there is
@@ -736,7 +745,7 @@ defend the town keep their post.
 
 The rules are in `js/homes.js`, the plan in `docs/proposals/INN_QUARTER.md`. The first party home
 after all 7 days brings a page from a lost diary, which opens the Inn Quarter for good
-(`S.quarter`, missing until then). From then on The Inn has a page (`js/homesview.js`) with its six
+(`S.quarter`, missing until then). From then on the Summoning Hall has a page (`js/homesview.js`) with its six
 houses. The player chooses a house and who moves in, answers a clear question, and the town pays
 1,500 crystals. Nobody buys by themselves. A married couple moves in together. A home costs nothing
 a night; those who live in one still eat from the pantry. It is theirs for life: after a death the
@@ -789,7 +798,7 @@ personalities clash. A ✨ marks a wanderer who found something in the last few 
 The Town tab opens on **Stonebridge**: the Great Square round its fountain, with the buildings on
 its streets, eight building lots facing the square and the dungeon portal on its west side.
 (Before your first summon, with **🗺️ Map**, and where 3D cannot run, it shows the town's map seen
-from above instead.) New champions arrive at The Inn, champions live at the Budget Inn, the guard
+from above instead.) New champions are called at the Summoning Hall, champions live at the Budget Inn, the guard
 is at the Town Hall, trips are planned at the Explorers' Guild and the synthesizer is at the
 Enchanter.
 You walk as a champion you choose (**Walk as…**, remembered). Drag the left side to walk (the
@@ -855,7 +864,10 @@ shapes in their kind's colour. Archers and casters among them shoot arrows and b
 animations. Health bars, damage numbers, arrows, spells and rings are drawn over the 3D view. In a crowd
 (more than five monsters awake) plain blows and ordinary monsters' bars fade, and a cast, a lit fuse and
 the boss's gold-framed health are drawn last, over the rest (`js/castmarks.js`; pictures before and after
-in `docs/looks/crowd-*.jpg`). In both views,
+in `docs/looks/crowd-*.jpg`). What hinders all monsters alike then shows only on the boss and on your
+target, and a War Banner's cloth is see-through. On the ground the party's own marks (a banner's ring,
+a Snare, grave hands) lie under everything that warns of a blow, and the necromancer's risen glow green
+under a green bar (`docs/looks/meet-*.jpg`). In both views,
 tapping works as in 2D: tap a champion to lead with them, a monster to focus the party on it, or the
 ground to lead. Auto-run delves stay in 2D.
 

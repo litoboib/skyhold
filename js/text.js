@@ -82,7 +82,7 @@ export const TEXT = {
   'tip.jailedOne':
     '{name} is in jail over the tax. Pay what they owe at the Town Hall, or wait: they are free in {left}.',
   'tip.shortHanded':
-    'Your champions are too few to fill a party. The portal is gathering crystals to call the next one. Fight on short-handed, or start a new town at The Inn.',
+    'Your champions are too few to fill a party. The portal is gathering crystals to call the next one. Fight on short-handed, or start a new town at the Summoning Hall.',
   'tip.noParty':
     'Nobody is in your party, so nobody can fight. Tap Champions to add someone from the reserve.',
   'tip.smallParty':
@@ -104,8 +104,11 @@ export const TEXT = {
     'Some buildings were wrecked and stopped working. Tap them on the map to repair them.',
   'tip.hungry':
     'The Budget Inn’s pantry is empty and its guests are hungry. Build a farm and hire a farmer.',
-  'tip.poor':
-    '{name} could not pay for a bed and slept in the stable. Work pays: make them a chef at the Budget Inn or a guard at the Town Hall.',
+  'tip.poor': '{name} could not pay for a bed and slept in the stable. Work pays: {work}.',
+  'tip.work.chef': 'make them a chef at the Budget Inn',
+  'tip.work.building': 'the {building} in town needs a worker',
+  'tip.work.guard': 'make them a guard at the Town Hall',
+  'tip.work.none': 'build something they can work in',
   'tip.full':
     'The Budget Inn is full, and {name} slept in the stable. An upgrade adds five more beds.',
   'tip.chef': 'The guests at the Budget Inn need a chef. Give someone the job in its kitchen.',
@@ -115,7 +118,7 @@ export const TEXT = {
     '{name} came through the portal and waits in your reserve. Meet them under Champions.',
   'tip.portalBed':
     'The portal is ready to call another champion, but nobody would have a bed. Repair or improve the Budget Inn.',
-  'tip.firstBuild': 'Win battles for wood, stone and crystals, then tap an empty plot to build.',
+  'tip.firstBuild': 'Win battles for wood, stone and crystals, then tap an empty lot to build.',
   'tip.keepSealed': 'Clear level {level} within {left} to keep the dungeon sealed.',
 
   // ---------- lobby and tabs (index.html) ----------
@@ -143,8 +146,8 @@ export const TEXT = {
   'lobby.tactic.assist': 'Assist',
   'lobby.tactic.finish': 'Finish',
   'lobby.tactic.guard': 'Guard',
-  'lobby.aim.assist': 'Fighters focus on enemies attacking your tank.',
-  'lobby.aim.finish': 'Fighters pick nearby enemies with the least health.',
+  'lobby.aim.assist': 'Fighters focus on monsters attacking your tank.',
+  'lobby.aim.finish': 'Fighters pick nearby monsters with the least health.',
   'lobby.aim.guard': 'Fighters protect healers first, then ranged allies.',
   'lobby.partyHow': 'Tap a card (or ⓘ) to see a champion; ⇄ swaps them for someone in reserve.',
   'tab.lobby': '‹ Lobby',
@@ -237,7 +240,7 @@ export const TEXT = {
   'map.empty': 'Empty lot. Build here',
   'map.wrecked': '💥 Wrecked',
   'map.lv': 'Lv {lv}',
-  'map.chamber': 'The Inn',
+  'map.chamber': 'Summoning Hall',
   'map.synth': 'Enchanter',
   'map.portal': 'Dungeon portal',
   'map.lodge': 'Budget Inn',
@@ -248,7 +251,7 @@ export const TEXT = {
   'sbm.tavern': 'Tavern',
   'sbm.bank': 'Bank',
   'bar.break': 'Break in {left}',
-  'bar.tapPlot': 'Tap a plot to build.',
+  'bar.tapPlot': 'Tap a lot to build.',
   'bar.walk': '🚶 Back to the streets',
   'panel.details': 'Details',
   'panel.close': 'Close',
@@ -257,7 +260,7 @@ export const TEXT = {
   'mats.need': 'Required materials',
   'mats.up': 'Materials for level {lv}',
   'mats.attempt': 'Cost per attempt',
-  'bld.chamber': 'The Inn · summoning',
+  'bld.chamber': 'Summoning Hall',
   'bld.chamber.first':
     'Stonebridge calls five champions. Choose one as your own, and take two of the others along.',
   'bld.chamber.hero': '👑 Call for help',
@@ -268,7 +271,7 @@ export const TEXT = {
   'bld.chamber.held': '{n} of {price} crystals',
   'bld.chamber.waits': 'Waiting for {n} more crystals.',
   'bld.chamber.fills':
-    'Waiting for {n} more crystals. With so few champions left, the portal also draws {day} a day out of the mist.',
+    'Waiting for {n} more crystals. With so few champions left, the portal also draws {day} a day out of the Mist.',
   'bld.chamber.soon': 'The portal is full. Someone is on their way.',
   'bld.chamber.bed.full': 'The Budget Inn has no free bed. Improve it to make room.',
   'bld.chamber.bed.wrecked': 'The Budget Inn is wrecked. Repair it, so that a newcomer has a bed.',
@@ -290,7 +293,7 @@ export const TEXT = {
   'bld.lodge.relax': '🛋️ Relaxing here: {who}',
   'bld.lodge.nobody': 'nobody right now',
   'bld.lodge.open': 'Open the inn',
-  'bld.lodge.wrecked': '<b>Wrecked:</b> residents have no beds and the kitchen is closed.',
+  'bld.lodge.wrecked': '<b>Wrecked:</b> guests have no beds and the kitchen is closed.',
   'bld.repair': 'Repair',
   'bld.synth': 'Enchanter · synthesizer',
   'bld.synth.about': 'Dissolve spare champions into star essence.',
@@ -312,7 +315,7 @@ export const TEXT = {
     'A party can also go through here into the Mist for days. Plan it at the Explorers’ Guild.',
   'portal.short':
     '<b>Your party has {n} of {max} champions:</b> you can go in short-handed, but every empty spot makes it harder.',
-  'portal.noHero': 'Choose your champion at The Inn before you enter.',
+  'portal.noHero': 'Choose your champion at the Summoning Hall before you enter.',
   'portal.empty': 'Your party is empty. Add someone under Champions.',
   'portal.raid':
     'Goblins hold the ruined town beyond the portal: {n} districts, and their warchief at the town hall. Whoever falls there never returns.',
@@ -378,7 +381,7 @@ export const TEXT = {
   'units.party': 'Your party',
   'units.empty': 'Empty',
   'units.reserve': 'Reserve',
-  'units.noReserve': 'No reserve champions yet. Newcomers arrive at The Inn.',
+  'units.noReserve': 'No reserve champions yet. Newcomers come by portal.',
   'units.yourHero': 'Your hero',
   'units.cancelSwap': 'Cancel swap',
   'units.add': 'Add to the party',
@@ -480,7 +483,7 @@ export const TEXT = {
   'lost.found': 'Start a new town',
   'lost.empty': 'Nobody is left',
   'lost.empty.text':
-    'The dead will not come back. The portal draws crystals out of the mist, and the days fly by until someone new comes through.',
+    'The dead will not come back. The portal draws crystals out of the Mist, and the days fly by until someone new comes through.',
   'lost.empty.town': 'The pantry has spoiled, and every building needs repair.',
   'lost.empty.news':
     'The town stands empty. The pantry spoiled, and the buildings fell into disrepair.',
@@ -598,7 +601,7 @@ export const TEXT = {
   'hero.pers': 'Personality',
   'hero.persNote': 'It shapes how they get along with others.',
   'hero.crest': 'Crest',
-  'hero.colour': 'Colour',
+  'hero.colour': 'Color',
   'hero.starts': 'Your hero starts at {star}★ with above-average potential.',
   'hero.raise': 'Raise this hero',
   'hero.later': 'Not now',
@@ -659,7 +662,11 @@ export const TEXT = {
     'Take two along ({n} to choose), one of them {name}, the healer. The fallen stay dead.',
   'open.duo.Archer':
     'Take two along ({n} to choose), one of them {name}, the archer. The fallen stay dead.',
+  // (The game was closed on a journey that somebody fell on: there are fewer to choose from.)
+  'open.duo.any': 'Take two along ({n} to choose). The fallen stay dead.',
+  'open.duo.one': 'Tap the one who comes along. The fallen stay dead.',
   'open.duoDone': 'The other two stay and help in town.',
+  'open.duoDoneOne': '{name} stays and helps in town.',
   'open.portal': 'Through the portal',
   'open.streetName': 'The street',
   'open.lesson.walk': 'Put your left thumb on the screen and slide it. That is how you walk.',
@@ -678,6 +685,10 @@ export const TEXT = {
     'The big crystals are out in the Mist, and so is worse than goblins. Take someone who shoots.',
   'open.after.other':
     'The big crystals are out in the Mist, and so is worse than goblins. Take the healer.',
+  'open.after.none':
+    'The big crystals are out in the Mist, and so is worse than goblins. Go only when you are ready.',
+  'open.after.lost':
+    'You came back, and that counts. Try the goblins again. The big crystals are out in the Mist, and so is worse than goblins.',
   // (Only with OPENING.mistAfter, js/openingdata.js: he asks for more wins before the Mist.)
   'open.more':
     'Good to see you back. Win there {n} more times, then we talk about where the big crystals are.',
@@ -695,7 +706,7 @@ export const TEXT = {
   'raid.anotherWave': 'The dungeon is still breaking: another wave of invaders is coming.',
   'raid.brokeOpen': 'The dungeon broke open. {head}',
   'raid.used': 'Items used: {items}.',
-  'raid.found': 'Found: {items} (now in town).',
+  'raid.found': 'Found: {items} (potions to the town, other items to your stash).',
   'raid.freed':
     'Level {level} cleared: the town is free! All {n} goblins were driven out. The champions return with {loot} and {drops} pieces of gear.',
   'raid.cleared':
@@ -710,9 +721,10 @@ export const TEXT = {
   'raid.leadsNow': '{name} leads the party now',
   'raid.chest': 'Chest: {got}',
   'raid.chestEmpty': 'empty',
-  'raid.chests': 'Chests opened: {list} (crystals to the town, items to the stash).',
+  'raid.chests':
+    'Chests opened: {list} (crystals and potions to the town, other items to your stash).',
   'raid.chestsLost':
-    'Chests opened: {list} (items to the stash; crystals only come home with a win).',
+    'Chests opened: {list} (potions to the town, other items to your stash; crystals only come home with a win).',
   'raid.next':
     'Half of these crystals fill the portal, which calls new champions. At this level, the next win today would pay ◆{n}.',
   'raid.nextNone': 'Winning this level again today would pay no more crystals.',
@@ -746,7 +758,7 @@ export const TEXT = {
   'raid.tag.taunt': 'Taunt!',
   'raid.tag.casting': 'Casting {skill}',
   'raid.ab.taunt': 'Taunt',
-  'raid.ab.tauntNote': 'Pulls every monster nearby onto this tank.',
+  'raid.ab.tauntNote': 'Pulls every monster nearby onto this tank for 6 seconds.',
   'raid.ab.bubble': 'Shield Bubble',
   'raid.ab.bubbleNote':
     'Tap, then tap an ally inside the ring: a bubble soaks damage for 5 seconds.',
@@ -769,7 +781,7 @@ export const TEXT = {
   'raid.aim.none': 'Nothing there to hit',
   'raid.aim.self': '{skill} aims itself: just tap it',
   'raid.snared': 'Held',
-  'raid.ab.wallNote': 'Halves damage taken for a few seconds.',
+  'raid.ab.wallNote': 'Halves damage taken for 5 seconds.',
   // Told once ever, when it first happens (teach() in js/raidcasts.js).
   'raid.teach.chant': 'A shaman chants! Break it with Shield Bash, or kill it first',
   'raid.teach.chantKill': 'A shaman chants! Kill it before it is done',
@@ -786,7 +798,7 @@ export const TEXT = {
   'raid.rest.done': 'All rested',
   'raid.teach.lead': 'Your leader’s skills wait for you: tap one on the right',
   'raid.noSkill': 'Empty skill slot',
-  'raid.abilities': 'Abilities',
+  'raid.abilities': 'Skills',
   'raid.hitNearest': 'Attack the nearest monster',
   'raid.hitTip': 'Attack the nearest monster. Slide down to dash the way you push the stick.',
   'raid.dash': 'Dash',
@@ -803,6 +815,7 @@ export const TEXT = {
   'skill.no.risen': 'None of your dead stands by a monster',
   'skill.no.ailing': 'Nobody in reach needs it',
   'skill.no.room': 'No room to jump',
+  'skill.no.sight': 'No monster in sight: walls stop arrows',
   'skill.no.way': 'No clear way to a monster',
   'skill.no.strong': 'No monster in range left to weaken',
   'raid.noMonster': 'No monster in range',
@@ -826,7 +839,7 @@ export const TEXT = {
   'mon.close': 'Tap to close',
   'mon.hp': 'Health',
   'mon.atk': 'Attack',
-  'mon.def': 'Armour',
+  'mon.def': 'Armor',
   'mon.agi': 'Agility',
   'mon.weak': 'Weak to',
   'mon.resist': 'Resists',
@@ -871,7 +884,7 @@ export const TEXT = {
   'map.mist.wood': '{n} wood of {have} · One kit is one night’s sleep',
   'map.mist.lantern': 'Lantern · ◆ {cost}',
   'map.mist.night':
-    'Half of every day is night. Monsters hunt sleepers more. A lantern limits each night hunt to one enemy.',
+    'Half of every day is night. Monsters hunt sleepers more. A lantern limits each night hunt to one monster.',
   'map.mist.towerOn': 'Watchtower active · 4s hunter warning',
   'map.mist.tower': 'Watchtower · ◆ {crystals} + {wood} wood',
   'map.mist.towerTip': 'Gives 4 seconds of warning before a hunt.',
@@ -904,7 +917,7 @@ export const TEXT = {
   'raid.mist.hunter': 'Hunter · {left}s',
   'raid.mist.tower1': 'Watchtower · hunter in {left}s',
   'raid.mist.tower2': 'Watchtower · two hunters in {left}s',
-  'raid.mist.hunt1': 'Something in the mist is hunting you.',
+  'raid.mist.hunt1': 'Something in the Mist is hunting you.',
   'raid.mist.hunt2': 'Night hunt · two hunters approach',
   'packui.title': 'Field pack',
   'packui.found': 'Found {n}',
@@ -1013,7 +1026,7 @@ export const TEXT = {
   'trip.tip': 'A party is out in the Mist. Tap the Mist button to see how they are.',
   'raid.linked': 'Linked strike +25%',
   'raid.exploreHint':
-    'Drag on the left to move. Tap a champion to lead with them. Tap an enemy to attack.',
+    'Drag on the left to move. Tap a champion to lead with them. Tap a monster to attack.',
   'raid.unit': '{name}: {state}',
   'raid.unitBars': '{who}. Health {hp} of {hpMax}, mana {mp} of {mpMax}',
   'raid.bar': '{n} / {max}',
@@ -1163,7 +1176,7 @@ export const TEXT = {
   'room.barracks.dummy':
     'Drills here toughen every champion: +{each}% health per level, +{now}% now.',
   'room.barracks.armor': 'Your party trains here: {names}.',
-  'room.barracks.armor.none': 'Your party trains here. Nobody of it is in town now.',
+  'room.barracks.armor.none': 'Your party trains here when it is in town.',
   'room.barracks.mess': 'Old tally marks of dungeon wins are carved into the wood.',
   'room.workshop.bench':
     'Sorting loot here brings home more wood and stone from the dungeon: +{each}% per level, +{now}% now.',
@@ -1228,7 +1241,7 @@ export const TEXT = {
   'lodge.full':
     '<h3>Fully upgraded</h3><p class="pd">The inn has {n} beds, the most it can have.</p>',
   'lodge.upNote':
-    'Opens wing {n} ({beds} beds) and room for another chef, who all learn to cook {meal}. The happiness of a guest who is fed then settles around {mood}.',
+    'Opens wing {n} ({beds} beds) and room for another chef. All chefs learn to cook {meal}. The happiness of fed guests then settles around {mood}.',
   'lodge.needs': 'Requirements',
   'lodge.trips': 'Trips brought home {have}/{need}',
   'lodge.upgrade': 'Upgrade the inn',
@@ -1320,7 +1333,7 @@ export const TEXT = {
   'def.watch': '👁️ Watch',
   'def.post': 'Post a guard',
   'def.isPatrol':
-    '<b>{name}</b> is patrolling the town. Patrols keep residents happier, sometimes find supplies and rebuild courage faster, but only get half the guard bonus when the dungeon breaks.',
+    '<b>{name}</b> is patrolling the town. Patrols keep champions happier, sometimes find supplies and rebuild courage faster, but only get half the guard bonus when the dungeon breaks.',
   'def.isWatch':
     '<b>{name}</b> is standing watch. Guards on watch fight at full strength during a dungeon break.',
   'def.toWatch': 'Station on watch',
@@ -1330,7 +1343,7 @@ export const TEXT = {
   'def.goodGuards':
     'Champions with low morale or weak stats make good guards. Each dungeon break they survive restores some of their courage.',
   'def.found': 'Patrols have found {list} so far.',
-  'def.posts': 'You have {n} guard posts. Each watchtower you build on a plot adds {more} more.',
+  'def.posts': 'You have {n} guard posts. Each watchtower you build on a lot adds {more} more.',
   'def.wallsDone':
     '<h3>Walls complete</h3><p class="pd">Your walls are at their highest level.</p>',
   'def.wallTo': 'Build walls to Lv {lv}',
@@ -1455,7 +1468,7 @@ export const TEXT = {
   'row.yes': 'Yes',
   'row.no': 'No',
   'row.special': 'Special',
-  'row.minions': 'Raises up to 3 skeleton minions',
+  'row.minions': 'Raises up to 3 fallen monsters',
   'row.mood': 'Mood effect',
   'row.resolveFx': 'Resolve effect',
   'row.none': 'None',
@@ -1607,7 +1620,7 @@ export const TEXT = {
   'sq.say.heat': 'Too hot for armor.',
   'sq.say.wind': 'Hold on to your hat!',
   'sq.wrecked': '{name} · Wrecked',
-  'sq.place.chamber': '✨ The Inn · summoning',
+  'sq.place.chamber': '✨ Summoning Hall',
   'sq.place.synth': '🔮 Enchanter · synthesizer',
   'sq.place.guard': '🛡️ Town Hall · guard',
   'sq.place.lodge': '🛏️ Budget Inn · champions',
@@ -1723,9 +1736,9 @@ export const TEXT = {
   // ---------- homes in the Inn Quarter (js/homes.js) ----------
   // (What the page says belongs to the story: docs/proposals/NEXT_DECISIONS.md, question 7.)
   'homes.page':
-    'They brought home a page from a lost diary. The Inn Quarter has opened: {n} houses there are for sale. Ask at The Inn.',
+    'They brought home a page from a lost diary. The Inn Quarter has opened: {n} houses there are for sale. Ask at the Summoning Hall.',
   'homes.open':
-    'The Inn Quarter has opened. {n} houses round the well are for sale: ask at The Inn.',
+    'The Inn Quarter has opened. {n} houses round the well are for sale: ask at the Summoning Hall.',
   'homes.at': 'Own home in the Inn Quarter',
   'homes.with': 'Home in the Inn Quarter with {name}',
   'homes.two': '{a} and {b}',
@@ -1768,7 +1781,7 @@ export const TEXT = {
   'hold.goal.train': 'Finish a practice bout',
   'hold.past.Calm': 'I tended the monastery garden. I kept three seeds when I left.',
   'hold.goal.garden': 'Plant a garden in town',
-  'hold.past.Proud': 'My family gave up its colours to pay a debt. I want to fly them again.',
+  'hold.past.Proud': 'My family gave up its colors to pay a debt. I want to fly them again.',
   'hold.goal.banner': 'Raise a banner in town',
   'hold.past.Kind': 'I grew up carrying soup to the night watch. No one ought to eat alone.',
   'hold.past.Loner': 'I kept the last lighthouse on the coast. I still like a quiet corner.',
@@ -1784,12 +1797,12 @@ export const TEXT = {
   'hold.says.wood': 'There’s a cache near the old well. Look under the third stone.',
   'hold.guest.food': 'Orrin · Baker',
   'hold.says.food': 'A loaf for the road? The night watch bought half my stall.',
-  'hold.goal.honorFor': 'Hold a remembrance for {name}',
+  'hold.goal.honorFor': 'Hold a funeral for {name}',
   'hold.goal.run': 'Take me along on a winning run',
   'hold.goal.mealWith': 'Share a meal with {name}',
   'hold.news.promise': '{name} fulfilled a promise. {goal}.',
   'hold.news.left': '{mate} felt left out when {a} and {b} shared supper.',
-  'hold.goal.memorial': 'Honor {name} at the memorial',
+  'hold.goal.memorial': 'Hold a funeral for {name}',
   'hold.news.fallen': '{name} has fallen. The hall will keep their story.',
   'hold.news.five': '{name} carried {weapon} to five victories.',
   'hold.news.bought': '{name} bought a {thing} for their room.',
@@ -1806,7 +1819,7 @@ export const TEXT = {
   'hold.no.build': 'Already built or short of materials.',
   'hold.news.built': '{name} completed in the Great Square.',
   'hold.no.memorial': 'No memorial found.',
-  'hold.no.service': 'This service has already been held.',
+  'hold.no.service': 'This funeral has already been held.',
   'hold.news.candles': '{names} lit candles for {name}.',
   'hold.no.champion': 'Choose a champion.',
   'hold.news.asked': '{name} asked for help. {goal}.',
@@ -1837,16 +1850,16 @@ export const TEXT = {
   'journal.today': 'Today',
   'journal.dispatch': 'Town dispatch',
   'journal.ready': '{names} · rewards ready',
-  'journal.count': '{n} champions in the hold',
+  'journal.count': '{n} champions in town',
   'journal.trusted': 'Trusted',
   'journal.distrusted': 'Distrusted',
   'journal.new': 'New leadership',
-  'journal.review': 'Review requests',
+  'journal.review': 'Review quests',
   'journal.latest': 'The latest',
-  'journal.empty': 'Meet your first visitor or take a request to start the chronicle.',
+  'journal.empty': 'Meet your first visitor or take a quest to start the chronicle.',
   'journal.hall': 'Hall of Heroes',
   'journal.hallNote':
-    'Remember fallen champions. A service restores up to 3 resolve to friends still grieving.',
+    'Remember fallen champions. A funeral restores up to 3 resolve to friends still grieving.',
   'journal.defense': 'Town defense',
   'journal.level': 'Level {n}',
   'journal.wins': '{n} wins',
@@ -1867,7 +1880,7 @@ export const TEXT = {
   'journal.how.victory': 'Town → Dungeon portal → win a battle',
   'journal.how.visit': 'Gazette → Introduce your champion',
   'journal.promise': 'Make a promise',
-  'journal.decline': 'Decline · −1 trust',
+  'journal.decline': 'Decline · −1 rep',
   'journal.fulfilled': '✓ Fulfilled',
   'journal.collect': 'Collect reward',
   'journal.underway': 'Promise in progress',
@@ -1885,7 +1898,7 @@ export const TEXT = {
   'journal.practice': 'Practice',
   'journal.nook': 'Furnish nook · 3 wood',
   'journal.money':
-    'Place personal furniture from storage using Build inside a room. Workers earn {wage} crystals at noon and 5 pm. Residents spend their own savings on a bed at the inn ({night} a night, meals included) and on furniture.',
+    'Place personal furniture from storage using Build inside a room. Workers earn {wage} crystals at noon and 5 PM. Champions spend their own savings on a bed at the inn ({night} a night, meals included) and on furniture.',
   'journal.infirmary': 'Infirmary',
   'journal.recovering': 'Recovering · {n} minutes left',
   'journal.treat': 'Treat · 2 herbs',
@@ -1926,19 +1939,19 @@ export const TEXT = {
   'prop.fruit.night': 'Dried apple rings hang above the lantern.',
   'prop.cloth': 'Cloth stall',
   'prop.cloth.say': 'A tailor stitches a torn guard cloak with blue thread.',
-  'prop.cloth.dawn': 'The tailor shakes the mist from a bolt of wool.',
+  'prop.cloth.dawn': 'The tailor shakes the dew from a bolt of wool.',
   'prop.cloth.dusk': 'A watchman tries on a freshly mended cloak.',
   'prop.cloth.night': 'A silver needle flashes in the lamplight.',
   'prop.herbs': 'Herb stall',
   'prop.herbs.say': 'The herbalist ties rosemary into bundles with red twine.',
   'prop.herbs.dawn': 'Dew still clings to the mint leaves.',
   'prop.herbs.dusk': 'The herbalist hangs sage from the rafters to dry.',
-  'prop.herbs.night': 'The sharp scent of crushed mint cuts through the mist.',
+  'prop.herbs.night': 'The sharp scent of crushed mint cuts through the dark.',
   'prop.trade': 'Trade',
 
   // ---------- odd lines of the town, the champions and the battles ----------
   'raid.news.won': 'Victory on level {level} · {n} survivors.',
-  'raid.news.back': 'Return on level {level} · {n} survivors.',
+  'raid.news.back': 'Back from level {level} · {n} survivors.',
   'inv.saga.0': 'Dawnkeeper',
   'inv.saga.1': 'Starfall',
   'inv.saga.2': 'Thornsong',
@@ -1951,7 +1964,7 @@ export const TEXT = {
   'soc.quest.help': 'Will you help?',
   'soc.quest.trust': 'I trust you. Ask me about my personal quest.',
   'soc.noRumor': 'The old well is where I go to hear the news.',
-  'inv.legend': 'Legend of the hold',
+  'inv.legend': 'Legend of the town',
   'inv.victories': '{n} victories',
   'inv.heirloom': 'Heirloom of {name}',
   'inv.starter': 'Worn {item}',
@@ -1967,7 +1980,7 @@ export const TEXT = {
   'mood.fearful': 'Fearful',
   'raid.goblins': 'Goblins',
   'raid.wave': 'Wave {n}',
-  'raid.recovering': 'Recovering for 10 min (−8% movement): {names}',
+  'raid.recovering': 'Recovering for 10 min (−8% speed): {names}',
   'raid.pickFirst': 'Tap a champion to command them',
   'raid.risen': 'Risen {name}',
   'raid.levelCleared': 'Level cleared! Explore what is left, or tap Leave.',
@@ -1975,7 +1988,7 @@ export const TEXT = {
   'lobby.clearBy': 'Clear level {level} within {left} or the dungeon breaks.',
   'wander.found': 'found {n} {what} behind the {spot}',
   'wander.foundItem': 'found a {what} near the {spot}',
-  'units.afraid': '{name} is too afraid to join a dungeon party.',
+  'units.afraid': '{name} is too afraid to join the party.',
   'units.rival': '{name} refuses to fight alongside their rival {rival}.',
   'in.the': 'the {name}',
   // camps in the Mist, by region (js/mistfoes.js)

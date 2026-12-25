@@ -1,4 +1,4 @@
-const { withPage, newGame, eq, ok } = require('./lib');
+const { withPage, newGame, restThumb, eq, ok } = require('./lib');
 // A battle moves at most 0.05 s for each picture drawn, and a very slow machine draws only one or two a
 // second: whatever waits for a cast or a walk gets this long.
 const LONG = 90000;
@@ -124,6 +124,42 @@ module.exports = {
         await page.mouse.up();
         ok(result, action);
       }
+    }),
+  'in a fight the thumb steps the leader aside while a friend casts or gathers': () =>
+    withPage(phone, async page => {
+      await page.evaluate(start);
+      const r = await page.evaluate(async () => {
+        cancelAnimationFrame(R.raf);
+        const L = R.lead,
+          u = R.units.find(u => u !== L),
+          g = R.gobs[0];
+        Object.assign(g, { x: L.x, y: L.y + 60, spawnAt: 0, aggro: true });
+        R.fightWas = true;
+        // The thumb goes up; what each picture and a third of a second of the battle do then.
+        const held = async how => {
+          const was = { cast: (u.cast = how.cast || null) };
+          u.order = null;
+          stickMarch(null);
+          R.dest = null;
+          stickMarch([0, -1]);
+          if (how.order) u.order = how.order;
+          for (let i = 0; i < 3; i++) {
+            R.t += 0.25;
+            await new Promise(requestAnimationFrame);
+          }
+          return [!!R.dest, u.cast === was.cast];
+        };
+        const out = {
+          cast: await held({ cast: { end: 1e9 } }),
+          gather: await held({ order: { k: 'attack', g, gather: true } }),
+          order: await held({ order: { k: 'attack', g } }),
+        };
+        stickMarch(null);
+        return out;
+      });
+      eq(r.cast, [true, true], 'the leader walks, the friend casts on');
+      eq(r.gather, [true, true], 'Gather leaves the leader to the thumb');
+      eq(r.order, [false, true], 'an order the player gave ends the walk, as ever');
     }),
   'a new leader walks at once under a thumb that stays down': () =>
     withPage(phone, async page => {
@@ -355,8 +391,7 @@ module.exports = {
           await page.waitForFunction(() => !!R.dest);
           // The thumb rests before it lets go: the browser takes a quick flick for a throw, and
           // the next tap for the finger that stops it, with no click.
-          await page.waitForTimeout(300);
-          await touch('touchMove', thumb);
+          await restThumb(page, () => touch('touchMove', thumb));
         };
       await page.evaluate(() => {
         raidHud();

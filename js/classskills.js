@@ -11,7 +11,7 @@ import { emit } from './hooks.js';
 import { t } from './text.js';
 import { R, RELEM, rdist } from './raid.js';
 import { raidAggro, raidMoveTo, raidShotLands, raidWake, wider } from './raidfight.js';
-import { dClear, dWalk } from './delve.js';
+import { dClear, dWalk, leapt, walkOver } from './delve.js';
 import { aimedAt } from './aim.js';
 import { monstersNear as near, takes } from './classpick.js';
 
@@ -175,6 +175,7 @@ const CAST = {
     const g = takes(u, k, foes, aimedAt(u), force)?.g;
     if (!g) return false;
     u.rush = { g, pow: k.pow, push: k.push, from: { x: u.x, y: u.y }, end: R.t + 0.8 };
+    if (u === R.lead) walkOver();
     sound('rush');
     return true;
   },
@@ -237,6 +238,7 @@ const CAST = {
     if (!to) return false;
     const from = { x: u.x, y: u.y };
     R.fx.push({ k: 'puff', ...from, t: 0.5 });
+    if (u === R.lead) leapt(u, from);
     // (Out of a snare too, js/goblintricks.js.)
     Object.assign(u, to, { home: to, cast: null, dash: null, rush: null, held: 0 });
     // (Told to stand where the trouble is, they would walk right back.)
@@ -433,5 +435,7 @@ export const classWhy = (/** @type {string} */ id) =>
     'h:cleanse': t('skill.no.ailing'),
     'd:blink': t('skill.no.room'),
     'd:charge': t('skill.no.way'),
+    'd:pin': t('skill.no.sight'),
+    'd:longshot': t('skill.no.sight'),
     'd:withertouch': t('skill.no.strong'),
   })[id] || '';

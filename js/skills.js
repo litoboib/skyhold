@@ -5,27 +5,30 @@ export const SKILLS = {
   enhancer: ['Vigor', 'Fury', 'Haste', 'Ward', 'Focus', 'Edge', 'Pierce', 'War Banner'],
   sabotager: ['Slow', 'Hex', 'Silence', 'Wither', 'Snare'],
 };
+// (Every amount told here is one of the tables below: tests/rules/skillwords.test.js. The party and
+// monsters, never a team and enemies.)
 export const DESC = {
-  Vigor: 'Shields the team with bonus health.',
-  Fury: 'Raises team attack by 30%.',
-  Haste: 'Makes the team attack faster.',
-  Ward: 'Reduces damage taken by 30%.',
-  Focus: 'Team deals 20% more damage and never misses.',
-  Edge: 'Raises team crit chance and crit damage.',
-  Pierce: 'Team attacks ignore enemy armor and deal 10% more damage.',
-  'War Banner': 'Plants a banner. Allies beside it attack 30% faster.',
-  Slow: 'Enemies, bosses too, move and attack more slowly.',
-  Hex: 'Enemies deal 40% less damage.',
-  Silence: 'Breaks every cast. Enemies cannot cast for a while, nor land critical hits.',
-  Wither: 'Enemies take 25% more damage.',
-  Snare: 'Lays a trap that holds the first 3 enemies in it.',
+  Vigor: 'Shields the party for 20% of their health, until it is used up.',
+  Fury: 'The party deals 30% more damage for 10 seconds.',
+  Haste: 'The party attacks 43% faster for 10 seconds.',
+  Ward: 'The party takes 30% less damage for 10 seconds.',
+  Focus: 'The party deals 20% more damage and never misses for 10 seconds.',
+  Edge: 'The party has 20% more crit chance and 50% more crit damage for 10 seconds.',
+  Pierce: 'The party ignores armor and deals 10% more damage for 10 seconds.',
+  'War Banner': 'Plants a banner for 10 seconds. Those of the party beside it attack 30% faster.',
+  Slow: 'Monsters, bosses too, move and attack 45% slower for 10 seconds.',
+  Hex: 'Monsters deal 40% less damage for 10 seconds.',
+  Silence:
+    'Breaks every cast. Monsters cannot cast for 3 seconds, nor land critical hits for 10 seconds.',
+  Wither: 'Monsters take 25% more damage for 10 seconds.',
+  Snare: 'Lays a trap for 8 seconds. It holds the first 3 monsters in it for 2.5 seconds.',
   Archer:
     'Fires quick shots and rarely misses. Bows, longbows and crossbows each shoot differently.',
-  Mage: 'Ignores armor and splashes nearby enemies.',
+  Mage: 'Ignores armor and hits monsters close to the target too.',
   Brawler: 'Very sturdy, with extra health and armor.',
   Assassin: 'High crit chance, and critical hits that strike harder.',
   Necromancer:
-    'A dark mage. Ignores armor and raises fallen enemies as skeleton minions that fight for the team and soak up hits.',
+    'A dark mage. Ignores armor. Some of the monsters they kill get up and fight for the party, 3 at most.',
 };
 /** The one skill told apart by its name: it stands on the ground among the party. */
 export const BANNER = 'War Banner';
@@ -207,7 +210,7 @@ export const DPS_SKILLS = {
     cd: 7,
     pow: 0.5,
     dur: 6,
-    d: 'Opens a wound that bleeds for 6 seconds. Their next blow on it is a sure critical.',
+    d: 'Opens a wound that bleeds for 6 seconds. Their next blow on it is a sure critical hit.',
   },
   cleave: {
     n: 'Cleave',
@@ -263,7 +266,7 @@ export const DPS_SKILLS = {
     pow: 0.35,
     dur: 8,
     at: 0.8,
-    d: 'A vicious blow, then 8 seconds in which 35% of the damage they deal heals them. It keeps this fighter going; it does not protect the party.',
+    d: 'A vicious blow, then 8 seconds in which 35% of the damage of their blows heals them. It keeps this fighter going; it does not protect the party.',
   },
 };
 // aim: true on any skill or spell that hits `range` round its target: its button can be held and slid
