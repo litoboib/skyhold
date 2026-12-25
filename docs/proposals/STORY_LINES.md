@@ -65,7 +65,7 @@ no name yet; the names here are suggestions.
 - 2b “Half the town brought me their kitchen knives to sharpen. I did not ask.”
 - 2c “When the portal hums, I stop hammering and listen for boots. Tell nobody.”
 
-**3. The innkeeper (Pell?)**
+**3. The innkeeper (Pell: decided)**
 
 - 3a “Five beds, and five of you. I counted twice. It never works out like that.”
 - 3b “Twenty crystals a night, soup included. The goblins paid nothing and broke a stool.”

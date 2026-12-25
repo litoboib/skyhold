@@ -56,6 +56,7 @@ export const KEEPERS = [
   },
   {
     look: { role: 'damage', col: '#a65a48', look: { frame: 2, cut: 3, hair: 4, skin: 1 } },
+    name: 'sq.name.inn',
     title: 'sq.title.inn',
     line: 'sq.keeper.inn',
     says: 'sq.call.inn',
