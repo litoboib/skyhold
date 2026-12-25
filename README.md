@@ -1327,6 +1327,8 @@ js/                 Game code, loaded in this order. Data and rules files never 
   battleshaders.js  Every shader a battle can need, asked for in one place: on the page before it, or as it opens
   delve3dready.js   The figures of monsters not yet in sight, made ahead one a picture, so that none is built as it appears
   delve3dframe.js   Dungeons in 3D, part 3: camera, each frame, taps
+  delve3doverlay.js Dungeons in 3D: rings and warnings on the floor, health bars and numbers over the screen
+  delve3dlight.js   Dungeons in 3D: who casts a shadow, the fires' flicker, the glow and dark corners
   inside3d.js       Building interiors in 3D, part 1: the room, its furniture and Build mode's grid
   inside3dparts.js  Building interiors in 3D, what they are made from: shapes, flames, light, fitted furniture
   inside3dpieces.js Building interiors in 3D, what each piece of furniture looks like

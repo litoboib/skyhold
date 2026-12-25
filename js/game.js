@@ -217,6 +217,8 @@ import * as m_delve3dready from './delve3dready.js';
 import * as m_delve3dfig from './delve3dfig.js';
 import * as m_battleshaders from './battleshaders.js';
 import * as m_delve3dframe from './delve3dframe.js';
+import * as m_delve3dlight from './delve3dlight.js';
+import * as m_delve3doverlay from './delve3doverlay.js';
 import * as m_inside3dparts from './inside3dparts.js';
 import * as m_inside3dpieces from './inside3dpieces.js';
 import * as m_inside3d from './inside3d.js';
@@ -462,6 +464,8 @@ for (const m of [
   m_delve3dfig,
   m_battleshaders,
   m_delve3dframe,
+  m_delve3dlight,
+  m_delve3doverlay,
   m_inside3dparts,
   m_inside3dpieces,
   m_inside3d,
