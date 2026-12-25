@@ -5,7 +5,7 @@
 import { t } from './text.js';
 import { AILMENTS } from './monsters.js';
 import { byId, qs } from './dom.js';
-import { figFace, figPic, figReady } from './fig3d.js';
+import { figFace, figReady, figSoon } from './fig3d.js';
 import { fxOn } from './fx.js';
 import { portrait } from './hero.js';
 import { ICONS } from './icons.js';
@@ -69,12 +69,16 @@ export function nextFace() {
   const last = i >= R.units.length,
     n = last ? places[0] : i,
     por = box.children[n]?.querySelector('.por');
+  // (one of their own, or drawn already: on to the next)
+  const c = R.units[n].c,
+    own = !por || !!por.querySelector(':scope > img'),
+    drawn = last || own ? '' : figSoon(c);
+  if (drawn === null) return; // (being drawn)
   if (!last) box.dataset.nextFace = String(i + 1);
-  if (!por || por.querySelector(':scope > img')) return;
+  if (!por || own) return;
   let face = /** @type {HTMLElement | null} */ (por.querySelector('.pfc'));
   if (last && (!face || face.dataset.close)) return;
-  const c = R.units[n].c,
-    url = last ? /src="([^"]+)"/.exec(figFace(c))?.[1] : figPic(c);
+  const url = last ? /src="([^"]+)"/.exec(figFace(c))?.[1] : drawn;
   if (last && face) face.dataset.close = url ? 'yes' : 'none';
   if (!url) return;
   if (!face) {

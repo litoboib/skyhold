@@ -1,6 +1,6 @@
 // The party on the battle screen (js/raidparty.js): the champion you play large at the top left with
 // their bars beside them, the others small below, and a tap that makes two change places.
-const { withPage, newGame, eq, ok } = require('./lib');
+const { withPage, newGame, inStreets, eq, ok } = require('./lib');
 
 const SIZES = [
   [640, 360],
@@ -130,7 +130,7 @@ module.exports = {
                 raidHud();
                 if (byId('rrest').hidden) throw new Error('no Rest button');
                 // (Asleep, or there would be no resting.)
-                Object.assign(g, { x: R.lead.x + 50, y: R.lead.y });
+                Object.assign(g, { x: R.lead.x + 50, y: R.lead.y, spawnAt: 0 });
                 g.cast = { from: R.t, end: Infinity };
                 return Object.keys(TEXT).filter(k => /^raid\.(teach\.|circle$|rest\.)/.test(k));
               });
@@ -228,6 +228,25 @@ module.exports = {
                 raidToast('Out of reach');
               });
               eq(await tangles(page), [], 'the fight');
+              // The lines of a fight stand above it, not over the red circle they warn of.
+              const lines = await page.evaluate(() =>
+                Object.keys(TEXT).filter(k => /^raid\.(teach\.|circle$)/.test(k)),
+              );
+              for (const id of lines) {
+                await page.evaluate(id => raidToast(t(id)), id);
+                eq(await tangles(page), [], id);
+                const low = await page.evaluate(
+                  () => byId('rmsg').getBoundingClientRect().bottom / innerHeight,
+                );
+                ok(low < 0.36, `${id} reaches down to ${low}`);
+              }
+              await page.evaluate(() => {
+                infoShow(R.gobs[0]);
+                raidToast(t('raid.circle'));
+              });
+              const over = (await tangles(page)).filter(s => s.includes('#rmsg'));
+              eq(over, [], "a message with a monster's card open");
+              await page.evaluate(() => infoShow(null));
               const small = await page.evaluate(() =>
                 [...document.querySelectorAll('#rparty .rpm')]
                   .map(e => e.getBoundingClientRect())
@@ -241,6 +260,51 @@ module.exports = {
       ];
     }),
   ),
+  'the portal’s page has the party’s faces drawn, so that the battle begins without a stutter':
+    () =>
+      withPage(
+        {
+          viewport: { width: 640, height: 360 },
+          seed: 'party',
+          init: () => {
+            // Every picture drawn of a champion is given an address here.
+            const give = URL.createObjectURL;
+            /** @type {any} */ (window).pictures = 0;
+            URL.createObjectURL = what => {
+              /** @type {any} */ (window).pictures++;
+              return give.call(URL, what);
+            };
+          },
+        },
+        async page => {
+          await newGame(page, 2);
+          await page.evaluate(() => {
+            SET.town = 'walk';
+            draw();
+          });
+          await inStreets(page);
+          await page.evaluate(() => {
+            SET.town = 'map';
+            UI.msel = 'portal';
+            /** @type {any} */ (window).pictures = 0;
+            draw();
+          });
+          const drawn = () => page.evaluate(() => /** @type {any} */ (window).pictures);
+          // Three champions, and the leader's face close up.
+          await page.waitForFunction(() => /** @type {any} */ (window).pictures >= 4, null, {
+            timeout: 60000,
+          });
+          await page.click('[data-act="enter"]');
+          await page.waitForFunction(
+            () =>
+              document.querySelectorAll('#rparty .pfc').length === 3 &&
+              document.querySelector('#rparty .main .pfc[data-close="yes"]'),
+            null,
+            { timeout: 60000 },
+          );
+          eq(await drawn(), 4, 'pictures drawn, before the battle and in it');
+        },
+      ),
   'a tapped champion changes places with the one in the large place': () =>
     withPage({ viewport: { width: 640, height: 360 }, touch: true, seed: 'party' }, async page => {
       await newGame(page);

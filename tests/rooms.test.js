@@ -105,6 +105,28 @@ module.exports = {
     ),
   ),
 
+  'what stands behind the strip with the room’s name can be tapped, and its buttons still work':
+    () =>
+      withPage({ viewport: SIZES[0], touch: true, seed: 'rooms' }, async page => {
+        await town(page, false);
+        await page.evaluate(() => {
+          SET.t3d = false;
+          S.plots[0] = { k: 'forge', l: 1, hp: 900, w: [] };
+          calcB();
+          enterRoom(0);
+          window.touched = null;
+          byId('icv').addEventListener('pointerdown', () => (window.touched = 'the room'));
+        });
+        const strip = await page.evaluate(() => {
+          const r = qs(byId('inside'), '.itop').getBoundingClientRect();
+          return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+        });
+        await page.touchscreen.tap(strip.x, strip.y);
+        eq(await page.evaluate(() => window.touched), 'the room', 'a tap on the strip');
+        await page.tap('#ileave');
+        eq(await page.evaluate(() => IN), null, 'left');
+      }),
+
   'the buttons on the furniture open the page they name': () =>
     withPage({ viewport: SIZES[0], touch: true, seed: 'rooms' }, async page => {
       await town(page, true);

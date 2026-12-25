@@ -6,14 +6,15 @@
 // force: the player asked for it. By themselves champions wait for a moment worth the mana.
 import { RAID } from './dungeons.js';
 import { R, rdist } from './raid.js';
-import { dangerZones, raidNearestGob, wider } from './raidfight.js';
+import { raidNearestGob, wider } from './raidfight.js';
+import { angle, dangerSpots, onMap, onStrip, spotOn } from './fightkit.js';
 import { dClear, dWalk } from './delve.js';
 import { inArea } from './aim.js';
 import { castingNear } from './raidcasts.js';
 import { corpse, dangerless, mayRaise, risen } from './classskills.js';
 
-export const HAND = 34, // how far a champion reaches hand to hand
-  SNAP = 45; // how near the thumb's spot a monster must stand to be the one meant
+const HAND = RAID.hand;
+export const SNAP = 45; // how near the thumb's spot a monster must stand to be the one meant
 
 /** @typedef {{x: number, y: number}} Spot */
 /** `at`: where it lands. `hit`: who it takes. `g`: the one it is for. `a`: which way it flies.
@@ -59,8 +60,7 @@ const PICK = {
     if (at) return one(meant(u, at, k.reach).find(g => dClear(u, g)));
     // By themselves: not into a crowd or a red circle.
     const wise = (/** @type {any} */ g) =>
-        monstersNear(g, foes, 60).length <= 3 &&
-        !dangerZones().some((/** @type {any} */ z) => rdist(g, z.windup) < z.windup.radius + 20),
+        monstersNear(g, foes, 60).length <= 3 && !spotOn(g, dangerSpots(), 20),
       open = monstersNear(u, foes, k.reach).filter(g => dClear(u, g) && (force || wise(g))),
       far = open.filter(g => rdist(g, u) > 60);
     // First whoever is after a friend who should not be hit.
@@ -92,7 +92,7 @@ const PICK = {
     return one(
       chanter ||
         foes.find(o => o.tgt && o.tgt !== u && o.tgt.beh !== 'tank' && rdist(o, u) < k.reach) ||
-        foes.filter(o => rdist(o, u) < 260).sort((a, b) => rdist(b, u) - rdist(a, u))[0],
+        foes.filter(o => rdist(o, u) < k.any).sort((a, b) => rdist(b, u) - rdist(a, u))[0],
     );
   },
   pin(u, k, foes, at, force) {
@@ -109,27 +109,19 @@ const PICK = {
   },
   line(u, k, foes, at, force) {
     const reach = at ? inArea(u, RAID.shootRange) : inTurn(u, foes, RAID.shootRange, force),
-      along = (/** @type {number} */ a) =>
-        reach.filter(g => {
-          const dx = g.x - u.x,
-            dy = g.y - u.y;
-          return (
-            dx * Math.cos(a) + dy * Math.sin(a) > 0 &&
-            Math.abs(dy * Math.cos(a) - dx * Math.sin(a)) < k.wide + wider(g)
-          );
-        }),
+      along = (/** @type {number} */ a) => reach.filter(g => onStrip(g, u, a, k.wide + wider(g))),
       way = (/** @type {number} */ a, /** @type {any[]} */ hit) => ({
         at: { x: u.x + Math.cos(a) * RAID.shootRange, y: u.y + Math.sin(a) * RAID.shootRange },
         ...{ a, hit },
       });
     if (at) {
-      const a = Math.atan2(at.y - u.y, at.x - u.x);
+      const a = angle(u, at);
       return way(a, along(a));
     }
     let best = /** @type {Pick | null} */ (null),
       most = 0;
     for (const g of reach) {
-      const a = Math.atan2(g.y - u.y, g.x - u.x),
+      const a = angle(u, g),
         hit = along(a),
         n = hit.reduce((s, o) => s + boss(o, force), 0);
       if (n > most) [best, most] = [way(a, hit), n];
@@ -177,7 +169,7 @@ function towards(/** @type {any} */ u, /** @type {Spot} */ at) {
   const d = rdist(u, at);
   for (let far = d; far >= 24; far -= 6) {
     const p = { x: u.x + ((at.x - u.x) * far) / d, y: u.y + ((at.y - u.y) * far) / d };
-    if (p.x < 20 || p.y < 20 || p.x > R.map.w - 20 || p.y > R.map.h - 20) continue;
+    if (!onMap(p, 20)) continue;
     if (dWalk(p.x, p.y, true) && dClear(u, p)) return p;
   }
   return null;

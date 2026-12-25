@@ -271,8 +271,10 @@ export const DPS_SKILLS = {
 // breaks: true on any skill or spell: landing on a monster, it ends its cast (js/raidcasts.js).
 // Assassin-only skills (`for` can name a class as well as melee/ranged):
 //   vanish: hides for `dur` seconds; goblins lose track, and the next strike deals pow x damage
-//   step:   blinks behind a goblin hunting an ally and strikes it for pow x attack
-//   clone:  splits off a shadow twin with pow x health and attack that fights for `dur` seconds
+//   step:   blinks behind a goblin hunting an ally within `reach`, else the furthest within `any`, and
+//           strikes it for pow x attack
+//   clone:  splits off a shadow twin with pow x health and attack that fights for `dur` seconds; used with
+//           monsters within `reach`, some of which turn on it
 Object.assign(DPS_SKILLS, {
   vanish: {
     n: 'Vanish',
@@ -293,6 +295,7 @@ Object.assign(DPS_SKILLS, {
     pow: 1.5,
     reach: 320,
     aim: 'one',
+    any: 260,
     breaks: true,
     d: 'Blinks behind a monster that is hunting an ally and strikes it. Breaks its cast.',
   },
@@ -303,6 +306,7 @@ Object.assign(DPS_SKILLS, {
     mp: 45,
     cd: 18,
     pow: 0.5,
+    reach: 150,
     dur: 10,
     d: 'Splits off a shadow twin with half their strength. It fights for 10 seconds and draws monsters away.',
   },

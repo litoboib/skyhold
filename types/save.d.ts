@@ -265,6 +265,16 @@ interface Home {
   /** the day they were given it */
   day: number;
 }
+/** The opening of a new town (js/opening.js). */
+interface Opening {
+  step: 'bells' | 'choose' | 'arrive' | 'street' | 'out' | 'fight' | 'more' | 'wait' | 'after';
+  /** wins in the goblin town the guard still waits for, before he speaks of the Mist */
+  wins?: number;
+  /** the five who answered the call, until the player has chosen one */
+  five?: Champion[];
+  /** the main character's weapon, until the townspeople have handed it over */
+  gift?: Item;
+}
 /** The Inn Quarter, once it has opened (js/homes.js). */
 interface Quarter {
   /** the day it opened */
@@ -406,6 +416,8 @@ interface Save {
   walker?: string;
   heroName?: string;
   heroAsked?: boolean;
+  /** where a new town's opening has got to, until it is over (js/opening.js) */
+  opening?: Opening;
   /** the hero who left, by name */
   heroGone?: string;
   /** bonds between two champions ("A|B") */

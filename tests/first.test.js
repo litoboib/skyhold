@@ -191,31 +191,44 @@ module.exports = {
   'a hero may be named in any alphabet, and the keyboard’s Done key puts it away': () =>
     withPage(phone(SMALL), async page => {
       await page.tap('#town');
+      await page.evaluate(() => (openingChoose(), draw()));
+      await page.tap('.op-cast button:nth-child(2)');
+      await page.tap('[data-op=naming]');
       const why = async name => {
-        await page.fill('#hname', name);
-        return page.textContent('#hero .herr');
+        await page.fill('#opname', name);
+        return page.textContent('.op-why');
       };
       const names = ['Łucja', 'Şeyma', 'Анна', '美咲', 'Zoë', 'Jean-Luc', 'Ana Ríos'];
       for (const n of names) eq(await why(n), '', n);
       for (const n of ['R2D2', 'a--b', '<b>', '😀', '-Bo'])
         ok(/letters only/.test(await why(n)), n + ' is refused');
-      await page.fill('#hname', 'Łucja');
-      await page.focus('#hname');
+      await page.fill('#opname', 'Łucja');
+      await page.focus('#opname');
       await page.keyboard.press('Enter');
       eq(await page.evaluate(() => document.activeElement?.id || ''), '', 'the keyboard is away');
-      await page.tap('#hero [data-h=go]');
+      await page.tap('[data-op=named]');
+      await page.waitForTimeout(600); // (a tap right after another on the same spot chooses nobody)
+      await page.tap('[data-op=take]');
       eq(await page.evaluate(() => S.champs[0].name), 'Łucja', 'the hero');
     }),
   '“Not now” holds for this town only: a new town asks for its hero again': () =>
     withPage(phone(SMALL), async page => {
       const asks = () =>
         page.evaluate(() => (draw(), !!document.querySelector('#hero:not([hidden])')));
+      // (A town from before there were heroes.)
+      await page.evaluate(() => summon());
       await page.tap('#town');
       await page.waitForSelector('#hero:not([hidden])');
       await page.evaluate(() => document.querySelector('[data-h=later]').click());
       eq(await asks(), false, 'the same town does not ask twice');
+      await page.evaluate(() => (foundTown(), summon(), draw()));
+      eq(await asks(), true, 'the next such town asks');
       await page.evaluate(() => foundTown());
-      eq(await asks(), true, 'the next town asks');
+      eq(
+        await page.evaluate(() => (draw(), !!document.querySelector('#opening:not([hidden])'))),
+        true,
+        'a new town asks by its opening',
+      );
     }),
   'a question asked right after another still takes its yes': () =>
     withPage(phone(SMALL), async page => {
