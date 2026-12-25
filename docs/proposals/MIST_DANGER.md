@@ -1,8 +1,8 @@
 # What kills a party in the Mist
 
 Status: **measured, 24 December 2026, and again on 25 December** with the new class skills and the real
-"how far out" ("Measured again", below). Two faults are put right. Everything else waits for your
-answers to the three questions at the end.
+"how far out" ("Measured again", below). Two faults are put right, and
+new and weak parties now start "Halfway". The rest waits for your answers to the last two questions.
 
 "4★ + two 1★" is a party right after the new opening: the main character you chose and two companions.
 Nobody steers, and they carry no camp kits and no potions.
@@ -129,9 +129,11 @@ dangerous and walks on instead; "greedy" always goes for the prize.
 
 ## Questions for you
 
-1. **Shall a party stay in the two zones by the wall until you send it further?** _My suggestion: yes._
-   "How far out" is now in the game, and this is its middle choice, "Halfway". New would be only that
-   it starts there for a first trip and for a party of 1★, and says why. The player can still choose "To the far edge": the danger stays, but it is chosen.
+1. **Shall a party stay in the two zones by the wall until you send it further?** **Answered on 25
+   December: yes** ("we can always readjust later"), and built (`js/farstart.js`). A first trip, until
+   the town has brought one home, and any party of only 1★ start at "Halfway". The guild's page says
+   why. The player can still choose "To the far edge": the danger stays, but it is chosen. Every job
+   from the notice board lies within "Halfway".
 2. **Switch on "stops backing away"?** _My suggestion: yes, once the new class skills are in and the
    fights are measured again._ It is a fault, but every fight shares it.
 3. **Shall a party judge a fight by its weakest?** _My suggestion: not now._ It helps little, and costs
