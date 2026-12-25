@@ -96,9 +96,10 @@ const PICK = {
     );
   },
   pin(u, k, foes, at, force) {
-    if (at) return one(meant(u, at, RAID.shootRange)[0]);
+    // (No arrow goes through a wall.)
+    if (at) return one(meant(u, at, RAID.shootRange).find(g => dClear(u, g)));
     const free = monstersNear(u, foes, RAID.shootRange).filter(
-      g => force || (!g.boss && !(g.pin > 0)),
+      g => dClear(u, g) && (force || (!g.boss && !(g.pin > 0))),
     );
     // A lit powder goblin bursts where it is held; else whoever runs at the ones at the back.
     return one(
@@ -109,22 +110,34 @@ const PICK = {
   },
   line(u, k, foes, at, force) {
     const reach = at ? inArea(u, RAID.shootRange) : inTurn(u, foes, RAID.shootRange, force),
-      along = (/** @type {number} */ a) => reach.filter(g => onStrip(g, u, a, k.wide + wider(g))),
-      way = (/** @type {number} */ a, /** @type {any[]} */ hit) => ({
-        at: { x: u.x + Math.cos(a) * RAID.shootRange, y: u.y + Math.sin(a) * RAID.shootRange },
-        ...{ a, hit },
-      });
+      // The arrow flies as far as it reaches, or to the first wall in its way.
+      end = (/** @type {number} */ a) => {
+        let far = 0;
+        while (
+          far < RAID.shootRange &&
+          dWalk(u.x + Math.cos(a) * (far + 6), u.y + Math.sin(a) * (far + 6))
+        )
+          far += 6;
+        return Math.min(far, RAID.shootRange);
+      },
+      // (One standing right at the wall, its middle a step past the arrow's end, is still hit.)
+      way = (/** @type {number} */ a) => {
+        const far = end(a);
+        return {
+          at: { x: u.x + Math.cos(a) * far, y: u.y + Math.sin(a) * far },
+          ...{ a, hit: reach.filter(g => onStrip(g, u, a, k.wide + wider(g), far + 12)) },
+        };
+      };
     if (at) {
       const a = angle(u, at);
-      return way(a, along(a));
+      return way(a);
     }
     let best = /** @type {Pick | null} */ (null),
       most = 0;
     for (const g of reach) {
-      const a = angle(u, g),
-        hit = along(a),
-        n = hit.reduce((s, o) => s + boss(o, force), 0);
-      if (n > most) [best, most] = [way(a, hit), n];
+      const p = way(angle(u, g)),
+        n = p.hit.reduce((s, o) => s + boss(o, force), 0);
+      if (n > most) [best, most] = [p, n];
     }
     return best;
   },

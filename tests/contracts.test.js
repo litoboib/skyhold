@@ -17,9 +17,11 @@ module.exports = {
         // No monsters here: a fight may draw the leader away from the scout, out of reach.
         R.gobs.length = 0;
         for (const u of R.units) u.target = null;
+        // The card asks at the next step, wherever they came from.
+        raidStep(0.05);
         raidHud(true);
       });
-      await page.click('#rcontract button[data-choice="0"]');
+      await page.click('#finddlg [data-ans="escort"]');
       eq(
         await page.evaluate(() => [
           R.mist.contract.done,
@@ -82,8 +84,9 @@ module.exports = {
             c.x = R.lead.x;
             c.y = R.lead.y;
             m.wood = 3;
-            raidHud(true);
-            document.querySelector('#rcontract button').click();
+            R.gobs.forEach(g => (g.aggro = false));
+            raidStep(0.05);
+            if (!askChoose(R, askView(R).answers[0].k)) throw Error('no answer to ' + kind);
             if (c.hold) {
               const duration = c.hold;
               c.x += 500;

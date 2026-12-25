@@ -200,7 +200,10 @@ module.exports = {
       });
       const said = [await line()];
       // The player leads them there, chooses, and holds the place.
-      await page.evaluate(() => Object.assign(R.mist.contract, { x: R.lead.x, y: R.lead.y }));
+      await page.evaluate(() => {
+        Object.assign(R.mist.contract, { x: R.lead.x, y: R.lead.y });
+        tickFinds(R, 0.05); // (they ask as they get there)
+      });
       said.push(await line());
       await page.evaluate(() => (R.mist.contract.hold = 8.5));
       said.push(await line());
