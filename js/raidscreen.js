@@ -2,6 +2,7 @@
 // order, drag to look around, hold for a monster's card), the speed buttons and the HUD across the
 // top. The party's portraits are in js/raidparty.js.
 import { t } from './text.js';
+import { askFallBack, closeAsk } from './ask.js';
 import { contractView, chooseEvent } from './contracts.js';
 import { RAID, TRIP } from './dungeons.js';
 import { byId, qs, tapRepeats, turnShown } from './dom.js';
@@ -73,7 +74,7 @@ export function raidOpen() {
       .map(s => `<button data-rs="${s}">${s}×</button>`)
       .join(
         '',
-      )}</div><button id="rpack" aria-controls="rrecipes" aria-expanded="false" hidden></button><button id="rcamp" hidden></button><button id="rauto" hidden></button><button id="rrest" hidden></button><button id="rgather" hidden></button><button id="rret">${t('raid.retreat')}</button></div>${packHtml()}${miniSheet()}<div class="rres" id="rres" hidden></div></div>`;
+      )}</div><button id="rpack" aria-controls="rrecipes" aria-expanded="false" hidden></button><button id="rcamp" hidden></button><button id="rauto" hidden></button><button id="rrest" hidden></button><button id="rgather" hidden></button><button id="rret" hidden></button></div>${packHtml()}${miniSheet()}<div class="rres" id="rres" hidden></div></div>`;
     document.body.appendChild(o);
     miniBind(o);
     infoBind(o);
@@ -118,7 +119,15 @@ export function raidOpen() {
       if (R.mode === 'street') streetSkip();
       else if (R.mist) tripLeave();
       else if (R.won) raidFinish(true);
-      else raidFinish(false, true);
+      else if (R.mode === 'defense') {
+        // Leaving the wall to the invaders is asked first. (The answer counts only for the battle
+        // it was asked in, and while that one still goes on.)
+        const r = (leaving = R);
+        askFallBack(() => {
+          leaving = null;
+          if (R === r && !R.over) raidFinish(false, true);
+        });
+      }
     };
     const cv = qs(o, '#rcv'),
       in3d = () => !!(D3 && D3.R === R && d3Want()),
@@ -346,8 +355,15 @@ function show(el, html) {
   wrote.set(el, html);
   el.innerHTML = html;
 }
+/** The battle the player is being asked whether to leave. @type {any} */
+let leaving = null;
 export function raidHud(full) {
   if (!R) return;
+  // The battle ended while the player was asked whether to leave it: the question goes away.
+  if (leaving && (R !== leaving || R.over)) {
+    leaving = null;
+    closeAsk();
+  }
   const g = byId;
   const left = R.gobs.length - R.killed,
     fr = R.map.camps.filter(k => k.freed).length;
@@ -411,7 +427,9 @@ export function raidHud(full) {
     auto.classList.toggle('on', !!m.auto);
     auto.setAttribute('aria-pressed', String(!!m.auto));
   }
-  g('rret').hidden = false;
+  // A dungeon is fought to the end: there is no retreat (the owner, 25 December 2026). The button
+  // comes with the win, to leave by.
+  raidHide(g('rret'), !m && !R.won && !'street defense'.includes(R.mode));
   restHud();
   gatherHud();
   g('rret').disabled = R.over;
@@ -424,9 +442,7 @@ export function raidHud(full) {
           ? 'open.skipFight'
           : R.mode === 'defense'
             ? 'raid.fallBack'
-            : R.won
-              ? 'raid.leave'
-              : 'raid.retreat',
+            : 'raid.leave',
     ),
   );
   raidMark(g('rret'), 'title', m ? t('trip.toTownTip') : '');

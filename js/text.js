@@ -457,6 +457,10 @@ export const TEXT = {
   'ask.dissolveMany': 'Dissolve {n} champions?',
   'ask.dissolveYes': 'Yes, dissolve',
   'ask.dissolveNo': 'No, keep them',
+  'ask.fallBack': 'Fall back from the defense?',
+  'ask.fallBackWhy': 'Every invader still standing breaks into the town.',
+  'ask.fallBackYes': 'Yes, fall back',
+  'ask.fallBackNo': 'No, hold the line',
   'ask.reset': 'Erase this town and start over?',
   'ask.resetWhy':
     'Everyone in it, every building and everything you own is gone for good. The new town starts from nothing.',
