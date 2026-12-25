@@ -297,6 +297,7 @@ Object.assign(DPS_SKILLS, {
     cd: 8,
     pow: 1.5,
     reach: 320,
+    aim: 'one',
     any: 260,
     breaks: true,
     d: 'Blinks behind a monster that is hunting an ally and strikes it. Breaks its cast.',

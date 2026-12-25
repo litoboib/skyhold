@@ -393,8 +393,11 @@ function tip() {
   if (!UI.busy && S.champs.length < PARTY_MAX)
     return t('tip.smallParty', { n: S.champs.length, max: PARTY_MAX });
   // (Word of the hero's death is told there too: that alone is no dungeon break.)
-  if (S.report && S.report !== heroLostText())
-    return t(/stopped before the gate/.test(S.report) ? 'tip.breakHeld' : 'tip.breakLost');
+  if (S.report && S.report !== heroLostText()) {
+    // (The end of the sentence that says the line was held, after its last part.)
+    const held = t('raid.held', { n: '|', mon: '|' }).split('|')[2];
+    return t(S.report.includes(held) ? 'tip.breakHeld' : 'tip.breakLost');
+  }
   if (S.trip) return t('trip.tip');
   if (opens === 'wait') return t('tip.openingWait', { n: S.opening?.wins || 1 });
   if (S.last === 'loss') return t(S.unlocked > 1 ? 'tip.lost' : 'tip.lostFirst');

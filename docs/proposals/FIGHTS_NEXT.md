@@ -381,6 +381,12 @@ a new one of that class, chosen by chance.
 
 ---
 
+**Played by touch (25 December 2026).** Every class was led in the goblin town at 640x360 and 840x640,
+in a crowd, by the houses and against the boss. Changed because it was unclear: a held button shows whom the skill will take;
+Pinning Arrow, Long Shot, Shoulder Charge, Shadow Step, Wither Touch and Blink can be aimed; a tap no
+longer passes over the boss for a lone goblin; a button says why it rests; a champion who vanishes in a
+3D fight is really seen through. Champions who act by themselves choose as before.
+
 ## 4. Monsters
 
 Each has **one** trick with **one** clear answer. "No new art" means the figures in the game today,
