@@ -1,7 +1,7 @@
 // Unpacking the 3D art for every view: the kit, the figures and their moves from js/assets3d.js,
 // and champions' own models from assets/packs/ (js/town3d.js asks for it as the renderer is made).
 import { allC, have } from './core.js';
-import { rigOf, t3RigClips } from './town3dfig.js';
+import { rigOf, t3RigClips } from './town3drig.js';
 import { SQV } from './square3d.js';
 import { takeFile } from './square3dbuild.js';
 import { PACKS } from './packs.js';

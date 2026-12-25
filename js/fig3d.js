@@ -11,7 +11,8 @@ import { emit } from './hooks.js';
 import { SET } from './settings.js';
 import { T3, t3Ensure } from './town3d.js';
 import { t3Free, t3KeepPrograms } from './town3dfree.js';
-import { T3Q, t3Arm, t3Body, t3CustomOf, t3Hair, t3Own, t3QFig, t3Size } from './town3dfig.js';
+import { T3Q, t3Arm, t3Body, t3Hair, t3QFig, t3Size } from './town3dfig.js';
+import { t3CustomOf, t3Own } from './town3drig.js';
 import { RCOL } from './raid.js';
 import { isOutline } from './square3dtalk.js';
 

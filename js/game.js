@@ -160,6 +160,7 @@ import * as m_openingtown from './openingtown.js';
 import * as m_openingview from './openingview.js';
 import * as m_openingstreetview from './openingstreetview.js';
 import * as m_openingstreet3d from './openingstreet3d.js';
+import * as m_town3drig from './town3drig.js';
 import * as m_town3dfig from './town3dfig.js';
 import * as m_delve3d from './delve3d.js';
 import * as m_delve3dpaint from './delve3dpaint.js';
@@ -350,6 +351,7 @@ for (const m of [
   m_openingview,
   m_openingstreetview,
   m_openingstreet3d,
+  m_town3drig,
   m_town3dfig,
   m_delve3d,
   m_delve3dpaint,
