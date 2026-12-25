@@ -1,19 +1,17 @@
 // The lint rule that keeps the game's files small enough to stay one thing each (npm run lint,
 // eslint.config.js; the plan for cutting the big ones is docs/MODULES.md). A file of js/ that is not a
-// table of data may have LIMIT lines, not counting its imports. The ones that were already longer when the rule came (25
-// December 2026) are listed here with the length they had: that is their ceiling. A ceiling only ever
+// table of data may have LIMIT lines, not counting its imports. The ones that were already longer
+// when the rule came (25 December 2026) are listed here with the length they had: that is their
+// ceiling. A ceiling only ever
 // goes down: a file that has shrunk must have its number lowered to match (the message says to what),
 // and at LIMIT or less its line is removed. Nobody raises a number or adds a line: cut the file.
 const LIMIT = 600;
 /** @type {Record<string, number>} */
 const CEILINGS = {
-  'raiddraw.js': 991,
   'raidfight.js': 937,
-  'square3dplaces.js': 875,
+  'square3dplaces.js': 874,
   'delve3d.js': 867,
-  'town3d.js': 780,
-  'hitfx.js': 730,
-  'delve3dframe.js': 724,
+  'delve3dframe.js': 723,
 };
 // Tables may be as long as what they list: the data files of scripts/layers.js, and the tables of
 // small drawings, one per skill or item.

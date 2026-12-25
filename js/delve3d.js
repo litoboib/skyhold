@@ -9,21 +9,15 @@ import { DELVE, RAID } from './dungeons.js';
 import { have } from './core.js';
 import { T3S } from './dom.js';
 import { R, raidRng } from './raid.js';
-import { raidGround } from './raiddraw.js';
+import { raidGround } from './raidground.js';
 import { delveSeen, delveVis } from './delve.js';
 import { DCELL } from './delvewalk.js';
 import { d3Snow, d3Trinkets } from './delve3dpaint.js';
 import { streetBuild } from './openingstreet3d.js';
-import {
-  T3,
-  gfxLight,
-  t3Batch,
-  t3DrawnTex,
-  t3Free,
-  t3KeepPrograms,
-  t3Merge,
-  t3Want,
-} from './town3d.js';
+import { T3, t3Want } from './town3d.js';
+import { gfxLight } from './town3dgfx.js';
+import { t3Batch, t3DrawnTex, t3Merge } from './town3dkit.js';
+import { t3Free, t3KeepPrograms } from './town3dfree.js';
 
 /** @type {Delve3D | null} */
 export let D3 = null;

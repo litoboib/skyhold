@@ -8,7 +8,8 @@ import { buildName } from './core.js';
 import { SET, saveSet } from './settings.js';
 import { UI, byId } from './dom.js';
 import { applyAnimSetting } from './anim.js';
-import { GFX, T3, gfxApply, gfxAuto, t3Broken, t3Why } from './town3d.js';
+import { T3, t3Broken, t3Why } from './town3d.js';
+import { GFX, gfxApply, gfxAuto } from './town3dgfx.js';
 import { draw } from './ui.js';
 
 // Text size: every font size in css/ is multiplied by --ts.

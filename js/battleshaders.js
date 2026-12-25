@@ -9,7 +9,8 @@ import { d3MakeFig } from './delve3dfig.js';
 import { RAID } from './dungeons.js';
 import { R } from './raid.js';
 import { levelMap } from './raidmap.js';
-import { T3, t3Kept } from './town3d.js';
+import { T3 } from './town3d.js';
+import { t3Kept } from './town3dfree.js';
 
 /**
  * Asks for every shader of the scene. (Which these are goes by all that stands in it, seen or not,
@@ -32,13 +33,7 @@ export function askShaders(view, party) {
 }
 /** The same as a battle opens, for one that was not made ready on the page before. */
 export function battleShaders(/** @type {Delve3D} */ view) {
-  // (The boss is made with the rest, unseen as yet: nobody else wears a crown.)
-  for (const g of R.gobs)
-    if (g.boss && !g.breach && !view.figs.has(g)) {
-      const f = d3MakeFig(g, true);
-      f.g.visible = false;
-      view.figs.set(g, f);
-    }
+  // (One monster of every kind stands in it by now, the crowned boss too: js/delve3dready.js.)
   askShaders(
     view,
     R.units.flatMap(u => view.figs.get(u) || []),

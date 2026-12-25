@@ -75,28 +75,37 @@ function.
 - **Stays** (327): `R`, `withBattle`, `rdist`, `rclamp`, the colours, `startTown`, `startDungeon`,
   `startBattle`, `showBattle`, `raidForget`, `raidClose`.
 
-### 3. `hitfx.js` (738): cut already, on `claude/goblins-fight-back` (code moved only; not joined yet)
+### 3. `hitfx.js` (738 → 184): done, 25 December 2026
 
-- **`groundmarks.js`** (324): `dangerMark`, `slamMarks`, `ringMark`, `fallMarks`.
-- **`woundmarks.js`** (168): `chillOf`, `woundMarks`, `buffMotes`, `selfHealGlow`.
-- **`hitnumbers.js`** (91): `hitNumbers`.
-- **Stays** (184): the glints, `hitFlash`, `slashMark`, `clawMark`, `dustPuff`, `boltMark`, and the
-  shared `scatter`, `clamp`, `mine`.
+Cut as planned, by moving code only: `groundmarks.js` (324), `woundmarks.js` (168), `hitnumbers.js` (91).
+The plan it was cut from:
 
-### 4. `town3d.js` (793): cut already, on `claude/support-skills` (code moved only; not joined yet)
+- **`groundmarks.js`** (about 310): `cracks`, `dangerMark`, `slamMarks`, `ringMark`, `spellMark`,
+  `fallMarks` (with `LAST`, `CAST`).
+- **`woundmarks.js`** (about 155): `chillOf`, `woundMarks`, `buffMotes`, `selfHealGlow` and their helpers
+  (`slowed`, `wearing`, `drop`, `flake`).
+- **`hitnumbers.js`** (about 80): `hitNumbers`, `numberPic` and their stores.
+- **Stays** (about 195): the listener for the fight's signals, `hitGlints`, `hitFlash`, `slashMark`,
+  `clawMark`, `dustPuff`, `boltMark`. `mine()` (the marks kept per battle) becomes an export: the ground
+  marks read it.
 
-- **`town3dart.js`** (205): unpacking the art (`t3LoadAll`, `packUrls`, `PACK_WAIT`).
-- **`town3dcam.js`** (57): the camera (`CAM3`, `cam*`) and the picture's size (`t3Fit`).
-- **`town3dgfx.js`** (122): graphics quality, the watch on the pace, the battery saver (`GFX*`, `gfx*`).
-- **`town3dkit.js`** (154): building blocks (`t3Batch`, `t3Merge`, `t3DrawnTex`).
-- **`town3dfree.js`** (71): freeing graphics memory (`t3Free`), keeping built shaders (`t3KeepPrograms`).
-- **Stays** (216): the one renderer (`T3`, `t3Ensure`, `t3Want`), waiting for the art (`artIn`,
-  `artAgain`), the checks that turn 3D off (`t3Verify`, `t3Safe`).
-- The same branch also cut `town3dfig.js` (536) into itself (274) and **`town3drig.js`** (272, champions
-  with a model of their own), and `square3dtalk.js` (481) into itself (387) and
-  **`square3doutline.js`** (101). No name is passed on from the old file: importers were mended.
+### 4. `town3d.js` (793 → 216): done, 25 December 2026
 
-### 5. `delve3d.js` (885) → 5 files, all showing
+Cut by moving code only into `town3dart.js` (205), `town3dcam.js` (57), `town3dgfx.js` (122),
+`town3dkit.js` (154), `town3dfree.js` (71); also `town3dfig.js` 536 → 274 with `town3drig.js` (272), and
+`square3dtalk.js` 481 → 387 with `square3doutline.js` (101). The plan it was cut from:
+
+- **`town3dart.js`** (about 270): loading the art: `artIn`, `artLoad`, `artBack`, `artAgain`,
+  `ART_AGAIN`, `PACK_WAIT`, `packUrls`, `t3LoadAll`, `t3Sub`.
+- **`gfx.js`** (about 115): graphics quality: `GFX`, `gfxAuto`, `gfxPace`, `paceRest`, `gfxSkip`,
+  `gfxDpr`, `gfxLight`, `gfxApply`, `GFX_PACE`, `GFX_IDLE`, `GFX_VIEWS`.
+- **`town3dmemory.js`** (about 105): freeing graphics memory: `t3Kept`, `t3Free`, `t3KeepPrograms`,
+  `t3Merge`.
+- **Stays** (about 300): `T3`, the camera (`CAM3`, `cam*`, `t3Fit`), start-up and its checks
+  (`t3Ensure`, `t3Create`, `t3Verify`, `t3Safe`, `t3Why`), the building blocks (`t3Batch`, `t3Clean`).
+- Order: gfx, memory, art (the art loader is the one most others wait on).
+
+### 5. `delve3d.js` (879) → 5 files, all showing
 
 - **`delve3dhalls.js`** (about 170): `d3Halls`. **`delve3dtown.js`** (about 160): `d3GroundTex`, `d3Town`.
   **`delve3dfield.js`** (about 125): `d3Field`. **`delve3dprops.js`** (about 140): `d3Props`, `d3Flame`.
@@ -104,7 +113,7 @@ function.
   `d3Build` (which calls the four), the decal, `d3Dispose`.
 - Order: props, field, town, halls. Each is one function `d3Build` calls.
 
-### 6. `delve3dframe.js` (760) → 3 files, all showing
+### 6. `delve3dframe.js` (751) → 3 files, all showing
 
 - **`delve3doverlay.js`** (about 240): what is drawn flat over the 3D picture: `d3Decal`, `d3Marks`,
   `urgentMarks`, `d3Overlay`.
@@ -119,12 +128,14 @@ how `buildings.js` gave its rooms to **`roomtables.js`**, and five further cuts 
 more than a move: `docs/proposals/MODULES_TOWN.md` on that branch. (There the old files pass some names
 on; the other cuts do not. One way for all is step 2 above: no passing on. Worth settling at the join.)
 
-### 8. `map.js` (614): cut already, on `claude/town-plan` (code moved only; not joined yet)
+### 8. `map.js` (608): cut already, on `claude/town-plan` (code moved only; not joined yet)
 
-Into `map.js` (262), **`mappanel.js`**, **`mapmist.js`** and **`mapart.js`**: see
-`docs/proposals/MODULES_TOWN.md` on that branch.
+Into `map.js` (262), **`mappanel.js`**, **`mapmist.js`** and **`mapart.js`** (the same page says what is
+in each). Until that cut is joined, the Mist's `packing` and `mistGo` stand in `guildgo.js`.
 
-### 9. `raiddraw.js` (1023): cut already, on `claude/goblins-fight-back` (code moved only; not joined yet)
+### 9. `raiddraw.js` (1023 → 410): done, 25 December 2026
+
+Cut by moving code only:
 
 - **`raidground.js`** (321): `raidGround` (also the 3D floor), the Mist's snow and leaf litter,
   `raidDrawDefense`.

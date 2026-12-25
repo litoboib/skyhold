@@ -2,7 +2,7 @@
 // hung over a lane (docs/proposals/BRIDGES.md). It shares that house's picture, so it costs no
 // memory. Nothing of it touches the ground: walking is as if it were not there.
 
-import { t3Free } from './town3d.js';
+import { t3Free } from './town3dfree.js';
 import { lambert, solid } from './square3dground.js';
 import { nightAdd } from './square3dnight.js';
 import { obstacles } from './square3dsight.js';
