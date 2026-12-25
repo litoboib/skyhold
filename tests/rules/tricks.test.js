@@ -413,7 +413,9 @@ module.exports = {
           eval(stage);
           const g = foe('goblin', 450, 1800, { spd: 0 }),
             stand = (x, y) => {
-              R.gather = 0;
+              // (Switched off from the time before, and everyone let go.)
+              R.close = false;
+              run(0.1);
               Object.assign(g, { x, y });
               put(tank, 450, 1960);
               put(healer, 450, 2200);
