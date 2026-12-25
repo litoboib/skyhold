@@ -218,3 +218,37 @@ document.addEventListener(
  * cannot be undone, on a button that is new under the finger or has a new price since that tap.
  */
 export const tapRepeats = () => repeat;
+
+// ---------- taps on what was not there yet ----------
+// A busy phone hears of a touch late. A window that opened after the finger came down was not what
+// the finger meant: its buttons do not take that tap. (By the touch's own time, never by when the
+// page got to it.)
+/** @type {WeakMap<object, number>} */
+const opened = new WeakMap();
+/**
+ * When the finger of tap e moved, on the page's own clock (performance.now()): now, less how long ago
+ * the touch says it was. (An event made here and now tells the time on the clock that touches carry.)
+ */
+export const tapTime = (/** @type {Event} */ e) =>
+  performance.now() - Math.max(0, new Event('now').timeStamp - e.timeStamp);
+/** Opens a window over the page, noting when. */
+export function showDlg(/** @type {HTMLDialogElement} */ d) {
+  if (d.open) return;
+  opened.set(d, performance.now());
+  d.showModal();
+}
+let downAt = -Infinity;
+document.addEventListener('pointerdown', e => void (downAt = tapTime(e)), true);
+document.addEventListener(
+  'click',
+  e => {
+    const d = e.target instanceof Element ? e.target.closest('dialog') : null,
+      at = d ? opened.get(d) : undefined;
+    // (A real finger or mouse: its click has a detail, and came down at downAt. A keyboard's has none.)
+    const when = e.isTrusted && e.detail ? Math.min(tapTime(e), downAt) : tapTime(e);
+    if (at === undefined || when >= at) return;
+    e.stopPropagation();
+    e.preventDefault();
+  },
+  true,
+);
