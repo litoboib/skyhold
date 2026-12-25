@@ -294,6 +294,7 @@ module.exports = {
       for (const k in PROMOTE) PROMOTE[k].death = 0; // (the rite's danger is another case)
       Object.assign(c, { star: 1 });
       delete c.born;
+      delete c.legend; // (whoever the dice summoned: a legend takes no rite)
       setFloor(c, 60);
       const seen = [];
       // (Only what a success leaves is asked for: no rite kills or fails here.)

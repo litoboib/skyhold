@@ -49,6 +49,8 @@ module.exports = {
   'mages share the battle mage models, each keeping the one their name picks': () =>
     withPage(
       {
+        // (The names are dealt by the dice: about once in 500 games all of them pick one model.)
+        seed: 'mages',
         init: () => {
           window.SKYHOLD_PACKS = {
             battlemage: '/assets/packs/battlemage.glb',

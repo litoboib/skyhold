@@ -5,7 +5,8 @@ const { withGame, eq, ok } = require('./lib'),
   { party } = require('../party');
 
 // A battle on level 1 with an enhancer or a sabotager (`help`, who knows `skills`) in third place, on
-// open ground, and `n` monsters that stand still and do nothing, in a tight ring 60 off.
+// open ground, and `n` monsters that stand still and do nothing, in a tight ring 60 off: plain goblins
+// that fight hand to hand, whichever kinds the dice dealt (an archer would stay where it is and shoot).
 const stage = `(${party})(1, 1);
   globalThis.help = (role, skills, n = 3) => {
     const c = S.champs[2];
@@ -19,7 +20,7 @@ const stage = `(${party})(1, 1);
     R.units.forEach((u, i) => Object.assign(u, { x: 450 + i * 20, y: 1800, cd: 99, scd: 0 }));
     R.gobs = R.gobs.filter(g => !g.boss).slice(0, n);
     R.gobs.forEach((g, i) =>
-      Object.assign(g, { k: 'goblin', x: 440 + i * 14, y: 1740, hp: 1e6, max: 1e6, def: 5 },
+      Object.assign(g, { k: 'goblin', rng: 0, x: 440 + i * 14, y: 1740, hp: 1e6, max: 1e6, def: 5 },
         { atk: 0, cd: 99, spd: 0, aggro: true, captain: false, warned: true }));
     R.lead = R.units[0];
     return R.units[2];

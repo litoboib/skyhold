@@ -51,25 +51,28 @@ module.exports = {
           startDungeon(1, { fed: 7, kits: 2 });
           tripLeave();
           const seen = [];
-          // 50 seconds of play at a time: fights, gathering, rest and the first night in camp.
-          for (let i = 0; i < 40 && trip(); i++) {
-            if (reload) {
-              save();
-              S.mistRun = JSON.parse(localStorage.getItem('skyhold')).mistRun;
-              recoverMist();
+          // (With dice of its own: what the trip meets must not hang on what was rolled before.)
+          withDice(2, () => {
+            // 50 seconds of play at a time: fights, gathering, rest and the first night in camp.
+            for (let i = 0; i < 40 && trip(); i++) {
+              if (reload) {
+                save();
+                S.mistRun = JSON.parse(localStorage.getItem('skyhold')).mistRun;
+                recoverMist();
+              }
+              S.wt += 50000 * CLOCK.speed;
+              do tripTick();
+              while (trip()?.mist.owed > 0.1);
+              const r = trip();
+              if (!r) break;
+              const m = r.mist;
+              seen.push([
+                [r.t, r.killed, m.crystals, m.wood, m.stone, m.gear.length, m.rations, m.kits],
+                [m.fatigue, m.doing, !!m.sleepUntil],
+                r.units.map(u => [u.name, u.hp, u.mp, u.x, u.y]),
+              ]);
             }
-            S.wt += 50000 * CLOCK.speed;
-            do tripTick();
-            while (trip()?.mist.owed > 0.1);
-            const r = trip();
-            if (!r) break;
-            const m = r.mist;
-            seen.push([
-              [r.t, r.killed, m.crystals, m.wood, m.stone, m.gear.length, m.rations, m.kits],
-              [m.fatigue, m.doing, !!m.sleepUntil],
-              r.units.map(u => [u.name, u.hp, u.mp, u.x, u.y]),
-            ]);
-          }
+          });
           return seen;
         }, reload);
       });

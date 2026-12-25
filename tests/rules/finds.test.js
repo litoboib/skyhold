@@ -133,6 +133,23 @@ module.exports = {
         };
       });
       eq(r, { all: true, zones: 28, kinds: true, inside: true, clear: true }, 'dealt');
+      // And so with any dice: where a part of the land is crowded, the freest spot tried is taken.
+      // (The last one tried used to be, at times a few steps from a post.)
+      const near = await game.evaluate(() => {
+        const r = trip(),
+          near = [];
+        for (let i = 1; i <= 400; i++) {
+          withDice(i, () => dealFinds(r));
+          for (const f of r.mist.finds)
+            if (f.kind !== 'pack')
+              for (const g of r.gobs) {
+                const d = Math.hypot(g.hx - f.x, g.hy - f.y);
+                if (d <= RAID.aggroR + 50) near.push([i, f.kind, f.day, Math.round(d)]);
+              }
+        }
+        return near.slice(0, 5);
+      });
+      eq(near, [], 'dealt 400 times over, none within sight of a post');
     }),
 
   'a party left alone asks a few times a day, never twice within five minutes, and walks on': () =>
