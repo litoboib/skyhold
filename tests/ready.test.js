@@ -1,5 +1,5 @@
 // The figures of a trip's monsters are built before anyone can see them (soonSeen in
-// js/delve3dfig.js): the nearest of every kind with the first picture, with its shape and its shaders,
+// js/delve3dready.js): the nearest of every kind with the first picture, with its shape and its shaders,
 // and the others one in each picture as the party comes near.
 const { withPage, newGame, wait3d, eq, ok } = require('./lib');
 
