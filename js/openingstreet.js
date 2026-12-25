@@ -8,7 +8,7 @@ import { RUN, S, rand, save } from './core.js';
 import { emit } from './hooks.js';
 import { agiOf } from './combat.js';
 import { bury, fellHow, gearHome } from './burial.js';
-import { DCELL, dClear } from './delve.js';
+import { DCELL, dClear } from './delvewalk.js';
 import { STREET } from './openingdata.js';
 import { openingGift, openingHeld } from './opening.js';
 import { R, rdist, startBattle } from './raid.js';

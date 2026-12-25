@@ -4,9 +4,10 @@
 // range rings that show them are in js/raidcontrol.js.
 import { t } from './text.js';
 import { ELS } from './champions.js';
-import { BANNER, DESC, DPS_SKILLS, HEAL_SKILLS, SUPPORT_USE, TANK_SKILLS } from './skills.js';
+import { DESC, DPS_SKILLS, HEAL_SKILLS, SUPPORT_USE, TANK_SKILLS } from './skills.js';
 import { BAG, CONSUMABLE } from './gear.js';
 import { RAID } from './dungeons.js';
+import { healRing, restWhy, supportRing, windRing, winded } from './supportpick.js';
 import { magePath } from './units.js';
 import { R, RELEM, rdist } from './raid.js';
 import {
@@ -31,14 +32,15 @@ import {
   raidTaunt,
   raidWall,
 } from './raidskills.js';
-import { bannerSpot, raidSupportCast, supportOf } from './supportskills.js';
+import { raidSupportCast, supportOf } from './supportskills.js';
 import { raidWind, windOf } from './selfheal.js';
 import { bashOnArrival, castsAlone, raidBash, runToBash } from './raidcasts.js';
 import { roundShield } from './goblintricks.js';
 import { angle } from './fightkit.js';
 import { aimRing, castAt, inArea } from './aim.js';
-import { ailing, classRing, classWhy } from './classskills.js';
-import { dSnap, delveShown } from './delve.js';
+import { classRing, classWhy } from './classskills.js';
+import { delveShown } from './delve.js';
+import { dSnap } from './delvewalk.js';
 // A healer's long heal: keeps casting, or is interrupted by a monster in reach.
 export function raidCastTick(u, nd, dt) {
   if (!u.cast) return false;
@@ -220,13 +222,7 @@ export function raidAbilities(u) {
           d: k.d,
           mp: k.mp,
           cd: k.cd,
-          ring: {
-            ...{ r: healReach(k), col: '#7dffa8', heal: 1 },
-            // (Nothing to cleanse: its button rests.)
-            idle: () =>
-              k.type === 'cleanse' &&
-              !raidAlive().some(o => ailing(o) && rdist(o, u) <= healReach(k)),
-          },
+          ring: healRing(u, k),
           wait: () => Math.max(u.hcd[id] || 0, u.hgcd || 0),
         });
     });
@@ -304,7 +300,7 @@ export function raidAbilities(u) {
   const wind = windOf(c);
   if (wind) {
     const { n, d, mp, cd } = TANK_SKILLS[wind];
-    out.push({ id: 'r:' + wind, e: '💚', n, d, mp, cd, wait: () => u.rcd || 0 });
+    out.push({ id: 'r:' + wind, e: '💚', n, d, mp, cd, ring: windRing(u), wait: () => u.rcd || 0 });
   }
   // (Last of the tank's: where they have five, it stands beside the wheel of four.)
   if (c.role === 'tank')
@@ -328,12 +324,7 @@ export function raidAbilities(u) {
         mp: use.mp,
         cd: use.cd,
         breaks: use.breaks,
-        ring:
-          k === 'Snare'
-            ? { r: RAID.shootRange, area: use.r, col: '#c79bff', ...aimRing(use) }
-            : k === BANNER
-              ? { r: use.r, at: bannerSpot(u), col: '#ffd34d' }
-              : null,
+        ring: supportRing(u, k),
         wait: () => Math.max(u.hcd[k] || 0, u.scd),
       });
     });
@@ -356,14 +347,16 @@ export function raidCast(u, id, dir, to, at) {
       m: () => raidMage(u, aggro, k),
       d: () => raidDps(u, aggro, k),
       w: () => raidWall(u, true),
-      r: () => raidWind(u, aggro, true),
+      r: () => winded(u) && raidWind(u, aggro, true),
       c: () => raidSweep(u, dir),
       b: () => raidBubble(u, to),
       t: () => raidTaunt(u, aggro, true),
       k: () => runToBash(u) || raidBash(u, true),
       s: () => raidSupportCast(u, aggro, k),
     }[id[0]]();
-  return ok ? '' : classWhy(id) || t('hb'.includes(id[0]) ? 'raid.noAlly' : 'raid.noMonster');
+  return ok
+    ? ''
+    : classWhy(id) || restWhy(id) || t('hb'.includes(id[0]) ? 'raid.noAlly' : 'raid.noMonster');
 }
 
 // Why champion u cannot cast ability a now ('' if they can; null if the battle is over).
