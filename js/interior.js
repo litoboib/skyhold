@@ -22,6 +22,7 @@ import { conversation } from './interiortalk.js';
 import { roomSay } from './roomsay.js';
 import { inDraw } from './interiordraw.js';
 import { buildToggle, buildHtml, buildTap, buildAct } from './interiorbuild.js';
+import { MAP_BUTTONS, WALK_BUTTONS, placeKey } from './buttons.js';
 /** @type {any} */ // the room being walked, or null (its fields are not typed yet)
 export let IN = null;
 
@@ -298,3 +299,14 @@ function inLoop(t) {
     inDraw();
   }
 }
+
+// The ways in (js/buttons.js): Enter in a building's panel on the Map, and at its door in the town you walk.
+MAP_BUTTONS.on('inside', () => {
+  const k = UI.msel;
+  UI.msel = null;
+  UI.bk = null;
+  draw();
+  enterRoom(k);
+  return false;
+});
+WALK_BUTTONS.on('in', v => enterRoom(placeKey(v)));

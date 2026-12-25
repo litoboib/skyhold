@@ -44,6 +44,7 @@ import * as m_savecheck from './savecheck.js';
 import * as m_core from './core.js';
 import * as m_clock from './clock.js';
 import * as m_dom from './dom.js';
+import * as m_buttons from './buttons.js';
 import * as m_settings from './settings.js';
 import * as m_anim from './anim.js';
 import * as m_weather from './weather.js';
@@ -163,6 +164,7 @@ import * as m_mapart from './mapart.js';
 import * as m_mapmist from './mapmist.js';
 import * as m_mappanel from './mappanel.js';
 import * as m_map from './map.js';
+import * as m_mapbuild from './mapbuild.js';
 import * as m_wander from './wander.js';
 import * as m_wanderview from './wanderview.js';
 import * as m_interiorroom from './interiorroom.js';
@@ -175,7 +177,10 @@ import * as m_interior from './interior.js';
 import * as m_wishview from './wishview.js';
 import * as m_townplaces from './townplaces.js';
 import * as m_townwalk from './townwalk.js';
+import * as m_townwalkwho from './townwalkwho.js';
+import * as m_townwalkout from './townwalkout.js';
 import * as m_townwalkpanel from './townwalkpanel.js';
+import * as m_townwalkguide from './townwalkguide.js';
 import * as m_stonebridgeplaces from './stonebridgeplaces.js';
 import * as m_square3dparts from './square3dparts.js';
 import * as m_square3dlots from './square3dlots.js';
@@ -301,6 +306,7 @@ for (const m of [
   m_core,
   m_clock,
   m_dom,
+  m_buttons,
   m_settings,
   m_anim,
   m_weather,
@@ -420,6 +426,7 @@ for (const m of [
   m_mapmist,
   m_mappanel,
   m_map,
+  m_mapbuild,
   m_wander,
   m_wanderview,
   m_interiorroom,
@@ -432,7 +439,10 @@ for (const m of [
   m_wishview,
   m_townplaces,
   m_townwalk,
+  m_townwalkwho,
+  m_townwalkout,
   m_townwalkpanel,
+  m_townwalkguide,
   m_stonebridgeplaces,
   m_square3dparts,
   m_square3dlots,

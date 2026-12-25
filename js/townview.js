@@ -18,6 +18,7 @@ import { jobEligible } from './wildgate.js';
 import { dropPost, waiting } from './posts.js';
 import { draw } from './ui.js';
 import { an, enchant, enchChance, enchCost, jLv, jobNote, slots, wRank, wSpeed } from './town.js';
+import { MAP_BUTTONS } from './buttons.js';
 
 // A job's output per hour and its total so far, worded from the plain numbers in JOB.
 /** @param {{ x?: number, dec?: number, unit?: string, text?: string }} f @param {number} r */
@@ -202,3 +203,14 @@ export function hpBarHtml(h, m) {
 }
 export const hpMini = (h, m) =>
   `<i class="hpb" aria-hidden="true"><i style="width:${(100 * Math.max(0, h)) / m}%;background:${hpCol(h / m)}"></i></i>`;
+
+// The way to this page from a building's panel on the Map (js/buttons.js).
+MAP_BUTTONS.on('openwk', () => {
+  UI.tab = 'work';
+  UI.wk = UI.msel;
+  UI.msel = null;
+  UI.wsel = null;
+  UI.esel = UI.erune = null;
+  UI.emsg = '';
+  UI.wmsg = '';
+});

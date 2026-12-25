@@ -21,6 +21,7 @@ import { jailed } from './jail.js';
 import { taxTxt } from './taxview.js';
 import { playMinLeft, worldNow } from './clock.js';
 import { INN } from './lodge.js';
+import { WALK_BUTTONS } from './buttons.js';
 const esc = x =>
   String(x ?? '')
     .replaceAll('&', '&amp;')
@@ -219,3 +220,6 @@ export function openJournal(page = 'Gazette') {
   };
   el.onclose = () => draw();
 }
+
+// The way to it from a stall or the notice board in the town you walk (js/buttons.js).
+WALK_BUTTONS.on('journal', page => openJournal(page));
