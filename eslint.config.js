@@ -139,6 +139,7 @@ module.exports = [
       'tests/**/*.js',
       'scripts/balance*.js',
       'scripts/mistdanger.js',
+      'scripts/supportuse.js',
       'scripts/oldsave.js',
       'scripts/openingplay.js',
       'scripts/openingjourney.js',
