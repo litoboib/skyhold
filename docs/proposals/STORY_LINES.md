@@ -150,6 +150,8 @@ and none of them stops you from playing on.
 
 ### C. The doorstop (chosen and built; on any morning once the opening is over, until it is heard)
 
+![Orrin tells of the loaf, on a small phone](story-doorstop.jpg)
+
 - **Who and where:** Orrin the baker, on the Great Square, the first morning after the attack.
 - **What is said:**
   - “You are the one from the portal! I missed all of it. I was baking.”
