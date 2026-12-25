@@ -12,7 +12,7 @@ import { RAID } from './dungeons.js';
 import { figJobs } from './fig3d.js';
 import { portrait } from './hero.js';
 import { R, levelMap } from './raid.js';
-import { T3, t3Want } from './town3d.js';
+import { T3, t3Kept, t3Want } from './town3d.js';
 import { trip } from './trip.js';
 
 const AHEAD = {
@@ -32,23 +32,27 @@ document.addEventListener('pointerup', lift, true);
 document.addEventListener('pointercancel', lift, true);
 document.addEventListener('scroll', () => void (touched = performance.now()), true);
 
-// A page a battle is entered from is open: the dungeon portal's, or the Explorers' Guild's.
-const atDoor = () =>
-  !R &&
-  UI.view !== 'lobby' &&
-  ((UI.tab === 'town' && UI.msel === 'portal') || (UI.tab === 'wild' && !trip()));
+// Which battle is entered from the page that is open, if any: from the dungeon portal's or from the
+// Explorers' Guild's.
+/** @returns {'' | 'dungeon' | 'mist'} */
+function door() {
+  if (R || UI.view === 'lobby') return '';
+  if (UI.tab === 'wild') return trip() ? '' : 'mist';
+  return UI.tab === 'town' && UI.msel === 'portal' ? 'dungeon' : '';
+}
 /** The page has been drawn: if a battle is entered from it, what that needs is made ready. */
 export function battleAhead() {
   clearTimeout(timer);
-  if (!atDoor() || !T3?.ready || !t3Want() || !S.champs.length) return;
+  const to = door();
+  if (!to || !T3?.ready || !t3Want() || !S.champs.length) return;
   const lead = leaderOf(S.champs),
     // (those who show their 3D figure's face, not a picture of their own: js/hero.js)
     faces = [lead, ...S.champs.filter(c => c !== lead)].filter(
       c => !portrait(c, true).includes('<img'),
     ),
-    jobs = [...figJobs(faces), ...shaderJobs(UI.sel || 1, UI.tab === 'wild')],
+    jobs = [...figJobs(faces), ...sceneJobs(to, UI.sel || 1)],
     next = () => {
-      if (!atDoor()) return;
+      if (door() !== to) return;
       if (!down.size && performance.now() - touched >= AHEAD.still && !jobs[0]()) jobs.shift();
       if (jobs.length) timer = window.setTimeout(next, AHEAD.gap);
     };
@@ -57,19 +61,22 @@ export function battleAhead() {
 
 /** The scenes whose shaders have been asked for. @type {Set<string>} */
 const asked = new Set();
+// What of a map must be whole for it to be built at all.
+const NEEDED = new Set(['camps', 'rooms', 'grid']);
 /**
- * A stand-in for a battle on level L, or in the Mist: the map, and whose monsters are there.
- * @param {number} L @param {boolean} mist
+ * A stand-in for that battle: the map, and whose monsters are there.
+ * @param {string} to @param {number} L the dungeon's level
  */
-function standIn(L, mist) {
-  const map = /** @type {any} */ (levelMap(L));
-  if (!mist) return { battle: { mode: 'raid', map }, families: [mon(L).name] };
+function standIn(to, L) {
+  const map = /** @type {any} */ (levelMap(to === 'mist' ? 1 : L));
+  // (One house has the shaders of twenty.)
+  for (const k in map) if (Array.isArray(map[k]) && !NEEDED.has(k)) map[k] = map[k].slice(0, 2);
+  if (to !== 'mist') return { battle: { mode: 'raid', map }, families: [mon(L).name] };
   // The field of js/raid.js and js/mist.js, half woods and half ice, with a tree or two in each and
   // one cache.
   map.divide = map.w;
   map.w *= 2;
   map.trees = [0.25, 0.5, 0.75].map(at => ({ x: map.w * at, y: map.h / 2, s: 1 }));
-  map.chests = map.chests.slice(0, 1);
   return {
     battle: { mode: 'raid', map, mist: { region: 'woods' } },
     families: ['Thornbound', 'Frostborn'],
@@ -77,31 +84,50 @@ function standIn(L, mist) {
 }
 // Asks for the shaders of that battle. Which these are goes by all that stands in the scene and by
 // its lights, so the scene itself is built, with the party and a monster of every kind in it, and
-// thrown away again: nothing of it is drawn, or kept but the shaders.
-/** @param {number} L @param {boolean} mist @returns {(() => boolean)[]} */
-function shaderJobs(L, mist) {
-  const key = mist ? 'mist' : L === RAID.level ? 'town' : 'halls';
+// thrown away again: nothing of it is drawn, or kept but the shaders. Then the pictures in it that
+// the game keeps for every battle go to the graphics chip, one at a time.
+/** @param {string} to @param {number} L @returns {(() => boolean)[]} */
+function sceneJobs(to, L) {
+  const key = to === 'dungeon' && L !== RAID.level ? 'halls' : to;
+  /** @type {Set<any> | undefined} */
+  let pictures;
   if (asked.has(key)) return [];
   return [
     () => {
       asked.add(key);
-      const { battle, families } = standIn(L, mist),
-        monsters = families.flatMap(family => {
-          const F = famOf(family);
-          return [...F.roster.map(([k]) => ({ k, family })), { k: F.boss, family, boss: true }];
-        });
-      try {
-        d3Build(battle);
-        S.champs.forEach(c => d3MakeFig({ c, x: 0, y: 0 }, false));
-        monsters.forEach(g => d3MakeFig({ ...g, x: 0, y: 0 }, true));
-        have(T3);
-        have(D3);
-        T3.ren.compile(D3.scene, D3.cam);
-      } catch (e) {
-        console.warn('The shaders of a battle could not be made ahead:', e);
-      }
-      d3Dispose();
-      return false;
+      if (!pictures) pictures = sceneOnce(to, L);
+      else
+        for (const p of pictures) {
+          pictures.delete(p);
+          T3?.ren.initTexture(p);
+          break;
+        }
+      return pictures.size > 0;
     },
   ];
+}
+/** Builds that scene once and asks for its shaders. Gives the pictures in it that are kept. */
+function sceneOnce(/** @type {string} */ to, /** @type {number} */ L) {
+  const { battle, families } = standIn(to, L),
+    pictures = new Set(),
+    monsters = families.flatMap(family => {
+      const F = famOf(family);
+      return [...F.roster.map(([k]) => ({ k, family })), { k: F.boss, family, boss: true }];
+    });
+  try {
+    d3Build(battle);
+    S.champs.forEach(c => d3MakeFig({ c, x: 0, y: 0 }, false));
+    monsters.forEach(g => d3MakeFig({ ...g, x: 0, y: 0 }, true));
+    have(T3);
+    have(D3);
+    T3.ren.compile(D3.scene, D3.cam);
+    const kept = t3Kept();
+    D3.scene.traverse((/** @type {any} */ o) => {
+      for (const m of [o.material].flat()) if (kept.has(m?.map)) pictures.add(m.map);
+    });
+  } catch (e) {
+    console.warn('The shaders of a battle could not be made ahead:', e);
+  }
+  d3Dispose();
+  return pictures;
 }

@@ -52,6 +52,29 @@ module.exports = {
       const late = (await shaders(page)).filter(id => !made.includes(id));
       eq(late, [], 'shaders made in the battle');
     }),
+  'a trip into the Mist finds its shaders made on the Guild’s page': () =>
+    withPage(opts, async page => {
+      await streets(page);
+      const before = await shaders(page);
+      await page.evaluate(() => {
+        Object.assign(S.res, { food: 200, wood: 200 });
+        S.manaCrystals = 3000;
+        UI.tab = 'wild';
+        draw();
+      });
+      await page.waitForFunction(n => T3.ren.info.programs.length > n + 4, before.length, {
+        timeout: 60000,
+      });
+      const made = await shaders(page);
+      await page.evaluate(() => {
+        UI.busy = false;
+        fight(1, { kits: 1, lantern: true });
+      });
+      await page.waitForFunction(() => D3 && D3.R === R);
+      await drawn(page, 3);
+      const late = (await shaders(page)).filter(id => !made.includes(id));
+      eq(late, [], 'shaders made in the Mist');
+    }),
   'nothing is drawn ahead while a finger is on the page': () =>
     withPage({ ...opts, touch: true }, async page => {
       await streets(page);
