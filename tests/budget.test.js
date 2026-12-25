@@ -208,11 +208,20 @@ module.exports = {
         };
         const falling = [bones(), bones(), bones()][2];
         for (let i = 0; i < 100; i++) bones();
-        return { falling, resting: bones(), later: programs.length - first };
+        const resting = bones(),
+          later = programs.length - first;
+        // The boss comes into view, with nothing seen of him before.
+        const boss = R.gobs.find(g => g.boss);
+        Object.assign(boss, { x: R.lead.x + 20, y: R.lead.y - 30, spawnAt: 0 });
+        for (let i = 0; i < 3; i++) bones();
+        const seen = !!D3.figs.get(boss)?.g.visible;
+        return { falling, resting, later, seen, boss: programs.length - first - later };
       });
       ok(r.falling > 0, 'the falling move');
       ok(r.resting === 0, `bones of the fallen sent ${r.resting} times in a picture`);
       ok(r.later === 0, `${r.later} shaders built in the middle of the fight`);
+      ok(r.seen, 'the boss stands before the party');
+      ok(r.boss === 0, `${r.boss} shaders built as the boss came into view`);
     } finally {
       await page.done();
     }

@@ -545,7 +545,9 @@ export function d3Figures(dt, gdt) {
     if (g.breach) return;
     const show = R.t >= g.spawnAt && d3Vis(g);
     let f = view.figs.get(g);
-    if (!f && !show) return;
+    // (A level's boss is made as the battle opens: nobody else wears a crown, and its shader would
+    // else be built as they first come into view.)
+    if (!f && !show && !(g.boss && !view.warm && !R.mist)) return;
     if (!f) view.figs.set(g, (f = d3MakeFig(g, true)));
     seen.add(g);
     if (show) d3Pose(g, f, dt, gdt);
