@@ -2,7 +2,8 @@
 // order, drag to look around, hold for a monster's card), the speed buttons and the HUD across the
 // top. The party's portraits are in js/raidparty.js.
 import { t } from './text.js';
-import { contractView, chooseEvent } from './contracts.js';
+import { save } from './core.js';
+import { contractView } from './contracts.js';
 import { RAID, TRIP } from './dungeons.js';
 import { byId, qs, tapRepeats, turnShown } from './dom.js';
 import { famOf } from './combat.js';
@@ -55,8 +56,10 @@ import { loadInfo } from './pack.js';
 import { POTION } from './gear.js';
 import { potionGone, potionTap } from './potionwheel.js';
 import { packBind, packDraw, packHtml, packIsOpen, packToggle } from './packview.js';
+import { findsDraw } from './findsview.js';
 import { mistStatus, nightAt, span } from './mist.js';
 import { trip, tripLeave, tripRun } from './trip.js';
+import { picture, saveOwed } from './mistrecovery.js';
 import { worldNow } from './clock.js';
 import { byItself } from './tripmind.js';
 import { streetHud, streetSkip, streetTop } from './openingstreetview.js';
@@ -68,7 +71,7 @@ export function raidOpen() {
   if (!o) {
     o = document.createElement('div');
     o.id = 'raid';
-    o.innerHTML = `<div class="rwrap"><canvas id="rcv" aria-label="${t('raid.map')}"></canvas><div class="rtop" id="rtop"></div><div id="rcontract" hidden><div class="contractNote"><b></b><span></span></div><div class="contractChoices"></div></div>${miniHtml()}${infoHtml()}<div class="rparty" id="rparty"></div><div class="rmsg" id="rmsg" aria-live="polite"></div><div class="rwheel" id="rwheel" hidden></div><div class="rbar"><div class="rspd" role="group" aria-label="${t('raid.speed')}">${[
+    o.innerHTML = `<div class="rwrap"><canvas id="rcv" aria-label="${t('raid.map')}"></canvas><div class="rtop" id="rtop"></div><div id="rcontract" hidden><div class="contractNote"><b></b><span></span></div></div>${miniHtml()}${infoHtml()}<div class="rparty" id="rparty"></div><div class="rmsg" id="rmsg" aria-live="polite"></div><div class="rwheel" id="rwheel" hidden></div><div class="rbar"><div class="rspd" role="group" aria-label="${t('raid.speed')}">${[
       1, 2, 4,
     ]
       .map(s => `<button data-rs="${s}">${s}×</button>`)
@@ -316,7 +319,15 @@ export function raidOpen() {
     const dt = Math.min(0.05, Math.max(0, now - R.last) / 1000);
     R.last = now;
     if (!R.mist) for (let i = 0; i < R.speed; i++) raidStep(dt);
-    else if (trip()) tripRun(true);
+    else if (trip()) {
+      picture.on = true;
+      try {
+        tripRun(true);
+      } finally {
+        // (in a turn of its own, straight after this picture)
+        if (saveOwed()) setTimeout(save);
+      }
+    }
     // Read back at most one portrait before submitting more 3D work. Leave
     // the opening frames free for the map and controls, even if art loads late.
     if (openingFrames > 0) openingFrames--;
@@ -370,6 +381,7 @@ export function raidHud(full) {
   );
   packHud();
   contractHud();
+  findsDraw();
   partyHud();
   miniDraw();
   infoDraw();
@@ -508,8 +520,7 @@ function mistHud(r) {
   return `<b>${clock}</b><span>${time} · ${where}${sky}</span><span style="color:#87e8ff">◆ ${m.crystals}</span><span>🪵 ${m.wood} 🪨 ${m.stone} ⚔ ${m.gear.length}</span><span class="${m.short || m.foodDays ? '' : 'tired'}">🍞 ${m.rations}${food}</span><span class="${exhausted(m) ? 'tired' : ''}">${t(exhausted(m) ? 'raid.mist.tired' : 'raid.mist.fatigue', { n: Math.floor(m.fatigue || 0) })}</span>${warning}`;
 }
 
-// The clock keeps running. A moving target can change the hint between pointer down
-// and pointer up, so only replace buttons if the actual choices change.
+// The job's place and how it stands. Its choice is on the card (js/findsview.js).
 function contractHud() {
   const box = byId('rcontract');
   const view = R.mist && !R.over ? contractView(R) : null;
@@ -520,23 +531,6 @@ function contractHud() {
     hint = qs(box, 'span');
   if (title.textContent !== view.title) title.textContent = view.title;
   if (hint.textContent !== view.hint) hint.textContent = view.hint;
-  const actions = qs(box, '.contractChoices');
-  const key = JSON.stringify([view.title, ...view.choices]);
-  if (actions.dataset.options === key) return;
-  actions.dataset.options = key;
-  actions.replaceChildren();
-  view.choices.forEach((label, index) => {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.dataset.choice = String(index);
-    button.textContent = label;
-    button.onclick = () => {
-      if (!R?.mist || R.over || !box.contains(button)) return;
-      chooseEvent(R, index);
-      raidHud();
-    };
-    actions.appendChild(button);
-  });
 }
 
 function packHud() {

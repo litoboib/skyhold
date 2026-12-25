@@ -40,8 +40,7 @@ const PROP_OF = {
   'market-stall-herbs': 'herbs',
   'market-stall-cloth': 'cloth',
 };
-// Names show over places this near your champion.
-const NAME_NEAR = 17;
+const NAME_NEAR = 17; // names show over places this near your champion
 
 /**
  * A place in Stonebridge: its island place (q) or prop (pr), the box a tap finds it by, the spot

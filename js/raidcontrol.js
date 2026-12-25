@@ -18,6 +18,7 @@ import { fuseRing } from './castmarks.js';
 import { drawTricks } from './trickmarks.js';
 import { inArea } from './aim.js';
 import { aimMark, taken } from './aimview.js';
+import { heldMark } from './heldbutton.js';
 import { classMark, underfoot } from './classskillsfx.js';
 import { gatherMark } from './gatherview.js';
 import { laidMarks } from './supportmarks.js';
@@ -232,6 +233,7 @@ export function raidSelHud() {
           .join('') + inv.map((it, i) => (i === pot ? '' : item(it, i))).join('');
     wh.innerHTML = `<button class="rwb big" data-rx="hit" aria-label="${t('raid.hitNearest')}" title="${t('raid.hitTip')}"><span>${main ? itemPic(main) : '⚔️'}</span></button>${circles}${drinks || item(inv[pot], pot)}${more ? `<div class="rmore">${more}</div>` : ''}`;
   }
+  heldMark(wh);
   // A monster is casting close by: what breaks it stands out, if it is ready.
   const caster = castingNear(u, R.gobs.filter(delveShown), RAID.bash.seek);
   ab.forEach(a => {
