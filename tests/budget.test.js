@@ -34,7 +34,7 @@ const KB = 1024,
       // The town is Stonebridge's Great Square now (82 calls for the square and its scenery, 4
       // for the lots, the portal and the names near you): its limit is the town plan's phone
       // budget (docs/proposals/TOWN_IN_GAME.md, about 100 draw calls on screen).
-      'town in 3D': 100,
+      'town in 3D': 90,
       // (35 and 32 calls: what is small in a battle is drawn together, js/delve3dpaint.js)
       'goblin town battle in 3D': 50,
       'Mist trip in 3D': 50,
@@ -45,6 +45,34 @@ const KB = 1024,
     // and 87 at High; not packed it took over 200.
     pictures: { low: 58, medium: 67, high: 91 },
   };
+// The most a street can hold, the same on every run: six people round your champion, each in the
+// usual body (the one in most pieces) with something on every place they can wear it. (Who is about
+// by themselves, and in what, hangs on the dice of the whole game.)
+const crowdRound = () => {
+  const wear = {
+    main: { k: 'mace', b: 'mace' },
+    off: { k: 'wand', b: 'wand' },
+    head: { k: 'head', b: 'great_helm' },
+    chest: { k: 'chest', b: 'plate_cuirass' },
+    shoulder: { k: 'shoulder', b: 'plate_pauldrons' },
+    boots: { k: 'boots', b: 'plate_sabatons' },
+    gloves: { k: 'gloves', b: 'plate_gauntlets' },
+  };
+  const { you } = TW;
+  TW.men = [you];
+  for (let i = 0; i < 6; i++) {
+    const role = ['enhancer', 'sabotager', 'healer', 'tank', 'enhancer', 'healer'][i],
+      c = { id: 'crowd' + i, name: 'Crowd' + i, role, star: 3, lv: 5, eq: wear, inv: [] },
+      m = { c, r: 'rest', path: [], wait: 1e9, mv: false };
+    // (They stay where they are put.)
+    for (const [k, off] of Object.entries({
+      x: 2.2 * Math.cos(i * 1.05),
+      z: 2.2 * Math.sin(i * 1.05),
+    }))
+      Object.defineProperty(m, k, { get: () => you[k] + off, set() {} });
+    TW.men.push(m);
+  }
+};
 const size = f => fs.statSync(path.join(ROOT, f)).size,
   kb = n => Math.round(n / KB) + ' KB';
 
@@ -449,7 +477,21 @@ module.exports = {
           });
           // The town's models take the places of their grey shapes one by one, and are drawn one
           // kind at a time only once they have come. What counts is the town as it then stays.
-          if (name === 'town in 3D') await inStreets(page);
+          if (name === 'town in 3D') {
+            await inStreets(page);
+            if (!process.env.TEST_DIST)
+              await page.waitForFunction(() => !Object.keys(SQ.standIns).length, null, {
+                timeout: 60000,
+              });
+            await page.evaluate(crowdRound);
+            await page.waitForFunction(
+              () =>
+                [...SQF.figs].filter(([m, f]) => /^Crowd/.test(m.c.name) && f.g.visible).length ===
+                6,
+              null,
+              { timeout: 60000 },
+            );
+          }
           await page.waitForTimeout(1500);
           await drawn(page, 10);
           // The most calls any one of the next frames takes.
@@ -464,6 +506,7 @@ module.exports = {
           });
           await drawn(page, 10);
           const calls = await page.evaluate(() => window.callsMost);
+          if (process.env.CALLS) console.log('CALLS', name, calls);
           ok(calls > 0, `${name}: nothing was drawn`);
           ok(calls <= limit, `${name} draws in ${calls} calls, over its limit of ${limit}`);
         } finally {
