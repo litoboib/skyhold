@@ -21,6 +21,7 @@ import { draw } from './ui.js';
 import { SET, saveSet } from './settings.js';
 import { SBP } from './square3dplaces.js';
 import { SQ, sqGo, sqFrame, sqMount, sqStand } from './square3d.js';
+import { thirtyLines, thirtyTold } from './opening.js';
 import { keeperOf, keeperWords } from './square3dkeepers.js';
 import { folkBack, folkPeople } from './townsfolk.js';
 import { about, hello, talkNext, talkShow } from './talkbox.js';
@@ -230,14 +231,18 @@ export function twReach() {
         acts = `${room ? b('in', t('walk.enter'), q.key) : ''}${extra}${b('to', t('walk.details'), q.key)}`,
         keeper = keeperOf(q);
       TW.msg = `<b>${name}</b><br>${what}<div class="irow">${acts}</div>`;
-      if (keeper)
+      if (keeper) {
+        const story = q.key === 'wild' ? thirtyLines(TW.you.c.name) : null;
         TW.talk = {
           msg: TW.msg,
           keeper,
-          line: keeperWords(keeper.k, 'line', q),
-          note: name + (what && ' · ' + what),
+          line: story?.[0] ?? keeperWords(keeper.k, 'line', q),
+          note: story ? '' : name + (what && ' · ' + what),
           acts,
+          more: story?.slice(1),
+          told: story ? thirtyTold : undefined,
         };
+      }
     }
   }
   twPanel();

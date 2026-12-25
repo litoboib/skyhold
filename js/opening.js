@@ -18,6 +18,7 @@ import { R, RCOL, startDungeon } from './raid.js';
 import { addCls, newName, summon, tierRoll, vr } from './units.js';
 import { RAID } from './dungeons.js';
 import { worldNow } from './clock.js';
+import { t } from './text.js';
 
 // ---------- who has played before ----------
 // Kept on the device, not in the save: starting over does not make anyone a beginner again.
@@ -100,7 +101,7 @@ export function openingTake(i, own = {}) {
   S.champs = [c];
   S.bench = five.filter(o => o !== c);
   S.walker = S.heroName = c.name;
-  S.heroAsked = S.started = true;
+  S.heroAsked = S.started = S.thirty = true;
   S.clearedAt = worldNow();
   // Their weapon is in the townspeople's hands until it is given (openingGift).
   S.opening = { step: 'arrive', gift: c.eq?.main || undefined };
@@ -171,6 +172,20 @@ export function openingEnd() {
 }
 
 /**
+ * The page with thirty names: what the Guild Master says, once, the first time someone from a town
+ * that began with the opening talks to them. Its lines for champion `name`, or null: told already,
+ * or an older town.
+ * @param {string} name
+ */
+export const thirtyLines = name =>
+  S.thirty ? [1, 2, 3].map(i => t('thirty.' + i, { name })) : null;
+/** They have heard it to the end. (Whoever walks off before that hears it again.) */
+export function thirtyTold() {
+  delete S.thirty;
+  save();
+}
+
+/**
  * A town founded at once, with no opening, as towns were before it: a hero by this name with a
  * party beside them. Only for the tests and the developer panel.
  * @param {string} name
@@ -186,6 +201,7 @@ export function foundPlain(name) {
   S.walker = S.heroName = c.name;
   S.heroAsked = true;
   delete S.opening;
+  delete S.thirty;
   summon(c);
   emit('redraw');
 }

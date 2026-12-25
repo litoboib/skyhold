@@ -53,6 +53,25 @@ module.exports = {
         ok(!r.started, 'the town is not founded before one is chosen');
         eq(r.kept, r.now, 'they are saved, so opening the game again brings the same five');
       }),
+  'the page with thirty names waits in a new town, through a reload, until it is heard to the end':
+    () =>
+      withGame({ seed: 'thirty' }, async game => {
+        const r = await game.evaluate(take => {
+          const before = thirtyLines('Mira');
+          eval('(' + take + ')')(0);
+          const lines = thirtyLines('Mira'),
+            kept = () => JSON.parse(localStorage.getItem('skyhold')).thirty;
+          const waits = kept();
+          openingEnd();
+          const after = kept();
+          thirtyTold();
+          return { before, lines, waits, after, told: thirtyLines('Mira'), gone: kept() ?? null };
+        }, TAKE);
+        eq([r.before, r.told, r.gone], [null, null, null], 'not before there is a town, and once');
+        eq([r.waits, r.after], [true, true], 'saved until then');
+        eq(r.lines.length, 3, 'three lines');
+        ok(r.lines[2].includes('Mira'), 'the last one names you');
+      }),
   'two new games call different people': async () => {
     const faces = [];
     for (const seed of ['a', 'b'])

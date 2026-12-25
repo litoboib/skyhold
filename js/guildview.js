@@ -2,11 +2,14 @@
 // they take: mistOffer() in js/map.js), and what the farms and the old Wildgate left in the stores.
 import { t } from './text.js';
 import { ING_BY, INGREDIENTS } from './ingredients.js';
-import { S } from './core.js';
+import { S, allC } from './core.js';
 import { UI, qs } from './dom.js';
 import { RARES } from './gatehome.js';
 import { act, mistOffer } from './map.js';
 import { inMist, restLeft } from './trip.js';
+import { thirtyLines, thirtyTold } from './opening.js';
+import { townUrl } from './square3dbuild.js';
+import { townView } from './townwalk.js';
 import { ico } from './unitsview.js';
 import { draw } from './ui.js';
 
@@ -17,6 +20,16 @@ function readiness(c) {
   const rest = restLeft(c);
   return rest ? t('trip.resting', { left: rest }) : t('guild.ready');
 }
+// Where the Guild Master does not stand in the town (its map, the single file), the page with the
+// thirty names (js/opening.js) is told here.
+function thirtyHtml() {
+  const here = townView() === 'walk' && townUrl('npc-guild-master'),
+    who = allC().find(c => c.name === S.walker) || allC()[0],
+    lines = !here && who && thirtyLines(who.name);
+  return lines
+    ? `<section class="hcard" id="wdthirty"><h3>${t('sq.name.guild')} · ${t('sq.title.guild')}</h3>${lines.map(l => `<p class="pd">“${l}”</p>`).join('')}<button class="chip" id="wdt">${t('open.next')}</button></section>`
+    : '';
+}
 export function guildHtml() {
   const party = S.champs
     .map(
@@ -25,7 +38,7 @@ export function guildHtml() {
     )
     .join('');
   return `<div class="sth"><h2 style="margin:0">${t('guild.title')}</h2><button class="chip" id="wdb">${t('wild.backToTown')}</button></div>
-  <p class="syp">${t('guild.about')}</p>
+  ${thirtyHtml()}<p class="syp">${t('guild.about')}</p>
   <div class="guild"><section><h2>${t('guild.who')}</h2>${party ? `<div class="party">${party}</div>` : `<p class="syp">${t('portal.empty')}</p>`}<button class="chip" id="wdp">${t('guild.party')}</button></section>
   <section>${mistOffer(S.champs.length > 0)}</section></div>
   ${pantryHtml()}${raresHtml()}`;
@@ -37,6 +50,12 @@ export function bindGuild(/** @type {HTMLElement} */ el) {
   };
   qs(el, '#wdb').onclick = go('town');
   qs(el, '#wdp').onclick = go('party');
+  const heard = /** @type {HTMLElement | null} */ (el.querySelector('#wdt'));
+  if (heard)
+    heard.onclick = () => {
+      thirtyTold();
+      draw();
+    };
   el.querySelectorAll('[data-act]').forEach(b => {
     const e = /** @type {HTMLElement} */ (b);
     e.onclick = () => act(e.dataset.act);
