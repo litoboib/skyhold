@@ -48,7 +48,9 @@ const onPhones = fn => async () => {
       const input = await page.context().newCDPSession(page),
         touch = (type, ...touchPoints) =>
           input.send('Input.dispatchTouchEvent', { type, touchPoints }),
-        at = (q, id) =>
+        // (Once it is drawn: the stick and the wheel come with the battle's next picture.)
+        at = async (q, id) =>
+          (await page.waitForSelector(q, { state: 'attached' })) &&
           page.evaluate(
             ([q, id]) => {
               const r = document.querySelector(q).getBoundingClientRect();
