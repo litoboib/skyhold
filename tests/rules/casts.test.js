@@ -6,6 +6,7 @@ const { withGame, ok, eq } = require('./lib'),
 // A battle on level 1 with everyone where a case wants them: only the monsters it asks for.
 const stage = `(${party})(1, 1);
   startDungeon(1);
+  R.map.grid.fill(1); // (open ground: no house stands in these scenes)
   if (R.raf) cancelAnimationFrame(R.raf);
   R.units.forEach((u, i) => Object.assign(u, { x: 450 + i * 30, y: 1800, cd: 99, scd: 0 }));`;
 
@@ -604,6 +605,7 @@ module.exports = {
           // (dest: from where they stand), uses the skill, and two seconds go by.
           const go = (cls, id, dest, act) => {
             startDungeon(1);
+            R.map.grid.fill(1); // (open ground: no house stands in these scenes)
             if (R.raf) cancelAnimationFrame(R.raf);
             const [a, b, L] = R.units,
               g = R.gobs[0];
@@ -648,7 +650,8 @@ module.exports = {
         eq(r.blink.left, 0, 'a Blink takes only the leader away');
         eq([r.walked.left, r.walked.dest], [0, false], 'a Blink ends the walk they were on');
         eq(r.charge.dest, false, 'a charge too');
-        ok(r.charge.near < 80, 'they stay with the one they ran into: ' + r.charge.near);
+        // (This leader shoots: they step back from it until well clear, RAID.kiteAt and RAID.stand.clear.)
+        ok(r.charge.near < 100, 'they stay with the one they ran into: ' + r.charge.near);
         ok(r.whirl.spun > 30 && r.whirl.left === 0, 'a whirl goes on through a step aside');
         eq(r.gather, [true, true], 'Gather still calls everyone to where the leader steps');
       }),

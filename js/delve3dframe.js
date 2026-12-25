@@ -11,13 +11,14 @@ import { R, rclamp, rdist } from './raid.js';
 import { raidAlive } from './raidfight.js';
 import { raidDrawRings, raidDrawSweep } from './raidcontrol.js';
 import { raidUnitMarks } from './raidunitmarks.js';
-import { DCELL, delveSeen } from './delve.js';
+import { delveSeen } from './delve.js';
+import { DCELL } from './delvewalk.js';
 import { districtBanner, fxDraw, fxJolt, fxTick } from './fx.js';
 import { boltMark, clawMark, dustPuff, hitGlints, slashMark } from './hitfx.js';
 import { buffMotes, selfHealGlow, woundMarks } from './woundmarks.js';
 import { fallMarks, ringMark } from './groundmarks.js';
 import { hitNumbers } from './hitnumbers.js';
-import { bossBar, crowded, trickMarks, urgent } from './castmarks.js';
+import { bossBar, crowded, gateWarning, trickMarks, urgent } from './castmarks.js';
 import { underfoot } from './classskillsfx.js';
 import { bannersUp, supportMarks } from './supportmarks.js';
 import { drawHeal } from './healcast.js';
@@ -404,8 +405,7 @@ function urgentMarks(x, last) {
     trickMarks(x, g, clear(p, 26), keg);
   }
 }
-// Over the screen: health bars, the leader's mark, damage numbers, spells in flight, sparks
-// and blood, and a vignette.
+// Screen overlay for health, leadership, damage, spells, gate warnings and lighting.
 function d3Overlay(W, H) {
   have(D3);
   const cv = /** @type {HTMLCanvasElement} */ (byId('rcv')),
@@ -571,6 +571,7 @@ function d3Overlay(W, H) {
       contractBeacon(x, contract, p.x, p.y, R.t, Math.min(72, Math.max(20, p.y - 24)));
   }
   hitNumbers(x, t => scr(t.x, 1.3, t.y), 13 * (SET.ts || 1));
+  gateWarning(x, scr);
   if (last.length) urgentMarks(x, last);
   if (D3.sun) tfxVignette(x, 0, 0, W, H);
   else d3Mood(x, W, H, scr);

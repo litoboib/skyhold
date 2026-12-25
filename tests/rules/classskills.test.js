@@ -14,6 +14,7 @@ const stage = `(${party})(1, 1, [4]);
     Object.assign(c, { cls, dskills: Object.keys(DPS_SKILLS), lv: 100 });
     if (cls !== 'Mage') delete c.el;
     startDungeon(1);
+    R.map.grid.fill(1); // (open ground: no house stands in these scenes)
     if (R.raf) cancelAnimationFrame(R.raf);
     const u = R.units[0];
     Object.assign(u, { x: 450, y: 1800, home: { x: 450, y: 1800 }, cd: 99, scd: 0, mp: 1e4 });
@@ -513,6 +514,23 @@ module.exports = {
                 used = !!u.hcd?.[id];
               }
             }
+            if (!used) {
+              // One who keeps the monsters off (js/fightstand.js) may never need a way out in an
+              // open battle: then with one of them at their heels, wherever they turn.
+              startDungeon(1);
+              if (R.raf) cancelAnimationFrame(R.raf);
+              R.auto = true;
+              const u = R.units[2],
+                g = R.gobs.find(o => !o.boss && !o.rng);
+              Object.assign(g, { spawnAt: 0, aggro: true, tgt: u, hp: 1e6, max: 1e6, atk: 0 });
+              g.threat = new Map([[u, 5]]);
+              u.scd = 0;
+              for (let n = 0; n < 60 && !used; n++) {
+                Object.assign(g, { x: u.x + 30, y: u.y });
+                raidStep(0.05);
+                used = !!u.hcd?.[id];
+              }
+            }
             if (!used) unused.push(cls + ' ' + id);
           }
         return unused;
@@ -605,7 +623,7 @@ module.exports = {
           const u = as(cls);
           run(0.05); // (what lies in the dark cannot be aimed at)
           [
-            [30, 20],
+            [28, 18], // (within a hand’s reach whether or not they have taken their first step)
             [150, 0],
             [190, 0],
             [-150, 0],

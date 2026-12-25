@@ -1,0 +1,66 @@
+/* The menus' look on what a trip finds and asks: the card, the light on the Mist button, how far
+   out they go, and the Guild's way out (css/finds.css). */
+[data-look] #finddlg {
+  border-color: var(--slab-edge);
+  border-radius: calc(var(--r) + 1px);
+  background: var(--corners), var(--slab);
+  color: var(--slab-ink);
+}
+[data-look] #finddlg .findpic {
+  border-color: var(--slab-line);
+}
+[data-look] #finddlg h2 {
+  color: var(--title);
+  font-family: 'MedievalSharp', Georgia, serif;
+  font-weight: 400;
+}
+[data-look] #finddlg :is(.fans button, footer button),
+[data-look] .farpick button {
+  border: 1px solid var(--btn-edge);
+  border-radius: var(--r);
+  background: var(--btn);
+  box-shadow: var(--btn-in);
+  color: var(--btn-ink);
+}
+[data-look] #finddlg .fans button:active,
+[data-look] .farpick button[aria-pressed='true'] {
+  border-color: var(--on-edge);
+  background: var(--on);
+  box-shadow: var(--on-in);
+  color: var(--on-ink);
+}
+[data-look] #finddlg .fans b {
+  color: var(--num);
+}
+[data-look] #finddlg :is(.fans small, .fwait small) {
+  color: var(--slab-mute);
+}
+[data-look] #finddlg .fans em {
+  color: var(--bad);
+}
+[data-look] #finddlg .fwait > i > i {
+  background: var(--trim);
+}
+[data-look] #finddlg .fx {
+  color: var(--slab-ink);
+}
+/* The one thing to do. */
+[data-look] :is(#finddlg footer button.go, #findagain, #tripdlg .asknow) {
+  border: 1px solid var(--go-edge);
+  border-radius: var(--r);
+  background: var(--go);
+  box-shadow: var(--go-in);
+  color: var(--go-ink);
+}
+[data-look] #tripchip.asks {
+  border-color: var(--on-edge);
+  background: var(--on);
+  color: var(--on-ink);
+}
+[data-look] .guildgo {
+  border-color: var(--slab-edge);
+  background: var(--slab);
+}
+[data-look] .guildgo .odds {
+  color: var(--slab-ink);
+}

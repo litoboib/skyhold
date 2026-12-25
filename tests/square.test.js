@@ -3,7 +3,7 @@
 // assets/packs/town-*.glb, or grey shapes in the single file); every place of the old town stands
 // in it, the plots on their lots or in their own buildings, and your champion walks it by the
 // town's rules.
-const { withPage, newGame, started, ok, eq, noErrors } = require('./lib');
+const { withPage, newGame, started, drawn, ok, eq, noErrors } = require('./lib');
 
 // (A new game is made upright, as the other tests do, then the phone turns sideways.)
 const SIDEWAYS = { width: 844, height: 390 };
@@ -20,6 +20,9 @@ async function intoTown(page, before = () => {}) {
   await page.waitForFunction(() => SQ.open && SQ.scene && SQ.fig && SQ.loaded >= SQ.loading, null, {
     timeout: 60000,
   });
+  // (A new game opens in these streets already: what `before` built or changed is in the scene
+  // only with the next picture, and a busy machine may not have drawn one yet.)
+  await drawn(page, 1);
 }
 // Where a place is on screen (the middle of its box), with your champion stood near it first.
 async function onScreen(page, key) {
@@ -93,7 +96,19 @@ module.exports = {
             }
           }
         }
-        if (arrived.size !== 2) return [false];
+        // (For a failure: what each of the townspeople was about, the two watched first.)
+        if (arrived.size !== 2)
+          return [
+            false,
+            ...TW.men
+              .filter(m => !m.mine)
+              .map(m =>
+                [
+                  ...[m.c.name, m.r, m.phase, m.duty, m.stall?.pr.n, m.browsed, m.errand],
+                  ...[m.path.length, Math.round(m.x), Math.round(m.z), Math.round(m.wait)],
+                ].join(' '),
+              ),
+          ];
         setWorld(new Date(2026, 5, 12, 19).getTime());
         TW.phase = 'dusk';
         folkStep(0.05);
@@ -533,12 +548,17 @@ module.exports = {
     withPage(async page => {
       await intoTown(page);
       if (process.env.TEST_DIST) {
-        // The single file has no models, so no shopkeepers either.
-        eq(await page.evaluate(() => SQ.keepers.length), 0, 'no keepers in the single file');
+        // The single file has no models, so only shopkeepers drawn as townspeople (the innkeeper).
+        eq(
+          await page.evaluate(() => SQ.keepers.filter(p => !p.k.look).length),
+          0,
+          'no keepers with a model in the single file',
+        );
         return noErrors(page);
       }
       // Downloads can finish in either order, including after the loading screen closes.
-      await page.waitForFunction(() => SQ.keepers.length === 2, null, { timeout: 60000 });
+      // (With them the innkeeper, who needs no download.)
+      await page.waitForFunction(() => SQ.keepers.length === 3, null, { timeout: 60000 });
       const at = await page.evaluate(() => {
         const p = SQ.keepers.find(p => p.k.at === 'blacksmith');
         return {
@@ -551,7 +571,7 @@ module.exports = {
           you: new THREE.Box3().setFromObject(SQ.fig.g).getSize(new THREE.Vector3()).y,
         };
       });
-      eq([at.n, at.model, at.idle], [2, 'npc-blacksmith', true], 'the blacksmith stands');
+      eq([at.n, at.model, at.idle], [3, 'npc-blacksmith', true], 'the blacksmith stands');
       ok(
         Math.abs(at.tall - at.you) < 0.15 * at.you,
         'as tall as your champion: ' + JSON.stringify(at),

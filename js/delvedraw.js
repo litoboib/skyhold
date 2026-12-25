@@ -1,7 +1,8 @@
 // Drawing an explored level on the flat map: stone halls, props, the leader's mark and the
 // darkness with torchlight. The level's rules are in js/delve.js.
 import { R } from './raid.js';
-import { DCELL, delveSeen } from './delve.js';
+import { delveSeen } from './delve.js';
+import { DCELL } from './delvewalk.js';
 import { DELVE } from './dungeons.js';
 import { raidAlive } from './raidfight.js';
 import { fxDrawDeco } from './fx.js';
@@ -194,7 +195,7 @@ export function delveMarks(x) {
 export function delveDark(x, cv, ox, oy, sc, vw, vh) {
   const F = R.fog,
     m = R.map,
-    dun = !!m.grid,
+    dun = !!m.rooms,
     [un, mem] = dun ? DELVE.dark : DELVE.townDark,
     dk = R.dk || (R.dk = document.createElement('canvas'));
   // Drawn at one dot to a page's pixel and laid over larger: the dark is soft, so a phone's two or

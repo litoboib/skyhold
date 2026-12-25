@@ -118,6 +118,11 @@ module.exports = {
         ['', '4 lines', '', '', 'grown to 6 lines', 'down to 4 lines', 'down to 3 lines'],
       );
       eq([linesOf('a\nb\n'), linesOf('a\nb'), linesOf('')], [2, 2, 0], 'lines counted');
+      eq(
+        linesOf("import { a } from './a.js';\nimport {\n  b,\n  c,\n} from './b.js';\n\nb(c);\n"),
+        2,
+        'imports apart',
+      );
       // The written list is true of the game as it is: every file listed is there, still too long,
       // and exactly as long as its ceiling; no other is over the limit.
       const dir = path.join(__dirname, '../../js'),

@@ -17,6 +17,10 @@
     0 0 14px 5px rgba(255, 211, 77, 0.75);
   animation: none;
 }
+/* A monster stands behind it: it shows through (js/seethrough.js). */
+.rwb.thru {
+  opacity: 0.45;
+}
 .rwb.calloff {
   border-color: #ff7a5c;
 }

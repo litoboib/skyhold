@@ -8,6 +8,10 @@ export const DRESS = {
   // Street lamps, each [x, z]: along the seven streets on alternate sides, round the ring road, and
   // beside the doors a new player is sent to.
   lamps: [
+    [-46.7, -21.25],
+    [26.55, -39.7],
+    [42.1, 15.1],
+    [-21.9, 48.1],
     [2.05, -24.5],
     [2.05, -32.2],
     [-2.05, -36.4],
@@ -17,7 +21,7 @@ export const DRESS = {
     [23.07, -22.56],
     [22.83, -28.42],
     [30.97, -31.33],
-    [32.84, -40.13],
+    [33.22, -39.37],
     [24.41, -2.9],
     [32.25, 0.92],
     [38.7, -3.4],
@@ -30,7 +34,7 @@ export const DRESS = {
     [2.05, 26.9],
     [-2.05, 32.2],
     [2.05, 35.2],
-    [-2.05, 48.8],
+    [-2.05, 47.25],
     [2.05, 53],
     [-16.84, 17.92],
     [-24.41, 19.22],
@@ -67,6 +71,7 @@ export const DRESS = {
   // Cypresses, each [x, z, turn, height]: up the Keep road on the terrace, and by the Explorers'
   // Guild, the Budget Inn, the Inn and the bank.
   cypress: [
+    [-21, 42.6, -1.9, 7.35],
     [2.75, -26.3, 5.1, 7.15],
     [-2.75, -32.1, 1.86, 6.65],
     [2.75, -34.5, 3.86, 6.65],
@@ -81,12 +86,16 @@ export const DRESS = {
   // Broad trees, each [x, z, turn]: one in each yard the houses leave open.
   trees: [
     [21, -42.5, 4.94],
+
     [-42.5, -16.5, -2.2],
     [37.5, -25.5, 0.28],
-    [-34, 35.5, -4.66],
+    [-34.5, 34.1, -4.66],
   ],
   // Benches, each [x, z, turn]: its seat towards the street or the tree beside it.
   benches: [
+    [-40.9, -20.2, 0.1],
+    [17.35, -43.44, 1.7],
+
     [28.48, 1.81, -3.11],
     [30.25, 40.41, 2.27],
     [-2.8, 24, 1.57],

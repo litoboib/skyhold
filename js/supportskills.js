@@ -10,7 +10,7 @@ import { kindOf } from './combat.js';
 import { R, rdist } from './raid.js';
 import { raidAlive, raidNearestGob } from './raidfight.js';
 import { breakCast, castingNear } from './raidcasts.js';
-import { dWalk } from './delve.js';
+import { dWalk } from './delvewalk.js';
 import { skillUsed } from './fightkit.js';
 import { aimedAt } from './aim.js';
 
@@ -108,8 +108,8 @@ export function bannerSpot(u) {
     p = { x: mean('x'), y: mean('y') };
   return dWalk(p.x, p.y) ? p : { x: u.x, y: u.y };
 }
-// Under whichever monster in reach has the most others round it (n: how many it would hold).
-function snareSpot(u, aggro) {
+/** Under whichever monster in reach has the most others round it (n: how many it would hold). */
+export function snareSpot(u, aggro) {
   const { r = 0, most = 1 } = SUPPORT_USE.Snare,
     free = aggro.filter(g => !g.dead && !(g.snared > 0));
   // (Where the player put it: js/aim.js.)

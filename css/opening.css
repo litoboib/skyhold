@@ -433,6 +433,16 @@ body.op-town .fairy {
 #raid[data-lesson='dash'] .rwb.big {
   animation: oplook 1.1s infinite alternate ease-in-out;
 }
+/* (Room for the glow of the skills past the fourth: their row cuts off what stands out of it.) */
+#raid[data-lesson='skill'] .rmore {
+  padding: 14px;
+  margin: 0 -14px -14px 0;
+  max-width: 168px;
+  pointer-events: none;
+}
+#raid[data-lesson='skill'] .rmore .rwb {
+  pointer-events: auto;
+}
 @keyframes oplook {
   from {
     filter: brightness(1);

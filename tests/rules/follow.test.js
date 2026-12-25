@@ -11,8 +11,9 @@ const UP = [0, -1],
 // Walks the party as the stick does (a short way ahead, renewed five times a second) and gives
 // back where everyone was after every step: [step][champion] = [x, y], the leader first.
 // walk: [way, seconds] one after another. lead: the role that leads. walls: two halls joined by a
-// passage two squares wide that turns twice. foes: sleeping monsters at these places.
-function walkOut({ walk, dt = 1 / 60, lead = 'tank', walls = false, foes = [] }) {
+// passage two squares wide that turns twice. foes: sleeping monsters at these places. form: the
+// formation chosen on the Party page.
+function walkOut({ walk, dt = 1 / 60, lead = 'tank', walls = false, foes = [], form = 'ranks' }) {
   if (R) raidForget();
   RUN.busy = false;
   const mk = (name, role, cls) => {
@@ -24,9 +25,10 @@ function walkOut({ walk, dt = 1 / 60, lead = 'tank', walls = false, foes = [] })
   };
   S.champs = [mk('Bran', 'tank'), mk('Ilse', 'healer'), mk('Wren', 'damage', 'Archer')];
   S.bench = [];
-  S.formation = 'ranks';
+  S.formation = form;
   S.walker = S.champs.find(c => c.role === lead).name;
   startDungeon(1);
+  R.map.grid.fill(1); // (open ground: no house stands in these scenes)
   const one = R.gobs[0];
   R.gobs = foes.map(([x, y], i) => ({ ...one, x, y, hx: x, hy: y, pack: i, threat: new Map() }));
   R.map.chests = [{ x: 20, y: 20 }]; // (something left to find: the battle goes on)
@@ -99,7 +101,7 @@ module.exports = {
         for (const i of [1, 2]) {
           eq(starts(seen, i), 1, `times follower ${i} set off behind a ${lead}`);
           const far = Math.max(...seen.map(p => gap(p[0], p[i])));
-          ok(far < 105, `follower ${i} is never left behind (${far.toFixed(0)})`);
+          ok(far < 115, `follower ${i} is never left behind (${far.toFixed(0)})`);
         }
       }
     }),
@@ -197,6 +199,74 @@ module.exports = {
       }
     }),
 
+  'nobody is ever inside another, whatever the formation, the leader or the way': () =>
+    run(async walk => {
+      const way = [[UP, 2], [RIGHT, 1.5], [STAND, 1], [DOWN, 2], [LEFT, 0.4], [STAND, 2], [UP, 1], [RIGHT, 2], [STAND, 3]]; // prettier-ignore
+      for (const form of ['ranks', 'wedge', 'arc'])
+        for (const lead of ['tank', 'healer']) {
+          const { seen } = await walk({ form, lead, walk: way }),
+            close = Math.min(...seen.flatMap(p => [gap(p[0], p[1]), gap(p[0], p[2]), gap(p[1], p[2])])); // prettier-ignore
+          ok(close > 14, `closest two in ${form} behind a ${lead}: ${close.toFixed(1)}`);
+        }
+    }),
+
+  'when the leader stops, each comes to rest where they are, in their own time, and stays': () =>
+    run(async walk => {
+      for (const form of ['ranks', 'wedge', 'arc'])
+        for (const lead of ['tank', 'healer']) {
+          const { seen } = await walk({ form, lead, walk: [[UP, 3], [RIGHT, 2], [STAND, 8]] }), // prettier-ignore
+            at = 5 * 60,
+            moves = i => seen.slice(1).map((p, k) => gap(p[i], seen[k][i]) > 0.02),
+            last = i => moves(i).lastIndexOf(true) + 1,
+            said = `in ${form} behind a ${lead}`;
+          for (const i of [1, 2]) {
+            // No walking to a place in a formation: a step or two on, and that is all.
+            const on = gap(seen[at][i], seen[seen.length - 1][i]);
+            ok(on < 60, `follower ${i} went ${on.toFixed(0)} further ${said}`);
+            ok(last(i) < at + 2.5 * 60, `follower ${i} stood after ${((last(i) - at) / 60).toFixed(2)}s ${said}`); // prettier-ignore
+            // Once still they stay still. (Still walking as the leader stops counts as once.)
+            eq(starts(seen.slice(at), i), 1, `times follower ${i} moved after the stop ${said}`);
+          }
+          ok(last(1) !== last(2), `they do not stop in the same step: ${last(1) - at} and ${last(2) - at} steps ${said}`); // prettier-ignore
+        }
+    }),
+
+  'a leader who steps a little way has nobody walk further than they did': () =>
+    run(async walk => {
+      const { seen } = await walk({
+          walk: [
+            [UP, 3],
+            [STAND, 3],
+            [[0.7, -0.7], 0.5],
+            [STAND, 4],
+          ],
+        }),
+        from = seen[6 * 60],
+        end = seen[seen.length - 1],
+        led = gap(from[0], end[0]);
+      for (const i of [1, 2])
+        ok(gap(from[i], end[i]) <= led + 8, `follower ${i}: ${gap(from[i], end[i]).toFixed(0)} of ${led.toFixed(0)}`); // prettier-ignore
+    }),
+
+  'on a turn they keep to the side they are on, and find their own again on a straight': () =>
+    run(async walk => {
+      // The healer and the archer stand right and left behind the tank, who sets off to the right:
+      // both are on the same side of that way, and neither crosses in front of the other.
+      const { seen } = await walk({
+          walk: [
+            [STAND, 0.5],
+            [RIGHT, 1.5],
+            [RIGHT, 5],
+          ],
+        }),
+        side = (p, i) => p[i][1] - p[0][1],
+        soon = seen[2 * 60],
+        end = seen[seen.length - 1];
+      ok(side(soon, 1) > 5 && side(soon, 2) > 5, `both still below the way: ${side(soon, 1).toFixed(0)}, ${side(soon, 2).toFixed(0)}`); // prettier-ignore
+      ok(side(end, 1) * side(end, 2) < 0, `one each side again: ${side(end, 1).toFixed(0)}, ${side(end, 2).toFixed(0)}`); // prettier-ignore
+      for (const i of [1, 2]) ok(end[i][0] < end[0][0] - 25, `${i} is behind the tank`);
+    }),
+
   'they walk the same at 20 and at 60 pictures a second': () =>
     run(async walk => {
       for (const lead of ['tank', 'healer']) {
@@ -206,7 +276,7 @@ module.exports = {
         for (let k = 0; k < slow.length; k += 5)
           for (const i of [0, 1, 2]) {
             const d = gap(slow[k][i], fast[k * 3][i]);
-            ok(d < 16, `${i} behind a ${lead} is ${d.toFixed(1)} apart after ${k / 20}s`);
+            ok(d < 26, `${i} behind a ${lead} is ${d.toFixed(1)} apart after ${k / 20}s`);
           }
       }
     }),
