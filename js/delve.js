@@ -600,7 +600,8 @@ export function delveSlot(u, alive, flip = 1, d = R.dir) {
     f = L.slot.depth - u.slot.depth,
     s = (u.slot.side - L.slot.side) * flip;
   // Anchored where the leader stopped, so the formation stays put while the leader fights.
-  const o = (!R.dest && L.home) || L,
+  // (Or where they fought before a Blink took them off alone.)
+  const o = L.post || (!R.dest && L.home) || L,
     at = (ff, ss) => ({ x: o.x + d.x * ff - d.y * ss, y: o.y + d.y * ff + d.x * ss });
   // In a narrow passage fall into single file behind the leader.
   const index = alive.indexOf(u);
@@ -613,7 +614,9 @@ export function delveSlot(u, alive, flip = 1, d = R.dir) {
 // over: engaged champions anywhere, holding ones within their leash.
 export function delveUnit(u, aggro, alive, fighting, dt) {
   const L = R.lead;
-  if (fighting) u.go = 0; // (js/follow.js: they set off afresh once it is over)
+  if (fighting)
+    u.go = 0; // (js/follow.js: they set off afresh once it is over)
+  else u.post = null;
   if (fighting && u.stance === 'engage' && !(u === L && R.dest)) return false;
   let home;
   if (u === L) {
@@ -641,10 +644,26 @@ export function delveUnit(u, aggro, alive, fighting, dt) {
   }
   return false;
 }
+/** Leader L got away from the fight in one leap, alone, from where they stood: the others fight on
+ * round that spot, and a walk that was under way is over. */
+export function leapt(L, from) {
+  if (raidAggro().length) L.post ??= L.home || from;
+  walkOver();
+}
+/** The leader's newest skill counts, not the walk they were on. (As if it had got there: a thumb or
+ * key still held leads on, js/keys.js.) */
+export function walkOver() {
+  if (R.dest) R.came = R.dest;
+  R.dest = null;
+}
 // Whether the leader's walk to p is only a step to the side in a fight, counted from where the walk
 // began: the others then keep fighting, and the formation stays as it stands.
 const besides = p =>
   raidAggro().length > 0 && !!R.lead.from && rdist(p, R.lead.from) <= DELVE.aside;
+/** Whether the leader's next step, dx and dy from here, still is one to the side. */
+export const asideNext = (dx, dy) =>
+  raidAggro().length > 0 &&
+  rdist({ x: R.lead.x + dx, y: R.lead.y + dy }, (R.dest && R.lead.from) || R.lead) <= DELVE.aside;
 // A tap on the ground with no champion selected: the whole party acts.
 // things: only monsters, chests and doors answer (a tap on the map); else open ground leads the
 // party there too (the stick and the arrow keys). 'use': the nearby button's chest or door,
@@ -683,6 +702,7 @@ export function delveTap(x, y, things = /** @type {boolean | 'use'} */ (false)) 
   L.order = L.cast = null;
   R.pace = Math.min(...al.map(u => u.spd)) * 0.95;
   if (besides(to)) return;
+  L.post = null;
   const dx = to.x - L.x,
     dy = to.y - L.y,
     d = Math.hypot(dx, dy);

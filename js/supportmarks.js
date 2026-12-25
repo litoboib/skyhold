@@ -10,6 +10,7 @@ import { BANNER, SUPPORT } from './skills.js';
 import { skillSrc } from './skillart.js';
 import { bannerBy } from './supportskills.js';
 import { fxOn } from './fx.js';
+import { crowded } from './castmarks.js';
 import { ctx2d } from './dom.js';
 
 /** @typedef {CanvasRenderingContext2D} Ctx */
@@ -56,8 +57,12 @@ export function supportOn(/** @type {any} */ o) {
 /** Beside o's health bar; right: the bar's right end. @param {Ctx} x @param {any} o @param {{x: number, y: number}} right */
 export function supportMarks(x, o, right, size = 1) {
   if (o.dead || (!o.c && !o.aggro)) return;
-  const d = 15 * size;
-  supportOn(o).forEach(([k, left], i) => {
+  const d = 15 * size,
+    // In a crowd, what hinders every monster alike shows on the boss and on the one the player is
+    // after; the others show only what is theirs alone.
+    all = o.c || o.boss || o === R.lead?.order?.g || !crowded();
+  const on = all ? supportOn(o) : supportOn(o).filter(([k]) => k === 'Snare');
+  on.forEach(([k, left], i) => {
     // (flickers in its last second)
     x.globalAlpha = left < 1 && fxOn() ? 0.55 + 0.45 * Math.sin(R.t * 18) : 1;
     x.drawImage(
@@ -178,6 +183,8 @@ export function bannersUp(x, scr) {
       wide = high * 0.52,
       long = high * 0.55,
       wave = (/** @type {number} */ q) => Math.sin(clock() * 5 - q * 4) * high * 0.035 * q;
+    // (In a crowd one sees through it: a red circle may be behind.)
+    const thin = crowded() ? 0.5 : 1;
     x.globalAlpha = Math.min(1, l.end - R.t);
     x.lineCap = 'round';
     for (const [col, w] of /** @type {[string, number][]} */ ([
@@ -198,6 +205,7 @@ export function bannersUp(x, scr) {
     x.lineTo(foot.x + wide * 0.74, y + long / 2 + wave(0.7));
     for (let i = 6; i >= 0; i--) x.lineTo(foot.x + (wide * i) / 6, y + long + wave(i / 6));
     x.closePath();
+    x.globalAlpha *= thin;
     x.fillStyle = '#b3262e';
     x.fill();
     x.strokeStyle = '#ffd98a';
