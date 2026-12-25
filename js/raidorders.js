@@ -10,16 +10,9 @@ import { RAID } from './dungeons.js';
 import { healRing, restWhy, supportRing, windRing, winded } from './supportpick.js';
 import { magePath } from './units.js';
 import { R, RELEM, rdist } from './raid.js';
-import {
-  raidAggro,
-  raidAlive,
-  raidHurtGob,
-  raidMoveTo,
-  raidNearestGob,
-  raidStrike,
-  wider,
-  raidToast,
-} from './raidfight.js';
+import { raidAggro, raidAlive, wider, raidToast } from './raidfight.js';
+import { raidMoveTo, raidNearestGob } from './raidmove.js';
+import { raidHurtGob, raidStrike } from './raidhits.js';
 import {
   healReach,
   raidBubble,

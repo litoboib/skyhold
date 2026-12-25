@@ -9,7 +9,7 @@
 // a fight or under orders does not come here (js/delve.js).
 import { RAID } from './dungeons.js';
 import { R, rclamp, rdist } from './raid.js';
-import { raidMoveTo } from './raidfight.js';
+import { raidMoveTo } from './raidmove.js';
 import { dClear, dWalk } from './delvewalk.js';
 import { between, manner } from './manner.js';
 

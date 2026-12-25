@@ -8,7 +8,6 @@
 const LIMIT = 600;
 /** @type {Record<string, number>} */
 const CEILINGS = {
-  'raidfight.js': 909,
   'delve3dframe.js': 723,
 };
 // Tables may be as long as what they list: the data files of scripts/layers.js, and the tables of

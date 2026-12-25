@@ -6,7 +6,8 @@
 // force: the player asked for it. By themselves champions wait for a moment worth the mana.
 import { RAID } from './dungeons.js';
 import { R, rdist } from './raid.js';
-import { raidNearestGob, wider } from './raidfight.js';
+import { wider } from './raidfight.js';
+import { raidNearestGob } from './raidmove.js';
 import { angle, dangerSpots, onMap, onStrip, spotOn } from './fightkit.js';
 import { dClear, dWalk } from './delvewalk.js';
 import { inArea } from './aim.js';

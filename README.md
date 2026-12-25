@@ -1198,7 +1198,9 @@ js/                 Game code, loaded in this order. Data and rules files never 
   ahead.js          What a battle needs, made ready on the portal's or the Guild's page: the party's
                     portraits and the battle's shaders, in small steps while no finger is down
   tactics.js        Saved party choices, roles and shared formation positions
-  raidfight.js      The fight itself: each step, hits, monsters, basic attacks
+  raidfight.js      The fight itself: each step: the clocks, each champion's and each monster's turn, how it ends
+  raidhits.js       Rules: who is hurt and by how much: blows, ailments, armour, whether a shot lands, falling
+  raidmove.js       Rules: waking a pack, walking to a spot, the nearest monster and the one to go for first
   dash.js           Rules: dashing out of harm's way, how far and where to
   raidcasts.js      Rules: whose skills wait for the player, stepping out of red circles, casts and breaking
                     them, Shield Bash, and the goblins with a trick (shaman, powder goblin)

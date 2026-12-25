@@ -5,7 +5,8 @@
 import { R } from './raid.js';
 import { angle, dangerSpots, onMap, spotOn } from './fightkit.js';
 import { dClear, dWalk } from './delvewalk.js';
-import { dangerZones, raidAggro, raidDash, raidNearestGob } from './raidfight.js';
+import { raidAggro } from './raidfight.js';
+import { dangerZones, raidDash, raidNearestGob } from './raidmove.js';
 
 export const DASH = {
   far: 65, // how far, in level units
