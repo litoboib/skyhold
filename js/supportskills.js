@@ -10,7 +10,7 @@ import { kindOf } from './combat.js';
 import { R, rdist } from './raid.js';
 import { raidAlive, raidNearestGob } from './raidfight.js';
 import { breakCast, castingNear } from './raidcasts.js';
-import { dWalk } from './delve.js';
+import { dWalk } from './delvewalk.js';
 import { skillUsed } from './fightkit.js';
 import { aimedAt } from './aim.js';
 

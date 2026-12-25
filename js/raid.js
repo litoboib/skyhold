@@ -42,7 +42,8 @@ import {
 } from './combat.js';
 import { bury, fellHow, gearHome } from './burial.js';
 import { raidToast } from './raidfight.js';
-import { delveInit, delveLootLine, delveMap } from './delve.js';
+import { delveInit, delveLootLine } from './delve.js';
+import { delveMap } from './delvemap.js';
 import { SET } from './settings.js';
 import { playMs, worldNow } from './clock.js';
 

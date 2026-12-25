@@ -6,7 +6,7 @@ split into separate files next." Two things keep it so:
 - **The layers** (`scripts/layers.js`, `docs/PORTING.md`): data, rules, showing. `npm run lint` stops a
   rules or data file that touches the page, sound or 3D.
 - **The sizes** (`scripts/sizes.js`, new): `npm run lint` stops any file of `js/` over **600 lines**
-  that is not a table. The ten that were already longer are listed there with the length they had,
+  that is not a table (its imports are not counted: a file that gives part of itself away gains one). The ten that were already longer are listed there with the length they had,
   their ceiling. A ceiling only goes down: when a file shrinks, lint asks for its number to be
   lowered; at 600 its line goes. This paper says how each of the ten is to be cut.
 

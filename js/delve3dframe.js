@@ -12,7 +12,8 @@ import { R, rclamp, rdist } from './raid.js';
 import { raidAlive } from './raidfight.js';
 import { raidDrawRings, raidDrawSweep } from './raidcontrol.js';
 import { raidUnitMarks } from './raiddraw.js';
-import { DCELL, delveSeen } from './delve.js';
+import { delveSeen } from './delve.js';
+import { DCELL } from './delvewalk.js';
 import { districtBanner, fxDraw, fxJolt, fxTick } from './fx.js';
 import {
   boltMark,

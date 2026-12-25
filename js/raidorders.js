@@ -38,7 +38,8 @@ import { roundShield } from './goblintricks.js';
 import { angle } from './fightkit.js';
 import { aimRing, castAt, inArea } from './aim.js';
 import { ailing, classRing, classWhy } from './classskills.js';
-import { dSnap, delveShown } from './delve.js';
+import { delveShown } from './delve.js';
+import { dSnap } from './delvewalk.js';
 // A healer's long heal: keeps casting, or is interrupted by a monster in reach.
 export function raidCastTick(u, nd, dt) {
   if (!u.cast) return false;
