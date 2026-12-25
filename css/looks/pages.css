@@ -199,6 +199,11 @@
     0 0 0 3px #000a,
     0 12px 40px #000c;
 }
+[data-look] #rres > #rdone {
+  box-shadow:
+    0 0 0 16px var(--paper),
+    var(--go-in);
+}
 [data-look] #rres h2 {
   color: var(--plate-title);
   font-weight: 400;
@@ -241,4 +246,14 @@
   border-color: var(--btn-edge);
   background: var(--btn);
   color: var(--btn-ink);
+}
+
+/* ---------- The save could not be written ---------- */
+[data-look] #save-warning {
+  border-radius: var(--r);
+}
+
+/* ---------- Furnishing a room ---------- */
+[data-look] .ifur {
+  border-radius: var(--r);
 }

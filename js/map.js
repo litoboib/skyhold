@@ -559,12 +559,12 @@ export function act(a) {
   draw();
 }
 // A tap this soon (ms) after paying for the same building was the second of a double tap: under it
-// is by then a new button, with the next level and its price.
+// is by then a new button: the next level and its price, or the way in.
 const SOON = 500;
 let paid = -SOON,
   paidFor = /** @type {number | string | null} */ (null);
 function tap(/** @type {string | undefined} */ a) {
-  if (a === 'build' || a === 'up' || a === 'repair') {
+  if (a === 'build' || a === 'up' || a === 'repair' || a === 'inside') {
     // (By the tap's own time too: a slow phone may still be busy with the first when it hears of the next.)
     if (paidFor === UI.msel && (performance.now() - paid < SOON || tapRepeats())) return;
     paid = performance.now();
