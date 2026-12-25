@@ -1,5 +1,6 @@
 // The Budget Inn's screen: who sleeps where and what it costs, the kitchen, upgrades. Rules live in
 // lodge.js.
+import { bowlBind, bowlHtml } from './bowlview.js';
 import { PAY } from './economy.js';
 import { t } from './text.js';
 import { MEALS } from './buildings.js';
@@ -41,6 +42,7 @@ export function lodgeHtml() {
     noBed = allC().filter(c => ['stable', 'evening'].includes(sleeps(c))),
     away = allC().filter(c => elsewhere(c) === 'mist');
   let h = `<div class="sth"><h2 style="margin:0">${t('lodge.title', { lv: L.lv })}</h2><button class="chip" id="lgb">${t('wild.backToTown')}</button></div>`;
+  h += bowlHtml();
   if (UI.lmsg) h += `<div class="dt" style="margin:0 0 8px">${UI.lmsg}</div>`;
   h += `<div class="lgs"><div><b>◆ ${INN.night}</b><small>${t('lodge.night')}</small></div><div><b>${L.rooms.filter(Boolean).length}/${L.rooms.length}</b><small>${t('lodge.filled')}</small></div><div><b>${fedN}/${eaters}</b><small>${t('lodge.fed')}</small></div></div><p class="syp">${t('lodge.intro', { hour: INN.opens - 12 })}</p>`;
   for (let w = 0; w < L.lv; w++)
@@ -84,6 +86,7 @@ export function bindLodge(el) {
       save();
       draw();
     };
+  bowlBind(el, draw);
   el.querySelector('#lgb').onclick = () => {
     UI.tab = 'town';
     UI.lsel = null;
