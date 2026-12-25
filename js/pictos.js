@@ -1,7 +1,5 @@
-// Drawn pictures where the menus have emoji (js/pictoart.js), tried out before the owner decides
-// (docs/proposals/MENU_LOOKS.md): only when the game runs from source (npm start) with
-// ?icons=drawn in the address, with or without a look (?look=iron&icons=drawn); ?icons=plain has the
-// health and mana in the look's colours too. The built game (__DEV__ is false) has none of this.
+// Drawn pictures where the game's wording has emoji (js/pictoart.js), in the colours of the menus:
+// iron and gold (the owner's choice, docs/proposals/MENU_LOOKS.md).
 //
 // The wording keeps its emoji: this is the one place that covers them. Whatever a screen writes to
 // the page is looked through before it is painted, and each emoji in it gets an element of its own,
@@ -16,28 +14,13 @@ import { PICTO_OF, pictoArt } from './pictoart.js';
 /** @typedef {{ a: string, b: string, c: string, k: string, w: string }} Tone */
 // The colours: `light` for dark ground, `dark` for paper and gold buttons. a: the main tone,
 // b: a quieter second, c: the strongest, k: the lines between, w: where the light catches.
-/** @type {Record<string, { light: Tone, dark: Tone }>} */
-export const PALETTES = {
-  today: {
-    light: { a: '#e9b957', b: '#a9793a', c: '#f4ead2', k: '#17130d', w: '#fff6dc' },
-    dark: { a: '#85591f', b: '#b38b4c', c: '#4a3418', k: '#fffaf0', w: '#e0c493' },
-  },
-  iron: {
-    light: { a: '#e0b45c', b: '#9c773e', c: '#e9e4d8', k: '#0d0e10', w: '#fff3d0' },
-    dark: { a: '#3a2608', b: '#6e4c18', c: '#1f1405', k: '#e8c67c', w: '#b98f45' },
-  },
-  leather: {
-    light: { a: '#dfae5e', b: '#a37143', c: '#f3e5c4', k: '#1c0f07', w: '#fff0cc' },
-    dark: { a: '#5a3216', b: '#94653a', c: '#2e1809', k: '#efe0bd', w: '#c69a66' },
-  },
-  ember: {
-    light: { a: '#ff984e', b: '#bf5526', c: '#f7e3cd', k: '#120c0a', w: '#ffe6c4' },
-    dark: { a: '#7a3010', b: '#a8683c', c: '#3a1808', k: '#f0dcb8', w: '#d99a66' },
-  },
+const PALETTE = {
+  light: { a: '#e0b45c', b: '#9c773e', c: '#e9e4d8', k: '#0d0e10', w: '#fff3d0' },
+  dark: { a: '#3a2608', b: '#6e4c18', c: '#1f1405', k: '#e8c67c', w: '#b98f45' },
 };
 
-// Two keep a colour of their own in every look, as they are looked for in a hurry: the red heart of
-// health and the blue drop of mana. (The lines between are the look's.)
+// Two keep a colour of their own, as they are looked for in a hurry: the red heart of
+// health and the blue drop of mana. (The lines between are as in the rest.)
 /** @type {Record<string, { light: Partial<Tone>, dark: Partial<Tone> }>} */
 const KEPT = {
   heart: {
@@ -50,13 +33,13 @@ const KEPT = {
   },
 };
 /**
- * The colours a picture is drawn in, in a look, on dark ground (light) or pale (dark).
- * @param {string} name @param {string} look @param {'light' | 'dark'} side @param {boolean} [plain]
+ * The colours a picture is drawn in, on dark ground (light) or pale (dark).
+ * @param {string} name @param {'light' | 'dark'} side
  * @returns {Tone}
  */
-export const pictoTone = (name, look, side, plain = false) => ({
-  ...PALETTES[look][side],
-  ...(plain ? null : KEPT[name]?.[side]),
+export const pictoTone = (name, side) => ({
+  ...PALETTE[side],
+  ...KEPT[name]?.[side],
 });
 
 /**
@@ -279,15 +262,13 @@ const WRITTEN = ['steps', 'sparkle', 'bread'];
 const dressed = new Set(),
   sheet = document.createElement('style'),
   SIDE = 96; // (31 pixels, the largest in the menus, on a sharp phone)
-let worn = 'today', // the look
-  plain = false;
 /** @param {string} name */
 function dress(name) {
   if (dressed.has(name)) return;
   dressed.add(name);
   const [one, n] = inRow(name),
     [lit, ink] = /** @type {const} */ (['light', 'dark']).map(side => {
-      const tone = pictoTone(one, worn, side, plain),
+      const tone = pictoTone(one, side),
         cv = document.createElement('canvas');
       cv.width = SIDE * n;
       cv.height = SIDE;
@@ -333,7 +314,7 @@ function watchCanvas() {
           drawPicto(
             this,
             one,
-            pictoTone(one, worn, side, plain),
+            pictoTone(one, side),
             at + (w * (i + 0.5)) / n,
             y + mid * px,
             px * (n > 1 ? 1 : 1.2),
@@ -345,23 +326,7 @@ function watchCanvas() {
   };
 }
 
-/** @param {string} icons */
-function wearPictos(icons) {
-  const root = document.documentElement,
-    link = document.createElement('link');
-  worn = root.dataset.look || 'today';
-  plain = icons === 'plain';
-  root.dataset.icons = icons;
-  link.rel = 'stylesheet';
-  link.href = 'css/looks/pictos.css';
-  document.head.append(link);
-  document.head.append(sheet);
-  WRITTEN.forEach(dress);
-  watchCanvas();
-  watchPage();
-}
-// Written out in full here (as in js/dev.js) so the build can see it is never true.
-if (typeof __DEV__ === 'undefined' || __DEV__) {
-  const icons = new URLSearchParams(location.search).get('icons');
-  if (icons === 'drawn' || icons === 'plain') wearPictos(icons);
-}
+document.head.append(sheet);
+WRITTEN.forEach(dress);
+watchCanvas();
+watchPage();

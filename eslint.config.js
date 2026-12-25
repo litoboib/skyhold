@@ -138,7 +138,6 @@ module.exports = [
       'scripts/openingjourney.js',
       'scripts/parties.js',
       'scripts/perf.js',
-      'scripts/looks.js',
       'scripts/lookscreens.js',
       'scripts/trips.js',
       'scripts/townlife.js',

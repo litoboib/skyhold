@@ -98,7 +98,7 @@ async function closeBrowser() {
 // A new phone-sized page with the game loaded and a clean save. `errors` collects page errors
 // and console errors (GPU driver chatter is ignored). opts.init runs before the game loads;
 // opts.seed makes its randomness repeat. opts.query is added to the address, such as
-// '?look=iron&icons=drawn'; TEST_QUERY does it for every case of a run.
+// '?dev'; TEST_QUERY does it for every case of a run.
 async function open(opts = {}) {
   const ctx = await newContext({
     viewport: opts.viewport || { width: 400, height: 820 },

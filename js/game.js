@@ -187,9 +187,7 @@ import * as m_nearby from './nearby.js';
 import * as m_main from './main.js';
 // The developer panel (source only: scripts/build.js leaves it out of the built game).
 import './dev.js';
-// Looks for the menus to choose from (?look=iron; source only too).
-import './looks.js';
-// Drawn pictures where the menus have emoji (?icons=drawn; source only too).
+// Drawn pictures where the wording has emoji.
 import './pictos.js';
 
 for (const m of [

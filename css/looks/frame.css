@@ -1,7 +1,6 @@
-/* What the looks being tried share (js/looks.js, docs/proposals/MENU_LOOKS.md): which parts of the
-   menus are a plate, a dark slab, a button, a chosen button or the main button. The colours and
-   drawn details come from the look's own small file (iron.css, leather.css, ember.css). Sizes stay
-   as they are, so every screen fits as it did. Source only: never in the built game. */
+/* The look of the menus (docs/proposals/MENU_LOOKS.md): which parts of a screen are a plate, a dark
+   slab, a button, a chosen button or the main button. The colours and drawn details are in
+   iron.css. Sizes are those of the game's other sheets, which come first. */
 :root[data-look] {
   color-scheme: dark;
   /* The page lies on the ground, so its own words are the ground's. */

@@ -1,6 +1,6 @@
-// The drawn pictures that can stand where the menus have emoji (js/pictos.js puts them there): one
+// The drawn pictures that stand where the wording has emoji (js/pictos.js puts them there): one
 // hand, few shapes, three tones, so they read at 14 pixels and hold up at 40. Told apart by shape:
-// the colours come from the look worn (PALETTES in js/pictos.js).
+// the colours are PALETTE in js/pictos.js.
 //
 // Each is a list of layers in a box 32 by 32, back to front, "how:path":
 //   a: b: c:    a filled shape in the main, the darker or the bright tone, with a line round it
@@ -13,7 +13,7 @@
 const o = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ r, s = r) =>
   `M${x - r} ${y}a${r} ${s} 0 1 0 ${2 * r} 0a${r} ${s} 0 1 0 ${-2 * r} 0z`;
 
-/** All of them, by name. (A function, so that the built game can leave them out.) */
+/** All of them, by name. (A function: made when the first is drawn.) */
 export function pictoArt() {
   const HEART =
       'M16 28.500C7 21.500 2.500 17 2.500 11C2.500 3 12.500 1.500 16 8.500C19.500 1.500 29.500 3 29.500 11C29.500 17 25 21.500 16 28.500z',

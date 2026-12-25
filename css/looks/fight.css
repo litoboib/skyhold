@@ -1,7 +1,6 @@
-/* The fight and the Mist in the looks being tried (js/looks.js): the same metal, hide or stone as
-   the menus, on the portrait, the strip along the top, the skill circles, buttons, messages and
-   windows. Only colours and pictures: every size stays the game's own. Health stays red and mana
-   blue in every look. Source only: never in the built game. */
+/* The fight and the Mist in the menus' look: the same metal on the portrait, the strip along the
+   top, the skill circles, buttons, messages and windows. Only colours and pictures: every size is
+   the other sheets'. Health is red and mana blue. */
 :root[data-look] {
   /* A skill's circle, the ring round it, and the great one's. */
   --well: radial-gradient(circle at 50% 35%, #3a3f47, #101114 75%);
@@ -13,27 +12,6 @@
   --pane-edge: #8a6a34;
   --pane-in: inset 0 1px 0 #ffffff1f, 0 2px 8px #0008;
 }
-/* (The addresses are read from where they are used: css/raidparty.css.) */
-:root[data-look='leather'] {
-  --pic-frame: url('looks/leather-frame.svg');
-  --pic-casing: url('looks/leather-casing.svg');
-  --well: radial-gradient(circle at 50% 35%, #6b4427, #201007 75%);
-  --well-big: radial-gradient(circle at 50% 35%, #8a5a2c, #2a1508 75%);
-  --well-ring: #b98a4a;
-  --pane: linear-gradient(#4b2e1aef, #26150aef);
-  --pane-edge: #a37b45;
-}
-:root[data-look='ember'] {
-  --pic-frame: url('looks/ember-frame.svg');
-  --pic-casing: url('looks/ember-casing.svg');
-  --well: radial-gradient(circle at 50% 35%, #4b4243, #161213 75%);
-  --well-big: radial-gradient(circle at 50% 40%, #8a3a16, #1c100c 75%);
-  --well-ring: #857a78;
-  --pane: linear-gradient(#383132ef, #1a1617ef);
-  --pane-edge: #6e6260;
-  --pane-in: inset 0 1px 0 #ffffff24, inset 0 -2px 0 #c24a14, 0 2px 8px #0008;
-}
-
 /* ---------- Panes: the strip along the top, a monster's card, the slim bar before a defense ---------- */
 [data-look] :is(.rtop, .rinfo, .rres.brief:not(#_), .rmsg.town-notice, .rmapb) {
   border-color: var(--pane-edge);

@@ -1,8 +1,11 @@
 # Three looks for the menus
 
-The town and the fights are dark and heavy, but the menus round them are pale blue, lavender and
-white. Here are three ways to make the menus belong to the same world. **Nothing has changed in the
-game yet**: players see what they saw before until you choose.
+**Decided by the owner, 25 December 2026: iron and gold, with the drawn pictures** (health a red heart,
+mana a blue drop). It is built: the game wears it now. Leather and stone are gone from the code; the
+sheets below are kept as a record of the choice.
+
+The town and the fights were dark and heavy, but the menus round them were pale blue, lavender and
+white. These were the three ways to make the menus belong to the same world.
 
 **Start here:** [looks-three.jpg](../looks/looks-three.jpg) shows the three looks side by side on three
 screens: Champions, a fight, and the choice of your champion at the start.
@@ -73,8 +76,8 @@ parchment of look 2 could be used in it for things that are read, such as the Jo
 
 The little pictures in the menus today are emoji: every phone draws its own, all in bright colours.
 Here is one set of our own, drawn by one hand in three tones that come from the look: gold on iron,
-dark ink on parchment, ember on stone. **This is a separate choice, and it is switched off too**:
-players see no change until you say so.
+dark ink on parchment, ember on stone. The owner chose them
+together with iron.
 
 | What to look at                                         | Sheet                                                     |
 | ------------------------------------------------------- | --------------------------------------------------------- |
@@ -103,57 +106,12 @@ large as before and a screen reader says the same words. Champions, with a hundr
 fast as today (measured three times on a slowed computer: 1 in a hundred slower, equal, 1 in a hundred
 faster). For that, the stars on the cards stay the plain gold signs they are.
 
-**What you would decide:** (1) drawn pictures or emoji; (2) if drawn, with the red heart and blue
-drop, as here, or all in the look's own colours (`?icons=plain` shows that).
+## Where it is in the code
 
-## Trying them (from the source)
-
-`npm start`, then add the look to the address: http://localhost:8080/?look=iron, `?look=leather` or
-`?look=ember`. For the drawn pictures add `icons=drawn`: http://localhost:8080/?look=iron&icons=drawn
-(or `?icons=drawn` alone, with today's menus; `icons=plain` for no red and blue). Players' copies of the game do not have them. That
-means they cannot be tried on the phone app yet; the sheets are the way to compare.
-
-For whoever builds the chosen one: `css/looks/frame.css` says which part of a screen is a plate, a
-slab or a button, `css/looks/fight.css` does the same for a fight, and each look is one small file of
-colours beside them. `node scripts/looks.js`
-takes the sheets again. The drawn pictures: `js/pictoart.js` holds the drawings and says which stands
-for which emoji (the wording in `js/text.js` keeps its emoji), `js/pictos.js` puts them there, and
-`css/looks/pictos.css` says which places take the light ones and which the dark.
-
-## Turning a chosen look on for players
-
-Tried once, for iron with the drawn pictures, in a copy that was thrown away (24 December 2026). It is
-about an hour's work, most of it waiting for tests. The steps, for iron (for another look, put its name
-in iron's place):
-
-1. **`index.html`:** `<html lang="en" data-look="iron" data-icons="drawn">`, and after `css/last.css`
-   four more style sheets, in this order: `css/looks/frame.css`, `fight.css`, `iron.css`, `pictos.css`.
-2. **`js/looks.js` goes**, and its line in `js/game.js`.
-3. **`js/pictos.js` stays.** Its last lines (the ones that ask for `__DEV__` and the address) become
-   `wearPictos('drawn');`, and the lines in `wearPictos` that add `pictos.css` go, as the page has it now.
-4. **The two other looks go:** `leather.css`, `ember.css`, the four `leather-*.svg` and `ember-*.svg`, and
-   what `fight.css`, `pictos.css` and `PALETTES` (js/pictos.js) say about them. (For leather or ember, its own
-   two svg files stay and `iron.css` goes.)
-5. **Tests that say "players see none of this" turn round:** `tests/looks.test.js` goes (or checks that the
-   look is there), and in `tests/pictos.test.js` the first case and the `plain` half of the second go; the
-   others, on what moves and what can be read, stay, without `?icons=drawn`.
-   One case in `tests/raidparty.test.js` ("the portal's page has the party's faces drawn") counts every
-   picture the game makes, so it must leave the drawn ones out: it finds 32 where it wants 4.
-6. `scripts/looks.js` and its sheets have done their work: they can go. `scripts/lookscreens.js` stays for the test.
-7. `npm run pictures`, and look at the eight saved pictures before keeping them.
-8. Lint, types, format, `npm test`, `npm run test:dist`, then the preview on the phone.
-
-Without the drawn pictures: leave out `data-icons`, `pictos.css`, step 3 and the two picture files
-(`js/pictos.js`, `js/pictoart.js`).
-
-**What the trial showed.** Every test was run, on the source and on the built game (648 each):
-
-- **What changes on purpose:** the eight saved pictures (`dungeon-3d`, `town-3d`, `town-buildings`,
-  `room-3d`, `gear`, `town-map`, `start`, `settings`), and the tests of step 5: one case in
-  `tests/looks.test.js` (two on the built game), and in `tests/pictos.test.js` the first, and on the
-  source also the second.
-- **Nothing else broke because of the look.** Two cases once ran out of time on the busy machine and
-  passed when run again alone (`packs`, and one of `raidparty`). One fails on the built game without any
-  look too: `firsthour`, "planning a trip while the Guild Master talks opens the guild".
-- The game's file grows by about 90 KB, to 2,840 KB.
-- The start screen gets the drawn pictures as well, and they suit it.
+- `css/looks/frame.css` says which part of a screen is a plate, a slab or a button, `fight.css` does the
+  same for a fight, and `iron.css` holds the colours. They come after all the other sheets.
+- `js/pictoart.js` holds the drawings and says which stands for which emoji (the wording in `js/text.js`
+  keeps its emoji), `js/pictos.js` puts them there, and `css/looks/pictos.css` says where the ground is
+  pale. A new emoji needs a drawing: `tests/pictos.test.js` names those without one, and checks on
+  every screen in `scripts/lookscreens.js` that nothing moves and each picture can be seen.
+- The other two looks and the script that took the sheets are in the history, before this was turned on.

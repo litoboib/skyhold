@@ -1,5 +1,5 @@
-// The screens that the menus' looks and drawn pictures are judged on (scripts/looks.js photographs
-// them; tests/pictos.test.js measures them). Each is a function the page runs, with what it is
+// The screens that the menus' look and drawn pictures are judged on (tests/pictos.test.js measures
+// them). Each is a function the page runs, with what it is
 // given; they are shown in this order in one game, so a later one may count on an earlier one.
 // `setup` first: a town with something of everything.
 

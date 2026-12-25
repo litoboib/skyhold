@@ -52,6 +52,9 @@ with no home and stay at an inn (details to design with the owner).
   load order and exposes each export on `window` (read-only) for tests and the console.
 - `vendor/three.min.js` (only the parts of three.js used; rebuild with `scripts/vendor3d.js`)
   and `js/assets3d.js` (the 3D art) are plain scripts that set the globals `THREE` and `A3D`.
+- **How the menus look (the owner's choice, 25 December 2026: iron and gold, with our own drawn
+  pictures in place of emoji):** `css/looks/*.css`, loaded last, over the screens' own sheets. A new
+  emoji in the wording needs a drawing in `js/pictoart.js` (a test names those without one).
 - Game data tables: `monsters.js`, `gear.js`, `buildings.js`, `ingredients.js`, `skills.js`.
 - All player-facing wording belongs in `js/text.js` (`t('key', {parts})`); lint stops at a sentence elsewhere.
 - **Layers (docs/PORTING.md, for a future move to Godot or Unity):** data and rules files

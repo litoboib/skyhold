@@ -2,7 +2,7 @@
    so nothing moves; its picture lies behind it. Each picture comes in two tones, one for dark ground
    and one for pale; --pc-lit and --pc-ink are their sizes, and one of the two is always 0 0 (not
    drawn). A place that is pale on a dark screen,
-   or the other way round, says so here. Source only. */
+   or the other way round, says so here. */
 pic-t {
   color: transparent;
   -webkit-text-fill-color: transparent;
@@ -39,80 +39,17 @@ pic-t.slim {
   margin: -0.3em;
 }
 
-/* ---------- Today's look: pages are pale; what lies over the town, battles and dialogs are dark ---------- */
+/* ---------- The ground is dark, all but the gold buttons and the talk's parchment ---------- */
 :root {
-  --pc-lit: 0 0;
-  --pc-ink: contain;
-}
-[data-look],
-#lobby,
-#raid,
-#opening,
-#inside,
-#journal,
-#taxdlg,
-#tripdlg,
-#tripchip,
-#stashv,
-#units.grid,
-.bb,
-.cback,
-.ccard,
-.chero,
-.cta,
-.hc,
-.hcard,
-.ip,
-.jail,
-.manyRow button,
-.mistOffer,
-.mpanel,
-.pb,
-.pwrap,
-.sbp.fx .sbi,
-.sbuy {
   --pc-lit: contain;
   --pc-ink: 0 0;
 }
-:root:not([data-look]) :is(#rres, #rmapb, #ibuild.on),
+:is(.cta, .pb, .sbuy, .many button, .itop button:not(#ibuild), footer .go):not(:disabled),
+#rret.on,
 .sbp:not(.fx) .sbi,
 .tk-page {
   --pc-lit: 0 0;
   --pc-ink: contain;
-}
-
-/* ---------- Iron: the gold buttons are pale ---------- */
-[data-look='iron']
-  :is(.cta, .pb, .sbuy, .many button, .itop button:not(#ibuild), footer .go):not(:disabled),
-[data-look='iron'] #rret.on {
-  --pc-lit: 0 0;
-  --pc-ink: contain;
-}
-
-/* ---------- Leather: pages of paper are pale, and the brass of what is chosen; hide is not ---------- */
-[data-look='leather'] :is(.dt, .ch, .skc, .lgs div, .lgc, .hc2, .tw, .wish, .hm, .slots .sl, .gact),
-[data-look='leather'] :is(.bpot.on, .ppick .on),
-[data-look='leather'] :is(#fsay, #rres),
-[data-look='leather'] :is(.chip, .stb button, .hop, .dtabs button, #ibuild).on,
-[data-look='leather'] :is(.plan-options, .mistChoices, #journal) button[aria-pressed='true'] {
-  --pc-lit: 0 0;
-  --pc-ink: contain;
-}
-[data-look='leather']
-  :is(
-    #rres.brief,
-    [data-lesson] #rres,
-    .bpot:not(.on),
-    .ch.empty,
-    .cta,
-    .pb,
-    .sbuy,
-    .pwrap,
-    .manyRow button,
-    .chip:not(.on)
-  ) {
-  --pc-lit: contain;
-  --pc-ink: 0 0;
 }
 
 /* ---------- The signs that the game's own style sheets write (who leads; a find) ---------- */
