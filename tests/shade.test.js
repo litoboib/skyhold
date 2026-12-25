@@ -33,7 +33,8 @@ const compare = () => {
       again = shot(),
       { intersectsObject } = box;
     // Every tree, lamp and stall in town, and no figure skipped.
-    let copies = 0;
+    let copies = 0,
+      over = 0;
     const undo = [];
     const put = (o, k, v) => {
       const was = o[k];
@@ -49,13 +50,26 @@ const compare = () => {
         o.instanceMatrix.needsUpdate = true;
       });
       let n = 0;
-      // (each copy's own model waits, hidden, for when it must fade; one fading is drawn itself)
+      // Houses with lit windows are drawn as one and the dark ones as another, from the same shape:
+      // each takes only its own (given every house, both would draw each house, one over the other).
+      const { lit } = crowds.find(c => c.meshes.includes(o)),
+        glows = c => {
+          let on = false;
+          c.traverse(p => (on ||= !!p.material?.emissiveMap && p.material.emissiveIntensity > 0));
+          return on;
+        };
+      // (each copy's own model waits, hidden, for when it must fade; one fading is drawn itself;
+      // the other thing that draws the same shape many times is no copy)
       for (const c of sc.children)
         c.traverse(p => {
-          if (p.geometry !== o.geometry || p === o || c.visible) return;
+          if (p.geometry !== o.geometry || p.isInstancedMesh || c.visible) return;
+          if (lit !== null && lit !== glows(c)) return;
           o.setMatrixAt(n++, new THREE.Matrix4().multiplyMatrices(c.matrix, o.userData.part));
         });
       o.instanceMatrix.needsUpdate = true;
+      // (One more than it has room for is drawn from whatever lies past its list: a house anywhere,
+      // or none, as the machine has it.)
+      if (n > o.instanceMatrix.count) over++;
       copies += n;
       put(o, 'visible', true);
       put(o, 'onBeforeShadow', () => (o.count = n));
@@ -85,12 +99,13 @@ const compare = () => {
       // For a failure: is the picture the same drawn twice, and with only the copies all drawn?
       why =
         off && `the same again: ${differ(again)}; every copy, the game's shadows: ${differ(whole)}`;
-    return { off, why, now: now.work, all: all.work, copies, seen: new Set(all.px).size };
+    return { off, why, over, now: now.work, all: all.work, copies, seen: new Set(all.px).size };
   };
 };
 
-// low: as a slow phone draws it, with no shadows at all (only what is out of view is left out).
-const same = low => () =>
+// At noon, and when some houses' windows are lit and others dark. low: as a slow phone draws it,
+// with no shadows at all (only what is out of view is left out).
+const sameAt = (hour, low) => () =>
   withPage({ seed: 'shade', calm: true, viewport: { width: 844, height: 390 } }, async page => {
     await newGame(page, 4);
     await page.evaluate(low => {
@@ -102,6 +117,8 @@ const same = low => () =>
       SET.town = 'walk';
       draw();
     }, low);
+    // (The game's own clock: the page's alone does not move the sun.)
+    await page.evaluate(h => setWorld(new Date(2026, 5, 12, h).getTime()), hour);
     await inStreets(page);
     // Every model in, however slow the machine (the loading screen does not wait for a late one).
     if (!process.env.TEST_DIST)
@@ -133,6 +150,7 @@ const same = low => () =>
       ok(v.seen > 20, 'a picture was drawn at ' + v.at);
       // (The single file has no models of trees, lamps or stalls: houses and people only.)
       if (!process.env.TEST_DIST) ok(v.copies > 20, `${v.copies} trees, lamps and stalls compared`);
+      ok(v.over === 0, `${v.over} kinds were given more copies than they hold at ${v.at}`);
       ok(v.off === 0, `${v.off} differ at ${v.at}: ${v.why}`);
     }
     // Never more work than before in any view, and much less in all. (In the single file only
@@ -146,6 +164,8 @@ const same = low => () =>
   });
 
 module.exports = {
-  'the town looks the same without the shadows that fall out of view': same(false),
-  'the town looks the same on a slow phone without what is out of view': same(true),
+  'the town looks the same without the shadows that fall out of view': sameAt(12),
+  'and the same after dark, with windows lit': sameAt(21),
+  'and the same at dawn': sameAt(6),
+  'the town looks the same on a slow phone without what is out of view': sameAt(12, true),
 };
