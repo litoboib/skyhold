@@ -25,7 +25,8 @@ with no home and stay at an inn (details to design with the owner).
 - **Save versions are fine** as long as an upgrade never makes the game easier.
 - **No healing in combat.** A champion is in combat until they have gone RAID.calm (8) seconds
   without attacking, casting a spell, being hit, being a monster's target or standing within an
-  awake monster's attack range. In combat, health
+  awake monster's attack range, and nobody rests while the party has a fight on (25 December
+  2026: while an awake monster is after any of them). In combat, health
   comes back only from a healer's spells (including heal-over-time spells), potions, and what a
   champion's own class skill or worn gear gives (all in the data tables: `TANK_SKILLS` and type
   `leech` in skills.js, `regen` in gear.js; js/selfheal.js), nothing else (24 December 2026: a party

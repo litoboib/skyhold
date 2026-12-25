@@ -86,20 +86,22 @@ const battle = ([who, kit, lines]) => {
         hp = v;
         if (d < 0) return void (got.lost -= d);
         if (!(d > 0)) return;
-        const st = String(new Error().stack),
-          from = st.includes('raidHealUnit')
-            ? 'healer'
-            : st.includes('raidUseItem')
-              ? 'potion'
-              : st.includes('leechHit') || st.includes(`selfheal.js:${lines.wind}:`)
-                ? 'skill'
-                : st.includes(`selfheal.js:${lines.gear}:`)
-                  ? 'gear'
-                  : /^\s*at .*raidfight\.js/m.test(st.split('\n').slice(2, 3).join())
-                    ? awake()
-                      ? 'restFight'
-                      : 'rest'
-                    : '';
+        const st = String(new Error().stack);
+        // (One who falls is set from below nothing to nothing: that much was never theirs to lose.)
+        if (st.includes('raidFall')) return void (got.lost -= d);
+        const from = st.includes('raidHealUnit')
+          ? 'healer'
+          : st.includes('raidUseItem')
+            ? 'potion'
+            : st.includes('leechHit') || st.includes(`selfheal.js:${lines.wind}:`)
+              ? 'skill'
+              : st.includes(`selfheal.js:${lines.gear}:`)
+                ? 'gear'
+                : st.includes('calmStep')
+                  ? awake()
+                    ? 'restFight'
+                    : 'rest'
+                  : '';
         if (!from) throw new Error('health from nowhere known: ' + st);
         got[from] += d;
       },

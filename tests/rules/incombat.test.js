@@ -1,6 +1,6 @@
 // The owner's rule "no healing in combat" (CLAUDE.md) against champions nobody steers: who counts
 // as in combat while they give ground, wait behind a fight or stand out of its reach, and how fast
-// health and mana come back once they are out of it (RAID.calm, hpRest and manaRest; js/raidfight.js).
+// health and mana come back once they are out of it (RAID.calm, hpRest and manaRest; js/raidrest.js).
 /* global T, H, A, foe, run, watch -- made in the game by `stage` below */
 const { withGame, ok, eq } = require('./lib'),
   { party } = require('../party');
@@ -151,10 +151,8 @@ module.exports = {
     },
   ),
 
-  // What the rule does NOT say, kept here so that a change shows: it counts each champion by
-  // themselves. One whom no monster is after, out of every monster's reach and striking nothing,
-  // is out of combat after RAID.calm seconds even while the others fight on.
-  'one who waits out of a fight’s reach, hunted by nothing, counts by themselves': fight(
+  // The owner, 25 December 2026: nobody rests while the party has a fight on.
+  'one who waits far behind a fight, hunted by nothing, rests only once the fight is over': fight(
     'apart',
     2,
     async game => {
@@ -165,18 +163,42 @@ module.exports = {
         Object.assign(H, { y: H.y - 400, cd: 1e6 });
         Object.assign(A, { cd: 1e6, order: { k: 'hold', x: A.x, y: A.y } });
         run(RAID.calm + 6);
+        const during = { ...watch(A), far: rdist(A, g), fought: g.hp < g.max };
+        // The goblin falls: RAID.calm seconds later, and no sooner, health comes back.
+        g.hp = 1;
+        const at = A.hp;
+        run(RAID.calm - 1);
+        const soon = A.hp - at;
+        run(3);
+        return { during, soon, later: A.hp - at, dead: !!g.dead, pace: RAID.hpRest * 0.05 * A.max, most: watch(A).hp }; // prettier-ignore
+      });
+      ok(r.during.fought && r.during.far > 250, 'the tank fights, far from the assassin');
+      eq([r.during.hp, r.during.mp, r.during.rested], [0, 0, false], 'back while it lasts');
+      eq([r.dead, r.soon], [true, 0], 'the goblin has fallen; back in the first seconds after');
+      ok(r.later > 0 && Math.abs(r.most - r.pace) < 1e-6, 'then they rest, at the usual pace');
+    },
+  ),
+
+  'followers held on their leash behind the leader’s fight get nothing back': fight(
+    'leash',
+    3,
+    async game => {
+      const r = await game.evaluate(() => {
+        // The player leads the archer, who shoots a goblin that is after them from as far as an
+        // arrow goes: the tank and the healer stay by their leader, out of the goblin's reach.
+        R.lead = A;
+        const g = foe(A.x, A.y - 215, { tgt: A, threat: new Map([[A, 500]]) });
+        Object.assign(A, { cd: 0 });
+        Object.assign(H, { cd: 1e6 });
+        run(RAID.calm + 12);
         return {
-          ...watch(A),
-          pace: RAID.hpRest * 0.05 * A.max,
-          far: rdist(A, g),
-          fought: g.hp < g.max,
-          tank: watch(T),
+          far: [T, H].map(u => rdist(u, g) > 22 + RAID.calmReach),
+          shot: g.hp < g.max && g.tgt === A,
+          got: [T, H, A].map(u => [watch(u).hp, watch(u).mp, watch(u).rested]),
         };
       });
-      ok(r.fought && r.far > 250, 'the tank fights, the assassin waits far behind: ' + r.far);
-      eq([r.tank.hp, r.tank.rested], [0, false], 'the tank, in the fight, gets nothing');
-      eq(r.rested, true, 'the one apart is out of combat');
-      ok(Math.abs(r.hp - r.pace) < 1e-6, `and rests at the usual pace, no faster: ${r.hp} a step`);
+      eq([r.far, r.shot], [[true, true], true], 'out of its reach; the archer fights it');
+      eq(r.got, [[0, 0, false], [0, 0, false], [0, 0, false]], 'back: tank, healer, archer'); // prettier-ignore
     },
   ),
 };

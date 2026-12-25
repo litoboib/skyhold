@@ -609,8 +609,9 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
 - **Health and mana** never come back by themselves in combat: health only from a healer's
   spells, potions and what a champion's own class skill or worn gear gives (`js/selfheal.js`),
   mana only from a mana potion. A champion is out of combat once they have
-  gone 8 seconds (`RAID.calm`) without attacking, casting a spell, being hit, being a monster's
-  target or standing within an awake monster's attack range; then their health and mana slowly refill (`RAID.hpRest`, `RAID.manaRest`).
+  gone 8 seconds (`RAID.calm`) without attacking, casting a spell, being hit or standing within an
+  awake monster's attack range, and without any awake monster being after anyone of the party
+  (nobody rests while the party has a fight on, however far behind it they stand); then their health and mana slowly refill (`RAID.hpRest`, `RAID.manaRest`).
 - **Packs**: a room's monsters stand in packs of random size (1 to 6) spread across it. A monster that notices the
   party (or is hit) wakes only its own pack and any monster right beside it, so you can pull one
   pack at a time instead of the whole room (`RAID.aggroR`, `packMin`, `packMax`, `packGap`, `packCall`).
