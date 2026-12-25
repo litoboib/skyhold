@@ -6,7 +6,8 @@ like:** every line has a number, so "not 1c, not 3b" is answer enough.
 Every line here was put into the talk box at 640x360: none takes more than two rows, even with letters
 1.3 times as large.
 
-Section 1 is already changed in the game (words only). **Sections 2, 3 and 4 are not in the game.**
+Section 1 is already changed in the game (words only). **Of the rest only the first small moment
+(section 4, A) is in the game.**
 
 It builds on OPENING.md, and on your design direction of 23 December: the thirty fighters who left and
 never came back, and a portal that nobody understands.
@@ -123,7 +124,7 @@ three of them out on the square. That is new work, and more figures for the phon
 Each happens once, in a town that began with the new opening. Nothing is won or lost, one tap ends it,
 and none of them stops you from playing on.
 
-### A. The page with thirty names
+### A. The page with thirty names (chosen and built)
 
 - **Who and where:** Oriel Vance, at the Explorers' Guild, the first time you talk to them.
 - **What is said:**
@@ -156,7 +157,7 @@ and none of them stops you from playing on.
 - **What it needs:** a townsperson's figure on the square as Orrin, the words and the note in the save.
   You only hear about the loaf; if it should lie in your room afterwards, it needs a model too. Medium.
 
-**Suggestion: A first.** It costs least, everybody meets it within their first ten minutes, and it is the
+**Suggestion: A first (done).** It costs least, everybody meets it within their first ten minutes, and it is the
 first mention of the thirty, who matter later. B is the strongest, and belongs with permadeath.
 
 ## 5. Questions for you

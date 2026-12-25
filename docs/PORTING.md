@@ -7,11 +7,11 @@ moving it to a game engine (Godot or Unity) later, and the habits that keep that
 
 The game's code is sorted into three layers. Only the last one is tied to the browser.
 
-| Layer       | What it is                                                                    | Files (`scripts/layers.js`)                                                                     | In the new engine                                                        |
-| ----------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| **Data**    | Tables of numbers, names and wording: monsters, gear, buildings, skills, text | `monsters.js`, `gear.js`, `skills.js`, `text.js`, ...                                           | Exported to JSON (`npm run export-data`), loaded as is                   |
-| **Rules**   | What happens: the save, battles, abilities, the town, champions, items        | `core.js`, `raid*.js` (not `raidscreen`, `raidcontrol`, `raiddraw`), `delve.js`, `town.js`, ... | Rewritten line by line in GDScript or C#, checked against the same tests |
-| **Showing** | Screens, 3D views, sound, touch and keys                                      | `ui.js`, `*view.js`, `*3d*.js`, `raidscreen.js`, `stick.js`, ...                                | Built again with the engine's own tools                                  |
+| Layer       | What it is                                                                    | Files (`scripts/layers.js`)                                                                                                     | In the new engine                                                        |
+| ----------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| **Data**    | Tables of numbers, names and wording: monsters, gear, buildings, skills, text | `monsters.js`, `gear.js`, `skills.js`, `text.js`, ...                                                                           | Exported to JSON (`npm run export-data`), loaded as is                   |
+| **Rules**   | What happens: the save, battles, abilities, the town, champions, items        | `core.js`, `raid*.js` (not `raidscreen`, `raidcontrol`, `raiddraw` and the drawing files beside it), `delve.js`, `town.js`, ... | Rewritten line by line in GDScript or C#, checked against the same tests |
+| **Showing** | Screens, 3D views, sound, touch and keys                                      | `ui.js`, `*view.js`, `*3d*.js`, `raidscreen.js`, `stick.js`, ...                                                                | Built again with the engine's own tools                                  |
 
 Two small files stand between the rules and the rest:
 

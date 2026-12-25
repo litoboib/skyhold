@@ -2,6 +2,7 @@
 // Capacity is fixed at departure so a death cannot delete existing loot.
 import { save } from './core.js';
 import { COST } from './economy.js';
+import { FINDS } from './findkinds.js';
 import { BASES, GEAR } from './gear.js';
 import { t } from './text.js';
 import { repairField, hasWear } from './wear.js';
@@ -20,6 +21,7 @@ export const fieldWeight = m =>
   (m.wood || 0) + (m.stone || 0) + Math.ceil(((m.herbs || 0) + (m.ore || 0)) / 2);
 function measure(team, m) {
   let weight = (m.rations ?? m.food) + m.kits * 2 + Number(!!m.lantern) + fieldWeight(m);
+  weight += (m.boxes?.length || 0) * FINDS.box.weighs;
   for (const c of team) {
     for (const it of Object.values(c.eq || {})) weight += itemWeight(it);
     for (const it of c.inv || []) weight += itemWeight(it);

@@ -8,7 +8,7 @@ import { headsDraw } from './square3dtalk.js';
 import { bodySeen, shadeBody, sleeps } from './shade3d.js';
 import { heightAt } from './stonebridgeground.js';
 import { d3Suit } from './delve3dpaint.js';
-import { t3Free } from './town3d.js';
+import { t3Free } from './town3dfree.js';
 import { t3Man, t3Pace, t3Stale, townMotion } from './town3dfig.js';
 import { tfxOn, tfxRain } from './townfx.js';
 import { TW } from './townwalk.js';

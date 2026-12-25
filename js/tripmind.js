@@ -3,12 +3,12 @@
 // champion fights is their class's own way, as in every battle (raidStep in js/raidfight.js);
 // this only decides where the party goes next. It uses the same orders the player has, and
 // leaves a contract's choice to the player. Its caution is TRIP.mind in js/dungeons.js.
-import { t } from './text.js';
 import { RAID, TRIP } from './dungeons.js';
 import { rand } from './core.js';
 import { loadInfo, craft } from './pack.js';
 import { exhausted, toggleCamp } from './camping.js';
-import { band, nightAt, note } from './mist.js';
+import { band, nightAt } from './mist.js';
+import { findsNow, jobWaits, within } from './finds.js';
 
 const M = TRIP.mind;
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -87,6 +87,7 @@ function quiet(r) {
       p.x < r.map.w - 40 &&
       p.y > 40 &&
       p.y < r.map.h - 40 &&
+      within(r, p) &&
       r.gobs.every(g => g.dead || !near(g, p, p, M.camp));
   for (let d = 0; d <= 1200; d += 100)
     for (let i = 0; i < (d ? 12 : 1); i++) {
@@ -106,7 +107,7 @@ function lookout(r) {
     const c = Math.floor(rand() * F.cols),
       row = Math.floor(rand() * F.rows),
       p = { x: (c + 0.5) * cell, y: (row + 0.5) * cell };
-    if (risk(r, onTheWay(r, p)) > M.risk) continue;
+    if (!within(r, p) || risk(r, onTheWay(r, p)) > M.risk) continue;
     const cost = gap(r.lead, p) + (F.seen[row * F.cols + c] ? 1500 : 0);
     if (cost < least) [best, least] = [p, cost];
   }
@@ -117,10 +118,14 @@ export function nextGoal(r) {
   const m = r.mist,
     job = m.contract,
     list = /** @type {any[]} */ ([]),
-    add = (k, p, of, extra) => list.push({ k, x: p.x, y: p.y, of, cost: gap(r.lead, p) + extra });
+    // (Only as far out as they were told.)
+    add = (k, p, of, extra) =>
+      within(r, p) && list.push({ k, x: p.x, y: p.y, of, cost: gap(r.lead, p) + extra });
   // A contract's place comes first, however far a fight or a load of wood has led them from it (the
-  // field is some 3,000 across); its choice waits there for the player.
-  if (job && !job.done && !job.seen && !job.target) add('job', job, job, -1e4);
+  // field is some 3,000 across), then what they may find, once it is time for a question: the party
+  // asks the player there (js/finds.js).
+  if (jobWaits(r)) add('job', job, job, -1e4);
+  for (const o of findsNow(r)) add('find', o, o.f, -400);
   if (loadInfo(r).free >= 3)
     for (const c of r.map.chests)
       if (!c.open && !c.blocked) add('gather', c, c, 150 * band(r.map, c));
@@ -131,7 +136,7 @@ export function nextGoal(r) {
     packs.add(id);
     add('hunt', { x: g.hx, y: g.hy }, g, 100 + 200 * band(r.map, { x: g.hx, y: g.hy }));
   }
-  for (const g of r.gobs) if (g.boss && !g.dead) add('hunt', g, g, 800);
+  for (const g of r.gobs) if (g.boss && !g.dead && within(r, { y: g.hy })) add('hunt', g, g, 800);
   list.sort((a, b) => a.cost - b.cost);
   const pick = list.find(o => risk(r, onTheWay(r, o)) <= M.risk);
   if (pick) return pick;
@@ -143,7 +148,8 @@ const stale = (r, o) =>
   r.t >= o.until ||
   (o.k === 'gather' && (o.of.open || o.of.blocked)) ||
   (o.k === 'hunt' && o.of.dead) ||
-  (o.k === 'job' && o.of.seen);
+  (o.k === 'job' && !jobWaits(r)) ||
+  (o.k === 'find' && (r.mist.askIn > 0 || !r.mist.finds.includes(o.of)));
 
 // ---------- deciding ----------
 /** One look at how things stand, every TRIP.mind.every seconds. */
@@ -165,6 +171,12 @@ export function tripMind(r, dt) {
     return doing('fight');
   }
   if (m.sleepUntil) return doing('sleep');
+  // They stand and wait for the player's word (js/finds.js).
+  if (m.ask) {
+    if (gap(r.lead, m.ask.from) > 40) goTo(r, m.ask.from);
+    else r.dest = null;
+    return doing('ask');
+  }
   const low = k => Math.min(...alive.map(k));
   const hp = low(u => u.hp / u.max),
     mp = low(u => u.mp / u.mmax);
@@ -197,13 +209,7 @@ export function tripMind(r, dt) {
   }
   if (gap(r.lead, o) > 24) {
     if (!r.dest || gap(r.dest, o) > 40) goTo(r, o);
-  } else {
-    if (o.k === 'job') {
-      job.seen = true;
-      note(r, t('trip.jobHere', { title: job.title }));
-    }
-    m.goal = null;
-  }
+  } else m.goal = null;
   doing(o.k);
 }
 // Off to bed: true while the party is on its way to a camp or making it.

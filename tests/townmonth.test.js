@@ -150,6 +150,98 @@ module.exports = {
       eq(cut, [true, true], 'Manage workers and Upgrade show');
     }),
 
+  'on a low screen the way into a place is in sight: the goblin town, the inn': () =>
+    withPage(low('month-way'), async page => {
+      await newGame(page, 0);
+      await page.evaluate(() => {
+        SET.town = 'map';
+        S.seen = { 1: 1 };
+        UI.msel = 'portal';
+        draw();
+      });
+      const seen = () =>
+        page.evaluate(() => {
+          const b = document.querySelector('.ip > .pb'),
+            r = b.getBoundingClientRect(),
+            at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          return [b.textContent, b.contains(at)];
+        });
+      const [portal, there] = await seen();
+      ok(there, 'a tap reaches: ' + portal);
+      await page.evaluate(() => {
+        UI.msel = 'lodge';
+        draw();
+      });
+      const [inn, reached] = await seen();
+      ok(reached, 'a tap reaches: ' + inn);
+    }),
+
+  'the skills page fits a low screen at the largest text, for every kind of champion': () =>
+    withPage(low('month-skills'), async page => {
+      await newGame(page, 4);
+      const cut = await page.evaluate(() => {
+        SET.ts = 1.3;
+        applyTextSize();
+        const out = [],
+          c = allC()[1];
+        const kinds = [
+          { role: 'tank', tskills: Object.keys(TANK_SKILLS) },
+          { role: 'healer', heals: Object.keys(HEAL_SKILLS) },
+          { role: 'damage', cls: 'Archer', dskills: Object.keys(DPS_SKILLS) },
+          { role: 'enhancer', sskills: Object.keys(SUPPORT_USE) },
+        ];
+        for (const k of kinds) {
+          Object.assign(c, { cls: undefined }, k);
+          Object.assign(UI, { view: 'game', tab: 'units', usel: 1, ugrid: false, utab: 'skills' });
+          draw();
+          const page = document.querySelector('.dt');
+          if (page.scrollWidth > page.clientWidth + 1) out.push(k.role + ': the page');
+          for (const e of page.querySelectorAll('td, h2, p'))
+            if (e.getBoundingClientRect().right > page.getBoundingClientRect().right + 1)
+              out.push(k.role + ': ' + e.textContent.slice(0, 40));
+        }
+        return out;
+      });
+      eq(cut, [], 'what is cut off');
+    }),
+
+  'who cannot pay for a bed is offered only work that is free': () =>
+    withPage(low('month-poor'), async page => {
+      await newGame(page, 2);
+      const says = await page.evaluate(() => {
+        SET.town = 'map';
+        UI.tab = 'town';
+        const all = allC(),
+          out = [];
+        const say = () => {
+          draw();
+          out.push(document.getElementById('fsay').textContent);
+        };
+        Object.assign(S, { last: 'win', gear: 1 });
+        portal().held = 0; // (nobody is about to come)
+        S.portal = { ...S.portal, came: undefined };
+        all[0].life = { ...all[0].life, night: nightOf(worldNow()), stable: { why: 'poor' } };
+        S.lodge.chefs = [null];
+        say();
+        S.lodge.chefs = [all[1].name];
+        S.plots[0] = { k: 'farm', l: 1, hp: 100, w: [] };
+        say();
+        S.plots[0].w = [all[2].name];
+        say();
+        return out;
+      });
+      const want = [
+        /chef at the Budget Inn/,
+        /Farm in town needs a worker/,
+        /guard at the Town Hall/,
+      ];
+      eq(
+        says.map((s, i) => want[i].test(s)),
+        [true, true, true],
+        says.join(' | '),
+      );
+    }),
+
   'who can take a post comes into sight when the post is tapped': () =>
     withPage(low('month-post'), async page => {
       await newGame(page, 0);
