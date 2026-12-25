@@ -17,7 +17,7 @@ import { raidFinish } from './raidresults.js';
 import { sipAlone } from './potions.js';
 import { raidCastTick, raidOrder, raidUseItem } from './raidorders.js';
 import { DASH } from './dash.js';
-import { restStep } from './raidrest.js';
+import { calmStep, restStep } from './raidrest.js';
 import { delveDone, delveLead, delveStep, delveUnit } from './delve.js';
 import { dClear, dWalk } from './delvewalk.js';
 import { selfHealStep } from './selfheal.js';
@@ -50,11 +50,7 @@ const APART = 18,
 /** How much further off monster g is reached, and reaches, hand to hand. */
 export const wider = g => (g.boss ? BOSS_APART - APART : 0);
 /** How far monster g's attacks reach: its shooting range, or hand to hand. */
-const reachOf = g => g.rng || 22 + wider(g);
-// Whether champion u stands where awake monster g could attack them: within its reach (close by
-// for a melee monster, its shooting range for archers and casters) with a clear line to them.
-const inReachOf = (g, u) =>
-  !g.dead && rdist(g, u) <= reachOf(g) + RAID.calmReach && (!R.ex || dClear(g, u));
+export const reachOf = g => g.rng || 22 + wider(g);
 // Who the party marches behind: the tank, else the first still standing.
 const tank0 = alive => alive.find(u => u.beh === 'tank') || alive[0];
 import { mistMeals } from './mist.js';
@@ -174,17 +170,7 @@ export function raidStep(dt) {
     u.hitT = Math.max(0, u.hitT - dt);
     if (u.tagT) u.tagT = Math.max(0, u.tagT - dt);
     if (!u.tagT) u.tag = '';
-    // Out of combat: a champion who for RAID.calm seconds has not attacked, cast a spell (spent
-    // mana), been hit or been a monster's target. Only then do their health and mana slowly
-    // refill; in combat, health comes back only from a healer's spells, potions and what their own
-    // skill or gear gives (js/selfheal.js), and mana only from a mana potion.
-    if (u.mp < (u.mpWas ?? u.mp) || aggro.some(g => g.tgt === u || inReachOf(g, u))) u.calm = 0;
-    u.calm = (u.calm || 0) + dt;
-    if (u.calm >= RAID.calm) {
-      u.mp = Math.min(u.mmax, u.mp + RAID.manaRest[u.beh] * dt);
-      u.hp = Math.min(u.max, u.hp + u.max * RAID.hpRest * dt);
-    }
-    u.mpWas = u.mp;
+    calmStep(u, aggro, dt); // (in combat or out of it: js/raidrest.js)
     u.hid = Math.max(0, (u.hid || 0) - dt);
     u.wall = Math.max(0, (u.wall || 0) - dt);
     u.wcd = Math.max(0, (u.wcd || 0) - dt);

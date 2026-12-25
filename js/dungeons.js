@@ -31,9 +31,9 @@ export const RAID = {
   // restores it then); out of combat it comes back at manaRest per second.
   mana: { tank: 150, melee: 150, ranged: 150, healer: 300 },
   manaRest: { tank: 5, melee: 5, ranged: 5, healer: 7 },
-  // Out of combat (RAID.calm seconds without attacking, casting, being hit, being targeted or
-  // standing within an awake monster's reach, plus calmReach), health comes back at hpRest of
-  // the maximum per second, and mana at manaRest per second.
+  // Out of combat (RAID.calm seconds without attacking, casting, being hit or standing within an
+  // awake monster's reach, plus calmReach, and with no awake monster after anyone of the party),
+  // health comes back at hpRest of the maximum per second, and mana at manaRest per second.
   calm: 8,
   calmReach: 30,
   hpRest: 0.03,
