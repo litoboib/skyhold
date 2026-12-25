@@ -2,7 +2,7 @@
 // figures and torches move, and taps on the screen become dungeon positions. What is drawn flat over
 // it is js/delve3doverlay.js; its fires, shadows and mood js/delve3dlight.js.
 import { have } from './core.js';
-import { T3S } from './dom.js';
+import { T3S, boxSize } from './dom.js';
 import { R, rclamp } from './raid.js';
 import { raidAlive } from './raidfight.js';
 import { delveSeen } from './delve.js';
@@ -25,8 +25,7 @@ export function d3Draw() {
   const view = D3;
   const wrap = /** @type {HTMLElement} */ (document.querySelector('#raid .rwrap')),
     cv = T3.ren.domElement,
-    W = wrap.clientWidth,
-    H = wrap.clientHeight;
+    { w: W, h: H } = boxSize(wrap);
   if (cv.parentNode !== wrap) wrap.prepend(cv);
   t3Fit(W, H);
   const now = performance.now() / 1000,
