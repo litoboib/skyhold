@@ -3,7 +3,7 @@
 // assets/packs/town-*.glb, or grey shapes in the single file); every place of the old town stands
 // in it, the plots on their lots or in their own buildings, and your champion walks it by the
 // town's rules.
-const { withPage, newGame, started, ok, eq, noErrors } = require('./lib');
+const { withPage, newGame, started, drawn, ok, eq, noErrors } = require('./lib');
 
 // (A new game is made upright, as the other tests do, then the phone turns sideways.)
 const SIDEWAYS = { width: 844, height: 390 };
@@ -20,6 +20,9 @@ async function intoTown(page, before = () => {}) {
   await page.waitForFunction(() => SQ.open && SQ.scene && SQ.fig && SQ.loaded >= SQ.loading, null, {
     timeout: 60000,
   });
+  // (A new game opens in these streets already: what `before` built or changed is in the scene
+  // only with the next picture, and a busy machine may not have drawn one yet.)
+  await drawn(page, 1);
 }
 // Where a place is on screen (the middle of its box), with your champion stood near it first.
 async function onScreen(page, key) {
