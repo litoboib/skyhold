@@ -283,7 +283,8 @@ module.exports = {
   'the tricks show in 3D: the shield before the knight, turned as it covers, and gone when it falls':
     () =>
       withPage(phone(), async page => {
-        // (In one go: a figure is made once, for the kind of monster it finds.)
+        // (All in one go: a figure is built with the first picture that shows it, and a goblin made a
+        // knight after that would never carry a shield.)
         await page.evaluate(start => {
           eval(`(${start})(false)`);
           const [k, , a] = R.gobs;
