@@ -155,6 +155,34 @@ module.exports = {
           });
           eq(bad, [], `${width}x${height}`);
         }
+        // With full bags a tablet has room for every item beside the card too. (A phone has not: there the
+        // card lies over the outermost ones, and is gone as soon as anything attacks.)
+        const under = await page.evaluate(() => {
+          const inv = (R.lead.c.inv = Array(10).fill(null));
+          ['potionS', 'tonicS', 'stoneskin', 'firebomb'].forEach((k, i) => (inv[i] = { k, q: 3 }));
+          raidHud(true);
+          const card = byId('finddlg').getBoundingClientRect(),
+            items = [...document.querySelectorAll('#raid .rwb')];
+          return [
+            items.length > 6,
+            items
+              .map(e => e.getBoundingClientRect())
+              .filter(
+                b => b.width && b.left < card.right && b.right > card.left && b.top < card.bottom,
+              ).length,
+          ];
+        });
+        eq(under, [true, 0], 'full bags on a tablet');
+        const gone = await page.evaluate(() => {
+          const g = R.gobs.find(g => !g.boss);
+          Object.assign(g, { dead: false, aggro: true, x: R.lead.x + 300, y: R.lead.y });
+          raidHud(true);
+          const open = byId('finddlg').open;
+          Object.assign(g, { aggro: false, dead: true, downAt: 1e9 });
+          raidHud(true);
+          return [open, byId('finddlg').open];
+        });
+        eq(gone, [false, true], 'a fight puts the card away, and it comes back after');
         // The left thumb pushes the stick; the other hand taps an answer.
         const input = await page.context().newCDPSession(page),
           touch = (type, ...touchPoints) =>
