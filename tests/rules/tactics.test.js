@@ -66,6 +66,7 @@ module.exports = {
         S.walker = S.champs.find(c => c.role === 'healer').name;
         S.formation = 'arc';
         fight(1);
+        R.map.grid.fill(1); // (open ground: no house stands in these scenes)
         if (R.raf) cancelAnimationFrame(R.raf);
         const L = R.lead,
           alive = raidAlive();

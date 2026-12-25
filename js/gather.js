@@ -6,7 +6,8 @@
 import { t } from './text.js';
 import { emit } from './hooks.js';
 import { R, rdist } from './raid.js';
-import { raidAggro, raidAlive, raidMoveTo, raidNearestGob } from './raidfight.js';
+import { raidAggro, raidAlive } from './raidfight.js';
+import { raidMoveTo, raidNearestGob } from './raidmove.js';
 import { teach } from './raidcasts.js';
 
 export const GATHER = {

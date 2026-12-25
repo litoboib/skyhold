@@ -11,14 +11,9 @@ import { t } from './text.js';
 import { emit } from './hooks.js';
 import { kindOf } from './combat.js';
 import { R, rdist } from './raid.js';
-import {
-  raidAlive,
-  raidHurtUnit,
-  raidMoveTo,
-  raidNearestGob,
-  raidStrike,
-  wider,
-} from './raidfight.js';
+import { raidAlive, wider } from './raidfight.js';
+import { raidMoveTo, raidNearestGob } from './raidmove.js';
+import { raidHurtUnit, raidStrike } from './raidhits.js';
 import { angle, monsterBlow, onStrip, turn } from './fightkit.js';
 import { byHand, teach } from './raidcasts.js';
 import { dClear, dWalk } from './delvewalk.js';

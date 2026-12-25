@@ -89,12 +89,15 @@ import * as m_trip from './trip.js';
 import * as m_tripmind from './tripmind.js';
 import * as m_triptick from './triptick.js';
 import * as m_raidfight from './raidfight.js';
+import * as m_raidmove from './raidmove.js';
+import * as m_raidhits from './raidhits.js';
 import * as m_dash from './dash.js';
 import * as m_raidskills from './raidskills.js';
 import * as m_relearn from './relearn.js';
 import * as m_classskillart from './classskillart.js';
 import * as m_classskillsfx from './classskillsfx.js';
 import * as m_classpick from './classpick.js';
+import * as m_townwalls from './townwalls.js';
 import * as m_supportpick from './supportpick.js';
 import * as m_classskills from './classskills.js';
 import * as m_supportskills from './supportskills.js';
@@ -205,6 +208,10 @@ import * as m_openingstreet3d from './openingstreet3d.js';
 import * as m_town3drig from './town3drig.js';
 import * as m_town3dfig from './town3dfig.js';
 import * as m_delve3d from './delve3d.js';
+import * as m_delve3dhalls from './delve3dhalls.js';
+import * as m_delve3dtown from './delve3dtown.js';
+import * as m_delve3dfield from './delve3dfield.js';
+import * as m_delve3dprops from './delve3dprops.js';
 import * as m_delve3dpaint from './delve3dpaint.js';
 import * as m_beast3d from './beast3d.js';
 import * as m_delve3dready from './delve3dready.js';
@@ -329,12 +336,15 @@ for (const m of [
   m_tripmind,
   m_triptick,
   m_raidfight,
+  m_raidmove,
+  m_raidhits,
   m_dash,
   m_raidskills,
   m_relearn,
   m_classskillart,
   m_classskillsfx,
   m_classpick,
+  m_townwalls,
   m_supportpick,
   m_classskills,
   m_supportskills,
@@ -445,6 +455,10 @@ for (const m of [
   m_town3drig,
   m_town3dfig,
   m_delve3d,
+  m_delve3dhalls,
+  m_delve3dtown,
+  m_delve3dfield,
+  m_delve3dprops,
   m_delve3dpaint,
   m_beast3d,
   m_delve3dready,

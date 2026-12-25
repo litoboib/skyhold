@@ -8,7 +8,7 @@
 // (js/raidfight.js; the tank: js/aggro.js). Numbers: RAID.stand in js/dungeons.js.
 import { DELVE, RAID } from './dungeons.js';
 import { R, rdist } from './raid.js';
-import { raidMoveTo } from './raidfight.js';
+import { raidMoveTo } from './raidmove.js';
 import { dClear, dWalk } from './delvewalk.js';
 import { between, manner } from './manner.js';
 

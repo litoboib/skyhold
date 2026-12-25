@@ -10,6 +10,7 @@ const { withGame, ok, eq } = require('./lib'),
 const stage = third => `(${party})(1, 1, [0, 1, ${third}]);
   S.formation = 'ranks';
   startDungeon(1);
+  R.map.grid.fill(1); // (open ground: no house stands in these scenes)
   if (R.raf) cancelAnimationFrame(R.raf);
   [globalThis.T, globalThis.H, globalThis.A] = R.units;
   R.units.forEach(u => Object.assign(u, { scd: 1e6, ccd: 1e6, kcd: 1e6, bcd: 1e6, wcd: 1e6, mp: 0 }));

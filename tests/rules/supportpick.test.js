@@ -12,6 +12,7 @@ const stage = `(${party})(1, 6, [0, 1, 3]);
     Object.assign(S.champs[n], more);
     if (more.role) delete S.champs[n].cls;
     startDungeon(1);
+    R.map.grid.fill(1); // (open ground: no house stands in these scenes)
     if (R.raf) cancelAnimationFrame(R.raf);
     const u = (R.lead = R.units[n]);
     R.units.forEach((o, i) =>

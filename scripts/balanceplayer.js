@@ -59,6 +59,7 @@ const person = () => {
     wayRound: (u, x, y) => ({ x, y }),
     shielded: () => false,
     gathering: () => true,
+    raidGather: () => {},
     raidForget: () => {},
     sipAlone: () => -1,
   };

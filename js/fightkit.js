@@ -13,7 +13,8 @@ import { RAID } from './dungeons.js';
 import { SUPPORT } from './skills.js';
 import { elMul } from './combat.js';
 import { R, rdist } from './raid.js';
-import { armorOf, dangerZones, raidBuffMul, raidHurtGob } from './raidfight.js';
+import { dangerZones } from './raidmove.js';
+import { armorOf, raidBuffMul, raidHurtGob } from './raidhits.js';
 import { feeble } from './classskills.js';
 
 /** @typedef {{ x: number, y: number }} Spot */

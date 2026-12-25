@@ -6,6 +6,7 @@ import { raidRng, rclamp } from './raid.js';
 import { mon } from './combat.js';
 import { delveMap } from './delvemap.js';
 import { rand } from './core.js';
+import { townWalls } from './townwalls.js';
 
 // ---------- town layout ----------
 function raidMap() {
@@ -55,7 +56,7 @@ function raidMap() {
 // side rooms (delveMap in js/delve.js).
 export const levelMap = (/** @type {number} */ L) =>
   L === RAID.level
-    ? { ...raidMap(), w: RAID.w, h: RAID.h, theme: 'town' }
+    ? townWalls({ ...raidMap(), w: RAID.w, h: RAID.h, theme: 'town' })
     : delveMap(L, mon(L).count);
 
 // How camp k's monsters split into packs: random sizes from RAID.packMin to RAID.packMax

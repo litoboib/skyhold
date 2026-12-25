@@ -628,6 +628,12 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
   Cyclone and Thunderstorm, and the Necromancer’s Grave Hands. Sliding on the big attack button aims nothing.
   Spells for one monster and those right beside it (Frost Shard, Stone Spike, and those that jump, like
   Spark) are only tapped; held, they say so.
+- **The goblin town's houses are solid** (`js/townwalls.js`; the owner, 25 December 2026): the
+  town has the same grid of open and closed cells as a dungeon's halls, with its ruined houses closed.
+  Nobody walks through one or is placed in one, and no arrow, spell or monster's shot passes. Houses
+  that stood on the road from camp to camp are moved aside. A hall is told from the town by
+  `map.rooms`, no longer by `map.grid`. The Mist keeps the land without the houses, so it has no
+  grid. A test whose scene is about something else gives itself open ground (`R.map.grid.fill(1)`)
 - **What a held skill shows** (`js/classpick.js`): held still, a class's own skill marks whom a quick
   tap would take: a ring round each monster, the way Long Shot flies (to the first wall: neither it nor Pinning Arrow goes through one), the spot Blink jumps to. The
   screen and the skill ask the same function, so what is shown is what is struck. Slide to choose:
@@ -1192,7 +1198,9 @@ js/                 Game code, loaded in this order. Data and rules files never 
   ahead.js          What a battle needs, made ready on the portal's or the Guild's page: the party's
                     portraits and the battle's shaders, in small steps while no finger is down
   tactics.js        Saved party choices, roles and shared formation positions
-  raidfight.js      The fight itself: each step, hits, monsters, basic attacks
+  raidfight.js      The fight itself: each step: the clocks, each champion's and each monster's turn, how it ends
+  raidhits.js       Rules: who is hurt and by how much: blows, ailments, armour, whether a shot lands, falling
+  raidmove.js       Rules: waking a pack, walking to a spot, the nearest monster and the one to go for first
   dash.js           Rules: dashing out of harm's way, how far and where to
   raidcasts.js      Rules: whose skills wait for the player, stepping out of red circles, casts and breaking
                     them, Shield Bash, and the goblins with a trick (shaman, powder goblin)
@@ -1203,6 +1211,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   restview.js       The Rest button, and champions sitting down
   raidskills.js     What champions do in a fight: skills, spells, wall and taunt, heals
   classskills.js    Rules: each class's own skills, what one element alone does, the necromancer's dead, Cleanse
+  townwalls.js      Rules: the goblin town's houses as closed ground; where one of a pack may stand
   classpick.js      Rules: whom such a skill would take now, asked by the skill and by its held button
   classtables.js    Data: the numbers of those skills
   classskillsfx.js  How they look (marks on the ground, what flies over it) and sound, in both views
@@ -1307,7 +1316,11 @@ js/                 Game code, loaded in this order. Data and rules files never 
   town3dfree.js     Freeing graphics memory when a view closes, and keeping the shaders built so far
   town3dfig.js      Champion figures for every 3D view, what they hold, how they move
   town3drig.js      Champions with a model of their own (T3CUSTOM): which is theirs, rigged or a puppet
-  delve3d.js        Dungeons in 3D, part 1: halls and the goblin town, fog of war, torches
+  delve3d.js        Dungeons in 3D, part 1: building the scene, its light and textures, fog of war
+  delve3dhalls.js   Dungeons in 3D: stone halls, their floors and walls
+  delve3dtown.js    Dungeons in 3D: the goblin town's ruins, and the painted ground of every open map
+  delve3dfield.js   Dungeons in 3D: the field of a town's defense
+  delve3dprops.js   Dungeons in 3D: doors, chests, torches and fires, which change as a level is explored
   delve3dfig.js     Dungeons in 3D, part 2: monsters and champions in the halls
   delve3dpaint.js   Dungeons in 3D, what is drawn as one: champions' clothes, the party's rings, one palette for all
   beast3d.js        Dungeons in 3D, four-legged beasts: the shape of wolves, hounds and the hart, and how it moves

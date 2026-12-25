@@ -20,14 +20,9 @@ import { breakCast, castingNear, raidBash } from './raidcasts.js';
 import { raidAimDir } from './raidorders.js';
 import { aimedAt, inArea } from './aim.js';
 import { raidSupportCast } from './supportskills.js';
-import {
-  raidAggro,
-  raidBuffMul,
-  raidHurtGob,
-  raidNearestGob,
-  raidShotLands,
-  raidStrike,
-} from './raidfight.js';
+import { raidAggro } from './raidfight.js';
+import { raidNearestGob } from './raidmove.js';
+import { raidBuffMul, raidHurtGob, raidShotLands, raidStrike } from './raidhits.js';
 
 // Skills that spend mana.
 // A damage dealer uses one of their own random skills (DPS_SKILLS). Returns true if used.
