@@ -192,6 +192,19 @@ with `started(page)` rather than a fixed pause, and put a save in place with `re
 machine is slower than yours. A tap or a wait may take a minute before it counts as failed; `npm run lint`
 stops at a test that gives one less (`scripts/waitrule.js`).
 
+**As slow as GitHub.** GitHub's machines run four cases at once on two slow cores, and a test that
+passes here every time can fail there. To run the same way here (Linux):
+`taskset -c 0,1 env TEST_JOBS=4 npm test -- <words>` (add `TEST_DIST=1` after `npm run build` for the
+built file; `TEST_PART=1/2` and `2/2` on two pairs of cores run the whole suite in half the time).
+`taskset -c 0` (one core) is harsher still and shows most of what GitHub will sooner or later.
+`TEST_SLOW=4` slows only the page's own code four times, which finds less. What these runs have
+taught: the game goes on by itself while a test works (the party walks and fights, an hour of the
+game passes every 150 seconds, the dice roll on), so a case fixes what it counts on: it holds the
+fight (`R.speed = 0`) or the town's clock (`clockHeld(() => true)`, `stopClock(page)`), puts
+monsters and weather where it needs them, has a seed, and gives its touches their own times
+(`tapsAt` in `tests/lib.js`: a finger down for 0.4 s is a long press, however quick the test meant
+it). A failed tap or wait prints what the browser saw (what was in the way, what was made anew).
+
 Lint also stops a file of `js/` that grows too long (600 lines, tables apart; `scripts/sizes.js`).
 The game's systems, which files own each, and how the ten files that were already longer are to be
 cut: `docs/MODULES.md`. `node --no-warnings scripts/balanceprint.js` proves a change to the fight's
