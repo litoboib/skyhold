@@ -138,7 +138,18 @@ module.exports = {
         const seen = () => {
             r.fog.t = 0;
             withBattle(r, () => delveStep(0.05));
-            return r.fog.vis.reduce((n, x) => n + x, 0);
+            // How far off the farthest ground they see lies, in shares of an open day's sight
+            // (the ground seen is no measure: walls and trees hide more of it in some places).
+            const F = r.fog,
+              us = r.units.filter(u => !u.dead);
+            let far = 0;
+            F.vis.forEach((v, i) => {
+              if (!v) return;
+              const x = ((i % F.cols) + 0.5) * DCELL,
+                y = (Math.floor(i / F.cols) + 0.5) * DCELL;
+              far = Math.max(far, Math.min(...us.map(u => Math.hypot(u.x - x, u.y - y))));
+            });
+            return far / (DELVE.sight * 1.3);
           },
           // How often hunters are sent for, over many hours alike.
           hunts = () => {
@@ -157,7 +168,8 @@ module.exports = {
           often = hunts();
         askChoose(r, 'through');
         const res = { paid: m.crystals - 100, hours: (m.thick - r.t) / m.hour };
-        res.sight = seen() / far;
+        res.far = far;
+        res.sight = seen();
         res.hunted = hunts() / often;
         r.t = m.thick;
         tickMore(r);
@@ -165,7 +177,8 @@ module.exports = {
         return res;
       });
       eq([r.paid, r.hours, r.after], [60, 6, [true, 0, true]], 'paid, how long, and after it');
-      ok(r.sight > 0.15 && r.sight < 0.35, 'half as far is a quarter of the ground: ' + r.sight);
+      ok(r.far > 0.9 && r.far <= 1, 'before it they see as far as ever: ' + r.far);
+      ok(r.sight > 0.4 && r.sight <= 0.5, 'in it, half as far: ' + r.sight);
       ok(r.hunted > 1.7 && r.hunted < 2.4, 'hunters, times as often: ' + r.hunted);
     },
   ),
