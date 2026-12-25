@@ -10,6 +10,7 @@ import * as m_champions from './champions.js';
 import * as m_icons from './icons.js';
 import * as m_classtables from './classtables.js';
 import * as m_skills from './skills.js';
+import * as m_roomtables from './roomtables.js';
 import * as m_buildings from './buildings.js';
 import * as m_gear from './gear.js';
 import * as m_monsters from './monsters.js';
@@ -134,6 +135,9 @@ import * as m_onewindow from './onewindow.js';
 import * as m_store from './store.js';
 import * as m_sbmap from './sbmap.js';
 import * as m_guildgo from './guildgo.js';
+import * as m_mapart from './mapart.js';
+import * as m_mapmist from './mapmist.js';
+import * as m_mappanel from './mappanel.js';
 import * as m_map from './map.js';
 import * as m_wander from './wander.js';
 import * as m_wanderview from './wanderview.js';
@@ -147,6 +151,10 @@ import * as m_interior from './interior.js';
 import * as m_wishview from './wishview.js';
 import * as m_townwalk from './townwalk.js';
 import * as m_stonebridgeplaces from './stonebridgeplaces.js';
+import * as m_square3dparts from './square3dparts.js';
+import * as m_square3dlots from './square3dlots.js';
+import * as m_square3dportal from './square3dportal.js';
+import * as m_square3dnames from './square3dnames.js';
 import * as m_square3dplaces from './square3dplaces.js';
 import * as m_townsfolk from './townsfolk.js';
 import * as m_square3dfolk from './square3dfolk.js';
@@ -223,6 +231,7 @@ for (const m of [
   m_icons,
   m_classtables,
   m_skills,
+  m_roomtables,
   m_buildings,
   m_gear,
   m_monsters,
@@ -347,6 +356,9 @@ for (const m of [
   m_store,
   m_sbmap,
   m_guildgo,
+  m_mapart,
+  m_mapmist,
+  m_mappanel,
   m_map,
   m_wander,
   m_wanderview,
@@ -360,6 +372,10 @@ for (const m of [
   m_wishview,
   m_townwalk,
   m_stonebridgeplaces,
+  m_square3dparts,
+  m_square3dlots,
+  m_square3dportal,
+  m_square3dnames,
   m_square3dplaces,
   m_townsfolk,
   m_square3dfolk,

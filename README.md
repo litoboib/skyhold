@@ -420,7 +420,7 @@ cost nothing in speed; they are there so everything has one place to find and ba
   stables, sky dock, ...), not buildable yet
 - `JOB`, `JSK`, `SKL`: town jobs and their skills; `WORKS`: what buildings do, in numbers;
   `MEALS`: the inn's menu
-- `ROOMS`, `FURNITURE`: building interiors (built-in furniture of each room, furniture the
+- `ROOMS`, `FURNITURE` (in `js/roomtables.js`; `js/buildings.js` passes them on): building interiors (built-in furniture of each room, furniture the
   player can build)
 - `TOWER`: the Magic Tower blueprint (dungeon level needed to build it, which classes may
   study, spell power per Arcane study level, and its list of wings)
@@ -1088,7 +1088,8 @@ js/                 Game code, loaded in this order. Data and rules files never 
                     docs/PORTING.md and scripts/layers.js; npm run lint checks it):
   champions.js      Data: roles, stars, classes, elements, names, summoning, skins, legends, hero
   skills.js         Data: role, support, healer and damage skills, mage spells
-  buildings.js      Data: buildings and planned ones, jobs, lodge, rooms, furniture, Magic Tower
+  buildings.js      Data: buildings and planned ones, jobs, lodge, Magic Tower
+  roomtables.js     Data: the rooms inside the buildings and the furniture to place there
   gear.js           Data: gear kinds, item types, who wields what, quality, grades, slots, runes,
                     consumables
   monsters.js       Data: monster kinds, families, depths, boss relics
@@ -1219,7 +1220,10 @@ js/                 Game code, loaded in this order. Data and rules files never 
                     a town saved by one waits until it is here
   onewindow.js      One window plays at a time: an older one stops when the game is opened again
   store.js          Skin store
-  map.js            The Map screen: building panels, build bar, actions
+  map.js            The Map screen: the town from above, its stores, build bar and what its buttons do
+  mappanel.js       The panel of a place on the map: what it is, what it costs, its buttons
+  mapmist.js        The Guild's trip offer: the trip under way, or what to pack and which posting to take
+  mapart.js         The pictures of the town's buildings on the map and in the build bar
   sbmap.js          Drawing the map: Stonebridge from above, with its places to tap
   wander.js         Town wandering (rules): who has free time, hourly finds and meetings
   wanderview.js     Wanderers walking the map's streets, and their panel (and talk) when tapped
@@ -1256,6 +1260,10 @@ js/                 Game code, loaded in this order. Data and rules files never 
   shade3d.js        Shadows and people out of view are left out, with the same picture
   square3dview.js   Its camera: the turn and zoom buttons, the wheel, a pinch, and what counts as a tap
   square3dplaces.js Stonebridge's places: where each building, lot and the portal stands, picked by a tap
+  square3dparts.js  Helpers for what Stonebridge builds by hand: shadows, flat-coloured shapes joined into one
+  square3dlots.js   What stands on a building lot: its paved ground and the house of a building without a model
+  square3dportal.js The dungeon portal on the Great Square: its ring, glow and the light on the ground
+  square3dnames.js  The names over Stonebridge's places, and which of them have room on the view
   square3dfolk.js   The people of Stonebridge: their figures, names and speech bubbles, and taps on them
   square3dtalk.js   Over people's heads: names and posts, the "..." bubble, short lines nearby
   square3doutline.js The outline round whoever you can talk to, and the view moved up while you talk

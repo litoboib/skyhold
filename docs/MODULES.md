@@ -125,18 +125,28 @@ Cut by moving code only into `town3dart.js` (205), `town3dcam.js` (57), `town3dg
 - **`delve3dlight.js`** (about 210): `shadowKinds`, `d3Fires`, `floorSeen` and its helpers, `d3Mood`.
 - **Stays** (about 300): `d3Draw`, `d3Pick`, `d3Ground`, `drawCamp`.
 
-### 7. `square3dplaces.js` (887): cut already, on `claude/town-plan` (code moved only; not joined yet)
+### 7. `square3dplaces.js` (887): done, now 277
 
-Into `square3dplaces.js` (277), **`square3dlots.js`**, **`square3dportal.js`**, **`square3dnames.js`** and
-**`square3dparts.js`**. What is in each, why `stonebridgeplaces.js` is left alone (a script writes it),
-how `buildings.js` gave its rooms to **`roomtables.js`**, and five further cuts in the town that need
-more than a move: `docs/proposals/MODULES_TOWN.md` on that branch. (There the old files pass some names
-on; the other cuts do not. One way for all is step 2 above: no passing on. Worth settling at the join.)
+Cut on 25 December 2026 (`docs/proposals/MODULES_TOWN.md` has the detail). Its ceiling is gone.
 
-### 8. `map.js` (608): cut already, on `claude/town-plan` (code moved only; not joined yet)
+- **`square3dlots.js`** (330): what stands on a lot: `ROOF`, `tradeFront`, `barracks`, `lotHouse`,
+  `pavingTexture`, `lotGround`.
+- **`square3dportal.js`** (142): `drawnRing`, `portal`.
+- **`square3dnames.js`** (151): the names over places: `tag`, `nameOf`, `buildingTag`, `placeNames`,
+  `claim`, `fits`, `sbDoorName`.
+- **`square3dparts.js`** (22): `shade`, `painted`, `joined`, which the lots and the portal share.
+- **Stays**: `placeMatrix`, `modelSpot`, `SBP`, `sbPlaces`, `sbPlacesStep`, `sbPick`.
 
-Into `map.js` (262), **`mappanel.js`**, **`mapmist.js`** and **`mapart.js`** (the same page says what is
-in each). Until that cut is joined, the Mist's `packing` and `mistGo` stand in `guildgo.js`.
+### 8. `map.js` (614): done, now 266
+
+Cut on 25 December 2026. Its ceiling is gone.
+
+- **`mappanel.js`** (250): a place's panel: `matsHtml`, `chamberParts`, `panelHtml`, `matchupHtml`.
+- **`mapmist.js`** (98): the Guild's trip offer: `mistOffer`, `posting`, `contractChoices` (`packing` is in `guildgo.js`).
+- **`mapart.js`** (35): the buildings' pictures.
+- **Stays**: `barHtml`, `hudHtml`, `mapHtml`, `act`, `bindMap`.
+
+Also: the rooms and furniture left `buildings.js` for the table `roomtables.js`.
 
 ### 9. `raiddraw.js` (1023 → 410): done, 25 December 2026
 
