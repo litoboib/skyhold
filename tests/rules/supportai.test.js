@@ -11,7 +11,7 @@ const { withGame, ok, eq } = require('./lib'),
 
 // One battle from start to end, nobody steering. Gives back what was cast (casts), everything that
 // should never happen (faults: none), and what was cast in the last second of each fight (late).
-const watch = () => {
+const watch = open => {
   const STEP = 0.05,
     out = { casts: [], faults: [], late: [], fights: 0, steps: 0 },
     wrong = (what, rec) => out.faults.push(what + ': ' + JSON.stringify(rec)),
@@ -24,6 +24,7 @@ const watch = () => {
   }
   window.skyAuto = true;
   startDungeon(1);
+  if (open) R.map.grid.fill(1); // (no houses)
   if (R.raf) cancelAnimationFrame(R.raf);
   let recent = [];
   while (!R.over && out.steps < 36000) {
@@ -129,7 +130,7 @@ const stage = `(${fresh})(1, 1);
 
 // Three battles of a party: a tank, a healer (or `second`) and `third`, all of one star.
 const battles =
-  (star, third, second = 'healer') =>
+  (star, third, second = 'healer', open = false) =>
   () =>
     withGame({ seed: `support ai ${star} ${third} ${second}` }, async game => {
       const all = { casts: 0, fights: 0, faults: [] };
@@ -138,7 +139,7 @@ const battles =
           ([party, who]) => eval(`(${party})`)(who),
           [party.toString(), [1, star, third, second]],
         );
-        const r = await game.evaluate(watch);
+        const r = await game.evaluate(watch, open);
         all.casts += r.casts.length;
         all.fights += r.fights;
         all.faults.push(...r.faults);
@@ -149,6 +150,8 @@ const battles =
 
 module.exports = {
   'a healer and an enhancer of one star, left to themselves': battles(1, 'enhancer'),
+  // (Here the way back to their place led past a goblin at the land's edge.)
+  'the two of them on open ground': battles(1, 'enhancer', 'healer', true),
   'a healer and a sabotager of one star': battles(1, 'sabotager'),
   'a healer and a mage of one star': battles(1, 'Mage'),
   'a healer and an enhancer of three stars, who know more': battles(3, 'enhancer'),

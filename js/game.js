@@ -171,7 +171,9 @@ import * as m_interiordraw from './interiordraw.js';
 import * as m_interiorbuild from './interiorbuild.js';
 import * as m_interior from './interior.js';
 import * as m_wishview from './wishview.js';
+import * as m_townplaces from './townplaces.js';
 import * as m_townwalk from './townwalk.js';
+import * as m_townwalkpanel from './townwalkpanel.js';
 import * as m_stonebridgeplaces from './stonebridgeplaces.js';
 import * as m_square3dparts from './square3dparts.js';
 import * as m_square3dlots from './square3dlots.js';
@@ -423,7 +425,9 @@ for (const m of [
   m_interiorbuild,
   m_interior,
   m_wishview,
+  m_townplaces,
   m_townwalk,
+  m_townwalkpanel,
   m_stonebridgeplaces,
   m_square3dparts,
   m_square3dlots,

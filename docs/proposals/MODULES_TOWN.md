@@ -9,12 +9,12 @@ the same, and `scripts/stonebridgedata.mjs` writes what it wrote.
 
 ## The four files
 
-| File | Before | Now | What it was | What happened |
-|---|---|---|---|---|
-| `js/stonebridgeplaces.js` | 1016 lines | 1016 | Data only | Left alone |
-| `js/buildings.js` | 1019 | 278 | Data only, of three systems | The rooms moved out |
-| `js/square3dplaces.js` | 887 | 272 | Logic of four jobs, a little data | Cut into five |
-| `js/map.js` | 614 | 261 | Logic of three jobs, one table of pictures | Cut into four |
+| File                      | Before     | Now  | What it was                                | What happened       |
+| ------------------------- | ---------- | ---- | ------------------------------------------ | ------------------- |
+| `js/stonebridgeplaces.js` | 1016 lines | 1016 | Data only                                  | Left alone          |
+| `js/buildings.js`         | 1019       | 278  | Data only, of three systems                | The rooms moved out |
+| `js/square3dplaces.js`    | 887        | 272  | Logic of four jobs, a little data          | Cut into five       |
+| `js/map.js`               | 614        | 261  | Logic of three jobs, one table of pictures | Cut into four       |
 
 ### `js/stonebridgeplaces.js`: data, left alone
 
@@ -30,36 +30,37 @@ sentences, so that a sentence and the rule read the same number.
 
 It held the data of three systems, and the longest was not about buildings at all:
 
-- **The town's buildings** (`BLD_CAT`, `WORKS`, `BLD`, `BLD_IDEAS`), the inn's menu (`MEALS`), the
-  jobs and their skills (`JOB`, `JSK`, `SKL`) and the Magic Tower (`TOWER`): **stay**.
+- **The town's buildings** (`BLD_CAT`, `BLD`, `BLD_IDEAS`), the inn's menu (`MEALS`) and the Magic
+  Tower (`TOWER`): **stay**.
+- **What a building does in numbers** (`WORKS`): **now `js/works.js`**; **the jobs and their
+  skills** (`JOB`, `JSK`, `SKL`): **now `js/jobtables.js`**.
 - **The insides of the buildings** (`ROOMS`, `FURNITURE`, `FURN_TILE`; 700 lines, read by
   `js/interior*.js`): **now `js/roomtables.js`**.
 
-Not cut, and why: `JOB` cannot leave yet. One of its sentences reads `WORKS` while the file loads,
-and two files that read each other while loading break the game's start (the test in
-`tests/rules/modules.test.js` guards this). To split the jobs out later, move `WORKS` first into a
-small file of its own that both can read.
+`JOB` read `WORKS` while the file loaded, so `WORKS` moved first into a small file of its own
+(`js/works.js`) that both read; then the jobs and their skills moved to `js/jobtables.js` (cut 4
+below).
 
 ### `js/square3dplaces.js`: cut into five
 
-| File | Lines | Its one job |
-|---|---|---|
-| `js/square3dplaces.js` | 272 | Where each place stands now, building them into the scene, the fading of a house in your way, and which place a tap is on (`SBP`, `sbPlaces`, `sbPlacesStep`, `sbPick`, `placeMatrix`) |
-| `js/square3dlots.js` | 330 | What stands on a lot: its paving and survey board, the house of a building that has no model, the barracks model fitted to its lot. Data in it: the roof colours (`ROOF`) |
-| `js/square3dportal.js` | 142 | The dungeon portal: ring, glow, light on the ground (`portal`; the opening uses it too) |
-| `js/square3dnames.js` | 151 | The name cards over places, what each says, and which have room on the view (`claim`, `fits`, `sbDoorName`) |
-| `js/square3dparts.js` | 22 | Three small helpers the lots and the portal share |
+| File                   | Lines | Its one job                                                                                                                                                                            |
+| ---------------------- | ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `js/square3dplaces.js` | 272   | Where each place stands now, building them into the scene, the fading of a house in your way, and which place a tap is on (`SBP`, `sbPlaces`, `sbPlacesStep`, `sbPick`, `placeMatrix`) |
+| `js/square3dlots.js`   | 330   | What stands on a lot: its paving and survey board, the house of a building that has no model, the barracks model fitted to its lot. Data in it: the roof colours (`ROOF`)              |
+| `js/square3dportal.js` | 142   | The dungeon portal: ring, glow, light on the ground (`portal`; the opening uses it too)                                                                                                |
+| `js/square3dnames.js`  | 151   | The name cards over places, what each says, and which have room on the view (`claim`, `fits`, `sbDoorName`)                                                                            |
+| `js/square3dparts.js`  | 22    | Three small helpers the lots and the portal share                                                                                                                                      |
 
 Data that stays in `js/square3dplaces.js`: `PROP_OF`, which thing on the square opens what.
 
 ### `js/map.js`: cut into four
 
-| File | Lines | Its one job |
-|---|---|---|
-| `js/map.js` | 261 | The Map screen: the town from above, the stores, the build bar, and what a tap on any button does (`mapHtml`, `barHtml`, `hudHtml`, `act`, `bindMap`) |
-| `js/mappanel.js` | 250 | The panel of a place: what it is, what it costs, its buttons (`panelHtml`, `chamberParts`, `matsHtml`, `matchupHtml`) |
-| `js/mapmist.js` | 119 | The one home of the Mist's offer: the trip under way, or what to pack, how far and which posting (`mistOffer`, `packing`), and the way out with the guild's warning (`mistGo`; `js/guildgo.js` was folded in) |
-| `js/mapart.js` | 35 | Data: the small pictures of the buildings |
+| File             | Lines | Its one job                                                                                                                                                                                                   |
+| ---------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `js/map.js`      | 261   | The Map screen: the town from above, the stores, the build bar, and what a tap on any button does (`mapHtml`, `barHtml`, `hudHtml`, `act`, `bindMap`)                                                         |
+| `js/mappanel.js` | 250   | The panel of a place: what it is, what it costs, its buttons (`panelHtml`, `chamberParts`, `matsHtml`, `matchupHtml`)                                                                                         |
+| `js/mapmist.js`  | 119   | The one home of the Mist's offer: the trip under way, or what to pack, how far and which posting (`mistOffer`, `packing`), and the way out with the guild's warning (`mistGo`; `js/guildgo.js` was folded in) |
+| `js/mapart.js`   | 35    | Data: the small pictures of the buildings                                                                                                                                                                     |
 
 One thing is not a pure move: the switch "is the list of postings open" was a plain variable that
 only `js/map.js` could change. Two files now use it, so it became `posting.open` (the project's
@@ -68,23 +69,29 @@ rule: a file cannot change another file's variable).
 `js/mapart.js` is a screen's pictures, not game data: it is not in the data list of
 `scripts/layers.js`. `js/roomtables.js` is game data and is in that list.
 
-## What could be cut next in the town
+## The five further cuts: done, 25 December 2026
 
-Not done, because each needs more than a move. In the order I would do them:
+Each needed more than a move, so each got a commit of its own and the whole test after it.
 
-1. **`act` in `js/map.js`** (140 lines) answers every button of every panel in one long chain:
-   building and repairing, opening screens, the trip's packing, founding a town. Its paying part
-   (build, upgrade, repair, the watchtower) is rules and belongs beside `bcost` in `js/town.js`,
-   where a test without a browser can reach it. That changes who calls what, so it is not a move.
-2. **`panelHtml` in `js/mappanel.js`** (160 lines) is one function with a branch for each place.
-   One small function for each place (portal, inn, Guild, a plot) would let each be read and
-   tested alone.
-3. **`sbPlaces` in `js/square3dplaces.js`** (130 lines) builds the scene and, in the same loop,
-   fills in what blocks walking (`BUILT`, `STAKED`). The second is rules data for
-   `js/stonebridgeblock.js` and should not depend on 3D running.
-4. **`WORKS` into a file of its own**, then `JOB`, `JSK` and `SKL` into `js/jobtables.js` (see above).
-5. **`js/townwalk.js`** (394 lines) mixes the data of the square's things (`TPROPS`) with walking
-   to a place and with the panels that open there.
+1. **`act` in `js/map.js`**: its paying part (build, raise a level, mend a building or the inn, the
+   watchtower) is now rules, beside `bcost` in `js/town.js`: `buildOrRaise`, `repairPlot`,
+   `repairLodge`, `buildWatchtower`. Each says whether it was done; a test without a browser reaches
+   them (`tests/rules/townmonth.test.js`). `act` still opens screens and packs the trip.
+2. **`panelHtml` in `js/mappanel.js`**: one small function for each place (the chamber, the
+   weather, a walker, the Town Hall, the Guild, the inn, the Enchanter, the portal, a lot);
+   `panelHtml` picks one and frames it.
+3. **`sbPlaces` in `js/square3dplaces.js`** no longer works out what blocks walking. `standing()`
+   in the rules file `js/stonebridgebuilt.js` fills `BUILT` and `STAKED` from the save's plots
+   alone; the scene asks for it when it builds its places (`tests/rules/stonebridge.test.js`).
+4. **`WORKS`** is in `js/works.js`, and **`JOB`, `JSK`, `SKL`** in `js/jobtables.js`; both
+   `js/buildings.js` and the jobs read `WORKS` from there.
+5. **`js/townwalk.js`** (446 lines) is three files of one job each: `js/townplaces.js` (the lots,
+   the fixed places and the square's things; rules, no picture), `js/townwalkpanel.js` (what the
+   panel says) and `js/townwalk.js` (opening and closing, who you walk as, what the buttons do,
+   each frame).
+
+What is still mixed, for a later batch: `act` in `js/map.js` answers the trip's packing and the
+opening of screens in one chain, and `twAct` in `js/townwalk.js` does the same for the walked town.
 
 ## How it was checked
 
