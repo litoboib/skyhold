@@ -83,6 +83,33 @@ for (const [width, height] of [
       ok(at[0] < from[0] - 20, `to the left: ${from} to ${at}`);
       ok(Math.hypot(at[0] - shown[0], at[1] - shown[1]) < 1, `as shown: ${shown}, not ${at}`);
     });
+module.exports[
+  'held, a skill that cannot be aimed says it aims itself, and one that can does not'
+] = () =>
+  withPage(phone, async page => {
+    await lead(page, 'Necromancer', ['raise', 'withertouch']);
+    await page.evaluate(() => (R.speed = 0));
+    const cdp = await page.context().newCDPSession(page),
+      hold = async (/** @type {string} */ id) => {
+        const b = /** @type {any} */ (
+          await page.locator(`#rwheel [data-ra="d:${id}"]`).boundingBox()
+        );
+        await page.evaluate(() => Object.assign(R, { msg: '', msgT: 0 }));
+        await cdp.send('Input.dispatchTouchEvent', {
+          type: 'touchStart',
+          touchPoints: [{ x: b.x + b.width / 2, y: b.y + b.height / 2 }],
+        });
+        await page.waitForFunction(() => R.pv);
+        // (Set after the button's own: by then it has said what it has to say.)
+        await page.evaluate(() => new Promise(done => setTimeout(done, 450)));
+        const msg = await page.evaluate(() => R.msg);
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        return msg;
+      };
+    const says = await page.evaluate(() => t('raid.aim.self', { skill: DPS_SKILLS.raise.n }));
+    eq(await hold('raise'), says, 'Raise');
+    eq(await hold('withertouch'), '', 'Wither Touch shows its mark and can be slid');
+  });
 module.exports['who vanishes in the middle of a 3D fight is seen through, then solid again'] = () =>
   withPage(phone, async page => {
     await lead(page, 'Assassin', ['vanish']);

@@ -29,6 +29,7 @@ import {
 } from './hitfx.js';
 import { bossBar, crowded, kegMark, trickMarks, urgent } from './castmarks.js';
 import { shieldMark } from './trickmarks.js';
+import { underfoot } from './classskillsfx.js';
 import { bannersUp, supportMarks } from './supportmarks.js';
 import { beyondDots, guardDot, streetFloor } from './openingstreetview.js';
 import { districtBanner, fxDraw, fxJolt, fxMotes, fxOffset, fxSnow, fxTick } from './fx.js';
@@ -566,7 +567,7 @@ function raidDrawFx(x) {
     else if (f.k === 'slash') slashMark(x, f.x, f.y, f.a, f.t / 0.2, 0.85);
     else if (f.k === 'claw') clawMark(x, f.x, f.y, f.t / 0.15, 0.8);
     else if (f.k === 'ring') {
-      ringMark(x, f);
+      if (!underfoot(f)) ringMark(x, f);
       fallMarks(x, f, flat);
     } else if (f.k === 'heal') drawHeal(x, f.x, f.y, f.t);
     else if (f.k === 'puff') dustPuff(x, f.x, f.y, f.t, 0.8);

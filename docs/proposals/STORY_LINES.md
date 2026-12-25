@@ -28,18 +28,18 @@ ones too, and on every day, so the new ones are true at any time and none of the
 4. **A guard on patrol.**
    - Was: “All quiet on this street.”
    - Now: “No goblins on this street.”
-5. **A champion, asked what is on today.** Newcomers arrive through the portal, not at The Inn.
+5. **A champion, asked what is on today.** Newcomers arrive through the portal, not at the building then called The Inn.
    - Was: “I’m stopping by The Inn. I want to meet the new arrivals.”
    - Now: “I’m going round the square, to see who needs a hand.”
 6. **A brave champion, chatting.** The old gate is closed for good.
    - Was: “When we go through the gate, let me go first.”
    - Now: “When we go through the portal, let me go first.”
-7. **The Inn's page, before the five are called.** The town is not new.
+7. **The Summoning Hall's page (then The Inn), before the five are called.** The town is not new.
    - Was: “A new town calls five champions. …”
    - Now: “Stonebridge calls five champions. …”
 8. **The dungeon portal's page, before that.** Nobody creates a hero any more.
    - Was: “Create your hero and call your champions before you enter.”
-   - Now: “Choose your champion at The Inn before you enter.”
+   - Now: “Choose your champion at the Summoning Hall before you enter.”
 
 **Read and left alone,** because they still fit: the portal guard (“I’m counting everyone through the
 portal. I want the same number coming back.”), the tailor mending a torn guard cloak, Oriel's call, and
@@ -64,7 +64,7 @@ no name yet; the names here are suggestions.
 - 2b “Half the town brought me their kitchen knives to sharpen. I did not ask.”
 - 2c “When the portal hums, I stop hammering and listen for boots. Tell nobody.”
 
-**3. The innkeeper (Wenna Pell?)**
+**3. The innkeeper (Pell?)**
 
 - 3a “Five beds, and five of you. I counted twice. It never works out like that.”
 - 3b “Twenty crystals a night, soup included. The goblins paid nothing and broke a stool.”
@@ -167,6 +167,6 @@ first mention of the thirty, who matter later. B is the strongest, and belongs w
 2. **Where do visitors come from?** The Journal speaks of a "visiting traveler" and a "visiting trader",
    but nobody knows whether another town is left out there. _Suggestion: Nell, Bram, Iri and Orrin live
    in Stonebridge, and "visitor" means they drop by. Three lines would change._
-3. **Two names:** Wenna Pell for the innkeeper, Joss Hale for the guard. Yes, or others?
+3. **Two names:** Pell for the innkeeper (from the earlier story draft), Joss Hale for the guard. Yes, or others?
 4. **Do dungeon breaks stay on?** OPENING.md says they are switched off for now, but in the game they
    still come five days after your last clear of the next level. The lines here fit either way.

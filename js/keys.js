@@ -9,7 +9,7 @@ import { raidSelect, raidWheelUnit } from './raidcontrol.js';
 import { miniIsOpen, miniToggle } from './minimap.js';
 import { dashNow } from './slidedash.js';
 import { raidOrderMove } from './raidorders.js';
-import { delveLeadPick, delveShown, delveTap } from './delve.js';
+import { asideNext, delveLeadPick, delveShown, delveTap } from './delve.js';
 import { IN, inPanel } from './interior.js';
 import { iBlocked } from './interiorwalk.js';
 import { TW, twNext, twStop, twTalking } from './townwalk.js';
@@ -112,6 +112,7 @@ function keyWalk() {
 // casts or dodges the march waits, touching nothing, and then goes on by itself; whoever leads
 // now is the one who walks. A new order, an ambush or a leader's death ends it: then it takes a
 // new touch or key press.
+const STRIDE = 48; // how far ahead each step of a march is ordered
 const MARCH_EVERY = 0.2; // seconds between a march's steps
 /** @type {{ raid: any, leader: any, orders: any[], dest: any, own: boolean, walked: boolean,
  *   auto: boolean, fought: boolean, last: number, gone?: () => void } | null} */
@@ -150,7 +151,8 @@ function marchTaken(m) {
     (m.walked && m.leader?.dead) ||
     (!!R.mist?.auto && !m.auto) ||
     (R.dest && R.dest !== m.dest && !m.auto) ||
-    R.units.some((u, i) => !u.dead && u.order && u.order !== m.orders[i])
+    // (Gather tells the others what to do, and leaves the leader to the player: js/gather.js.)
+    R.units.some((u, i) => !u.dead && u.order && !u.order.gather && u.order !== m.orders[i])
   );
 }
 function marchStep() {
@@ -164,8 +166,9 @@ function marchStep() {
   if (!dir) return endMarch(false);
   const shut = !stickDir && !byId('settings').hidden;
   if (shut || !R.ex || R.auto || !R.speed || R.packing || marchTaken(m)) return endMarch(true);
-  if (R.units.some(u => !u.dead && (u.cast || u.dash || u.evadeUntil > R.t))) {
-    // They stand while it lasts.
+  const busy = u => !u.dead && (u.cast || u.dash || u.evadeUntil > R.t);
+  if (busy(R.lead) || (R.units.some(busy) && !asideNext(dir[0] * STRIDE, dir[1] * STRIDE))) {
+    // They stand while it lasts. (Not for a friend's cast that a step aside does not break off.)
     if (m.own) R.dest = null;
     m.own = false;
     m.dest = R.dest;
@@ -240,7 +243,7 @@ export function raidNudge(dx, dy) {
     raidOrderMove(s, from.x + dx * 48, from.y + dy * 48);
   } else if (R.ex) {
     if (!R.lead || R.lead.dead) R.lead = delveLeadPick();
-    if (R.lead) delveTap(R.lead.x + dx * 48, R.lead.y + dy * 48);
+    if (R.lead) delveTap(R.lead.x + dx * STRIDE, R.lead.y + dy * STRIDE);
   }
 }
 // The stick moved (d: a direction one long) or let go (null): walking starts or stops as with

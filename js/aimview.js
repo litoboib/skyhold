@@ -26,8 +26,9 @@ export function aimPress(e, b) {
   const ring = R.pv?.ring;
   R.aimed = null; // (a new press: its click counts, however soon after a slide)
   if (!b.dataset.ra) return;
-  // A spell on one monster and those right beside it (Frost Shard, Spark): nothing to slide.
-  if (ring?.area && !ring.spot)
+  // A spell on one monster and those right beside it (Frost Shard, Spark), or a class's own skill that
+  // finds its own (Raise, Repel): nothing to slide.
+  if ((ring?.area || ring?.look) && !ring.spot)
     setTimeout(() => {
       if (R?.pv?.ring === ring) raidToast(t('raid.aim.self', { skill: b.ariaLabel || '' }));
     }, AIM.tell);
