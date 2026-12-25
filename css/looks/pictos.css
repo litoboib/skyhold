@@ -47,6 +47,7 @@ pic-t.slim {
 [data-look],
 #lobby,
 #raid,
+#opening,
 #inside,
 #journal,
 #taxdlg,
@@ -90,6 +91,7 @@ pic-t.slim {
 
 /* ---------- Leather: pages of paper are pale, and the brass of what is chosen; hide is not ---------- */
 [data-look='leather'] :is(.dt, .ch, .skc, .lgs div, .lgc, .hc2, .tw, .wish, .hm, .slots .sl, .gact),
+[data-look='leather'] :is(.bpot.on, .ppick .on),
 [data-look='leather'] :is(#fsay, #rres),
 [data-look='leather'] :is(.chip, .stb button, .hop, .dtabs button, #ibuild).on,
 [data-look='leather'] :is(.plan-options, .mistChoices, #journal) button[aria-pressed='true'] {
@@ -97,7 +99,18 @@ pic-t.slim {
   --pc-ink: contain;
 }
 [data-look='leather']
-  :is(#rres.brief, .ch.empty, .cta, .pb, .sbuy, .pwrap, .manyRow button, .chip:not(.on)) {
+  :is(
+    #rres.brief,
+    [data-lesson] #rres,
+    .bpot:not(.on),
+    .ch.empty,
+    .cta,
+    .pb,
+    .sbuy,
+    .pwrap,
+    .manyRow button,
+    .chip:not(.on)
+  ) {
   --pc-lit: contain;
   --pc-ink: 0 0;
 }

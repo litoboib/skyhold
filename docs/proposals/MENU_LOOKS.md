@@ -4,7 +4,10 @@ The town and the fights are dark and heavy, but the menus round them are pale bl
 white. Here are three ways to make the menus belong to the same world. **Nothing has changed in the
 game yet**: players see what they saw before until you choose.
 
-Each picture sheet shows pairs: today's screen, and beside it on the right the new look, at your phone's
+**Start here:** [looks-three.jpg](../looks/looks-three.jpg) shows the three looks side by side on three
+screens: Champions, a fight, and the choice of your champion at the start.
+
+Each other picture sheet shows pairs: today's screen, and beside it on the right the new look, at your phone's
 size: the town, Champions, a champion's page, Inventory, Party, Store, Inn, Settings and a question.
 
 | Look                     | Sheet                               |
@@ -57,6 +60,9 @@ parchment of look 2 could be used in it for things that are read, such as the Jo
   monster's card, the map's frame and the bar before a town's defense. Health stays red and mana
   blue in every look. Iron keeps the frame the game has; leather is stitched, stone glows in its
   cracks. The sheets of the three looks above show the menus only.
+- **How a new town begins wears the look too** (24 December 2026): the bells, the choice of one of
+  five, the arrival, the lessons in the street and who comes along; so do the potions to choose from
+  in a fight, the Apothecary's order and packing potions.
 - The start screen stays as it is, apart from Settings, which opens over it. The colourful little
   pictures (hearts, swords, beds) stay too, unless you also want the drawn ones: see below.
 - The tax question, the jail, a trip's page and its report, the box after a battle and the Journal
@@ -70,13 +76,14 @@ Here is one set of our own, drawn by one hand in three tones that come from the 
 dark ink on parchment, ember on stone. **This is a separate choice, and it is switched off too**:
 players see no change until you say so.
 
-| What to look at                                         | Sheet                                                 |
-| ------------------------------------------------------- | ----------------------------------------------------- |
-| Every picture, at its real size and large               | [pictures.jpg](../looks/pictures.jpg)                 |
-| Iron with drawn pictures beside today: the main screens | [iron-drawn.jpg](../looks/iron-drawn.jpg)             |
-| A fight and a trip into the Mist, beside today          | [iron-drawn-fight.jpg](../looks/iron-drawn-fight.jpg) |
-| The other pages: tax, jail, talking, Journal, rooms     | [iron-drawn-more.jpg](../looks/iron-drawn-more.jpg)   |
-| Leather and ember with drawn pictures, a few screens    | [others-drawn.jpg](../looks/others-drawn.jpg)         |
+| What to look at                                         | Sheet                                                     |
+| ------------------------------------------------------- | --------------------------------------------------------- |
+| Every picture, at its real size and large               | [pictures.jpg](../looks/pictures.jpg)                     |
+| Iron with drawn pictures beside today: the main screens | [iron-drawn.jpg](../looks/iron-drawn.jpg)                 |
+| A fight and a trip into the Mist, beside today          | [iron-drawn-fight.jpg](../looks/iron-drawn-fight.jpg)     |
+| The other pages: tax, jail, talking, Journal, rooms     | [iron-drawn-more.jpg](../looks/iron-drawn-more.jpg)       |
+| How a new town begins, beside today                     | [iron-drawn-opening.jpg](../looks/iron-drawn-opening.jpg) |
+| Leather and ember with drawn pictures, a few screens    | [others-drawn.jpg](../looks/others-drawn.jpg)             |
 
 - **Good:** the menus look like one game, the same on every phone, and the champions are the only
   colourful thing on the screen. The pictures are told apart by their shape, so they also work for
@@ -86,9 +93,9 @@ players see no change until you say so.
   other now share a picture (all breads, all dogs and hounds, garlic and onion); the word beside them
   tells which it is.
 
-**What is replaced:** 208 kinds of emoji (630 places in the source) by 191 pictures, in the menus, on
+**What is replaced:** 209 kinds of emoji (642 places in the source) by 192 pictures, in the menus, on
 the town's map and signs, in the rooms and in the battle's bars. **What stays:** plain signs in the
-colour of the words (✕ to close, ✓, arrows, − and +), the painted icons of skills and gear, and a
+colour of the words (✕ to close, ✓, arrows, − and +), the painted icons of skills, potions and gear, and a
 hero's own mark when it is chosen in the small lists that a phone draws itself.
 
 Nothing moves: the emoji keeps its place and the picture lies over it, so rows and buttons are as

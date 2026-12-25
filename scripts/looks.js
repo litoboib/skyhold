@@ -7,6 +7,8 @@
 //   iron-drawn.jpg         today beside iron with the drawn pictures: the main screens
 //   iron-drawn-more.jpg    the same for the pages opened now and then
 //   iron-drawn-fight.jpg   the same for a fight and a trip into the Mist
+//   iron-drawn-opening.jpg the same for how a new town begins
+//   looks-three.jpg        three screens in the three looks, drawn pictures: to choose by
 //   others-drawn.jpg       leather and ember with the drawn pictures, a few screens
 //   pictures.jpg           every drawn picture, at its real size and four times as large
 // With a folder, the single pictures are kept there (and sheets are made of all that are in it).
@@ -19,7 +21,7 @@ const fs = require('fs'),
   { execFileSync } = require('child_process');
 const { chromium } = require('playwright');
 const serve = require('./serve.js');
-const { setup, MAIN, MORE } = require('./lookscreens.js');
+const { setup, START, MAIN, MORE } = require('./lookscreens.js');
 
 const ROOT = path.resolve(__dirname, '..'),
   LOOKS = { iron: 'Iron and gold', leather: 'Leather and parchment', ember: 'Stone and ember' },
@@ -42,7 +44,7 @@ const TALK = [
   },
 ];
 const { town, ...rest } = MAIN,
-  SCREENS = { town, talk: TALK, ...rest, ...MORE },
+  SCREENS = { ...START, town, talk: TALK, ...rest, ...MORE },
   FIGHT = /^(battle|defense,|result|mist|trip)/,
   fileOf = (/** @type {string} */ version, /** @type {string} */ screen) =>
     path.join(OUT, `${version}-${screen.replace(/\W+/g, '-')}.png`);
@@ -63,25 +65,40 @@ async function shoot(browser, port, version) {
     let a = 7; // (what only looks different repeats too)
     Math.random = () => (a = (a * 16807) % 2147483647) / 2147483647;
   });
-  await page.goto(`http://localhost:${port}/index.html${asked && '?' + asked}`);
-  await page.waitForFunction(() => document.readyState === 'complete' && typeof S === 'object');
-  await page.click('#town');
-  await page.fill('#hname', 'Aria');
-  await page.click('[data-h="go"]');
-  await page.evaluate(setup);
-  await page.evaluate(
-    text => document.documentElement.style.setProperty('--ts', String(text)),
-    TEXT,
-  );
-  await page.waitForFunction(() => SQ.open && SQ.scene && SQ.loaded >= SQ.loading, null, {
-    timeout: 120000,
-  });
-  await page.evaluate(() => {
-    window.OTHERS = TW.men.filter(m => m !== TW.you && m.c);
-    TW.men = [TW.you]; // nobody else about: they stroll off in some
-  });
+  const open = async () => {
+    await page.goto(`http://localhost:${port}/index.html${asked && '?' + asked}`);
+    await page.waitForFunction(() => document.readyState === 'complete' && typeof S === 'object');
+    await page.evaluate(
+      text => document.documentElement.style.setProperty('--ts', String(text)),
+      TEXT,
+    );
+  };
+  await open();
   for (const [name, [show, arg]] of Object.entries(SCREENS)) {
+    if (START[name] && ONLY && !ONLY.some(s => START[s])) continue;
+    if (name === 'town') {
+      await open(); // (the dice from the start again: the same champions in every version)
+      await page.evaluate(() => {
+        setS(fresh());
+        foundPlain('Aria');
+        UI.view = 'game';
+        UI.tab = 'town';
+        draw();
+      });
+      await page.evaluate(setup);
+      await page.waitForFunction(() => SQ.open && SQ.scene && SQ.loaded >= SQ.loading, null, {
+        timeout: 120000,
+      });
+      await page.evaluate(() => {
+        window.OTHERS = TW.men.filter(m => m !== TW.you && m.c);
+        TW.men = [TW.you]; // nobody else about: they stroll off in some
+      });
+    }
     await page.evaluate(show, arg);
+    if (name === 'the crowd')
+      await page.waitForSelector('#opening [data-op=line]', { timeout: 120000 });
+    if (name === 'the street')
+      await page.waitForFunction(() => R?.street, null, { timeout: 90000 });
     if (name === 'tax') await page.waitForSelector('#taxdlg[open]');
     if (name === 'talk')
       await page.waitForFunction(() => twTalking() && !SQ.path.length, null, { timeout: 60000 });
@@ -116,8 +133,10 @@ async function shoot(browser, port, version) {
       battle: 5000,
       mist: 5000,
     };
-    await page.waitForTimeout(slow[name] || (/room|defense,/.test(name) ? 1500 : 500));
-    await page.screenshot({ path: fileOf(version, name) });
+    await page.waitForTimeout(
+      slow[name] || (START[name] ? 3000 : 0) || (/room|defense,/.test(name) ? 1500 : 500),
+    );
+    await page.screenshot({ path: fileOf(version, name), timeout: 120000 });
   }
   await ctx.close();
 }
@@ -149,6 +168,32 @@ const pairs = (version, screens) =>
     ['today', s],
     [version, s],
   ]);
+
+// The three looks side by side on three screens, with names large enough to read on a phone.
+function three() {
+  const file = path.join(ROOT, 'docs/looks/looks-three.jpg'),
+    looks = Object.keys(LOOKS),
+    band = (/** @type {string} */ words, /** @type {number} */ w, /** @type {string} */ ink) => [
+      ...['(', '-size', w + 'x120', '-background', '#161412', '-fill', ink],
+      ...['-gravity', 'center', '-pointsize', '78', 'label:' + words, ')'],
+    ],
+    rows = [
+      ['units', 'Champions'],
+      ['battle', 'A fight'],
+      ['the choice', 'The choice at the start'],
+    ];
+  execFileSync('convert', [
+    ...['-background', '#161412'],
+    ...['(', ...looks.flatMap(l => band(LOOKS[l], 860, '#ffd98a')), '+append', ')'],
+    ...rows.flatMap(([screen, words]) => [
+      ...band(words, 2580, '#eadfc8'),
+      ...['(', ...looks.map(l => fileOf(l + '-drawn', screen))],
+      ...['-bordercolor', '#161412', '-border', '10x6', '+append', ')'],
+    ]),
+    ...['-append', '-strip', '-define', 'jpeg:extent=1200kb', file],
+  ]);
+  console.log(file, Math.round(fs.statSync(file).size / 1024) + ' KB');
+}
 
 // Every drawn picture on its look's own ground: real size (14 and 20 pixels) and 80 beside it.
 async function pictures(browser, port) {
@@ -224,6 +269,7 @@ async function pictures(browser, port) {
           4,
           750,
         );
+        sheet('iron-drawn-opening', pairs('iron-drawn', Object.keys(START)), 4, 480);
         sheet(
           'iron-drawn-fight',
           pairs(
@@ -235,6 +281,7 @@ async function pictures(browser, port) {
         );
       }
     }
+    if (has('leather-drawn') && has('ember-drawn') && has('iron-drawn')) three();
     if (has('leather-drawn') && has('ember-drawn'))
       sheet(
         'others-drawn',

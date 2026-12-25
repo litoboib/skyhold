@@ -41,6 +41,54 @@ const map = (/** @type {string | number | null} */ msel) => [
 ];
 const page = (/** @type {string} */ utab) => at('units', { ugrid: false, usel: 0, utab });
 
+// How a new town begins (js/openingview.js), in a game of its own, before `setup`.
+/** @param {string} op */
+const press = op => [
+  op => /** @type {HTMLElement} */ (document.querySelector(`#opening [data-op=${op}]`)).click(),
+  op,
+];
+const START = {
+  bells: [
+    () => {
+      byId('town').click();
+    },
+  ],
+  'the five': [
+    () => {
+      openingChoose();
+      draw();
+    },
+  ],
+  'the choice': [
+    () => {
+      /** @type {HTMLElement} */ (document.querySelector('.op-cast button:nth-child(4)')).click();
+    },
+  ],
+  'the name': press('naming'),
+  'the crowd': [
+    () => {
+      openingTake(3);
+      UI.tab = 'town';
+      draw();
+    },
+  ],
+  'the gift': press('line'),
+  'the guard': press('gift'),
+  'the street': press('fight'),
+  'the street, held': [
+    () => {
+      R.speed = 0;
+      streetFinish(true);
+      raidHud(true);
+    },
+  ],
+  'who comes along': [
+    () => {
+      byId('rdone').click();
+    },
+  ],
+};
+
 // The first sheet: where a player spends their time.
 const MAIN = {
   town: at('town'),
@@ -75,6 +123,22 @@ const MORE = {
   guild: at('wild'),
   portal: map('portal'),
   smithy: map(0),
+  brewing: [
+    () => {
+      S.plots[2] = { k: 'apoth', l: 2, hp: 140, w: [S.bench[0].name] };
+      Object.assign(UI, { view: 'game', tab: 'work', wk: 2, msel: null, brew: 'tonic', brewN: 2 });
+      draw();
+      document.querySelector('.bpots')?.scrollIntoView();
+    },
+  ],
+  'brewing, under way': [
+    () => {
+      brewStart(S.plots[2], 'tonic', 2);
+      brewHour(S.plots[2], 5);
+      draw();
+      document.querySelector('.brewing')?.scrollIntoView();
+    },
+  ],
   free: map(3),
   townhall: map('guard'),
   defense: [
@@ -139,8 +203,23 @@ const MORE = {
       raidHud();
     },
   ],
+  'battle, the potions': [
+    () => {
+      const c = R.units[0].c;
+      for (const [k, n] of [
+        ['potionS', 2],
+        ['potion', 3],
+        ['tonicS', 2],
+        ['tonic', 1],
+      ])
+        c.inv[c.inv.findIndex(it => !it)] = { k, q: n };
+      raidHud(true);
+      document.querySelector('[data-pots]')?.click();
+    },
+  ],
   'battle, a monster': [
     () => {
+      document.querySelector('[data-pots]')?.click(); // (put away again)
       infoShow(R.gobs.find(g => !g.dead));
       Object.assign(R.units[0], { hp: R.units[0].max * 0.6, mp: R.units[0].mmax * 0.45 });
       R.units[1].hp *= 0.35;
@@ -203,4 +282,4 @@ const MORE = {
     },
   ],
 };
-module.exports = { setup, MAIN, MORE };
+module.exports = { setup, START, MAIN, MORE };

@@ -106,6 +106,19 @@
 [data-look] .rwb.pot {
   border-color: #b5322a; /* (health's red, as in the game) */
 }
+[data-look] .rwb.pot.manas {
+  border-color: #3f7ae0;
+}
+/* (What a circle warns of stays the game's own: a monster's cast to break, a skill called off.) */
+[data-look] .rwb.now {
+  border-color: #e6b8ff;
+  box-shadow:
+    0 0 0 3px #b06bff,
+    0 0 16px 4px rgba(190, 110, 255, 0.85);
+}
+[data-look] .rwb.calloff {
+  border-color: #ff7a5c;
+}
 [data-look] .rwb.none {
   border-color: var(--off-edge);
   background: #050506;
@@ -159,5 +172,54 @@
 }
 [data-look] .rmini h3 {
   background: linear-gradient(90deg, #17110de6 60%, transparent);
+  color: var(--title);
+}
+
+/* ---------- The potions laid out to choose from: red heals, blue is mana ---------- */
+[data-look] .rpots {
+  border-color: var(--pane-edge);
+  border-radius: calc(var(--r) + 1px);
+  background: var(--pane);
+  box-shadow: var(--pane-in);
+}
+[data-look] .rpk {
+  border-color: #b5322a;
+  border-radius: var(--r);
+  background: var(--well);
+  color: var(--slab-ink);
+}
+[data-look] .rpk.manas {
+  border-color: #3f7ae0;
+}
+[data-look] .rpk.on {
+  background: var(--on);
+  box-shadow: 0 0 0 2px var(--ring);
+  color: var(--on-ink);
+}
+[data-look] #rgather.on {
+  border-color: var(--on-edge);
+  background: var(--on);
+  color: var(--on-ink);
+}
+
+/* ---------- The street fight that opens a new town ---------- */
+[data-look] #rlesson {
+  border-color: var(--pane-edge);
+  border-radius: calc(var(--r) + 1px);
+  background: var(--pane);
+  box-shadow: var(--pane-in);
+  color: var(--title);
+}
+[data-look] #raid[data-lesson] #rres {
+  --ink: var(--slab-ink);
+  border-color: var(--slab-edge);
+  border-radius: calc(var(--r) + 1px);
+  background: var(--corners), var(--slab);
+  color: var(--slab-ink);
+}
+[data-look] #raid[data-lesson] #rres > :not(button) {
+  color: var(--slab-ink);
+}
+[data-look] #raid[data-lesson] #rres h2 {
   color: var(--title);
 }

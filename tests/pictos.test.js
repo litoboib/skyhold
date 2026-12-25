@@ -4,7 +4,7 @@
 const fs = require('fs'),
   path = require('path');
 const { withPage, newGame, eq, ok, ROOT } = require('./lib');
-const { setup, MAIN, MORE } = require('../scripts/lookscreens.js');
+const { setup, START, MAIN, MORE } = require('../scripts/lookscreens.js');
 
 const LOOKS = ['', 'iron', 'leather', 'ember'],
   // (The largest text on the two phones; the size of the owner's, unfolded.)
@@ -119,15 +119,22 @@ module.exports = {
             init: () => localStorage.setItem('skyhold-settings', JSON.stringify({ t3d: false })),
           },
           async page => {
-            await newGame(page, 0);
             await page.mouse.move(1, 1); // (over no button, which would light up)
-            await page.evaluate(setup);
             const bad = {};
             let seen = 0;
-            for (const [name, [show, arg]] of Object.entries({ ...MAIN, ...MORE })) {
+            for (const [name, [show, arg]] of Object.entries({ ...START, ...MAIN, ...MORE })) {
+              if (name === Object.keys(MAIN)[0]) {
+                // The opening is over: a town past it, with something of everything.
+                await page.evaluate(() => (setS(fresh()), (UI.view = 'lobby'), draw()));
+                await newGame(page, 0);
+                await page.mouse.move(1, 1);
+                await page.evaluate(setup);
+              }
               await page.evaluate(show, arg).catch(e => {
                 throw new Error(`${name}: ${e.message}`);
               });
+              if (name === 'the crowd') await page.waitForSelector('#opening [data-op=line]');
+              if (name === 'the street') await page.waitForFunction(() => R?.street);
               if (name === 'tax') await page.waitForSelector('#taxdlg[open]', { timeout: 20000 });
               for (const [width, height, ts] of look === 'iron' ? SIZES : SIZES.slice(1, 2)) {
                 await page.setViewportSize({ width, height });

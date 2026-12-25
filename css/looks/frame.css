@@ -577,3 +577,106 @@
   color: var(--plate-title);
   font-weight: 400;
 }
+
+/* ---------- Potions: the brewers' order, and packing them ---------- */
+[data-look] :is(.bpot, .ppick button) {
+  border-color: var(--btn-edge);
+  border-radius: var(--r);
+  background: var(--btn);
+  box-shadow: var(--btn-in);
+  color: var(--btn-ink);
+}
+[data-look] :is(.bpot, .ppick button).on {
+  border-color: var(--on-edge);
+  background: var(--on);
+  box-shadow: var(--on-in);
+  color: var(--on-ink);
+}
+[data-look] :is(.bpot, .ppick button):disabled {
+  opacity: 1;
+  border-color: var(--off-edge);
+  background: var(--off);
+  box-shadow: none;
+  color: var(--off-ink);
+}
+[data-look] :is(.bpot, .ppick button):disabled .iart {
+  opacity: 0.5;
+}
+[data-look] #brewSum .lack {
+  color: var(--bad);
+}
+[data-look] .bbar {
+  background: #0009;
+}
+[data-look] .bbar i {
+  background: var(--trim);
+}
+[data-look] .bx {
+  border-color: var(--btn-edge);
+  background: var(--btn);
+  color: var(--btn-ink);
+}
+
+/* ---------- The opening of a new town: the bells, the five, what is said (css/opening.css) ---------- */
+[data-look] #opening {
+  --gold: var(--trim);
+  color: var(--slab-ink);
+}
+[data-look] #opening[data-step='bells'] p {
+  color: var(--title);
+}
+[data-look] .op-top h2 {
+  border-color: var(--slab-edge);
+  border-radius: calc(var(--r) + 1px);
+  background: var(--head);
+  color: var(--title);
+}
+[data-look] #opening:not([data-step='bells']) .op-say {
+  border-color: var(--slab-edge);
+  border-radius: calc(var(--r) + 1px);
+  background: var(--corners), var(--slab);
+  box-shadow:
+    var(--slab-in),
+    0 4px 22px #000a;
+}
+[data-look] :is(.op-words > b, .op-say label, .op-cast .on b, .op-gift) {
+  color: var(--title);
+}
+[data-look] :is(.op-say small, .op-cast i) {
+  color: var(--slab-mute);
+}
+[data-look] .op-face {
+  border-color: var(--trim);
+  border-radius: var(--r);
+  background: linear-gradient(var(--hall), var(--hall2));
+}
+[data-look] #opening .op-go {
+  border-color: var(--go-edge);
+  border-radius: var(--r);
+  background: var(--go);
+  box-shadow: var(--go-in);
+  color: var(--go-ink);
+}
+[data-look] #opening .op-go:disabled {
+  opacity: 1;
+  border-color: var(--off-edge);
+  background: var(--off);
+  box-shadow: none;
+  color: var(--off-ink);
+}
+[data-look] #opening :is(.op-alt, .op-name button) {
+  border: 1px solid var(--btn-edge);
+  border-radius: var(--r);
+  background: var(--btn);
+  box-shadow: var(--btn-in);
+  color: var(--btn-ink);
+}
+[data-look] .op-name input {
+  border-color: var(--slab-edge);
+  border-radius: var(--r);
+  background: #0009;
+  color: var(--slab-ink);
+}
+[data-look] #opening .op-why {
+  color: #ffab93;
+}
