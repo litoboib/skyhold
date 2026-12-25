@@ -69,6 +69,7 @@ import { byItself } from './tripmind.js';
 import { townPay } from './money.js';
 import { levelMap, packSizes, packSpots } from './raidmap.js';
 import { maybeDefend } from './raiddefense.js';
+import { noWalls, seatAt } from './townwalls.js';
 /**
  * What the player packs for the Mist (js/map.js): days of food each, camp kits, a lantern, a pack
  * frame, and a job from the notice board of one region.
@@ -78,7 +79,7 @@ import { maybeDefend } from './raiddefense.js';
 /** @param {number} L @param {boolean | MistPack} [mist] */
 function startTown(L, mist = false) {
   const M = mon(L),
-    map = levelMap(L);
+    map = mist ? noWalls(levelMap(L)) : levelMap(L); // (the Mist keeps the land, not the houses)
   startBattle({
     mode: 'raid',
     mist,
@@ -211,8 +212,7 @@ export function startBattle(cfg) {
         a = rand() * Math.PI * 2,
         // The first of a pack stands on its spot, the rest in a loose ring around it.
         r = boss || !seat[m] ? 0 : 14 + 7 * Math.sqrt(seat[m]) + rand() * 6,
-        hx = P.x + Math.cos(a) * r,
-        hy = P.y + Math.sin(a) * r,
+        { x: hx, y: hy } = seatAt(map, P, a, r),
         // Each monster is one kind from its family's roster (js/monsters.js), with its own
         // health, attack, armor, speed, attack rate and reach.
         kk = boss ? famOf(M.name).boss : rollKind(famOf(M.name)),

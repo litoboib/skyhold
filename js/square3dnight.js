@@ -15,7 +15,7 @@ export const GLOW = {
   // How far the lights are up in each part of the day.
   phase: /** @type {Record<string, number>} */ ({ night: 1, dusk: 0.75, dawn: 0.5, day: 0 }),
   // How bright they are when all the way up: the panes, and the pools on the ground.
-  pane: 1.15,
+  pane: 1.25,
   pool: 0.5,
   // The share of homes still lit: until 11 at night, and from then until people get up at 5.
   evening: 0.85,
@@ -218,6 +218,7 @@ let market = /** @type {ReturnType<typeof marketSigns>|null} */ (null);
 // The pools: soft round patches just above the ground, all one mesh, brightened as light is.
 function pools(/** @type {any} */ scene) {
   const geos = [],
+    doorways = [],
     color = new THREE.Color();
   const add = (
     /** @type {number} */ x,
@@ -250,7 +251,9 @@ function pools(/** @type {any} */ scene) {
     }
     if (!(name in DOOR)) continue;
     const d = placeDoor({ model: name, m, at: [m[9], m[11]] });
-    add(d.x + d.fx * 0.4, d.z + d.fz * 0.4, 2.9, DOOR[name]);
+    // Cast light along the door normal, leaving the cold paving to either side.
+    doorways.push({ name, row: geos.length });
+    add(d.x + d.fx * 0.35, d.z + d.fz * 0.35, 3.15, DOOR[name], Math.atan2(d.fx, d.fz), 1.63);
   }
   const map = t3DrawnTex(64, 64, g => {
       const fade = g.createRadialGradient(32, 32, 0, 32, 32, 32);
@@ -272,6 +275,7 @@ function pools(/** @type {any} */ scene) {
       }),
     );
   geos.forEach(g => g.dispose());
+  o.userData.doorways = doorways;
   o.renderOrder = 1;
   scene.add(o);
   return o;
@@ -279,15 +283,16 @@ function pools(/** @type {any} */ scene) {
 
 // Hide dark doorsteps with alpha so even fog can't brighten them. The shared
 // material handles the dusk fade without changing the vertices each frame.
-function lightSteps(/** @type {boolean[]} */ lit) {
+function lightSteps(/** @type {boolean[]} */ lit, /** @type {Set<string>} */ dark) {
   const colors = SQN.pools.geometry.attributes.color;
-  lit.forEach((on, row) => {
+  const set = (row, alpha) => {
     const first = row * 4;
-    const alpha = on ? 0.75 : 0;
     if (colors.getW(first) === alpha) return;
     for (let i = first; i < first + 4; i++) colors.setW(i, alpha);
     colors.needsUpdate = true;
-  });
+  };
+  lit.forEach((on, row) => set(row, on ? 0.75 : 0));
+  for (const { name, row } of SQN.pools.userData.doorways) set(row, dark.has(name) ? 0 : 1);
 }
 /** Each frame: the lights go up at dusk and down at dawn, over a few seconds. */
 export function sqNight(/** @type {any} */ scene, /** @type {number} */ dt) {
@@ -330,7 +335,7 @@ export function sqNight(/** @type {any} */ scene, /** @type {number} */ dt) {
     for (const m of b.mats) m.emissiveIntensity = on ? level * GLOW.pane : 0;
   }
   if (!SQN.pools) SQN.pools = pools(scene);
-  lightSteps(homes);
+  lightSteps(homes, dark);
   SQN.pools.visible = level > 0;
   SQN.pools.material.opacity = level * GLOW.pool;
 }

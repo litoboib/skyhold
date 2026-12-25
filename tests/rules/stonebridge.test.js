@@ -217,8 +217,8 @@ module.exports = {
   'the back lanes can be walked from end to end': () =>
     withGame({}, async game => {
       const stuck = await game.evaluate(() =>
-        LANES.flatMap(({ points }, lane) => {
-          const line = laneLine(points),
+        [...LANES, { points: RING_ROAD }].flatMap(({ points }, lane) => {
+          const line = points === RING_ROAD ? points : laneLine(points),
             bad = [];
           for (let i = 1; i < line.length; i++) {
             const [ax, az] = line[i - 1],
@@ -227,7 +227,11 @@ module.exports = {
             for (let k = 0; k <= n; k++) {
               const x = ax + ((bx - ax) * k) / n,
                 z = az + ((bz - az) * k) / n;
-              if (blocked(x, z)) bad.push([lane, +x.toFixed(1), +z.toFixed(1)]);
+              // Leave room on both sides when rounding a bend, even by the new yards.
+              const scale = 0.3 / Math.hypot(bx - ax, bz - az);
+              for (const d of [0, -scale, scale])
+                if (blocked(x - d * (bz - az), z + d * (bx - ax)))
+                  bad.push([lane, +x.toFixed(1), +z.toFixed(1)]);
             }
           }
           return bad.slice(0, 1);

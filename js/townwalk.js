@@ -20,6 +20,8 @@ import { t3Safe, t3Want } from './town3d.js';
 import { gfxSkip } from './town3dgfx.js';
 import { draw } from './ui.js';
 import { SET, saveSet } from './settings.js';
+import { SB, bearing, angle } from './stonebridge.js';
+import { edgeLeft } from './stonebridgeground.js';
 import { SBP } from './square3dplaces.js';
 import { SQ, sqGo, sqFrame, sqMount, sqStand } from './square3d.js';
 import { thirtyLines, thirtyTold } from './thirty.js';
@@ -396,6 +398,10 @@ export function twPanel() {
           `<button class="ifur ${c === TW.you.c ? 'on' : ''}" data-ta="who" data-tv="${c.name}"><b>${iEmoji(c)}</b><span>${c.name}</span><small>${'★'.repeat(c.star)}</small></button>`,
       )
       .join('')}</div>`;
+  else if (TW.gate != null && !TW.sel && (!h || h === TW.note?.text)) {
+    const gate = t('sbm.gate.' + TW.gate);
+    h = `<span class="sqWalking"><span>${t('walk.barred', { gate })}</span><button class="cta" data-ta="visit" data-tv="place-wild">${t('walk.guild')}</button></span>`;
+  }
   fillPanel(el, h || '');
 }
 
@@ -416,6 +422,15 @@ function twLoop(now) {
   // If drawing fails, 3D is switched off and the Town shows its map (js/town3d.js).
   if (!UI.busy && !stageNow() && (!ins || ins.hidden) && !document.hidden && !turnShown()) {
     t3Safe(() => sqFrame(dt));
+    // Only the doors have a notice. Don't interrupt someone talking or following a route.
+    const gate =
+      SQ.scene && !SQ.path.length && edgeLeft(SQ.x, SQ.z) < 1.6
+        ? SB.streets.find(s => angle(s.deg, bearing(SQ.x, SQ.z)) < 2.3)?.deg
+        : undefined;
+    if (TW && TW.gate !== gate) {
+      TW.gate = gate;
+      if (!TW.sel && !TW.pickWho && !TW.guide) twPanel();
+    }
     if (TW?.see && SQ.scene && SQ.loaded >= SQ.loading) seeNow(dt);
     if (SQ.loaded >= SQ.loading) doorstopNow();
     // (Its time starts once it can be read: not while the loading screen lies over it.)

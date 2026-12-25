@@ -27,6 +27,11 @@
   z-index: 61;
   width: min(92vw, 516px);
 }
+/* The button for a chest or door nearby (js/nearby.js) waits until the card is gone: on a small
+   phone the card would lie over it. */
+body:has(#finddlg.field[open]) .rwrap > .nbub {
+  display: none;
+}
 #finddlg .findpic {
   flex: 0 0 34%;
   width: 34%;
