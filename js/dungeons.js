@@ -141,8 +141,17 @@ export const RAID = {
     // Standing, they stay where they are. They move only when further than `far` beyond their own
     // distance from the leader, less than `depth` of their distance behind them (or in front, for
     // those who walk in front), by `keep`, or too close to someone; then after `react` (shove: when too
-    // close), at `pace` of their speed: a stroll, not a race.
-    rest: { far: 70, depth: 0.5, keep: 14, react: [0.7, 1.1], shove: [0.25, 0.35], pace: 0.7 },
+    // close), at `pace` of their speed: a stroll, not a race. Who gets no nearer for `vain` seconds
+    // (their place is behind a wall or off the land) stays where they are.
+    rest: {
+      far: 70,
+      depth: 0.5,
+      keep: 14,
+      react: [0.7, 1.1],
+      shove: [0.25, 0.35],
+      pace: 0.7,
+      vain: 1.5,
+    },
     hurry: { from: 36, full: 100, more: 0.3 }, // left behind: up to this much faster than usual
     file: 34, // in a narrow passage they walk one behind another, this far apart
     space: 26, // walking, they lean away from anyone closer than this

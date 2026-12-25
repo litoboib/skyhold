@@ -155,9 +155,15 @@ module.exports = {
     resting(async game => {
       const r = await game.evaluate(() => {
         const out = {};
-        stand([30, 90], [30, 90]);
-        secs(4);
-        out.spot = rdist(H, A);
+        // (Somewhere, and on the later one's own place.)
+        out.spot = [
+          [30, 90],
+          [-22, 56],
+        ].map(at => {
+          stand(at, at);
+          secs(4);
+          return [rdist(H, A), moved(H)];
+        });
         // A passage one square wide, going down behind the leader: there is no room at their side.
         const cols = Math.ceil(R.map.w / DCELL),
           rows = Math.ceil(R.map.h / DCELL),
@@ -175,7 +181,10 @@ module.exports = {
         out.file = { walls, back: [H.y - L.y, A.y - L.y], apart: rdist(H, A) };
         return out;
       });
-      ok(r.spot > 15, `apart by ${r.spot.toFixed(1)}`);
+      for (const [gap, stays] of r.spot) {
+        ok(gap > 18, `apart by ${gap.toFixed(1)}`);
+        eq(stays, 0, 'the earlier one stays');
+      }
       eq(r.file.walls, 0, 'steps inside a wall');
       const [h, a] = r.file.back;
       ok(h > 15 && a > h + 15 && a < 130, `one behind another: ${h.toFixed(0)}, ${a.toFixed(0)}`);
@@ -264,5 +273,55 @@ module.exports = {
         eq(x.soon, [true, true], 'at first both on the side they stood on');
         eq(x.own, [1, -1], 'after a while straight ahead each on their own');
       }
+    }),
+
+  'who cannot get to their place stops trying and stands, until the leader or they themselves are elsewhere':
+    resting(async game => {
+      const r = await game.evaluate(() => {
+        // How many of the next two seconds' steps someone spends walking.
+        const walks = u => {
+            let n = 0;
+            for (let i = 0; i < 120; i++) {
+              raidStep(1 / 60);
+              if (u.state === 'march') n++;
+            }
+            return n;
+          },
+          out = {};
+        // At the edge of the land, with the archer's place beyond it.
+        stand([22, 56], [0, 250]);
+        for (const u of [L, H, A]) u.x -= 428;
+        A.from = { x: A.x, y: A.y };
+        secs(12);
+        out.edge = [walks(A), A.y - L.y, A.x];
+        // Pushed far away by something, they come back; and they follow a leader who walks on.
+        A.y += 200;
+        secs(12);
+        out.again = [walks(A), A.y - L.y];
+        const y = A.y;
+        goUp(3);
+        out.on = [y - A.y > 100, A.y - L.y < 110];
+        // In a passage one square wide the healer leads, and the tank, whose place is in front,
+        // stands behind: there is no way past.
+        const cols = Math.ceil(R.map.w / DCELL),
+          rows = Math.ceil(R.map.h / DCELL),
+          grid = new Uint8Array(cols * rows);
+        for (let r = 0; r < rows; r++) grid[r * cols + 15] = 1;
+        const dcell = new Int16Array(cols * rows).fill(-1);
+        Object.assign(R.map, { cols, rows, grid, dcell, doors: [] });
+        stand([12, 0], [12, 90]);
+        R.lead = H;
+        Object.assign(H, { x: 465, y: 1200, home: null });
+        Object.assign(L, { x: 465, y: 1222, go: 0, react: 0, amble: '', drop: false });
+        Object.assign(L, { side: undefined, restAt: undefined });
+        secs(12);
+        out.passage = [walks(L), walks(A), rdist(L, H) > 14];
+        return out;
+      });
+      eq(r.edge[0], 0, 'at the edge of the land: steps still walked after 12 seconds');
+      ok(r.edge[1] < 80 && r.edge[2] >= 20, `as near as they could: ${r.edge.join(' ')}`);
+      ok(r.again[0] === 0 && r.again[1] < 80, `back again, and still: ${r.again.join(' ')}`);
+      eq(r.on, [true, true], 'and after the leader as ever');
+      eq(r.passage, [0, 0, true], 'in a narrow passage');
     }),
 };
