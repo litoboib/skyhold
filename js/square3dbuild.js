@@ -60,7 +60,7 @@ function nextFile() {
 }
 /**
  * One model's file, asked for once. far: how long it may wait for others, as units from your
- * champion (the champions' own models, js/town3d.js, take their place in the same line).
+ * champion (the champions' own models, js/town3dart.js, take their place in the same line).
  * @param {string} name @param {string} url @param {() => number} far
  */
 function artFile(name, url, far) {
@@ -266,7 +266,7 @@ export function sqBuild() {
   }
   bridgeShapes(scene);
   // A change of graphics quality reaches Stonebridge's sun and scene too (registered here, not
-  // as the file loads: js/town3d.js and this file load each other).
+  // as the file loads: js/town3dart.js and this file load each other).
   if (!GFX_VIEWS.some(v => v.id === 'sq'))
     GFX_VIEWS.push({ id: 'sq', light: () => SQ.sun, scene: () => SQ.scene });
   // The town's places, its building lots and the portal.
@@ -290,7 +290,7 @@ function sqModels(/** @type {Record<string, number[][]>} */ byKind) {
   if (!SQ.loading) return sqLoadShow();
   const loader = new THREE.GLTFLoader();
   loader.setMeshoptDecoder(THREE.MeshoptDecoder);
-  // Pictures through image elements, as for the champions' models (js/town3d.js).
+  // Pictures through image elements, as for the champions' models (js/town3dart.js).
   loader.register(p => {
     p.textureLoader = new THREE.TextureLoader(p.options.manager);
     return { name: 'skyhold_image_textures' };
