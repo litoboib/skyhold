@@ -1683,9 +1683,16 @@ export const TEXT = {
   'sq.name.smith': 'Brannoc Thorne',
   'sq.name.guild': 'Oriel Vance',
   'sq.name.inn': 'Pell',
+  'sq.name.baker': 'Orrin',
   'sq.title.smith': 'Blacksmith',
   'sq.title.guild': 'Guild Master',
   'sq.title.inn': 'Innkeeper',
+  'sq.title.baker': 'Baker',
+  // The doorstop, a morning after the bells (docs/proposals/STORY_LINES.md, 4 C).
+  'sq.baker': 'Orrin, the baker',
+  'sq.loaf.1': 'You are the one from the portal! I missed all of it. I was baking.',
+  'sq.loaf.2': 'This loaf was in the oven when the bells began. I forgot it, for once in my life.',
+  'sq.loaf.3': 'You cannot eat it. But it was here that night, and so were you. Take it.',
   'sq.title.patrol': 'Town Guard',
   'sq.title.post': 'Portal Guard',
   // What the shopkeepers say when you talk to them.

@@ -91,16 +91,28 @@ function townsfolkKeepers() {
   for (const k of KEEPERS) {
     const place = k.look && placedAt(k.at);
     if (!place || SQ.keepers.some(p => p.k === k)) continue;
-    const f = t3Man({ c: asChampion(k), x: 0, y: 0 }, SQ.scene),
-      { x, z, yaw } = keeperSpot(k, place);
-    f.ring.visible = false;
-    f.g.position.set(x, heightAt(x, z), z);
-    f.o.rotation.y = yaw;
-    shadeBody(f.g);
-    const p = { k, holder: f.g, mixer: f.mixer, near: false, seen: true, late: 0 };
-    sleeps(f.g, () => !p.seen);
-    SQ.keepers.push({ ...p, act: { idle: f.act.idle, hello: null } });
+    const { x, z, yaw } = keeperSpot(k, place);
+    keeperStand(k, x, z, yaw);
   }
+}
+/**
+ * Stands someone drawn as a townsperson at (x, z), looking along yaw, among the shopkeepers: they
+ * get a name over their head and a face to speak with. k: their look, name and title, as in KEEPERS.
+ * @param {any} k @param {number} x @param {number} z @param {number} yaw
+ */
+export function keeperStand(k, x, z, yaw) {
+  const f = t3Man({ c: asChampion(k), x: 0, y: 0 }, SQ.scene);
+  f.ring.visible = false;
+  f.g.position.set(x, heightAt(x, z), z);
+  f.o.rotation.y = yaw;
+  shadeBody(f.g);
+  const p = {
+    ...{ k, holder: f.g, mixer: f.mixer, near: false, seen: true, late: 0 },
+    act: { idle: f.act.idle, hello: null },
+  };
+  sleeps(f.g, () => !p.seen);
+  SQ.keepers.push(p);
+  return p;
 }
 /** A shopkeeper's face, for the boxes they speak in. */
 export const keeperFace = (/** @type {any} */ p, later = false) =>

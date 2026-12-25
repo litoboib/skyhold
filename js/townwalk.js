@@ -24,6 +24,7 @@ import { SBP } from './square3dplaces.js';
 import { SQ, sqGo, sqFrame, sqMount, sqStand } from './square3d.js';
 import { thirtyLines, thirtyTold } from './thirty.js';
 import { bowlLines, bowlTold } from './bowl.js';
+import { doorstopNow } from './doorstopview.js';
 import { keeperOf, keeperWords } from './square3dkeepers.js';
 import { folkBack, folkDoor, folkPeople } from './townsfolk.js';
 import { about, hello, talkNext, talkShow } from './talkbox.js';
@@ -416,6 +417,7 @@ function twLoop(now) {
   if (!UI.busy && !stageNow() && (!ins || ins.hidden) && !document.hidden && !turnShown()) {
     t3Safe(() => sqFrame(dt));
     if (TW?.see && SQ.scene && SQ.loaded >= SQ.loading) seeNow(dt);
+    if (SQ.loaded >= SQ.loading) doorstopNow();
     // (Its time starts once it can be read: not while the loading screen lies over it.)
     if (SQ.scene && SQ.loaded >= SQ.loading && TW.note && (TW.note.left -= dt) <= 0) {
       if (TW.msg === TW.note.text) {

@@ -269,6 +269,67 @@ module.exports = {
         await page.evaluate(() => twStop());
         eq((await talk())[1], await line('sq.keeper.inn'), 'as always from now on');
       }),
+  'the baker stands on the square on a morning, speaks as you come up to him, and is gone once heard':
+    () =>
+      withPage(phone(SMALL), async page => {
+        await newGame(page, 3);
+        await page.evaluate(() => {
+          const d = new Date(worldNow());
+          d.setHours(8, 0, 0, 0);
+          S.wt = +d;
+          S.loaf = true;
+          draw();
+        });
+        await inStreets(page);
+        const baker = () => SQ.keepers.find(p => p.k.name === 'sq.name.baker');
+        await page.waitForFunction(baker);
+        ok(!(await page.evaluate(() => twTalking())), 'not from afar');
+        await page.evaluate(() => {
+          const { x, z } = SQ.keepers.find(p => p.k.name === 'sq.name.baker').holder.position;
+          SQ.path = route(SQ.x, SQ.z, x, z + 2);
+          for (let i = 0; i < 4000 && SQ.path.length; i++) sqStep(0.05);
+        });
+        await page.waitForFunction(() => twTalking());
+        const line = i => page.evaluate(i => t('sq.loaf.' + i), i);
+        eq(await page.locator('#tkname').textContent(), 'Baker');
+        eq(await page.locator('.tk-roll p').first().textContent(), await line(1), 'line 1');
+        for (const i of [2, 3]) {
+          await page.waitForTimeout(500);
+          await page.tap('.tk-next');
+          eq(await page.locator('.tk-roll p').first().textContent(), await line(i), 'line ' + i);
+        }
+        eq(await page.evaluate(() => 'loaf' in S), false, 'heard');
+        // He is let go once you are far off.
+        await page.evaluate(() => {
+          twStop();
+          sqStand(SQ.x + 30, SQ.z);
+        });
+        await page.waitForFunction(() => !SQ.keepers.some(p => p.k.name === 'sq.name.baker'));
+      }),
+  'the town’s map shows what the baker says a line at a time, until you go on': () =>
+    withPage(phone(SMALL), async page => {
+      await newGame(page, 3);
+      await page.evaluate(() => {
+        const d = new Date(worldNow());
+        d.setHours(8, 0, 0, 0);
+        S.wt = +d;
+        S.loaf = true;
+        SET.ts = 1.3;
+        applyTextSize();
+        SET.town = 'map';
+        UI.tab = 'town';
+        draw();
+      });
+      for (const i of [1, 2, 3]) {
+        const said = await page.locator('#sbloaf p').textContent();
+        eq(said, '“' + (await page.evaluate(i => t('sq.loaf.' + i), i)) + '”', 'line ' + i);
+        const box = await page.locator('#sbloaf').boundingBox();
+        ok(box.y >= 0 && box.y + box.height <= SMALL.height, 'on the screen');
+        await page.tap('#sbloafok');
+      }
+      eq(await page.locator('#sbloaf').count(), 0, 'once');
+      eq(await page.evaluate(() => 'loaf' in S), false, 'and it is kept');
+    }),
   'the inn’s page shows the innkeeper’s bowl on an evening after a death, until you go on': () =>
     withPage(phone(SMALL), async page => {
       await newGame(page, 3);
