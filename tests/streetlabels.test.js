@@ -31,7 +31,8 @@ module.exports = {
           sbPlacesStep(0, SQ.x, heightAt(SQ.x, SQ.z), SQ.z, cam);
           return [inn.tag.visible, other.tag.visible];
         };
-        const visible = at(W * 0.23, H * 0.45),
+        // (to the right: the innkeeper, who stands by the door, greets you on the left)
+        const visible = at(W * 0.77, H * 0.35),
           depth = -inn.tag.position.clone().applyMatrix4(cam.matrixWorldInverse).z,
           size = (inn.tag.scale.y * H * cam.projectionMatrix.elements[5]) / (2 * depth),
           hero = at(W / 2, H / 2),

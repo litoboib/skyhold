@@ -1,4 +1,4 @@
-const { withPage, newGame, eq } = require('./lib');
+const { withPage, newGame, eq, frames } = require('./lib');
 const options = { seed: 'pack', viewport: { width: 640, height: 360 }, touch: true };
 module.exports = {
   'Pack crafting survives recovery and repairs never heal': () =>
@@ -153,12 +153,18 @@ module.exports = {
         byItself(R, false);
         raidHud();
       });
+      // (The key stays down while the test looks: once it is let go the march ends, and a slow
+      // machine looks later than that.)
       await page.click('#rpack');
-      await page.keyboard.press('ArrowRight');
+      await page.keyboard.down('ArrowRight');
+      await frames(page, 2);
       eq(await page.evaluate(() => [packIsOpen(), !!R.dest]), [true, false], 'no march');
+      await page.keyboard.up('ArrowRight');
       await page.click('#rpackx');
-      await page.keyboard.press('ArrowRight');
+      await page.keyboard.down('ArrowRight');
+      await frames(page, 2);
       eq(await page.evaluate(() => !!R.dest), true, 'shut: they walk again');
+      await page.keyboard.up('ArrowRight');
     }),
   'the names of the pack tabs stay inside them with the largest text': () =>
     withPage(options, async page => {
