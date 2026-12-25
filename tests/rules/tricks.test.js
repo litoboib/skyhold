@@ -320,8 +320,15 @@ module.exports = {
           run(4);
           out.close = close();
           out.fights = third.order?.g === g;
-          run(20);
-          out.still = [gathering(), ...close()];
+          // (Every 5 seconds they are let go for a moment, and called again.)
+          let breaths = 0,
+            was = true;
+          run(20, () => {
+            if (was && !gathering()) breaths++;
+            was = gathering();
+          });
+          out.breaths = breaths;
+          out.still = [closeOn(), ...close()];
           // An order of the player's comes first.
           healer.order = { k: 'move', x: 450, y: 2100 };
           run(1.5);
@@ -329,7 +336,7 @@ module.exports = {
           // The fight is over: nobody is held to a place. The next one starts: close again, untold.
           g.dead = true;
           run(0.1);
-          out.over = [gathering(), !!healer.order?.gather, !!third.order?.gather];
+          out.over = [closeOn(), !!healer.order?.gather, !!third.order?.gather];
           apart();
           foe('goblin', 450, 1890, { spd: 0 });
           run(4);
@@ -341,12 +348,13 @@ module.exports = {
           out.led = [healer, tank].map(u => rdist(u, third) < 90);
           raidGather();
           run(0.1);
-          out.off = [gathering(), !!healer.order?.gather, !!tank.order?.gather];
+          out.off = [closeOn(), !!healer.order?.gather, !!tank.order?.gather];
           return out;
         }, stage);
         eq([r.quiet, r.none], [false, false], 'nothing awake: nothing to switch');
         eq([r.close, r.fights], [[true, true], true], 'both close by, the fighter at the goblin');
         eq(r.still, [true, true, true], 'and still so long after');
+        eq(r.breaths, 4, 'with a breath every 5 seconds');
         eq(r.sent, true, 'an order comes first');
         eq(r.over, [false, false, false], 'the fight is over');
         eq(r.again, [true, true], 'the next fight');

@@ -609,7 +609,9 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
 - **Stay close** (`js/gather.js`, the button in `js/gatherview.js`, G on a keyboard): a switch, shown
   while something is awake, where Rest stands otherwise. On (gold, with a tick), everyone runs to the
   leader and fights beside them, in this fight and every later one, until it is tapped again or the level
-  or trip ends. Orders the player gives come first, and everyone still steps out of red circles.
+  or trip ends. Orders the player gives come first, and everyone still steps out of red circles. Every
+  5 seconds they are let go for a quarter of a second (`GATHER.every`, `breath`), to step away or fall
+  back as they would alone: held without a break they did worse than left alone.
 - **Goblins with a trick** (`js/goblintricks.js`, their numbers in `TRICK`; their marks in
   `js/trickmarks.js`). Each has one answer, and pays for its trick with a little less health or attack:
   - The **knight**'s shield stops 70% of a blow from the front. It turns slowly: go round behind.

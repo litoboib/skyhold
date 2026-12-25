@@ -219,7 +219,7 @@ module.exports = {
         eq(await shown(), [true, false], 'a fight');
         const b = await page.locator('#rgather').boundingBox();
         await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
-        await page.waitForFunction(() => gathering() && byId('rgather').ariaPressed === 'true');
+        await page.waitForFunction(() => closeOn() && byId('rgather').ariaPressed === 'true');
         await page.evaluate(() => (R.speed = 1));
         await page.waitForFunction(() => rdist(R.units[0], R.lead) < 80, null, {
           timeout: LONG,
@@ -231,9 +231,9 @@ module.exports = {
           raidHud();
         });
         await page.keyboard.press('g');
-        eq(await page.evaluate(() => gathering()), true, 'the key');
+        eq(await page.evaluate(() => closeOn()), true, 'the key');
         await page.keyboard.press('g');
-        eq(await page.evaluate(() => gathering()), false, 'and again: off');
+        eq(await page.evaluate(() => closeOn()), false, 'and again: off');
         await page.evaluate(() => {
           R.gobs.forEach(g => (g.aggro = false));
           R.units.forEach(u => (u.hp = u.max * 0.4));
