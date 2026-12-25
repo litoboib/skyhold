@@ -103,8 +103,9 @@ const watch = () => {
       if (u.state === 'kite' || u.state === 'move') return;
       R.gobs.forEach((g, j) => {
         const reach = 22 + RAID.calmReach;
-        if (!awake.has(g) || g.rng || !(far(foes[j], was[i]) > reach && far(foes[j], u) <= reach))
-          return;
+        // (One struck down in this very step, before they moved, has no reach any more.)
+        if (!awake.has(g) || g.dead || g.rng) return;
+        if (!(far(foes[j], was[i]) > reach && far(foes[j], u) <= reach)) return;
         wrong('walked into reach', [u.c.cls || u.c.role, u.state, g.k]);
       });
     });
