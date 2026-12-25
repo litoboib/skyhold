@@ -1,7 +1,8 @@
 // The champions' small portraits under the big attack button, for the right thumb: a tap on one
 // plays that champion (js/switchview.js). On both sideways phones they keep clear of the wheel, of
 // the dash's arrow and of the row's other buttons, and are big enough for a thumb.
-const { withPage, newGame, eq, ok } = require('./lib');
+const { withPage, newGame, eq, ok } = require('./lib'),
+  { party } = require('./party');
 
 const sizes = [
   [640, 360],
@@ -88,4 +89,41 @@ module.exports = {
           ok(await page.evaluate(() => byId('rswitch').hidden), size + ': alone, no row');
         });
     },
+  'while the Shield Bubble waits for an ally, a small portrait picks them and nobody changes': () =>
+    withPage({ seed: 'switch', viewport: { width: 640, height: 360 }, touch: true }, async page => {
+      await newGame(page, 0);
+      await page.evaluate(`(${party})(1, 1)`);
+      await page.evaluate(() => {
+        SET.t3d = false;
+        S.heroAsked = true;
+        UI.busy = false;
+        fight(1);
+        raidHud(true);
+      });
+      await page.waitForSelector('#rswitch button');
+      const healer = await page.evaluate(() => R.units.findIndex(u => u.beh === 'healer')),
+        tank = await page.evaluate(() => R.units.findIndex(u => u.beh === 'tank')),
+        face = i => `#rswitch button[data-rsw="${i}"]`,
+        now = () =>
+          page.evaluate(() => ({
+            lead: R.units.indexOf(R.lead),
+            pick: !!R.pv?.pick,
+            bubbles: R.units.map(u => +!!u.bub),
+          }));
+      await page.tap(face(healer));
+      await page.waitForFunction(i => R.lead === R.units[i], healer);
+      await page.waitForTimeout(700); // (two taps so close would be one: tapRepeats)
+      await page.tap('#rwheel [data-ra="b:bubble"]');
+      await page.waitForFunction(() => R.pv?.pick);
+      await page.waitForTimeout(700);
+      await page.tap(face(tank));
+      await page.waitForFunction(i => R.units[i].bub, tank);
+      const bubbles = [0, 0, 0];
+      bubbles[tank] = 1;
+      eq(await now(), { lead: healer, pick: false, bubbles }, 'the tank is shielded');
+      // With nothing to pick, the same portrait changes the champion as ever.
+      await page.waitForTimeout(700);
+      await page.tap(face(tank));
+      await page.waitForFunction(i => R.lead === R.units[i], tank);
+    }),
 };
