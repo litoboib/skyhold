@@ -166,6 +166,10 @@ module.exports = {
     async game => {
       const r = await game.evaluate(() => {
         R.auto = true;
+        // (Two whose moments are far apart; it goes by the name, and the dice name champions:
+        // two that are a step apart or less could not be told from one another here.)
+        T.name = 'Tessa';
+        A.name = 'Garel';
         const once = () => {
           R.gobs = [];
           R.t += 5; // (a new fight, not the last one going on)
