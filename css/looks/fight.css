@@ -97,6 +97,13 @@
 [data-look] .rwb.calloff {
   border-color: #ff7a5c;
 }
+[data-look] .rwb.held:not(.calloff) {
+  border-color: #fff3c8;
+  box-shadow:
+    inset 0 3px 9px #000d,
+    0 0 0 3px #ffd34d,
+    0 0 14px 5px rgba(255, 211, 77, 0.75);
+}
 [data-look] .rwb.none {
   border-color: var(--off-edge);
   background: #050506;
