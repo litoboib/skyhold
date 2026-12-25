@@ -153,7 +153,9 @@ module.exports = {
           },
           r = meet('thick', 5),
           m = r.mist,
-          far = seen(),
+          // (From the middle of the land, where no edge cuts off the view.)
+          far =
+            (r.units.forEach(u => Object.assign(u, { x: r.map.w / 2, y: r.map.h / 2 })), seen()),
           often = hunts();
         askChoose(r, 'through');
         const res = { paid: m.crystals - 100, hours: (m.thick - r.t) / m.hour };

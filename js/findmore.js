@@ -62,7 +62,7 @@ export const READY = {
   thick: r => !(r.mist.thick > r.t) && r.mist.duration - r.t > FINDS.thick.lasts * r.mist.hour,
 };
 
-/** What each card can answer. @type {Record<string, (r: any) => Answer[]>} */
+/** What each card can answer. @type {Record<string, (r: any, a?: any) => Answer[]>} */
 export const MORE_ANSWERS = {
   traveler(r) {
     const n = dayMeals(r),
