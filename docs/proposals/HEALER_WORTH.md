@@ -1,6 +1,6 @@
 # Is a healer still worth more than everything else together?
 
-Status: **for the owner.** One question at the end. Nothing in the game was changed.
+Status: **decided by the owner, 25 December 2026: healers stay as they are.** Nothing in the game changes.
 
 Your rule: a healer must stay worth more than potions, class skills and gear of renewal together. The
 parties now fight more cleverly (shooters keep their distance, the tank takes monsters back), so this
@@ -94,6 +94,8 @@ town.
 
 **Is it enough that the rule holds on long trips into the Mist, or should it hold in the goblin town
 too?**
+
+**Answered by the owner, 25 December 2026: "Leave healers as is".**
 
 - **Enough as it is (our advice):** nothing changes. The goblin town is where first stars learn, and a
   new player can win it with whoever they have.
