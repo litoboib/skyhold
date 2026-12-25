@@ -94,6 +94,10 @@ module.exports = {
         await send('touchMove', [x - 4, y]);
         await area(false);
         ok(await page.locator('#rwheel .calloff').isVisible(), 'which shows a cross');
+        // (The thumb rests before it lets go: the browser takes a quick flick for a throw, and the
+        // next tap, a few hundredths of a second later, for the finger that stops it, with no click.)
+        await page.waitForTimeout(300);
+        await send('touchMove', [x - 4, y]);
         await send('touchEnd');
         eq(
           await page.evaluate(() => [R.lead.mp, !R.pv, !document.querySelector('.calloff')]),
@@ -279,7 +283,8 @@ module.exports = {
   'the tricks show in 3D: the shield before the knight, turned as it covers, and gone when it falls':
     () =>
       withPage(phone(), async page => {
-        // (In one go: a figure is made once, for the kind of monster it finds.)
+        // (All in one go: a figure is built with the first picture that shows it, and a goblin made a
+        // knight after that would never carry a shield.)
         await page.evaluate(start => {
           eval(`(${start})(false)`);
           const [k, , a] = R.gobs;
