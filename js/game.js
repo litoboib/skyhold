@@ -107,6 +107,7 @@ import * as m_loot from './loot.js';
 import * as m_moninfo from './moninfo.js';
 import * as m_fx from './fx.js';
 import * as m_hitfx from './hitfx.js';
+import * as m_groundmarks from './groundmarks.js';
 import * as m_hitnumbers from './hitnumbers.js';
 import * as m_castmarks from './castmarks.js';
 import * as m_supportmarks from './supportmarks.js';
@@ -293,6 +294,7 @@ for (const m of [
   m_moninfo,
   m_fx,
   m_hitfx,
+  m_groundmarks,
   m_hitnumbers,
   m_castmarks,
   m_supportmarks,

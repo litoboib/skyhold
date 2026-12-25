@@ -20,12 +20,11 @@ import {
   selfHealGlow,
   clawMark,
   dustPuff,
-  fallMarks,
   hitGlints,
-  ringMark,
   slashMark,
   woundMarks,
 } from './hitfx.js';
+import { fallMarks, ringMark } from './groundmarks.js';
 import { hitNumbers } from './hitnumbers.js';
 import { bossBar, crowded, trickMarks, urgent } from './castmarks.js';
 import { underfoot } from './classskillsfx.js';
