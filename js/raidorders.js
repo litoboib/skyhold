@@ -37,7 +37,7 @@ import { bashOnArrival, castsAlone, raidBash, runToBash } from './raidcasts.js';
 import { roundShield } from './goblintricks.js';
 import { angle } from './fightkit.js';
 import { aimRing, castAt, inArea } from './aim.js';
-import { classRing, classWhy } from './classskills.js';
+import { ailing, classRing, classWhy } from './classskills.js';
 import { dSnap, delveShown } from './delve.js';
 // A healer's long heal: keeps casting, or is interrupted by a monster in reach.
 export function raidCastTick(u, nd, dt) {
@@ -162,8 +162,6 @@ export function raidDpsRing(u, k) {
   const own = classRing(u, k);
   if (own) return { ...own, ...aimRing(k) };
   if (k.type === 'volley' || k.aim) return { r: reach, area: k.range, col, ...aimRing(k) };
-  if (k.type === 'bleed') return { r: reach, col };
-  if (k.type === 'step') return { r: k.reach, col: '#b69cff' };
   if (k.type === 'clone') return { r: k.reach, col: '#b69cff' };
   return null;
 }
@@ -222,7 +220,13 @@ export function raidAbilities(u) {
           d: k.d,
           mp: k.mp,
           cd: k.cd,
-          ring: { r: healReach(k), col: '#7dffa8', heal: 1 },
+          ring: {
+            ...{ r: healReach(k), col: '#7dffa8', heal: 1 },
+            // (Nothing to cleanse: its button rests.)
+            idle: () =>
+              k.type === 'cleanse' &&
+              !raidAlive().some(o => ailing(o) && rdist(o, u) <= healReach(k)),
+          },
           wait: () => Math.max(u.hcd[id] || 0, u.hgcd || 0),
         });
     });

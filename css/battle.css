@@ -413,7 +413,8 @@
   overflow-y: auto;
   padding: 16px;
   border-radius: 14px;
-  background: var(--panel);
+  --paper: var(--panel);
+  background: var(--paper);
   color: var(--ink);
   border: 1px solid #8a7458;
   box-shadow:
@@ -424,7 +425,7 @@
 .rres > #rdone {
   position: sticky;
   bottom: 0;
-  box-shadow: 0 0 0 16px var(--panel);
+  box-shadow: 0 0 0 16px var(--paper);
   clip-path: inset(-8px -16px -16px);
 }
 .rres h2 {
@@ -592,6 +593,27 @@
   to {
     transform: scale(1.08); /* (more would take the top one past the screen's edge) */
   }
+}
+/* Ready, but the mana for it is not there: it says how much it takes. */
+.rwb.dry {
+  filter: none;
+  border-color: #3f7fd6;
+}
+.rwb.dry span {
+  opacity: 0.3;
+}
+.rwb.dry em {
+  padding: 0 3px;
+  text-align: center;
+  line-height: 1.05;
+  color: #a9d2ff;
+}
+/* A monster weak enough to finish off stands in reach. */
+.rwb.ripe {
+  border-color: #ffc9b8;
+  box-shadow:
+    0 0 0 3px #ff5a3c,
+    0 0 14px 4px rgba(255, 90, 60, 0.8);
 }
 /* No skill learned for this circle yet. */
 .rwb.none {

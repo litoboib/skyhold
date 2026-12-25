@@ -589,6 +589,16 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
   Cyclone and Thunderstorm, and the Necromancer’s Grave Hands. Sliding on the big attack button aims nothing.
   Spells for one monster and those right beside it (Frost Shard, Stone Spike, and those that jump, like
   Spark) are only tapped; held, they say so.
+- **What a held skill shows** (`js/classpick.js`): held still, a class's own skill marks whom a quick
+  tap would take: a ring round each monster, the way Long Shot flies, the spot Blink jumps to. The
+  screen and the skill ask the same function, so what is shown is what is struck. Slide to choose:
+  Pinning Arrow, Shoulder Charge, Shadow Step and Wither Touch take the monster nearest the thumb's
+  spot (`aim: 'one'`), Long Shot flies that way (`'line'`), Blink goes there, or as far as there is
+  open ground (`'way'`). Of equal choices a tap takes the boss, then the nearest
+- **What the buttons say**: seconds until a skill is ready; how much mana it takes, in blue, when the
+  mana is not there; grey while it has nothing to do (Raise with nobody fallen, Bone Burst with none of
+  the dead beside a monster, Cleanse with nobody ailing); a red glow on Finish when a monster below 30%
+  health is in reach
 - **Gather** (`js/gather.js`, the button in `js/gatherview.js`, G on a keyboard): while something is
   awake, where Rest stands otherwise. Everyone runs to the leader and fights close to them for
   `GATHER.time` (5) seconds; a second tap lets them go.
@@ -1117,6 +1127,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   restview.js       The Rest button, and champions sitting down
   raidskills.js     What champions do in a fight: skills, spells, wall and taunt, heals
   classskills.js    Rules: each class's own skills, what one element alone does, the necromancer's dead, Cleanse
+  classpick.js      Rules: whom such a skill would take now, asked by the skill and by its held button
   classtables.js    Data: the numbers of those skills
   classskillsfx.js  How they look (marks on the ground, what flies over it) and sound, in both views
   classskillart.js  Their pictures
