@@ -1,6 +1,7 @@
 # After the joined fights: which piece moved the goblin town
 
-Status: **a proposal, 25 December 2026. Nothing here is built.** Measured by Claude on
+Status: **decided by the owner, 25 December 2026: no number changes now** ("Go with your
+recommendation"). Long Shot stays at 1.6. The other questions below are still open. Measured by Claude on
 `claude/slide-dodge`: the first table on e80930a (with claude/epic-cray-07hgh8 at 1340f36), the
 switches one commit of that branch earlier (2692887). Whole parties, with and without a healer, are in PARTY_BALANCE.md.
 
