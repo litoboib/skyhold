@@ -15,7 +15,11 @@ const scatter = (/** @type {number} */ n) => {
 };
 /** So many monsters awake that what matters less steps back: their health bars and the numbers on
  * them (js/hitfx.js), so that a cast, a lit fuse and the boss are seen at once. */
-export const crowded = () => R.gobs.filter(g => !g.dead && g.aggro && R.t >= g.spawnAt).length > 5;
+export function crowded() {
+  let n = 0;
+  for (const g of R.gobs) if (g.aggro && !g.dead && R.t >= g.spawnAt && ++n > 5) return true;
+  return false;
+}
 /** Whether monster g has a sign to answer: its mark goes over everything else. @param {any} g */
 export const urgent = g => !!(g.cast || g.fuse || g.aim);
 /** The boss's health, wider than the others' and framed in gold.

@@ -24,7 +24,8 @@ it out completely (`js/dev.js`, `tests/dev.test.js`).
 
 **How the menus look:** iron and gold, in `css/looks/` (`frame.css` says which parts are a plate, a
 slab or a button, `fight.css` does the same for a fight, `iron.css` holds the colours). The wording in
-`js/text.js` has emoji; `js/pictos.js` covers each with our own drawing from `js/pictoart.js`, and
+`js/text.js` has emoji; `js/pictos.js` covers each with our own drawing from `js/pictoart.js` and
+`js/pictothings.js` (`js/pictomap.js` says which stands for which), and
 `css/looks/pictos.css` says where the ground is pale. An emoji new to the game needs a drawing:
 `tests/pictos.test.js` names those without one. See `docs/proposals/MENU_LOOKS.md`.
 
@@ -204,6 +205,7 @@ battle, a room, the town's map):
 
 ```bash
 node scripts/perf.js
+node scripts/perffight.js   # one crowded battle with every effect, on a processor slowed 4 and 6 times
 ```
 
 For each scene: frames drawn, the game's own work per frame, drawing time, draw calls (the main
@@ -495,6 +497,7 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
   ordinary ones (`RAID.circle`; a boss's in proportion, `RAID.bossBlow`). Walk your leader out. The
   others step out by themselves, a little late, so a slow one is sometimes caught. A leader's short
   step in a fight (`DELVE.aside`) is theirs alone: the others fight on. A longer walk takes everyone.
+  So is a Blink, however far. A Blink or a Shoulder Charge ends a walk the leader was on, as a dash does.
 - **Casts**: a monster that casts stops and glows while a bar fills over its head. Shield Bash (every
   tank has it), Shadow Step and Spark break it if they land in time; their buttons pulse
   while a caster is near. Bash also dazes for a moment (not a boss). Out of reach, the tank runs up first.
@@ -741,7 +744,7 @@ defend the town keep their post.
 
 The rules are in `js/homes.js`, the plan in `docs/proposals/INN_QUARTER.md`. The first party home
 after all 7 days brings a page from a lost diary, which opens the Inn Quarter for good
-(`S.quarter`, missing until then). From then on The Inn has a page (`js/homesview.js`) with its six
+(`S.quarter`, missing until then). From then on the Summoning Hall has a page (`js/homesview.js`) with its six
 houses. The player chooses a house and who moves in, answers a clear question, and the town pays
 1,500 crystals. Nobody buys by themselves. A married couple moves in together. A home costs nothing
 a night; those who live in one still eat from the pantry. It is theirs for life: after a death the
@@ -794,7 +797,7 @@ personalities clash. A ✨ marks a wanderer who found something in the last few 
 The Town tab opens on **Stonebridge**: the Great Square round its fountain, with the buildings on
 its streets, eight building lots facing the square and the dungeon portal on its west side.
 (Before your first summon, with **🗺️ Map**, and where 3D cannot run, it shows the town's map seen
-from above instead.) New champions arrive at The Inn, champions live at the Budget Inn, the guard
+from above instead.) New champions are called at the Summoning Hall, champions live at the Budget Inn, the guard
 is at the Town Hall, trips are planned at the Explorers' Guild and the synthesizer is at the
 Enchanter.
 You walk as a champion you choose (**Walk as…**, remembered). Drag the left side to walk (the
@@ -860,7 +863,10 @@ shapes in their kind's colour. Archers and casters among them shoot arrows and b
 animations. Health bars, damage numbers, arrows, spells and rings are drawn over the 3D view. In a crowd
 (more than five monsters awake) plain blows and ordinary monsters' bars fade, and a cast, a lit fuse and
 the boss's gold-framed health are drawn last, over the rest (`js/castmarks.js`; pictures before and after
-in `docs/looks/crowd-*.jpg`). In both views,
+in `docs/looks/crowd-*.jpg`). What hinders all monsters alike then shows only on the boss and on your
+target, and a War Banner's cloth is see-through. On the ground the party's own marks (a banner's ring,
+a Snare, grave hands) lie under everything that warns of a blow, and the necromancer's risen glow green
+under a green bar (`docs/looks/meet-*.jpg`). In both views,
 tapping works as in 2D: tap a champion to lead with them, a monster to focus the party on it, or the
 ground to lead. Auto-run delves stay in 2D.
 

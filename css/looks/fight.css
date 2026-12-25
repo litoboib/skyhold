@@ -188,13 +188,6 @@
   box-shadow: var(--pane-in);
   color: var(--title);
 }
-[data-look] #raid[data-lesson] #rres {
-  --ink: var(--slab-ink);
-  border-color: var(--slab-edge);
-  border-radius: calc(var(--r) + 1px);
-  background: var(--corners), var(--slab);
-  color: var(--slab-ink);
-}
 [data-look] #raid[data-lesson] #rres > :not(button) {
   color: var(--slab-ink);
 }

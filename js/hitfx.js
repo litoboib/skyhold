@@ -237,7 +237,8 @@ function flake(
 export function woundMarks(x, o, bar, mid, size = 1) {
   classBody(x, o, bar, mid, size);
   const w = wearing(o),
-    cold = chillOf(o);
+    // (In a crowd that is slowed all at once, their blue cast says it.)
+    cold = chillOf(o) && (o.c || o.slow > 0 || !crowded());
   if (!w && !cold) return;
   const moves = fxOn();
   let px = bar ? bar.x - 6 * size : 0;

@@ -7,21 +7,47 @@ import { SQ } from './square3d.js';
 
 // The small things that stand all over town. The graphics chip draws every one of a kind in one go
 // (the number of separate things to draw is the main cost on phones); a copy that must fade is
-// drawn on its own meanwhile.
-export const CROWD = /^(bench|lamp|tree-|market-stall|terrace-wall)/;
+// drawn on its own meanwhile. So are the houses: those with lit windows (js/square3dnight.js) in one
+// go and those that are dark in another.
+export const CROWD = /^(bench|lamp|tree-|market-stall|terrace-wall|house-|stair-small)/;
 /** seen: how many of the copies drawn (now, by number) are in view; the rest only cast shadows.
- * @type {{ meshes: any[], copies: { o: any, at: any, ball: any }[], now: number[], seen: number }[]} */
+ * lit: only the copies whose windows are lit, or only the dark ones (null: they have none).
+ * @type {{ meshes: any[], copies: { o: any, at: any, ball: any, panes: any }[], now: number[],
+ *   seen: number, lit: boolean | null }[]} */
 export const crowds = [];
 let crowdAt = /** @type {any} */ (null);
+/** Draws every copy of a model together from now on. Returns the things that do. */
 export function crowdAdd(scene, model, placed) {
   model.updateMatrixWorld(true);
-  const parts = [];
-  model.traverse(p => {
-    if (p.isMesh) parts.push(p);
+  const parts = partsOf(model);
+  const panes = parts.findIndex(p => p.material.emissiveMap),
+    copies = placed.map(o => ({
+      o,
+      at: o.matrix.clone(),
+      ball: new THREE.Box3().setFromObject(o).getBoundingSphere(new THREE.Sphere()),
+      panes: panes < 0 ? null : partsOf(o)[panes].material,
+    }));
+  const own = (panes < 0 ? [null] : [false, true]).map(lit => crowd(scene, parts, copies, lit));
+  crowds.push(...own);
+  return own.flatMap(c => c.meshes);
+}
+const partsOf = (/** @type {any} */ o) => {
+  const out = /** @type {any[]} */ ([]);
+  o.traverse((/** @type {any} */ p) => {
+    if (p.isMesh) out.push(p);
   });
+  return out;
+};
+function crowd(
+  /** @type {any} */ scene,
+  /** @type {any[]} */ parts,
+  /** @type {typeof crowds[number]['copies']} */ copies,
+  /** @type {boolean | null} */ lit,
+) {
   const c = /** @type {typeof crowds[number]} */ ({
     meshes: parts.map(p => {
-      const m = new THREE.InstancedMesh(p.geometry, p.material, placed.length);
+      const paint = lit ? p.material.clone() : p.material,
+        m = new THREE.InstancedMesh(p.geometry, paint, copies.length);
       m.userData.part = p.matrixWorld.clone();
       m.castShadow = m.receiveShadow = true;
       m.frustumCulled = false; // (crowdDraw picks which copies are in view)
@@ -31,15 +57,12 @@ export function crowdAdd(scene, model, placed) {
       scene.add(m);
       return m;
     }),
-    copies: placed.map(o => ({
-      o,
-      at: o.matrix.clone(),
-      ball: new THREE.Box3().setFromObject(o).getBoundingSphere(new THREE.Sphere()),
-    })),
+    copies,
     now: [],
     seen: -1,
+    lit,
   });
-  crowds.push(c);
+  return c;
 }
 // Which copies are drawn now: those in view, then those whose shadow alone may fall into it.
 export function crowdDraw() {
@@ -48,12 +71,16 @@ export function crowdDraw() {
   for (const c of crowds) {
     const now = /** @type {number[]} */ ([]),
       shade = /** @type {number[]} */ ([]);
+    let glow = 0;
     c.copies.forEach((p, i) => {
       p.o.visible = alone.has(p.o);
       if (p.o.visible) return;
+      if (c.lit !== null && c.lit !== p.panes.emissiveIntensity > 0) return;
+      if (c.lit) glow = p.panes.emissiveIntensity;
       if (inSight(p.ball)) now.push(i);
       else if (shadeSeen(p.ball)) shade.push(i);
     });
+    if (c.lit) for (const m of c.meshes) m.material.emissiveIntensity = glow;
     const seen = now.length;
     now.push(...shade);
     if (seen === c.seen && now.length === c.now.length && now.every((k, i) => k === c.now[i]))

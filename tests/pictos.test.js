@@ -66,10 +66,10 @@ module.exports = {
       eq(seen, ['#d2a957', '#8d8a80'], 'the colours of css/looks');
       ok(await page.locator('pic-t').count(), 'drawn pictures');
     }),
-  'every emoji the game writes has its drawing (js/pictoart.js; or it shows as the phone draws it)':
+  'every emoji the game writes has its drawing (js/pictomap.js; or it shows as the phone draws it)':
     async () => {
       if (process.env.TEST_DIST) return; // (asked of the source)
-      const { PICTO_OF } = await import('../js/pictoart.js'),
+      const { PICTO_OF } = await import('../js/pictomap.js'),
         // (Signs in the colour of the words, such as ✕ and arrows, are no emoji.)
         emoji =
           /(?:\p{Emoji_Presentation}|\p{Extended_Pictographic}\uFE0F)(?:\u200D\p{Extended_Pictographic}\uFE0F?)*/gu,

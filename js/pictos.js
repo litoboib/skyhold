@@ -9,7 +9,8 @@
 // write. Which places take the light pictures and which the dark ones: css/looks/pictos.css.
 import { have } from './core.js';
 import { ctx2d } from './dom.js';
-import { PICTO_OF, pictoArt } from './pictoart.js';
+import { pictoArt } from './pictoart.js';
+import { PICTO_OF } from './pictomap.js';
 
 /** @typedef {{ a: string, b: string, c: string, k: string, w: string }} Tone */
 // The colours: `light` for dark ground, `dark` for paper and gold buttons. a: the main tone,
@@ -275,7 +276,7 @@ function dress(name) {
       for (let i = 0; i < n; i++) drawPicto(ctx2d(cv), one, tone, SIDE * (i + 0.5), SIDE / 2, SIDE);
       // (A short address: the browser goes through the whole of it for every element that wears it.)
       const bytes = Uint8Array.from(atob(cv.toDataURL().split(',')[1]), c => c.charCodeAt(0));
-      return `url("${URL.createObjectURL(new Blob([bytes], { type: 'image/png' }))}")`;
+      return `url("${URL.createObjectURL(new File([bytes], name, { type: 'image/png' }))}")`;
     });
   const rules = sheet.sheet;
   have(rules);

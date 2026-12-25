@@ -82,7 +82,7 @@ export const TEXT = {
   'tip.jailedOne':
     '{name} is in jail over the tax. Pay what they owe at the Town Hall, or wait: they are free in {left}.',
   'tip.shortHanded':
-    'Your champions are too few to fill a party. The portal is gathering crystals to call the next one. Fight on short-handed, or start a new town at The Inn.',
+    'Your champions are too few to fill a party. The portal is gathering crystals to call the next one. Fight on short-handed, or start a new town at the Summoning Hall.',
   'tip.noParty':
     'Nobody is in your party, so nobody can fight. Tap Champions to add someone from the reserve.',
   'tip.smallParty':
@@ -237,7 +237,7 @@ export const TEXT = {
   'map.empty': 'Empty lot. Build here',
   'map.wrecked': '💥 Wrecked',
   'map.lv': 'Lv {lv}',
-  'map.chamber': 'The Inn',
+  'map.chamber': 'Summoning Hall',
   'map.synth': 'Enchanter',
   'map.portal': 'Dungeon portal',
   'map.lodge': 'Budget Inn',
@@ -257,7 +257,7 @@ export const TEXT = {
   'mats.need': 'Required materials',
   'mats.up': 'Materials for level {lv}',
   'mats.attempt': 'Cost per attempt',
-  'bld.chamber': 'The Inn · summoning',
+  'bld.chamber': 'Summoning Hall',
   'bld.chamber.first':
     'Stonebridge calls five champions. Choose one as your own, and take two of the others along.',
   'bld.chamber.hero': '👑 Call for help',
@@ -312,7 +312,7 @@ export const TEXT = {
     'A party can also go through here into the Mist for days. Plan it at the Explorers’ Guild.',
   'portal.short':
     '<b>Your party has {n} of {max} champions:</b> you can go in short-handed, but every empty spot makes it harder.',
-  'portal.noHero': 'Choose your champion at The Inn before you enter.',
+  'portal.noHero': 'Choose your champion at the Summoning Hall before you enter.',
   'portal.empty': 'Your party is empty. Add someone under Champions.',
   'portal.raid':
     'Goblins hold the ruined town beyond the portal: {n} districts, and their warchief at the town hall. Whoever falls there never returns.',
@@ -1603,7 +1603,7 @@ export const TEXT = {
   'sq.say.heat': 'Too hot for armor.',
   'sq.say.wind': 'Hold on to your hat!',
   'sq.wrecked': '{name} · Wrecked',
-  'sq.place.chamber': '✨ The Inn · summoning',
+  'sq.place.chamber': '✨ Summoning Hall',
   'sq.place.synth': '🔮 Enchanter · synthesizer',
   'sq.place.guard': '🛡️ Town Hall · guard',
   'sq.place.lodge': '🛏️ Budget Inn · champions',
@@ -1719,9 +1719,9 @@ export const TEXT = {
   // ---------- homes in the Inn Quarter (js/homes.js) ----------
   // (What the page says belongs to the story: docs/proposals/NEXT_DECISIONS.md, question 7.)
   'homes.page':
-    'They brought home a page from a lost diary. The Inn Quarter has opened: {n} houses there are for sale. Ask at The Inn.',
+    'They brought home a page from a lost diary. The Inn Quarter has opened: {n} houses there are for sale. Ask at the Summoning Hall.',
   'homes.open':
-    'The Inn Quarter has opened. {n} houses round the well are for sale: ask at The Inn.',
+    'The Inn Quarter has opened. {n} houses round the well are for sale: ask at the Summoning Hall.',
   'homes.at': 'Own home in the Inn Quarter',
   'homes.with': 'Home in the Inn Quarter with {name}',
   'homes.two': '{a} and {b}',

@@ -47,6 +47,48 @@ module.exports = {
       });
       eq([n, covered, moved], [6, 0, false], 'six numbers side by side');
     }),
+  'what warns of a blow lies over the party’s own ground, and a crowd wears only its own signs':
+    () =>
+      withPage({ seed: 'over' }, async page => {
+        await still(page);
+        const r = await page.evaluate(() => {
+          const L = R.lead || R.units[0],
+            [a, b] = R.gobs,
+            order = [],
+            x = document.createElement('canvas').getContext('2d');
+          // (told apart by their colours: grave hands' green, the banner's gold, the red line)
+          const cols = { '#86b85c': 'hands', 'rgba(255,211,77,.85)': 'banner', '#f0502e': 'line' };
+          x.stroke = () => cols[x.strokeStyle] && order.push(cols[x.strokeStyle]);
+          const names = Object.entries(cols).map(
+            ([c, n]) => ((x.strokeStyle = c), [x.strokeStyle, n]),
+          );
+          names.forEach(([c, n]) => (cols[c] = n));
+          R.fx = [{ k: 'ring', as: 'hands', x: L.x, y: L.y, r: 60, t: 3, full: 5 }];
+          R.laid = [{ k: 'War Banner', x: L.x, y: L.y, r: 110, from: R.t - 3, end: R.t + 7 }];
+          Object.assign(a, { aggro: true, snared: 2 });
+          a.aim = { x: a.x, y: a.y, a: 0, far: 270, from: R.t, end: R.t + 1, zones: [] };
+          raidDrawRings(x);
+          // The badges beside a bar, with n monsters awake.
+          R.debuff.Hex = 5;
+          const badges = (g, n) => {
+            R.gobs.forEach((o, i) => i > 1 && Object.assign(o, { aggro: i < n, spawnAt: 0 }));
+            b.aggro = true;
+            let seen = 0;
+            const cv = document.createElement('canvas').getContext('2d');
+            cv.drawImage = () => seen++;
+            supportMarks(cv, g, { x: 0, y: 0 });
+            return seen;
+          };
+          return {
+            order: [...new Set(order)],
+            few: [badges(a, 2), badges(b, 2)],
+            many: [badges(a, 9), badges(b, 9)],
+          };
+        });
+        eq(r.order, ['hands', 'banner', 'line'], 'the line lies on top');
+        eq(r.few, [2, 1], 'few: what hinders each');
+        eq(r.many, [1, 0], 'many: only what is one’s own');
+      }),
   'in a crowd plain blows step back, and a lit fuse and the boss’s health are drawn over the numbers':
     () =>
       withPage({ seed: 'crowd' }, async page => {

@@ -110,7 +110,7 @@ faster). For that, the stars on the cards stay the plain gold signs they are.
 
 - `css/looks/frame.css` says which part of a screen is a plate, a slab or a button, `fight.css` does the
   same for a fight, and `iron.css` holds the colours. They come after all the other sheets.
-- `js/pictoart.js` holds the drawings and says which stands for which emoji (the wording in `js/text.js`
+- `js/pictoart.js` and `js/pictothings.js` hold the drawings, `js/pictomap.js` says which stands for which emoji (the wording in `js/text.js`
   keeps its emoji), `js/pictos.js` puts them there, and `css/looks/pictos.css` says where the ground is
   pale. A new emoji needs a drawing: `tests/pictos.test.js` names those without one, and checks on
   every screen in `scripts/lookscreens.js` that nothing moves and each picture can be seen.

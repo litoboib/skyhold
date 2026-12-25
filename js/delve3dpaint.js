@@ -90,10 +90,10 @@ function pin(geo, /** @type {number} */ bone) {
 /**
  * Joins the fittings a champion wears (js/regalia.js: mantle, boots, gloves, helmet...), each on a
  * bone of its own, into one that follows the same bones. What they hold stays apart: it is put
- * down to sleep.
+ * down to sleep. (all: joined as well, for the people in the street, who never put it down.)
  * @param {import('three').Object3D} o @param {Champion} c
  */
-export function d3Suit(o, c) {
+export function d3Suit(o, c, all = false) {
   // (a changed build stretches the bones, and joined pieces would be shaded a little differently)
   if (lookIndex(c, 'build')) return;
   /** @type {import('three').SkinnedMesh | null} */
@@ -103,7 +103,12 @@ export function d3Suit(o, c) {
   o.traverse(x => {
     const m = /** @type {any} */ (x);
     if (m.isSkinnedMesh) body ||= m;
-    else if (m.isMesh && m.userData.held === false && m.parent.isBone && m.material.vertexColors)
+    else if (
+      m.isMesh &&
+      (m.userData.held === false || (all && m.userData.held)) &&
+      m.parent.isBone &&
+      m.material.vertexColors
+    )
       worn.push(m);
   });
   const skin = /** @type {import('three').SkinnedMesh | null} */ (body),
