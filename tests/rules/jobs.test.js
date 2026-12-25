@@ -1,6 +1,6 @@
 // The notice board's jobs (js/contracts.js): what hangs there, what each choice costs and pays, and
 // that only a job done by a party that comes home is paid.
-const { withGame, eq } = require('./lib');
+const { withGame, eq, ok } = require('./lib');
 
 /* global job, choose, asks */
 // job(kind): a party out in the Mist with that job, standing at its place, with no monster near.
@@ -258,4 +258,37 @@ module.exports = {
       none: '',
     });
   }),
+
+  'a party on its own goes to its job and leaves the choice to you; a stand once chosen, it keeps':
+    inTown(async game => {
+      const r = await game.evaluate(() => {
+        const c = job('defend', { fatigue: 0 }),
+          m = R.mist,
+          gap = () => Math.hypot(R.lead.x - c.x, R.lead.y - c.y),
+          away = () => {
+            const to = { x: c.x, y: c.y + 300 };
+            for (const u of R.units)
+              Object.assign(u, { ...to, home: { ...to }, hp: u.max, mp: u.mmax });
+            R.dest = null;
+          },
+          walk = secs => {
+            for (let i = 0; i < secs * 20; i++) raidStep(0.05);
+          };
+        R.gobs = [];
+        away();
+        byItself(R, true);
+        m.goal = null;
+        for (let i = 0; i < 400 && !c.seen; i++) walk(0.1);
+        // (They ask as soon as they see it: js/finds.js.)
+        const there = [m.ask?.kind, gap() <= 80, c.done, c.hold || 0];
+        // The player chooses to make the stand, and the party is led off: it comes back by itself.
+        askChoose(R, asks()[0].k);
+        const long = c.hold;
+        away();
+        for (let i = 0; i < 1200 && !c.done; i++) walk(0.1);
+        return { there, long, done: c.done, back: gap() < 105 };
+      });
+      eq(r.there, ['job', true, false, 0], 'there, and nothing chosen for the player');
+      ok(r.long > 0 && r.done && r.back, `the stand is made: ${JSON.stringify(r)}`);
+    }),
 };

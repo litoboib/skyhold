@@ -117,7 +117,8 @@ GitHub runs it all on every pull request and on main (`.github/workflows/check.y
 - Tests: a new file that judges the 3D picture goes in `FULL` in `tests/quality.js` (others draw at Low
   or, in `FLAT`, not at all).
 - Tests: every case opens its own page or game; never rely on another case. Use `started(page)` and
-  `reloadWith(page, raw)` from `tests/lib.js` instead of fixed pauses.
+  `reloadWith(page, raw)` from `tests/lib.js` instead of fixed pauses. Give a wait or a tap no time limit
+  of its own: the usual one is a minute, and `npm run lint` stops at a shorter one (`scripts/waitrule.js`).
 - Changing the save layout: add a SAVE_STEPS step and `node scripts/oldsave.js <commit before>`.
 - Picture baselines (`tests/pictures/`): only update them (`npm run pictures`) for an intended
   look change.

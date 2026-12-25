@@ -129,10 +129,13 @@ export const findsNow = (/** @type {any} */ r) =>
         const p = spot(r, f);
         return p ? [{ f, x: p.x, y: p.y }] : [];
       });
+// Time to ask about the job: as for any question, but it may be the trip's first at any time, since it is
+// what they set out for.
+const jobTime = (/** @type {any} */ r) => free(r) || (!r.mist.ask && !r.mist.met);
 /** Whether the job's place is worth going to: its question is open, and it is time to ask. */
 export const jobWaits = (/** @type {any} */ r) => {
   const c = r.mist.contract;
-  return !!c && !c.target && !c.done && !c.hold && !c.action && free(r) && !(r.t < c.again);
+  return !!c && !c.target && !c.done && !c.hold && !c.action && jobTime(r) && !(r.t < c.again);
 };
 
 // ---------- asking ----------
@@ -182,7 +185,14 @@ export function tickFinds(/** @type {any} */ r, /** @type {number} */ dt) {
     from = { x: L.x, y: L.y };
   // The player may lead them to the job's place at any time: then they ask at once.
   if (c && gap(L, c) > 160) c.asked = false;
-  if (c && !c.asked && !c.hold && jobChoices(r).length && gap(L, c) <= 80 && (free(r) || !m.auto)) {
+  if (
+    c &&
+    !c.asked &&
+    !c.hold &&
+    jobChoices(r).length &&
+    gap(L, c) <= 80 &&
+    (jobTime(r) || !m.auto)
+  ) {
     c.asked = c.seen = true;
     return open(r, { kind: 'job', x: c.x, y: c.y, from, seed: Math.floor(c.x * 31 + c.y) });
   }

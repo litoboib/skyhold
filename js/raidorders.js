@@ -35,7 +35,8 @@ import { bannerSpot, raidSupportCast, supportOf } from './supportskills.js';
 import { raidWind, windOf } from './selfheal.js';
 import { bashOnArrival, castsAlone, raidBash, runToBash } from './raidcasts.js';
 import { roundShield } from './goblintricks.js';
-import { aimRing, castAt } from './aim.js';
+import { angle } from './fightkit.js';
+import { aimRing, castAt, inArea } from './aim.js';
 import { classRing, classWhy } from './classskills.js';
 import { dSnap, delveShown } from './delve.js';
 // A healer's long heal: keeps casting, or is interrupted by a monster in reach.
@@ -123,15 +124,9 @@ export function raidUseItem(u, i) {
   if (k.heal && u.hp >= u.max) return t('raid.fullHp', { name: u.name });
   if (k.mana && u.mp >= u.mmax) return t('raid.fullMp', { name: u.name });
   if (k.bomb) {
-    const g = raidNearestGob(
-      u,
-      R.gobs.filter(o => !o.dead),
-      RAID.shootRange,
-    );
+    const g = raidNearestGob(u, inArea(u, RAID.shootRange));
     if (!g) return t('raid.noMonster');
-    R.gobs
-      .filter(o => !o.dead && rdist(o, g) < k.range)
-      .forEach(o => raidHurtGob(o, u.atk * k.bomb * RAID.heroDmg, u, 'crit'));
+    inArea(g, k.range).forEach(o => raidHurtGob(o, u.atk * k.bomb * RAID.heroDmg, u, 'crit'));
     R.fx.push({ k: 'bolt', x: u.x, y: u.y, x2: g.x, y2: g.y, t: 0.25, col: '#ff7b22' });
     R.fx.push({ k: 'ring', x: g.x, y: g.y, r: k.range, t: 0.5, col: '#ff7b22' });
   }
@@ -161,15 +156,15 @@ export function raidUseItem(u, i) {
 // Where a damage skill reaches (r, around the champion) and the area it hits (area, around
 // its target), for the ring shown on the ground.
 export function raidDpsRing(u, k) {
-  const reach = u.beh === 'melee' ? 34 : RAID.shootRange,
+  const reach = u.beh === 'melee' ? RAID.hand : RAID.shootRange,
     col = '#ff8a5a';
   if (k.type === 'cleave') return { r: k.range, col };
   const own = classRing(u, k);
   if (own) return { ...own, ...aimRing(k) };
   if (k.type === 'volley' || k.aim) return { r: reach, area: k.range, col, ...aimRing(k) };
   if (k.type === 'bleed') return { r: reach, col };
-  if (k.type === 'step') return { r: 320, col: '#b69cff' };
-  if (k.type === 'clone') return { r: 150, col: '#b69cff' };
+  if (k.type === 'step') return { r: k.reach, col: '#b69cff' };
+  if (k.type === 'clone') return { r: k.reach, col: '#b69cff' };
   return null;
 }
 
@@ -197,7 +192,7 @@ export function raidAimDir(u) {
     R.gobs.filter(o => !o.dead && delveShown(o)),
     RAID.sweep.r * 2,
   );
-  return g ? Math.atan2(g.y - u.y, g.x - u.x) : u.face || 0;
+  return g ? angle(u, g) : u.face || 0;
 }
 
 // Every ability this champion can cast by hand. wait(): seconds until it can be used.
@@ -245,7 +240,7 @@ export function raidAbilities(u) {
           breaks: sp.breaks,
           ring: {
             r: RAID.shootRange,
-            area: sp.type === 'chain' ? 90 : sp.range,
+            area: sp.type === 'chain' ? RAID.leap : sp.range,
             col: RELEM[c.el] || '#ffffff',
             ...aimRing(sp),
           },

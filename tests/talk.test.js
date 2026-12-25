@@ -280,7 +280,7 @@ Object.assign(module.exports, {
   'the button to talk is written once, and left alone while the same person stands there': () =>
     withPage({ viewport: { width: 640, height: 360 }, seed: 'talk' }, async page => {
       await square(page);
-      await page.waitForSelector('#townwalk .nbub.talk:not([hidden])', { timeout: 20000 });
+      await page.waitForSelector('#townwalk .nbub.talk:not([hidden])');
       const [idle, other, says] = await page.evaluate(() => {
         const b = qs(document, '#townwalk .nbub'),
           eye = new MutationObserver(() => {}),

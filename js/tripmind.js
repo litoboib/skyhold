@@ -121,9 +121,10 @@ export function nextGoal(r) {
     // (Only as far out as they were told.)
     add = (k, p, of, extra) =>
       within(r, p) && list.push({ k, x: p.x, y: p.y, of, cost: gap(r.lead, p) + extra });
-  // A contract's place comes first, then what they may find, once it is time for a question: the
-  // party asks the player there (js/finds.js).
-  if (jobWaits(r)) add('job', job, job, -600);
+  // A contract's place comes first, however far a fight or a load of wood has led them from it (the
+  // field is some 3,000 across), then what they may find, once it is time for a question: the party
+  // asks the player there (js/finds.js).
+  if (jobWaits(r)) add('job', job, job, -1e4);
   for (const o of findsNow(r)) add('find', o, o.f, -400);
   if (loadInfo(r).free >= 3)
     for (const c of r.map.chests)

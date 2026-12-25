@@ -7,6 +7,27 @@ const { withPage, newGame, camStill, ok, eq, noErrors } = require('./lib'),
 const lookStill = page => camStill(page, () => (D3?.look ? [D3.look.x, D3.look.z] : null));
 
 module.exports = {
+  'the big attack button shows the weapon in the leader’s hand, also after another is put on': () =>
+    withPage({ viewport: { width: 640, height: 360 }, touch: true, seed: 'weapon' }, async page => {
+      await newGame(page);
+      const shown = b =>
+        page.evaluate(b => {
+          if (!R) {
+            SET.t3d = false;
+            startDungeon(1);
+            R.speed = 0;
+          }
+          const m = R.lead.c.eq.main;
+          Object.assign(m, { k: 'weapon2h', b });
+          raidHud(true);
+          const pic = document.querySelector('#rwheel .big img');
+          return (
+            pic?.src === new DOMParser().parseFromString(itemPic(m), 'text/html').images[0].src
+          );
+        }, b);
+      eq([await shown('staff'), await shown('warhammer')], [true, true], 'its own picture');
+    }),
+
   // A phone that was busy opening the battle gives its first frame a time from before that.
   'a first frame from before the battle opened does not turn its clock back': () =>
     withPage({ seed: 'late-frame' }, async page => {
@@ -625,7 +646,9 @@ module.exports = {
           await page.waitForTimeout(held);
           await finger('touchEnd', [], lifted);
           await down;
-          await page.waitForTimeout(100);
+          // (A tap's click comes a moment after the finger is up; a long press gives none.)
+          if (held < 500) await page.waitForFunction(() => window.clicks > 0);
+          else await page.waitForTimeout(100);
           return page.evaluate(() => ({
             wall: R.lead.wcd > 0,
             sweep: R.lead.ccd > 0,

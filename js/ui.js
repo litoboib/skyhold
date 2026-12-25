@@ -44,7 +44,7 @@ import { townMoney, townPay } from './money.js';
 import { portalWaits } from './portal.js';
 import { jailLeft, prisoners } from './jail.js';
 import { days } from './taxview.js';
-import { facesAhead } from './raidparty.js';
+import { battleAhead } from './ahead.js';
 
 // What was on screen at the last draw: which screen, and which champion's page.
 let screen = '';
@@ -365,7 +365,9 @@ function tip() {
     return t(opens === 'after' || opens === 'more' ? 'tip.openingAfter' : 'tip.opening');
   if (!S.started) return t('tip.welcome');
   if (S.legendNew) return t('tip.legend');
-  if (S.portal?.came) return t('tip.came', { name: S.portal.came });
+  // (Until the player has met them; not of someone who has died or gone to jail meanwhile.)
+  const came = S.bench?.find(c => c.name === S.portal?.came && !c.jail);
+  if (came) return t('tip.came', { name: came.name });
   if (S.evNew) return '💞 ' + S.evNew;
   // (A wrecked inn has no beds: until it is repaired the portal brings nobody.)
   if (S.lodge && S.lodge.hp <= 0) return t('tip.wrecked');
@@ -493,7 +495,7 @@ export function draw() {
   freshTop();
   scrollBack();
   heroCheck();
-  facesAhead();
+  battleAhead();
 }
 
 export function relicLine() {

@@ -250,7 +250,7 @@ export function panelHtml(side) {
       if (p.l >= topLevel(p.k)) body = `<p class="pn">${t('bld.max')}</p>`;
       else {
         const c = bcost(p.k, p.l);
-        body = matsHtml(c);
+        body = matsHtml(c).replace(t('mats.need'), t('mats.up', { lv: p.l + 1 }));
         btn = `<button class="pb" data-act="up" ${afford(c) && !UI.busy ? '' : 'disabled'}>${t('bld.upgrade', { lv: p.l + 1 })}</button>`;
       }
       if (JOB[p.k]) {

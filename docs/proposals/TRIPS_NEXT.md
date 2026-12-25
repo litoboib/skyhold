@@ -389,18 +389,18 @@ Answer with the number and a few words. My pick is in bold.
 
 ### Every amount (all in `js/findkinds.js`)
 
-| What                   | Amount                                                                                                                                     |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| How often they ask     | First after 4 to 8 minutes of play, then 13 to 17 minutes apart, never within 6 of the last one closing                                    |
-| How long they wait     | 2 hours of the trip: 5 minutes of play                                                                                                     |
-| The same find twice    | Only when 10 more minutes brought nothing else                                                                                             |
-| **Crystal vein**       | 20 crystals a blow, 5 blows at most. A hunter hears it: 0, 2, 3 or 4, 5, 6 or 7 times in 10                                                |
-| **Strongbox**          | Weighs 12, one good piece of gear at home; or 20 crystals now                                                                              |
-| **Cold camp**          | A night's sleep with no kit, hunters come 5 times in 10; or up to 6 wood. Only from 40% fatigue                                            |
-| **Sleeping pack**      | 50 crystals. Creep in: Assassin 9 in 10, Archer 7, casters 6, others 5, tank 3. Or strike first: 30% off each one's health, then the fight |
-| **The job**            | Pays what it did                                                                                                                           |
-| Taken off the monsters | 1 crystal carrier in 28 fewer: the chance that one carries crystals is 0.135, and was 0.14                                                 |
-| How far out            | Near the wall: the first 28% of the land. Halfway: 50%. To the far edge: all of it                                                         |
+| What                   | Amount                                                                                                                                         |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| How often they ask     | First after 4 to 8 minutes of play, then 13 to 17 minutes apart (the job may be the first at any time), never within 6 of the last one closing |
+| How long they wait     | 2 hours of the trip: 5 minutes of play                                                                                                         |
+| The same find twice    | Only when 10 more minutes brought nothing else                                                                                                 |
+| **Crystal vein**       | 20 crystals a blow, 5 blows at most. A hunter hears it: 0, 2, 3 or 4, 5, 6 or 7 times in 10                                                    |
+| **Strongbox**          | Weighs 12, one good piece of gear at home; or 20 crystals now                                                                                  |
+| **Cold camp**          | A night's sleep with no kit, hunters come 5 times in 10; or up to 6 wood. Only from 40% fatigue                                                |
+| **Sleeping pack**      | 50 crystals. Creep in: Assassin 9 in 10, Archer 7, casters 6, others 5, tank 3. Or strike first: 30% off each one's health, then the fight     |
+| **The job**            | Pays what it did                                                                                                                               |
+| Taken off the monsters | 1 crystal carrier in 28 fewer: the chance that one carries crystals is 0.135, and was 0.14                                                     |
+| How far out            | Near the wall: the first 28% of the land. Halfway: 50%. To the far edge: all of it                                                             |
 
 They ask only where there is a choice: no strongbox they could not carry, no camp when they are fresh
 or the pack is full.

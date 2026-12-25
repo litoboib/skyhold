@@ -76,6 +76,7 @@ async function rested(app) {
           g.clear(g.COLOR_BUFFER_BIT);
           g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, new Uint8Array(4));
         });
+        // eslint-disable-next-line skyhold/waits -- one that is late is replaced, and no case fails
         await p.screenshot({ timeout: 5000 });
       })
       .then(
@@ -326,7 +327,7 @@ module.exports = {
 // Taps the same spot n times, `every` ms apart. Each tap carries the time it is meant for: a busy
 // machine delivers them further apart than a finger would, and the game goes by the tap's own time.
 // from: the time of the first; it is given back, for more taps that belong to the same double tap.
-async function tapsAt(page, x, y, n, every, from = Date.now()) {
+async function tapsAt(page, x, y, n, every = 0, from = Date.now()) {
   const cdp = await page.context().newCDPSession(page);
   for (let i = 0; i < n; i++) {
     if (i) await page.waitForTimeout(every);

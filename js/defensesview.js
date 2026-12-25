@@ -5,7 +5,7 @@ import { WORKS } from './buildings.js';
 import { RESI } from './life.js';
 import { S, afford, allC, have, save } from './core.js';
 import { spend } from './money.js';
-import { UI, tapRepeats } from './dom.js';
+import { UI, showPick, tapRepeats } from './dom.js';
 import { resolve } from './units.js';
 import { ico } from './unitsview.js';
 import { matsHtml } from './map.js';
@@ -82,6 +82,7 @@ export function bindDef(el) {
         UI.dsel = UI.dsel === i ? null : i;
         UI.dmsg = '';
         draw();
+        if (UI.dsel != null) showPick(el);
       }),
   );
   el.querySelectorAll('[data-dh]').forEach(
