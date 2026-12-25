@@ -22,7 +22,13 @@ async function town(page) {
     draw();
   });
   await stopClock(page);
-  await hour(page);
+  // On to the half minute at which an hour strikes, so that the next strikes exactly five on. (Not
+  // five from here: when the hour strikes depends on how long the page took to get this far, and
+  // one that struck a half minute off left a finger held for five with the page drawn anew.)
+  const was = await page.evaluate(() => S.hapT);
+  for (let i = 0; i < 12 && (await page.evaluate(() => S.hapT)) === was; i++)
+    await page.clock.fastForward(HALF);
+  ok((await page.evaluate(() => S.hapT)) > was, 'the first hour of the town has struck');
 }
 // A finger (here a mouse button) comes down on a champion's card, and an hour of the town passes.
 async function heldForAnHour(page) {

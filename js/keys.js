@@ -111,8 +111,9 @@ function keyWalk() {
 // Leading the party (exploring a dungeon, or the Mist) with a held stick or held arrow keys. A
 // steady thumb sends no events, so the short step is renewed here, in battle time. While anyone
 // casts or dodges the march waits, touching nothing, and then goes on by itself; whoever leads
-// now is the one who walks. A new order, an ambush or a leader's death ends it: then it takes a
-// new touch or key press.
+// now is the one who walks. A fight that begins stops the step they were on (js/delve.js) and no
+// more: the thumb still down walks on (the owner, 25 December 2026: a shot that woke a pack left
+// them standing). A new order or a leader's death ends it: then it takes a new touch or key press.
 const STRIDE = 48; // how far ahead each step of a march is ordered
 const MARCH_EVERY = 0.2; // seconds between a march's steps
 /** @type {{ raid: any, leader: any, orders: any[], dest: any, own: boolean, walked: boolean,
@@ -145,10 +146,7 @@ function startMarch(gone) {
 }
 // Whether something else has taken the party over since the last look.
 function marchTaken(m) {
-  const ambush = !!R.fightWas && !m.fought;
-  m.fought = !!R.fightWas;
   return (
-    ambush ||
     (m.walked && m.leader?.dead) ||
     (!!R.mist?.auto && !m.auto) ||
     (R.dest && R.dest !== m.dest && !m.auto) ||
@@ -167,8 +165,14 @@ function marchStep() {
   if (!dir) return endMarch(false);
   const shut = !stickDir && !byId('settings').hidden;
   if (shut || !R.ex || R.auto || !R.speed || R.packing || marchTaken(m)) return endMarch(true);
-  const busy = u => !u.dead && (u.cast || u.dash || u.evadeUntil > R.t);
-  if (busy(R.lead) || (R.units.some(busy) && !asideNext(dir[0] * STRIDE, dir[1] * STRIDE))) {
+  const busy = u => !u.dead && (u.cast || u.dash || u.evadeUntil > R.t),
+    ambush = !!R.fightWas && !m.fought;
+  m.fought = !!R.fightWas;
+  if (
+    ambush ||
+    busy(R.lead) ||
+    (R.units.some(busy) && !asideNext(dir[0] * STRIDE, dir[1] * STRIDE))
+  ) {
     // They stand while it lasts. (Not for a friend's cast that a step aside does not break off.)
     if (m.own) R.dest = null;
     m.own = false;
