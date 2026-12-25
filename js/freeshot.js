@@ -1,13 +1,15 @@
 // The plain ranged attack of the champion the player leads (an Archer, a Mage or a Necromancer, while
-// exploring a dungeon or the Mist). They shoot while the attack button is held, and only then: the
-// way they faced as the button went down, and that way it stays until the button is let go. The shot
-// flies straight and takes the first monster on its line within range, or nothing: it picks no
-// monster and follows none. Their feet are the stick's the whole time: a shot never stops a step,
-// and a step never stops a shot. (Companions the computer plays choose their targets as before:
-// js/raidfight.js, js/fightstand.js. The touch is in js/fireview.js.)
-// The owner's choice (25 December 2026): the aim is the way they face, and never snaps to a monster.
+// exploring a dungeon or the Mist). They shoot while the attack button is held, and only then. Their
+// feet are the stick's the whole time: a shot never stops a step, and a step never stops a shot, so
+// they can shoot behind them as they run.
+// The aim (the owner's choice, 25 December 2026, later that day): with each shot they turn to what
+// the party is fighting, the awake monster in their reach nearest their companions (partyFoe). With
+// nothing awake in reach the shot flies the way they faced as the button went down, and takes the
+// first monster on its line or nothing: that is how a sleeping pack is shot at.
+// (Companions the computer plays choose their targets as before: js/raidfight.js, js/fightstand.js.
+// The touch is in js/fireview.js.)
 import { RAID } from './dungeons.js';
-import { R, RCOL } from './raid.js';
+import { R, RCOL, rdist } from './raid.js';
 import { wider } from './raidfight.js';
 import { raidStrike } from './raidhits.js';
 import { delveShown, delveUnit } from './delve.js';
@@ -39,9 +41,37 @@ export function firstInLine(/** @type {any} */ u, /** @type {number} */ a) {
   }
   return first;
 }
-// One shot that way: it lands on the first in line as any shot of theirs does, or flies out its range.
+/** What the party is fighting, for u's shot: the awake monster u can reach that is nearest u's
+ * living companions (nearest u, alone), or null. */
+export function partyFoe(/** @type {any} */ u) {
+  const mates = R.units.filter((/** @type {any} */ m) => m !== u && !m.dead),
+    n = mates.length || 1,
+    mid = mates.length
+      ? {
+          x: mates.reduce((/** @type {number} */ s, /** @type {any} */ m) => s + m.x, 0) / n,
+          y: mates.reduce((/** @type {number} */ s, /** @type {any} */ m) => s + m.y, 0) / n,
+        }
+      : u;
+  /** @type {any} */
+  let foe = null,
+    near = Infinity;
+  for (const g of R.gobs) {
+    if (g.dead || !g.aggro || !delveShown(g) || rdist(u, g) >= RAID.shootRange) continue;
+    if (!dClear(u, g)) continue;
+    const d = rdist(mid, g);
+    if (d < near) [foe, near] = [g, d];
+  }
+  return foe;
+}
+// One shot: at what the party fights, or else the way `a`. It lands on the first in line as any shot
+// of theirs does, or flies out its range.
 function shoot(/** @type {any} */ u, /** @type {number} */ a) {
-  const g = firstInLine(u, a);
+  const foe = partyFoe(u);
+  if (foe) {
+    a = Math.atan2(foe.y - u.y, foe.x - u.x);
+    if (R.fire) R.fire.a = a; // (and they keep looking at it as they walk)
+  }
+  const g = firstInLine(u, a) || foe;
   u.face = a;
   u.cd = RAID.atkCd.ranged;
   if (g) return raidStrike(u, g);
@@ -84,7 +114,8 @@ export function ownAim(u, fighting, dt) {
     return false;
   }
   const f = R.fire;
-  if (f && !u.cast && u.cd <= 0) {
+  // (Not once more after the thumb has lifted and its one shot is paid.)
+  if (f && (f.held || f.owed) && !u.cast && u.cd <= 0) {
     shoot(u, f.a);
     f.owed = false;
   }

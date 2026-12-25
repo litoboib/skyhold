@@ -956,9 +956,9 @@ export const TEXT = {
   'raid.noSkill': 'Empty skill slot',
   'raid.abilities': 'Skills',
   'raid.hitNearest': 'Attack the nearest monster',
-  'raid.fire': 'Shoot the way they face',
+  'raid.fire': 'Shoot',
   'raid.fireTip':
-    'Hold to shoot the way they face, and walk with the stick meanwhile. Slide down to dash.',
+    'Hold to shoot at what the party is fighting (the way they face, if nothing is), and walk with the stick meanwhile. Slide down to dash.',
   'raid.hitTip': 'Attack the nearest monster. Slide down to dash the way you push the stick.',
   'raid.dash': 'Dash',
   'raid.circle': 'Red circle! Slide down on the attack button.',

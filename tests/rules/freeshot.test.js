@@ -1,6 +1,7 @@
 // The plain ranged attack of the champion the player leads (js/freeshot.js): they shoot while the
-// button is held, the way they faced as it went down, and walk meanwhile; the shot takes the first
-// monster on its line and follows none. Companions choose their targets as before.
+// button is held and walk meanwhile. Each shot turns to what the party is fighting; with nothing
+// awake in reach it flies the way they faced, and takes the first monster on its line. Companions
+// choose their targets as before.
 /* global A, G, put, run, lost */ // (field() makes them, inside the game)
 const { withGame, eq, ok } = require('./lib'),
   { party } = require('../party');
@@ -102,12 +103,13 @@ module.exports = {
     ok(r[0][0] >= 4 && r[0][1] > 200, 'shots and steps in five seconds: ' + r[0]);
   }),
 
-  'the shot takes the first monster on its line, and one aimed past a monster misses it': onField(
-    async game => {
+  'with nothing awake, the shot takes the first monster on its line, and one aimed past a monster misses it':
+    onField(async game => {
       const r = await game.evaluate(() => {
         const shot = (a, more) => {
           put(A, 300, 900, { cd: 0, face: a, order: null, ...more });
-          G.forEach(g => (g.hp = g.max));
+          // (Asleep, and too far off to notice anyone: a hit wakes one, so each shot starts anew.)
+          G.forEach(g => Object.assign(g, { hp: g.max, aggro: false }));
           R.fire = null;
           raidFire(true);
           raidFire(false);
@@ -115,15 +117,15 @@ module.exports = {
           return lost();
         };
         // Two in a row due east, the third due north.
-        put(G[0], 450, 900);
-        put(G[1], 400, 900);
-        put(G[2], 300, 800);
+        put(G[0], 500, 900);
+        put(G[1], 450, 900);
+        put(G[2], 300, 750);
         const out = [shot(0), shot(-Math.PI / 2), shot(Math.PI), shot(0.3)];
         // Out of range, and behind a wall.
         put(G[1], 300 + RAID.shootRange + 30, 900);
         put(G[0], 300 + RAID.shootRange + 60, 900);
         out.push(shot(0));
-        put(G[1], 400, 900);
+        put(G[1], 450, 900);
         const m = R.map;
         for (let row = 0; row < m.rows; row++) m.grid[row * m.cols + Math.floor(350 / DCELL)] = 0;
         out.push(shot(0));
@@ -135,11 +137,35 @@ module.exports = {
       eq(r[3], [0, 0, 0], 'a little off the line: past them both');
       eq(r[4], [0, 0, 0], 'out of range');
       eq(r[5], [0, 0, 0], 'a wall stops the shot');
+    }),
+
+  'running from what the party fights, they shoot behind them: each shot turns to it': onField(
+    async game => {
+      const r = await game.evaluate(() => {
+        // The companions fight G[0]; G[1] is awake too, nearer the Archer, and G[2] is far off.
+        const [tank] = R.units.filter(u => u !== A);
+        put(tank, 460, 900);
+        R.units.forEach(u => u !== A && u !== tank && put(u, 460, 940));
+        R.units.forEach(u => u !== A && (u.order = { k: 'hold', x: u.x, y: u.y, placed: true }));
+        put(G[0], 420, 900);
+        put(G[1], 300, 800);
+        put(G[2], 2000, 2000);
+        // Facing west, and walking west, away from it all.
+        put(A, 300, 900, { cd: 0, face: Math.PI, order: null });
+        // (Not so far that it is out of their reach.)
+        R.dest = { x: 200, y: 900 };
+        raidFire(true);
+        run(1);
+        raidFire(false);
+        return { lost: lost(), went: A.x < 260, face: Math.abs(A.face) < 0.5 };
+      });
+      eq(r.lost, [1, 0, 0], 'the one their companions fight, not the nearer one');
+      ok(r.went && r.face, 'they ran west, looking east at it');
     },
   ),
 
-  'a monster that steps aside is not followed: the aim stays, and so do their feet': onField(
-    async game => {
+  'a monster the party fights that steps aside is followed by their aim, and their feet stay':
+    onField(async game => {
       const r = await game.evaluate(() => {
         put(A, 300, 900, { cd: 0, face: 0, order: null });
         put(G[0], 420, 900);
@@ -154,13 +180,17 @@ module.exports = {
         const out = [first, lost()[0], Math.round(A.x), Math.round(A.y), +A.face.toFixed(2)];
         raidFire(false);
         // Let go, they do not shoot by themselves either.
+        G[0].hp = G[0].max;
         A.cd = 0;
         run(3);
         return [...out, lost()[0], Math.round(A.x), Math.round(A.y)];
       });
-      eq(r, [1, 0, 300, 900, 0, 0, 300, 900], 'hit, then missed, where they stood, facing east');
-    },
-  ),
+      eq(
+        r,
+        [1, 1, 300, 900, -0.79, 0, 300, 900],
+        'hit, hit again where it went, from where they stood',
+      );
+    }),
 
   'a press, however short, is one shot; and sent at a monster by a tap, they chase it until the button is theirs again':
     onField(async game => {
