@@ -23,7 +23,7 @@ import { sqWorks } from './square3dworks.js';
 import { sqNight } from './square3dnight.js';
 import { folkStep } from './townsfolk.js';
 import { sqFolk, sqFolkAt, sqFolkMove, sqOverlay } from './square3dfolk.js';
-import { talkView } from './square3dtalk.js';
+import { talkView } from './square3doutline.js';
 import { sbPick, sbPlaces, sbPlacesStep } from './square3dplaces.js';
 import { animateSquare, sqBuild, sqLoadShow } from './square3dbuild.js';
 import { sqKeepers } from './square3dkeepers.js';

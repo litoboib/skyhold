@@ -14,7 +14,7 @@ import { t3Free, t3KeepPrograms } from './town3dfree.js';
 import { T3Q, t3Arm, t3Body, t3Hair, t3QFig, t3Size } from './town3dfig.js';
 import { t3CustomOf, t3Own } from './town3drig.js';
 import { RCOL } from './raid.js';
-import { isOutline } from './square3dtalk.js';
+import { isOutline } from './square3doutline.js';
 
 const FIG = {
   w: 180, // the stage picture, in pixels (cards show it smaller)
