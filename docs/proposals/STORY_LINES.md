@@ -6,8 +6,8 @@ like:** every line has a number, so "not 1c, not 3b" is answer enough.
 Every line here was put into the talk box at 640x360: none takes more than two rows, even with letters
 1.3 times as large.
 
-Section 1 is already changed in the game (words only). **Of the rest the first two small moments
-(section 4, A and B) are in the game.**
+Section 1 is already changed in the game (words only). **Of the rest the three small moments
+(section 4) are in the game.**
 
 It builds on OPENING.md, and on your design direction of 23 December: the thirty fighters who left and
 never came back, and a portal that nobody understands.
@@ -148,7 +148,9 @@ and none of them stops you from playing on.
 - **What it needs:** an innkeeper: a new figure, or one of the townspeople's figures used again; the
   words, the note in the save, and a place in the evening for it. Medium.
 
-### C. The doorstop
+### C. The doorstop (chosen and built; on any morning once the opening is over, until it is heard)
+
+![Orrin tells of the loaf, on a small phone](story-doorstop.jpg)
 
 - **Who and where:** Orrin the baker, on the Great Square, the first morning after the attack.
 - **What is said:**

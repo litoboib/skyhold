@@ -370,6 +370,7 @@ module.exports = {
         Object.assign(g, { x: R.units[0].x + 20, y: R.units[0].y, tgt: null });
         g.threat = new Map([[R.units[0], 1e9]]);
         g.aggro = true;
+        R.units[0].spd = 0; // (cornered: a shooter with room would back away and never be struck)
         for (let i = 0; i < 4000 && !R.over; i++) raidStep(0.025);
         raidHud(true);
       });

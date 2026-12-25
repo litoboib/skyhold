@@ -256,7 +256,7 @@ export function delveUnit(u, aggro, alive, fighting, dt) {
     u.state = follow(u, alive, dt) ? 'march' : 'idle';
     return true;
   } else home = delveSlot(u, alive);
-  const far = rdist(u, home);
+  const far = rdist(u, (u.tether = home)); // (their leash's end, in a fight: js/fightstand.js)
   // On the move, keep up. Holding, a champion fights with their usual sense (the tank
   // protects, the wounded fall back, archers step away), but never strays past the leash.
   if (!fighting || (R.dest && !besides(R.dest)) || far > DELVE.leash) {

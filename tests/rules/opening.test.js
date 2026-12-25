@@ -74,7 +74,7 @@ module.exports = {
         eq(r.lines.length, 3, 'three lines');
         ok(r.lines[2].includes('Mira'), 'the last one names you');
       }),
-  'a town from before the opening never sees the thirty names or the bowl, and loads as it was':
+  'a town from before the opening never sees the thirty names, the bowl or the baker, and loads as it was':
     () =>
       withGame(async game => {
         const raw = fs.readFileSync(
@@ -93,10 +93,14 @@ module.exports = {
           const d = new Date(worldNow());
           d.setHours(19, 0, 0, 0);
           S.wt = +d;
+          const evening = bowlLines('Aria');
+          d.setHours(8, 0, 0, 0);
+          S.wt = +d;
           return [
             thirtyLines('Aria'),
-            bowlLines('Aria'),
-            'thirty' in S || 'bowl' in S,
+            evening,
+            doorstopLines(),
+            'thirty' in S || 'bowl' in S || 'loaf' in S,
             names ===
               JSON.parse(raw)
                 .champs.concat(JSON.parse(raw).bench)
@@ -104,7 +108,7 @@ module.exports = {
                 .join(),
           ];
         }, raw);
-        eq(r, [null, null, false, true]);
+        eq(r, [null, null, null, false, true]);
       }),
   'the innkeeper sets a bowl for the first to fall in a new town: in the evening, once, and it changes nothing':
     () =>
@@ -138,6 +142,40 @@ module.exports = {
         eq(r.lines.length, 3, 'three lines');
         ok(r.lines[0].includes(r.first) && r.lines[2].includes('Mira'), 'for the first to fall');
         eq([r.before[0], r.after[0]], [0, null], 'kept in the save until it is heard');
+        eq(r.after[1], r.before[1], 'and nothing else changes');
+      }),
+  'the baker tells of the loaf on a morning once the opening is over: once, and it changes nothing':
+    () =>
+      withGame({ seed: 'loaf' }, async game => {
+        const r = await game.evaluate(take => {
+          const hour = h => {
+            const d = new Date(worldNow());
+            d.setHours(h, 0, 0, 0);
+            S.wt = +d;
+          };
+          eval('(' + take + ')')(0);
+          hour(8);
+          const early = doorstopLines();
+          openingEnd();
+          const lines = doorstopLines();
+          hour(14);
+          const noon = doorstopLines();
+          hour(8);
+          const kept = () => JSON.parse(localStorage.getItem('skyhold')).loaf ?? null,
+            rest = () => JSON.stringify([S.res, S.champs, S.bench, S.inv]);
+          save();
+          const before = [kept(), rest()];
+          doorstopTold();
+          const after = [kept(), rest()];
+          return { early, noon, lines, before, after, told: doorstopLines() };
+        }, TAKE);
+        eq(
+          [r.early, r.noon, r.told],
+          [null, null, null],
+          'not in the opening, after noon, or twice',
+        );
+        eq(r.lines.length, 3, 'three lines');
+        eq([r.before[0], r.after[0]], [true, null], 'kept in the save until it is heard');
         eq(r.after[1], r.before[1], 'and nothing else changes');
       }),
   'two new games call different people': async () => {
