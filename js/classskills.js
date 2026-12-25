@@ -11,7 +11,8 @@ import { emit } from './hooks.js';
 import { t } from './text.js';
 import { R, RELEM, rdist } from './raid.js';
 import { raidAggro, raidMoveTo, raidShotLands, raidWake, wider } from './raidfight.js';
-import { dClear, dWalk, leapt, walkOver } from './delve.js';
+import { leapt, walkOver } from './delve.js';
+import { dClear, dWalk } from './delvewalk.js';
 import { aimedAt } from './aim.js';
 import { monstersNear as near, takes } from './classpick.js';
 

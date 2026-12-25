@@ -31,6 +31,13 @@ async function hands(page) {
   return {
     touch,
     at,
+    // Touches that say when they happened, ms after the first: a busy machine sends them further apart
+    // than fingers move, and a finger down for 0.4 s on a skill is a look at its reach, not a tap.
+    timed() {
+      const from = Date.now() / 1000;
+      return (ms, type, ...touchPoints) =>
+        input.send('Input.dispatchTouchEvent', { type, touchPoints, timestamp: from + ms / 1000 });
+    },
     // One finger lands on a, and while it is there another taps b.
     async both(a, b, held = 0) {
       const A = await at(a, 0),
@@ -73,7 +80,7 @@ module.exports = {
     eq(await page.evaluate(() => window.taps), ['s0', 'big']);
   }),
   'a skill tapped before the finger that drinks a potion has lifted is still cast': inMist(
-    async (page, { touch, at }) => {
+    async (page, { timed, at }) => {
       await page.evaluate(() => {
         const u = R.lead;
         u.c.inv.fill(null);
@@ -83,12 +90,13 @@ module.exports = {
       });
       const A = await at('.rwb.pot[data-rb]', 0),
         B = await at('.rwb[data-ra="w:wall"]', 1);
-      await touch('touchStart', A);
-      await touch('touchStart', A, B);
-      await touch('touchEnd', A);
+      const touch = timed();
+      await touch(0, 'touchStart', A);
+      await touch(60, 'touchStart', A, B);
+      await touch(120, 'touchEnd', A);
       // (Drunk: the count on its button is another, and the wheel was drawn anew.)
       await page.waitForFunction(() => R.lead.c.inv[0].q === 1, null, { timeout: 60000 });
-      await touch('touchEnd', B);
+      await touch(180, 'touchEnd', B);
       await page.waitForFunction(() => R.lead.wall > 0, null, { timeout: 60000 });
     },
   ),

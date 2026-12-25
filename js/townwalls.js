@@ -2,7 +2,7 @@
 // one, and no arrow or spell flies through. The town gets the same grid of open and closed cells a
 // dungeon's halls have (js/delve.js), with every cell whose middle lies in a house closed; walking
 // round them, lines of sight and where monsters may stand all follow from it.
-import { DCELL } from './delve.js';
+import { DCELL } from './delvewalk.js';
 
 /** Whether the spot (x, y) lies in house h (a rectangle round its middle, turned by h.rot). */
 export function inHouse(/** @type {any} */ h, /** @type {number} */ x, /** @type {number} */ y) {

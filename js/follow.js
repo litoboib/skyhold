@@ -6,7 +6,8 @@
 import { RAID } from './dungeons.js';
 import { R, rclamp, rdist } from './raid.js';
 import { raidMoveTo } from './raidfight.js';
-import { dClear, delveSlot, dWalk } from './delve.js';
+import { delveSlot } from './delve.js';
+import { dClear, dWalk } from './delvewalk.js';
 
 const F = RAID.follow;
 /** @typedef {{ x: number, y: number }} Spot */

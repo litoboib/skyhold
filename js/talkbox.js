@@ -5,7 +5,7 @@ import { t } from './text.js';
 import { byId, fillPanel, qs } from './dom.js';
 import { faceIn } from './callbox.js';
 import { championFace } from './hero.js';
-import { figFaceOf } from './fig3d.js';
+import { keeperFace } from './square3dkeepers.js';
 import { mood } from './lodge.js';
 import { clash, relV } from './relationships.js';
 import { wxNow } from './weather.js';
@@ -41,7 +41,7 @@ function html(/** @type {Talk} */ k, /** @type {string} */ face) {
 /** Shows talk k in the streets' panel, on the page it was turned to. */
 export function talkShow(/** @type {HTMLElement} */ el, /** @type {Talk} */ k) {
   const face = (/** @type {boolean} */ later) =>
-      k.c ? championFace(k.c, later) : figFaceOf(k.keeper.k.model, k.keeper.holder, later),
+      k.c ? championFace(k.c, later) : keeperFace(k.keeper, later),
     now = html(k, face(true)),
     had = el.contains(document.activeElement)
       ? /** @type {HTMLElement} */ (document.activeElement).dataset.ta

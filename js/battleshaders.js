@@ -7,7 +7,8 @@ import { famOf, mon } from './combat.js';
 import { D3, d3Build, d3Dispose } from './delve3d.js';
 import { d3MakeFig } from './delve3dfig.js';
 import { RAID } from './dungeons.js';
-import { R, levelMap } from './raid.js';
+import { R } from './raid.js';
+import { levelMap } from './raidmap.js';
 import { T3 } from './town3d.js';
 import { t3Kept } from './town3dfree.js';
 

@@ -50,7 +50,15 @@ async function runCase(f, name, fn) {
   } catch (e) {
     // The first line, or all of it for picture checks (their map of what changed).
     // And the line of the test it came from: "Timeout exceeded" alone does not say what never came.
-    const msg = f === 'pictures.test.js' ? e.message : String(e.message).split('\n')[0],
+    // For a wait or a tap that ran out of time, also the browser's own account of it (what it
+    // waited for, what was in the way), without its repeats.
+    const lines = String(e.message)
+        .replace(/\x1b\[\d+m/g, '')
+        .split('\n'),
+      log = /Timeout \d+ms exceeded/.test(lines[0])
+        ? [...new Set(lines.slice(1).filter(l => l.trim()))].slice(0, 14)
+        : [],
+      msg = f === 'pictures.test.js' ? e.message : [lines[0], ...log].join('\n'),
       at = String(e.stack).match(/[\w.]+\.test\.js:\d+/)?.[0];
     return {
       ok: false,

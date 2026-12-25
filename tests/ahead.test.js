@@ -7,7 +7,8 @@ const countPictures = () => {
   const give = URL.createObjectURL;
   /** @type {any} */ (window).pictures = 0;
   URL.createObjectURL = what => {
-    /** @type {any} */ (window).pictures++;
+    // (Not the menus' little drawings, which are files with a name: js/pictos.js.)
+    if (!(what instanceof File)) /** @type {any} */ (window).pictures++;
     return give.call(URL, what);
   };
 };

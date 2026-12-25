@@ -1,4 +1,4 @@
-/* Aiming with the thumb and the Gather button (js/aimview.js, js/gatherview.js). */
+/* Aiming with the thumb and the Stay close button (js/aimview.js, js/gatherview.js). */
 .rwheel > .rwb {
   touch-action: none; /* a slide on a skill aims it */
 }
