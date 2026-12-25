@@ -37,6 +37,9 @@ const party = ([L, star, third, second = 'healer']) => {
     return mk(role || who, '', '', [role ? who : pick(SKILLS[who])]);
   };
   S.champs = [mk('tank'), other(second), other(third)];
+  // (npm run balance -- potions=1: five Regular healing potions between them.)
+  if (globalThis.balancePotions)
+    S.champs.forEach((c, i) => (c.inv[0] = { k: 'potion', q: i < 2 ? 2 : 1 }));
   S.bench = [];
   S.unlocked = L;
   S.started = true;
@@ -57,6 +60,7 @@ const person = () => {
     shielded: () => false,
     gathering: () => true,
     raidForget: () => {},
+    sipAlone: () => -1,
   };
   for (const k in none) if (!(k in globalThis)) globalThis[k] = none[k];
   globalThis.balancePerson = (looks, calm) => {
@@ -159,6 +163,11 @@ const person = () => {
         return;
       }
       post ??= { x: u.x, y: u.y };
+      // Close to falling, anyone drinks a potion they carry, as companions do by themselves.
+      if (u.hp / u.max < BAG.autoAt && u.bagCd <= 0) {
+        const i = sipAlone(u.c, u.hp / u.max);
+        if (i >= 0) raidUseItem(u, i);
+      }
       if (looks && (circles(u) || R.t < leaving)) return void skills(u, foes);
       if (looks) {
         casts(u, foes);
