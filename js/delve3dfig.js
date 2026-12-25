@@ -284,6 +284,8 @@ function d3FlowStep(u, flow, dt) {
   // (the streaks' picture is shared, so it follows the battle's clock, not each figure)
   d.rise.material.map.offset.y = -((R.t * FLOW.climb) % 1);
 }
+// The necromancer's dead have a green light in them: friends, not more goblins.
+const RISEN = [0.03, 0.17, 0.05];
 // A figure off the screen does not move its limbs: the time that goes by is kept, and made up for
 // here in one go, before it is seen again or does something else.
 function d3Catch(f) {
@@ -401,7 +403,7 @@ function d3Pose(o, f, dt, gdt) {
   // A short warm flash when struck, not a white-out; a cold blue cast while chilled.
   const k = hitFlash(o),
     c = chillOf(o),
-    [gr, gg, gb] = (f.mon && trickGlow(o)) || [0, 0, 0];
+    [gr, gg, gb] = (f.mon && trickGlow(o)) || (o.minion ? RISEN : [0, 0, 0]);
   f.mats.forEach(
     m =>
       m.emissive &&
@@ -569,7 +571,7 @@ export function d3Figures(dt, gdt) {
       f.mats.forEach(m => {
         m.transparent = true;
         m.opacity = 0.55;
-        m.color = new THREE.Color(k.minion ? 0x6a8a68 : 0x5a4a8a);
+        m.color = new THREE.Color(k.minion ? 0xa8d49c : 0x5a4a8a);
       });
       f.ring.color.set(k.minion ? '#9dff9a' : '#b69cff');
       view.figs.set(k, f);

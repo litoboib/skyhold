@@ -111,7 +111,7 @@ interface Delve3D {
   /** marks drawn on the floor (rings, paths), from a canvas */
   decal?: import('three').Mesh<import('three').PlaneGeometry, import('three').MeshBasicMaterial>;
   /** the canvases it uses, by size in pixels */
-  decals: Record<number, Tex3>;
+  decals: Record<string, Tex3>;
   portal?: {
     pool: import('three').Mesh<Geo3, import('three').MeshBasicMaterial>;
     swirl: Mesh3;

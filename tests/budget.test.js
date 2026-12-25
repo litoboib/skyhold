@@ -152,6 +152,26 @@ module.exports = {
         R.sel = R.units[0];
         const ringed = busiest(),
           shown = D3.decal.visible;
+        // An archer's red line that runs far off the screen, and a trap out of sight: only what the
+        // screen shows of them is sent.
+        const L = R.lead,
+          off = { x: L.x - 430, y: L.y - 430, r: 24, arm: 0, end: 1e9 };
+        R.snares = [off];
+        R.sel = null;
+        const g = R.gobs[0];
+        const kept = { ...g };
+        Object.assign(g, { x: L.x - 60, y: L.y, spawnAt: 0, dead: false, aggro: true });
+        g.aim = { x: g.x, y: g.y, a: 0, far: 270, from: R.t, end: R.t + 1, zones: [] };
+        const lined = busiest();
+        Object.assign(g, kept, { aim: null });
+        R.snares = [];
+        // Someone hides: what draws them see-through was made ready when the battle opened.
+        const made = new Set(T3.ren.info.programs);
+        R.units[0].hid = 1;
+        d3Draw();
+        R.units[0].hid = 0;
+        d3Draw();
+        const late = T3.ren.info.programs.filter(p => !made.has(p)).length;
         P.texSubImage2D = texSubImage2D;
         // (the next battle may show something new, a chest say, and need a shader for that)
         const first = [...T3.ren.info.programs];
@@ -161,12 +181,15 @@ module.exports = {
         startDungeon(1);
         d3Draw();
         const again = first.filter(p => !T3.ren.info.programs.includes(p)).length;
-        return { calm, ringed, shown, first: first.length, again };
+        return { calm, ringed, lined, late, shown, first: first.length, again };
       });
       // (the whole floor is 1100 dots across: a million of them)
       ok(r.calm < 100000, `a calm frame sends ${r.calm} dots`);
       ok(r.shown, 'the ring round the selected champion shows');
       ok(r.ringed < 400000, `a frame with a ring on the floor sends ${r.ringed} dots`);
+      // (a line crosses the whole screen: about half the floor, not all of it)
+      ok(r.lined < 600000, `a frame with a red line across it sends ${r.lined} dots`);
+      eq(r.late, 0, 'shaders built in the middle of the fight for one who hides');
       ok(r.first > 10, `${r.first} shaders in the first battle`);
       ok(r.again === 0, `the second battle lost ${r.again} of the first one's shaders`);
     } finally {
