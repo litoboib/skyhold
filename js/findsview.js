@@ -45,23 +45,28 @@ let fresh = false,
   freshT = 0,
   shown = /** @type {any} */ (null); // the question on the card
 const early = new Set(); // the fingers that came down too soon
-let lifted = { early: false, at: -Infinity }; // the last finger to leave the screen
+// The last finger to leave the screen: when it did (at), and when the page heard of it (seen).
+let lifted = { early: false, at: -Infinity, seen: -Infinity };
+// When the answers on screen could first be taken. A busy phone hears of a touch late: what counts
+// is when the finger came down (the touch's own time), not when the page got to it.
+let readyAt = 0;
 addEventListener(
   'pointerdown',
   e => {
-    if (fresh || !dlg.open) early.add(e.pointerId);
+    if (fresh || !dlg.open || e.timeStamp < readyAt) early.add(e.pointerId);
     else early.delete(e.pointerId);
   },
   true,
 );
 addEventListener(
   'pointerup',
-  e => (lifted = { early: early.delete(e.pointerId), at: performance.now() }),
+  e => (lifted = { early: early.delete(e.pointerId), at: e.timeStamp, seen: performance.now() }),
   true,
 );
-const tooSoon = () =>
+const tooSoon = (/** @type {Event} */ e) =>
   dlg.classList.contains('field') &&
-  (fresh || (lifted.early && performance.now() - lifted.at < 400));
+  (fresh ||
+    (lifted.early && Math.min(e.timeStamp - lifted.at, performance.now() - lifted.seen) < 400));
 
 // Draws the card only when what it says has changed, so that no tap is lost.
 function paint(/** @type {string} */ html) {
@@ -75,10 +80,12 @@ function show(/** @type {boolean} */ field) {
   const ask = trip()?.mist.ask;
   if (field && (!dlg.open || shown !== ask)) {
     fresh = true;
+    readyAt = Infinity;
     const turn = ++freshT,
       now = () => {
         if (turn !== freshT) return;
         fresh = false;
+        readyAt = performance.now();
         findsDraw();
       };
     // (From when it is on the screen: a slow phone may take a while to draw it.)
@@ -159,7 +166,7 @@ dlg.addEventListener('click', e => {
     return hide();
   }
   // (A double tap must not strike the vein twice, nor answer what comes after.)
-  if (!r || tapRepeats() || tooSoon()) return;
+  if (!r || tapRepeats() || tooSoon(e)) return;
   const town = !watching();
   if (!askChoose(r, k)) return draw(r);
   emit('trip:answered'); // (the light on the Mist button goes out at once)
