@@ -6,6 +6,10 @@
 // Usage: npm run balance                    level 1 (the goblin town), 20 battles for each row
 //        npm run balance -- 40 1:1 1:3      40 battles each of level:star rows
 //        npm run balance -- 200 1:1:Mage:person    level:star:third champion:player
+//        npm run balance -- 100 off=wind    one new piece of the fights turned back, for this run
+//                                           only (OFF; several: off=wind,heals)
+//        npm run balance -- 100 set='TANK_SKILLS.wind.pow = 0.015'   numbers changed for this run
+//        npm run balance -- 100 game=<dir>  the game in another folder, led by today's players
 // Only level 1 is checked for now (the owner's choice): deeper levels are not tuned yet.
 //        npm run balance -- --save          also keeps the results in scripts/balance.json
 //        npm run balance -- --check         compares with scripts/balance.json (GitHub runs this)
@@ -16,7 +20,9 @@
 const fs = require('fs'),
   os = require('os'),
   path = require('path');
-const { open, closeBrowser } = require('../tests/lib'),
+const opt = k => (process.argv.find(a => a.startsWith(k + '=')) || '').slice(k.length + 1),
+  GAME = path.resolve(opt('game') || path.join(__dirname, '..'));
+const { open, closeBrowser } = require(path.join(GAME, 'tests/lib')),
   { person, party, battle } = require('./balanceplayer'),
   compare = require('./balancecheck');
 
@@ -30,7 +36,31 @@ const args = process.argv.slice(2),
   CHUNK = 20,
   JOBS = Math.max(1, Math.min(4, +process.env.BALANCE_JOBS || os.availableParallelism()));
 // A row's name is its case: 'level:star' (the computer, with an Assassin) or all four parts.
-let rows = args.filter(a => a.includes(':'));
+// (docs/proposals/BALANCE_AFTER.md: which new piece moved the goblin town.)
+const OFF = {
+  // Nobody learns Second Wind.
+  wind: `TANK_SKILLS.wind.star = 99`,
+  // The class skills' newest amounts.
+  amounts: `DPS_SKILLS.longshot.pow = 1.4; DPS_SKILLS.charge.pow = 1.3`,
+  // The enhancers' and sabotagers' mana, as first planned.
+  costs: `for (const k in SUPPORT_USE) SUPPORT_USE[k].mp += 10`,
+  // The person's own answers to snares, shields and a chased healer. (Companions keep theirs.)
+  tricks: `balanceOff = 'tricks'`,
+  // The healers' spells as strong and as slow as before the class skills.
+  heals: `HEAL_SKILLS.bloom.now = 0; HEAL_SKILLS.grace.cast = 2.5; HEAL_SKILLS.radiance.cast = 4;
+    HEAL_SKILLS.chorus.pow = 0.8; HEAL_SKILLS.tide.pow = 0.45`,
+};
+const set = [
+  ...opt('off')
+    .split(',')
+    .filter(Boolean)
+    .map(k => {
+      if (!OFF[k]) throw new Error('off= knows ' + Object.keys(OFF));
+      return OFF[k];
+    }),
+  opt('set'),
+].join(';');
+let rows = args.filter(a => /^\d+:\d/.test(a));
 if (!rows.length)
   rows = [
     ...['1:1', '1:2', '1:3'],
@@ -51,6 +81,7 @@ async function play(row, chunk, count) {
     out = [];
   try {
     await page.evaluate(person);
+    if (set) await page.evaluate(set => void (0, eval)(set), set);
     for (let i = 0; i < count; i++) {
       await page.evaluate(party, [L, star, third]);
       out.push(await page.evaluate(battle, [L, who]));

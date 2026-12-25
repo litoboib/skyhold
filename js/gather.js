@@ -95,6 +95,8 @@ export function gatherStep() {
  * do close to them. Orders the player gives them meanwhile come first. */
 export function gatherUnit(u, dt) {
   const L = R.lead;
+  // (Who leads since the last leader fell gathers round nobody.)
+  if (u === L && u.order?.gather) u.order = null;
   if (!gathering() || u === L || (u.order && !u.order.gather)) return false;
   if (rdist(u, L) > GATHER.far) {
     u.order = u.cast = null;
