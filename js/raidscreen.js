@@ -27,7 +27,8 @@ import {
   raidUseItem,
 } from './raidorders.js';
 import { raidDraw } from './raiddraw.js';
-import { T3, gfxSkip, t3Ensure, t3Safe } from './town3d.js';
+import { T3, t3Ensure, t3Safe } from './town3d.js';
+import { gfxSkip } from './town3dgfx.js';
 import { D3, d3Dispose, d3Want } from './delve3d.js';
 import { on } from './hooks.js';
 import { d3Draw, d3Ground, d3Pick } from './delve3dframe.js';

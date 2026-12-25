@@ -7,7 +7,7 @@ import { T3S } from './dom.js';
 import { STREET } from './openingdata.js';
 import { townModel } from './openingstage.js';
 import { cobbleStones, cobbles, solid } from './square3dground.js';
-import { gfxLight } from './town3d.js';
+import { gfxLight } from './town3dgfx.js';
 import { t3Batch, t3Merge } from './town3dkit.js';
 import { t3Free } from './town3dfree.js';
 
