@@ -22,11 +22,11 @@ import {
   dustPuff,
   fallMarks,
   hitGlints,
-  hitNumbers,
   ringMark,
   slashMark,
   woundMarks,
 } from './hitfx.js';
+import { hitNumbers } from './hitnumbers.js';
 import { bossBar, crowded, trickMarks, urgent } from './castmarks.js';
 import { underfoot } from './classskillsfx.js';
 import { bannersUp, supportMarks } from './supportmarks.js';
