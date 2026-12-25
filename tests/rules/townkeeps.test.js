@@ -1,0 +1,83 @@
+// What a save counts on in Stonebridge stays where the town of 24 December 2026 (the one players
+// have) had it: the eight lots in plot order, the building each fixed place moved into, the six
+// homes of the Inn Quarter and the portal. The town may be dressed and may grow round them, but a
+// player's building still stands on its lot and a champion's home is still their home.
+const { withGame, eq } = require('./lib');
+
+// Each lot: its middle (x, z) and its turn; each named building and home: where it stands.
+const LOTS = [
+    [4.82, 22.69, 3.35],
+    [-6.39, 22.3, 2.86],
+    [10.89, 20.48, 3.63],
+    [-12.29, 19.67, 2.58],
+    [-20.48, 10.89, 2.06],
+    [-22.69, 4.82, 1.78],
+    [22.3, -6.39, 4.99],
+    [-16.97, -15.82, 0.82],
+  ],
+  NAMED = {
+    apothecary: [22.85, 3.98],
+    bank: [23.29, 28.76],
+    blacksmith: [-36.54, 5.81],
+    'budget-inn': [-50.14, 6.15],
+    enchanter: [-35.84, 11.99],
+    'explorers-guild': [-50.53, -9.91],
+    fountain: [-0.01, 0],
+    inn: [14.2, 49.54],
+    'notice-board': [4.68, -15.29],
+    tavern: [-21.68, -8.32],
+    'town-hall': [-6.9, -22.98],
+  },
+  HOMES = [
+    [4.78, 45.38],
+    [6.49, 45.17],
+    [4.64, 52.73],
+    [6.36, 52.42],
+    [17.9, 42.55],
+    [21.8, 46.35],
+  ];
+
+module.exports = {
+  'every lot, named building, home and the portal stands where the players’ town has it': () =>
+    withGame({}, async game => {
+      const got = await game.evaluate(() => {
+        const r2 = v => Math.round(v * 100) / 100;
+        const named = {};
+        for (const [n, ...m] of PLACES.placed)
+          if (!/^(house|lamp|bench|tree|terrace|stair|market)/.test(n))
+            (named[n] ||= []).push([r2(m[9]), r2(m[11])]);
+        return {
+          lots: PLACES.lots.map(l => l.slice(0, 3).map(r2)),
+          named,
+          homes: ROWS.map(h => h.slice(0, 2)),
+          portal: [PORTAL.deg, PORTAL.r],
+          moved: MOVED,
+          own: OWN,
+        };
+      });
+      eq(got.lots, LOTS, 'the eight lots, in plot order');
+      eq(
+        got.named,
+        Object.fromEntries(Object.entries(NAMED).map(([n, at]) => [n, [at]])),
+        'the named buildings, one of each',
+      );
+      eq(got.homes, HOMES, 'the six homes');
+      eq(got.portal, [272, 13.5], 'the portal, on the west side of the Great Square');
+      eq(
+        got.moved,
+        {
+          chamber: 'inn',
+          synth: 'enchanter',
+          guard: 'town-hall',
+          lodge: 'budget-inn',
+          wild: 'explorers-guild',
+        },
+        'the building each fixed place is in',
+      );
+      eq(
+        got.own,
+        { smithy: 'blacksmith', forge: 'blacksmith', apoth: 'apothecary' },
+        'the kinds with a building of their own',
+      );
+    }),
+};
