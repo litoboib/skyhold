@@ -54,7 +54,9 @@ For every cut, in this order:
 6. One file's cut is one commit. A module cannot assign another module's `let`: `R` is set only in
    `raid.js`, so `raidForget` and `raidClose` stay there.
 
-Easiest and safest first: 1 to 4 below are pure moves of whole functions. 5 to 10 open a long function.
+Five of the ten (3, 4, 7, 8, 9) were cut by other helpers the same night, each on its own branch: their
+sections say what is coming. Still to cut: 1 and 2 (pure moves of whole functions), 5 and 6 (3D), and
+10, which opens a long function.
 
 ## The ten files (line numbers as of 1340f36; `raid.js` and `map.js` have since grown by 1 and 3)
 
@@ -78,28 +80,26 @@ Easiest and safest first: 1 to 4 below are pure moves of whole functions. 5 to 1
   `startBattle`, `showBattle`, `raidForget`, `raidClose`.
 - Order: map, results, defense.
 
-### 3. `hitfx.js` (738) → 4 files, all showing
+### 3. `hitfx.js` (738): cut already, on `claude/goblins-fight-back` (code moved only; not joined yet)
 
-- **`groundmarks.js`** (about 310): `cracks`, `dangerMark`, `slamMarks`, `ringMark`, `spellMark`,
-  `fallMarks` (with `LAST`, `CAST`).
-- **`woundmarks.js`** (about 155): `chillOf`, `woundMarks`, `buffMotes`, `selfHealGlow` and their helpers
-  (`slowed`, `wearing`, `drop`, `flake`).
-- **`hitnumbers.js`** (about 80): `hitNumbers`, `numberPic` and their stores.
-- **Stays** (about 195): the listener for the fight's signals, `hitGlints`, `hitFlash`, `slashMark`,
-  `clawMark`, `dustPuff`, `boltMark`. `mine()` (the marks kept per battle) becomes an export: the ground
-  marks read it.
+- **`groundmarks.js`** (324): `dangerMark`, `slamMarks`, `ringMark`, `fallMarks`.
+- **`woundmarks.js`** (168): `chillOf`, `woundMarks`, `buffMotes`, `selfHealGlow`.
+- **`hitnumbers.js`** (91): `hitNumbers`.
+- **Stays** (184): the glints, `hitFlash`, `slashMark`, `clawMark`, `dustPuff`, `boltMark`, and the
+  shared `scatter`, `clamp`, `mine`.
 
-### 4. `town3d.js` (793) → 4 files, all showing
+### 4. `town3d.js` (793): cut already, on `claude/support-skills` (code moved only; not joined yet)
 
-- **`town3dart.js`** (about 270): loading the art: `artIn`, `artLoad`, `artBack`, `artAgain`,
-  `ART_AGAIN`, `PACK_WAIT`, `packUrls`, `t3LoadAll`, `t3Sub`.
-- **`gfx.js`** (about 115): graphics quality: `GFX`, `gfxAuto`, `gfxPace`, `paceRest`, `gfxSkip`,
-  `gfxDpr`, `gfxLight`, `gfxApply`, `GFX_PACE`, `GFX_IDLE`, `GFX_VIEWS`.
-- **`town3dmemory.js`** (about 105): freeing graphics memory: `t3Kept`, `t3Free`, `t3KeepPrograms`,
-  `t3Merge`.
-- **Stays** (about 300): `T3`, the camera (`CAM3`, `cam*`, `t3Fit`), start-up and its checks
-  (`t3Ensure`, `t3Create`, `t3Verify`, `t3Safe`, `t3Why`), the building blocks (`t3Batch`, `t3Clean`).
-- Order: gfx, memory, art (the art loader is the one most others wait on).
+- **`town3dart.js`** (205): unpacking the art (`t3LoadAll`, `packUrls`, `PACK_WAIT`).
+- **`town3dcam.js`** (57): the camera (`CAM3`, `cam*`) and the picture's size (`t3Fit`).
+- **`town3dgfx.js`** (122): graphics quality, the watch on the pace, the battery saver (`GFX*`, `gfx*`).
+- **`town3dkit.js`** (154): building blocks (`t3Batch`, `t3Merge`, `t3DrawnTex`).
+- **`town3dfree.js`** (71): freeing graphics memory (`t3Free`), keeping built shaders (`t3KeepPrograms`).
+- **Stays** (216): the one renderer (`T3`, `t3Ensure`, `t3Want`), waiting for the art (`artIn`,
+  `artAgain`), the checks that turn 3D off (`t3Verify`, `t3Safe`).
+- The same branch also cut `town3dfig.js` (536) into itself (274) and **`town3drig.js`** (272, champions
+  with a model of their own), and `square3dtalk.js` (481) into itself (387) and
+  **`square3doutline.js`** (101). No name is passed on from the old file: importers were mended.
 
 ### 5. `delve3d.js` (885) → 5 files, all showing
 
@@ -116,39 +116,29 @@ Easiest and safest first: 1 to 4 below are pure moves of whole functions. 5 to 1
 - **`delve3dlight.js`** (about 210): `shadowKinds`, `d3Fires`, `floorSeen` and its helpers, `d3Mood`.
 - **Stays** (about 300): `d3Draw`, `d3Pick`, `d3Ground`, `drawCamp`.
 
-### 7. `square3dplaces.js` (887) → 4 files, all showing
+### 7. `square3dplaces.js` (887): cut already, on `claude/town-plan` (code moved only; not joined yet)
 
-It is code, not a table (it builds the lots and their names), so it has a ceiling too.
+Into `square3dplaces.js` (277), **`square3dlots.js`**, **`square3dportal.js`**, **`square3dnames.js`** and
+**`square3dparts.js`**. What is in each, why `stonebridgeplaces.js` is left alone (a script writes it),
+how `buildings.js` gave its rooms to **`roomtables.js`**, and five further cuts in the town that need
+more than a move: `docs/proposals/MODULES_TOWN.md` on that branch. (There the old files pass some names
+on; the other cuts do not. One way for all is step 2 above: no passing on. Worth settling at the join.)
 
-- **`square3dlots.js`** (about 230): what stands on a lot: `ROOF`, `tradeFront`, `barracks`, `lotHouse`.
-- **`square3dlotground.js`** (about 160): `pavingTexture`, `lotGround`, `drawnRing`.
-- **`square3dnames.js`** (about 130): the names over places: `tag`, `nameOf`, `buildingTag`,
-  `placeNames`, `sbDoorName`.
-- **Stays** (about 370): `placeMatrix`, `modelSpot`, the portal, `SBP`, `sbPlaces`, `sbPlacesStep`,
-  `claim`, `fits`, `sbPick`. (I know this file by its outline only: check what `shade`, `painted` and
-  `joined` are shared by before moving.)
+### 8. `map.js` (614): cut already, on `claude/town-plan` (code moved only; not joined yet)
 
-### 8. `map.js` (608) → 3 files, all showing
+Into `map.js` (262), **`mappanel.js`**, **`mapmist.js`** and **`mapart.js`**: see
+`docs/proposals/MODULES_TOWN.md` on that branch.
 
-- **`mappanel.js`** (about 200): a building's panel: `chamberParts`, `panelHtml`.
-- **`mapacts.js`** (about 170): what a tap does: `act` with `packing`, `postingOpen`, `contractChoices`.
-- **Stays** (about 240): `matsHtml`, `barHtml`, `hudHtml`, `mapHtml`, the Mist's offer, `bindMap`,
-  `matchupHtml`.
+### 9. `raiddraw.js` (1023): cut already, on `claude/goblins-fight-back` (code moved only; not joined yet)
 
-### 9. `raiddraw.js` (1023) → 4 files, all showing
-
-`raidDraw` alone is 383 lines (581 to 964): it is opened by step 3 above.
-
-- **`raidground.js`** (about 260): `raidGround`, the snow and litter (`snowOf`, `litterOf`, `paintSnow`,
-  `paintRegion`). A pure move; `delve3d` uses `raidGround`.
-- **`raidscenery.js`** (about 300): `raidDrawDefense`, `drawBivouac`, and out of `raidDraw` the wall
-  and gate, ruined houses, pillars, town hall, fires and freed plazas (lines 637 to 790) as
-  `drawScenery(x, view)`.
-- **`raidfigures.js`** (about 400): `raidShade`, `raidMonster`, `raidUnitMarks`, and out of `raidDraw`
-  the fallen, the monsters, the shadows and the champions (lines 791 to 955) as four functions.
-- **Stays** (about 250): `raidDraw` (the camera, the order of the layers, what must be seen at once),
-  `raidDrawFx`.
-- Order: ground, scenery, figures. Proof: the picture tests, pixel for pixel.
+- **`raidground.js`** (321): `raidGround` (also the 3D floor), the Mist's snow and leaf litter,
+  `raidDrawDefense`.
+- **`raidmonsterdraw.js`** (122): `raidMonster`, `raidShade`.
+- **`raidunitmarks.js`** (140): `raidUnitMarks` (both views), `drawBivouac`.
+- **`raidfxdraw.js`** (49): `raidDrawFx`, `flat`.
+- **Stays** (410): `raidDraw`, still one long function. A later cut, if wanted: its scenery (wall and
+  gate, ruined houses, pillars, town hall, fires, freed plazas) as `drawScenery(x, view)`, and the
+  fallen, monsters, shadows and champions as four functions (step 3 above).
 
 ### 10. `raidfight.js` (978) → 5 files, all rules. The last, and the one to take most care with
 
