@@ -104,6 +104,8 @@ export const TEXT = {
   'odds.risky.why': 'Going out {far}, someone here may well die.',
   'odds.doomed': 'They will likely die.',
   'odds.doomed.why': 'Going out {far}, most parties like this lose someone.',
+  'far.why.first': 'Halfway to begin with: nobody here has come home from the Mist yet.',
+  'far.why.weak': 'Halfway to begin with: these champions have only 1 star.',
   'far.job': 'The job may lie further out than they go.',
   'far.told.near': 'They keep near the wall now.',
   'far.told.half': 'They go halfway out now.',

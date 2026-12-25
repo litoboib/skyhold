@@ -1134,6 +1134,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   lodge.js          The Budget Inn: beds, the stable, chefs, happiness, upgrades
   lodgeview.js      The inn's screen: who sleeps where, chefs, upgrades and repairs
   homesview.js      The homes page: the six houses, and giving someone one
+  farstart.js       How far out a party starts when the player has not said: halfway for a first trip and for 1★
   findkinds.js      Data: what a party finds in the Mist, what it pays, how often they ask, how far out
   finds.js          Rules: "They found something": the finds, the question, what each answer does
   findsview.js      The card with their question, in town and in the field; the how far out buttons

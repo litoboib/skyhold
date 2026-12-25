@@ -236,6 +236,40 @@ module.exports = {
       eq(await on('#rmfar'), ['half', 'half'], 'on the map');
     }),
 
+  'a new town’s party is sent halfway out, with the reason, until the player says otherwise': () =>
+    withPage(phone('start'), async page => {
+      await newGame(page, 0);
+      const shown = () =>
+        page.evaluate(() => {
+          draw();
+          return [
+            document.querySelector('.farpick [aria-pressed="true"]').getAttribute('data-far'),
+            document.querySelector('.farwhy')?.textContent || '',
+          ];
+        });
+      await page.evaluate(() => {
+        SET.town = 'map';
+        S.res.food = 60;
+        act('openwild');
+      });
+      const first = await page.evaluate(() => t('far.why.first'));
+      eq(await shown(), ['half', first], 'the first trip');
+      await page.click('.farpick [data-far="far"]');
+      eq(await shown(), ['far', ''], 'the player sends them further');
+      // Another town has not been told: it starts halfway too.
+      await page.evaluate(() => setS(structuredClone(S)));
+      eq(await shown(), ['half', first], 'another town');
+      await page.evaluate(() => {
+        S.tripsHome = 1;
+        S.champs[0].star = 2;
+      });
+      eq(await shown(), ['far', ''], 'a town that brought a trip home');
+      await page.evaluate(() => S.champs.forEach(c => (c.star = 1)));
+      eq((await shown())[0], 'half', 'only 1 star');
+      await page.click('[data-act="mist"]');
+      eq(await page.evaluate(() => R.mist.far), 'half', 'and so they set out');
+    }),
+
   'the guild’s Enter button and its warning are in sight at every size, wherever the page is': () =>
     withPage(phone('enter'), async page => {
       await newGame(page, 0);

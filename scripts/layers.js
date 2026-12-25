@@ -36,6 +36,7 @@ module.exports = {
     'deathnote.js',
     'defenses.js',
     'delve.js',
+    'farstart.js',
     'finds.js',
     'follow.js',
     'hooks.js',
