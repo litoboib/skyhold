@@ -443,7 +443,9 @@ with two of the other four. After it a guard sends you to the Explorers' Guild.
   who left, and yours under them (`js/thirty.js`, on its own; `S.thirty` until it is heard to
   the end). Only in towns that began with the opening. Without 3D the Explorers' Guild's page tells it.
 - On an evening after the first champion of such a town has died, the innkeeper has set a bowl for
-  them: three lines on the Budget Inn's page, once (`js/bowl.js`, on its own; `S.bowl` until then).
+  them: three lines from the innkeeper, once (`js/bowl.js`, on its own; `S.bowl` until then). The innkeeper
+  stands before the Budget Inn, drawn as a townsperson (`KEEPERS` in `js/square3dkeepers.js`); on the
+  town's map the inn's page shows the lines.
 - Every amount is in `js/openingdata.js`; the steps and rules are in `js/opening.js` and
   `js/openingstreet.js`, the screens in `js/openingview.js`.
 - `S.opening` says where the player is, so closing the game at any point comes back to it. It is gone

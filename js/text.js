@@ -1581,6 +1581,7 @@ export const TEXT = {
   'sq.name.guild': 'Oriel Vance',
   'sq.title.smith': 'Blacksmith',
   'sq.title.guild': 'Guild Master',
+  'sq.title.inn': 'Innkeeper',
   'sq.title.patrol': 'Town Guard',
   'sq.title.post': 'Portal Guard',
   // What the shopkeepers say when you talk to them.
@@ -1593,7 +1594,9 @@ export const TEXT = {
     'Mind the sparks. This forge keeps every champion’s weapon keen: +{now}% attack. New gear is made at a smithy.',
   'sq.keeper.guild':
     'Welcome to the Explorers’ Guild. The big crystals are out in the Mist. Planning a trip?',
+  'sq.keeper.inn': 'Beds upstairs, soup on the fire. The stable is free, and worth every crystal.',
   // What someone calls out to you as you come up to them.
+  'sq.call.inn': 'Come in, come in. Wipe your boots.',
   'sq.call.smith': 'Come in, the forge is hot. Is your weapon holding up?',
   'sq.call.smith.forge': 'Come in, the forge is hot. Are those blades still keen?',
   'sq.call.guild': 'There you are! Shall we plan a trip into the Mist?',

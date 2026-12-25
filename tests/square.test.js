@@ -533,12 +533,17 @@ module.exports = {
     withPage(async page => {
       await intoTown(page);
       if (process.env.TEST_DIST) {
-        // The single file has no models, so no shopkeepers either.
-        eq(await page.evaluate(() => SQ.keepers.length), 0, 'no keepers in the single file');
+        // The single file has no models, so only shopkeepers drawn as townspeople (the innkeeper).
+        eq(
+          await page.evaluate(() => SQ.keepers.filter(p => !p.k.look).length),
+          0,
+          'no keepers with a model in the single file',
+        );
         return noErrors(page);
       }
       // Downloads can finish in either order, including after the loading screen closes.
-      await page.waitForFunction(() => SQ.keepers.length === 2, null, { timeout: 60000 });
+      // (With them the innkeeper, who needs no download.)
+      await page.waitForFunction(() => SQ.keepers.length === 3, null, { timeout: 60000 });
       const at = await page.evaluate(() => {
         const p = SQ.keepers.find(p => p.k.at === 'blacksmith');
         return {
@@ -551,7 +556,7 @@ module.exports = {
           you: new THREE.Box3().setFromObject(SQ.fig.g).getSize(new THREE.Vector3()).y,
         };
       });
-      eq([at.n, at.model, at.idle], [2, 'npc-blacksmith', true], 'the blacksmith stands');
+      eq([at.n, at.model, at.idle], [3, 'npc-blacksmith', true], 'the blacksmith stands');
       ok(
         Math.abs(at.tall - at.you) < 0.15 * at.you,
         'as tall as your champion: ' + JSON.stringify(at),

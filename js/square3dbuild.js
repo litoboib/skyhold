@@ -119,7 +119,9 @@ function farFrom(/** @type {string} */ name, /** @type {Record<string, number[][
 /** Fetches the town's models while the player is still on the start screen. */
 export async function townAhead() {
   const byKind = townKinds(),
-    names = [...Object.keys(byKind), ...FIXTURES, ...KEEPERS.map(k => k.model)].filter(townUrl);
+    names = [...Object.keys(byKind), ...FIXTURES, ...KEEPERS.flatMap(k => k.model || [])].filter(
+      townUrl,
+    );
   // (A town that is open already has asked for them all.)
   if (!SQ.scene)
     await Promise.allSettled(
@@ -282,7 +284,7 @@ export function sqBuild() {
 function sqModels(/** @type {Record<string, number[][]>} */ byKind) {
   const names = Object.keys(byKind).filter(n => townUrl(n)),
     fixtures = FIXTURES.filter(n => townUrl(n)),
-    keepers = KEEPERS.filter(k => townUrl(k.model) && byKind[k.at]);
+    keepers = KEEPERS.filter(k => k.model && townUrl(k.model) && byKind[k.at]);
   SQ.loading = names.length + keepers.length + fixtures.length;
   SQ.loaded = SQ.near = SQ.nearLoaded = 0;
   if (!SQ.loading) return sqLoadShow();
@@ -395,7 +397,8 @@ function sqModels(/** @type {Record<string, number[][]>} */ byKind) {
         if (stairs['stair-grand'] && stairs['stair-small']) SQ.steps.visible = false;
       }
     });
-  for (const k of keepers) fetchIn(k.model, g => sqKeeper(k, g, byKind[k.at][0]));
+  for (const k of keepers)
+    fetchIn(/** @type {string} */ (k.model), g => sqKeeper(k, g, byKind[k.at][0]));
   sqLoadShow(); // (how many it waits for is known only now)
 }
 // The loading screen: shown until every model near your champion has come (or been given up on).

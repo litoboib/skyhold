@@ -135,7 +135,7 @@ and none of them stops you from playing on.
 - **What it needs:** the words, and a note in the save that it was told. Oriel is there already. The
   smallest of the three.
 
-### B. The bowl nobody eats (chosen and built, on the inn's page: there is no innkeeper's figure yet)
+### B. The bowl nobody eats (chosen and built; the innkeeper stands before the inn, drawn as a townsperson)
 
 - **Who and where:** the innkeeper, at the Budget Inn, the first evening after a champion has died.
 - **What is said:**

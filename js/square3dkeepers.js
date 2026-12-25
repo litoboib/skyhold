@@ -10,6 +10,11 @@ import { bodySeen, shadeBody, sleeps } from './shade3d.js';
 import { placeMatrix } from './square3dplaces.js';
 import { SQ } from './square3d.js';
 import { squeeze } from './squeeze3d.js';
+import { placedAt } from './stonebridgespots.js';
+import { T3 } from './town3d.js';
+import { t3Man } from './town3dfig.js';
+import { championFace } from './hero.js';
+import { figFaceOf } from './fig3d.js';
 
 // The people who keep the shops: their model (assets/packs/town-<model>.glb), the building they
 // stand in, where in it (across and along its open front, as parts of its half-width and
@@ -17,7 +22,8 @@ import { squeeze } from './squeeze3d.js';
 // they greet with when your champion comes within greet units; their post (title), what they say
 // when you talk to them (line) and what they call out as you pass (says), by their keys in
 // js/text.js; busy: line when their building has workers, forge: both when it is the Forge. name: a personal name's key, once the owner has chosen one.
-/** @type {{ model: string, brightness?: number, at: string, spot: number[], idle: string,
+// One without a model of their own is drawn as a townsperson, from the game's own figures (look).
+/** @type {{ model?: string, look?: any, brightness?: number, at: string, spot: number[], idle: string,
  *   hello: string, greet: number, name?: string, title: string, line: string, says: string, busy?: string,
  *   forge?: { line: string, says: string } }[]} */
 export const KEEPERS = [
@@ -48,21 +54,63 @@ export const KEEPERS = [
     hello: 'agree',
     greet: 4,
   },
+  {
+    look: { role: 'damage', col: '#a65a48', look: { frame: 2, cut: 3, hair: 4, skin: 1 } },
+    title: 'sq.title.inn',
+    line: 'sq.keeper.inn',
+    says: 'sq.call.inn',
+    at: 'budget-inn',
+    spot: [0.3, 1.12],
+    idle: 'idle',
+    hello: 'idle',
+    greet: 4,
+  },
 ];
+/** Where shopkeeper k stands in the building placed at `place`, and which way its front looks. */
+function keeperSpot(/** @type {typeof KEEPERS[number]} */ k, /** @type {number[]} */ place) {
+  const m = placeMatrix(place),
+    box = PLACES.models[k.at].box,
+    at = new THREE.Vector3(
+      (box[0] + box[3]) / 2 + ((box[3] - box[0]) / 2) * k.spot[0],
+      0,
+      (box[2] + box[5]) / 2 + ((box[5] - box[2]) / 2) * k.spot[1],
+    ).applyMatrix4(m),
+    front = new THREE.Vector3(0, 0, 1).transformDirection(m);
+  return { x: at.x, z: at.z, yaw: Math.atan2(front.x, front.z) };
+}
+/** As a champion's shape, for the figure and the face of one who has no model. */
+const asChampion = (/** @type {typeof KEEPERS[number]} */ k) =>
+  /** @type {Champion} */ ({
+    ...{ name: t(k.title), star: 1, tier: 0, hero: true, plain: true, eq: {}, inv: [] },
+    ...k.look,
+  });
+// Those drawn as townspeople come once the town and the champions' figures are there.
+function townsfolkKeepers() {
+  if (!SQ.scene || !T3?.ready) return;
+  for (const k of KEEPERS) {
+    const place = k.look && placedAt(k.at);
+    if (!place || SQ.keepers.some(p => p.k === k)) continue;
+    const f = t3Man({ c: asChampion(k), x: 0, y: 0 }, SQ.scene),
+      { x, z, yaw } = keeperSpot(k, place);
+    f.ring.visible = false;
+    f.g.position.set(x, heightAt(x, z), z);
+    f.o.rotation.y = yaw;
+    shadeBody(f.g);
+    const p = { k, holder: f.g, mixer: f.mixer, near: false, seen: true, late: 0 };
+    sleeps(f.g, () => !p.seen);
+    SQ.keepers.push({ ...p, act: { idle: f.act.idle, hello: null } });
+  }
+}
+/** A shopkeeper's face, for the boxes they speak in. */
+export const keeperFace = (/** @type {any} */ p, later = false) =>
+  p.k.look ? championFace(asChampion(p.k), later) : figFaceOf(p.k.model, p.holder, later);
 // A shopkeeper in their building, facing out of its front, as tall as your champion.
 export function sqKeeper(
   /** @type {typeof KEEPERS[number]} */ k,
   /** @type {any} */ g,
   /** @type {number[]} */ place,
 ) {
-  const m = placeMatrix(place),
-    box = PLACES.models[k.at].box,
-    local = new THREE.Vector3(
-      (box[0] + box[3]) / 2 + ((box[3] - box[0]) / 2) * k.spot[0],
-      0,
-      (box[2] + box[5]) / 2 + ((box[5] - box[2]) / 2) * k.spot[1],
-    ).applyMatrix4(m),
-    front = new THREE.Vector3(0, 0, 1).transformDirection(m),
+  const local = keeperSpot(k, place),
     o = g.scene;
   o.traverse((/** @type {any} */ p) => {
     if (!p.isMesh) return;
@@ -82,7 +130,7 @@ export function sqKeeper(
   o.position.y = -own.min.y * o.scale.y;
   holder.add(o);
   holder.position.set(local.x, heightAt(local.x, local.z), local.z);
-  holder.rotation.y = Math.atan2(front.x, front.z);
+  holder.rotation.y = local.yaw;
   SQ.scene.add(holder);
   shadeBody(holder);
   const mixer = new THREE.AnimationMixer(o),
@@ -122,6 +170,7 @@ export const keeperOf = (/** @type {any} */ q) =>
   (q?.model && !(q.p && q.p.hp <= 0) && SQ.keepers.find(p => p.k.at === q.model)) || null;
 // Each shopkeeper stands; one greets your champion as they come up to the shop.
 export function sqKeepers(/** @type {number} */ dt) {
+  townsfolkKeepers();
   for (const p of SQ.keepers) {
     const near =
       Math.hypot(p.holder.position.x - SQ.x, p.holder.position.z - SQ.z) < p.k.greet + 0.5;
