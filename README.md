@@ -403,7 +403,7 @@ cost nothing in speed; they are there so everything has one place to find and ba
   stables, sky dock, ...), not buildable yet
 - `JOB`, `JSK`, `SKL`: town jobs and their skills; `WORKS`: what buildings do, in numbers;
   `MEALS`: the inn's menu
-- `ROOMS`, `FURNITURE`: building interiors (built-in furniture of each room, furniture the
+- `ROOMS`, `FURNITURE` (in `js/roomtables.js`; `js/buildings.js` passes them on): building interiors (built-in furniture of each room, furniture the
   player can build)
 - `TOWER`: the Magic Tower blueprint (dungeon level needed to build it, which classes may
   study, spell power per Arcane study level, and its list of wings)
@@ -1050,7 +1050,8 @@ js/                 Game code, loaded in this order. Data and rules files never 
                     docs/PORTING.md and scripts/layers.js; npm run lint checks it):
   champions.js      Data: roles, stars, classes, elements, names, summoning, skins, legends, hero
   skills.js         Data: role, support, healer and damage skills, mage spells
-  buildings.js      Data: buildings and planned ones, jobs, lodge, rooms, furniture, Magic Tower
+  buildings.js      Data: buildings and planned ones, jobs, lodge, Magic Tower
+  roomtables.js     Data: the rooms inside the buildings and the furniture to place there
   gear.js           Data: gear kinds, item types, who wields what, quality, grades, slots, runes,
                     consumables
   monsters.js       Data: monster kinds, families, depths, boss relics

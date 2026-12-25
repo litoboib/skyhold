@@ -19,6 +19,7 @@ module.exports = {
     'monsters.js',
     'openingdata.js',
     'packs.js',
+    'roomtables.js',
     'skills.js',
     'stonebridgeplaces.js',
     'stonebridgesolids.js',
