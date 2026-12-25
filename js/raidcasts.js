@@ -10,14 +10,9 @@ import { t } from './text.js';
 import { emit } from './hooks.js';
 import { kindOf } from './combat.js';
 import { R, rdist } from './raid.js';
-import {
-  raidHurtGob,
-  raidHurtUnit,
-  raidMoveTo,
-  raidNearestGob,
-  raidToast,
-  wider,
-} from './raidfight.js';
+import { raidToast, wider } from './raidfight.js';
+import { raidMoveTo, raidNearestGob } from './raidmove.js';
+import { raidHurtGob, raidHurtUnit } from './raidhits.js';
 import { ownTrick } from './goblintricks.js';
 import { daze } from './classskills.js';
 import { angle, dangerSpots, monsterBlow, onMap, skillBlow, slowed, spotOn } from './fightkit.js';
