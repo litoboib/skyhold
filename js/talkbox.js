@@ -5,7 +5,7 @@ import { t } from './text.js';
 import { byId, fillPanel, qs } from './dom.js';
 import { faceIn } from './callbox.js';
 import { championFace } from './hero.js';
-import { keeperFace } from './square3dkeepers.js';
+import { keeperCalled, keeperFace } from './square3dkeepers.js';
 import { mood } from './lodge.js';
 import { clash, relV } from './relationships.js';
 import { wxNow } from './weather.js';
@@ -31,11 +31,14 @@ export function hello(/** @type {Champion} */ c, /** @type {Champion} */ hero) {
 export const about = (/** @type {Champion} */ c, /** @type {string} */ rest) =>
   `${mood(c).e} ${mood(c).n} · ${rest}`;
 
+// A shopkeeper's name with their post after it, as over their head: "Pell [Innkeeper]".
+const postName = (/** @type {{ name: string, title: string }} */ { name, title }) =>
+  name ? `${name} <small class="tk-post">[${title}]</small>` : title;
 const ARROW = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l7 4 7-4-7 11z"/><path class="tk-last" d="M5 20h14v2H5z"/></svg>`;
 function html(/** @type {Talk} */ k, /** @type {string} */ face) {
   const name = k.c
     ? `${k.c.name} <small aria-label="${t('units.stars', { n: k.c.star })}">${'★'.repeat(k.c.star)}</small>`
-    : t(k.keeper.k.title);
+    : postName(keeperCalled(k.keeper.k));
   return `<section class="tk-box" role="group" aria-labelledby="tkname" data-ta="next"><div class="tk-face" aria-hidden="true">${face}</div><div class="tk-page"><h3 id="tkname">${name}</h3><div class="tk-words"><div class="tk-roll"><p>${k.line}</p>${k.note ? `<p class="tk-note">${k.note}</p>` : ''}</div></div></div><button class="tk-next" data-ta="next">${ARROW}</button></section><div class="tk-acts">${k.acts}</div>`;
 }
 /** Shows talk k in the streets' panel, on the page it was turned to. */
