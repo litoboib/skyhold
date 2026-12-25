@@ -137,6 +137,8 @@ and none of them stops you from playing on.
 
 ### B. The bowl nobody eats (chosen and built; the innkeeper stands before the inn, drawn as a townsperson)
 
+![Pell speaks of the bowl, on a small phone](story-bowl.jpg)
+
 - **Who and where:** the innkeeper, at the Budget Inn, the first evening after a champion has died.
 - **What is said:**
   - “I set a bowl for {fallen}. My hands did it. I was not thinking.”
