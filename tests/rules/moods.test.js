@@ -191,6 +191,27 @@ module.exports = {
         eq(r.again, [0, 0, 40], 'the second loss');
         eq(r.who, ['grieftrue', 'grieftrue'], 'they remember both');
       }),
+  'nobody out in the Mist is dissolved, even asked about before they left; one at home still is':
+    () =>
+      calm(4, async game => {
+        const r = await game.evaluate(() => {
+          const [away, home] = S.bench,
+            here = c => allC().includes(c),
+            had = S.res.essence || 0;
+          S.trip = { team: [away.name] };
+          const alone = [synth([away.name]), here(away), (S.res.essence || 0) - had],
+            gain = essOf(home),
+            said = synth([away.name, home.name]);
+          return {
+            alone,
+            why: t('trip.isOut', { name: away.name }),
+            told: said.includes(t('trip.isOut', { name: away.name })),
+            both: [here(away), here(home), S.res.essence - had === gain],
+          };
+        });
+        eq(r.alone, [r.why, true, 0], 'refused, and the player is told why');
+        eq([r.told, r.both], [true, [true, false, true]], 'asked with another');
+      }),
   'someone dissolved is mourned half as much, and the town keeps their essence and gear': () =>
     calm(4, async game => {
       const r = await game.evaluate(() => {

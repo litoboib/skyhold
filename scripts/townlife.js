@@ -29,6 +29,9 @@ const DAYS = 90,
     'S5 everything, five': { n: 2, five: true, act: true, trips: true, goblins: true },
     'R1 real, everything, town of 3': { n: 0, act: true, trips: true, goblins: true, real: true },
     'R2 real, no trips, town of 3': { n: 0, act: true, goblins: true, real: true },
+    'R4 real, everything, the opening’s five': {
+      ...{ n: 2, five: true, act: true, trips: true, goblins: true, real: true },
+    },
     'R3 real, no work given, town of 3': { n: 0, goblins: true, trips: true, real: true },
   };
 

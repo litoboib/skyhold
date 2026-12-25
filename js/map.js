@@ -228,11 +228,11 @@ export function panelHtml(side) {
               }) + (L.bn ? ' ' + t('portal.bottleneck') : '');
     d += short;
     if (full)
-      body = `${seenL(UI.sel) ? matchupHtml(L.name) : ''}<div class="lvr"><button data-act="lvm" aria-label="${t('portal.prev')}">−</button><span>${t('portal.levelN', { level: UI.sel })}</span><button data-act="lvp" aria-label="${t('portal.next')}">+</button></div>`;
+      body = `<div class="lvr"><button data-act="lvm" aria-label="${t('portal.prev')}">−</button><span>${t('portal.levelN', { level: UI.sel })}</span><button data-act="lvp" aria-label="${t('portal.next')}">+</button></div>`;
     // (What the page is for, choosing a level and going in, must be in sight on a phone: the
-    // button comes right after the level, and the rest below it.)
+    // button comes right after the level, and the rest, whom you may meet too, below it.)
     if (full)
-      after = `<p class="pn">${(S.firstDone || []).includes(UI.sel) ? t('portal.claimed') : t('portal.reward', { relic: seenL(UI.sel) ? relicOf(UI.sel)[1] + ' ' + relicOf(UI.sel)[2] + ' ×' + relicAmt(UI.sel) : t('portal.unknownRelic') })}</p>${cap < S.unlocked && low ? `<p class="pn">${t('portal.cap', { level: cap, name: low.name, done: floorOf(low) ? t('portal.cleared', { level: floorOf(low) }) : t('portal.none') })}</p>` : ''}<p class="pn">${t('portal.growth')}</p><p class="pn">${t('portal.breaks', { left: `<b class="cdv">${left()}</b>` })}</p>`;
+      after = `${seenL(UI.sel) ? matchupHtml(L.name) : ''}<p class="pn">${(S.firstDone || []).includes(UI.sel) ? t('portal.claimed') : t('portal.reward', { relic: seenL(UI.sel) ? relicOf(UI.sel)[1] + ' ' + relicOf(UI.sel)[2] + ' ×' + relicAmt(UI.sel) : t('portal.unknownRelic') })}</p>${cap < S.unlocked && low ? `<p class="pn">${t('portal.cap', { level: cap, name: low.name, done: floorOf(low) ? t('portal.cleared', { level: floorOf(low) }) : t('portal.none') })}</p>` : ''}<p class="pn">${t('portal.growth')}</p><p class="pn">${t('portal.breaks', { left: `<b class="cdv">${left()}</b>` })}</p>`;
     // Someone out in the Mist cannot fight here too: say who, and where to change the party.
     const gone = S.champs.filter(c => isOut(c.name));
     if (gone.length)
@@ -559,14 +559,17 @@ export function act(a) {
   draw();
 }
 // A tap this soon (ms) after paying for the same building was the second of a double tap: under it
-// is by then a new button: the next level and its price, or the way in.
+// is by then a new button, with the next level and its price.
 const SOON = 500;
 let paid = -SOON,
   paidFor = /** @type {number | string | null} */ (null);
 function tap(/** @type {string | undefined} */ a) {
-  if (a === 'build' || a === 'up' || a === 'repair' || a === 'inside') {
-    // (By the tap's own time too: a slow phone may still be busy with the first when it hears of the next.)
+  const pays = a === 'build' || a === 'up' || a === 'repair';
+  // (By the tap's own time too: a slow phone may still be busy with the first when it hears of the
+  // next. The way in may be what is new there, beside the next level.)
+  if (pays || a === 'inside')
     if (paidFor === UI.msel && (performance.now() - paid < SOON || tapRepeats())) return;
+  if (pays) {
     paid = performance.now();
     paidFor = UI.msel;
   }
