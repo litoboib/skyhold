@@ -13,7 +13,8 @@ import { DELVE } from './dungeons.js';
 import { S, rand, save } from './core.js';
 import { flag } from './platform.js';
 import { newConsumable, stashAdd } from './inventory.js';
-import { R, raidRng, rdist, winPays } from './raid.js';
+import { R, raidRng, rdist } from './raid.js';
+import { winPays } from './raidresults.js';
 import { follow, trailStep } from './follow.js';
 import { raidAggro, raidAlive, raidMoveTo, raidNearestGob, raidToast } from './raidfight.js';
 

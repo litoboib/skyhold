@@ -66,6 +66,7 @@ import * as m_deathnote from './deathnote.js';
 import * as m_combat from './combat.js';
 import * as m_tactics from './tactics.js';
 import * as m_raid from './raid.js';
+import * as m_raidresults from './raidresults.js';
 import * as m_raidmap from './raidmap.js';
 import * as m_thirty from './thirty.js';
 import * as m_opening from './opening.js';
@@ -266,6 +267,7 @@ for (const m of [
   m_combat,
   m_tactics,
   m_raid,
+  m_raidresults,
   m_raidmap,
   m_thirty,
   m_opening,
