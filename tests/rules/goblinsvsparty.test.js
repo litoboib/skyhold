@@ -133,24 +133,35 @@ module.exports = {
       eq(f.grid, false);
     },
   'dungeon level 1, the computer leading: every goblin trick still happens': async () => {
-    const all = await fights([
-        ['gvp1', 'dungeon', 'computer', 'Archer'],
-        ['gvp2', 'dungeon', 'computer', 'Mage'],
-      ]),
-      sum = {};
-    for (const f of all)
-      for (const [k, n] of Object.entries({ ...f.tricks, ...f.seen })) sum[k] = (sum[k] || 0) + n;
     // A kobold lays its snare and it snaps shut on someone; a shaman starts its chant and finishes
     // one; a powder goblin lights its fuse and bursts; an archer aims along its line; a knight's
     // shield turns a blow; a goblin's cry wakes its pack; captains and the warchief mark their circle.
-    for (const k of ['snare', 'snap', 'chant', 'sung', 'fuse', 'burst', 'line', 'block', 'call'])
-      ok(sum[k] > 0, `${k} happened (${JSON.stringify(sum)})`);
-    ok(sum.circle > 0 && sum.bossCircle > 0, `circles were marked (${JSON.stringify(sum)})`);
+    const TRICKS = [
+        'snare',
+        'snap',
+        'chant',
+        'sung',
+        'fuse',
+        'burst',
+        'line',
+        'block',
+        'call',
+      ].concat('circle', 'bossCircle'),
+      all = [],
+      sum = {};
+    // Two battles. Some tricks come once or twice in one, and none of the warchief's where the party
+    // falls on the way to it: what neither showed gets up to four battles more to come up.
+    for (let n = 1; n <= 6 && (n <= 2 || TRICKS.some(k => !sum[k])); n++) {
+      const [f] = await fights([['gvp' + n, 'dungeon', 'computer', n % 2 ? 'Archer' : 'Mage']]);
+      all.push(f);
+      for (const [k, x] of Object.entries({ ...f.tricks, ...f.seen })) sum[k] = (sum[k] || 0) + x;
+    }
+    for (const k of TRICKS) ok(sum[k] > 0, `${k} happened (${JSON.stringify(sum)})`);
     for (const f of all)
       ok(f.worst.still <= STILL, `${f.name}: a ${f.worst.stillBy} stood ${f.worst.still} s`);
     ok(
       all.every(f => f.over),
-      'both fights ended',
+      'every fight ended',
     );
   },
 };
