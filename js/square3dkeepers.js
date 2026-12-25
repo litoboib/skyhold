@@ -95,6 +95,25 @@ function townsfolkKeepers() {
     keeperStand(k, x, z, yaw);
   }
 }
+// The pictures of a body, its clothes and hair lie in the graphics memory with four bytes to a dot,
+// for whoever is about. Those who always stand here get packed copies of them (js/squeeze3d.js: a
+// quarter of that, looking the same), one for all of them. On a device that cannot pack, they share
+// the champions' pictures as they are.
+const COPIES = new Map();
+function packed(/** @type {any} */ g) {
+  g.traverse((/** @type {any} */ x) => {
+    const map = x.material?.map;
+    if (!map || map.isCompressedTexture) return;
+    let own = COPIES.get(map);
+    if (!own) {
+      own = map.clone();
+      own.source = new map.source.constructor(map.image); // (its own, so the champions' stays whole)
+      if (!squeeze(own).isCompressedTexture) own = map;
+      COPIES.set(map, own);
+    }
+    x.material.map = own;
+  });
+}
 /**
  * Stands someone drawn as a townsperson at (x, z), looking along yaw, among the shopkeepers: they
  * get a name over their head and a face to speak with. k: their look, name and title, as in KEEPERS.
@@ -105,6 +124,7 @@ export function keeperStand(k, x, z, yaw) {
   f.ring.visible = false;
   f.g.position.set(x, heightAt(x, z), z);
   f.o.rotation.y = yaw;
+  packed(f.g);
   shadeBody(f.g);
   const p = {
     ...{ k, holder: f.g, mixer: f.mixer, near: false, seen: true, late: 0 },
