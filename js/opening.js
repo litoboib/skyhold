@@ -20,6 +20,7 @@ import { RAID } from './dungeons.js';
 import { worldNow } from './clock.js';
 import { thirtyOwe } from './thirty.js';
 import { bowlOwe } from './bowl.js';
+import { doorstopOwe } from './doorstop.js';
 
 // ---------- who has played before ----------
 // Kept on the device, not in the save: starting over does not make anyone a beginner again.
@@ -105,6 +106,7 @@ export function openingTake(i, own = {}) {
   S.heroAsked = S.started = true;
   thirtyOwe();
   bowlOwe();
+  doorstopOwe();
   S.clearedAt = worldNow();
   // Their weapon is in the townspeople's hands until it is given (openingGift).
   S.opening = { step: 'arrive', gift: c.eq?.main || undefined };
@@ -192,6 +194,7 @@ export function foundPlain(name) {
   delete S.opening;
   thirtyOwe(false);
   bowlOwe(false);
+  doorstopOwe(false);
   summon(c);
   emit('redraw');
 }

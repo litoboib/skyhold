@@ -29,6 +29,7 @@ module.exports = {
   // What happens: the save, battles, the town, champions, items.
   rules: [
     'bowl.js',
+    'doorstop.js',
     'burial.js',
     'classpick.js',
     'classskills.js',
@@ -43,6 +44,9 @@ module.exports = {
     'farstart.js',
     'finds.js',
     'follow.js',
+    'manner.js',
+    'aggro.js',
+    'fightstand.js',
     'hooks.js',
     'hold.js',
     'homes.js',

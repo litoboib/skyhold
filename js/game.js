@@ -60,6 +60,7 @@ import * as m_wildgate from './wildgate.js';
 import * as m_gatehome from './gatehome.js';
 import * as m_thirtyview from './thirtyview.js';
 import * as m_bowlview from './bowlview.js';
+import * as m_doorstopview from './doorstopview.js';
 import * as m_guildview from './guildview.js';
 import * as m_defenses from './defenses.js';
 import * as m_defensesview from './defensesview.js';
@@ -73,6 +74,7 @@ import * as m_raidresults from './raidresults.js';
 import * as m_raidmap from './raidmap.js';
 import * as m_thirty from './thirty.js';
 import * as m_bowl from './bowl.js';
+import * as m_doorstop from './doorstop.js';
 import * as m_opening from './opening.js';
 import * as m_openingstreet from './openingstreet.js';
 import * as m_pack from './pack.js';
@@ -122,6 +124,9 @@ import * as m_delvewalk from './delvewalk.js';
 import * as m_finds from './finds.js';
 import * as m_tripodds from './tripodds.js';
 import * as m_follow from './follow.js';
+import * as m_manner from './manner.js';
+import * as m_aggro from './aggro.js';
+import * as m_fightstand from './fightstand.js';
 import * as m_delvedraw from './delvedraw.js';
 import * as m_minimap from './minimap.js';
 import * as m_loot from './loot.js';
@@ -293,6 +298,7 @@ for (const m of [
   m_gatehome,
   m_thirtyview,
   m_bowlview,
+  m_doorstopview,
   m_guildview,
   m_defenses,
   m_defensesview,
@@ -306,6 +312,7 @@ for (const m of [
   m_raidmap,
   m_thirty,
   m_bowl,
+  m_doorstop,
   m_opening,
   m_openingstreet,
   m_pack,
@@ -355,6 +362,9 @@ for (const m of [
   m_finds,
   m_tripodds,
   m_follow,
+  m_manner,
+  m_aggro,
+  m_fightstand,
   m_delvedraw,
   m_minimap,
   m_loot,
