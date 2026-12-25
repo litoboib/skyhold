@@ -419,6 +419,8 @@ export function classRing(/** @type {any} */ u, /** @type {any} */ k) {
       spin: { r: k.range, col: '#ff8a5a' },
       rush: { r: k.reach, col: '#ff8a5a' },
       finish: { r: HAND, col: '#ff8a5a' },
+      bleed: { r: u.beh === 'melee' ? HAND : far, col: '#ff8a5a' },
+      step: { r: k.reach, col: '#b69cff' },
       pin: { r: far, col: '#ffe9a8' },
       line: { r: far, col: '#ffe9a8', wide: k.wide },
       rain: { r: far, area: k.range, col: '#ffe9a8' },

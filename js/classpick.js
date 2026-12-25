@@ -9,6 +9,7 @@ import { R, rdist } from './raid.js';
 import { dangerZones, raidNearestGob, wider } from './raidfight.js';
 import { dClear, dWalk } from './delve.js';
 import { inArea } from './aim.js';
+import { castingNear } from './raidcasts.js';
 import { corpse, dangerless, mayRaise, risen } from './classskills.js';
 
 export const HAND = 34, // how far a champion reaches hand to hand
@@ -75,6 +76,24 @@ const PICK = {
         .filter(g => g.hp / g.max < k.below && (force || g.hp > u.atk))
         .sort((a, b) => b.hp - a.hp)[0];
     return one(ripe || (force && raidNearestGob(u, reach)));
+  },
+  bleed(u, k, foes, at, force) {
+    const reach = u.beh === 'melee' ? HAND : RAID.shootRange,
+      open = (/** @type {any} */ g) => (g.dots || []).some((/** @type {any} */ d) => d.id === k.id);
+    return one(
+      foes
+        .filter(g => rdist(g, u) < reach && (force || (!open(g) && g.hp > u.atk * 2)))
+        .sort((a, b) => b.hp - a.hp)[0],
+    );
+  },
+  step(u, k, foes, at, force) {
+    if (at) return one(meant(u, at, k.reach)[0]);
+    const chanter = k.breaks && castingNear(u, foes, k.reach, !force);
+    return one(
+      chanter ||
+        foes.find(o => o.tgt && o.tgt !== u && o.tgt.beh !== 'tank' && rdist(o, u) < k.reach) ||
+        foes.filter(o => rdist(o, u) < 260).sort((a, b) => rdist(b, u) - rdist(a, u))[0],
+    );
   },
   pin(u, k, foes, at, force) {
     if (at) return one(meant(u, at, RAID.shootRange)[0]);

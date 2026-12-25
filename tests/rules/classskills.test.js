@@ -527,7 +527,7 @@ module.exports = {
             [150, 0],
             [190, 0],
             [-150, 0],
-          ].forEach(([x, y], i) => put(R.gobs[i], x, y));
+          ].forEach(([x, y], i) => put(R.gobs[i], x, y, { dots: [], feeble: 0 }));
           return u;
         };
         for (const [cls, id] of [
@@ -535,6 +535,8 @@ module.exports = {
           ['Archer', 'pin'],
           ['Mage', 'repel'],
           ['Assassin', 'finish'],
+          ['Assassin', 'bleed'],
+          ['Assassin', 'shadowstep'],
         ]) {
           const u = scene(cls),
             shown = who(look(u, id).hit);
@@ -547,6 +549,7 @@ module.exports = {
           ['Archer', 'pin'],
           ['Archer', 'longshot'],
           ['Brawler', 'charge'],
+          ['Assassin', 'shadowstep'],
           ['Necromancer', 'withertouch'],
         ]) {
           const u = scene(cls),
@@ -556,7 +559,8 @@ module.exports = {
             why = cast(u, id, left);
           run(0.8);
           out.aimed[id] = [shown, why, g.hp < g.max || g.feeble > 0, !!g.aggro];
-          out.others ||= R.gobs.slice(0, 3).some(o => o.hp < o.max || o.feeble > 0);
+          if (R.gobs.slice(0, 3).some(o => o.hp < o.max || o.feeble > 0))
+            (out.others ||= []).push([id, lost(), u.tag]);
         }
         // At nobody: nothing spent.
         const u = scene('Archer'),
@@ -578,16 +582,18 @@ module.exports = {
           ['pin', true, true],
           ['repel', true, true],
           ['finish', true, true],
+          ['bleed', true, true],
+          ['shadowstep', true, true],
         ],
         'shown is struck',
       );
       const mine = ['3', '', true, true];
       eq(
         r.aimed,
-        { pin: mine, longshot: mine, charge: mine, withertouch: mine },
+        { pin: mine, longshot: mine, charge: mine, shadowstep: mine, withertouch: mine },
         'the one on the left',
       );
-      ok(!r.others, 'and nobody else');
+      eq(r.others, undefined, 'and nobody else');
       const nobody = await game.evaluate(() => t('raid.aim.none'));
       eq(r.none, [nobody, nobody], 'at nobody it says so');
       ok(r.kept, 'and nothing is spent');

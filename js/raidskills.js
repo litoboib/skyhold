@@ -11,6 +11,7 @@ import { arcMul } from './town.js';
 import { elMul } from './combat.js';
 import { R, RELEM, rdist } from './raid.js';
 import { delveShown } from './delve.js';
+import { takes } from './classpick.js';
 import { ailing, classSkill, cleanse, spellGround, spellTouch } from './classskills.js';
 import { raidWind, startLeech } from './selfheal.js';
 import { breakCast, castingNear, raidBash } from './raidcasts.js';
@@ -54,13 +55,7 @@ export function raidDps(u, aggro, only) {
       group.filter(o => raidShotLands(u, o)).forEach(o => hit(o, k.pow));
       R.fx.push({ k: 'ring', x: g.x, y: g.y, r: k.range, t: 0.4, col: '#ff9a3c', as: 'volley' });
     } else if (k.type === 'bleed') {
-      const g = aggro
-        .filter(
-          o =>
-            rdist(o, u) < reach &&
-            (force || (!(o.dots || []).some(d => d.id === k.id) && o.hp > u.atk * 2)),
-        )
-        .sort((a, b) => b.hp - a.hp)[0];
+      const g = takes(u, k, aggro, null, force)?.g;
       if (!g) continue;
       raidStrike(u, g);
       g.dots = (g.dots || []).concat({
@@ -83,12 +78,10 @@ export function raidDps(u, aggro, only) {
       });
       R.fx.push({ k: 'puff', x: u.x, y: u.y, t: 0.6 });
     } else if (k.type === 'step') {
-      const chanter = k.breaks && castingNear(u, aggro, 320, !force);
-      const g =
-        chanter ||
-        aggro.find(o => o.tgt && o.tgt !== u && o.tgt.beh !== 'tank' && rdist(o, u) < 320) ||
-        aggro.filter(o => rdist(o, u) < 260).sort((a, b) => rdist(b, u) - rdist(a, u))[0];
-      if (!g || (!force && !chanter && rdist(g, u) < 60)) continue;
+      const g = takes(u, k, aggro, aimedAt(u), force)?.g,
+        chanter = k.breaks && castingNear(u, aggro, k.reach, !force);
+      // (By themselves not for a short hop, but to break a cast.)
+      if (!g || (!force && g !== chanter && rdist(g, u) < 60)) continue;
       R.fx.push({ k: 'puff', x: u.x, y: u.y, t: 0.4 });
       const tg = g.tgt || u,
         dx = g.x - tg.x,

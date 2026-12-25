@@ -167,8 +167,6 @@ export function raidDpsRing(u, k) {
   const own = classRing(u, k);
   if (own) return { ...own, ...aimRing(k) };
   if (k.type === 'volley' || k.aim) return { r: reach, area: k.range, col, ...aimRing(k) };
-  if (k.type === 'bleed') return { r: reach, col };
-  if (k.type === 'step') return { r: 320, col: '#b69cff' };
   if (k.type === 'clone') return { r: 150, col: '#b69cff' };
   return null;
 }

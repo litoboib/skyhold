@@ -83,6 +83,28 @@ for (const [width, height] of [
       ok(at[0] < from[0] - 20, `to the left: ${from} to ${at}`);
       ok(Math.hypot(at[0] - shown[0], at[1] - shown[1]) < 1, `as shown: ${shown}, not ${at}`);
     });
+module.exports['who vanishes in the middle of a 3D fight is seen through, then solid again'] = () =>
+  withPage(phone, async page => {
+    await lead(page, 'Assassin', ['vanish']);
+    await page.evaluate(() => {
+      R.speed = 0;
+      SET.t3d = true;
+      t3Ensure();
+    });
+    await page.waitForFunction(() => D3?.R === R && D3.figs?.get(R.lead), null, { timeout: LONG });
+    // Which program draws them: the solid one paints over whatever `opacity` says.
+    const solid = (/** @type {number} */ hid) =>
+      page.evaluate(async hid => {
+        R.lead.hid = hid;
+        const m = D3.figs.get(R.lead).mats[0],
+          v = m.version;
+        for (let i = 0; i < 4; i++) await new Promise(requestAnimationFrame);
+        return [m.transparent, m.version - v];
+      }, hid);
+    eq(await solid(0), [false, 0], 'solid, and left alone');
+    eq(await solid(3), [true, 1], 'seen through, and the card is told once');
+    eq(await solid(0), [false, 1], 'solid again');
+  });
 module.exports[
   'a button without the mana for it says how much it takes; Raise rests with nobody fallen'
 ] = () =>
