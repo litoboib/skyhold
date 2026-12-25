@@ -1,23 +1,18 @@
 // The town you walk (the Town tab's main view): Stonebridge in 3D, with you as a champion you
-// choose. Here are its places and what each one's panel says and does; js/square3d.js draws it,
-// walks your champion (js/stick.js, or a tap on a building or a person) and calls twReach when
-// they get there; js/townsfolk.js moves everyone else.
+// choose. Here: opening and closing it, who you walk as, what the panel's buttons do, and each
+// frame. Its places are in js/townplaces.js and what the panel says in js/townwalkpanel.js;
+// js/square3d.js draws it, walks your champion (js/stick.js, or a tap on a building or a person)
+// and calls twReach when they get there; js/townsfolk.js moves everyone else.
+import { destinations, twPanel, twTalking } from './townwalkpanel.js';
 import { freeChampions } from './units.js';
 import { t } from './text.js';
-import { BLD } from './buildings.js';
-import { JOB } from './jobtables.js';
-import { ROOMS } from './roomtables.js';
 import { S, allC, save } from './core.js';
-import { UI, behindSkip, byId, fillPanel, turnShown, windowOver } from './dom.js';
+import { UI, behindSkip, byId, turnShown, windowOver } from './dom.js';
 import { wxNow } from './weather.js';
-import { relLab, relV } from './relationships.js';
-import { mood } from './lodge.js';
 import { isOut } from './wildgate.js';
-import { left } from './defenses.js';
 import { act, hudHtml } from './map.js';
 import { conversation } from './interiortalk.js';
 import { enterRoom } from './interior.js';
-import { iEmoji } from './interiordraw.js';
 import { t3Safe, t3Want } from './town3d.js';
 import { gfxSkip } from './town3dgfx.js';
 import { draw } from './ui.js';
@@ -26,12 +21,10 @@ import { SB, bearing, angle } from './stonebridge.js';
 import { edgeLeft } from './stonebridgeground.js';
 import { SBP } from './square3dplaces.js';
 import { SQ, sqGo, sqFrame, sqMount, sqStand } from './square3d.js';
-import { thirtyLines, thirtyTold } from './thirty.js';
-import { bowlLines, bowlTold } from './bowl.js';
 import { doorstopNow } from './doorstopview.js';
-import { keeperOf, keeperWords } from './square3dkeepers.js';
+import { keeperOf } from './square3dkeepers.js';
 import { folkBack, folkDoor, folkPeople } from './townsfolk.js';
-import { about, hello, talkNext, talkShow } from './talkbox.js';
+import { talkNext } from './talkbox.js';
 import { openJournal } from './journal.js';
 import { strollers, wanderers } from './wander.js';
 import { stageNow } from './openingstage.js';
@@ -44,60 +37,6 @@ import { stageNow } from './openingstage.js';
  */
 export let TW = null;
 const NOTE = 10; // seconds a line with nothing to tap stays (you walk as..., you are now...)
-
-// ---------- places ----------
-// The fixed places: what each opens, and its room if it has one.
-const TFIX = /** @type {Record<string, { open: string, room?: string, portal?: number }>} */ ({
-  chamber: { open: 'chamber' },
-  synth: { open: 'synth' },
-  guard: { open: 'guard', room: 'guard' },
-  lodge: { open: 'lodge', room: 'lodge' },
-  wild: { open: 'wild' },
-  portal: { open: 'portal', portal: 1 },
-});
-// Things in the square you can walk up to, with a line about each.
-export const TPROPS = [
-  { k: 'fountain', e: '⛲', n: t('walk.fountain'), say: t('prop.fountain.say') },
-  { k: 'board', e: '📜', n: t('prop.board'), say: t('prop.board.say') },
-  {
-    k: 'fruit',
-    e: '🍎',
-    n: t('prop.fruit'),
-    say: t('prop.fruit.say'),
-    dawn: t('prop.fruit.dawn'),
-    dusk: t('prop.fruit.dusk'),
-    night: t('prop.fruit.night'),
-  },
-  {
-    k: 'cloth',
-    e: '🧵',
-    n: t('prop.cloth'),
-    say: t('prop.cloth.say'),
-    dawn: t('prop.cloth.dawn'),
-    dusk: t('prop.cloth.dusk'),
-    night: t('prop.cloth.night'),
-  },
-  {
-    k: 'herbs',
-    e: '🌿',
-    n: t('prop.herbs'),
-    say: t('prop.herbs.say'),
-    dawn: t('prop.herbs.dawn'),
-    dusk: t('prop.herbs.dusk'),
-    night: t('prop.herbs.night'),
-  },
-];
-const STALLS = ['fruit', 'cloth', 'herbs'];
-/** Every place you can walk up to: built plots, empty lots and the fixed places. */
-export function twPlaces() {
-  const out = /** @type {any[]} */ (
-    S.plots.map((p, i) =>
-      p ? { key: i, p, n: BLD[p.k].n, room: i } : { key: i, n: t('sq.lot'), empty: 1 },
-    )
-  );
-  for (const k in TFIX) out.push({ key: k, n: t('map.' + k), ...TFIX[k] });
-  return out;
-}
 
 // ---------- open / close ----------
 // The Town shows Stonebridge in 3D, or its map: chosen, before a game starts, or where 3D cannot
@@ -196,108 +135,7 @@ function twTo(key, a) {
   if (a === 'contracts') document.querySelector('#wild .mistBoard')?.scrollIntoView();
 }
 
-// ---------- panels and actions ----------
-export function twReach() {
-  const s = TW.sel;
-  if (!s) return;
-  TW.pickWho = false;
-  const b = (a, txt, v = '') => `<button class="cta" data-ta="${a}" data-tv="${v}">${txt}</button>`;
-  if (s.pr)
-    TW.msg = `<b>${s.pr.e} ${s.pr.n}</b><br>${s.pr[wxNow().phase] ?? s.pr.say} ${s.pr.k === 'board' ? b('contracts', t('board.open')) : ''} ${b('journal', t(STALLS.includes(s.pr.k) ? 'prop.trade' : 'journal.title'), STALLS.includes(s.pr.k) ? 'Market' : 'Gazette')}`;
-  else if (s.m) {
-    const c = s.m.c,
-      why = s.m.duty ? t('duty.' + s.m.duty) + '. ' : s.m.r ? t('walk.why.' + s.m.r) : '',
-      rel = relLab(relV(TW.you.c.name, c.name)),
-      acts = `${b('chat', t('walk.chat'))}${b('as', t('walk.as', { name: c.name }), c.name)}`,
-      rest = `${why} ${t('walk.with', { rel: rel.e + ' ' + rel.n, name: TW.you.c.name })}`;
-    TW.msg = `<b>${c.name} ${'★'.repeat(c.star)}</b> · ${mood(c).e} ${mood(c).n}<br>${rest}<div class="irow">${acts}</div>`;
-    TW.talk = { msg: TW.msg, c, line: hello(c, TW.you.c), note: about(c, rest), acts };
-  } else {
-    const q = s.q,
-      p = q.p;
-    if (q.empty)
-      TW.msg = `${t('walk.empty')}<div class="irow">${b('to', t('walk.buildHere'), q.key)}</div>`;
-    else if (q.portal)
-      TW.msg = `${t('walk.portal', { level: S.unlocked, left: left() })}<div class="irow">${b('to', t('walk.chooseLevel'), 'portal')}</div>`;
-    else if ((p && p.hp <= 0) || (q.key === 'lodge' && !!S.lodge && S.lodge.hp <= 0))
-      TW.msg = `${t('walk.wrecked', { name: (p ? BLD[p.k].e + ' ' : '') + q.n })}<div class="irow">${b('to', t('walk.repair'), q.key)}</div>`;
-    else {
-      const room = q.room != null && ROOMS[p ? p.k : q.room],
-        extra =
-          p && JOB[p.k]
-            ? b('wk', t('walk.workers'), q.key)
-            : q.key === 'lodge'
-              ? b('lg', t('walk.lodge'))
-              : q.key === 'guard'
-                ? b('df', t('walk.defenses'))
-                : q.key === 'wild'
-                  ? b('ex', t('guild.plan'))
-                  : '',
-        name = p ? BLD[p.k].e + ' ' + q.n + ' · ' + t('walk.lv', { l: p.l }) : q.n,
-        what = p ? BLD[p.k].d + '.' : '',
-        acts = `${room ? b('in', t('walk.enter'), q.key) : ''}${extra}${b('to', t('walk.details'), q.key)}`,
-        keeper = keeperOf(q);
-      TW.msg = `<b>${name}</b><br>${what}<div class="irow">${acts}</div>`;
-      if (keeper) {
-        // (A small moment of the story comes first: js/thirty.js, js/bowl.js.)
-        const tale = q.key === 'wild' ? thirtyTold : q.key === 'lodge' ? bowlTold : undefined,
-          story =
-            q.key === 'wild'
-              ? thirtyLines(TW.you.c.name)
-              : q.key === 'lodge'
-                ? bowlLines(TW.you.c.name)
-                : null;
-        TW.talk = {
-          msg: TW.msg,
-          keeper,
-          line: story?.[0] ?? keeperWords(keeper.k, 'line', q),
-          note: story ? '' : name + (what && ' · ' + what),
-          acts,
-          more: story?.slice(1),
-          told: story ? tale : undefined,
-        };
-      }
-    }
-  }
-  twPanel();
-}
-// A single choice for each service. For repeat stalls and empty lots offer the
-// nearest entrance. Plot keys remain stable when a building changes state.
-function destinations() {
-  const unique = new Map();
-  for (const place of SBP.list) {
-    const { q, pr, door } = place;
-    const key = q ? (q.empty ? 'empty' : 'place-' + q.key) : 'prop-' + TPROPS.indexOf(pr);
-    const distance = Math.hypot(door[0] - SQ.x, door[1] - SQ.z);
-    if (unique.has(key) && unique.get(key).distance <= distance) continue;
-    const building = q?.key === 'lodge' ? S.lodge : q?.p;
-    const damaged = building && building.hp <= 0;
-    const name = pr
-      ? pr.e + ' ' + pr.n
-      : q.p
-        ? BLD[q.p.k].e + ' ' + q.n + ' · ' + t('walk.lv', { l: q.p.l })
-        : q.n;
-    unique.set(key, {
-      key,
-      place,
-      distance,
-      damaged,
-      name,
-      order: damaged ? 0 : q?.portal ? 1 : pr?.k === 'board' ? 2 : q?.empty ? 5 : q?.p ? 4 : 3,
-    });
-  }
-  if (TW.nearest) return [...unique.values()].sort((a, b) => a.distance - b.distance);
-  return [...unique.values()].sort((a, b) => a.order - b.order || a.distance - b.distance);
-}
-function guidePanel() {
-  const links = destinations()
-    .map(
-      ({ key, name, damaged }) =>
-        `<button class="sqDestination" data-ta="visit" data-tv="${key}">${damaged ? t('sq.wrecked', { name }) : name}</button>`,
-    )
-    .join('');
-  return `<div class="sqHeading"><b>${t('walk.guide')}</b><button class="sqNearest" data-ta="nearest" aria-pressed="${!!TW.nearest}">${t('walk.nearest')}</button><button data-ta="places" aria-label="${t('walk.closeGuide')}">✕</button></div><div class="sqDestinations">${links}</div>`;
-}
+// ---------- stopping, going to see someone, and what the panel's buttons do ----------
 /** Cancel a walk where you stand and dismiss its panel, optionally opening Places. */
 export function twStop(guide = false) {
   if (!TW) return;
@@ -305,9 +143,6 @@ export function twStop(guide = false) {
   Object.assign(TW, { guide, sel: null, pickWho: false, msg: '' });
   twPanel();
 }
-/** Whether someone is talking to you: the conversation box is what the panel shows. */
-export const twTalking = () =>
-  !!TW && !!TW.msg && TW.talk?.msg === TW.msg && !TW.guide && !TW.pickWho;
 /**
  * Your champion stands at the door of place `key`, and talks with whoever keeps it as soon as the
  * town and they are there (after SEE seconds with nobody there, the place's own box opens).
@@ -384,27 +219,6 @@ function twAct(a, v) {
     if (a === 'meal') byId('thud').innerHTML = hudHtml();
     twPanel();
   }
-}
-export function twPanel() {
-  const el = document.getElementById('tpan');
-  if (!el || !TW) return;
-  if (twTalking()) return talkShow(el, TW.talk);
-  el.classList.remove('tk');
-  let h = TW.msg;
-  if (TW.guide) h = guidePanel();
-  else if (TW.pickWho)
-    h = `<b>${t('walk.pick')}</b><div class="ifurs">${allC()
-      .filter((c, i, all) => !isOut(c.name) || all.every(x => isOut(x.name)))
-      .map(
-        c =>
-          `<button class="ifur ${c === TW.you.c ? 'on' : ''}" data-ta="who" data-tv="${c.name}"><b>${iEmoji(c)}</b><span>${c.name}</span><small>${'★'.repeat(c.star)}</small></button>`,
-      )
-      .join('')}</div>`;
-  else if (TW.gate != null && !TW.sel && (!h || h === TW.note?.text)) {
-    const gate = t('sbm.gate.' + TW.gate);
-    h = `<span class="sqWalking"><span>${t('walk.barred', { gate })}</span><button class="cta" data-ta="visit" data-tv="place-wild">${t('walk.guild')}</button></span>`;
-  }
-  fillPanel(el, h || '');
 }
 
 // ---------- every frame ----------

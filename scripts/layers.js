@@ -108,6 +108,7 @@ module.exports = {
     'tactics.js',
     'tax.js',
     'town.js',
+    'townplaces.js',
     'units.js',
     'wander.js',
     'weather.js',

@@ -1270,7 +1270,9 @@ js/                 Game code, loaded in this order. Data and rules files never 
   interiorbuild.js  Build mode: placing, moving and storing furniture
   interiordraw.js   The room drawn flat, without 3D, and small drawing helpers
   wishview.js       Champion wishes for furniture, shown in Units > Social
-  townwalk.js       The town you walk: its places, their panels and what they do, each frame
+  townplaces.js     The places of the town you walk: lots, fixed places and the square's things
+  townwalk.js       The town you walk: opening it, who you walk as, what the panel's buttons do, each frame
+  townwalkpanel.js  What the panel there says: a place, a thing, a person, the list of places
   townsfolk.js      Who is out in Stonebridge and where they go: errands, shifts, patrols
   townfx.js         Small visual helpers the views share: motion on or off, dark edges, rain and snow
   ../vendor/three.min.js  three.js (MIT), bundled by scripts/vendor3d.js

@@ -9,7 +9,8 @@ import { at } from './stonebridge.js';
 import { blocked } from './stonebridgeblock.js';
 import { T3 } from './town3d.js';
 import { t3Free } from './town3dfree.js';
-import { TW, twPanel, twTalking } from './townwalk.js';
+import { TW } from './townwalk.js';
+import { twPanel, twTalking } from './townwalkpanel.js';
 
 // Orrin: how he looks, where on the square he may stand (bearing and distance from the fountain;
 // the first that is free), how near you come before he speaks, and how far off he is let go.

@@ -12,7 +12,8 @@ import { raidOrderMove } from './raidorders.js';
 import { asideNext, delveLeadPick, delveShown, delveTap } from './delve.js';
 import { IN, inPanel } from './interior.js';
 import { iBlocked } from './interiorwalk.js';
-import { TW, twNext, twStop, twTalking } from './townwalk.js';
+import { TW, twNext, twStop } from './townwalk.js';
+import { twTalking } from './townwalkpanel.js';
 import { NEAR, nearOf, nearUse } from './nearby.js';
 import { SQ } from './square3d.js';
 

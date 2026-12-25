@@ -3,7 +3,7 @@
 import { SQ } from './square3d.js';
 import { SQF } from './square3dfolk.js';
 import { HEADS } from './square3dtalk.js';
-import { twTalking } from './townwalk.js';
+import { twTalking } from './townwalkpanel.js';
 import { tfxOn } from './townfx.js';
 
 // ---------- the outline ----------
