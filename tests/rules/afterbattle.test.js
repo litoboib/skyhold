@@ -41,6 +41,7 @@ const tools = `ownDice();
   // Starts the battle ('town' the goblin town, 'defence' a dungeon break, 'mist' a trip) with everything going;
   // number dies of the party is the one most hurt, and so the one the healer looks to.
   globalThis.mess = (kind, team, dies) => {
+    globalThis.dying = dies;
     S.champs = team.map(k => WHO[k]());
     S.bench = ['healer', 'archer', 'tank'].map(k => WHO[k]());
     Object.assign(S, { started: true, heroAsked: true, breakQ: 0, unlocked: 1 });
@@ -62,7 +63,7 @@ const tools = `ownDice();
     R.units.forEach((u, i) => Object.assign(u,
       { x: at.x + (i - 1) * 24, y: at.y, cd: 99, scd: 0, mp: 1e4, mmax: 1e4, hp: u.max * (i === dies ? 0.3 : 0.5), saved: 1 }));
     R.gobs.forEach((g, i) => Object.assign(g, i < 3
-      ? { k: 'goblin', x: at.x + (i - 1) * 20, y: at.y - 30, hp: 1e6, max: 1e6, atk: 0, def: 0, rng: 0, cd: 1e6 }
+      ? { k: 'goblin', x: at.x + (i - 1) * 20, y: at.y - 30, hp: 1e6, max: 1e6, atk: 0, def: 0, rng: 0, cd: 1e6, spd: 0 }
       : { x: 40, y: 40, dead: true, breach: true }));
     R.gobs.slice(0, 3).forEach((g, i) =>
       Object.assign(g, { spawnAt: 0, boss: false, captain: false, aggro: true, tgt: R.units[i], agi: -1e3 }));
@@ -73,6 +74,8 @@ const tools = `ownDice();
         Object.assign(u, { scd: 0, hcd: {}, hgcd: 0, cd: 99 });
         raidCast(u, id);
       };
+    // (A healer works from further back: a monster close by would cut the long heal short.)
+    if (of('healer')) of('healer').y += 130;
     if (canGather()) raidGather();
     for (const id of ['d:raise', 'd:gravehands']) cast(of('Necromancer'), id);
     for (const id of ['d:whirl', 'd:thirst', 'd:grit']) cast(of('Brawler'), id);
@@ -99,7 +102,7 @@ const tools = `ownDice();
     leech: R.units.some(u => u.leech),
     spin: R.units.some(u => u.spin),
     grit: R.units.some(u => u.grit > 0),
-    heal: R.units.some(u => u.cast),
+    heal: R.units.some(u => u.cast && u.cast.tgt === R.units[globalThis.dying]),
     hots: R.units.some(u => u.hots?.length),
     shield: R.units.some(u => u.sh > 0),
     pinned: R.gobs.some(g => g.pin > 0),
