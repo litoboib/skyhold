@@ -578,9 +578,9 @@ module.exports = {
       );
       // In the smithy: its building, not the street, is where he stands.
       ok(await page.evaluate(({ x, z }) => blocked(x, z), at), 'inside the smithy');
-      // Walk up to the smithy's front: he nods.
+      // Walk up to the smithy's front (on the West Gate street, to its north): he nods.
       await page.evaluate(({ x, z }) => {
-        SQ.path = route(SQ.x, SQ.z, x, z + 3.2);
+        SQ.path = route(SQ.x, SQ.z, x, z - 3.2);
         for (let i = 0; i < 4000 && SQ.path.length; i++) sqStep(0.05);
       }, at);
       await page.waitForFunction(() =>

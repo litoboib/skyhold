@@ -49,7 +49,7 @@ export const KEEPERS = [
     busy: 'sq.keeper.smith.busy',
     forge: { line: 'sq.keeper.smith.forge', says: 'sq.call.smith.forge' },
     at: 'blacksmith',
-    spot: [-0.3, 0.72],
+    spot: [-0.35, 0.72],
     idle: 'idle',
     hello: 'agree',
     greet: 4,
@@ -145,6 +145,9 @@ export function sqKeeper(
   holder.position.set(local.x, heightAt(local.x, local.z), local.z);
   holder.rotation.y = local.yaw;
   SQ.scene.add(holder);
+  // (their body is worked out where they stand before they may sleep out of view: a model that
+  // comes while its shop is out of sight would else keep the shape it had before it was placed)
+  holder.updateMatrixWorld(true);
   shadeBody(holder);
   const mixer = new THREE.AnimationMixer(o),
     clip = (/** @type {string} */ n) =>
