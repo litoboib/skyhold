@@ -1,4 +1,4 @@
-const { withPage, newGame, eq, ok } = require('./lib');
+const { withPage, newGame, restThumb, eq, ok } = require('./lib');
 // A battle moves at most 0.05 s for each picture drawn, and a very slow machine draws only one or two a
 // second: whatever waits for a cast or a walk gets this long.
 const LONG = 90000;
@@ -391,8 +391,7 @@ module.exports = {
           await page.waitForFunction(() => !!R.dest);
           // The thumb rests before it lets go: the browser takes a quick flick for a throw, and
           // the next tap for the finger that stops it, with no click.
-          await page.waitForTimeout(300);
-          await touch('touchMove', thumb);
+          await restThumb(page, () => touch('touchMove', thumb));
         };
       await page.evaluate(() => {
         raidHud();
@@ -574,6 +573,41 @@ module.exports = {
       await tap('.rwb.pot[data-rb]');
       await page.waitForFunction(() => R.lead.c.inv[1].q === 1, null, { timeout: LONG });
       ok(await page.evaluate(() => !!R.dest), 'the walk was never broken off');
+      await touch('touchEnd', thumb);
+    }),
+  'calling everyone together does not stop a leader who is being steered': () =>
+    withPage(phone, async page => {
+      await page.evaluate(start);
+      // One monster after them, off to the side, that neither falls nor walks.
+      await page.evaluate(() => {
+        const g = R.gobs[0],
+          { x, y } = R.lead;
+        Object.assign(g, { x: x + 90, y, spd: 0, atk: 0, hp: 1e6, max: 1e6, spawnAt: 0 });
+        g.aggro = true;
+        R.units.forEach(u => (u.hp = u.max = 1e6));
+        // (Awake already: what they set out in is no ambush.)
+        raidStep(0.01);
+        raidHud();
+      });
+      const { touch, middle, thumb } = await fingers(page);
+      await touch('touchStart', [90, 200, 0]);
+      await touch('touchMove', thumb);
+      await page.waitForFunction(() => !!R.dest);
+      const tap = [...(await middle('#rgather')), 1];
+      await touch('touchStart', thumb, tap);
+      await touch('touchEnd', tap);
+      const from = await page.waitForFunction(
+          () => R.units.some(u => u.order?.gather) && [R.lead.y, R.gather],
+          null,
+          { timeout: LONG },
+        ),
+        [y, until] = await from.jsonValue();
+      // Two seconds on, still walking.
+      const at = await page.waitForFunction(t => R.t > t && [R.lead.y, !!R.dest], until - 3, {
+        timeout: LONG,
+      });
+      const [now, going] = await at.jsonValue();
+      ok(going && now < y - 60, `on the way: ${y} to ${now}`);
       await touch('touchEnd', thumb);
     }),
 };
