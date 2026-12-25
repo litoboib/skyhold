@@ -1,7 +1,9 @@
 # After the joined fights: which piece moved the goblin town
 
-Status: **decided by the owner, 25 December 2026: no number changes now** ("Go with your
-recommendation"). Long Shot stays at 1.6. The other questions below are still open. Measured by Claude on
+Status: **decided by the owner, 25 December 2026** ("Go with your recommendation", twice): no number
+changes now and Long Shot stays at 1.6; careful play winning 93% is right; Enhancers and Sabotagers
+stay as they are for a party left to itself; the test players may carry and drink potions.
+Measured by Claude on
 `claude/slide-dodge`: the first table on e80930a (with claude/epic-cray-07hgh8 at 1340f36), the
 switches one commit of that branch earlier (2692887). Whole parties, with and without a healer, are in PARTY_BALANCE.md.
 
@@ -35,8 +37,28 @@ At 2★ and 3★ a hands-off party wins all 200, before and now.
   Enhancer or a Sabotager left alone still loses most fights (18% and 37%), though far fewer than before.
 - `scripts/balance.json` holds 20 fights a row, so it agrees with these only roughly (a row there
   moves by 10 points on luck alone). I did not save it anew.
-- **Potions are not in these numbers:** the test parties carry none, and the test player never
-  drinks. The dash is: the careful player slides out of red circles.
+- **Potions are not in these numbers**; the next table has them. The dash is: the careful player
+  slides out of red circles.
+
+### The same with potions
+
+Every party carries five Regular healing potions (two, two and one) and anyone close to falling
+(below 30% health) drinks one: `npm run balance -- 200 potions=1`. Wins in 200 fights, without →
+with potions, on the same game (feed4aa).
+
+| Third champion | Careful   | Careless  | Hands off |
+| -------------- | --------- | --------- | --------- |
+| Archer         | 197 → 200 | 135 → 179 | 145 → 167 |
+| Assassin       | 186 → 196 | 142 → 161 | 123 → 141 |
+| Brawler        | 187 → 197 | 108 → 150 | 121 → 158 |
+| Mage           | 200 → 200 | 192 → 197 | 184 → 195 |
+| Necromancer    | 196 → 200 | 169 → 190 | 180 → 194 |
+| Enhancer       | 177 → 191 | 96 → 135  | 35 → 65   |
+| Sabotager      | 174 → 190 | 120 → 148 | 74 → 88   |
+
+Potions are the careless player's lifeline: about 20 points more wins for them, 5 for a careful
+one (who has little left to gain: 95 to 100%). Five potions a fight is generous for a new town, now
+that they are costly; with fewer, the figures lie between the two.
 
 ## Which piece did it: how it was measured
 
@@ -96,14 +118,13 @@ kobold attack ×0.75, with their tricks kept.
   against 586 before the join. What remains is in the Enhancer (56 to 78) and the Brawler (78 to 91):
   their new skills themselves, which is what those were built for.
 
-## Questions for the owner
+## The owner's answers
 
-1. Is it right that a carefully led 1★ party now nearly always wins the goblin town (93%)? If not,
-   see the proposal below.
-2. Should an Enhancer or a Sabotager be a sound third champion for a party left to itself? Today
-   they are not (18% and 37%).
-3. Should the test players carry and drink potions, now that potions are costly? Then these tables
-   would be measured again with them.
+1. A carefully led 1★ party nearly always winning the goblin town (93%): **right, leave it.** It is
+   the first dungeon, and rewarding care is what the new skills are for.
+2. An Enhancer or a Sabotager in a party left to itself (18% and 37%): **leave them.** They pay
+   off when led (87% and 86%).
+3. Test players carrying and drinking potions: **yes**, as a switch (the table above).
 
 ## What I propose
 
