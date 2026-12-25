@@ -1195,8 +1195,10 @@ js/                 Game code, loaded in this order. Data and rules files never 
   raidorders.js     Rules: a healer's long heal, carrying out orders, bag items, abilities and casting
   raidcontrol.js    The player's controls on screen: the panel and button wheel, rings, taps
   potionwheel.js    The potion button in a fight, and choosing another
-  raiddraw.js       Drawing battles on the flat map: one picture, from the ground up
+  raiddraw.js       Drawing battles on the flat map: the camera and the order of the layers
   raidground.js     The ground of a battle on the flat map (the 3D floor is painted from it too) and a defense's scenery
+  raidscenery.js    What stands on that ground: wall and gate, trees, ruins, pillars, fires, freed plazas
+  raidfigures.js    Everyone on the flat map: the fallen, monsters with their bars and signs, clones, champions
   raidmonsterdraw.js  One monster on the flat map, by its kind or family
   raidunitmarks.js  The marks on the ground round a champion (both views) and the Mist's camp
   raidfxdraw.js     What flies and flashes on the flat map: arrows, bolts, slashes, rings, heals, puffs
