@@ -1182,7 +1182,11 @@ js/                 Game code, loaded in this order. Data and rules files never 
   raidorders.js     Rules: a healer's long heal, carrying out orders, bag items, abilities and casting
   raidcontrol.js    The player's controls on screen: the panel and button wheel, rings, taps
   potionwheel.js    The potion button in a fight, and choosing another
-  raiddraw.js       Drawing battles on the flat map: ground, scenery, monsters, champions, effects
+  raiddraw.js       Drawing battles on the flat map: one picture, from the ground up
+  raidground.js     The ground of a battle on the flat map (the 3D floor is painted from it too) and a defense's scenery
+  raidmonsterdraw.js  One monster on the flat map, by its kind or family
+  raidunitmarks.js  The marks on the ground round a champion (both views) and the Mist's camp
+  raidfxdraw.js     What flies and flashes on the flat map: arrows, bolts, slashes, rings, heals, puffs
   hero.js           The character creator: a hero for a town that has none, and what a name may be
   openingdata.js    The opening of a new town: every amount in it (who the five are, the street, its goblins)
   opening.js        Rules: the opening's steps, the five, choosing one, the weapon, who comes along
@@ -1193,8 +1197,10 @@ js/                 Game code, loaded in this order. Data and rules files never 
   openingstreetview.js  The street's lessons and last words over the battle, and the street on the flat map
   openingstreet3d.js    The street in 3D: the town's own houses, evening light, the barricade
   fx.js             Battle polish: lunges, knockback, sparks, screen shake, dust and floor details (visual only)
-  hitfx.js          How a blow reads: glints, blood and frost, warnings and cracks on the ground, each skill's
-                    own mark, damage numbers that keep clear of each other (visual only)
+  hitfx.js          How a blow reads: glints, slashes, claws, bolts and dust (visual only)
+  groundmarks.js    What a blow leaves on the ground: warnings, cracks, each skill's own mark and what falls on it
+  woundmarks.js     What shows on someone: blood, fire, poison and frost, an enhancer's sparks, a self-heal's glow
+  hitnumbers.js     Damage numbers that keep clear of each other
   delve.js          Exploring a level: stone halls, doors, chests, the walkable grid and paths, leading the party,
                     Hold and Engage, what the party can see
   follow.js         How the party walks behind its leader between fights: their trail, making way, single file

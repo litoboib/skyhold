@@ -100,6 +100,10 @@ import * as m_selfheal from './selfheal.js';
 import * as m_potionwheel from './potionwheel.js';
 import * as m_raidcontrol from './raidcontrol.js';
 import * as m_raiddraw from './raiddraw.js';
+import * as m_raidmonsterdraw from './raidmonsterdraw.js';
+import * as m_raidground from './raidground.js';
+import * as m_raidfxdraw from './raidfxdraw.js';
+import * as m_raidunitmarks from './raidunitmarks.js';
 import * as m_raidparty from './raidparty.js';
 import * as m_ahead from './ahead.js';
 import * as m_raidscreen from './raidscreen.js';
@@ -113,6 +117,9 @@ import * as m_loot from './loot.js';
 import * as m_moninfo from './moninfo.js';
 import * as m_fx from './fx.js';
 import * as m_hitfx from './hitfx.js';
+import * as m_woundmarks from './woundmarks.js';
+import * as m_groundmarks from './groundmarks.js';
+import * as m_hitnumbers from './hitnumbers.js';
 import * as m_castmarks from './castmarks.js';
 import * as m_supportmarks from './supportmarks.js';
 import * as m_restview from './restview.js';
@@ -297,6 +304,10 @@ for (const m of [
   m_potionwheel,
   m_raidcontrol,
   m_raiddraw,
+  m_raidmonsterdraw,
+  m_raidground,
+  m_raidfxdraw,
+  m_raidunitmarks,
   m_raidparty,
   m_ahead,
   m_raidscreen,
@@ -310,6 +321,9 @@ for (const m of [
   m_moninfo,
   m_fx,
   m_hitfx,
+  m_woundmarks,
+  m_groundmarks,
+  m_hitnumbers,
   m_castmarks,
   m_supportmarks,
   m_restview,

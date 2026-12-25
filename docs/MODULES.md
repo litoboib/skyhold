@@ -78,7 +78,10 @@ Easiest and safest first: 1 to 4 below are pure moves of whole functions. 5 to 1
   `startBattle`, `showBattle`, `raidForget`, `raidClose`.
 - Order: map, results, defense.
 
-### 3. `hitfx.js` (738) → 4 files, all showing
+### 3. `hitfx.js` (738 → 184): done, 25 December 2026
+
+Cut as planned, by moving code only: `groundmarks.js` (324), `woundmarks.js` (168), `hitnumbers.js` (91).
+The plan it was cut from:
 
 - **`groundmarks.js`** (about 310): `cracks`, `dangerMark`, `slamMarks`, `ringMark`, `spellMark`,
   `fallMarks` (with `LAST`, `CAST`).
@@ -109,7 +112,7 @@ Easiest and safest first: 1 to 4 below are pure moves of whole functions. 5 to 1
   `d3Build` (which calls the four), the decal, `d3Dispose`.
 - Order: props, field, town, halls. Each is one function `d3Build` calls.
 
-### 6. `delve3dframe.js` (760) → 3 files, all showing
+### 6. `delve3dframe.js` (751) → 3 files, all showing
 
 - **`delve3doverlay.js`** (about 240): what is drawn flat over the 3D picture: `d3Decal`, `d3Marks`,
   `urgentMarks`, `d3Overlay`.
@@ -135,7 +138,11 @@ It is code, not a table (it builds the lots and their names), so it has a ceilin
 - **Stays** (about 240): `matsHtml`, `barHtml`, `hudHtml`, `mapHtml`, the Mist's offer, `bindMap`,
   `matchupHtml`.
 
-### 9. `raiddraw.js` (1023) → 4 files, all showing
+### 9. `raiddraw.js` (1023 → 410): done, 25 December 2026
+
+Cut by moving code only: `raidground.js` (321), `raidmonsterdraw.js` (122), `raidunitmarks.js` (140),
+`raidfxdraw.js` (49). `raidDraw` itself is still one function of 380 lines; cutting it into its stages
+(scenery, monsters, champions, marks on top) is the next step. The plan it was cut from:
 
 `raidDraw` alone is 383 lines (581 to 964): it is opened by step 3 above.
 
