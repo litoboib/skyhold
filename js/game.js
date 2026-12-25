@@ -16,6 +16,7 @@ import * as m_monsters from './monsters.js';
 import * as m_dungeons from './dungeons.js';
 import * as m_openingdata from './openingdata.js';
 import * as m_economy from './economy.js';
+import * as m_findkinds from './findkinds.js';
 import * as m_life from './life.js';
 import * as m_ingredients from './ingredients.js';
 import * as m_packs from './packs.js';
@@ -80,6 +81,7 @@ import * as m_mistpack from './mistpack.js';
 import * as m_mistrecovery from './mistrecovery.js';
 import * as m_trip from './trip.js';
 import * as m_tripmind from './tripmind.js';
+import * as m_triptick from './triptick.js';
 import * as m_raidfight from './raidfight.js';
 import * as m_dash from './dash.js';
 import * as m_raidskills from './raidskills.js';
@@ -104,6 +106,8 @@ import * as m_raidparty from './raidparty.js';
 import * as m_ahead from './ahead.js';
 import * as m_raidscreen from './raidscreen.js';
 import * as m_delve from './delve.js';
+import * as m_finds from './finds.js';
+import * as m_tripodds from './tripodds.js';
 import * as m_follow from './follow.js';
 import * as m_delvedraw from './delvedraw.js';
 import * as m_minimap from './minimap.js';
@@ -116,11 +120,13 @@ import * as m_supportmarks from './supportmarks.js';
 import * as m_restview from './restview.js';
 import * as m_trickmarks from './trickmarks.js';
 import * as m_aimview from './aimview.js';
+import * as m_heldbutton from './heldbutton.js';
 import * as m_gatherview from './gatherview.js';
 import * as m_newest from './newest.js';
 import * as m_onewindow from './onewindow.js';
 import * as m_store from './store.js';
 import * as m_sbmap from './sbmap.js';
+import * as m_guildgo from './guildgo.js';
 import * as m_map from './map.js';
 import * as m_wander from './wander.js';
 import * as m_wanderview from './wanderview.js';
@@ -163,7 +169,9 @@ import * as m_town3dfig from './town3dfig.js';
 import * as m_delve3d from './delve3d.js';
 import * as m_delve3dpaint from './delve3dpaint.js';
 import * as m_beast3d from './beast3d.js';
+import * as m_delve3dready from './delve3dready.js';
 import * as m_delve3dfig from './delve3dfig.js';
+import * as m_battleshaders from './battleshaders.js';
 import * as m_delve3dframe from './delve3dframe.js';
 import * as m_inside3dparts from './inside3dparts.js';
 import * as m_inside3dpieces from './inside3dpieces.js';
@@ -172,6 +180,8 @@ import * as m_inside3dframe from './inside3dframe.js';
 import * as m_hero from './hero.js';
 import * as m_lobbymenu from './lobbymenu.js';
 import * as m_tripview from './tripview.js';
+import * as m_findart from './findart.js';
+import * as m_findsview from './findsview.js';
 import * as m_taxview from './taxview.js';
 import * as m_jailview from './jailview.js';
 import * as m_ask from './ask.js';
@@ -205,6 +215,7 @@ for (const m of [
   m_dungeons,
   m_openingdata,
   m_economy,
+  m_findkinds,
   m_life,
   m_ingredients,
   m_packs,
@@ -269,6 +280,7 @@ for (const m of [
   m_mistrecovery,
   m_trip,
   m_tripmind,
+  m_triptick,
   m_raidfight,
   m_dash,
   m_raidskills,
@@ -293,6 +305,8 @@ for (const m of [
   m_ahead,
   m_raidscreen,
   m_delve,
+  m_finds,
+  m_tripodds,
   m_follow,
   m_delvedraw,
   m_minimap,
@@ -305,11 +319,13 @@ for (const m of [
   m_restview,
   m_trickmarks,
   m_aimview,
+  m_heldbutton,
   m_gatherview,
   m_newest,
   m_onewindow,
   m_store,
   m_sbmap,
+  m_guildgo,
   m_map,
   m_wander,
   m_wanderview,
@@ -352,7 +368,9 @@ for (const m of [
   m_delve3d,
   m_delve3dpaint,
   m_beast3d,
+  m_delve3dready,
   m_delve3dfig,
+  m_battleshaders,
   m_delve3dframe,
   m_inside3dparts,
   m_inside3dpieces,
@@ -361,6 +379,8 @@ for (const m of [
   m_hero,
   m_lobbymenu,
   m_tripview,
+  m_findart,
+  m_findsview,
   m_taxview,
   m_jailview,
   m_ask,

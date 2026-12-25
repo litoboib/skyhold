@@ -64,7 +64,7 @@ export function artIn(tries = 3) {
 const TEX_SLOTS = ['map', 'alphaMap', 'emissiveMap', 'normalMap', 'bumpMap', 'aoMap', 'lightMap'];
 // Everything the town keeps for every view: what its own scene uses (it stays open behind the
 // others), the kit pieces, skins, figure shapes and cached textures.
-function t3Kept() {
+export function t3Kept() {
   have(T3);
   const keep = new Set();
   const add = o => {

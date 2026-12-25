@@ -5,7 +5,7 @@ import { board } from './contracts.js';
 import { ELS, PARTY_MAX, SUMMON } from './champions.js';
 import { MONSTER } from './monsters.js';
 import { BLD, BLD_CAT, JOB, MEALS, ROOMS } from './buildings.js';
-import { expeditionPlan, shortage, TOWER_COST, canBuildTower } from './mist.js';
+import { expeditionPlan, TOWER_COST, canBuildTower } from './mist.js';
 import { RAID, TRIP } from './dungeons.js';
 import { COST } from './economy.js';
 import { RESI, RESN, WX, WXL } from './life.js';
@@ -23,9 +23,12 @@ import { hpBarHtml, hpMini } from './townview.js';
 import { isOut } from './wildgate.js';
 import { portal, spend, stock, townMoney, townPay } from './money.js';
 import { portalPrice, portalWaits } from './portal.js';
-import { trip, tripWhy } from './trip.js';
+import { trip } from './trip.js';
 import { mistStatus } from './mist.js';
 import { openTrip } from './tripview.js';
+import { farPlan } from './findsview.js';
+import { foodLasts } from './tripodds.js';
+import { packing } from './guildgo.js';
 import { DAY, LIMIT, dmul, gSlots, left } from './defenses.js';
 import { worldNow } from './clock.js';
 import { jailTab } from './jailview.js';
@@ -342,8 +345,7 @@ function tripNow() {
   return `<p>${t('trip.day', { day: m.day, days: TRIP.days })} · ${t('trip.left', { left: m.left })}</p><button class="pb" data-act="trip">${t('trip.title')}</button>`;
 }
 // At the Explorers' Guild (js/guildview.js): the trip under way, or what to pack for the next one.
-/** @param {boolean} full whether there is a party at all */
-export function mistOffer(full) {
+export function mistOffer() {
   const out = tripNow();
   const tower = S.watchtower
     ? `<p>${t('map.mist.towerOn')}</p>`
@@ -353,7 +355,6 @@ export function mistOffer(full) {
   if (out) return box(out);
   const plan = expeditionPlan(S.champs.length, packing);
   const load = previewLoad(S, plan);
-  const missing = tripWhy() || shortage(S, plan);
   const burden = load.weight > load.capacity ? 'over' : load.heavy ? 'heavy' : 'light';
   const pct = Math.min(100, (100 * load.weight) / Math.max(1, load.capacity));
   const pick = (key, label, active) =>
@@ -363,13 +364,13 @@ export function mistOffer(full) {
   // the party's own runs faster asleep: how much less nobody knows yet, so this says "may".)
   const breakFirst = LIMIT - (worldNow() - S.clearedAt) < TRIP.days * DAY;
   // The first meal they would miss, and whether they last until they are pulled home.
-  const hungry = 24 * (TRIP.days - plan.fed) - TRIP.mealAt,
-    lasts = Math.ceil(100 / TRIP.hunger),
+  const food = foodLasts(plan.fed),
     low =
-      plan.fed < TRIP.days
-        ? `<p class="tired">${t(hungry < lasts ? 'map.mist.foodThin' : 'map.mist.foodLow', { day: plan.fed + 1, hours: lasts })}</p>`
-        : '';
+      food === 'full'
+        ? ''
+        : `<p class="tired">${t(food === 'thin' ? 'map.mist.foodThin' : 'map.mist.foodLow', { day: plan.fed + 1, hours: Math.ceil(100 / TRIP.hunger) })}</p>`;
   return box(`<div class="mistChoices">
+        <p><b>${t('far.label')}</b> · ${t('far.tip')}</p>${farPlan(packing)}
         <p>${t('map.mist.rules', { days: TRIP.days, hours: TRIP.days, rest: TRIP.rest })}</p>
         ${breakFirst ? `<p class="tired">${t('map.mist.break', { left: `<b class="cdv">${left()}</b>` })}</p>` : ''}
         <div class="fedRow"><button type="button" data-act="pack-fed-" aria-label="${t('map.mist.less')}" ${plan.fed <= 1 ? 'disabled' : ''}>−</button><b>${t('map.mist.fed')} · ${plan.fed}</b><button type="button" data-act="pack-fed+" aria-label="${t('map.mist.more')}" ${plan.fed >= TRIP.days ? 'disabled' : ''}>+</button></div>
@@ -390,16 +391,8 @@ export function mistOffer(full) {
         <details class="packTips"><summary>${t('packtown.tips')}</summary>
           <p>${t('packtown.weight')}</p><p>${t('packtown.craft')}</p>
           <ul>${['kit', 'lantern', 'repair'].map(k => `<li>${t('packtown.tip.' + k, { n: COST.torch })}</li>`).join('')}</ul>
-        </details></div><button class="pb" data-act="mist" ${!full || UI.busy || missing ? 'disabled' : ''}>${missing || t('map.mist.enter', { n: TRIP.days })}</button>`);
+        </details></div>`);
 }
-const packing = {
-  region: 'woods',
-  fed: TRIP.days,
-  kits: 0,
-  lantern: false,
-  frame: false,
-  contract: '',
-};
 let postingOpen = false;
 function contractChoices() {
   const offers = board(S, packing.region);
@@ -427,6 +420,7 @@ export function act(a) {
   if (typeof a === 'string' && a.startsWith('pack-')) {
     const key = a.slice(5);
     if (key === 'frame') packing.frame = !packing.frame;
+    if (key.startsWith('far-')) packing.far = key.slice(4);
     if (key === 'light') packing.lantern = !packing.lantern;
     if (key === 'postings') postingOpen = !postingOpen;
     if (key.startsWith('contract-')) {
