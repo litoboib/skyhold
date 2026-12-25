@@ -3,22 +3,44 @@
 // plays offline, once put on any https website (see "Install as an app" in the README).
 const esbuild = require('esbuild'),
   fs = require('fs'),
-  path = require('path');
+  path = require('path'),
+  // The 3D art in fewer letters, checked to unpack to the very same art.
+  { compactArt } = require('./artpack');
 // SKYHOLD_DIST and SKYHOLD_PACKS (folders, from the project's root) let a test build elsewhere
 // with its own models; normally dist/ and assets/packs/.
 const root = path.resolve(__dirname, '..'),
   dist = path.join(root, process.env.SKYHOLD_DIST || 'dist'),
   read = f => fs.readFileSync(path.join(root, f), 'utf8');
-let html = read('index.html').replace(
-  'assets/icon.svg',
-  `data:image/svg+xml;base64,${Buffer.from(read('assets/icon.svg')).toString('base64')}`,
-);
+// An SVG picture as an address that holds it. Plain text is a quarter smaller than base64; only the
+// few signs that would end the address or the page are written as codes. (One with a sign this
+// does not cover goes in as base64, as before.)
+const svgUrl = (/** @type {string} */ f) => {
+  const svg = read(f)
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/>\s+</g, '><')
+    .replace(/\s*\n\s*/g, ' ')
+    .trim();
+  if (/[^\x20-\x7e]|['&\\]|<(?:text|style|script)\b/.test(svg))
+    return `data:image/svg+xml;base64,${Buffer.from(read(f)).toString('base64')}`;
+  return (
+    'data:image/svg+xml,' +
+    svg
+      .replace(/%/g, '%25')
+      .replace(/#/g, '%23')
+      .replace(/"/g, "'")
+      .replace(/</g, '%3C')
+      .replace(/>/g, '%3E')
+  );
+};
+let html = read('index.html').replace('assets/icon.svg', () => svgUrl('assets/icon.svg'));
 html = html.replace(/<link rel="stylesheet" href="(?!https?:)([^"]+)"\s*\/?>/g, (_, f) => {
   // Fonts and pictures the CSS points at (url('../assets/fonts/...'), assets/hud) go inside it.
   const css = read(f).replace(
     /url\('\.\.\/(assets\/(?:fonts|hud)\/[^']+\.(woff2|svg|webp|png))'\)/g,
     (_, p, kind) =>
-      `url('data:${kind === 'woff2' ? 'font/woff2' : kind === 'svg' ? 'image/svg+xml' : 'image/' + kind};base64,${fs.readFileSync(path.join(root, p)).toString('base64')}')`,
+      kind === 'svg'
+        ? `url("${svgUrl(p)}")`
+        : `url('data:${kind === 'woff2' ? 'font/woff2' : 'image/' + kind};base64,${fs.readFileSync(path.join(root, p)).toString('base64')}')`,
   );
   // Preserve rule order and browser fallbacks. Only compact the built stylesheets.
   const compact = esbuild.transformSync(css, {
@@ -47,31 +69,6 @@ function buildInfo() {
     commit,
     date: new Date().toISOString().slice(0, 10),
   };
-}
-// Reuse identical blocks of packed base64 (GLB headers, repeated animation channels).
-// Only touch long base64 strings. Verify lossless expansion during every build.
-function compactArt(source) {
-  const block = /[a-zA-Z0-9+/]{16}/g,
-    strings = /"[A-Za-z0-9+/=]{120,}"/g;
-  const counts = new Map(),
-    dict = [];
-  const transform = fn => source.replace(strings, s => s.replace(block, fn));
-  transform(k => {
-    counts.set(k, (counts.get(k) || 0) + 1);
-    return k;
-  });
-  const ids = new Map();
-  for (const [k, n] of counts) if (n >= 2) ids.set(k, (dict.push(k) - 1).toString(36));
-  const packed = transform(k => (ids.has(k) ? '~' + ids.get(k) + '~' : k));
-  if (packed.replace(/~([a-z0-9]+)~/g, (_, n) => dict[parseInt(n, 36)]) !== source)
-    throw Error('Art dictionary mismatch');
-  return (
-    'const A3D=(()=>{const d=' +
-    JSON.stringify(dict) +
-    ';return JSON.parse(' +
-    JSON.stringify(packed.slice(packed.indexOf('{'), packed.lastIndexOf('}') + 1)) +
-    '.replace(/~([a-z0-9]+)~/g,(_,n)=>d[parseInt(n,36)]))})();'
-  );
 }
 const scripts = [];
 let art = ''; // the packed 3D art, as it stands in the single file
