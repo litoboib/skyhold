@@ -17,7 +17,7 @@ import { flat, raidDrawFx } from './raidfxdraw.js';
 import { delveDark, delveFloor, delveMarks } from './delvedraw.js';
 import { hitGlints } from './hitfx.js';
 import { hitNumbers } from './hitnumbers.js';
-import { bossBar, trickMarks } from './castmarks.js';
+import { bossBar, gateWarning, trickMarks } from './castmarks.js';
 import { bannersUp } from './supportmarks.js';
 import { beyondDots, streetFloor } from './openingstreetview.js';
 import { fxDraw, fxJolt, fxMotes, fxSnow, fxTick } from './fx.js';
@@ -105,6 +105,7 @@ export function raidDraw() {
     );
   lootDraw(x, (px, h, py) => ({ x: px, y: py - h * 30 }), 11);
   hitNumbers(x, t => t, 11);
+  gateWarning(x, flat);
   // What must be seen at once: the boss's health, casts and lit fuses.
   for (const [g, r] of last) {
     const over = { x: g.x, y: g.y - r - 6 };

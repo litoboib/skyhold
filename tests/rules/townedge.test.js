@@ -87,6 +87,40 @@ const town = fn =>
   });
 
 module.exports = {
+  'houses, lamps and benches sit on the playable terrain at the terrace and garden': () =>
+    town(async game => {
+      const bad = await game.evaluate(() =>
+        PLACES.placed.filter(([name, ...m]) => {
+          if (!/^(house-|lamp|bench)/.test(name)) return false;
+          const base = m[10] + m[4] * PLACES.models[name].box[1];
+          return Math.abs(base - heightAt(m[9], m[11])) > 0.04;
+        }),
+      );
+      eq(bad, [], 'mismatched elevations');
+    }),
+
+  'the barred gates and all the stone between block travel in both directions': () =>
+    town(async game => {
+      const holes = await game.evaluate(() => {
+        const bad = [];
+        const radius = DRAWN[0].r - 1;
+        for (let deg = 0; deg < 360; deg += 0.5) {
+          const [x, z] = at(deg, radius - 0.02),
+            [a, b] = at(deg, radius + 0.02);
+          if (
+            !blocked(a, b) ||
+            canStep(x, z, a, b) ||
+            canStep(a, b, x, z) ||
+            clear(x, z, a, b) ||
+            clear(a, b, x, z)
+          )
+            bad.push(deg);
+        }
+        return bad;
+      });
+      eq(holes, [], 'open bearings');
+    }),
+
   'all six houses and six handcarts stay inside the district and block their full footprints': () =>
     town(async game => {
       const issues = await game.evaluate(() => {

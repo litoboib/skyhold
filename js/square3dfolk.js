@@ -6,7 +6,7 @@ import { EMOJI_FONT, rrect } from './interiordraw.js';
 import { nearMark } from './nearby.js';
 import { headsDraw } from './square3dtalk.js';
 import { bodySeen, shadeBody, sleeps } from './shade3d.js';
-import { heightAt } from './stonebridgeground.js';
+import { heightAt, stairAt } from './stonebridgeground.js';
 import { d3Suit } from './delve3dpaint.js';
 import { t3Free } from './town3dfree.js';
 import { t3Man, t3Pace, t3Stale, townMotion } from './town3dfig.js';
@@ -95,6 +95,77 @@ export function sqFolkMove() {
     townMotion(f, m, TW.t, f.late);
     f.late = 0;
   }
+}
+// Soft contact at the feet remains even when the sun casts no shadows. One
+// feathered disc, shared by every visible figure, needs no shadow map or texture.
+let feet;
+function footShade(scene, count) {
+  const disc = new THREE.RingGeometry(0, 1, 20, 6).rotateX(-Math.PI / 2),
+    p = disc.attributes.position,
+    colors = [];
+  for (let i = 0; i < p.count; i++) {
+    const d = Math.hypot(p.getX(i), p.getZ(i));
+    colors.push(1, 1, 1, 0.55 * Math.max(0, 1 - d * d) ** 3);
+  }
+  disc.setAttribute('color', new THREE.Float32BufferAttribute(colors, 4));
+  const mat = new THREE.MeshBasicMaterial({
+    color: 0x171118,
+    vertexColors: true,
+    transparent: true,
+    depthWrite: false,
+  });
+  const mesh = new THREE.InstancedMesh(disc, mat, count);
+  mesh.name = 'foot-shade';
+  mesh.frustumCulled = false; // Only visible figures get a copy.
+  mesh.renderOrder = -1; // above the street wash, below the champion's gold ring
+  scene.add(mesh);
+  return { mesh, basis: new THREE.Matrix4() };
+}
+export function sqFootShade(scene, hero, keepers) {
+  // Space for the player, nearby walkers, shopkeepers and a visiting baker.
+  const count = SQF.most + 1 + keepers.length;
+  if (!feet || feet.mesh.parent !== scene || count > feet.mesh.instanceMatrix.count) {
+    if (feet && feet.mesh.parent === scene) {
+      feet.mesh.removeFromParent();
+      feet.mesh.dispose();
+      feet.mesh.material.dispose();
+      feet.mesh.geometry.dispose();
+    }
+    feet = footShade(scene, count + 8);
+  }
+  const { mesh, basis } = feet;
+  mesh.count = 0;
+  function place({ x, y, z }) {
+    // Shear onto the stair's slope. The small lift keeps the contact patches
+    // on the visible treads, whose tops stand above the walking ramp.
+    const s = stairAt(x, z)?.stair,
+      slope = s ? (s.bottom - s.top) / s.len : 0,
+      rx = 0.43,
+      rz = 0.35;
+    basis.set(
+      rx,
+      0,
+      0,
+      x,
+      s ? s.dx * slope * rx : 0,
+      1,
+      s ? s.dz * slope * rz : 0,
+      y + 0.028 + (s ? s.rise * 0.5 : 0),
+      0,
+      0,
+      rz,
+      z,
+      0,
+      0,
+      0,
+      1,
+    );
+    mesh.setMatrixAt(mesh.count++, basis);
+  }
+  place(hero.position);
+  for (const f of SQF.figs.values()) if (f.g.visible && f.o.visible) place(f.g.position);
+  for (const p of keepers) if (p.seen && p.holder.visible) place(p.holder.position);
+  mesh.instanceMatrix.needsUpdate = true;
 }
 /** Speech bubbles, names and the mark on what is near you, over a W x H view seen by cam. */
 export function sqOverlay(
