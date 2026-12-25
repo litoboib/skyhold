@@ -1,6 +1,8 @@
 // How the party walks with its leader when nobody is fighting. Nobody is held in a formation.
 // Each champion follows the way the leader really went, at their own distance and in their own
-// time: they trail a little behind where they mean to be, keep to the side they happen to be on,
+// time: they let the leader get a little way off before they set off, no two in the same moment;
+// a turn reaches each when they see it on the trail, and each comes round to it at their own pace;
+// they trail a little behind where they mean to be, keep to the side they happen to be on,
 // walk one behind another where it is narrow, and let the leader through instead of standing in
 // the way. When the leader stops they walk on a step and come to rest where that leaves them; then
 // they stay there, unless they are far off, in front when they belong behind, or in someone's
@@ -11,7 +13,7 @@ import { RAID } from './dungeons.js';
 import { R, rclamp, rdist } from './raid.js';
 import { raidMoveTo } from './raidmove.js';
 import { dClear, dWalk } from './delvewalk.js';
-import { between, manner } from './manner.js';
+import { between, manner, whim } from './manner.js';
 
 const F = RAID.follow;
 /** @typedef {{ x: number, y: number }} Spot */
@@ -68,15 +70,16 @@ export function trailStep(dt) {
   if (Math.abs(off) > F.bend) T.straight = 0;
   else if (T.still < 0.1) T.straight += dt;
 }
-// The point of the trail this far behind the leader, along the way they walked (and
-// straight on where it ends).
+// The point of the trail this far behind the leader, along the way they walked (and straight on
+// where it ends), with the way the leader went there (way, radians).
 function back(far) {
   const T = R.trail;
   let from = /** @type {Spot} */ (R.lead);
   for (let i = T.pts.length - 1; i >= 0; i--) {
     const to = T.pts[i],
       d = rdist(from, to);
-    if (d >= far && d > 0) return toward(from, to, far / d);
+    if (d >= far && d > 0)
+      return { ...toward(from, to, far / d), way: Math.atan2(from.y - to.y, from.x - to.x) };
     far -= d;
     from = to;
   }
@@ -84,28 +87,47 @@ function back(far) {
     d = rdist(from, next),
     x = d ? (next.x - from.x) / d : Math.cos(T.way),
     y = d ? (next.y - from.y) / d : Math.sin(T.way),
-    p = { x: from.x - x * far, y: from.y - y * far };
-  return dWalk(p.x, p.y, true) && dClear(from, p) ? p : { x: from.x, y: from.y };
+    p = { x: from.x - x * far, y: from.y - y * far, way: Math.atan2(y, x) };
+  return dWalk(p.x, p.y, true) && dClear(from, p) ? p : { x: from.x, y: from.y, way: p.way };
 }
 const toward = (a, b, k) => ({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k });
 const free = (from, p) => dWalk(p.x, p.y, true) && dClear(from, p);
 
 // ---------- which side ----------
 // u.side: how far to the right of the leader's way champion u walks now (to the left: less than 0).
-// How far to the right of the leader, looking along `way` (radians), u really is.
-const across = (u, way) => (u.y - R.lead.y) * Math.cos(way) - (u.x - R.lead.x) * Math.sin(way);
+// u.way: the way champion u takes the leader to be going (radians). One who walks behind reads it
+// off the trail where they are, so a turn reaches them when they get to it; one who walks in front
+// has to look round. Either comes round to it at their own pace, not with the leader's thumb.
+// Where the trail is for champion u (their place along it), and which way it runs there.
+// (Each looks their own little way up the trail for it: one sees a turn coming sooner than another.)
+function along(u, alive) {
+  const far = place(u).f - (u.drop ? F.stagger : 0);
+  if (far > 0) return { x: R.lead.x, y: R.lead.y, way: R.trail.turn };
+  const sees = between(F.sees, share(u, alive)),
+    own = back(-far),
+    seen = back(Math.max(0, -far - sees));
+  // (And by as much they cut the corner: u.cut, the further the sharper the turn.)
+  u.cut = sees * Math.min(1, Math.abs(turned(own.way, seen.way)));
+  return { ...own, way: seen.way };
+}
+// How far to the right of the trail, looking along it, u really is.
+const across = (u, on, way) => (u.y - on.y) * Math.cos(way) - (u.x - on.x) * Math.sin(way);
 // They take the side they are on, instead of crossing over to the one they had.
-function takeSide(u, way) {
-  const is = across(u, way);
+function takeSide(u, on, way) {
+  const is = across(u, on, way);
   u.side ??= place(u).s;
   if (Math.abs(is) > F.keep && is * u.side < 0) u.side = -u.side;
 }
-// Each step of a walk: the side they are on, or their own again after a straight stretch; and of
-// two from one row on one side, the one further from the leader walks behind the other.
+// Each step of a walk: the way they take the leader to be going; the side they are on, or their own
+// again after a straight stretch; and of two from one row on one side, the one further from the
+// leader walks behind the other.
 function lean(u, alive, dt) {
   const T = R.trail,
-    { f, s } = place(u);
-  takeSide(u, T.turn);
+    { f, s } = place(u),
+    on = along(u, alive),
+    rate = between(F.turn, manner(u)[2]) * dt;
+  u.way = (u.way ?? on.way) + rclamp(turned(u.way ?? on.way, on.way), -rate, rate);
+  takeSide(u, on, u.way);
   const own = T.straight >= F.own || !u.side,
     want = Math.abs(s) * (Math.sign(own ? s : u.side) || 1);
   u.side += rclamp(want - u.side, -F.shift * dt, F.shift * dt);
@@ -134,7 +156,7 @@ function lane(u, past = 0) {
     wander = R.t * (0.5 + 0.4 * b) + a * 6,
     side = (u.side ?? place(u).s) + F.sway * Math.sin(wander),
     far = place(u).f - (u.drop ? F.stagger : 0) + past + F.drift * Math.sin(wander * 0.63 + 2),
-    way = T.turn,
+    way = u.way ?? T.turn,
     on =
       far > 0
         ? { x: R.lead.x + Math.cos(way) * far, y: R.lead.y + Math.sin(way) * far }
@@ -146,7 +168,7 @@ function lane(u, past = 0) {
 function walkSpot(u, alive) {
   const [, b] = manner(u),
     f = place(u).f,
-    p = lane(u, u.go || f > 0 ? between(F.ease, b) * (R.pace || 0) : 0);
+    p = lane(u, (u.go || f > 0 ? between(F.ease, b) * (R.pace || 0) : 0) + (u.cut || 0));
   // (The trail itself is always clear; the ground in front of the leader may not be.)
   return free(p.on, p) && (f <= 0 || free(R.lead, p.on)) ? p : back(F.file * inFile(u, alive));
 }
@@ -241,6 +263,16 @@ const behind = (u, alive) =>
       rdist(o, u) < F.short &&
       (o.x - u.x) * Math.cos(u.face) + (o.y - u.y) * Math.sin(u.face) > 0,
   );
+// Champion u's share (0 to 1) of a wait from the tables this time. Those who follow each have a part
+// of it to themselves, in the order of their manner, so that no two set off in the same moment;
+// where in their part they fall is their whim (js/manner.js), another every time they set off.
+function share(u, alive) {
+  const rest = alive
+      .filter(o => o !== R.lead)
+      .sort((p, q) => manner(p)[0] - manner(q)[0] || (p.name < q.name ? -1 : 1)),
+    i = Math.max(0, rest.indexOf(u));
+  return (i + whim(u, u.starts || 0)) / (rest.length || 1);
+}
 // They have stopped: here they stay.
 function stood(u) {
   u.go = u.react = 0;
@@ -286,7 +318,11 @@ function rest(u, alive, dt) {
     // Slowing down, straight on; at once when right behind someone.
     const p = { x: u.x + Math.cos(u.face) * 14, y: u.y + Math.sin(u.face) * 14 },
       short = behind(u, alive);
-    if (!free(u, p) || !pace(u, 0, dt, F.accel * (short ? 3 : between(F.brake, b))))
+    // (Whoever walks on longest also slows the most gently: no two stop together.)
+    if (
+      !free(u, p) ||
+      !pace(u, 0, dt, F.accel * (short ? 3 : between(F.brake, 1 - share(u, alive))))
+    )
       return stood(u);
     step(u, p, alive, dt);
     return true;
@@ -296,7 +332,7 @@ function rest(u, alive, dt) {
     u.react = (u.react || 0) + dt;
     if (u.react < between(why === 'crowd' ? F.rest.shove : F.rest.react, a)) return false;
     stroll(u, why);
-    takeSide(u, Math.atan2(R.trail.face.y, R.trail.face.x));
+    takeSide(u, R.lead, Math.atan2(R.trail.face.y, R.trail.face.x));
   }
   let spot;
   if (u.amble === 'crowd') {
@@ -331,7 +367,7 @@ function rest(u, alive, dt) {
 function walk(u, alive, dt, leading) {
   const L = R.lead,
     T = R.trail,
-    [a, b, c] = manner(u),
+    [, b, c] = manner(u),
     { f, s } = place(u),
     way = leading && f <= 0 ? aside(u) : null,
     near = between(F.near, c),
@@ -347,15 +383,20 @@ function walk(u, alive, dt, leading) {
   if (!u.go) {
     // Standing: small moves of the leader are not worth a step, and nobody sets off at once.
     u.restAt ??= { x: L.x, y: L.y };
-    const stay = way
-      ? rdist(u, way) <= near
-      : rdist(L, u.restAt) <= F.loose.walk && !restless(u, alive);
+    // (Each lets the leader get their own little way off first, and then takes their own moment:
+    // of those who follow, no two the same, and never quite the same twice.)
+    // (One who walks in front sees the leader coming and goes at once, to stay in front.)
+    const mine = share(u, alive),
+      slack = f > 0 ? F.loose.walk : between(F.slack, mine),
+      stay = way ? rdist(u, way) <= near : rdist(L, u.restAt) <= slack && !restless(u, alive);
     if (stay) {
       u.react = 0;
       return false;
     }
     u.react = (u.react || 0) + dt;
-    if (gate < 1 || (!way && u.react < between(F.react, a))) return false;
+    if (gate < 1 || (!way && u.react < between(f > 0 ? F.ahead : F.react, mine))) return false;
+    u.starts = (u.starts || 0) + 1;
+    u.way = undefined;
   }
   u.amble = '';
   lean(u, alive, dt);
@@ -390,7 +431,7 @@ export function follow(u, alive, dt) {
       !leading &&
       u.go > 0 &&
       !u.amble &&
-      T.still < between(F.halt, manner(u)[3]) &&
+      T.still < between(F.halt, share(u, alive)) &&
       (f >= 0 || ahead < (f - (u.drop ? F.stagger : 0)) * F.on) &&
       !behind(u, alive);
   return leading || on ? walk(u, alive, dt, leading) : rest(u, alive, dt);

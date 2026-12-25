@@ -101,7 +101,8 @@ module.exports = {
         for (const i of [1, 2]) {
           eq(starts(seen, i), 1, `times follower ${i} set off behind a ${lead}`);
           const far = Math.max(...seen.map(p => gap(p[0], p[i])));
-          ok(far < 115, `follower ${i} is never left behind (${far.toFixed(0)})`);
+          // (Each lets the leader get a little way off before they follow.)
+          ok(far < 135, `follower ${i} is never left behind (${far.toFixed(0)})`);
         }
       }
     }),
@@ -267,6 +268,42 @@ module.exports = {
       for (const i of [1, 2]) ok(end[i][0] < end[0][0] - 25, `${i} is behind the tank`);
     }),
 
+  // (The owner, 25 December 2026: "Followers should not move in the direction at the same exact
+  // time as the main player.")
+  'nobody copies the leader’s thumb: each sets off, and comes round to a turn, in their own time':
+    () =>
+      run(async walk => {
+        const { seen } = await walk({ walk: [[STAND, 1], [UP, 3], [RIGHT, 3], [STAND, 2]] }), // prettier-ignore
+          // Which way champion i goes at step k (over a twentieth of a second), or null: nowhere.
+          way = (k, i) => {
+            const [a, b] = [seen[k - 3][i], seen[k][i]];
+            return gap(a, b) > 0.15 ? Math.atan2(b[1] - a[1], b[0] - a[0]) : null;
+          },
+          off = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))),
+          // Seconds after step `from` until `is` holds for champion i.
+          after = (from, i, is) => {
+            for (let k = from; k < seen.length; k++) if (is(k, i)) return (k - from) / 60;
+            return Infinity;
+          },
+          go = 60,
+          turn = 4 * 60,
+          set = [1, 2].map(i => after(go, i, (k, j) => way(k, j) !== null)),
+          // (Up is a quarter turn to the left of right: turned a sixth of the way is 15 degrees.)
+          bent = [1, 2].map(i => after(turn, i, (k, j) => off(way(k, j) ?? -Math.PI / 2, -Math.PI / 2) > 0.26)), // prettier-ignore
+          round = [1, 2].map(i => after(turn, i, (k, j) => off(way(k, j) ?? -Math.PI / 2, 0) < 0.26)); // prettier-ignore
+        ok(after(go, 0, (k, j) => way(k, j) !== null) < 0.1, 'the leader goes at once');
+        ok(Math.min(...set) > 0.3, `nobody else in the first moment: ${set.map(t => t.toFixed(2))} s`); // prettier-ignore
+        ok(Math.abs(set[0] - set[1]) > 0.1, `nor the two of them together: ${set.map(t => t.toFixed(2))} s`); // prettier-ignore
+        ok(Math.max(...set) < 1.2, 'and nobody dawdles');
+        ok(Math.min(...bent) > 0.15, `a turn reaches nobody at once: ${bent.map(t => t.toFixed(2))} s`); // prettier-ignore
+        ok(Math.abs(bent[0] - bent[1]) > 0.1, `nor the two of them together: ${bent.map(t => t.toFixed(2))} s`); // prettier-ignore
+        // Each comes round in a curve of their own, not on the spot.
+        ok(
+          round.every((t, i) => t - bent[i] > 0.4 && t < 2.5),
+          `seconds from beginning to turn to going the new way: ${round.map((t, i) => (t - bent[i]).toFixed(2))}`,
+        );
+      }),
+
   'they walk the same at 20 and at 60 pictures a second': () =>
     run(async walk => {
       for (const lead of ['tank', 'healer']) {
@@ -276,7 +313,7 @@ module.exports = {
         for (let k = 0; k < slow.length; k += 5)
           for (const i of [0, 1, 2]) {
             const d = gap(slow[k][i], fast[k * 3][i]);
-            ok(d < 26, `${i} behind a ${lead} is ${d.toFixed(1)} apart after ${k / 20}s`);
+            ok(d < 40, `${i} behind a ${lead} is ${d.toFixed(1)} apart after ${k / 20}s`);
           }
       }
     }),

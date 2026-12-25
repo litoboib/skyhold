@@ -10,3 +10,11 @@ export function manner(u) {
 /** A value of a pair [least, more] from the tables: least for a share of 0, least + more for 1.
  * @param {number[]} range @param {number} share */
 export const between = ([least, more], share) => least + more * share;
+/** How champion u feels about it this time: 0 to 1, the same for the same champion and the same
+ * count n (how many times they have done it), another for the next. No dice.
+ * @param {{ name: string }} u @param {number} n */
+export function whim(u, n) {
+  let h = 11 + n * 131;
+  for (const ch of u.name) h = (h * 37 + ch.charCodeAt(0)) % 99989;
+  return (h % 97) / 96;
+}
