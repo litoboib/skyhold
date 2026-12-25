@@ -109,7 +109,7 @@ Easiest and safest first: 1 to 4 below are pure moves of whole functions. 5 to 1
   `d3Build` (which calls the four), the decal, `d3Dispose`.
 - Order: props, field, town, halls. Each is one function `d3Build` calls.
 
-### 6. `delve3dframe.js` (765) → 3 files, all showing
+### 6. `delve3dframe.js` (760) → 3 files, all showing
 
 - **`delve3doverlay.js`** (about 240): what is drawn flat over the 3D picture: `d3Decal`, `d3Marks`,
   `urgentMarks`, `d3Overlay`.
