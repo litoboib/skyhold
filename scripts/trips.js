@@ -6,6 +6,8 @@
 //        npm run trips -- --far=near,half    how far out they are told to go (near, half, far)
 //        npm run trips -- --answer=wise      who answers when they ask: none (the default), wise
 //                                            (as a sensible player would), first, second
+//        npm run trips -- tank+Mage+Archer:1   a party of one's own: who goes, and their stars
+//        npm run trips -- --kit=full         with every healing but a healer's (scripts/kits.js)
 //        npm run trips -- --from=100         other seeds: trips 100, 101...
 //        npm run trips -- --save             keeps the results in scripts/trips.json
 //        npm run trips -- --check            compares with the same trips in scripts/trips.json
@@ -15,7 +17,8 @@
 const fs = require('fs'),
   os = require('os'),
   path = require('path');
-const { openGame } = require('../tests/rules/lib');
+const { openGame } = require('../tests/rules/lib'),
+  { KITS, dress } = require('./kits');
 
 const FILE = path.join(__dirname, 'trips.json');
 // Who goes. Each: [role, stars, class, element]; `own` is a new town's own three (one of them 3★).
@@ -53,10 +56,23 @@ const PARTIES = {
     ],
   },
 };
+// A party named by hand: tank+Mage+Archer:1.
+const OWN = /^\w+(\+\w+){0,2}:[1-6]$/;
+for (const a of process.argv.slice(2).filter(a => OWN.test(a))) {
+  const [who, star] = a.split(':');
+  PARTIES[a] = {
+    n: `${star}★: ${who.split('+').join(', ')}`,
+    team: who
+      .split('+')
+      .map(k =>
+        /^[A-Z]/.test(k) ? ['damage', +star, k, ...(k === 'Mage' ? ['fire'] : [])] : [k, +star],
+      ),
+  };
+}
 const FAR = ['near', 'half', 'far'];
 
 // Runs inside the game: one trip from the wall to the report.
-function play({ team, far, answer }) {
+function play({ team, far, answer, wear }) {
   // The player's answers. wise: what the card shows is all it goes by.
   const reply = (r, how) => {
     const v = globalThis.askView(r);
@@ -85,6 +101,7 @@ function play({ team, far, answer }) {
       ensureInv(c);
       return c;
     });
+  if (wear) (0, eval)(wear);
   S.res.food = S.res.wood = 60;
   startDungeon(1, { fed: 7, far });
   tripLeave();
@@ -132,12 +149,17 @@ const args = process.argv.slice(2),
   runs = +(args.find(a => /^\d+$/.test(a)) || 2),
   first = +opt('from', 0),
   answer = opt('answer', 'none'),
+  kit = opt('kit', ''),
+  wear = kit && `(${dress})('${kit}')`,
   fars = opt('far', 'far').split(','),
   names = args.filter(a => a in PARTIES),
   wrong = args.filter(
     a =>
-      !/^\d+$/.test(a) && !(a in PARTIES) && !/^--(save|check|raw|(far|from|answer)=.+)$/.test(a),
+      !/^\d+$/.test(a) &&
+      !(a in PARTIES) &&
+      !/^--(save|check|raw|(far|from|answer|kit)=.+)$/.test(a),
   );
+if (kit && !KITS.includes(kit)) throw new Error('--kit knows ' + KITS);
 if (wrong.length || fars.some(f => !FAR.includes(f)))
   throw new Error(`Not known: ${[...wrong, ...fars.filter(f => !FAR.includes(f))].join(', ')}`);
 
@@ -146,7 +168,7 @@ async function one(name, far, i) {
   const game = await openGame({ seed: `trips ${name} ${i}` });
   try {
     await game.found(0);
-    return await game.evaluate(play, { team: PARTIES[name].team, far, answer });
+    return await game.evaluate(play, { team: PARTIES[name].team, far, answer, wear });
   } finally {
     await game.close();
   }
@@ -207,7 +229,8 @@ function sum(trips) {
       fars.flatMap(f => Array.from({ length: runs }, (_, i) => [p, f, first + i])),
     ),
     done = {};
-  const key = (p, f) => (f === 'far' ? p : `${p}:${f}`) + (answer === 'none' ? '' : `:${answer}`);
+  const key = (p, f) =>
+    (f === 'far' ? p : `${p}:${f}`) + (answer === 'none' ? '' : `:${answer}`) + (kit && `:${kit}`);
   let next = 0;
   await Promise.all(
     Array.from({ length: Math.max(1, Math.min(4, os.cpus().length)) }, async () => {
