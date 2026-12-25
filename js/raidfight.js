@@ -39,6 +39,7 @@ import {
   snaresStep,
 } from './goblintricks.js';
 import { gatherStep, gatherUnit } from './gather.js';
+import { ownAim } from './freeshot.js';
 
 export function raidAlive() {
   return R.units.filter(u => !u.dead);
@@ -602,7 +603,7 @@ export function raidStep(dt) {
     }
     if (u.rush) return; // (js/classskills.js runs them at their monster)
     if (!u.order && u.evadeUntil > R.t) return;
-    if (stepOut(u, dt) || gatherUnit(u, dt)) return;
+    if (stepOut(u, dt) || gatherUnit(u, dt) || ownAim(u, fighting, dt)) return;
     if (u.order && raidOrder(u, aggro, alive, fighting, dt)) return;
     // A long heal begun with no monster awake goes on to its end like any other.
     if (R.ex && !R.auto && !fighting && raidCastTick(u, Infinity, dt)) return;

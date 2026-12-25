@@ -764,6 +764,7 @@ export const TEXT = {
   'open.lesson.walk': 'Put your left thumb on the screen and slide it. That is how you walk.',
   'open.lesson.keys': 'Walk with the arrow keys, up the street to the guards.',
   'open.lesson.strike': 'A goblin! Tap the big button to attack.',
+  'open.lesson.shoot': 'A goblin! Walk a step towards it, then hold the big button to shoot.',
   'open.lesson.skill': 'Two more! Tap one of the small buttons to use a skill.',
   'open.lesson.dash': 'A red circle hurts: get out of it. Slide down on the big button to dash.',
   'open.lesson.done': 'That was the fifth. Well fought, {name}!',
@@ -900,6 +901,9 @@ export const TEXT = {
   'raid.noSkill': 'Empty skill slot',
   'raid.abilities': 'Skills',
   'raid.hitNearest': 'Attack the nearest monster',
+  'raid.fire': 'Shoot the way they face',
+  'raid.fireTip':
+    'Hold to shoot the way they face, and walk with the stick meanwhile. Slide down to dash.',
   'raid.hitTip': 'Attack the nearest monster. Slide down to dash the way you push the stick.',
   'raid.dash': 'Dash',
   'raid.circle': 'Red circle! Slide down on the attack button.',

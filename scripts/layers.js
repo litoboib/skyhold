@@ -87,6 +87,7 @@ module.exports = {
     'raidrest.js',
     'raidfight.js',
     'dash.js',
+    'freeshot.js',
     'raidorders.js',
     'raidskills.js',
     'supportpick.js',
