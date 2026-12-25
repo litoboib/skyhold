@@ -71,6 +71,29 @@ const choices = {
   defend: ['stand'],
   hunt: [],
 };
+// What a choice may cost: hunters, or room in the pack.
+const calls = ['stand', 'recover'],
+  room = { salvage: 4, barter: 3, guide: 2 };
+/**
+ * The job's own question, for the card (js/finds.js), wherever the party is: [] once it is
+ * answered. why: what is missing for that answer, or ''.
+ */
+export function jobChoices(r) {
+  const c = r.mist?.contract;
+  if (!c || r.over || c.done || c.hold || c.action) return [];
+  return choices[c.kind].map(k => ({
+    k,
+    label: t('job.act.' + k),
+    sub: t('job.act.' + k + '.why', { n: TRIP.part, pay: c.reward }),
+    danger: calls.includes(k),
+    why:
+      k === 'barter' && r.mist.wood < 3
+        ? t('job.short')
+        : (room[k] || 0) > loadInfo(r).free
+          ? t('field.free', { n: room[k] })
+          : '',
+  }));
+}
 export function contractView(r) {
   const c = r.mist?.contract;
   if (!c || r.over) return null;
@@ -79,8 +102,6 @@ export function contractView(r) {
     (8 + Math.round((Math.atan2(c.y - r.lead.y, c.x - r.lead.x) * 4) / Math.PI)) % 8
   ];
   const nearby = c.hold ? holding(r, c) : d <= 80;
-  const actions =
-    r.speed && !c.done && !c.hold && nearby && !r.mist.sleepUntil ? choices[c.kind] : [];
   const hint = c.done
     ? t('job.return', { n: c.reward })
     : !nearby
@@ -93,25 +114,20 @@ export function contractView(r) {
     hint,
     x: c.x,
     y: c.y,
-    choices: actions.map(k => t('job.act.' + k, { n: TRIP.part })),
     done: c.done,
   };
 }
+/** The player's choice on the card (js/finds.js); false when it cannot be made. */
 export function chooseEvent(r, index) {
-  if (!r?.mist?.contract || r.over || !r.speed || !contractView(r)?.choices[index]) return;
+  const q = jobChoices(r)[index];
+  if (!q) return false;
   const m = r.mist,
     c = m.contract;
   const action = choices[c.kind][index];
-  if (action === 'barter' && m.wood < 3) {
-    r.msg = t('job.short');
+  if (q.why) {
+    r.msg = q.why;
     r.msgT = 3;
-    return;
-  }
-  const extra = action === 'salvage' ? 4 : action === 'barter' ? 3 : action === 'guide' ? 2 : 0;
-  if (extra > loadInfo(r).free) {
-    r.msg = t('field.free', { n: extra });
-    r.msgT = 3;
-    return;
+    return false;
   }
   c.action = action;
   if (action === 'escort') m.fatigue = Math.min(100, (m.fatigue || 0) + 15);
@@ -140,6 +156,7 @@ export function chooseEvent(r, index) {
     c.hold = action === 'stand' ? 12 : 6;
   } else c.done = true;
   save();
+  return true;
 }
 export function settleContract(s, r, win) {
   const c = r.mist.contract;

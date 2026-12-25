@@ -4,7 +4,7 @@ import { wxNow } from './weather.js';
 import { tfxOn } from './townfx.js';
 import { PLACES } from './stonebridgeplaces.js';
 import { DRAWN } from './stonebridgeground.js';
-import { t3DrawnTex } from './town3d.js';
+import { t3DrawnTex } from './town3dkit.js';
 import { inSight } from './shade3d.js';
 import { SQ } from './square3d.js';
 import { lambert, solid, edgeMist } from './square3dground.js';

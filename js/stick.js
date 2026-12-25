@@ -148,7 +148,7 @@ function end(/** @type {PointerEvent} */ e) {
 // what can be tapped in these views counts as one too. (Where the browser does send a click as well, it
 // is dropped.)
 const BESIDE =
-  ':is(#raid, #townwalk, #inside) button:not(:disabled), #raid [data-ru], #rinfo, #raid .rwrap > canvas';
+  ':is(#raid, #townwalk, #inside, #finddlg.field) button:not(:disabled), #findagain, #raid [data-ru], #rinfo, #raid .rwrap > canvas';
 /** @typedef {{ on: Element | null, by: any, x: number, y: number, t: number, moved: boolean, many: boolean }} Finger */
 /** @type {Map<number, Finger>} */
 const fingers = new Map();
