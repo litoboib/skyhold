@@ -65,6 +65,7 @@ interface Delve3D {
   clock: number;
   /** whether its shaders have been asked for (js/delve3dframe.js) */
   warm?: boolean;
+  shaded?: boolean;
   /** fog of war: one texel per map cell, read by the floor and wall shaders */
   fog: {
     data: Uint8Array;
@@ -91,6 +92,8 @@ interface Delve3D {
   /** the party's rings, bands and stones (js/delve3dpaint.js) */
   trinkets: any;
   banners: any[];
+  /** what the opening's street does each frame (js/openingstreet3d.js) */
+  step?: (look: Vec3) => void;
   /** the snow falling on a Mist trip (js/delve3dpaint.js) */
   snow?: { fall(to: Vec3): void };
   hemi?: import('three').HemisphereLight;
@@ -108,7 +111,7 @@ interface Delve3D {
   /** marks drawn on the floor (rings, paths), from a canvas */
   decal?: import('three').Mesh<import('three').PlaneGeometry, import('three').MeshBasicMaterial>;
   /** the canvases it uses, by size in pixels */
-  decals: Record<number, Tex3>;
+  decals: Record<string, Tex3>;
   portal?: {
     pool: import('three').Mesh<Geo3, import('three').MeshBasicMaterial>;
     swirl: Mesh3;

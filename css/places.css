@@ -125,6 +125,10 @@
   border-radius: 10px;
   background: rgba(20, 16, 12, 0.85);
   color: #f3e9d6;
+  pointer-events: none; /* (what stands at the back wall is seen through it, and can be tapped) */
+}
+.itop button {
+  pointer-events: auto;
 }
 .itop button,
 .ipan .cta {

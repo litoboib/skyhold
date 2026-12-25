@@ -12,7 +12,17 @@ import { R, raidRng } from './raid.js';
 import { raidGround } from './raiddraw.js';
 import { DCELL, delveSeen, delveVis } from './delve.js';
 import { d3Snow, d3Trinkets } from './delve3dpaint.js';
-import { T3, gfxLight, t3Batch, t3DrawnTex, t3Free, t3Merge, t3Want } from './town3d.js';
+import { streetBuild } from './openingstreet3d.js';
+import {
+  T3,
+  gfxLight,
+  t3Batch,
+  t3DrawnTex,
+  t3Free,
+  t3KeepPrograms,
+  t3Merge,
+  t3Want,
+} from './town3d.js';
 
 /** @type {Delve3D | null} */
 export let D3 = null;
@@ -104,11 +114,12 @@ function d3Apart(g) {
   // (2: how far its shadow may reach)
   D3.apart.push({ g, box: new THREE.Box3().setFromObject(g).expandByScalar(2) });
 }
-export function d3Build() {
+/** @param {any} [battle] the one on, or a stand-in for one to come (js/ahead.js) */
+export function d3Build(battle = R) {
   d3Dispose();
-  const m = R.map,
-    field = R.mode === 'defense',
-    F = R.fog || { cols: 1, rows: 1 },
+  const m = battle.map,
+    field = battle.mode === 'defense',
+    F = battle.fog || { cols: 1, rows: 1 },
     town = !m.grid,
     scene = new THREE.Scene(),
     data = new Uint8Array(F.cols * F.rows * 4),
@@ -116,7 +127,7 @@ export function d3Build() {
     [un, mem] = town ? DELVE.townDark : DELVE.dark;
   tex.magFilter = tex.minFilter = THREE.LinearFilter;
   D3 = {
-    R,
+    R: battle,
     town,
     scene,
     cam: new THREE.PerspectiveCamera(36, 1, 0.5, 90),
@@ -202,14 +213,15 @@ export function d3Build() {
     D3.spot.visible = false;
     scene.add(D3.sun, D3.sun.target);
     d3Field();
-  } else if (town) d3Town();
+  } else if (m.theme === 'street') streetBuild(D3);
+  else if (town) d3Town();
   else d3Halls();
   d3Props();
   // The floor canvas for rings, orders and range previews (d3Decal picks its size).
   D3.decal = new THREE.Mesh(
     new THREE.PlaneGeometry(1, 1),
     new THREE.MeshBasicMaterial({
-      map: d3DecalTex(DECAL.sizes[0]),
+      map: d3DecalTex(DECAL.sizes[0], DECAL.sizes[0]),
       transparent: true,
       depthWrite: false,
       polygonOffset: true,
@@ -224,30 +236,28 @@ export function d3Build() {
 }
 // The floor canvas covers DECAL.across level units round where the camera looks, at
 // DECAL.across / 1024 units to a pixel. Sending a canvas to the graphics chip is one of the
-// slowest things a frame can do, so each frame uses the smallest of these sizes that holds what
-// is drawn on the floor (mostly a ring or two), and none at all when nothing is.
-export const DECAL = { across: 1100, sizes: [128, 256, 512, 1024] };
-/** The floor canvas of this size, made when first needed. @param {number} size */
-export function d3DecalTex(size) {
+// slowest things a frame can do, so each frame's is as wide and as high as the smallest of these
+// sizes that hold what is drawn on the floor in view (mostly a ring or two); none when nothing is.
+export const DECAL = { across: 1100, sizes: [128, 192, 256, 384, 512, 1024], kept: 12 };
+/** The floor canvas w wide and h high, made when first needed. @param {number} w @param {number} h */
+export function d3DecalTex(w, h) {
   have(D3);
-  return (D3.decals[size] ||= t3DrawnTex(size, size, () => {}));
-}
-// The shader programs battles have used. Closing a battle frees its materials, and three.js
-// would throw away the programs with them, only to build them again (the slowest part of opening
-// a battle) the next time; counting them as used once more keeps them.
-const programs = new WeakSet();
-function d3KeepPrograms() {
-  have(T3);
-  for (const p of T3.ren.info.programs || [])
-    if (!programs.has(p)) {
-      programs.add(p);
-      p.usedTimes++;
-    }
+  const all = D3.decals,
+    k = w + 'x' + h;
+  if (all[k]) return all[k];
+  // (No more than DECAL.kept of them stay: the first made goes.)
+  const old = Object.keys(all);
+  if (old.length >= DECAL.kept) {
+    all[old[0]].dispose();
+    delete all[old[0]];
+  }
+  return (all[k] = t3DrawnTex(w, h, () => {}));
 }
 export function d3Dispose() {
   if (T3 && T3.ren.domElement.closest('#raid')) T3.ren.domElement.remove();
   if (!D3) return;
-  d3KeepPrograms();
+  if (T3) t3KeepPrograms(T3.ren);
+  D3.scene.userData.gone = true; // (for a model still on its way)
   // Meshes, points, lines and sprites all carry a geometry and material(s) to free.
   t3Free(D3.scene);
   Object.values(D3.decals).forEach(tex => tex.dispose());
@@ -258,7 +268,8 @@ export function d3Dispose() {
 // with faces only where they can be seen. Texture coordinates follow the level, so the stone
 // runs on across cells.
 function d3Halls() {
-  const m = R.map,
+  have(D3);
+  const m = D3.R.map,
     C = m.cols,
     S3 = DCELL * T3S,
     pillar = new Set(m.pillars.map(p => Math.floor(p.y / DCELL) * C + Math.floor(p.x / DCELL))),
@@ -428,7 +439,10 @@ function d3Halls() {
 // The open map's ground, drawn at half size, then more drawn on it by extra(g) in map units.
 /** @param {(g: CanvasRenderingContext2D) => void} extra */
 function d3GroundTex(extra) {
-  const m = R.map;
+  have(D3);
+  const m = D3.R.map;
+  // (For a battle still to come nothing is seen of it: js/ahead.js.)
+  if (D3.R !== R) return t3DrawnTex(1, 1, () => {}, { sharp: true });
   return t3DrawnTex(
     Math.round(m.w / 2),
     Math.round(m.h / 2),
@@ -443,7 +457,7 @@ function d3GroundTex(extra) {
 function d3Town() {
   have(D3);
   have(T3);
-  const m = R.map,
+  const m = D3.R.map,
     tex = d3GroundTex(g =>
       m.houses.forEach(h => {
         g.save();
@@ -466,14 +480,14 @@ function d3Town() {
   const heath = new THREE.Mesh(
     new THREE.PlaneGeometry(m.w * T3S * 4, m.h * T3S * 3),
     new THREE.MeshBasicMaterial({
-      color: R.mist?.region === 'frost' ? 0x26374e : R.mist ? 0x102923 : 0x241c15,
+      color: D3.R.mist?.region === 'frost' ? 0x26374e : D3.R.mist ? 0x102923 : 0x241c15,
     }),
   );
   heath.rotation.x = -Math.PI / 2;
   heath.position.set((m.w * T3S) / 2, -0.03, (m.h * T3S) / 2);
   D3.scene.add(heath);
-  if (R.mist) {
-    const frost = R.mist.region === 'frost';
+  if (D3.R.mist) {
+    const frost = D3.R.mist.region === 'frost';
     const woods = t3Batch(),
       wall = t3Batch();
     m.trees.forEach((p, i) => woods.add('tree-large', p.x * T3S, 0, p.y * T3S, i % 4, p.s));
@@ -589,7 +603,7 @@ function d3Town() {
 function d3Field() {
   have(D3);
   have(T3);
-  const m = R.map,
+  const m = D3.R.map,
     rnd = raidRng(77),
     tex = d3GroundTex(() => {});
   const ground = new THREE.Mesh(
@@ -711,8 +725,8 @@ function d3Field() {
 // Doors, chests, torches and fires, which change as the level is explored.
 function d3Props() {
   have(D3);
-  const view = D3;
-  const m = R.map,
+  const view = D3,
+    { map: m, mist } = D3.R,
     planks = new THREE.MeshLambertMaterial({ map: d3Tex('planks'), color: 0x9a7a58 }),
     iron = new THREE.MeshLambertMaterial({ color: 0x3a3a40 }),
     gold = d3Fogged(new THREE.MeshLambertMaterial({ color: 0xc9a227, emissive: 0x3a2a00 }));
@@ -738,7 +752,7 @@ function d3Props() {
     view.doors.push({ d, hinge, a: d.open ? 1 : 0 });
   });
   (m.chests || []).forEach(c => {
-    if (R.mist) {
+    if (mist) {
       // The existing hinge animation folds the supplies below the ground on collection.
       const pile = new THREE.Group(),
         lid = new THREE.Group(),
@@ -845,10 +859,10 @@ export function d3Flame() {
     g.fill();
   }));
 }
-// The fog texture from R.fog: red channel for seen, green for in sight now.
+// The fog texture from the battle's fog: red channel for seen, green for in sight now.
 export function d3FogUpdate(force) {
   have(D3);
-  const F = R.fog,
+  const F = D3.R.fog,
     f = D3.fog;
   if (!F) {
     // No fog of war: one cell, fully lit.

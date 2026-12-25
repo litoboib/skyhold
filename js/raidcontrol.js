@@ -7,11 +7,20 @@ import { skillPic } from './skillart.js';
 import { RAID } from './dungeons.js';
 import { isCon, itemIcon, itemName } from './inventory.js';
 import { R, rdist } from './raid.js';
+import { potionHtml, potionSig } from './potionwheel.js';
+import { itemPic } from './itemart.js';
+import { isPotion } from './potions.js';
 import { raidHud } from './raidscreen.js';
-import { raidAlive, raidNearestGob, raidToast } from './raidfight.js';
+import { raidAggro, raidAlive, raidNearestGob, raidToast } from './raidfight.js';
 import { delveLeadPick, delveShown, delveTap } from './delve.js';
 import { dangerMark, slamMarks } from './hitfx.js';
 import { fuseRing } from './castmarks.js';
+import { drawTricks } from './trickmarks.js';
+import { inArea } from './aim.js';
+import { aimMark, taken } from './aimview.js';
+import { classMark, underfoot } from './classskillsfx.js';
+import { gatherMark } from './gatherview.js';
+import { laidMarks } from './supportmarks.js';
 import { castingNear } from './raidcasts.js';
 import { raidAbilities, raidAimDir, raidBaseRing, raidCantCast, raidCast } from './raidorders.js';
 
@@ -22,6 +31,11 @@ const rgba = (hex, a) => {
 // Range rings on the ground under the selected champion. A pressed-and-held (or hovered)
 // ability shows its own reach brightly, plus the area it would hit around its target.
 export function raidDrawRings(x) {
+  // First what is the party's own, then over it whatever can hurt them.
+  for (const f of R.fx) if (underfoot(f)) classMark(x, f);
+  gatherMark(x);
+  laidMarks(x);
+  drawTricks(x);
   for (const g of R.gobs) {
     if (g.dead || !delveShown(g)) continue;
     fuseRing(x, g);
@@ -35,7 +49,7 @@ export function raidDrawRings(x) {
   if (!u) return;
   const pv = R.pv && R.pv.u === u ? R.pv.ring : null,
     g = pv || (u === R.sel ? raidBaseRing(u) : null);
-  if (!g || !g.r) return;
+  if (!g || (!g.r && !g.look)) return;
   x.fillStyle = rgba(g.col, pv ? 0.12 : 0.05);
   x.strokeStyle = rgba(g.col, pv ? 0.9 : 0.35);
   x.lineWidth = pv ? 2.5 : 1.5;
@@ -48,16 +62,12 @@ export function raidDrawRings(x) {
     x.arc(u.x, u.y, g.r, a - pv.arc / 2, a + pv.arc / 2);
     x.closePath();
     x.fillStyle = rgba(g.col, 0.28);
-  } else x.arc(u.x, u.y, g.r, 0, 7);
+  } else x.arc((g.at || u).x, (g.at || u).y, g.r, 0, 7);
   x.fill();
   x.stroke();
   x.setLineDash([]);
-  if (pv && pv.area) {
-    const t = raidNearestGob(
-      u,
-      R.gobs.filter(o => !o.dead),
-      g.r,
-    );
+  if (pv && !aimMark(x, u) && pv.area) {
+    const t = raidNearestGob(u, raidAggro(), g.r);
     if (t) {
       x.strokeStyle = rgba(g.col, 0.9);
       x.fillStyle = rgba(g.col, 0.18);
@@ -67,6 +77,7 @@ export function raidDrawRings(x) {
       x.fill();
       x.stroke();
       x.setLineDash([]);
+      if (pv.spot) taken(x, inArea(t, pv.area));
     }
   }
 }
@@ -108,7 +119,7 @@ export function raidSelect(u) {
   if (u && R.ex && !R.auto) {
     if (R.lead !== u) raidToast(t('raid.leads', { name: u.name }));
     R.lead = u;
-    u.order = u.home = null;
+    u.order = u.home = u.post = null;
     u = null;
   } else if (u && u === R.sel) u = u.order = null;
   R.sel = u;
@@ -135,7 +146,7 @@ export function raidTap(x, y) {
     if (!R.lead || R.lead.dead) R.lead = delveLeadPick();
     return delveTap(x, y, true);
   }
-  if (!s || s.dead) return raidToast('Tap a champion to command them');
+  if (!s || s.dead) return raidToast(t('raid.pickFirst'));
   const g = raidNearestGob(
     p,
     R.gobs.filter(o => !o.dead && delveShown(o)),
@@ -171,6 +182,10 @@ export function raidSay(el, words) {
 export function raidHide(el, hidden) {
   if (el.hidden !== hidden) el.hidden = hidden;
 }
+/** The same for an attribute. @param {HTMLElement} el @param {string} name @param {string} value */
+export function raidMark(el, name, value) {
+  if (el.getAttribute(name) !== value) el.setAttribute(name, value);
+}
 // The button wheel of that champion (raidWheelUnit).
 export function raidSelHud() {
   const wh = document.getElementById('rwheel');
@@ -187,18 +202,22 @@ export function raidSelHud() {
       u.name,
       ab.map(a => a.id).join(),
       inv.map(it => (it ? it.k + (it.q || '') : '')).join(),
+      potionSig(u),
+      u.c.eq?.main?.b, // (gear can be put on between fights)
     ].join('|');
   if (wh.dataset.sig !== sig) {
     wh.dataset.sig = sig;
     // The wheel on the right (as in Diablo Immortal): a big attack button, four circles for
-    // abilities round it (black where the champion has not learned one) and the first thing in the
-    // bag usable in battle (a potion) above. What does not fit stands in a row beside it.
+    // abilities round it (black where the champion has not learned one) and the potion to drink
+    // above (js/potionwheel.js), or the first other thing in the bag usable in battle. What does
+    // not fit stands in a row beside it.
     const main = u.c.eq && u.c.eq.main,
-      pot = inv.findIndex(it => it && isCon(it)),
+      drinks = potionHtml(u),
+      pot = drinks ? -1 : inv.findIndex(it => it && isCon(it)),
       skill = (a, at) =>
         `<button class="rwb ${at}" data-ra="${a.id}" aria-label="${a.n}" title="${a.n}: ${a.d || ''}"><span>${skillPic(a.id) || a.e}</span><i class="rcd"></i><em></em></button>`,
       item = (it, i) =>
-        it && isCon(it)
+        it && isCon(it) && !isPotion(it)
           ? `<button class="rwb pot" data-rb="${i}" aria-label="${itemName(it)}" title="${itemName(it)}: ${CONSUMABLE[it.k].d}"><span>${itemIcon(it)}</span><em>${it.q}</em></button>`
           : '',
       circles = Array.from({ length: RAID.wheel }, (_, k) =>
@@ -211,7 +230,7 @@ export function raidSelHud() {
           .slice(RAID.wheel)
           .map(a => skill(a, ''))
           .join('') + inv.map((it, i) => (i === pot ? '' : item(it, i))).join('');
-    wh.innerHTML = `<button class="rwb big" data-rx="hit" aria-label="${t('raid.hitNearest')}" title="${t('raid.hitTip')}"><span>${main ? itemIcon(main) : '⚔️'}</span></button>${circles}${item(inv[pot], pot)}${more ? `<div class="rmore">${more}</div>` : ''}`;
+    wh.innerHTML = `<button class="rwb big" data-rx="hit" aria-label="${t('raid.hitNearest')}" title="${t('raid.hitTip')}"><span>${main ? itemPic(main) : '⚔️'}</span></button>${circles}${drinks || item(inv[pot], pot)}${more ? `<div class="rmore">${more}</div>` : ''}`;
   }
   // A monster is casting close by: what breaks it stands out, if it is ready.
   const caster = castingNear(u, R.gobs.filter(delveShown), RAID.bash.seek);
@@ -220,12 +239,19 @@ export function raidSelHud() {
     if (!b) return;
     const w = a.wait();
     b.classList.toggle('now', !!caster && !!a.breaks && raidCantCast(u, a) === '');
-    b.classList.toggle('off', w > 0.05 || u.mp < a.mp || !!u.cast);
+    const dry = w <= 0.05 && u.mp < a.mp;
+    // (Idle: nothing for it to do, as with no fallen monster to raise. Ripe: a weak one to finish.)
+    b.classList.toggle('off', w > 0.05 || dry || !!u.cast || !!a.ring?.idle?.());
+    b.classList.toggle('dry', dry);
+    b.classList.toggle('ripe', !!a.ring?.ripe?.() && raidCantCast(u, a) === '');
     // The dark part shrinks as the ability comes back (a sweep round a bubble).
     /** @type {HTMLElement} */ (b.querySelector('.rcd')).style.setProperty(
       '--cd',
       (w > 0.05 ? Math.min(100, (100 * w) / a.cd) : 0) + '%',
     );
-    raidSay(/** @type {HTMLElement} */ (b.querySelector('em')), w > 0.05 ? w.toFixed(1) + 's' : '');
+    raidSay(
+      /** @type {HTMLElement} */ (b.querySelector('em')),
+      w > 0.05 ? w.toFixed(1) + 's' : dry ? t('raid.needs', { n: a.mp }) : '',
+    );
   });
 }

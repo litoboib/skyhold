@@ -9,8 +9,10 @@
 import { on } from './hooks.js';
 import { RAID } from './dungeons.js';
 import { R } from './raid.js';
+import { classBody, classFall, classMark } from './classskillsfx.js';
 import { DPS_SKILLS } from './skills.js';
 import { fxOn } from './fx.js';
+import { crowded } from './castmarks.js';
 import { ctx2d } from './dom.js';
 
 /** @typedef {CanvasRenderingContext2D} Ctx */
@@ -28,6 +30,8 @@ const GLINT = { time: 0.13, most: 16 },
   SLAM = 0.9;
 /** @type {{ r: any, glints: any[], slams: any[] }} */
 const marks = { r: null, glints: [], slams: [] };
+// (A battle that is over is let go, with its map and all its monsters.)
+on('raid:close', () => Object.assign(marks, { r: null, glints: [], slams: [] }));
 // (A new battle starts with none of the last one's.)
 function mine() {
   if (marks.r !== R) Object.assign(marks, { r: R, glints: [], slams: [] });
@@ -231,8 +235,10 @@ function flake(
  * @param {Ctx} x @param {any} o @param {{x: number, y: number} | null} bar @param {{x: number, y: number}} mid
  */
 export function woundMarks(x, o, bar, mid, size = 1) {
+  classBody(x, o, bar, mid, size);
   const w = wearing(o),
-    cold = chillOf(o);
+    // (In a crowd that is slowed all at once, their blue cast says it.)
+    cold = chillOf(o) && (o.c || o.slow > 0 || !crowded());
   if (!w && !cold) return;
   const moves = fxOn();
   let px = bar ? bar.x - 6 * size : 0;
@@ -440,6 +446,8 @@ const CAST = {
   Focus: '#ffd34d',
   Edge: '#f2efe6',
   Pierce: '#e39a4a',
+  'War Banner': '#ffb03a',
+  Snare: '#c79bff',
   Slow: '#8fd0f0',
   Hex: '#b06be0',
   Silence: '#8b93b8',
@@ -447,6 +455,7 @@ const CAST = {
 };
 /** @param {Ctx} x @param {any} f */
 export function ringMark(x, f) {
+  if (classMark(x, f)) return;
   const moves = fxOn(),
     q = moves ? 1 - clamp(f.t / (LAST[f.as] || 0.6)) : 0.4,
     grow = 1 - (1 - q) ** 3,
@@ -590,6 +599,7 @@ function spellMark(x, f, q, grow, circle) {
 // What stands or falls over a skill's mark: a volley's arrows, flames, the gashes of a deep wound.
 /** @param {Ctx} x @param {any} f @param {Scr} scr */
 export function fallMarks(x, f, scr) {
+  if (classFall(x, f, scr)) return;
   const moves = fxOn(),
     q = moves ? 1 - clamp(f.t / (LAST[f.as] || 0.6)) : 0.5;
   if (f.as === 'rend') {
@@ -691,9 +701,13 @@ export function hitNumbers(x, place, size) {
     sharp = x.getTransform().a, // the screen's own dots to one of the canvas's units
     /** @type {{x: number, y: number, w: number, h: number}[]} */
     taken = [];
+  // In a crowd the plain blows and the wounds are small and faint: what your champions lose and
+  // gain, and the heavy blows, are what to look at.
+  const crowd = crowded();
   for (const t of R.txt) {
     const wounds = t.col === '#ff4d5e', // (health lost every second: small, it comes often)
-      px = size * (t.big ? 1.35 : wounds ? 0.88 : 1),
+      minor = crowd && (wounds || t.col === '#fff'),
+      px = size * (minor ? 0.8 : t.big ? (crowd ? 1.15 : 1.35) : wounds ? 0.88 : 1),
       // Crits pop in large, then settle.
       pop = t.big && moves ? 1 + Math.max(0, t.t - 0.62) * 2.2 : 1,
       pic = numberPic(t.s, t.col, Math.round(px * sharp * (t.big ? 1.2 : 1)), !!t.big),
@@ -717,7 +731,7 @@ export function hitNumbers(x, place, size) {
     const X = p.x + own.dx,
       Y = p.y + own.dy;
     taken.push({ x: X, y: Y, w, h });
-    x.globalAlpha = Math.min(1, t.t * 2.5);
+    x.globalAlpha = Math.min(1, t.t * 2.5) * (minor ? 0.5 : 1);
     x.drawImage(pic, X - w / 2, Y - h / 2, w, h);
   }
   x.globalAlpha = 1;

@@ -1,8 +1,9 @@
 // What champions do with their turn in a fight: damage dealers' and mages' skills, the tank's
-// wall and taunt, support spells, and healers' heals. Called by the battle step (js/raidfight.js)
-// and the player's controls (js/raidcontrol.js).
+// wall and taunt, and healers' heals. Called by the battle step (js/raidfight.js) and the player's
+// orders (js/raidorders.js). Each class's own skills are in js/classskills.js, enhancers' and
+// sabotagers' in js/supportskills.js, Second Wind and Blood Thirst in js/selfheal.js.
 import { t } from './text.js';
-import { DPS_SKILLS, HEAL_SKILLS, SUPPORT } from './skills.js';
+import { DPS_SKILLS, HEAL_SKILLS } from './skills.js';
 import { RAID } from './dungeons.js';
 import { rand } from './core.js';
 import { emit } from './hooks.js';
@@ -10,12 +11,17 @@ import { magePath } from './units.js';
 import { arcMul } from './town.js';
 import { elMul } from './combat.js';
 import { R, RELEM, rdist } from './raid.js';
+import { angle, counted, skillBlow, skillUsed, turn } from './fightkit.js';
 import { delveShown } from './delve.js';
+import { takes } from './classpick.js';
+import { ailing, classSkill, cleanse, spellGround, spellTouch } from './classskills.js';
 import { raidWind, startLeech } from './selfheal.js';
 import { breakCast, castingNear, raidBash } from './raidcasts.js';
+import { raidAimDir } from './raidorders.js';
+import { aimedAt, inArea } from './aim.js';
+import { raidSupportCast } from './supportskills.js';
 import {
   raidAggro,
-  raidAlive,
   raidBuffMul,
   raidHurtGob,
   raidNearestGob,
@@ -28,47 +34,36 @@ import {
 export function raidDps(u, aggro, only) {
   if (u.scd > 0) return false;
   const force = !!only;
-  const style = u.beh,
-    reach = style === 'melee' ? 34 : RAID.shootRange;
+  const reach = u.beh === 'melee' ? RAID.hand : RAID.shootRange;
   const ready = (u.c.dskills || [])
     .map(id => DPS_SKILLS[id] && { id, ...DPS_SKILLS[id] })
     .filter(k => k && (!only || k.id === only) && (u.hcd[k.id] || 0) <= 0 && u.mp >= k.mp);
-  const em = g => (u.c.el ? elMul(u.c.el, g.family || R.mon) : 1) * raidBuffMul(),
-    hit = (g, p) =>
-      raidHurtGob(
-        g,
-        Math.max(1, u.atk * p * em(g) * RAID.heroDmg - (R.buff.Pierce > 0 ? 0 : g.def)),
-        u,
-        'crit',
-      );
   for (const k of ready) {
     if (k.type === 'cleave') {
       const near = aggro.filter(g => rdist(g, u) < k.range);
       if (near.length < (force ? 1 : 2)) continue;
-      near.forEach(g => hit(g, k.pow));
+      near.forEach(g => skillBlow(u, g, k.pow));
       R.fx.push({ k: 'ring', x: u.x, y: u.y, r: k.range, t: 0.3, col: '#ff6b5a', as: 'cleave' });
     } else if (k.type === 'volley') {
-      const g = raidNearestGob(u, aggro, reach);
-      if (!g || aggro.filter(o => rdist(o, g) < k.range).length < (force ? 1 : 3)) continue;
-      aggro.filter(o => rdist(o, g) < k.range && raidShotLands(u, o)).forEach(o => hit(o, k.pow));
+      const spot = aimedAt(u),
+        g = spot || raidNearestGob(u, aggro, reach);
+      if (!g) continue;
+      const group = spot ? inArea(spot, k.range) : aggro.filter(o => rdist(o, g) < k.range);
+      if (group.length < (force ? 1 : 3)) continue;
+      group.filter(o => raidShotLands(u, o)).forEach(o => skillBlow(u, o, k.pow));
       R.fx.push({ k: 'ring', x: g.x, y: g.y, r: k.range, t: 0.4, col: '#ff9a3c', as: 'volley' });
     } else if (k.type === 'bleed') {
-      const g = aggro
-        .filter(
-          o =>
-            rdist(o, u) < reach &&
-            (force || (!(o.dots || []).some(d => d.id === k.id) && o.hp > u.atk * 2)),
-        )
-        .sort((a, b) => b.hp - a.hp)[0];
+      const g = takes(u, k, aggro, null, force)?.g;
       if (!g) continue;
       raidStrike(u, g);
       g.dots = (g.dots || []).concat({
         id: k.id,
-        amt: u.atk * k.pow * em(g) * RAID.heroDmg,
+        amt: u.atk * k.pow * raidBuffMul() * RAID.heroDmg,
         left: k.dur,
         next: 1,
         from: u,
       });
+      g.gash = u;
       R.fx.push({ k: 'ring', x: g.x, y: g.y, r: 16, t: 0.4, col: '#b3122a', as: 'rend' });
     } else if (k.type === 'vanish') {
       const hunters = aggro.filter(g => g.tgt === u);
@@ -81,12 +76,10 @@ export function raidDps(u, aggro, only) {
       });
       R.fx.push({ k: 'puff', x: u.x, y: u.y, t: 0.6 });
     } else if (k.type === 'step') {
-      const chanter = k.breaks && castingNear(u, aggro, 320, !force);
-      const g =
-        chanter ||
-        aggro.find(o => o.tgt && o.tgt !== u && o.tgt.beh !== 'tank' && rdist(o, u) < 320) ||
-        aggro.filter(o => rdist(o, u) < 260).sort((a, b) => rdist(b, u) - rdist(a, u))[0];
-      if (!g || (!force && !chanter && rdist(g, u) < 60)) continue;
+      const g = takes(u, k, aggro, aimedAt(u), force)?.g,
+        chanter = k.breaks && castingNear(u, aggro, k.reach, !force);
+      // (By themselves not for a short hop, but to break a cast.)
+      if (!g || (!force && g !== chanter && rdist(g, u) < 60)) continue;
       R.fx.push({ k: 'puff', x: u.x, y: u.y, t: 0.4 });
       const tg = g.tgt || u,
         dx = g.x - tg.x,
@@ -96,9 +89,9 @@ export function raidDps(u, aggro, only) {
       u.y = g.y + (dy / dd) * 18;
       R.fx.push({ k: 'puff', x: u.x, y: u.y, t: 0.4 });
       if (k.breaks) breakCast(g);
-      hit(g, k.pow);
+      skillBlow(u, g, k.pow);
     } else if (k.type === 'clone') {
-      if (aggro.filter(g => rdist(g, u) < 150).length < (force ? 1 : 2)) continue;
+      if (aggro.filter(g => rdist(g, u) < k.reach).length < (force ? 1 : 2)) continue;
       R.clones.push({
         clone: true,
         c: u.c,
@@ -117,21 +110,15 @@ export function raidDps(u, aggro, only) {
         dead: false,
       });
       aggro.forEach(g => {
-        if (rdist(g, u) < 150 && rand() < 0.5) g.threat.set(R.clones[R.clones.length - 1], 30);
+        if (rdist(g, u) < k.reach && rand() < 0.5) g.threat.set(R.clones[R.clones.length - 1], 30);
       });
       R.fx.push({ k: 'puff', x: u.x + 16, y: u.y + 6, t: 0.5 });
     } else if (k.type === 'leech') {
       const g = startLeech(u, k, aggro, force);
       if (!g) continue;
-      hit(g, k.hit);
-    } else continue;
-    u.mp -= k.mp;
-    u.hcd[k.id] = k.cd;
-    u.scd = 1;
-    u.tag = k.n;
-    u.tagT = 1;
-    R.casts = R.casts || {};
-    R.casts[k.type] = (R.casts[k.type] || 0) + 1;
+      skillBlow(u, g, k.hit);
+    } else if (!classSkill(u, k, aggro, force)) continue;
+    skillUsed(u, k, k.id, k.n, k.type);
     return true;
   }
   return false;
@@ -143,15 +130,18 @@ export function raidLand() {
   const due = (R.landing || []).filter(l => l.at <= R.t);
   if (!due.length) return;
   R.landing = R.landing.filter(l => l.at > R.t);
-  for (const { u, g, dmg, dot, slow, breaks, mark } of due) {
+  for (const { u, g, dmg, dot, slow, breaks, touch, from, mark, ground } of due) {
     // (The mark on the ground shows even where every monster dodged.)
-    if (mark) R.fx.push({ k: 'ring', x: g.x, y: g.y, t: 0.45, as: 'spell', ...mark });
-    else if (!g.dead) {
+    if (mark) {
+      R.fx.push({ k: 'ring', x: g.x, y: g.y, t: 0.45, as: 'spell', ...mark });
+      spellGround(u, ground, g);
+    } else if (!g.dead) {
       raidHurtGob(g, dmg, u, '');
       if (g.dead) continue;
       if (dot) g.dots = (g.dots || []).concat(dot);
       if (slow) g.slow = Math.max(g.slow, slow);
       if (breaks) breakCast(g);
+      if (touch) spellTouch(u, touch, g, from);
     }
   }
 }
@@ -161,8 +151,12 @@ export function raidMage(u, aggro, only) {
   const force = !!only;
   const el = u.c.el,
     em = g => (el ? elMul(el, g.family || R.mon) : 1) * raidBuffMul() * arcMul(u.c);
+  // By themselves they keep back the mana to Blink out of trouble.
+  const kept = !force && u.c.dskills?.includes('blink') ? DPS_SKILLS.blink.mp : 0;
   const ready = magePath(u.c)
-    .filter(sp => sp.known && (!only || sp.n === only) && (u.hcd[sp.n] || 0) <= 0 && u.mp >= sp.mp)
+    .filter(
+      sp => sp.known && (!only || sp.n === only) && (u.hcd[sp.n] || 0) <= 0 && u.mp >= sp.mp + kept,
+    )
     .reverse();
   // Spells can miss like any ranged shot (raidShotLands): each monster dodges on its own. One that
   // does not is hurt as the bolt reaches it (raidLand); more: what else the spell leaves on it.
@@ -178,11 +172,17 @@ export function raidMage(u, aggro, only) {
   };
   const col = RELEM[el] || '#fff';
   for (const sp of ready) {
-    const g =
-      (sp.breaks && castingNear(u, aggro, RAID.shootRange, !force)) ||
-      raidNearestGob(u, aggro, RAID.shootRange);
+    const spot = aimedAt(u),
+      g =
+        spot ||
+        (sp.breaks && castingNear(u, aggro, RAID.shootRange, !force)) ||
+        raidNearestGob(u, aggro, RAID.shootRange);
     if (!g) return false;
-    const group = sp.range ? aggro.filter(o => rdist(o, g) < sp.range) : [g];
+    const group = spot
+      ? inArea(spot, sp.range)
+      : sp.range
+        ? aggro.filter(o => rdist(o, g) < sp.range)
+        : [g];
     if (!force && (sp.type === 'volley' || sp.type === 'slow') && sp.range > 40 && group.length < 2)
       continue;
     if (sp.type === 'dot') {
@@ -198,7 +198,9 @@ export function raidMage(u, aggro, only) {
         },
       });
     } else if (sp.type === 'volley' || sp.type === 'slow') {
-      group.forEach(o => hit(o, sp.pow, sp.type === 'slow' ? { slow: sp.dur } : {}));
+      group.forEach(o =>
+        hit(o, sp.pow, { touch: sp, from: g, slow: sp.type === 'slow' ? sp.dur : 0 }),
+      );
     } else if (sp.type === 'chain') {
       const hitList = [g];
       let cur = g;
@@ -206,54 +208,31 @@ export function raidMage(u, aggro, only) {
         const nx = raidNearestGob(
           cur,
           aggro.filter(o => !hitList.includes(o)),
-          90,
+          RAID.leap,
         );
         if (!nx) break;
         hitList.push(nx);
         R.fx.push({ k: 'bolt', x: cur.x, y: cur.y, x2: nx.x, y2: nx.y, t: 0.25, col });
         cur = nx;
       }
-      hitList.forEach(o => hit(o, sp.pow, { breaks: sp.breaks }));
+      hitList.forEach(o => hit(o, sp.pow, { touch: sp, from: g, breaks: sp.breaks }));
     } else continue;
     R.fx.push({ k: 'bolt', x: u.x, y: u.y, x2: g.x, y2: g.y, t: 0.25, col });
     (R.landing ||= []).push({
       at: R.t + SPELL_LANDS,
+      u,
       g,
+      ground: sp,
       mark: { r: Math.max(20, sp.range || 20), col, el },
     });
-    u.mp -= sp.mp;
-    u.hcd[sp.n] = sp.cd;
-    u.scd = 1;
-    u.tag = sp.n;
-    u.tagT = 1;
-    R.casts = R.casts || {};
-    R.casts['spell:' + sp.type] = (R.casts['spell:' + sp.type] || 0) + 1;
+    skillUsed(u, sp, sp.n, sp.n, 'spell:' + sp.type);
     return true;
   }
   return false;
 }
-// Enhancers and sabotagers use their own skill (SUPPORT in data.js) on the whole fight.
-function raidSupport(u, aggro) {
-  const k = u.c.skill;
-  if (!k || !aggro.length) return false;
-  if (u.c.role === 'enhancer') {
-    if (k === 'Vigor')
-      raidAlive().forEach(o => {
-        o.sh = Math.max(o.sh || 0, Math.ceil(o.max * SUPPORT.Vigor));
-        R.fx.push({ k: 'ring', x: o.x, y: o.y, r: 18, t: 0.6, col: '#9fc4ff' });
-      });
-    else R.buff[k] = SUPPORT.time;
-    R.fx.push({ k: 'ring', x: u.x, y: u.y, r: 120, t: 0.6, col: '#ffd34d', as: k });
-  } else {
-    R.debuff[k] = SUPPORT.time;
-    const g = raidNearestGob(u, aggro) || u;
-    R.fx.push({ k: 'ring', x: g.x, y: g.y, r: 140, t: 0.6, col: '#a77be0', as: k, foe: true });
-  }
-  u.tag = k;
-  return true;
-}
 export function raidSkill(u, aggro) {
-  if (u.c.role === 'damage') return (u.c.cls === 'Mage' && raidMage(u, aggro)) || raidDps(u, aggro);
+  // (A mage's own two skills are a way out of trouble: they come before the spells.)
+  if (u.c.role === 'damage') return raidDps(u, aggro) || (u.c.cls === 'Mage' && raidMage(u, aggro));
   // (Shield Wall is free: neither an empty mana bar nor a Taunt just now holds it back.)
   if (u.beh === 'tank')
     return raidWall(u) || raidWind(u, aggro) || raidBash(u) || raidTaunt(u, aggro);
@@ -297,16 +276,13 @@ export function raidSweep(u, dir) {
   const W = RAID.sweep;
   if ((u.ccd || 0) > 0.05) return false;
   const live = R.gobs.filter(g => !g.dead && delveShown(g));
-  if (dir === undefined) {
-    const g = raidNearestGob(u, live, W.r * 2);
-    dir = g ? Math.atan2(g.y - u.y, g.x - u.x) : u.face || 0;
-  }
+  dir ??= raidAimDir(u);
   u.face = dir;
   u.ccd = W.cd;
   u.calm = 0;
   const hit = sweepHits(u, dir, live);
   hit.forEach(g => {
-    raidHurtGob(g, Math.max(1, u.atk * W.pow * raidBuffMul() * RAID.heroDmg - g.def), u, '');
+    skillBlow(u, g, W.pow, '');
     g.threat.set(u, (g.threat.get(u) || 0) + W.threat);
     g.tgt = u;
   });
@@ -316,13 +292,11 @@ export function raidSweep(u, dir) {
   return true;
 }
 // The monsters in list inside the tank's half circle facing dir.
-export function sweepHits(u, dir, list) {
+function sweepHits(u, dir, list) {
   const W = RAID.sweep;
   return list.filter(g => {
     if (g.dead || rdist(g, u) > W.r + (g.boss ? 14 : 6)) return false;
-    let d = Math.atan2(g.y - u.y, g.x - u.x) - dir;
-    d = Math.atan2(Math.sin(d), Math.cos(d));
-    return Math.abs(d) <= W.arc / 2;
+    return Math.abs(turn(dir, angle(u, g))) <= W.arc / 2;
   });
 }
 // Tank: pulls every monster nearby onto themselves.
@@ -341,14 +315,6 @@ export function raidTaunt(u, aggro, force) {
   u.tagT = 1.2;
   u.mp -= R2.mp;
   u.scd = R2.cd;
-  return true;
-}
-export function raidSupportCast(u, aggro) {
-  const R2 = RAID.skill.ranged;
-  if (u.scd > 0 || u.mp < R2.mp || !raidSupport(u, aggro)) return false;
-  u.tagT = 1;
-  u.mp -= R2.mp;
-  u.scd = SUPPORT.every;
   return true;
 }
 export function raidHealUnit(u, t, amt, quiet) {
@@ -412,10 +378,13 @@ export function raidHeal(u, alive, aggro, only) {
   }
   if (!k && li && pct(li) < H.instant) [k, tgt] = [ins, li];
   if (!k && lc && pct(lc) < H.instant && safe) [k, tgt] = [cst, lc];
+  const cure = of('cleanse'),
+    sick = cure && inReach(cure).find(ailing);
+  if (!k && sick) [k, tgt] = [cure, sick];
   // The player picked the spell: it goes to whoever in its reach is most hurt.
   if (only) {
     k = ready.find(x => x.id === only);
-    tgt = lowIn(k);
+    tgt = k?.type === 'cleanse' ? sick : lowIn(k);
     if (!k || (!tgt && k.type !== 'group')) return false;
   }
   if (!k) return false;
@@ -425,14 +394,15 @@ export function raidHeal(u, alive, aggro, only) {
   u.hgcd = 0.5;
   u.tag = k.n;
   u.tagT = 1.2;
-  R.casts = R.casts || {};
-  R.casts[k.type] = (R.casts[k.type] || 0) + 1;
+  counted(k.type);
   if (k.type === 'instant') raidHealUnit(u, tgt, base * k.pow);
+  else if (k.type === 'cleanse') cleanse(tgt);
   else if (k.type === 'cast') {
     u.cast = { tgt, amt: base * k.pow, left: k.cast, n: k.n, full: k.cast };
     u.tag = t('raid.tag.casting', { skill: k.n });
     u.tagT = k.cast;
   } else if (k.type === 'hot') {
+    if (k.now) raidHealUnit(u, tgt, base * k.now, true);
     tgt.hots = (tgt.hots || []).concat({
       id: k.id,
       amt: base * k.pow,

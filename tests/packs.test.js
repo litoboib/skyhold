@@ -61,8 +61,6 @@ module.exports = {
         await page.evaluate(() => t3Ensure());
         await page.waitForFunction(
           () => T3 && T3.rigs && T3.rigs.battlemage && T3.rigs['battlemage-petite'],
-          null,
-          { timeout: 30000 },
         );
         const r = await page.evaluate(() => {
           const ms = allC().map(c => ({ ...c, role: 'damage', cls: 'Mage', look: undefined }));

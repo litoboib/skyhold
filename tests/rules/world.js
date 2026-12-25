@@ -84,19 +84,10 @@ globalThis.reopen = () => {
   RUN.busy = false;
   return start();
 };
-// Founds a town the way js/hero.js does with everything left as offered but the name (as
-// newGame() in tests/lib.js), then summons n more champions.
+// Founds a town past the opening (foundPlain in js/opening.js) with a hero named Aria, as newGame()
+// in tests/lib.js does, then summons n more champions.
 function found(n) {
-  pick(SYL1) + pick(SYL2); // the name it offers
-  const crest = pick(HERO.crests),
-    col = pick(HERO.colors);
-  const hero = { name: 'Aria', role: 'tank', star: HERO.star, tier: HERO.tier, v: 1, fl: 0, lv: 1 };
-  Object.assign(hero, { hero: true, crest, col, pers: 'Brave' });
-  addCls(hero);
-  S.used.push(hero.name);
-  S.walker = S.heroName = hero.name;
-  S.heroAsked = true;
-  summon(hero);
+  foundPlain('Aria');
   for (let i = 0; i < n; i++) summonOne();
 }
 

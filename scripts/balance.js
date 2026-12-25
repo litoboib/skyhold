@@ -17,7 +17,8 @@ const fs = require('fs'),
   os = require('os'),
   path = require('path');
 const { open, closeBrowser } = require('../tests/lib'),
-  { party, battle } = require('./balanceplayer');
+  { person, party, battle } = require('./balanceplayer'),
+  compare = require('./balancecheck');
 
 const args = process.argv.slice(2),
   n = +(args.find(a => /^\d+$/.test(a)) || 20),
@@ -49,6 +50,7 @@ async function play(row, chunk, count) {
     page = await open({ seed: 'balance' + (chunk || '') }),
     out = [];
   try {
+    await page.evaluate(person);
     for (let i = 0; i < count; i++) {
       await page.evaluate(party, [L, star, third]);
       out.push(await page.evaluate(battle, [L, who]));
@@ -87,9 +89,10 @@ async function play(row, chunk, count) {
       deaths: +mean('deaths').toFixed(2),
       secs: Math.round(mean('secs')),
       cleared: +mean('cleared').toFixed(2),
+      hurt: +mean('hurt').toFixed(1),
     };
     console.log(
-      `${named(row)}: wins ${all.filter(r => r.won).length}/${n}, deaths ${out[row].deaths} per run, ${out[row].secs}s, cleared ${Math.round(100 * out[row].cleared)}%`,
+      `${named(row)}: wins ${all.filter(r => r.won).length}/${n}, deaths ${out[row].deaths} per run, ${out[row].secs}s, cleared ${Math.round(100 * out[row].cleared)}%, lost ${out[row].hurt} full health bars`,
     );
   }
   if (args.includes('--save')) {
@@ -104,36 +107,19 @@ async function play(row, chunk, count) {
 
 // Compares with the saved results: a table for GitHub's run summary, and a warning per big move.
 function check(now) {
-  const was = fs.existsSync(FILE) ? JSON.parse(fs.readFileSync(FILE, 'utf8')) : {},
-    pct = x => Math.round(x * 100) + '%',
-    rows = [],
-    moved = [];
-  for (const k in now) {
-    const a = was[k],
-      b = now[k];
-    const big =
-      a &&
-      (Math.abs(b.wins - a.wins) > MOVE.wins ||
-        Math.abs(b.deaths - a.deaths) > MOVE.deaths ||
-        Math.abs(b.secs - a.secs) > MOVE.secs * a.secs);
-    if (big) moved.push(named(k));
-    const cell = (f, fmt) => (a ? `${fmt(a[f])} → ${fmt(b[f])}` : fmt(b[f]));
-    rows.push(
-      `| ${big ? '⚠️ ' : ''}${named(k)} | ${cell('wins', pct)} | ${cell('deaths', x => x)} | ${cell('secs', x => x + 's')} | ${cell('cleared', pct)} |`,
-    );
-  }
-  const md = [
-    '### Balance',
-    moved.length
-      ? `Wins, deaths or battle length moved a lot on: ${moved.join('; ')}. If that was meant, run \`npm run balance -- --save\` and commit scripts/balance.json.`
-      : 'No big moves since scripts/balance.json was saved.',
-    '',
-    '| Case | Wins | Deaths per run | Battle length | Cleared |',
-    '| --- | --- | --- | --- | --- |',
-    ...rows,
-    '',
-  ].join('\n');
-  console.log('\n' + md);
-  if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md);
-  if (moved.length) console.log(`::warning title=Balance moved::${moved.join('; ')}`);
+  const pct = x => Math.round(x * 100) + '%';
+  compare({
+    title: 'Balance',
+    file: FILE,
+    save: 'npm run balance -- --save',
+    now,
+    named,
+    move: MOVE,
+    columns: [
+      ['wins', 'Wins', pct],
+      ['deaths', 'Deaths per run', x => x],
+      ['secs', 'Battle length', x => x + 's'],
+      ['cleared', 'Cleared', pct],
+    ],
+  });
 }

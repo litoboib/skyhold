@@ -7,6 +7,27 @@ const { withPage, newGame, camStill, ok, eq, noErrors } = require('./lib'),
 const lookStill = page => camStill(page, () => (D3?.look ? [D3.look.x, D3.look.z] : null));
 
 module.exports = {
+  'the big attack button shows the weapon in the leader’s hand, also after another is put on': () =>
+    withPage({ viewport: { width: 640, height: 360 }, touch: true, seed: 'weapon' }, async page => {
+      await newGame(page);
+      const shown = b =>
+        page.evaluate(b => {
+          if (!R) {
+            SET.t3d = false;
+            startDungeon(1);
+            R.speed = 0;
+          }
+          const m = R.lead.c.eq.main;
+          Object.assign(m, { k: 'weapon2h', b });
+          raidHud(true);
+          const pic = document.querySelector('#rwheel .big img');
+          return (
+            pic?.src === new DOMParser().parseFromString(itemPic(m), 'text/html').images[0].src
+          );
+        }, b);
+      eq([await shown('staff'), await shown('warhammer')], [true, true], 'its own picture');
+    }),
+
   // A phone that was busy opening the battle gives its first frame a time from before that.
   'a first frame from before the battle opened does not turn its clock back': () =>
     withPage({ seed: 'late-frame' }, async page => {
@@ -463,11 +484,10 @@ module.exports = {
           u.c.el = el;
           look();
         }
-        for (const role of ['enhancer', 'sabotager'])
-          for (const skill of SKILLS[role]) {
-            Object.assign(u.c, { role, skill });
-            look();
-          }
+        for (const role of ['enhancer', 'sabotager']) {
+          Object.assign(u.c, { role, sskills: SKILLS[role] });
+          look();
+        }
         Object.assign(u.c, { role: 'tank', tskills: Object.keys(TANK_SKILLS) });
         look();
         // (a drawing with a slip in it does not load, and this stops with an error)
@@ -617,11 +637,18 @@ module.exports = {
           }, busy);
           const b = await page.locator(`#rwheel [data-ra="${id}"]`).boundingBox(),
             at = [{ x: b.x + b.width / 2, y: b.y + b.height / 2 }],
-            down = cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at });
+            // (Each carries its own time: on a busy machine the finger is let go later than `held`.)
+            timestamp = Date.now() / 1000,
+            lifted = timestamp + held / 1000,
+            finger = (type, touchPoints, timestamp) =>
+              cdp.send('Input.dispatchTouchEvent', { type, touchPoints, timestamp }),
+            down = finger('touchStart', at, timestamp);
           await page.waitForTimeout(held);
-          await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+          await finger('touchEnd', [], lifted);
           await down;
-          await page.waitForTimeout(100);
+          // (A tap's click comes a moment after the finger is up; a long press gives none.)
+          if (held < 500) await page.waitForFunction(() => window.clicks > 0);
+          else await page.waitForTimeout(100);
           return page.evaluate(() => ({
             wall: R.lead.wcd > 0,
             sweep: R.lead.ccd > 0,
@@ -843,7 +870,7 @@ module.exports = {
           ok(r.start >= 36, 'a button big enough to tap: ' + r.start);
           eq(r.under, 0, 'champions under the bar');
           await page.touchscreen.tap(r.at.x, r.at.y);
-          await page.waitForFunction(n => R.sel === R.units[n], r.n, { timeout: 5000 });
+          await page.waitForFunction(n => R.sel === R.units[n], r.n);
           // Slide the thumb down from the stick's outline, twice.
           await page.waitForSelector('#raid .stick-home', { state: 'visible' });
           const home = await page.evaluate(() => {
@@ -859,9 +886,7 @@ module.exports = {
           for (let i = 0; i < 2; i++) {
             await touch('touchStart', 0);
             await touch('touchMove', 50);
-            await page.waitForFunction(i => R.sel.order?.y > R.sel.y + 40 + 48 * i, i, {
-              timeout: 5000,
-            });
+            await page.waitForFunction(i => R.sel.order?.y > R.sel.y + 40 + 48 * i, i);
             // (It rests before it lets go: the tap after a quick flick gives no click.)
             await page.waitForTimeout(300);
             await touch('touchMove', 50);
@@ -881,7 +906,7 @@ module.exports = {
           const y = await page.evaluate(() => R.sel.y);
           await page.tap('#rgo');
           await page.waitForFunction(() => R.t > 0 && byId('rres').hidden && R.speed === 2);
-          await page.waitForFunction(y => R.sel.y > y + 60, y, { timeout: 15000 });
+          await page.waitForFunction(y => R.sel.y > y + 60, y);
         }),
     ]),
   ),
@@ -934,7 +959,6 @@ module.exports = {
             raidHud();
             return eye
               .takeRecords()
-              .filter(m => m.type !== 'attributes' || m.attributeName === 'hidden')
               .map(m => m.type + ' ' + (m.target.id || m.target.className || m.target.nodeName));
           };
         eye.observe(byId('raid'), {

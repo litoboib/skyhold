@@ -37,8 +37,7 @@ module.exports = {
         for (const el of Object.keys(MAGE_SPELLS)) look({ role: 'damage', el });
         look({ role: 'healer' });
         look({ role: 'tank', tskills: Object.keys(TANK_SKILLS) });
-        for (const role of ['enhancer', 'sabotager'])
-          for (const skill of SKILLS[role]) look({ role, skill });
+        for (const role of ['enhancer', 'sabotager']) look({ role, sskills: SKILLS[role] });
         // (a drawing with a slip in it does not load, and this stops with an error)
         for (const src of pics) await Object.assign(new Image(), { src }).decode();
         return [
@@ -187,14 +186,10 @@ module.exports = {
   'the empty town shows after a trip nobody came home from, and after a battle the app was closed in':
     async () => {
       const empty = page =>
-        page.waitForFunction(
-          () => {
-            const o = document.getElementById('lost');
-            return !allC().length && o && !o.hidden && o.textContent.includes(t('lost.empty'));
-          },
-          null,
-          { timeout: 20000 },
-        );
+        page.waitForFunction(() => {
+          const o = document.getElementById('lost');
+          return !allC().length && o && !o.hidden && o.textContent.includes(t('lost.empty'));
+        });
       await withPage(PHONE, async page => {
         await newGame(page, 0);
         await page.evaluate(() => {
@@ -418,7 +413,7 @@ module.exports = {
         u.dead = true; // the trip's own clock buries them
         return S.bench[0].name;
       });
-      await page.waitForFunction(() => S.champs.length === 2, null, { timeout: 20000 });
+      await page.waitForFunction(() => S.champs.length === 2);
       const r = await page.evaluate(() => [
         allUnits()[UI.usel].c.name,
         document.querySelector('#units .cname b').textContent,
@@ -525,6 +520,25 @@ module.exports = {
         return [first, tip === t('tip.breakLost')];
       });
       eq(r, [true, false], 'told in the first picture; the guide speaks of no break');
+    }),
+  'after a dungeon break the guide knows whether the line was held': () =>
+    withPage(PHONE, async page => {
+      await newGame(page, 4);
+      const r = await page.evaluate(() => {
+        UI.view = 'game';
+        UI.tab = 'town';
+        const tip = report => {
+          S.report = report;
+          draw();
+          const said = byId('fsay').textContent;
+          return ['tip.breakHeld', 'tip.breakLost'].filter(k => said === t(k)).join();
+        };
+        return [
+          tip(t('raid.held', { n: 8, mon: 'goblins' }) + ' Two of them are hurt.'),
+          tip(t('raid.unguarded', { n: 8, mon: 'goblins', dmg: 30 })),
+        ];
+      });
+      eq(r, ['tip.breakHeld', 'tip.breakLost'], 'held, and not');
     }),
   'the hero creator keeps what was typed, and no hero takes the name of the dead or a legend': () =>
     withPage(PHONE, async page => {

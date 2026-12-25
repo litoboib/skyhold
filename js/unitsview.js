@@ -12,7 +12,17 @@ import {
   ROLED,
   SKINS,
 } from './champions.js';
-import { DESC, DPS_SKILLS, HEAL_SKILLS, MAGE_HEADSTART, TANK_SKILLS } from './skills.js';
+import {
+  DESC,
+  DPS_SKILLS,
+  HEAL_SKILLS,
+  MAGE_HEADSTART,
+  SKILLS,
+  SUPPORT_LEARN,
+  SUPPORT_USE,
+  TANK_SKILLS,
+} from './skills.js';
+import { supportOf } from './supportskills.js';
 import { SKL, TOWER } from './buildings.js';
 import { RAID } from './dungeons.js';
 import { PERS } from './life.js';
@@ -119,10 +129,15 @@ export function unitsHtml() {
     c = x.c,
     s = stats(c),
     k = c.cls,
-    sub = c.cls || c.skill;
+    known = SKILLS[c.role] ? supportOf(c) : [],
+    sub = c.cls || known.join(', ');
   const crit = 10 + (k === 'Assassin' ? 25 : 0) + Math.round(100 * ((rangedOf(c) || {}).crit || 0)),
     acc = accOf(c),
-    d = DESC[sub] || ROLED[c.role] || '';
+    d =
+      known.map(id => `${known.length > 1 ? `<b>${id}:</b> ` : ''}${DESC[id]}`).join('<br>') ||
+      DESC[sub] ||
+      ROLED[c.role] ||
+      '';
   const row = (a, b) => `<tr><td>${a}</td><td>${b}</td></tr>`;
   const st = (
     /** @type {string} */ ic,
@@ -167,7 +182,7 @@ export function synthHtml() {
     byN = n => u.find(y => y.c.name === n);
   UI.syF = UI.syF.filter(n => byN(n)?.loc === 'Reserve' && !isOut(n));
   const card = (y, a, on) =>
-    `<button class="ch ${on ? 'on' : ''}" ${a} aria-pressed="${on}"><div class="ic">${ico(y.c)}</div><b>${y.c.name}</b><div class="st">${'★'.repeat(y.c.star)}</div><small>Lv ${y.c.lv || 1} · ✨${essOf(y.c)}</small></button>`;
+    `<button class="ch ${on ? 'on' : ''}" ${a} aria-pressed="${on}"><div class="ic">${ico(y.c)}</div><b>${y.c.name}</b><div class="st">${'★'.repeat(y.c.star)}</div><small>${t('walk.lv', { l: y.c.lv || 1 })} · ✨${essOf(y.c)}</small></button>`;
   let h = `<div class="sth"><h2 style="margin:0">${t('bld.synth')}</h2><button class="chip" id="syb">${t('wild.backToTown')}</button></div><p class="syp">${t('synth.about')}</p>${UI.sym ? `<div class="dt" style="margin:0 0 8px">${UI.sym}</div>` : ''}<p class="syp">${t('synth.have', { n: `<b>✨ ${Math.floor(S.res.essence || 0)}</b>` })}</p>`;
   // Never the hero: they are your main character.
   const rs = u.filter(y => y.loc === 'Reserve' && !isOut(y.c.name) && !y.c.hero);
@@ -233,7 +248,7 @@ export function skillsHtml(c) {
     .map(k => {
       const h = (c.sk || {})[k] || 0,
         l = jLv(c, k);
-      return `<tr><td>${SKL[k].e} ${SKL[k].n}${bar(h, 24, l)}</td><td>Lv ${l}</td></tr>`;
+      return `<tr><td>${SKL[k].e} ${SKL[k].n}${bar(h, 24, l)}</td><td>${t('walk.lv', { l })}</td></tr>`;
     })
     .join('');
   const hs = (c.heals || []).filter(id => HEAL_SKILLS[id]);
@@ -245,7 +260,7 @@ export function skillsHtml(c) {
   const dps = ds.length
     ? `<h2 style="margin:4px 0 6px">${t('skills.combat')}</h2><table>${ds.map(id => `<tr><td>${skillPic('d:' + id)} ${DPS_SKILLS[id].n}</td><td>${DPS_SKILLS[id].d} <span style="color:var(--mute)">${t('skills.mana', { n: DPS_SKILLS[id].mp })}</span></td></tr>`).join('')}</table>`
     : '';
-  // What their role alone gives them: a tank's three, the healer's Shield Bubble, and the one skill
+  // What their role alone gives them: a tank's own, the healer's Shield Bubble, and the skills
   // of an enhancer or a sabotager (as on the wheel in battle: raidAbilities, js/raidorders.js).
   const own = (
     /** @type {string} */ id,
@@ -253,7 +268,7 @@ export function skillsHtml(c) {
     /** @type {string} */ d,
     mp = 0,
   ) =>
-    `<tr><td>${skillPic(id)} ${n}</td><td>${d}${mp ? ` <span style="color:var(--mute)">${t('skills.mana', { n: mp })}</span>` : ''}</td></tr>`;
+    `<tr><td style="white-space:nowrap">${skillPic(id)} ${n}</td><td>${d}${mp ? ` <span style="color:var(--mute)">${t('skills.mana', { n: mp })}</span>` : ''}</td></tr>`;
   const bubble =
     c.role === 'healer'
       ? own('b:bubble', t('raid.ab.bubble'), t('raid.ab.bubbleNote'), RAID.bubble.mp)
@@ -268,11 +283,13 @@ export function skillsHtml(c) {
           .map(id => TANK_SKILLS[id])
           .map((k, i) => (k ? own('r:' + c.tskills?.[i], k.n, k.d, k.mp) : ''))
           .join('')
-      : (c.role === 'enhancer' || c.role === 'sabotager') && c.skill
-        ? own('s:' + c.skill, c.skill, DESC[c.skill], RAID.skill.ranged.mp)
+      : SKILLS[c.role]
+        ? supportOf(c)
+            .map(k => own('s:' + k, k, DESC[k], SUPPORT_USE[k].mp))
+            .join('')
         : '';
   const roles = role
-    ? `<h2 style="margin:4px 0 6px">${t('skills.combat')}</h2><table>${role}</table>`
+    ? `<h2 style="margin:4px 0 6px">${t('skills.combat')}</h2><table>${role}</table>${SKILLS[c.role] && supportOf(c).length < SUPPORT_LEARN[SUPPORT_LEARN.length - 1] ? `<p class="syp">${t('skills.moreStars', { n: supportOf(c).length, most: SUPPORT_LEARN[SUPPORT_LEARN.length - 1] })}</p>` : ''}`
     : '';
   const heal =
     hs.length || bubble

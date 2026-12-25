@@ -2,23 +2,24 @@
 // of the gear's (js/itemart.js): the healing spells, the damage dealers' skills, the mages' spells
 // and the enhancers' and sabotagers' skills (js/skills.js) and the tank's own, told apart by shape as much as by colour. Stand-ins until painted icons
 // come: skillPic() is the one place to swap them.
-import { fold, gem, p, shine, svgPic } from './itemart.js';
+import { CLASS_DRAW } from './classskillart.js';
+import { fold, gem, p, shine, svgPic, svgSrc } from './itemart.js';
 
 const ray = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ turn) =>
   `<g transform="rotate(${turn} ${x} ${y})">${p(`M${x - 5} ${y - 19}L${x} ${y - 30}l5 11z`, 'b')}</g>`;
 const HEART = 'M32 56C12 42 6 32 8 22C10 10 26 8 32 20C38 8 54 10 56 22C58 32 52 42 32 56z';
 
 // A line as thick as `w`, inked round its edge: gusts, swirls and bolts.
-const band = (/** @type {string} */ d, w = 5, of = 'a') =>
+export const band = (/** @type {string} */ d, w = 5, of = 'a') =>
   `<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${d}" stroke="#0c0907" stroke-width="${w + 3}"/><path d="${d}" stroke="url(#${of})" stroke-width="${w}"/></g>`;
-const at =
+export const at =
   (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ turn, size = 1) =>
   (/** @type {string} */ s) =>
     `<g transform="translate(${x} ${y}) rotate(${turn}) scale(${size})">${s}</g>`;
-const round = (/** @type {number[]} */ turns, /** @type {string} */ s) =>
+export const round = (/** @type {number[]} */ turns, /** @type {string} */ s) =>
   turns.map(turn => `<g transform="rotate(${turn} 32 32)">${s}</g>`).join('');
 // Pointing down, its tip at 0 0: an arrow (c: the shaft, b: the feathers).
-const ARROW =
+export const ARROW =
   p('M-2 -38h4v30h-4z', 'c') + p('M-2 -42l-5 5v9l5-4h4l5 4v-9l-5-5z', 'b') + p('M0 0l-7-13h14z');
 const BOLT = 'M36 2L12 36h15l-7 26 32-38H35l11-22z';
 const FLAME = 'M32 2c4 12 20 20 20 38a20 21 0 0 1-40 0c0-9 5-14 8-22c3 3 5 6 6 10c5-7 7-16 6-26z';
@@ -508,6 +509,17 @@ const DRAW = {
       p('M62 6L56 28 41 13z', 'b') +
       p('M34 31l14-13 4 4-14 13z', 'c'),
   ],
+  // War Banner: a standard planted in the ground, its cloth cut to two points.
+  's:War Banner': [
+    ['blood', 'gold', 'wood'],
+    () =>
+      p('M10 4h5v56h-5z', 'c') +
+      p('M15 8C28 2 40 14 60 7L51 23 60 39C40 46 28 34 15 40z') +
+      shine('M19 12c10-3 18 3 28 2', 2.4) +
+      p('M33 13l3 7 7 1-5 5 1 7-6-4-7 4 2-7-5-5 7-1z', 'b') +
+      p('M12 1a5 5 0 1 1 0 9a5 5 0 1 1 0-9z', 'b') +
+      p('M2 62c3-7 18-7 22 0z', 'c'),
+  ],
   // The sabotagers. Slow: sand running down.
   's:Slow': [
     ['ice', 'light', 'wood'],
@@ -548,10 +560,49 @@ const DRAW = {
       p('M42 18c4-5 11-5 15 0l-3 6H45z', 'b') +
       p('M8 58c2-6 10-7 13-1c-3 5-10 6-13 1zM42 57c3-6 11-6 14 0c-4 5-11 5-14 0z'),
   ],
+  // Snare: iron jaws lying open, their teeth up, on a peg and a chain.
+  's:Snare': [
+    ['steel', 'shadow', 'wood'],
+    () =>
+      p('M32 14a30 20 0 1 1 0 40a30 20 0 1 1 0-40z', 'b') +
+      [
+        [8, 28],
+        [17, 18],
+        [28, 13],
+        [40, 14],
+        [50, 20],
+      ]
+        .map(([x, y]) => p(`M${x} ${y + 8}l2-16 7 14z`))
+        .join('') +
+      p('M2 34C4 12 60 12 62 34L55 36C50 20 14 20 9 36z') +
+      [
+        [10, 44],
+        [21, 51],
+        [33, 52],
+        [45, 47],
+      ]
+        .map(([x, y]) => p(`M${x} ${y + 5}l3-17 7 15z`))
+        .join('') +
+      p('M2 34C4 60 60 60 62 34L55 34C50 50 14 50 9 34z') +
+      p('M32 30a7 5 0 1 1 0 10a7 5 0 1 1 0-10z', 'c') +
+      shine('M7 42c4 8 12 12 21 13', 2.4),
+  ],
 };
 /** A skill's picture as HTML, by its id on the wheel ('' for one that has none drawn). */
 export function skillPic(/** @type {string} */ id) {
-  if (!DRAW[id]) return '';
-  const [stuff, draw] = DRAW[id];
+  const drawn = DRAW[id] || CLASS_DRAW[id];
+  if (!drawn) return '';
+  const [stuff, draw] = drawn;
   return svgPic(stuff, draw(), 64);
+}
+/** @type {Map<string, string>} */
+const srcs = new Map();
+/** The same picture's address alone (for a badge on a portrait or beside a health bar). */
+export function skillSrc(/** @type {string} */ id) {
+  let src = srcs.get(id);
+  if (src === undefined) {
+    const drawn = DRAW[id] || CLASS_DRAW[id];
+    srcs.set(id, (src = drawn ? svgSrc(drawn[0], drawn[1](), 64) : ''));
+  }
+  return src;
 }

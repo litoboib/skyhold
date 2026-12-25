@@ -2,6 +2,7 @@
 // Legacy versions did not yet have a bench, plots, equipment or many of the town systems.
 import { BASE, MULT, STAR } from './champions.js';
 import { BLD } from './buildings.js';
+import { BREW, POTION } from './gear.js';
 
 const record = x => x !== null && typeof x === 'object' && !Array.isArray(x);
 const list = (xs, valid) => Array.isArray(xs) && xs.every(valid);
@@ -56,14 +57,27 @@ export function champion(c) {
     c.tier < MULT.length &&
     (c.inv == null || list(c.inv, slot)) &&
     (c.eq == null || (record(c.eq) && Object.values(c.eq).every(slot))) &&
-    ['heals', 'dskills', 'tskills', 'wish'].every(k => c[k] == null || list(c[k], name))
+    ['heals', 'dskills', 'sskills', 'tskills', 'wish'].every(k => c[k] == null || list(c[k], name))
   );
 }
 
+// An order at the Apothecary (js/potions.js).
+const brewing = b =>
+  record(b) &&
+  Object.hasOwn(POTION, b.k) &&
+  level(b.n, BREW.most) &&
+  b.h >= 0 &&
+  b.h < Infinity &&
+  record(b.paid) &&
+  Object.values(b.paid).every(money);
 function plot(p) {
   return (
     p === null ||
-    (record(p) && Object.hasOwn(BLD, p.k) && level(p.l, 10) && (p.w == null || list(p.w, name)))
+    (record(p) &&
+      Object.hasOwn(BLD, p.k) &&
+      level(p.l, 10) &&
+      (p.w == null || list(p.w, name)) &&
+      (p.brew == null || brewing(p.brew)))
   );
 }
 

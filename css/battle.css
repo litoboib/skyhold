@@ -134,6 +134,7 @@
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
   font-size: calc(12px * var(--ts, 1));
   cursor: pointer;
+  touch-action: none; /* (a slide on it is the stick's: js/stick.js) */
 }
 .rinfo,
 .rinfo td {
@@ -350,8 +351,13 @@
   background: rgba(22, 16, 15, 0.91);
   padding: 5px 10px;
 }
+.rparty.crowd ~ .rmsg.town-notice {
+  --rmain: max(var(--rhead), var(--rcrowd));
+  left: var(--rmain);
+  max-width: min(100% - var(--rmain) - 60px, 540px);
+}
 /* (beside a monster's card while one is open; #raid: before a contract's line too) */
-#raid .rwrap:has(.rinfo:not([hidden])) .rmsg.town-notice {
+#raid .rwrap:has(.rinfo:not([hidden])):not(:has(.crowd)) .rmsg.town-notice {
   top: var(--runder);
   left: var(--rside);
   max-width: calc(100% - var(--rside) - 60px);
@@ -407,12 +413,20 @@
   overflow-y: auto;
   padding: 16px;
   border-radius: 14px;
-  background: var(--panel);
+  --paper: var(--panel);
+  background: var(--paper);
   color: var(--ink);
   border: 1px solid #8a7458;
   box-shadow:
     0 0 0 3px rgba(20, 16, 13, 0.6),
     0 12px 40px rgba(0, 0, 0, 0.5);
+}
+/* (the way on stays in sight, however long the words are: the panel's edge shows there is more) */
+.rres > #rdone {
+  position: sticky;
+  bottom: 0;
+  box-shadow: 0 0 0 16px var(--paper);
+  clip-path: inset(-8px -16px -16px);
 }
 .rres h2 {
   margin: 0 0 6px;
@@ -530,6 +544,11 @@
 .rwb.big span {
   font-size: calc(32px * var(--ts, 1));
 }
+/* (The weapon in the champion's hand, js/itemart.js; never so large that it leaves the button.) */
+.rwb.big .iart {
+  width: min(1.65em, 60px);
+  height: min(1.65em, 60px);
+}
 .rwb.s0 {
   left: 36px;
   top: 128px;
@@ -574,6 +593,27 @@
   to {
     transform: scale(1.08); /* (more would take the top one past the screen's edge) */
   }
+}
+/* Ready, but the mana for it is not there: it says how much it takes. */
+.rwb.dry {
+  filter: none;
+  border-color: #3f7fd6;
+}
+.rwb.dry span {
+  opacity: 0.3;
+}
+.rwb.dry em {
+  padding: 0 3px;
+  text-align: center;
+  line-height: 1.05;
+  color: #a9d2ff;
+}
+/* A monster weak enough to finish off stands in reach. */
+.rwb.ripe {
+  border-color: #ffc9b8;
+  box-shadow:
+    0 0 0 3px #ff5a3c,
+    0 0 14px 4px rgba(255, 90, 60, 0.8);
 }
 /* No skill learned for this circle yet. */
 .rwb.none {

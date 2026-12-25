@@ -114,6 +114,89 @@ module.exports = {
       ok(new Set(land.map(l => l.x)).size > 12, 'a different spot each time');
     }),
 
+  'A party left to itself goes after a monster together: nobody runs off alone': () =>
+    withGame({ seed: 'together' }, async game => {
+      await game.found(2);
+      const r = await game.evaluate(() => {
+        S.res.food = 60;
+        startDungeon(1, { fed: 7 });
+        const r = R,
+          tank = r.units.find(u => u.beh === 'tank'),
+          mid = { x: 450, y: 1200 };
+        // Nobody else about. One that shoots and backs away comes at the tank, who stands nearest.
+        const g = r.gobs.find(g => MONSTER[g.k].rng && !g.boss);
+        r.gobs = [g];
+        r.mist.rollAt = 1e9;
+        r.units.forEach((u, i) => Object.assign(u, { x: mid.x + i * 50, y: mid.y + 170 }));
+        R.lead = r.units.find(u => u !== tank);
+        Object.assign(tank, { x: mid.x, y: mid.y, hp: 9999, max: 9999, atk: 1 });
+        Object.assign(g, { x: mid.x, y: mid.y - 200, hx: mid.x, hy: mid.y - 200 });
+        Object.assign(g, { hp: 1e5, max: 1e5, aggro: true, hunting: true });
+        g.threat.set(tank, 1e6);
+        let apart = 0;
+        for (let i = 0; i < 400; i++) {
+          raidStep(0.05);
+          for (const u of r.units) apart = Math.max(apart, rdist(u, tank));
+        }
+        return { n: r.units.length, awake: g.aggro, apart };
+      });
+      ok(r.n > 1 && r.awake, 'a party and a monster awake');
+      ok(r.apart < 300, 'the furthest anybody was from the tank: ' + Math.round(r.apart));
+    }),
+
+  'Without a tank, a healer who comes first does not outrun the friends they should heal': () =>
+    withGame({ seed: 'first' }, async game => {
+      await game.found(2);
+      const far = await game.evaluate(() => {
+        // How far the healer gets from the friend beside them, with one slow monster about.
+        const play = on => {
+          RAID.firstStands = on;
+          S.res.food = 60;
+          startDungeon(1, { fed: 7 });
+          const r = R,
+            [healer, friend] = r.units,
+            g = r.gobs.find(g => !MONSTER[g.k].rng && !g.boss);
+          r.gobs = [g];
+          r.units = [healer, friend];
+          r.mist.rollAt = 1e9;
+          r.lead = healer;
+          Object.assign(healer, { beh: 'healer', x: 450, y: 1200, hp: 9999, max: 9999, atk: 0 });
+          Object.assign(friend, { beh: 'melee', x: 450, y: 1160, hp: 9999, max: 9999, atk: 0 });
+          Object.assign(g, { x: 450, y: 1100, hp: 1e6, max: 1e6, aggro: true, hunting: true });
+          g.threat.set(friend, 1e6);
+          for (let i = 0; i < 300; i++) raidStep(0.05);
+          const d = rdist(healer, friend);
+          tripFinish(false);
+          raidForget();
+          RUN.busy = false;
+          for (const c of S.champs) delete c.restUntil;
+          return d;
+        };
+        return [play(false), play(true)];
+      });
+      ok(far[0] > 600, 'today they run on: ' + Math.round(far[0]));
+      ok(far[1] < 280, 'switched on, their heals still reach: ' + Math.round(far[1]));
+    }),
+
+  'The tests’ switch for battles that fight themselves leaves a trip as players have it': () =>
+    withGame({ seed: 'march' }, async game => {
+      await game.found(2);
+      const r = await game.evaluate(() => {
+        window.skyAuto = true;
+        S.res.food = 60;
+        startDungeon(1, { fed: 7 });
+        const r = R;
+        r.mist.rollAt = 1e9;
+        r.units[1].hp = r.units[1].max / 2;
+        for (let i = 0; i < 40; i++) raidStep(0.05);
+        const from = { x: r.lead.x, y: r.lead.y };
+        for (let i = 0; i < 100; i++) raidStep(0.05);
+        return { doing: r.mist.doing, walked: rdist(r.lead, from) };
+      });
+      eq(r.doing, 'rest', 'one of them is badly hurt');
+      ok(r.walked < 5, 'and so they stay where they are, not ' + Math.round(r.walked) + ' further');
+    }),
+
   'Whoever starves takes no further part, not even in the step they die': () =>
     withGame({ seed: 'starved' }, async game => {
       await game.found(0);

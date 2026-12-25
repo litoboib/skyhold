@@ -53,7 +53,7 @@ with no home and stay at an inn (details to design with the owner).
 - `vendor/three.min.js` (only the parts of three.js used; rebuild with `scripts/vendor3d.js`)
   and `js/assets3d.js` (the 3D art) are plain scripts that set the globals `THREE` and `A3D`.
 - Game data tables: `monsters.js`, `gear.js`, `buildings.js`, `ingredients.js`, `skills.js`.
-- All player-facing wording belongs in `js/text.js` (`t('key', {parts})`).
+- All player-facing wording belongs in `js/text.js` (`t('key', {parts})`); lint stops at a sentence elsewhere.
 - **Layers (docs/PORTING.md, for a future move to Godot or Unity):** data and rules files
   (`scripts/layers.js`) never touch the page, sound or 3D. They tell screens what happened with
   signals (`emit()` in `js/hooks.js`), reach the device only through `js/platform.js`, and do not
@@ -89,6 +89,7 @@ npm test             # all tests: the rules, then the browser (minutes); npm tes
 npm run test:dist    # build dist/skyhold.html and test that
 npm run lint && npm run types && npm run format:check   # types: a value that may be missing must be checked first
 npm run balance      # seeded level 1 balance report; --save to update scripts/balance.json
+npm run balance:mist # seeded report of single fights in the Mist; --save to update scripts/balancemist.json
 npm run soak         # the game plays itself for 120 days (fighting level 1), checking nothing impossible happens
 npm run coverage     # which lines no test runs (coverage/index.html)
 npm run art -- <dir> # rebuild all 3D art from the unzipped Quaternius packs (README: 3D art)
@@ -115,7 +116,8 @@ GitHub runs it all on every pull request and on main (`.github/workflows/check.y
 - Tests: a new file that judges the 3D picture goes in `FULL` in `tests/quality.js` (others draw at Low
   or, in `FLAT`, not at all).
 - Tests: every case opens its own page or game; never rely on another case. Use `started(page)` and
-  `reloadWith(page, raw)` from `tests/lib.js` instead of fixed pauses.
+  `reloadWith(page, raw)` from `tests/lib.js` instead of fixed pauses. Give a wait or a tap no time limit
+  of its own: the usual one is a minute, and `npm run lint` stops at a shorter one (`scripts/waitrule.js`).
 - Changing the save layout: add a SAVE_STEPS step and `node scripts/oldsave.js <commit before>`.
 - Picture baselines (`tests/pictures/`): only update them (`npm run pictures`) for an intended
   look change.

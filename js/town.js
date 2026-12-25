@@ -2,7 +2,7 @@ import { socialHour } from './hold.js';
 import { homesHour } from './homes.js';
 // Town buildings and jobs: costs, workers, hourly production, building health and repairs.
 import { t } from './text.js';
-import { BLD, JOB, JSK, TOWER } from './buildings.js';
+import { BLD, JOB, JSK, TOWER, WORKS } from './buildings.js';
 import { ENCHANT } from './gear.js';
 import { ING_RATE } from './ingredients.js';
 import { S, afford, allC, have, pick, rand, rnd } from './core.js';
@@ -15,6 +15,7 @@ import { isGuard } from './defenses.js';
 import { leisureTxt, wanderHour } from './wander.js';
 import { worldNow } from './clock.js';
 import { price, spend } from './money.js';
+import { brewHour } from './potions.js';
 import { portalHour } from './portal.js';
 import { jailed } from './jail.js';
 import { restLeft } from './trip.js';
@@ -143,15 +144,16 @@ export function prodHour(time = worldNow()) {
       ingFind('farm', null, seasonNow(), 3 * r * ING_RATE.farm);
       return;
     }
-    const per = p.k === 'smithy' ? 3 : 2,
-      cost = p.k === 'smithy' ? { ore: 3, wood: 2 } : { herbs: 2, food: 1 };
+    // The Apothecary makes only what the player has ordered, and paid for (js/potions.js).
+    if (p.k === 'apoth') return brewHour(p, r, time);
+    const per = 3,
+      cost = WORKS.gear;
     p.prog = Math.min(5, (p.prog || 0) + r / per);
     while (p.prog >= 1 && afford(cost)) {
       for (const k in cost) S.res[k] -= cost[k];
       p.prog -= 1;
       p.made = (p.made || 0) + 1;
-      if (p.k === 'smithy') S.stash.push(newItem(p.l * 2 + Math.floor((S.unlocked || 1) / 2)));
-      else S.res.potion = (S.res.potion || 0) + 1;
+      S.stash.push(newItem(p.l * 2 + Math.floor((S.unlocked || 1) / 2)));
     }
   });
   const L = S.lodge;

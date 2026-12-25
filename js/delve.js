@@ -14,7 +14,7 @@ import { flag } from './platform.js';
 import { newConsumable, stashAdd } from './inventory.js';
 import { R, raidRng, rclamp, rdist, winPays } from './raid.js';
 import { follow, trailStep } from './follow.js';
-import { raidAlive, raidMoveTo, raidNearestGob, raidToast } from './raidfight.js';
+import { raidAggro, raidAlive, raidMoveTo, raidNearestGob, raidToast } from './raidfight.js';
 
 export const DCELL = 30; // walkable grid cell, in level units
 const DIRS8 = [
@@ -428,8 +428,9 @@ export function delveInit() {
   R.ex = R.mode !== 'defense';
   // Dungeons play at normal speed (no 2× or 4×); only pausing is allowed.
   if (R.ex) R.speed = Math.min(R.speed, 1);
-  // The balance sweeps play by themselves: the old march from room to room, every door open.
-  R.auto = !!flag('skyAuto');
+  // The balance sweeps play by themselves: the old march from room to room, every door open. Never
+  // a trip: that party has a mind of its own (js/tripmind.js), which the march would not listen to.
+  R.auto = !!flag('skyAuto') && !R.mist;
   if (!R.ex) return;
   const m = R.map,
     cols = Math.ceil(m.w / DCELL),
@@ -454,18 +455,23 @@ export function delveInit() {
     R.msgT = 6;
   }
 }
-// The champion you walk as in town leads the party, if they came along; else the tank.
-export function delveLeadPick() {
-  const al = raidAlive();
-  return al.find(u => u.name === S.walker) || al.find(u => u.beh === 'tank') || al[0] || R.units[0];
-}
+// The champion you walk as in town leads the party, if they came along; else the tank. (list: of
+// champions, or of those in a battle.)
+export const leaderOf = list =>
+  list.find(u => u.name === S.walker) || list.find(u => (u.beh || u.role) === 'tank') || list[0];
+export const delveLeadPick = () => leaderOf(raidAlive()) || R.units[0];
 
 // Someone living always leads.
 export function delveLead() {
   if (R.lead && !R.lead.dead) return;
+  const fell = R.lead;
   R.lead = delveLeadPick();
   R.lead.home = null;
-  if (!R.auto) raidToast(t('raid.leadsNow', { name: R.lead.name }));
+  if (R.auto) return;
+  // (One message for both: the second would hide that somebody died.)
+  const now = t('raid.leadsNow', { name: R.lead.name });
+  R.fellMsg = fell ? t('raid.fell', { name: fell.name }) + ' ' + now : now;
+  raidToast(R.fellMsg);
 }
 
 // ---------- each step ----------
@@ -491,10 +497,10 @@ export function delveStep(dt) {
   });
   // Monsters waking stop the march, so you choose what happens next.
   const fight = R.gobs.some(g => g.aggro && !g.dead);
-  if (fight && !R.fightWas && R.dest && !R.auto) {
+  if (fight && !R.fightWas && R.dest && !R.auto && R.mode !== 'street') {
     R.dest = null;
     R.lead.home = null;
-    raidToast('Ambush! The party halts.');
+    raidToast(t('raid.ambush'));
   }
   R.fightWas = fight;
   if (!R.auto) trailStep(dt);
@@ -510,6 +516,7 @@ function delveSee() {
     m = R.map,
     rad = m.grid ? DELVE.sight : DELVE.sight * 1.3,
     n = Math.ceil(rad / DCELL);
+  if (m.lit) return void (F.vis.fill(1), F.seen.fill(1)); // (the street of js/openingstreet.js)
   F.vis.fill(0);
   raidAlive().forEach(u => {
     const c0 = Math.floor(u.x / DCELL),
@@ -536,8 +543,9 @@ export const delveSeen = o => {
     r = Math.floor(o.y / DCELL);
   return c >= 0 && r >= 0 && c < F.cols && r < F.rows && !!F.seen[r * F.cols + c];
 };
-// Whether monster g is drawn: only where the party can see right now.
-export const delveShown = g => !R.ex || R.auto || delveVis(g);
+// Whether monster g is drawn: only where the party can see right now, and not before it has come (the
+// next wave of a dungeon break). What is not drawn cannot be aimed at or hit.
+export const delveShown = g => !(R.t < g.spawnAt) && (!R.ex || R.auto || delveVis(g));
 import { gatherMist } from './mist.js';
 import { byItself } from './tripmind.js';
 function delveChest(c) {
@@ -592,7 +600,8 @@ export function delveSlot(u, alive, flip = 1, d = R.dir) {
     f = L.slot.depth - u.slot.depth,
     s = (u.slot.side - L.slot.side) * flip;
   // Anchored where the leader stopped, so the formation stays put while the leader fights.
-  const o = (!R.dest && L.home) || L,
+  // (Or where they fought before a Blink took them off alone.)
+  const o = L.post || (!R.dest && L.home) || L,
     at = (ff, ss) => ({ x: o.x + d.x * ff - d.y * ss, y: o.y + d.y * ff + d.x * ss });
   // In a narrow passage fall into single file behind the leader.
   const index = alive.indexOf(u);
@@ -605,7 +614,9 @@ export function delveSlot(u, alive, flip = 1, d = R.dir) {
 // over: engaged champions anywhere, holding ones within their leash.
 export function delveUnit(u, aggro, alive, fighting, dt) {
   const L = R.lead;
-  if (fighting) u.go = 0; // (js/follow.js: they set off afresh once it is over)
+  if (fighting)
+    u.go = 0; // (js/follow.js: they set off afresh once it is over)
+  else u.post = null;
   if (fighting && u.stance === 'engage' && !(u === L && R.dest)) return false;
   let home;
   if (u === L) {
@@ -626,13 +637,33 @@ export function delveUnit(u, aggro, alive, fighting, dt) {
   const far = rdist(u, home);
   // On the move, keep up. Holding, a champion fights with their usual sense (the tank
   // protects, the wounded fall back, archers step away), but never strays past the leash.
-  if (!fighting || R.dest || far > DELVE.leash) {
+  if (!fighting || (R.dest && !besides(R.dest)) || far > DELVE.leash) {
     if (far > 8) raidMoveTo(u, home.x, home.y, u.spd * (far > 80 ? 1.15 : 1), dt);
     u.state = far > 8 ? 'march' : fighting ? 'hold' : 'idle';
     return true;
   }
   return false;
 }
+/** Leader L got away from the fight in one leap, alone, from where they stood: the others fight on
+ * round that spot, and a walk that was under way is over. */
+export function leapt(L, from) {
+  if (raidAggro().length) L.post ??= L.home || from;
+  walkOver();
+}
+/** The leader's newest skill counts, not the walk they were on. (As if it had got there: a thumb or
+ * key still held leads on, js/keys.js.) */
+export function walkOver() {
+  if (R.dest) R.came = R.dest;
+  R.dest = null;
+}
+// Whether the leader's walk to p is only a step to the side in a fight, counted from where the walk
+// began: the others then keep fighting, and the formation stays as it stands.
+const besides = p =>
+  raidAggro().length > 0 && !!R.lead.from && rdist(p, R.lead.from) <= DELVE.aside;
+/** Whether the leader's next step, dx and dy from here, still is one to the side. */
+export const asideNext = (dx, dy) =>
+  raidAggro().length > 0 &&
+  rdist({ x: R.lead.x + dx, y: R.lead.y + dy }, (R.dest && R.lead.from) || R.lead) <= DELVE.aside;
 // A tap on the ground with no champion selected: the whole party acts.
 // things: only monsters, chests and doors answer (a tap on the map); else open ground leads the
 // party there too (the stick and the arrow keys). 'use': the nearby button's chest or door,
@@ -661,12 +692,17 @@ export function delveTap(x, y, things = /** @type {boolean | 'use'} */ (false)) 
     dr = (R.map.doors || []).find(d => !d.open && rdist(d, p) < 36 && delveSeen(d)),
     to = dSnap((ch || dr || p).x, (ch || dr || p).y, true);
   if (things && !ch && !dr) return;
-  if (!to) return raidToast('There is no way there');
+  if (!to) return raidToast(t('raid.noWay'));
   const L = R.lead;
-  if (R.map.grid && !dPath(L, to.x, to.y)) return raidToast('There is no way there');
+  if (R.map.grid && !dPath(L, to.x, to.y)) return raidToast(t('raid.noWay'));
   // In the Mist the party acts by itself until the player steers it.
   if (R.mist) byItself(R, false);
+  if (!R.dest) L.from = { x: L.x, y: L.y };
   R.dest = to;
+  L.order = L.cast = null;
+  R.pace = Math.min(...al.map(u => u.spd)) * 0.95;
+  if (besides(to)) return;
+  L.post = null;
   const dx = to.x - L.x,
     dy = to.y - L.y,
     d = Math.hypot(dx, dy);
@@ -676,7 +712,6 @@ export function delveTap(x, y, things = /** @type {boolean | 'use'} */ (false)) 
     u.order = null;
     u.cast = null;
   });
-  R.pace = Math.min(...al.map(u => u.spd)) * 0.95;
 }
 
 // Nothing left to find: every monster down and every chest open.

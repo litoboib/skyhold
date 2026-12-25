@@ -22,6 +22,26 @@ interface GearKind {
   d?: string;
   drop?: number;
 }
+/** Something a champion uses up in battle (CONSUMABLE in js/gear.js). */
+interface Consumable {
+  e: string;
+  n: string;
+  d?: string;
+  heal?: number;
+  mana?: number;
+  ward?: number;
+  bomb?: number;
+  range?: number;
+  find: number;
+}
+/** A potion (POTION in js/gear.js, which says what each amount is). */
+interface Potion extends Consumable {
+  size: string;
+  below?: number;
+  cost: Record<string, number>;
+  hours: number;
+  lv: number;
+}
 /** A named item type (BASES in js/gear.js). */
 interface ItemBase {
   k: string;
@@ -146,7 +166,7 @@ interface Monster {
   /** A harmful effect its hits may leave (AILMENTS) and the chance per hit. */
   inflict?: [string, number];
   /** What only this kind does (js/raidcasts.js). */
-  trick?: 'chant' | 'fuse';
+  trick?: 'chant' | 'fuse' | 'shield' | 'snare' | 'aim';
 }
 /** A harmful effect a monster leaves on a champion (AILMENTS in js/monsters.js). */
 interface Ailment {

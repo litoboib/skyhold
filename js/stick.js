@@ -18,7 +18,8 @@ let held = null,
 let el = null;
 
 // The views the stick works in: the canvas a thumb lands on must be in one of them.
-const VIEWS = '#townwalk canvas, #inside canvas, #raid .rwrap > canvas, #sqv canvas';
+// (A monster's card lies where the left thumb goes: a tap closes it, a slide is still the stick.)
+const VIEWS = '#townwalk canvas, #inside canvas, #raid .rwrap > canvas, #rinfo, #sqv canvas';
 function show(x, y, kx, ky) {
   if (!el) {
     el = document.createElement('div');
@@ -65,7 +66,7 @@ document.addEventListener(
     if (held || !tg.closest || !tg.closest(VIEWS)) return;
     const scene = keyScene();
     if (!scene) return;
-    const r = tg.getBoundingClientRect();
+    const r = (tg.closest('#raid .rwrap') || tg).getBoundingClientRect();
     if (e.clientX - r.left > r.width / 2) return;
     held = { id: e.pointerId, scene, x: e.clientX, y: e.clientY, on: false, last: 0, dir: null };
   },
@@ -95,15 +96,29 @@ document.addEventListener(
         stickMarch(d < STICK.start ? null : held.dir, resetStick);
         return;
       }
-      const now = performance.now() / 1000;
-      if (held.dir && now - held.last >= STICK.every) {
-        held.last = now;
-        raidNudge(held.dir[0], held.dir[1]);
-      }
+      if (d < STICK.start) held.dir = null;
+      nudge();
     } else stickWalk(held.dir);
   },
   true,
 );
+// A town's defense: the picked champion is sent a short step that way, again and again.
+/** @type {any} */
+let sent = null; // the last step's order
+function nudge() {
+  const now = performance.now() / 1000;
+  if (!held?.dir || now - held.last < STICK.every) return;
+  held.last = now;
+  raidNudge(held.dir[0], held.dir[1]);
+  sent = R.sel?.order;
+}
+// (A steady thumb sends no events, so the step is renewed here, until another order comes. Before the
+// defense starts only a moving thumb moves the mark: each step there goes on from the last.)
+setInterval(() => {
+  if (!held?.on || held.scene !== 'raid' || !R || R.over || R.brief || (R.ex && !R.auto)) return;
+  const order = R.sel?.order;
+  if (!order || order === sent) nudge();
+}, 50);
 // The view's own handlers hear that the touch was taken over.
 function tgCancel(/** @type {PointerEvent} */ e) {
   const tg = document.elementFromPoint(e.clientX, e.clientY);
@@ -127,36 +142,87 @@ function end(/** @type {PointerEvent} */ e) {
   }
   resetStick();
 }
-// A browser makes a click only of a tap by the one finger on the screen. While a thumb is on the
-// battle's stick, another finger's tap on these buttons counts as one too. (Where the browser does
-// send a click as well, it is dropped.)
-const BESIDE = '#raid :is(.rwb, [data-ru], #rdash, #rmapb, #rpack)';
-/** @type {{ id: number, on: Element } | null} */
-let second = null;
+// A browser makes a click only of a tap by the one finger on the screen. When another finger is down at
+// any moment of it (a thumb on the stick, one holding a skill, two quick taps that overlap), a tap on
+// what can be tapped in these views counts as one too. (Where the browser does send a click as well, it
+// is dropped.)
+const BESIDE =
+  ':is(#raid, #townwalk, #inside) button:not(:disabled), #raid [data-ru], #rinfo, #raid .rwrap > canvas';
+/** @typedef {{ on: Element | null, x: number, y: number, t: number, moved: boolean, many: boolean }} Finger */
+/** @type {Map<number, Finger>} */
+const fingers = new Map();
 let made = { at: -1e9, on: /** @type {Element | null} */ (null) };
+const tapped = (/** @type {EventTarget | null} */ on) =>
+  on instanceof Element ? on.closest(BESIDE) : null;
+const onMap = (/** @type {Element | null} */ on) => on instanceof HTMLCanvasElement;
 document.addEventListener(
   'pointerdown',
   e => {
-    const on = held?.scene === 'raid' && e.pointerId !== held.id && e.target;
-    second = on instanceof Element && on.closest(BESIDE) ? { id: e.pointerId, on } : null;
+    if (e.pointerType !== 'touch' || !e.isTrusted) return;
+    // (The first finger down: whatever was here before has gone.)
+    if (e.isPrimary) fingers.clear();
+    const many = fingers.size > 0,
+      on = tapped(e.target),
+      { clientX: x, clientY: y, timeStamp: t } = e;
+    // (Two fingers on the map, without the stick, are there to pinch it, not to tap.)
+    let moved = false;
+    for (const f of fingers.values()) {
+      f.many = true;
+      if (onMap(on) && onMap(f.on) && !held?.on) f.moved = moved = true;
+    }
+    fingers.set(e.pointerId, { on, x, y, t, moved, many });
+    if (made.on === tapped(e.target)) made.on = null;
   },
   true,
 );
-// (After the wheel's own handlers, which may already have cast an aimed ability.)
+document.addEventListener(
+  'pointermove',
+  e => {
+    const f = fingers.get(e.pointerId);
+    if (f && Math.hypot(e.clientX - f.x, e.clientY - f.y) >= STICK.start) f.moved = true;
+  },
+  true,
+);
+document.addEventListener('pointercancel', e => e.isTrusted && fingers.delete(e.pointerId), true);
+// (Heard first, as the stick keeps its own; answered after the wheel's own handlers, which may already
+// have cast an aimed ability.)
+/** @type {Finger | undefined} */
+let lifted;
+document.addEventListener(
+  'pointerup',
+  e => {
+    lifted = fingers.get(e.pointerId);
+    fingers.delete(e.pointerId);
+  },
+  true,
+);
 document.addEventListener('pointerup', e => {
-  if (second?.id !== e.pointerId) return;
-  const b = second.on.closest(BESIDE);
-  second = null;
-  if (!b || document.elementFromPoint(e.clientX, e.clientY)?.closest(BESIDE) !== b) return;
+  const f = lifted,
+    b = f?.on;
+  // (A thumb rolls as it presses a button; on the map, a finger that moved was dragging it.)
+  if (!f || !b || !f.many || (f.moved && onMap(b))) return;
+  const { clientX, clientY } = e;
+  if (tapped(document.elementFromPoint(clientX, clientY)) !== b) return;
   made = { at: e.timeStamp, on: b };
-  b.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+  // (How long this finger was down, not another: a long press on a skill only shows its reach.)
+  if (R && b.closest('#rwheel')) R.press = { t: f.t, up: e.timeStamp, mouse: false };
+  const click = new MouseEvent('click', {
+    bubbles: true,
+    cancelable: true,
+    detail: 1,
+    clientX,
+    clientY,
+  });
+  // (When the finger lifted, not when a slow phone got round to it: js/dom.js tells a double tap by it.)
+  Object.defineProperty(click, 'timeStamp', { value: e.timeStamp });
+  b.dispatchEvent(click);
 });
 document.addEventListener(
   'click',
   e => {
-    if (!e.isTrusted || e.timeStamp - made.at > 500) return;
-    if (!(e.target instanceof Element) || e.target.closest(BESIDE) !== made.on) return;
-    made.at = -1e9;
+    if (!e.isTrusted || !made.on || e.timeStamp - made.at > 500) return;
+    if (tapped(e.target) !== made.on) return;
+    made.on = null;
     e.stopPropagation();
     e.preventDefault();
   },
@@ -172,7 +238,8 @@ document.addEventListener('pointercancel', end, true);
 document.addEventListener(
   'click',
   e => {
-    if (!swallow) return;
+    // (Not another finger's tap, made above.)
+    if (!swallow || !e.isTrusted) return;
     swallow = false;
     e.stopPropagation();
     e.preventDefault();

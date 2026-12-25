@@ -33,11 +33,11 @@ const ROOF = /** @type {Record<string, string>} */ ({
 
 // What a tap on the square's other things opens (as the island's props did).
 const PROP_OF = {
-  fountain: t('walk.fountain'),
-  'notice-board': 'Notice board',
-  'market-stall': 'Fruit stall',
-  'market-stall-herbs': 'Herb stall',
-  'market-stall-cloth': 'Cloth stall',
+  fountain: 'fountain',
+  'notice-board': 'board',
+  'market-stall': 'fruit',
+  'market-stall-herbs': 'herbs',
+  'market-stall-cloth': 'cloth',
 };
 // Names show over places this near your champion.
 const NAME_NEAR = 17;
@@ -510,7 +510,7 @@ function drawnRing(/** @type {any} */ frame) {
   frame.position.y = 1.53;
 }
 
-function portal(/** @type {any} */ model) {
+export function portal(/** @type {any} */ model) {
   const gate = new THREE.Group(),
     frame = new THREE.Group();
   if (model) {
@@ -737,7 +737,7 @@ export function sbPlaces(/** @type {any} */ scene) {
   }
   // The square's things to look at and trade at: the fountain, the notice board and the stalls.
   for (const [name, ...m] of PLACES.placed) {
-    const pr = TPROPS.find(p => p.n === /** @type {any} */ (PROP_OF)[name]);
+    const pr = TPROPS.find(p => p.k === /** @type {any} */ (PROP_OF)[name]);
     if (!pr) continue;
     const s = modelSpot(name, m);
     list.push({ pr, ...s, tag: null });
