@@ -77,6 +77,7 @@ module.exports = {
     'dash.js',
     'raidorders.js',
     'raidskills.js',
+    'supportpick.js',
     'supportskills.js',
     'selfheal.js',
     'relationships.js',

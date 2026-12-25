@@ -619,6 +619,9 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
   Pinning Arrow, Shoulder Charge, Shadow Step and Wither Touch take the monster nearest the thumb's
   spot (`aim: 'one'`), Long Shot flies that way (`'line'`), Blink goes there, or as far as there is
   open ground (`'way'`). Of equal choices a tap takes the boss, then the nearest
+- **How the buttons look**: held by a thumb (or waiting for an ally to be tapped) a skill's button is
+  pressed in with a bright ring (`js/heldbutton.js`); one that covers an awake monster turns half
+  see-through and works as ever (`js/seethrough.js`)
 - **What the buttons say**: seconds until a skill is ready; how much mana it takes, in blue, when the
   mana is not there; grey while it has nothing to do (Raise with nobody fallen, Bone Burst with none of
   the dead beside a monster, Cleanse with nobody ailing); a red glow on Finish when a monster below 30%

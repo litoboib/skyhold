@@ -87,6 +87,7 @@ import * as m_relearn from './relearn.js';
 import * as m_classskillart from './classskillart.js';
 import * as m_classskillsfx from './classskillsfx.js';
 import * as m_classpick from './classpick.js';
+import * as m_supportpick from './supportpick.js';
 import * as m_classskills from './classskills.js';
 import * as m_supportskills from './supportskills.js';
 import * as m_raidcasts from './raidcasts.js';
@@ -126,6 +127,7 @@ import * as m_restview from './restview.js';
 import * as m_trickmarks from './trickmarks.js';
 import * as m_aimview from './aimview.js';
 import * as m_heldbutton from './heldbutton.js';
+import * as m_seethrough from './seethrough.js';
 import * as m_gatherview from './gatherview.js';
 import * as m_newest from './newest.js';
 import * as m_onewindow from './onewindow.js';
@@ -298,6 +300,7 @@ for (const m of [
   m_classskillart,
   m_classskillsfx,
   m_classpick,
+  m_supportpick,
   m_classskills,
   m_supportskills,
   m_raidcasts,
@@ -337,6 +340,7 @@ for (const m of [
   m_trickmarks,
   m_aimview,
   m_heldbutton,
+  m_seethrough,
   m_gatherview,
   m_newest,
   m_onewindow,
