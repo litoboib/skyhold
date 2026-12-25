@@ -227,4 +227,59 @@ module.exports = {
       );
     },
   ),
+  'a fight on the way round is fought at the pace of any other: only the walk goes by faster': out(
+    'roundfight',
+    async game => {
+      const r = await game.evaluate(() => {
+        const r = meet('thick', 5),
+          m = r.mist;
+        askChoose(r, 'round');
+        // (Nobody is hurt and nobody falls: only how fast the trip's time goes by is measured.)
+        for (const g of r.gobs) Object.assign(g, { hp: 1e6, max: 1e6, atk: 0 });
+        m.round.until = 1e9;
+        const after = () => r.gobs.some(g => g.aggro && !g.dead),
+          // How many seconds of the trip go by in one of the player's, with the player in town.
+          pace = (secs, fight) => {
+            let trip = 0,
+              ours = 0;
+            for (let i = 0; i < secs * 10; i++) {
+              const from = r.t,
+                was = after();
+              S.wt += 100 * CLOCK.speed;
+              tripTick();
+              if (was !== fight || after() !== fight) continue;
+              trip += r.t - from;
+              ours += 0.1;
+            }
+            return [Math.round((trip / ours) * 10) / 10, ours > 5];
+          };
+        const walk = pace(20, false);
+        m.hunt = r.t + 1;
+        return { walk, fight: pace(60, true), still: !!m.round };
+      });
+      eq(r, { walk: [4, true], fight: [1, true], still: true }, 'their time');
+    },
+  ),
+  'led somewhere else when the card came, they still take the way round they were then told': out(
+    'roundhand',
+    async game => {
+      const r = await game.evaluate(() => {
+        alone();
+        const r = ready(),
+          m = r.mist;
+        // By hand, a long step north; on the way they come upon the bank.
+        withBattle(r, () => delveTap(r.lead.x, r.lead.y - 300));
+        const led = !m.auto && !!r.dest;
+        meet('thick', 5);
+        askChoose(r, 'round');
+        for (let i = 0; i < 20; i++) withBattle(r, () => raidStep(0.05));
+        const on = !!m.round && m.log[0].text === t('find.thick.going', { left: 2 });
+        // Led elsewhere after that, they give it up as before.
+        withBattle(r, () => delveTap(r.lead.x, r.lead.y - 90));
+        withBattle(r, () => raidStep(0.05));
+        return { led, on, after: [m.round, m.log[0].text === t('find.thick.gaveUp')] };
+      });
+      eq(r, { led: true, on: true, after: [null, true] }, 'the way round, by hand');
+    },
+  ),
 };

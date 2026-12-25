@@ -143,6 +143,8 @@ export const MORE_DO = {
     return t('find.thick.went', { n: pays });
   },
   round(r, a) {
+    // (Wherever they were being led before the card: this answer is the newer word.)
+    r.dest = null;
     r.mist.round = { x: a.x, y: a.y, until: r.t + FINDS.thick.round * r.mist.hour };
     return t('find.thick.going', { left: FINDS.thick.round });
   },
