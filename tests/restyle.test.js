@@ -114,4 +114,59 @@ module.exports = {
           eq(await shown(), { map: false, picture: true, rest: all }, 'once it is closed');
         },
       ),
+  'the 3D picture asks the page for its size once, and again when the screen changes': () =>
+    withPage(
+      { viewport: { width: 640, height: 360 }, touch: true, seed: 'restyle' },
+      async page => {
+        await newGame(page);
+        await page.evaluate(() => startDungeon(1));
+        await page.waitForFunction(
+          () => window.D3 && D3.R === R && D3.scr && T3.ren.info.render.frame,
+        );
+        // How often five pictures ask how wide the battle's box is, and what the picture measures then.
+        const drawn = () =>
+          page.evaluate(() => {
+            const was = Object.getOwnPropertyDescriptor(Element.prototype, 'clientWidth');
+            let asked = 0;
+            Object.defineProperty(Element.prototype, 'clientWidth', {
+              ...was,
+              get() {
+                if (this.matches('#raid .rwrap')) asked++;
+                return was.get.call(this);
+              },
+            });
+            try {
+              for (let i = 0; i < 5; i++) d3Draw();
+            } finally {
+              Object.defineProperty(Element.prototype, 'clientWidth', was);
+            }
+            const box = document.querySelector('#raid .rwrap'),
+              cv = T3.ren.domElement;
+            return {
+              asked,
+              fits: cv.clientWidth === box.clientWidth && cv.clientHeight === box.clientHeight,
+              wide: box.clientWidth,
+            };
+          });
+        await page.evaluate(() => {
+          cancelAnimationFrame(R.raf);
+          d3Draw();
+        });
+        eq(await drawn(), { asked: 0, fits: true, wide: 640 }, 'five pictures at the same size');
+        await page.setViewportSize({ width: 844, height: 390 });
+        await page.waitForFunction(
+          () => innerWidth === 844 && document.querySelector('#raid .rwrap').clientWidth === 844,
+        );
+        // (The browser has told the page of the new size: that comes with its next picture.)
+        await page.evaluate(
+          () => new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(ok))),
+        );
+        eq(
+          await drawn(),
+          { asked: 1, fits: true, wide: 844 },
+          'the first picture on the bigger screen',
+        );
+        eq(await drawn(), { asked: 0, fits: true, wide: 844 }, 'and the ones after it');
+      },
+    ),
 };

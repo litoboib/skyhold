@@ -66,3 +66,46 @@ for (const flat of [true, false])
       eq(await thru(page), [], 'elsewhere');
       ok(!page.errors.length, page.errors.join(' | '));
     });
+// How often the page is asked where a wheel button lies while the wheel is looked at ten times
+// (first choosing the champion `sel`, if given: their wheel has other buttons).
+const measured = (page, sel = -1) =>
+  page.evaluate(sel => {
+    const ask = Element.prototype.getBoundingClientRect;
+    let n = 0;
+    if (sel >= 0) R.sel = R.units[sel];
+    Element.prototype.getBoundingClientRect = function () {
+      if (this.matches('#rwheel .rwb')) n++;
+      return ask.call(this);
+    };
+    try {
+      for (let i = 0; i < 10; i++) raidHud();
+    } finally {
+      Element.prototype.getBoundingClientRect = ask;
+    }
+    return [n, document.querySelectorAll('#rwheel .rwb:not(.none)').length];
+  }, sel);
+module.exports[
+  'where the buttons lie is measured once, and again when the screen or the wheel changes'
+] = () =>
+  withPage({ seed: 'thru', viewport: { width: 640, height: 360 }, touch: true }, async page => {
+    await page.evaluate(start, [party.toString(), true]);
+    await page.waitForFunction(() => R.vp);
+    await page.evaluate(stand, true);
+    eq(await thru(page), ['w:wall 0.45'], 'the one over the goblin');
+    const buttons = await page.evaluate(
+      () => document.querySelectorAll('#rwheel .rwb:not(.none)').length,
+    );
+    ok(buttons > 1, `the wheel has ${buttons} buttons`);
+    eq((await measured(page))[0], 0, 'ten looks at the same wheel: nothing is measured');
+    // A bigger screen: the buttons lie elsewhere, the goblin stands where it stood.
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.waitForFunction(() => innerWidth === 844 && byId('rcv').clientWidth > 700);
+    eq(await thru(page), [], 'the button has moved off the goblin');
+    await page.evaluate(stand, true);
+    eq(await thru(page), ['w:wall 0.45'], 'and is see-through where it lies now');
+    eq((await measured(page))[0], 0, 'measured once for the new size');
+    // Someone else's wheel: other buttons.
+    const [asked, others] = await measured(page, 1);
+    eq(asked, others, 'another wheel is measured, once');
+    ok(!page.errors.length, page.errors.join(' | '));
+  });
