@@ -5,6 +5,7 @@
 import { t } from './text.js';
 import { DPS_SKILLS, HEAL_SKILLS } from './skills.js';
 import { RAID } from './dungeons.js';
+import { drawOn, inEarshot } from './aggro.js';
 import { rand } from './core.js';
 import { emit } from './hooks.js';
 import { magePath } from './units.js';
@@ -238,6 +239,7 @@ export function raidSkill(u, aggro) {
 export function raidWall(u, force) {
   if ((u.wcd || 0) > 0 || (!force && u.hp / u.max >= RAID.wallAt)) return false;
   u.wall = RAID.wallTime;
+  drawOn(u, RAID.tankDraw.wall, inEarshot(u, raidAggro()));
   u.wcd = RAID.wallCd;
   R.fx.push({ k: 'ring', x: u.x, y: u.y, r: 24, t: 0.6, col: '#9fc4ff' });
   u.tag = t('raid.tag.shieldWall');

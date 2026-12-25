@@ -8,6 +8,13 @@ import { rdist } from './raid.js';
 
 const A = RAID.aggro;
 
+/** Champion u angers each monster of list by amt more (a tank's skills: RAID.tankDraw). Nobody is
+ * made to turn at once: each goes on choosing whoever has angered it most. */
+export function drawOn(u, amt, list) {
+  for (const g of list) if (!g.dead) g.threat.set(u, (g.threat.get(u) || 0) + amt);
+}
+/** The awake monsters near enough to mind what tank u does (as far as a Taunt reaches). */
+export const inEarshot = (u, aggro) => aggro.filter(g => !g.dead && rdist(g, u) < RAID.tauntR);
 /** The aggro bar of monster g: who it is after (on), who comes next, and how full the next one's
  * bar is: 0 nobody else has angered it, 1 they are level and it is about to turn.
  * @returns {{ on: any, next: any, fill: number }} */
