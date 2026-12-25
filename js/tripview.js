@@ -134,6 +134,7 @@ function show(kind, head, body, foot) {
   dlg.dataset.kind = kind;
   dlg.setAttribute('aria-label', t('trip.title'));
   dlg.innerHTML = `${head}<main>${body}</main><footer>${foot}</footer>`;
+  qs(dlg, 'main').dataset.html = body;
   if (!dlg.open) dlg.showModal();
 }
 const close = `<button type="button" data-trip="close">${t('trip.close')}</button>`;
@@ -182,15 +183,25 @@ dlg.addEventListener('click', e => {
 dlg.addEventListener('close', () => {
   if (!dlg.open) closed();
 });
-// Kept up to date while it is open; its buttons stay put, so no tap is lost.
+// Kept up to date while it is open; its buttons stay put, so no tap is lost: the page is made anew
+// only when what it says has changed, and a button that reads as before is the same one still (one
+// made anew under a finger loses that tap; a trip's page changes with every hour out there).
 function pageDraw() {
   if (!dlg.open || dlg.dataset.kind !== 'page') return;
   const r = trip();
   if (!r) return dlg.close();
   qs(dlg, 'header').innerHTML = headHtml(r);
   const main = qs(dlg, 'main'),
-    at = main.scrollTop;
-  main.innerHTML = pageHtml(r);
+    at = main.scrollTop,
+    html = pageHtml(r);
+  if (main.dataset.html === html) return;
+  const were = [...main.querySelectorAll('button')];
+  main.dataset.html = html;
+  main.innerHTML = html;
+  for (const b of main.querySelectorAll('button')) {
+    const i = were.findIndex(o => o.outerHTML === b.outerHTML);
+    if (i >= 0) b.replaceWith(...were.splice(i, 1));
+  }
   main.scrollTop = at;
 }
 const refresh = () => {

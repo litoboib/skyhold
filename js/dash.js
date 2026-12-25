@@ -4,7 +4,7 @@
 // meanwhile counts only if it holds the spot they are dashing to.
 import { R } from './raid.js';
 import { angle, dangerSpots, onMap, spotOn } from './fightkit.js';
-import { dClear, dWalk } from './delve.js';
+import { dClear, dWalk } from './delvewalk.js';
 import { dangerZones, raidAggro, raidDash, raidNearestGob } from './raidfight.js';
 
 export const DASH = {

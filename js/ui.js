@@ -33,6 +33,7 @@ import { bindDef, defHtml } from './defensesview.js';
 import { RELICS } from './monsters.js';
 import { bindStore, storeHtml } from './store.js';
 import { bindMap, mapHtml } from './map.js';
+import { doorstopBind, doorstopHtml } from './doorstopview.js';
 import { townView, twMount } from './townwalk.js';
 import { appearance, heroCheck, heroLostText, heroNews } from './hero.js';
 import { SET, saveSet } from './settings.js';
@@ -493,8 +494,9 @@ export function draw() {
     }
     // The streets in 3D (js/townwalk.js), or the map: chosen, or where 3D cannot start.
     if (!(townView() === 'walk' && twMount(isl))) {
-      isl.innerHTML = mapHtml();
+      isl.innerHTML = mapHtml() + doorstopHtml();
       bindMap(isl);
+      doorstopBind(isl, draw);
     }
     const wall = S.def ? S.def.wall : 0;
     isl.style.boxShadow = wall

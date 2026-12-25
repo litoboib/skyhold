@@ -37,7 +37,8 @@ import { nextFace, partyBind, partyFresh, partyHud } from './raidparty.js';
 import { miniBind, miniDraw, miniHtml, miniSheet, miniToggle } from './minimap.js';
 import { infoAt, infoBind, infoDraw, infoHtml, infoShow } from './moninfo.js';
 import { SET, saveSet } from './settings.js';
-import { R, R0speed, raidClose, raidFinish } from './raid.js';
+import { R, R0speed, raidClose } from './raid.js';
+import { raidFinish } from './raidresults.js';
 
 // The rules open, refresh and close a battle's screen with signals (js/hooks.js).
 on('raid:open', () => raidOpen());
@@ -77,7 +78,7 @@ export function raidOpen() {
       .map(s => `<button data-rs="${s}">${s}×</button>`)
       .join(
         '',
-      )}</div><button id="rpack" aria-controls="rrecipes" aria-expanded="false" hidden></button><button id="rcamp" hidden></button><button id="rauto" hidden></button><button id="rrest" hidden></button><button id="rgather" hidden></button><button id="rret">${t('raid.retreat')}</button></div>${packHtml()}${miniSheet()}<div class="rres" id="rres" hidden></div></div>`;
+      )}</div><button id="rpack" aria-controls="rrecipes" aria-expanded="false" hidden></button><button id="rcamp" hidden></button><button id="rauto" hidden></button><button id="rrest" hidden></button><button id="rgather" hidden></button><button id="rret" hidden></button></div>${packHtml()}${miniSheet()}<div class="rres" id="rres" hidden></div></div>`;
     document.body.appendChild(o);
     miniBind(o);
     infoBind(o);
@@ -122,7 +123,6 @@ export function raidOpen() {
       if (R.mode === 'street') streetSkip();
       else if (R.mist) tripLeave();
       else if (R.won) raidFinish(true);
-      else raidFinish(false, true);
     };
     const cv = qs(o, '#rcv'),
       in3d = () => !!(D3 && D3.R === R && d3Want()),
@@ -424,24 +424,13 @@ export function raidHud(full) {
     auto.classList.toggle('on', !!m.auto);
     auto.setAttribute('aria-pressed', String(!!m.auto));
   }
-  g('rret').hidden = false;
+  // A dungeon and a town's defense are fought to the end: there is no retreat and no falling back
+  // (the owner, 25 December 2026). The button comes with the win, to leave by.
+  raidHide(g('rret'), !m && !R.won && R.mode !== 'street');
   restHud();
   gatherHud();
   g('rret').disabled = R.over;
-  raidSay(
-    g('rret'),
-    t(
-      m
-        ? 'trip.toTown'
-        : R.mode === 'street'
-          ? 'open.skipFight'
-          : R.mode === 'defense'
-            ? 'raid.fallBack'
-            : R.won
-              ? 'raid.leave'
-              : 'raid.retreat',
-    ),
-  );
+  raidSay(g('rret'), t(m ? 'trip.toTown' : R.mode === 'street' ? 'open.skipFight' : 'raid.leave'));
   raidMark(g('rret'), 'title', m ? t('trip.toTownTip') : '');
   g('rret').classList.toggle('on', !!R.won);
   raidSelHud();

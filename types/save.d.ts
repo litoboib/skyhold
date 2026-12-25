@@ -450,6 +450,10 @@ interface Save {
   opening?: Opening;
   /** the Guild Master has yet to show the page with the thirty names (js/thirty.js) */
   thirty?: boolean;
+  /** the innkeeper's bowl is yet to be set: for the first to fall after this many graves (js/bowl.js) */
+  bowl?: number;
+  /** Orrin the baker has yet to tell of the loaf, on a morning (js/doorstop.js) */
+  loaf?: boolean;
   /** the hero who left, by name */
   heroGone?: string;
   /** bonds between two champions ("A|B") */

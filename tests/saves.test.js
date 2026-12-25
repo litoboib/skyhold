@@ -75,7 +75,9 @@ for (const f of OLD)
   module.exports['a save made by an older version of the game still loads: ' + f] = async () => {
     const raw = fs.readFileSync(path.join(DIR, f), 'utf8'),
       old = JSON.parse(raw),
-      names = s => [...s.champs, ...(s.bench || [])].map(c => c.name).sort(),
+      // (Whoever fell in a battle the app was closed in is buried as it opens.)
+      fell = (old.slain || []).map(d => d.n),
+      living = [...old.champs, ...(old.bench || [])].filter(c => !fell.includes(c.name)),
       // Starter clothes: base ids, as STARTER_CLOTHES (js/gear.js) lists them.
       clothes = new Set([
         'cloth_shirt',
@@ -113,6 +115,7 @@ for (const f of OLD)
             )
             .map(c => c.name),
           party: S.champs.length,
+          told: document.getElementById('lnote').textContent,
           known: allC()
             .filter(c => SKILLS[c.role])
             .map(c => [c.name, c.sskills, c.skill]),
@@ -120,16 +123,29 @@ for (const f of OLD)
         wore,
       );
       eq([r.v, r.problem], [true, null], f + ': upgraded to this version');
-      eq(r.names, names(old), f + ': the same champions');
+      eq(r.names, living.map(c => c.name).sort(), f + ': the same champions');
+      for (const n of fell)
+        eq(r.told.split(n).length, 2, `${f}: ${n} is spoken of once, as fallen: ${r.told}`);
       // (An enhancer or a sabotager keeps the skills they had, one in the older saves, and is given no other.)
-      const had = [...old.champs, ...(old.bench || [])].filter(c => c.skill || c.sskills);
+      const had = living.filter(c => c.skill || c.sskills);
       eq(
         r.known.sort(),
         had.map(c => [c.name, c.sskills || [c.skill], undefined]).sort(),
         f + ': their skill',
       );
       const { gold, ...goods } = old.res;
-      for (const [k, n] of Object.entries(goods)) eq(r.res[k], n, f + ': ' + k + ' unchanged');
+      // (The potions in the stash are in the town's store now, with the others.)
+      if (old.v < 7)
+        for (const it of old.stash || [])
+          if (it.k === 'potion' || it.k === 'tonic') goods[it.k] = (goods[it.k] || 0) + it.q;
+      // (What someone wore who fell in a battle is found now and then: a potion of theirs, too.)
+      const theirs = k =>
+        [...old.champs, ...(old.bench || [])]
+          .filter(c => fell.includes(c.name))
+          .flatMap(c => (c.inv || []).filter(it => it?.k === k))
+          .reduce((a, it) => a + it.q, 0);
+      for (const [k, n] of Object.entries(goods))
+        if (r.res[k] !== n + theirs(k)) eq(r.res[k], n, f + ': ' + k + ' unchanged');
       if (gold !== undefined) {
         eq(r.crystals, [Math.floor(gold * 2.5), 0], f + ': two gold became five crystals');
         eq('gold' in r.res, false, f + ': no gold left');
@@ -137,8 +153,30 @@ for (const f of OLD)
       eq(r.unarmed, [], f + ': everyone holds a weapon');
       eq(r.dressed, [], f + ': nobody is given starter clothes for free');
       ok(r.party <= PARTY_MAX_NOW, f + ": the party fits today's limit");
+      // (A town whose dungeon has broken open starts with its defense, now or in a moment: not
+      // looked at here.)
+      await page.evaluate(() => {
+        S.breakQ = 0;
+        if (!R) return;
+        if (R.raf) cancelAnimationFrame(R.raf);
+        document.getElementById('raid').hidden = true;
+        raidForget();
+        UI.busy = false;
+      });
+      // Whoever will not make tomorrow's tax is asked about within a second, on the start screen
+      // too (the save of a town has five such): the question is answered as a player would, not
+      // outrun. It leads to a place with work, or leaves the start screen as it was.
+      if (await page.evaluate(() => taxAsk().length > 0)) {
+        const leave = page.locator('#taxdlg[open] [data-tax=leave]');
+        await leave.waitFor();
+        await page.waitForTimeout(800); // (a tap as the question appears is not an answer)
+        await leave.click();
+        await page.waitForFunction(() => !byId('taxdlg').open);
+        await page.waitForTimeout(400); // (nor does a tap as it closes go through to the screen)
+      }
       // Every tab of the town draws from this save without an error.
-      await page.click('#town');
+      if (await page.evaluate(() => UI.view !== 'game')) await page.click('#town');
+      eq(await page.evaluate(() => UI.view), 'game', f + ': in the town');
       for (const tab of ['town', 'units', 'work', 'lodge', 'def', 'wild', 'store', 'synth'])
         await page.evaluate(tab => {
           UI.tab = tab;

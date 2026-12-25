@@ -140,17 +140,17 @@ module.exports = {
                 eq(await tangles(page), [], id);
               }
               ok(await page.locator('#rwheel [data-ra="k:bash"].now').count(), 'Shield Bash calls');
-              // Something awake: Gather stands there instead, before and while they gather.
+              // Something awake: Stay close stands there instead, off and on.
               for (const on of [false, true]) {
                 const shown = await page.evaluate(on => {
                   R.gobs[0].aggro = true;
-                  R.gather = on ? R.t + 5 : 0;
+                  R.close = on;
                   raidToast(t('raid.teach.gather'));
                   raidHud();
                   return [byId('rgather').hidden, byId('rrest').hidden];
                 }, on);
-                eq(shown, [false, true], 'Gather, and no Rest');
-                eq(await tangles(page), [], on ? 'gathering' : 'Gather');
+                eq(shown, [false, true], 'Stay close, and no Rest');
+                eq(await tangles(page), [], on ? 'staying close' : 'Stay close');
               }
               // A tank's fifth skill stands beside the four circles, on none of them.
               const fifth = await page.evaluate(() => {
@@ -168,7 +168,7 @@ module.exports = {
               eq(fifth, 0, 'Shield Wall lies on another circle');
               await page.evaluate(() => {
                 Object.assign(R.gobs[0], { cast: null, aggro: false });
-                R.gather = 0;
+                R.close = false;
                 raidToast('A champion leads the party');
                 raidHud();
               });
@@ -271,7 +271,8 @@ module.exports = {
             const give = URL.createObjectURL;
             /** @type {any} */ (window).pictures = 0;
             URL.createObjectURL = what => {
-              /** @type {any} */ (window).pictures++;
+              // (Not the menus' little drawings, which are files with a name: js/pictos.js.)
+              if (!(what instanceof File)) /** @type {any} */ (window).pictures++;
               return give.call(URL, what);
             };
           },

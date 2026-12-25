@@ -422,7 +422,12 @@ module.exports = {
       for (const f of fs.readdirSync(dir)) {
         const raw = fs.readFileSync(path.join(dir, f), 'utf8'),
           old = JSON.parse(raw),
-          names = [...old.champs, ...(old.bench || [])].map(c => c.name).sort();
+          // (Who fell in a battle the app was closed in is buried by the town's own save, not by a note.)
+          fell = (old.slain || []).map(d => d.n),
+          names = [...old.champs, ...(old.bench || [])]
+            .map(c => c.name)
+            .filter(n => !fell.includes(n))
+            .sort();
         const storage = { skyhold: raw, 'skyhold-deaths': line };
         await withGame({ storage }, async game => {
           const r = await game.evaluate(() => {

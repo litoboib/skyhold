@@ -19,7 +19,8 @@ import { retryNotes } from './deathnote.js';
 import { recoverMist } from './mistrecovery.js';
 import { onlyNewest } from './newest.js';
 import { backToWork } from './posts.js';
-import { R, maybeDefend } from './raid.js';
+import { R } from './raid.js';
+import { maybeDefend } from './raiddefense.js';
 import { skipDays } from './portal.js';
 import { oneWindow } from './onewindow.js';
 import { trip, tripTick, watching } from './trip.js';
@@ -124,13 +125,13 @@ function tellFallen(names) {
   if (names.length) lobbyNote(t('save.fell', { names: names.join(', ') }));
 }
 tellFallen(buryLeft());
-// Skills that moved between the classes (js/relearn.js): told once.
+// Skills that moved between the classes (js/relearn.js): told once. (Not of whoever is buried just now.)
 if (S.relearned) {
-  const of = (/** @type {string} */ id) => DPS_SKILLS[id]?.n || id;
-  const list = S.relearned.map(({ n, was, now }) =>
-    t('save.relearned.one', { name: n, was: of(was), now: of(now) }),
-  );
-  lobbyNote(t('save.relearned', { list: list.join('; ') }));
+  const of = (/** @type {string} */ id) => DPS_SKILLS[id]?.n || id,
+    list = S.relearned
+      .filter(({ n }) => allC().some(c => c.name === n))
+      .map(({ n, was, now }) => t('save.relearned.one', { name: n, was: of(was), now: of(now) }));
+  if (list.length) lobbyNote(t('save.relearned', { list: list.join('; ') }));
   delete S.relearned;
 }
 S.report = S.report || '';
