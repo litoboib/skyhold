@@ -6,7 +6,7 @@ import { tfxOn } from './townfx.js';
 import { t } from './text.js';
 import { S } from './core.js';
 import { PLACES } from './stonebridgeplaces.js';
-import { BUILT, STAKED } from './stonebridgeblock.js';
+import { LOT_MARGIN, standing } from './stonebridgebuilt.js';
 import { PORTAL, placeDoor, placeSpots } from './stonebridgespots.js';
 import { heightAt } from './stonebridgeground.js';
 import { t3Free } from './town3dfree.js';
@@ -15,10 +15,6 @@ import { nightAdd, nightDrop } from './square3dnight.js';
 import { barracks, lotGround, lotHouse, pavingTexture } from './square3dlots.js';
 import { portal } from './square3dportal.js';
 import { buildingTag, nameOf, placeNames, tag } from './square3dnames.js';
-
-// (As before the lots, the portal and the names had files of their own.)
-export { portal } from './square3dportal.js';
-export { claim, fits, sbDoorName } from './square3dnames.js';
 
 // What a tap on the square's other things opens (as the island's props did).
 const PROP_OF = {
@@ -94,7 +90,7 @@ const sigNow = () =>
   ]);
 /**
  * Builds the places in the scene, or again when what is built has changed (cheap to ask each
- * frame). Fills BUILT (js/stonebridgeblock.js) with what stands on the lots, for walking.
+ * frame). What stands on the lots, for walking, is asked of the rules (js/stonebridgebuilt.js).
  */
 export function sbPlaces(/** @type {any} */ scene) {
   const sig = sigNow() + Number(!!scene.userData.portal) + Number(!!scene.userData.barracks);
@@ -106,7 +102,7 @@ export function sbPlaces(/** @type {any} */ scene) {
   SBP.sig = sig;
   const g = new THREE.Group(),
     list = /** @type {SbPlace[]} */ ([]);
-  BUILT.length = 0;
+  standing(S.plots);
   SBP.fade = [];
   nightDrop();
   const add = (/** @type {SbPlace} */ p, /** @type {number} */ y) => {
@@ -137,7 +133,6 @@ export function sbPlaces(/** @type {any} */ scene) {
       o.rotation.y = turn;
       g.add(o);
       SBP.glow = o.userData.glow;
-      BUILT.push({ x, z, turn, hw: 1.9, hd: 0.9 });
       const box = new THREE.Box3(
         new THREE.Vector3(x - 1.5, y, z - 1.5),
         new THREE.Vector3(x + 1.5, y + 3, z + 1.5),
@@ -166,7 +161,6 @@ export function sbPlaces(/** @type {any} */ scene) {
     const [x, z, turn, w, d] = lot,
       y = heightAt(x, z),
       onLot = q.p && q.inLot !== false;
-    STAKED[q.key] = !q.p;
     const ground = lotGround(w, d, paving, !q.p);
     ground.position.set(x, y, z);
     ground.rotation.y = turn;
@@ -176,14 +170,13 @@ export function sbPlaces(/** @type {any} */ scene) {
     let top = y + 1.6;
     if (onLot) {
       const wrecked = q.p.hp <= 0,
-        hw = w - 1.4,
-        hd = d - 1.4,
+        hw = w - LOT_MARGIN,
+        hd = d - LOT_MARGIN,
         model = !wrecked && q.p.k === 'barracks' && scene.userData.barracks,
         o = model ? barracks(model, hw, hd) : lotHouse(q.p.k, hw, hd, wrecked);
       o.position.set(x, y, z);
       o.rotation.y = turn;
       g.add(o);
-      BUILT.push({ x, z, turn, hw: hw / 2 + 0.35, hd: hd / 2 + 0.35 });
       o.updateMatrixWorld(true);
       const mats = /** @type {any[]} */ ([]);
       o.traverse((/** @type {any} */ p) => p.isMesh && mats.push(p.material));

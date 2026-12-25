@@ -2,7 +2,8 @@
 // Social tab.
 
 import { t } from './text.js';
-import { BLD, FURNITURE } from './buildings.js';
+import { BLD } from './buildings.js';
+import { FURNITURE } from './roomtables.js';
 import { S } from './core.js';
 import { wishes } from './lodge.js';
 

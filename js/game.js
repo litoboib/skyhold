@@ -26,6 +26,7 @@ import * as m_stonebridge from './stonebridge.js';
 import * as m_stonebridgeground from './stonebridgeground.js';
 import * as m_stonebridgespots from './stonebridgespots.js';
 import * as m_stonebridgeblock from './stonebridgeblock.js';
+import * as m_stonebridgebuilt from './stonebridgebuilt.js';
 import * as m_stonebridgewalk from './stonebridgewalk.js';
 import * as m_stonebridgeroute from './stonebridgeroute.js';
 import * as m_platform from './platform.js';
@@ -152,7 +153,6 @@ import * as m_onewindow from './onewindow.js';
 import * as m_store from './store.js';
 import * as m_sbmap from './sbmap.js';
 import * as m_farstart from './farstart.js';
-import * as m_guildgo from './guildgo.js';
 import * as m_mapart from './mapart.js';
 import * as m_mapmist from './mapmist.js';
 import * as m_mappanel from './mappanel.js';
@@ -273,6 +273,7 @@ for (const m of [
   m_stonebridgeground,
   m_stonebridgespots,
   m_stonebridgeblock,
+  m_stonebridgebuilt,
   m_stonebridgewalk,
   m_stonebridgeroute,
   m_platform,
@@ -399,7 +400,6 @@ for (const m of [
   m_store,
   m_sbmap,
   m_farstart,
-  m_guildgo,
   m_mapart,
   m_mapmist,
   m_mappanel,

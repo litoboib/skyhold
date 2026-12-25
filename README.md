@@ -428,7 +428,7 @@ cost nothing in speed; they are there so everything has one place to find and ba
   stables, sky dock, ...), not buildable yet
 - `JOB`, `JSK`, `SKL`: town jobs and their skills; `WORKS`: what buildings do, in numbers;
   `MEALS`: the inn's menu
-- `ROOMS`, `FURNITURE` (in `js/roomtables.js`; `js/buildings.js` passes them on): building interiors (built-in furniture of each room, furniture the
+- `ROOMS`, `FURNITURE` (in `js/roomtables.js`): building interiors (built-in furniture of each room, furniture the
   player can build)
 - `TOWER`: the Magic Tower blueprint (dungeon level needed to build it, which classes may
   study, spell power per Arcane study level, and its list of wings)
@@ -1178,7 +1178,6 @@ js/                 Game code, loaded in this order. Data and rules files never 
   bowlview.js       The innkeeper's bowl on the Budget Inn's page
   thirtyview.js     The page with thirty names on the guild's page, where nobody stands to tell it
   guildview.js      The Explorers' Guild: planning trips into the Mist, the pantry
-  guildgo.js        The foot of the guild's page: what the party takes, and the way out with the guild's warning
   defenses.js       Walls, guards, patrols, the dungeon breaking open
   defensesview.js   The defenses screen: walls, guards, patrols
   combat.js         Which family holds each level, monster kinds, elemental matchups, battle results,
@@ -1259,7 +1258,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   store.js          Skin store
   map.js            The Map screen: the town from above, its stores, build bar and what its buttons do
   mappanel.js       The panel of a place on the map: what it is, what it costs, its buttons
-  mapmist.js        The Guild's trip offer: the trip under way, or what to pack and which posting to take
+  mapmist.js        The Mist's offer at the Guild: the trip under way, or what to pack, how far and which posting; the way out with the guild's warning
   mapart.js         The pictures of the town's buildings on the map and in the build bar
   sbmap.js          Drawing the map: Stonebridge from above, with its places to tap
   wander.js         Town wandering (rules): who has free time, hourly finds and meetings
@@ -1283,6 +1282,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   stonebridgeground.js  Its ground: how far the game draws it, heights, stairs and the canal
   stonebridgespots.js   Where each building, lot and the portal stands, and the spot before its door
   stonebridgeblock.js   What blocks walking there: buildings, stakes and what the player has built
+  stonebridgebuilt.js   What the player has built on the lots, and the portal, as boxes for walking (from the save alone)
   stonebridgewalk.js    Walking step by step, and slipping round small things by the stick
   stonebridgeroute.js   Finding a way from one point to another
   stonebridgesolids.js  Where in Stonebridge a champion cannot stand (made by scripts/stonebridgedata.mjs)

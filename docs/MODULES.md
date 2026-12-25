@@ -120,7 +120,7 @@ Cut by moving code only into `town3dart.js` (205), `town3dcam.js` (57), `town3dg
 - **`delve3dlight.js`** (128): `shadowKinds`, `d3Fires`, `d3Mood`.
 - **Stays**: `d3Draw`, `d3Pick`, `d3Ground`, `drawCamp`.
 
-### 7. `square3dplaces.js` (887): done, now 277
+### 7. `square3dplaces.js` (887 → 272): done, 25 December 2026
 
 Cut on 25 December 2026 (`docs/proposals/MODULES_TOWN.md` has the detail). Its ceiling is gone.
 
@@ -132,12 +132,13 @@ Cut on 25 December 2026 (`docs/proposals/MODULES_TOWN.md` has the detail). Its c
 - **`square3dparts.js`** (22): `shade`, `painted`, `joined`, which the lots and the portal share.
 - **Stays**: `placeMatrix`, `modelSpot`, `SBP`, `sbPlaces`, `sbPlacesStep`, `sbPick`.
 
-### 8. `map.js` (614): done, now 266
+### 8. `map.js` (614 → 261): done, 25 December 2026
 
 Cut on 25 December 2026. Its ceiling is gone.
 
 - **`mappanel.js`** (250): a place's panel: `matsHtml`, `chamberParts`, `panelHtml`, `matchupHtml`.
-- **`mapmist.js`** (98): the Guild's trip offer: `mistOffer`, `posting`, `contractChoices` (`packing` is in `guildgo.js`).
+- **`mapmist.js`**: the one home of the Mist's offer: `mistOffer`, `mistGo`, `packing`, `posting`,
+  `contractChoices` (`guildgo.js` was folded into it).
 - **`mapart.js`** (35): the buildings' pictures.
 - **Stays**: `barHtml`, `hudHtml`, `mapHtml`, `act`, `bindMap`.
 

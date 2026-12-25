@@ -41,7 +41,7 @@ import { askDissolve } from './ask.js';
 import { inMist, restLeft, trip } from './trip.js';
 import { mistStatus } from './mist.js';
 import { accOf, elInfo } from './combat.js';
-import { matsHtml } from './map.js';
+import { matsHtml } from './mappanel.js';
 import { wishHtml } from './wishview.js';
 import { heroOf, heroTag } from './hero.js';
 import { figLater, figWhenReady } from './fig3d.js';

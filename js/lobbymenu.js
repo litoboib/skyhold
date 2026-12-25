@@ -7,7 +7,8 @@ import { FORMATIONS, PRIORITIES, formationSlots, partyPlan } from './tactics.js'
 import { UI } from './dom.js';
 import { allUnits } from './units.js';
 import { champCard } from './unitsview.js';
-import { act, chamberParts } from './map.js';
+import { act } from './map.js';
+import { chamberParts } from './mappanel.js';
 import { draw } from './ui.js';
 import { playMinLeft, worldNow } from './clock.js';
 

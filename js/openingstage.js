@@ -11,7 +11,7 @@ import { gfxLight, gfxSkip } from './town3dgfx.js';
 import { t3Free } from './town3dfree.js';
 import { t3Man, t3Pace, t3Stale } from './town3dfig.js';
 import { takeFile, townUrl } from './square3dbuild.js';
-import { portal } from './square3dplaces.js';
+import { portal } from './square3dportal.js';
 import { cobbleStones, cobbles, solid } from './square3dground.js';
 import { squeeze } from './squeeze3d.js';
 

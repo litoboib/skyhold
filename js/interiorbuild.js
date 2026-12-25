@@ -2,7 +2,7 @@
 // or put it in storage.
 
 import { t } from './text.js';
-import { FURNITURE } from './buildings.js';
+import { FURNITURE } from './roomtables.js';
 import { RESI } from './life.js';
 import { S, afford, have, save } from './core.js';
 import { spend } from './money.js';

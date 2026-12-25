@@ -100,6 +100,7 @@ module.exports = {
     'settings.js',
     'stonebridge.js',
     'stonebridgeblock.js',
+    'stonebridgebuilt.js',
     'stonebridgeground.js',
     'stonebridgeroute.js',
     'stonebridgespots.js',
