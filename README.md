@@ -204,6 +204,10 @@ fight (`R.speed = 0`) or the town's clock (`clockHeld(() => true)`, `stopClock(p
 monsters and weather where it needs them, has a seed, and gives its touches their own times
 (`tapsAt` in `tests/lib.js`: a finger down for 0.4 s is a long press, however quick the test meant
 it). A failed tap or wait prints what the browser saw (what was in the way, what was made anew).
+Nor may a case pass by its seed's luck: on the built file the rules cases run in a page, where the
+dice have rolled further on a slow machine. It makes the monsters, heals and names it counts on
+(the dice deal archers, powder goblins and legends too), or takes dice of its own
+(`withDice(n, () => ...)`), and reads in one look what belongs to one moment.
 
 Lint also stops a file of `js/` that grows too long (600 lines, tables apart; `scripts/sizes.js`).
 The game's systems, which files own each, and how the ten files that were already longer are to be
