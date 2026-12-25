@@ -16,6 +16,7 @@ import * as m_monsters from './monsters.js';
 import * as m_dungeons from './dungeons.js';
 import * as m_openingdata from './openingdata.js';
 import * as m_economy from './economy.js';
+import * as m_findkinds from './findkinds.js';
 import * as m_life from './life.js';
 import * as m_ingredients from './ingredients.js';
 import * as m_packs from './packs.js';
@@ -56,6 +57,7 @@ import * as m_posts from './posts.js';
 import * as m_townview from './townview.js';
 import * as m_wildgate from './wildgate.js';
 import * as m_gatehome from './gatehome.js';
+import * as m_thirtyview from './thirtyview.js';
 import * as m_guildview from './guildview.js';
 import * as m_defenses from './defenses.js';
 import * as m_defensesview from './defensesview.js';
@@ -64,6 +66,7 @@ import * as m_deathnote from './deathnote.js';
 import * as m_combat from './combat.js';
 import * as m_tactics from './tactics.js';
 import * as m_raid from './raid.js';
+import * as m_thirty from './thirty.js';
 import * as m_opening from './opening.js';
 import * as m_openingstreet from './openingstreet.js';
 import * as m_pack from './pack.js';
@@ -76,6 +79,7 @@ import * as m_mistpack from './mistpack.js';
 import * as m_mistrecovery from './mistrecovery.js';
 import * as m_trip from './trip.js';
 import * as m_tripmind from './tripmind.js';
+import * as m_triptick from './triptick.js';
 import * as m_raidfight from './raidfight.js';
 import * as m_dash from './dash.js';
 import * as m_raidskills from './raidskills.js';
@@ -96,10 +100,16 @@ import * as m_selfheal from './selfheal.js';
 import * as m_potionwheel from './potionwheel.js';
 import * as m_raidcontrol from './raidcontrol.js';
 import * as m_raiddraw from './raiddraw.js';
+import * as m_raidmonsterdraw from './raidmonsterdraw.js';
+import * as m_raidground from './raidground.js';
+import * as m_raidfxdraw from './raidfxdraw.js';
+import * as m_raidunitmarks from './raidunitmarks.js';
 import * as m_raidparty from './raidparty.js';
 import * as m_ahead from './ahead.js';
 import * as m_raidscreen from './raidscreen.js';
 import * as m_delve from './delve.js';
+import * as m_finds from './finds.js';
+import * as m_tripodds from './tripodds.js';
 import * as m_follow from './follow.js';
 import * as m_delvedraw from './delvedraw.js';
 import * as m_minimap from './minimap.js';
@@ -107,16 +117,21 @@ import * as m_loot from './loot.js';
 import * as m_moninfo from './moninfo.js';
 import * as m_fx from './fx.js';
 import * as m_hitfx from './hitfx.js';
+import * as m_woundmarks from './woundmarks.js';
+import * as m_groundmarks from './groundmarks.js';
+import * as m_hitnumbers from './hitnumbers.js';
 import * as m_castmarks from './castmarks.js';
 import * as m_supportmarks from './supportmarks.js';
 import * as m_restview from './restview.js';
 import * as m_trickmarks from './trickmarks.js';
 import * as m_aimview from './aimview.js';
+import * as m_heldbutton from './heldbutton.js';
 import * as m_gatherview from './gatherview.js';
 import * as m_newest from './newest.js';
 import * as m_onewindow from './onewindow.js';
 import * as m_store from './store.js';
 import * as m_sbmap from './sbmap.js';
+import * as m_guildgo from './guildgo.js';
 import * as m_map from './map.js';
 import * as m_wander from './wander.js';
 import * as m_wanderview from './wanderview.js';
@@ -133,6 +148,7 @@ import * as m_stonebridgeplaces from './stonebridgeplaces.js';
 import * as m_square3dplaces from './square3dplaces.js';
 import * as m_townsfolk from './townsfolk.js';
 import * as m_square3dfolk from './square3dfolk.js';
+import * as m_square3doutline from './square3doutline.js';
 import * as m_square3dtalk from './square3dtalk.js';
 import * as m_callbox from './callbox.js';
 import * as m_talkbox from './talkbox.js';
@@ -149,17 +165,25 @@ import * as m_square3dbuild from './square3dbuild.js';
 import * as m_square3dview from './square3dview.js';
 import * as m_square3d from './square3d.js';
 import * as m_townfx from './townfx.js';
+import * as m_town3dfree from './town3dfree.js';
+import * as m_town3dkit from './town3dkit.js';
+import * as m_town3dgfx from './town3dgfx.js';
+import * as m_town3dcam from './town3dcam.js';
+import * as m_town3dart from './town3dart.js';
 import * as m_town3d from './town3d.js';
 import * as m_openingstage from './openingstage.js';
 import * as m_openingtown from './openingtown.js';
 import * as m_openingview from './openingview.js';
 import * as m_openingstreetview from './openingstreetview.js';
 import * as m_openingstreet3d from './openingstreet3d.js';
+import * as m_town3drig from './town3drig.js';
 import * as m_town3dfig from './town3dfig.js';
 import * as m_delve3d from './delve3d.js';
 import * as m_delve3dpaint from './delve3dpaint.js';
 import * as m_beast3d from './beast3d.js';
+import * as m_delve3dready from './delve3dready.js';
 import * as m_delve3dfig from './delve3dfig.js';
+import * as m_battleshaders from './battleshaders.js';
 import * as m_delve3dframe from './delve3dframe.js';
 import * as m_inside3dparts from './inside3dparts.js';
 import * as m_inside3dpieces from './inside3dpieces.js';
@@ -168,6 +192,8 @@ import * as m_inside3dframe from './inside3dframe.js';
 import * as m_hero from './hero.js';
 import * as m_lobbymenu from './lobbymenu.js';
 import * as m_tripview from './tripview.js';
+import * as m_findart from './findart.js';
+import * as m_findsview from './findsview.js';
 import * as m_taxview from './taxview.js';
 import * as m_jailview from './jailview.js';
 import * as m_ask from './ask.js';
@@ -203,6 +229,7 @@ for (const m of [
   m_dungeons,
   m_openingdata,
   m_economy,
+  m_findkinds,
   m_life,
   m_ingredients,
   m_packs,
@@ -243,6 +270,7 @@ for (const m of [
   m_townview,
   m_wildgate,
   m_gatehome,
+  m_thirtyview,
   m_guildview,
   m_defenses,
   m_defensesview,
@@ -251,6 +279,7 @@ for (const m of [
   m_combat,
   m_tactics,
   m_raid,
+  m_thirty,
   m_opening,
   m_openingstreet,
   m_pack,
@@ -263,6 +292,7 @@ for (const m of [
   m_mistrecovery,
   m_trip,
   m_tripmind,
+  m_triptick,
   m_raidfight,
   m_dash,
   m_raidskills,
@@ -283,10 +313,16 @@ for (const m of [
   m_potionwheel,
   m_raidcontrol,
   m_raiddraw,
+  m_raidmonsterdraw,
+  m_raidground,
+  m_raidfxdraw,
+  m_raidunitmarks,
   m_raidparty,
   m_ahead,
   m_raidscreen,
   m_delve,
+  m_finds,
+  m_tripodds,
   m_follow,
   m_delvedraw,
   m_minimap,
@@ -294,16 +330,21 @@ for (const m of [
   m_moninfo,
   m_fx,
   m_hitfx,
+  m_woundmarks,
+  m_groundmarks,
+  m_hitnumbers,
   m_castmarks,
   m_supportmarks,
   m_restview,
   m_trickmarks,
   m_aimview,
+  m_heldbutton,
   m_gatherview,
   m_newest,
   m_onewindow,
   m_store,
   m_sbmap,
+  m_guildgo,
   m_map,
   m_wander,
   m_wanderview,
@@ -320,6 +361,7 @@ for (const m of [
   m_square3dplaces,
   m_townsfolk,
   m_square3dfolk,
+  m_square3doutline,
   m_square3dtalk,
   m_callbox,
   m_talkbox,
@@ -336,17 +378,25 @@ for (const m of [
   m_square3dview,
   m_square3d,
   m_townfx,
+  m_town3dfree,
+  m_town3dkit,
+  m_town3dgfx,
+  m_town3dcam,
+  m_town3dart,
   m_town3d,
   m_openingstage,
   m_openingtown,
   m_openingview,
   m_openingstreetview,
   m_openingstreet3d,
+  m_town3drig,
   m_town3dfig,
   m_delve3d,
   m_delve3dpaint,
   m_beast3d,
+  m_delve3dready,
   m_delve3dfig,
+  m_battleshaders,
   m_delve3dframe,
   m_inside3dparts,
   m_inside3dpieces,
@@ -355,6 +405,8 @@ for (const m of [
   m_hero,
   m_lobbymenu,
   m_tripview,
+  m_findart,
+  m_findsview,
   m_taxview,
   m_jailview,
   m_ask,

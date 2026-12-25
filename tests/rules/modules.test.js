@@ -87,4 +87,48 @@ module.exports = {
         ];
       eq([short.map(caught), fine.map(caught)], [short.map(() => 1), fine.map(() => 0)]);
     },
+  // (npm run lint runs it over js/: eslint.config.js. The plan for the long files: docs/MODULES.md.)
+  'the check that keeps files short stops one that grows, and one whose ceiling is no longer true':
+    () => {
+      const { Linter } = require('eslint'),
+        { ruleFor, judge, linesOf, CEILINGS, TABLES, LIMIT } = require('../../scripts/sizes'),
+        by = { limit: 3, ceilings: { 'long.js': 5 }, tables: ['table.js'] },
+        said = (name, lines) =>
+          new Linter()
+            .verify(
+              'a();\n'.repeat(lines),
+              {
+                plugins: { own: { rules: { size: ruleFor(by) } } },
+                rules: { 'own/size': 'error' },
+              },
+              { filename: 'js/' + name },
+            )
+            .map(m => m.message.replace(/^\S+ (has|is) /, '').split(/[:,]/)[0])
+            .join();
+      eq(
+        [
+          said('small.js', 3),
+          said('small.js', 4),
+          said('table.js', 40),
+          said('long.js', 5),
+          said('long.js', 6),
+          said('long.js', 4),
+          said('long.js', 3),
+        ],
+        ['', '4 lines', '', '', 'grown to 6 lines', 'down to 4 lines', 'down to 3 lines'],
+      );
+      eq([linesOf('a\nb\n'), linesOf('a\nb'), linesOf('')], [2, 2, 0], 'lines counted');
+      // The written list is true of the game as it is: every file listed is there, still too long,
+      // and exactly as long as its ceiling; no other is over the limit.
+      const dir = path.join(__dirname, '../../js'),
+        wrong = fs
+          .readdirSync(dir)
+          .filter(f => f.endsWith('.js') && f !== 'assets3d.js')
+          .map(f => judge(f, linesOf(fs.readFileSync(path.join(dir, f), 'utf8'))))
+          .filter(Boolean),
+        stale = Object.keys(CEILINGS).filter(
+          f => !fs.existsSync(path.join(dir, f)) || TABLES.includes(f) || CEILINGS[f] <= LIMIT,
+        );
+      eq([wrong, stale], [[], []], 'the list of long files');
+    },
 };

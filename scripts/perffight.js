@@ -48,6 +48,7 @@ function hold() {
 }
 // Three champions at 3★ with every skill of their class, and nine goblins round them.
 function scene(team) {
+  UI.gfxAdapt = false; // (a slow device is given a lower quality: here every run draws the same)
   S.heroAsked = true;
   S.champs = team.map(([role, cls, el]) => {
     const c = { name: newName(), role, star: 3, tier: 1, v: 1 };
@@ -148,6 +149,8 @@ async function run(dir, slow, gfx, no) {
       const gl = T3.ren.getContext();
       if (gl.pf) return;
       gl.pf = true;
+      // (Or the game finds its picture blank and gives 3D up.)
+      T3.ok = true;
       // (No graphics chip here: what it would draw is counted, not drawn.)
       for (const k of [
         'drawElements',

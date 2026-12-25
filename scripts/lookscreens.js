@@ -273,8 +273,21 @@ const MORE = {
       openTrip();
     },
   ],
+  'trip, a find': [
+    () => {
+      byId('tripdlg').close();
+      const r = trip(),
+        { x, y } = r.lead;
+      for (const g of r.gobs) Object.assign(g, { dead: true, downAt: 1e9 });
+      Object.assign(r.mist, { rollAt: 1e9, ask: null, last: null, askIn: 0 });
+      r.mist.finds = [{ kind: 'vein', x, y, day: 0, seed: 5 }];
+      tickFinds(r, 0.05);
+      openFind();
+    },
+  ],
   'trip report': [
     () => {
+      byId('finddlg').close();
       tripLook();
       raidFinish(true);
       raidClose();

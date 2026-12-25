@@ -33,6 +33,8 @@ with no home and stay at an inn (details to design with the owner).
   only from a mana tonic. Out of combat, their health and mana slowly refill (RAID.hpRest,
   RAID.manaRest). Champions come back to full when they return to base, and every battle starts
   at full health and mana.
+- **No retreat from a dungeon (25 December 2026).** A dungeon battle has no Retreat button: the party
+  wins or falls (Leave comes with the win). Falling back from a town's defense asks first.
 - **Every champion is summoned with one weapon** (common, low grade, chosen by class) **and basic
   clothes**: cloth shirt, cloth pants, basic shoes, basic gloves and basic belt, with very little
   defense (STARTER_CLOTHES in gear.js).
@@ -61,7 +63,8 @@ with no home and stay at an inn (details to design with the owner).
   (`scripts/layers.js`) never touch the page, sound or 3D. They tell screens what happened with
   signals (`emit()` in `js/hooks.js`), reach the device only through `js/platform.js`, and do not
   read `UI` or build HTML. `npm run lint` enforces it; `todo` in layers.js is empty and must
-  stay empty. Screen state and page helpers (`UI`, `byId`, `qs`, `ctx2d`) are in
+  stay empty. **No file of `js/` that is not a table grows past 600 lines** (`scripts/sizes.js`, also in
+  lint; the systems and how the ten longer files are to be cut: `docs/MODULES.md`). Screen state and page helpers (`UI`, `byId`, `qs`, `ctx2d`) are in
   `js/dom.js`; settings (`SET`) in `js/settings.js`.
 - `S` (core.js) is the save (shape in `types/save.d.ts`; add new fields there): change it with
   `setS()`. Screen state lives in the `UI` object (dom.js).
@@ -92,6 +95,7 @@ npm test             # all tests: the rules, then the browser (minutes); npm tes
 npm run test:dist    # build dist/skyhold.html and test that
 npm run lint && npm run types && npm run format:check   # types: a value that may be missing must be checked first
 npm run balance      # seeded level 1 balance report; --save to update scripts/balance.json
+npm run trips        # whole trips into the Mist by the rules alone: who comes home, with what
 npm run balance:mist # seeded report of single fights in the Mist; --save to update scripts/balancemist.json
 npm run soak         # the game plays itself for 120 days (fighting level 1), checking nothing impossible happens
 npm run coverage     # which lines no test runs (coverage/index.html)

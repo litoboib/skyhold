@@ -316,6 +316,7 @@ module.exports = {
   stopClock,
   shows,
   tapsAt,
+  restThumb,
   ok,
   eq,
   noErrors,
@@ -324,6 +325,14 @@ module.exports = {
   ROOT,
   Fail,
 };
+
+// Before a sliding thumb lets go, if a tap comes after: it rests where it is. The browser takes a slide
+// that ends without a pause for a flick, and a tap within a few hundredths of a second after it for
+// the finger that stops the flick, with no click. same: sends the last move once more.
+async function restThumb(page, same) {
+  await page.waitForTimeout(300);
+  await same();
+}
 
 // Taps the same spot n times, `every` ms apart. Each tap carries the time it is meant for: a busy
 // machine delivers them further apart than a finger would, and the game goes by the tap's own time.

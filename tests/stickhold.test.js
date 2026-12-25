@@ -1,4 +1,4 @@
-const { withPage, newGame, eq, ok } = require('./lib');
+const { withPage, newGame, restThumb, eq, ok } = require('./lib');
 // A battle moves at most 0.05 s for each picture drawn, and a very slow machine draws only one or two a
 // second: whatever waits for a cast or a walk gets this long.
 const LONG = 90000;
@@ -391,8 +391,7 @@ module.exports = {
           await page.waitForFunction(() => !!R.dest);
           // The thumb rests before it lets go: the browser takes a quick flick for a throw, and
           // the next tap for the finger that stops it, with no click.
-          await page.waitForTimeout(300);
-          await touch('touchMove', thumb);
+          await restThumb(page, () => touch('touchMove', thumb));
         };
       await page.evaluate(() => {
         raidHud();
@@ -532,7 +531,9 @@ module.exports = {
       await touch('touchMove', thumb);
       await page.waitForFunction(() => !!R.dest);
       await tap('#rcamp');
-      await tap('.contractChoices button');
+      // (They ask as they set off from the job's place: js/finds.js.)
+      await page.waitForSelector('#finddlg.field [data-ans="escort"]:not(:disabled)');
+      await tap('#finddlg [data-ans="escort"]');
       await page.waitForFunction(() => R.mist.contract.done);
       eq(await page.evaluate(() => window.camps), 0, 'camping with no kit');
       await tap('#rauto');
@@ -555,8 +556,8 @@ module.exports = {
       const { touch, middle, thumb } = await fingers(page),
         tap = async q => {
           const at = [...(await middle(q)), 1];
-          await touch('touchStart', thumb, at);
-          await touch('touchEnd', at);
+          // (Sent together: held 0.4 s, a potion's button would only show what it does.)
+          await Promise.all([touch('touchStart', thumb, at), touch('touchEnd', at)]);
         },
         left = () => page.evaluate(() => R.lead.c.inv.slice(0, 2).map(it => it?.q || 0));
       await touch('touchStart', [90, 200, 0]);
@@ -598,13 +599,13 @@ module.exports = {
       await touch('touchStart', thumb, tap);
       await touch('touchEnd', tap);
       const from = await page.waitForFunction(
-          () => R.units.some(u => u.order?.gather) && [R.lead.y, R.gather],
+          () => R.units.some(u => u.order?.gather) && [R.lead.y, R.t],
           null,
           { timeout: LONG },
         ),
-        [y, until] = await from.jsonValue();
+        [y, since] = await from.jsonValue();
       // Two seconds on, still walking.
-      const at = await page.waitForFunction(t => R.t > t && [R.lead.y, !!R.dest], until - 3, {
+      const at = await page.waitForFunction(t => R.t > t && [R.lead.y, !!R.dest], since + 2, {
         timeout: LONG,
       });
       const [now, going] = await at.jsonValue();
