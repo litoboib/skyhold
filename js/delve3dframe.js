@@ -27,6 +27,7 @@ import { T3, camAim, camBody, camSouth, t3Fit, t3Verify } from './town3d.js';
 import { D3, DECAL, LIGHT, d3Build, d3DecalTex, d3FogUpdate, d3Seen, d3Vis } from './delve3d.js';
 import { d3Figures, d3Places } from './delve3dfig.js';
 import { d3Adorn } from './delve3dpaint.js';
+import { battleShaders } from './battleshaders.js';
 
 export function d3Draw() {
   have(T3);
@@ -163,13 +164,7 @@ export function d3Draw() {
   // heal's glow or a ring on the ground).
   if (!view.warm) {
     view.warm = true;
-    // (See-through, as one hidden, a clone or one of the risen is, a champion takes another.)
-    const mats = R.units.flatMap(u => view.figs.get(u)?.mats || []),
-      clear = mats.map(m => m.transparent);
-    mats.forEach(m => (m.transparent = true));
-    T3.ren.compile(view.scene, view.cam);
-    mats.forEach((m, i) => (m.transparent = clear[i]));
-    T3.ren.compile(view.scene, view.cam);
+    battleShaders(view);
   }
   const spare = view.shaded || !T3.ren.shadowMap.enabled ? null : shadowKinds(view.scene);
   view.shaded = true;

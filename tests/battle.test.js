@@ -1,6 +1,6 @@
 // Battles on their screen: the camera, the party's bars and badges, the buttons and the aiming.
 // The fighting itself is checked in tests/rules/battle.test.js.
-const { withPage, newGame, camStill, ok, eq, noErrors } = require('./lib'),
+const { withPage, newGame, camStill, restThumb, ok, eq, noErrors } = require('./lib'),
   { party, runOut } = require('./party');
 
 // The battle's 3D camera has come to rest (the battle paused first).
@@ -888,8 +888,7 @@ module.exports = {
             await touch('touchMove', 50);
             await page.waitForFunction(i => R.sel.order?.y > R.sel.y + 40 + 48 * i, i);
             // (It rests before it lets go: the tap after a quick flick gives no click.)
-            await page.waitForTimeout(300);
-            await touch('touchMove', 50);
+            await restThumb(page, () => touch('touchMove', 50));
             await touch('touchEnd');
           }
           const name = await page.evaluate(() => R.sel.name);
