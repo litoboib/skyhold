@@ -3,7 +3,7 @@
 // lit. The panes are a second picture in each building's file (scripts/townwindows.mjs).
 import { S } from './core.js';
 import { wxNow } from './weather.js';
-import { t3DrawnTex } from './town3d.js';
+import { t3DrawnTex } from './town3dkit.js';
 import { PLACES } from './stonebridgeplaces.js';
 import { heightAt } from './stonebridgeground.js';
 import { placeDoor, placeSpots } from './stonebridgespots.js';
