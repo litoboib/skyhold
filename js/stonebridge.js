@@ -222,6 +222,21 @@ export const COURTS = [
     ],
   },
 ];
+// Open stopping points, away from seats, trees, carts and the gate towers.
+/** @type {Record<string,[number,number]>} */
+const STOPS = {
+  orchard: [24.42, -40],
+  ropery: [45, 12.65],
+  mill: [-18.2, 46.5],
+  smiths: [-32.2, 11.4],
+  garden: [-42, -22],
+  guild: [-50.6, -1.8],
+};
+export const LANDMARKS = [
+  { key: 'sbm.square', door: /** @type {[number,number]} */ ([0, 11]) },
+  ...COURTS.map(c => ({ key: 'sbm.court.' + c.name, door: STOPS[c.name] })),
+  ...SB.streets.map(s => ({ key: 'sbm.gate.' + s.deg, door: at(s.deg, 56) })),
+];
 // The old road bends round yards and buildings. Keep it on the landings
 // at the two steps up to the terrace. A full circuit ends where it began.
 export const RING_ROAD = laneLine([

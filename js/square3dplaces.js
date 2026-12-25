@@ -92,6 +92,27 @@ const sigNow = () =>
     S.plots.map(p => (p ? [p.k, p.l, p.hp <= 0] : 0)),
     S.lodge ? S.lodge.hp <= 0 : 0,
   ]);
+const LOT_MARGIN = 1.4;
+const portalTurn = (/** @type {number} */ x, /** @type {number} */ z) =>
+  Math.atan2(-x, -z) + PORTAL.turn;
+
+// A map preview can run before the street scene exists, or after building on the map.
+// Use the same stakes and padded footprints in both views, without creating meshes.
+export function syncFootprints(spots = placeSpots(S.plots)) {
+  BUILT.length = 0;
+  STAKED.fill(true);
+  S.plots.forEach((plot, i) => {
+    const spot = spots[i];
+    if (!plot || !spot?.lot) return;
+    STAKED[i] = false;
+    if (spot.model && spot.m) return; // The first of its kind occupies an existing building.
+    const [x, z, turn, w, d] = spot.lot;
+    BUILT.push({ x, z, turn, hw: (w - LOT_MARGIN) / 2 + 0.35, hd: (d - LOT_MARGIN) / 2 + 0.35 });
+  });
+  const [x, z] = spots.portal.at;
+  BUILT.push({ x, z, turn: portalTurn(x, z), hw: 1.9, hd: 0.9 });
+}
+
 /**
  * Builds the places in the scene, or again when what is built has changed (cheap to ask each
  * frame). Fills BUILT (js/stonebridgeblock.js) with what stands on the lots, for walking.
@@ -106,7 +127,6 @@ export function sbPlaces(/** @type {any} */ scene) {
   SBP.sig = sig;
   const g = new THREE.Group(),
     list = /** @type {SbPlace[]} */ ([]);
-  BUILT.length = 0;
   SBP.fade = [];
   nightDrop();
   const add = (/** @type {SbPlace} */ p, /** @type {number} */ y) => {
@@ -116,6 +136,7 @@ export function sbPlaces(/** @type {any} */ scene) {
   };
   const spots = placeSpots(S.plots),
     paving = pavingTexture();
+  syncFootprints(spots);
   for (const q0 of twPlaces()) {
     const q = { ...q0, n: q0.p ? q0.n : nameOf(q0) },
       spot = spots[q.key];
@@ -130,14 +151,13 @@ export function sbPlaces(/** @type {any} */ scene) {
     }
     if (q.key === 'portal') {
       const [x, z] = spot.at,
-        turn = Math.atan2(-x, -z) + PORTAL.turn,
+        turn = portalTurn(x, z),
         o = portal(scene.userData.portal),
         y = heightAt(x, z);
       o.position.set(x, y, z);
       o.rotation.y = turn;
       g.add(o);
       SBP.glow = o.userData.glow;
-      BUILT.push({ x, z, turn, hw: 1.9, hd: 0.9 });
       const box = new THREE.Box3(
         new THREE.Vector3(x - 1.5, y, z - 1.5),
         new THREE.Vector3(x + 1.5, y + 3, z + 1.5),
@@ -166,7 +186,6 @@ export function sbPlaces(/** @type {any} */ scene) {
     const [x, z, turn, w, d] = lot,
       y = heightAt(x, z),
       onLot = q.p && q.inLot !== false;
-    STAKED[q.key] = !q.p;
     const ground = lotGround(w, d, paving, !q.p);
     ground.position.set(x, y, z);
     ground.rotation.y = turn;
@@ -176,14 +195,13 @@ export function sbPlaces(/** @type {any} */ scene) {
     let top = y + 1.6;
     if (onLot) {
       const wrecked = q.p.hp <= 0,
-        hw = w - 1.4,
-        hd = d - 1.4,
+        hw = w - LOT_MARGIN,
+        hd = d - LOT_MARGIN,
         model = !wrecked && q.p.k === 'barracks' && scene.userData.barracks,
         o = model ? barracks(model, hw, hd) : lotHouse(q.p.k, hw, hd, wrecked);
       o.position.set(x, y, z);
       o.rotation.y = turn;
       g.add(o);
-      BUILT.push({ x, z, turn, hw: hw / 2 + 0.35, hd: hd / 2 + 0.35 });
       o.updateMatrixWorld(true);
       const mats = /** @type {any[]} */ ([]);
       o.traverse((/** @type {any} */ p) => p.isMesh && mats.push(p.material));

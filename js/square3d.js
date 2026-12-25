@@ -134,9 +134,20 @@ export function sqGo(place, guided = false) {
     TW.sel.door = place.door;
     const { min, max } = place.box;
     TW.sel.mid = [(min.x + max.x) / 2, (min.z + max.z) / 2];
+  }
+  followDoor(place.door, place.q?.n || place.pr?.n, guided);
+}
+export function sqLandmark(
+  /** @type {typeof import('./stonebridge.js').LANDMARKS[number]} */ point,
+) {
+  if (!TW || !SQ.open) return;
+  TW.sel = { landmark: point.key, door: point.door };
+  followDoor(point.door, t(point.key), true);
+}
+function followDoor(door, name, guided) {
+  if (TW) {
     TW.guide = false;
     TW.pickWho = false;
-    const name = place.q?.n || place.pr?.n;
     TW.msg = guided
       ? `<span class="sqWalking"><span>${t('walk.heading', { name })}<small id="sqTime"></small></span><button class="cta" data-ta="stop">${t('walk.stop')}</button></span>`
       : '';
@@ -144,23 +155,26 @@ export function sqGo(place, guided = false) {
   }
   SQ.stuck = false;
   SQ.arrive = true;
-  SQ.path = route(SQ.x, SQ.z, place.door[0], place.door[1]);
+  SQ.path = route(SQ.x, SQ.z, door[0], door[1]);
   if (!SQ.path.length) sqArrive();
   else if (guided) updateWalkTime();
 }
 // Count the actual route around walls, including every remaining corner.
-function updateWalkTime() {
-  const label = document.getElementById('sqTime');
-  if (!label) return;
+export function walkSeconds(/** @type {[number,number][]} */ path) {
   let x = SQ.x,
     z = SQ.z,
     total = 0;
-  for (const [tx, tz] of SQ.path) {
+  for (const [tx, tz] of path) {
     total += Math.hypot(tx - x, tz - z);
     x = tx;
     z = tz;
   }
-  const seconds = Math.max(1, Math.ceil(total / SQV.speed));
+  return Math.max(1, Math.ceil(total / SQV.speed));
+}
+function updateWalkTime() {
+  const label = document.getElementById('sqTime');
+  if (!label) return;
+  const seconds = walkSeconds(SQ.path);
   if (label.dataset.seconds !== String(seconds)) {
     label.dataset.seconds = String(seconds);
     label.textContent = t('walk.time', { seconds });

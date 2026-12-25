@@ -223,7 +223,7 @@ module.exports = {
       eq(r, { bad: [], stuck: [] }, 'solid with nothing drawn there');
     }),
 
-  'every place, lot and stall can be walked to, empty or built, inside the edge': () =>
+  'every landmark, place, lot and stall can be walked to, empty or built, inside the edge': () =>
     town(async game => {
       const r = await game.evaluate(() => {
         const bad = [],
@@ -239,13 +239,25 @@ module.exports = {
           const spots = placeSpots(plots),
             [px, pz] = at(PORTAL.deg, PORTAL.r);
           // What the town view puts there (js/square3dplaces.js).
-          BUILT.push({ x: px, z: pz, turn: Math.atan2(-px, -pz), hw: 1.9, hd: 0.9 });
+          BUILT.push({ x: px, z: pz, turn: Math.atan2(-px, -pz) + PORTAL.turn, hw: 1.9, hd: 0.9 });
           plots.forEach((p, i) => {
             STAKED[i] = !p;
             if (!p || spots[i].model) return;
             const [x, z, turn, w, d] = PLACES.lots[i];
             BUILT.push({ x, z, turn, hw: (w - 1.4) / 2 + 0.35, hd: (d - 1.4) / 2 + 0.35 });
           });
+          if (new Set(LANDMARKS.map(l => l.key)).size !== 14) bad.push('missing landmarks');
+          for (const { key, door } of LANDMARKS) {
+            let x = 0,
+              z = 11;
+            for (const [nx, nz] of route(x, z, ...door)) {
+              if (!clear(x, z, nx, nz)) bad.push('blocked path to ' + key);
+              x = nx;
+              z = nz;
+            }
+            if (blocked(...door) || !(Math.hypot(x - door[0], z - door[1]) < 0.01))
+              bad.push('no way to ' + key);
+          }
           const doors = Object.entries(spots).map(([k, s]) => [k, placeDoor(s)]);
           for (const [n, ...m] of PLACES.placed)
             if (/^(market-stall|notice-board|tavern|bank)/.test(n))

@@ -27,7 +27,8 @@ import { potionsAll } from './potions.js';
 import { draw } from './ui.js';
 import { SET, saveSet } from './settings.js';
 import { placeSpots } from './stonebridgespots.js';
-import { mapPct, sbMapBind, sbMapHtml } from './sbmap.js';
+import { sqLandmark } from './square3d.js';
+import { mapPct, sbMapBind, sbMapHtml, landmarkGuide } from './sbmap.js';
 import { t3Want } from './town3d.js';
 import { art, panelHtml } from './mappanel.js';
 import { posting } from './mapmist.js';
@@ -237,6 +238,11 @@ function tap(/** @type {string | undefined} */ a) {
 }
 export function bindMap(el) {
   sbMapBind(el);
+  landmarkGuide(el, point => {
+    if (UI.busy || !S.started || !freeChampions().length || !t3Want()) return;
+    act('walk');
+    sqLandmark(point);
+  });
   el.querySelectorAll('[data-sel]').forEach(
     b =>
       (b.onclick = () => {

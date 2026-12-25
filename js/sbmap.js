@@ -12,6 +12,7 @@ import { PLACES } from './stonebridgeplaces.js';
 import {
   RING_ROAD,
   COURTS,
+  LANDMARKS,
   CARTS,
   LANES,
   ROWS,
@@ -21,6 +22,9 @@ import {
   curtain,
   laneLine,
 } from './stonebridge.js';
+import { SQ, walkSeconds } from './square3d.js';
+import { syncFootprints } from './square3dplaces.js';
+import { route } from './stonebridgeroute.js';
 import { DRAWN } from './stonebridgeground.js';
 import { outline, placeSpots } from './stonebridgespots.js';
 
@@ -351,6 +355,76 @@ export function sbMapHtml(how, guards, walkers) {
   return `<div class="sbmv" role="region" aria-label="${t('sbm.aria')}"><div class="sbmap" style="--w:${w}px;aspect-ratio:${w}/${h}">${groundSvg()}${pinsHtml(how)}${guardsHtml(guards)}${walkers}</div></div>`;
 }
 
+// Look around on the flat map even when street walking is unavailable.
+export function landmarkGuide(root, walk) {
+  const view = root.querySelector('.sbmv');
+  if (!view || UI.msel != null || root.querySelector('.ip,.bb:not(.slim)')) return;
+  const tools = document.createElement('div');
+  tools.className = 'sbFinder';
+  const select = document.createElement('select');
+  select.setAttribute('aria-label', t('sbm.find'));
+  select.add(new Option(t('sbm.find'), ''));
+  for (const point of LANDMARKS) select.add(new Option(t(point.key), point.key));
+  const go = document.createElement('button');
+  go.type = 'button';
+  go.setAttribute('aria-live', 'polite');
+  go.hidden = true;
+  tools.append(select, go);
+  root.append(tools);
+  const marker = document.createElement('span');
+  marker.className = 'sbTarget';
+  marker.hidden = true;
+  const sheet = view.firstElementChild;
+  sheet.append(marker);
+  const selected = () => LANDMARKS.find(p => p.key === select.value);
+  select.onchange = () => {
+    const point = selected();
+    marker.hidden = !point;
+    sheet.querySelector('.sbRoute')?.remove();
+    go.hidden = !point || !root.querySelector('[data-act="walk"]');
+    // Leave space for the HUD and the bottom toolbar even at the north
+    // and south gates. Store scroll relative to the parchment.
+    const previous = view.scrollTop - sheet.offsetTop;
+    view.style.paddingBlock = point ? '72px' : '';
+    if (!point) {
+      view.scrollTop = previous;
+      return;
+    }
+    if (!go.hidden) {
+      // A map-only build or demolition can precede the next street scene.
+      syncFootprints();
+      const path = route(SQ.x, SQ.z, ...point.door);
+      const here = Math.hypot(SQ.x - point.door[0], SQ.z - point.door[1]) <= 1.3;
+      const end = path[path.length - 1];
+      const reachable = end && Math.hypot(end[0] - point.door[0], end[1] - point.door[1]) <= 1.3;
+      go.disabled = here || !reachable;
+      go.textContent = here
+        ? t('sbm.here')
+        : reachable
+          ? t('sbm.walk', { seconds: walkSeconds(path) })
+          : t('sbm.blocked');
+      const line = go.disabled ? '' : [[SQ.x, SQ.z], ...path].join(' ');
+      sheet.insertAdjacentHTML(
+        'beforeend',
+        `<svg class="sbsvg sbRoute" viewBox="${VIEW.x} ${VIEW.z} ${VIEW.w} ${VIEW.h}" aria-hidden="true">
+        ${line ? `<polyline points="${line}"/><polyline points="${line}" stroke="#ffdb73" stroke-width=".38" stroke-dasharray=".7 .7"/>` : ''}
+        <circle cx="${SQ.x}" cy="${SQ.z}" r=".8" fill="#246875" stroke="#fff0bf" stroke-width=".26"/>
+      </svg>`,
+      );
+    }
+    const [l, tp] = mapPct(...point.door);
+    marker.style.left = l + '%';
+    marker.style.top = tp + '%';
+    view.scrollLeft = (sheet.offsetWidth * l) / 100 - view.clientWidth / 2;
+    view.scrollTop = sheet.offsetTop + (sheet.offsetHeight * tp) / 100 - view.clientHeight / 2;
+    UI.mscroll = { l: view.scrollLeft, t: view.scrollTop - sheet.offsetTop };
+  };
+  go.onclick = () => {
+    const point = selected();
+    if (point && !go.hidden && !go.disabled) walk(point);
+  };
+}
+
 let shownSel = /** @type {string | number | null} */ (null);
 /**
  * After the map is drawn: it opens where it was (or on the Great Square), and keeps where it is
@@ -387,8 +461,12 @@ export function sbMapBind(root) {
   v.scrollLeft = UI.mscroll.l;
   v.scrollTop = UI.mscroll.t;
   // Where the browser kept it (it stops at the map's edges).
-  UI.mscroll = { l: v.scrollLeft, t: v.scrollTop };
-  v.addEventListener('scroll', () => (UI.mscroll = { l: v.scrollLeft, t: v.scrollTop }), {
-    passive: true,
-  });
+  UI.mscroll = { l: v.scrollLeft, t: v.scrollTop - inner.offsetTop };
+  v.addEventListener(
+    'scroll',
+    () => (UI.mscroll = { l: v.scrollLeft, t: v.scrollTop - inner.offsetTop }),
+    {
+      passive: true,
+    },
+  );
 }

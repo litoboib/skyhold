@@ -20,10 +20,10 @@ import { t3Safe, t3Want } from './town3d.js';
 import { gfxSkip } from './town3dgfx.js';
 import { draw } from './ui.js';
 import { SET, saveSet } from './settings.js';
-import { SB, bearing, angle } from './stonebridge.js';
+import { SB, LANDMARKS, bearing, angle } from './stonebridge.js';
 import { edgeLeft } from './stonebridgeground.js';
 import { SBP } from './square3dplaces.js';
-import { SQ, sqGo, sqFrame, sqMount, sqStand } from './square3d.js';
+import { SQ, sqGo, sqLandmark, sqFrame, sqMount, sqStand } from './square3d.js';
 import { thirtyLines, thirtyTold } from './thirty.js';
 import { bowlLines, bowlTold } from './bowl.js';
 import { doorstopNow } from './doorstopview.js';
@@ -198,6 +198,12 @@ function twTo(key, a) {
 export function twReach() {
   const s = TW.sel;
   if (!s) return;
+  if (s.landmark) {
+    TW.sel = null;
+    TW.msg = '';
+    if (!s.landmark.startsWith('sbm.gate.')) twNote(t('walk.reached', { name: t(s.landmark) }));
+    return twPanel();
+  }
   TW.pickWho = false;
   const b = (a, txt, v = '') => `<button class="cta" data-ta="${a}" data-tv="${v}">${txt}</button>`;
   if (s.pr)
@@ -288,13 +294,25 @@ function destinations() {
   return [...unique.values()].sort((a, b) => a.order - b.order || a.distance - b.distance);
 }
 function guidePanel() {
+  const points = [...LANDMARKS];
+  if (TW.nearest) {
+    const distance = (/** @type {typeof LANDMARKS[number]} */ p) =>
+      Math.hypot(SQ.x - p.door[0], SQ.z - p.door[1]);
+    points.sort((a, b) => distance(a) - distance(b));
+  }
+  const landmarks = points
+    .map(
+      point =>
+        `<button class="sqDestination" data-ta="landmark" data-tv="${point.key}">${t(point.key)}</button>`,
+    )
+    .join('');
   const links = destinations()
     .map(
       ({ key, name, damaged }) =>
         `<button class="sqDestination" data-ta="visit" data-tv="${key}">${damaged ? t('sq.wrecked', { name }) : name}</button>`,
     )
     .join('');
-  return `<div class="sqHeading"><b>${t('walk.guide')}</b><button class="sqNearest" data-ta="nearest" aria-pressed="${!!TW.nearest}">${t('walk.nearest')}</button><button data-ta="places" aria-label="${t('walk.closeGuide')}">✕</button></div><div class="sqDestinations">${links}</div>`;
+  return `<div class="sqHeading"><b>${t('walk.guide')}</b><button class="sqNearest" data-ta="nearest" aria-pressed="${!!TW.nearest}">${t('walk.nearest')}</button><button data-ta="places" aria-label="${t('walk.closeGuide')}">✕</button></div><details class="sqLandmarks"><summary>${t('sbm.find')}</summary><div class="sqDestinations">${landmarks}</div></details><div class="sqDestinations">${links}</div>`;
 }
 /** Cancel a walk where you stand and dismiss its panel, optionally opening Places. */
 export function twStop(guide = false) {
@@ -340,6 +358,11 @@ function twAct(a, v) {
     return;
   }
   if (a === 'places' || a === 'stop') return twStop(a === 'places' && !TW.guide);
+  if (a === 'landmark') {
+    const point = LANDMARKS.find(p => p.key === v);
+    if (point && TW.guide) sqLandmark(point);
+    return;
+  }
   if (a === 'visit') {
     const entry = destinations().find(d => d.key === v);
     if (entry) return sqGo(entry.place, true);
@@ -402,7 +425,13 @@ export function twPanel() {
     const gate = t('sbm.gate.' + TW.gate);
     h = `<span class="sqWalking"><span>${t('walk.barred', { gate })}</span><button class="cta" data-ta="visit" data-tv="place-wild">${t('walk.guild')}</button></span>`;
   }
+  const landmarksOpen = TW.guide && !!el.querySelector('.sqLandmarks[open]');
+  const top = el.scrollTop;
   fillPanel(el, h || '');
+  if (landmarksOpen) {
+    el.querySelector('.sqLandmarks')?.setAttribute('open', '');
+    el.scrollTop = top;
+  }
 }
 
 // ---------- every frame ----------

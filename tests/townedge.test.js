@@ -15,6 +15,90 @@ async function intoTown(page) {
 }
 
 module.exports = {
+  'map landmarks stay visible and the chosen walk ends on foot in the orchard': () =>
+    withPage(async page => {
+      await newGame(page);
+      await page.setViewportSize({ width: 844, height: 390 });
+      await page.evaluate(() => {
+        UI.tab = 'town';
+        SET.town = 'map';
+        draw();
+      });
+      const result = await page.evaluate(() => {
+        const picker = document.querySelector('.sbFinder select');
+        const bad = [];
+        for (const point of LANDMARKS) {
+          picker.value = point.key;
+          picker.dispatchEvent(new Event('change'));
+          const rect = document.querySelector('.sbTarget').getBoundingClientRect();
+          const view = document.querySelector('.sbmv').getBoundingClientRect();
+          const path = route(0, 11, ...point.door);
+          if (
+            !picker.value ||
+            rect.top < view.top + 46 ||
+            rect.bottom > view.bottom - 62 ||
+            rect.left < view.left ||
+            rect.right > view.right ||
+            blocked(...point.door) ||
+            (path.length && Math.hypot(...path.at(-1).map((n, i) => n - point.door[i])) > 0.2) ||
+            (!path.length && point.key !== 'sbm.square')
+          )
+            bad.push(point.key);
+        }
+        return [LANDMARKS.length, bad];
+      });
+      eq(result, [14, []], 'all map stops visible and reachable');
+      await page.selectOption('.sbFinder select', 'sbm.court.orchard');
+      ok(
+        await page.evaluate(
+          () =>
+            document.querySelector('.sbRoute polyline')?.points.length > 1 &&
+            /[0-9]+s/.test(document.querySelector('.sbFinder button').textContent),
+        ),
+        'map previews the route and travel time',
+      );
+      await page.click('.sbFinder button');
+      await page.waitForFunction(() => SQ.open && SQ.scene && SQ.fig, null, { timeout: 60000 });
+      const trip = await page.evaluate(() => {
+        const moving = SQ.path.length > 0;
+        for (let i = 0; i < 2000 && SQ.path.length; i++) sqStep(0.05);
+        return [moving, TW.msg.includes('High Orchard'), Math.hypot(SQ.x - 24.42, SQ.z + 40) < 0.2];
+      });
+      eq(trip, [true, true, true], 'guided route to High Orchard');
+      const activity = await page.evaluate(() => {
+        const mesh = SQ.scene.getObjectByName('Stonebridge residents');
+        SET.anim = false;
+        const visit = (x, z, h) => {
+          const date = new Date(worldNow());
+          date.setHours(h);
+          S.hapT = +date;
+          setWorld(+date);
+          sqStand(x, z);
+          SQ.look.set(x, heightAt(x, z), z);
+          sqFrame(0);
+          return mesh.visible;
+        };
+        const kids = visit(-18.6, 46.26, 13);
+        const before = mesh.instanceMatrix.array.slice();
+        animateSquare(0.2);
+        const still = before.every((n, i) => mesh.instanceMatrix.array[i] === n);
+        return [
+          kids,
+          still,
+          visit(-18.6, 46.26, 21),
+          visit(-18, -15, 21),
+          SQ.scene.getObjectByName('smith').visible,
+          SQ.scene.getObjectByName('merchant').visible,
+        ];
+      });
+      eq(
+        activity,
+        [true, true, false, true, false, false],
+        'daytime play, reduced motion and tavern hours',
+      );
+      noErrors(page);
+    }),
+
   'the stick stops just inside the drawn ground, where the mist closes in': () =>
     withPage(async page => {
       await intoTown(page);
@@ -84,6 +168,23 @@ module.exports = {
         return [way, Math.hypot(SQ.x - p.door[0], SQ.z - p.door[1]) < 0.2, TW.sel?.q?.key];
       });
       eq(inn, [true, true, 'chamber'], 'the way inside the edge, there, and its panel');
+      // At an oblique gate the champion can be inside its axis-aligned box
+      // while still standing in the street. Only fade when looking through it.
+      const gateView = await page.evaluate(() => {
+        const [x, z] = at(228, 56);
+        sqStand(x, z);
+        const gate = SQ.scene
+          .getObjectByName('ramparts')
+          .children.find(
+            o => o.name === 'castle-gate' && Math.hypot(o.position.x - x, o.position.z - z) < 2,
+          );
+        return [1, -1, 1].map(side => {
+          const position = SQ.cam.position.clone().set(x + 12 * side, 16, z - 8 * side);
+          clearSight({ position }, heightAt(x, z));
+          return gate.material.opacity < 1;
+        });
+      });
+      eq(gateView, [false, true, false], 'Mill Gate fades only from behind');
       // Back in the square the mist is gone.
       await page.evaluate(() => sqStand(0, 11));
       await page.waitForFunction(() => !SQ.host.classList.contains('mistEdge'));
