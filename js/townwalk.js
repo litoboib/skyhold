@@ -16,13 +16,15 @@ import { act, hudHtml } from './map.js';
 import { conversation } from './interiortalk.js';
 import { enterRoom } from './interior.js';
 import { iEmoji } from './interiordraw.js';
-import { gfxSkip, t3Safe, t3Want } from './town3d.js';
+import { t3Safe, t3Want } from './town3d.js';
+import { gfxSkip } from './town3dgfx.js';
 import { draw } from './ui.js';
 import { SET, saveSet } from './settings.js';
 import { SBP } from './square3dplaces.js';
 import { SQ, sqGo, sqFrame, sqMount, sqStand } from './square3d.js';
+import { thirtyLines, thirtyTold } from './thirty.js';
 import { keeperOf, keeperWords } from './square3dkeepers.js';
-import { folkBack, folkPeople } from './townsfolk.js';
+import { folkBack, folkDoor, folkPeople } from './townsfolk.js';
 import { about, hello, talkNext, talkShow } from './talkbox.js';
 import { openJournal } from './journal.js';
 import { strollers, wanderers } from './wander.js';
@@ -230,14 +232,18 @@ export function twReach() {
         acts = `${room ? b('in', t('walk.enter'), q.key) : ''}${extra}${b('to', t('walk.details'), q.key)}`,
         keeper = keeperOf(q);
       TW.msg = `<b>${name}</b><br>${what}<div class="irow">${acts}</div>`;
-      if (keeper)
+      if (keeper) {
+        const story = q.key === 'wild' ? thirtyLines(TW.you.c.name) : null;
         TW.talk = {
           msg: TW.msg,
           keeper,
-          line: keeperWords(keeper.k, 'line', q),
-          note: name + (what && ' · ' + what),
+          line: story?.[0] ?? keeperWords(keeper.k, 'line', q),
+          note: story ? '' : name + (what && ' · ' + what),
           acts,
+          more: story?.slice(1),
+          told: story ? thirtyTold : undefined,
         };
+      }
     }
   }
   twPanel();
@@ -289,6 +295,25 @@ export function twStop(guide = false) {
 /** Whether someone is talking to you: the conversation box is what the panel shows. */
 export const twTalking = () =>
   !!TW && !!TW.msg && TW.talk?.msg === TW.msg && !TW.guide && !TW.pickWho;
+/**
+ * Your champion stands at the door of place `key`, and talks with whoever keeps it as soon as the
+ * town and they are there (after SEE seconds with nobody there, the place's own box opens).
+ * @param {string} key
+ */
+export function twSee(key) {
+  if (!TW) return;
+  twStop();
+  sqStand(...folkDoor(key));
+  TW.see = { key, left: SEE };
+}
+const SEE = 8;
+function seeNow(/** @type {number} */ dt) {
+  const place = SBP.list.find(p => p.q?.key === TW.see.key);
+  if (!place || (!keeperOf(place.q) && (TW.see.left -= dt) > 0)) return;
+  TW.see = null;
+  // (Not if they have gone off to something else.)
+  if (!TW.sel && !SQ.path.length) sqGo(place);
+}
 /** The conversation's arrow: the next page of what they say, or goodbye after the last. */
 export function twNext() {
   if (twTalking() && !talkNext(TW.talk)) twStop();
@@ -382,6 +407,7 @@ function twLoop(now) {
   // If drawing fails, 3D is switched off and the Town shows its map (js/town3d.js).
   if (!UI.busy && !stageNow() && (!ins || ins.hidden) && !document.hidden && !turnShown()) {
     t3Safe(() => sqFrame(dt));
+    if (TW?.see && SQ.scene && SQ.loaded >= SQ.loading) seeNow(dt);
     // (Its time starts once it can be read: not while the loading screen lies over it.)
     if (SQ.scene && SQ.loaded >= SQ.loading && TW.note && (TW.note.left -= dt) <= 0) {
       if (TW.msg === TW.note.text) {

@@ -196,6 +196,22 @@ back until the balance report shows what it does today, unless you decide otherw
 - **Why it is fun:** it saves a healer who is being chased, and brings foes together for a big spell.
 - **In the code:** a new order beside move and attack (`raidorders.js`).
 - **Size:** small. **Risk: low.**
+- **Measured since (25 December 2026): tapped in need, it helps nobody.** The test player at 1★, in the
+  goblin town (level 1, five third champions) and in the Mist, tapping it at one kind of moment only:
+
+  | Taps Gather when               | Such moments a run | Town won, 500 runs | Again, 1,000 fresh runs | Mist fights won     |
+  | ------------------------------ | ------------------ | ------------------ | ----------------------- | ------------------- |
+  | never                          |                    | 93.6%              | 94.2%                   | 74 to 98%, by party |
+  | the healer is chased, far off  | 0.2                | 91.8%              |                         | within 1 point      |
+  | any shooter is chased, alone   | 0.7                | 94.4%              |                         | within 2 points     |
+  | someone is held in a snare     | 0.02               | 93.8%              |                         | not tried           |
+  | a powder goblin lights its keg | 3                  | 96.6%              | 94.4% (it was luck)     | none live there     |
+  | again and again, all the time  | 47 taps            | 96.0%              | 95.8%                   | up to 9 points more |
+
+  (Chance alone moves the 500 runs by about 1.5 points, the 1,000 by about 1.) So as a rescue the button
+  only takes room. What does help is a party that **stays** close: in the town 0.15 champions lost a run
+  instead of 0.25, in the Mist most parties win 5 to 9 fights more in 100. That is a way to walk, not a
+  thing to tap every 5 seconds.
 
 ### G. Stagger
 
@@ -385,7 +401,8 @@ a new one of that class, chosen by chance.
 in a crowd, by the houses and against the boss. Changed because it was unclear: a held button shows whom the skill will take;
 Pinning Arrow, Long Shot, Shoulder Charge, Shadow Step, Wither Touch and Blink can be aimed; a tap no
 longer passes over the boss for a lone goblin; a button says why it rests; a champion who vanishes in a
-3D fight is really seen through. Champions who act by themselves choose as before.
+3D fight is really seen through. Decided by the owner the same day: Long Shot and Pinning Arrow stop
+at walls, as every other arrow does. Champions who act by themselves choose as before.
 
 ## 4. Monsters
 

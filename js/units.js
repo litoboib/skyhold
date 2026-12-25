@@ -41,7 +41,7 @@ import { griefFor } from './relationships.js';
 import { skillsOf } from './relearn.js';
 import { mood } from './lodge.js';
 import { worldNow } from './clock.js';
-import { isOut } from './wildgate.js';
+import { isOut, outTxt } from './wildgate.js';
 import { spend } from './money.js';
 export const vr = () => Math.round((0.9 + rand() * 0.2) * 100) / 100;
 export function newName() {
@@ -67,7 +67,8 @@ export function tierRoll() {
   return i;
 }
 // The first party of a town: the hero (js/hero.js) and the champions who answer their call, up to
-// PARTY_MAX in all. The party always holds a tank, a healer and a damage dealer.
+// PARTY_MAX in all. The party always holds a tank and a healer, and a damage dealer too unless the
+// hero is an enhancer or a sabotager.
 export function summon(hero) {
   const roles = [
     'tank',
@@ -284,11 +285,10 @@ export function dissolve(c) {
 }
 export function synth(names) {
   // (Someone may have been buried while the question waited.)
-  // Nobody is dissolved out of jail: whoever was jailed while it waited stays, and so does their debt.
-  const held = S.bench
-    .filter(c => jailed(c) && names.includes(c.name))
-    .map(c => t('jail.isIn', { name: c.name }));
-  names = names.filter(nm => S.bench.some(c => c.name === nm && !jailed(c)));
+  // Nobody is dissolved out of jail or the Mist: whoever was jailed while it waited stays, and so does
+  // their debt.
+  const held = S.bench.filter(c => isOut(c.name) && names.includes(c.name)).map(outTxt);
+  names = names.filter(nm => S.bench.some(c => c.name === nm && !isOut(nm)));
   if (RUN.busy) return '';
   if (!names.length) return held.join(' ');
   let gain = 0;

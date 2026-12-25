@@ -3,7 +3,6 @@ import { lootDraw } from './loot.js';
 import { contractTarget, contractBeacon } from './contractmarker.js';
 // Dungeons in 3D, part 3 of 3 (js/delve3d.js starts it): every frame, the camera, fog of war,
 // figures and torches move, and taps on the screen become dungeon positions.
-// ---------- every frame ----------
 import { nearMark } from './nearby.js';
 import { have } from './core.js';
 import { T3S, byId, ctx2d, fitCanvas } from './dom.js';
@@ -11,30 +10,24 @@ import { monLook } from './combat.js';
 import { R, rclamp, rdist } from './raid.js';
 import { raidAlive } from './raidfight.js';
 import { raidDrawRings, raidDrawSweep } from './raidcontrol.js';
-import { raidUnitMarks } from './raiddraw.js';
+import { raidUnitMarks } from './raidunitmarks.js';
 import { DCELL, delveSeen } from './delve.js';
 import { districtBanner, fxDraw, fxJolt, fxTick } from './fx.js';
-import {
-  boltMark,
-  buffMotes,
-  selfHealGlow,
-  clawMark,
-  dustPuff,
-  fallMarks,
-  hitGlints,
-  hitNumbers,
-  ringMark,
-  slashMark,
-  woundMarks,
-} from './hitfx.js';
+import { boltMark, clawMark, dustPuff, hitGlints, slashMark } from './hitfx.js';
+import { buffMotes, selfHealGlow, woundMarks } from './woundmarks.js';
+import { fallMarks, ringMark } from './groundmarks.js';
+import { hitNumbers } from './hitnumbers.js';
 import { bossBar, crowded, trickMarks, urgent } from './castmarks.js';
+import { underfoot } from './classskillsfx.js';
 import { bannersUp, supportMarks } from './supportmarks.js';
 import { drawHeal } from './healcast.js';
 import { tfxOn, tfxVignette } from './townfx.js';
-import { T3, camAim, camBody, camSouth, t3Fit, t3Verify } from './town3d.js';
+import { T3, t3Verify } from './town3d.js';
+import { camAim, camBody, camSouth, t3Fit } from './town3dcam.js';
 import { D3, DECAL, LIGHT, d3Build, d3DecalTex, d3FogUpdate, d3Seen, d3Vis } from './delve3d.js';
 import { d3Figures, d3Places } from './delve3dfig.js';
 import { d3Adorn } from './delve3dpaint.js';
+import { battleShaders } from './battleshaders.js';
 
 export function d3Draw() {
   have(T3);
@@ -171,7 +164,7 @@ export function d3Draw() {
   // heal's glow or a ring on the ground).
   if (!view.warm) {
     view.warm = true;
-    T3.ren.compile(view.scene, view.cam);
+    battleShaders(view);
   }
   const spare = view.shaded || !T3.ren.shadowMap.enabled ? null : shadowKinds(view.scene);
   view.shaded = true;
@@ -316,6 +309,33 @@ const feel = /** @type {CanvasRenderingContext2D} */ (
     })
   )
 );
+// The level's part of the floor that the screen shows, a little more all round: what is marked beyond it
+// is not sent to the graphics chip. (A view up to the sky, which no battle has, would show all of it.)
+/** @type {{ v?: import('three').Vector3, x0: number, y0: number, x1: number, y1: number }} */
+const corner = { x0: 0, y0: 0, x1: 0, y1: 0 };
+/** @param {import('three').Camera} cam */
+function floorSeen(cam) {
+  const v = (corner.v ||= new THREE.Vector3()),
+    eye = cam.position;
+  corner.x0 = corner.y0 = Infinity;
+  corner.x1 = corner.y1 = -Infinity;
+  for (const [a, b] of [
+    [-1, -1],
+    [1, -1],
+    [-1, 1],
+    [1, 1],
+  ]) {
+    v.set(a, b, 0.5).unproject(cam).sub(eye);
+    const far = v.y < -0.01 ? -eye.y / v.y : 1e6,
+      x = (eye.x + v.x * far) / T3S,
+      y = (eye.z + v.z * far) / T3S;
+    corner.x0 = Math.min(corner.x0, x - 12);
+    corner.y0 = Math.min(corner.y0, y - 12);
+    corner.x1 = Math.max(corner.x1, x + 12);
+    corner.y1 = Math.max(corner.y1, y + 12);
+  }
+  return corner;
+}
 // The floor canvas: ability ranges, champions' orders and marks, where the party is headed, and
 // rings from taps and spells, painted in level coordinates over the area in view.
 function d3Decal(look) {
@@ -333,30 +353,30 @@ function d3Decal(look) {
   // copies for far away (mipmaps) come out the same whichever size is used.
   const from = (/** @type {number} */ v) => Math.max(0, Math.floor(v / unit / 16) * 16),
     to = (/** @type {number} */ v) => Math.min(full, Math.ceil(v / unit)),
-    px = from(extent.x0 - left),
-    py = from(extent.y0 - top),
-    need = Math.max(to(extent.x1 - left) - px, to(extent.y1 - top) - py);
-  decal.visible = to(extent.x1 - left) > px && to(extent.y1 - top) > py;
+    seen = floorSeen(D3.cam),
+    px = from(Math.max(extent.x0, seen.x0) - left),
+    py = from(Math.max(extent.y0, seen.y0) - top),
+    wide = to(Math.min(extent.x1, seen.x1) - left) - px,
+    high = to(Math.min(extent.y1, seen.y1) - top) - py;
+  decal.visible = wide > 0 && high > 0;
   if (!decal.visible) return;
-  const size = DECAL.sizes.find(s => s >= need) || full,
-    tex = d3DecalTex(size),
+  const size = (/** @type {number} */ need) => DECAL.sizes.find(s => s >= need) || full,
+    w = size(wide),
+    h = size(high),
+    tex = d3DecalTex(w, h),
     cv = /** @type {HTMLCanvasElement} */ (tex.image),
     x = ctx2d(cv),
     k = 1 / unit;
   x.setTransform(1, 0, 0, 1, 0, 0);
-  x.clearRect(0, 0, size, size);
+  x.clearRect(0, 0, w, h);
   x.setTransform(k, 0, 0, k, -left * k - px, -top * k - py);
   x.textAlign = 'center';
   x.textBaseline = 'middle';
   d3Marks(x);
   tex.needsUpdate = true;
   decal.material.map = tex;
-  decal.position.set(
-    (left + (px + size / 2) * unit) * T3S,
-    0.02,
-    (top + (py + size / 2) * unit) * T3S,
-  );
-  decal.scale.set(size * unit * T3S, size * unit * T3S, 1);
+  decal.position.set((left + (px + w / 2) * unit) * T3S, 0.02, (top + (py + h / 2) * unit) * T3S);
+  decal.scale.set(w * unit * T3S, h * unit * T3S, 1);
 }
 /** What is drawn on the floor now. @param {CanvasRenderingContext2D} x */
 function d3Marks(x) {
@@ -365,7 +385,7 @@ function d3Marks(x) {
   R.units.forEach(u => !u.dead && raidUnitMarks(x, u, hv));
   R.fx.forEach(f => {
     if (f.k === 'sweep') return raidDrawSweep(x, f);
-    if (f.k === 'ring') ringMark(x, f);
+    if (f.k === 'ring' && !underfoot(f)) ringMark(x, f);
   });
 }
 // The boss's bar, casts and lit fuses, over everything else. The message at the top would hide those
@@ -498,10 +518,11 @@ function d3Overlay(W, H) {
       x.fillText('!', p.x, p.y - 10);
     }
   });
-  // The guards of the opening's street.
+  // The guards of the opening's street, and the necromancer's dead: a friend's bar, not a monster's.
   for (const k of R.clones) {
+    if (!k.guard && !k.minion) continue;
     const p = scr(k.x, 1.45, k.y);
-    if (k.guard && p.ok) bar(p, 26, k.hp / k.max, '#6fa8e8');
+    if (p.ok) bar(p, 26, k.hp / k.max, k.guard ? '#6fa8e8' : '#9dff9a');
   }
   // Spells in flight, slashes and claws, heals and puffs.
   R.fx.forEach(f => {
