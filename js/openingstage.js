@@ -5,7 +5,10 @@
 import { have } from './core.js';
 import { SET } from './settings.js';
 import { turnShown } from './dom.js';
-import { T3, gfxLight, gfxSkip, t3Ensure, t3Fit, t3Free, t3Safe } from './town3d.js';
+import { T3, t3Ensure, t3Safe } from './town3d.js';
+import { t3Fit } from './town3dcam.js';
+import { gfxLight, gfxSkip } from './town3dgfx.js';
+import { t3Free } from './town3dfree.js';
 import { t3Man, t3Pace, t3Stale } from './town3dfig.js';
 import { takeFile, townUrl } from './square3dbuild.js';
 import { portal } from './square3dplaces.js';

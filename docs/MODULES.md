@@ -78,7 +78,10 @@ Easiest and safest first: 1 to 4 below are pure moves of whole functions. 5 to 1
   `startBattle`, `showBattle`, `raidForget`, `raidClose`.
 - Order: map, results, defense.
 
-### 3. `hitfx.js` (738) → 4 files, all showing
+### 3. `hitfx.js` (738 → 184): done, 25 December 2026
+
+Cut as planned, by moving code only: `groundmarks.js` (324), `woundmarks.js` (168), `hitnumbers.js` (91).
+The plan it was cut from:
 
 - **`groundmarks.js`** (about 310): `cracks`, `dangerMark`, `slamMarks`, `ringMark`, `spellMark`,
   `fallMarks` (with `LAST`, `CAST`).
@@ -89,7 +92,11 @@ Easiest and safest first: 1 to 4 below are pure moves of whole functions. 5 to 1
   `clawMark`, `dustPuff`, `boltMark`. `mine()` (the marks kept per battle) becomes an export: the ground
   marks read it.
 
-### 4. `town3d.js` (793) → 4 files, all showing
+### 4. `town3d.js` (793 → 216): done, 25 December 2026
+
+Cut by moving code only into `town3dart.js` (205), `town3dcam.js` (57), `town3dgfx.js` (122),
+`town3dkit.js` (154), `town3dfree.js` (71); also `town3dfig.js` 536 → 274 with `town3drig.js` (272), and
+`square3dtalk.js` 481 → 387 with `square3doutline.js` (101). The plan it was cut from:
 
 - **`town3dart.js`** (about 270): loading the art: `artIn`, `artLoad`, `artBack`, `artAgain`,
   `ART_AGAIN`, `PACK_WAIT`, `packUrls`, `t3LoadAll`, `t3Sub`.
@@ -101,7 +108,7 @@ Easiest and safest first: 1 to 4 below are pure moves of whole functions. 5 to 1
   (`t3Ensure`, `t3Create`, `t3Verify`, `t3Safe`, `t3Why`), the building blocks (`t3Batch`, `t3Clean`).
 - Order: gfx, memory, art (the art loader is the one most others wait on).
 
-### 5. `delve3d.js` (885) → 5 files, all showing
+### 5. `delve3d.js` (879) → 5 files, all showing
 
 - **`delve3dhalls.js`** (about 170): `d3Halls`. **`delve3dtown.js`** (about 160): `d3GroundTex`, `d3Town`.
   **`delve3dfield.js`** (about 125): `d3Field`. **`delve3dprops.js`** (about 140): `d3Props`, `d3Flame`.
@@ -109,14 +116,14 @@ Easiest and safest first: 1 to 4 below are pure moves of whole functions. 5 to 1
   `d3Build` (which calls the four), the decal, `d3Dispose`.
 - Order: props, field, town, halls. Each is one function `d3Build` calls.
 
-### 6. `delve3dframe.js` (760) → 3 files, all showing
+### 6. `delve3dframe.js` (751) → 3 files, all showing
 
 - **`delve3doverlay.js`** (about 240): what is drawn flat over the 3D picture: `d3Decal`, `d3Marks`,
   `urgentMarks`, `d3Overlay`.
 - **`delve3dlight.js`** (about 210): `shadowKinds`, `d3Fires`, `floorSeen` and its helpers, `d3Mood`.
 - **Stays** (about 300): `d3Draw`, `d3Pick`, `d3Ground`, `drawCamp`.
 
-### 7. `square3dplaces.js` (887): done, now 277
+### 7. `square3dplaces.js` (887 → 276): done, 25 December 2026
 
 Cut on 25 December 2026 (`docs/proposals/MODULES_TOWN.md` has the detail). Its ceiling is gone.
 
@@ -128,18 +135,23 @@ Cut on 25 December 2026 (`docs/proposals/MODULES_TOWN.md` has the detail). Its c
 - **`square3dparts.js`** (22): `shade`, `painted`, `joined`, which the lots and the portal share.
 - **Stays**: `placeMatrix`, `modelSpot`, `SBP`, `sbPlaces`, `sbPlacesStep`, `sbPick`.
 
-### 8. `map.js` (614): done, now 266
+### 8. `map.js` (614 → 266): done, 25 December 2026
 
 Cut on 25 December 2026. Its ceiling is gone.
 
 - **`mappanel.js`** (250): a place's panel: `matsHtml`, `chamberParts`, `panelHtml`, `matchupHtml`.
-- **`mapmist.js`** (98): the Guild's trip offer: `mistOffer`, `posting`, `contractChoices` (`packing` is in `guildgo.js`).
+- **`mapmist.js`**: the one home of the Mist's offer: `mistOffer`, `mistGo`, `packing`, `posting`,
+  `contractChoices` (`guildgo.js` was folded into it).
 - **`mapart.js`** (35): the buildings' pictures.
 - **Stays**: `barHtml`, `hudHtml`, `mapHtml`, `act`, `bindMap`.
 
 Also: the rooms and furniture left `buildings.js` for the table `roomtables.js`.
 
-### 9. `raiddraw.js` (1023) → 4 files, all showing
+### 9. `raiddraw.js` (1023 → 410): done, 25 December 2026
+
+Cut by moving code only: `raidground.js` (321), `raidmonsterdraw.js` (122), `raidunitmarks.js` (140),
+`raidfxdraw.js` (49). `raidDraw` itself is still one function of 380 lines; cutting it into its stages
+(scenery, monsters, champions, marks on top) is the next step. The plan it was cut from:
 
 `raidDraw` alone is 383 lines (581 to 964): it is opened by step 3 above.
 

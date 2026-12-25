@@ -1,18 +1,19 @@
-// At the Explorers' Guild (js/guildview.js): the trip under way, or what to pack for the next one
-// and which posting to take along. What a tap on it does is in js/map.js (act).
+// The Mist's offer at the Explorers' Guild (js/guildview.js), all of it: the trip under way, or
+// what to pack for the next one, how far out it goes and which posting to take along; and at the
+// foot of that page the way out, always in sight, with the guild's warning. What a tap on it does
+// is in js/map.js (act).
 import { t } from './text.js';
 import { farPlan } from './findsview.js';
-import { foodLasts } from './tripodds.js';
-import { packing } from './guildgo.js';
+import { foodLasts, tripOdds } from './tripodds.js';
 import { previewLoad } from './pack.js';
 import { board } from './contracts.js';
-import { expeditionPlan, TOWER_COST, canBuildTower } from './mist.js';
+import { expeditionPlan, shortage, TOWER_COST, canBuildTower } from './mist.js';
 import { TRIP } from './dungeons.js';
 import { COST } from './economy.js';
 import { S } from './core.js';
 import { UI } from './dom.js';
 import { townMoney } from './money.js';
-import { trip } from './trip.js';
+import { trip, tripWhy } from './trip.js';
 import { mistStatus } from './mist.js';
 import { DAY, LIMIT, left } from './defenses.js';
 import { worldNow } from './clock.js';
@@ -95,4 +96,24 @@ function contractChoices() {
         : ''
     }
     </section>`;
+}
+/** What the player has chosen for the next trip; kept while the game is open. */
+export const packing = {
+  region: 'woods',
+  far: 'far',
+  fed: TRIP.days,
+  kits: 0,
+  lantern: false,
+  frame: false,
+  contract: '',
+};
+/** The way out: how dangerous it looks for these champions this far out, and the button (or what
+ * is missing). '' while a party is out. */
+export function mistGo() {
+  if (trip()) return '';
+  const plan = expeditionPlan(S.champs.length, packing),
+    full = S.champs.length > 0,
+    missing = tripWhy() || shortage(S, plan),
+    odds = full ? tripOdds(S.champs, plan.far, plan.fed) : null;
+  return `<div class="guildgo">${odds ? `<p class="odds ${odds.k}"><b>${t('odds.' + odds.k)}</b> ${t('odds.' + odds.why + '.why', { far: t('far.' + plan.far).toLowerCase(), day: plan.fed + 1 })}</p>` : ''}<button class="pb" data-act="mist" ${!full || UI.busy || missing ? 'disabled' : ''}>${missing || t('map.mist.enter', { n: TRIP.days })}</button></div>`;
 }

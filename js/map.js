@@ -30,8 +30,7 @@ import { placeSpots } from './stonebridgespots.js';
 import { mapPct, sbMapBind, sbMapHtml } from './sbmap.js';
 import { t3Want } from './town3d.js';
 import { art, panelHtml } from './mappanel.js';
-import { posting } from './mapmist.js';
-import { packing } from './guildgo.js';
+import { packing, posting } from './mapmist.js';
 
 // (As before the panel and the Guild's offer had files of their own.)
 export { chamberParts, matchupHtml, matsHtml, panelHtml } from './mappanel.js';

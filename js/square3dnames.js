@@ -4,7 +4,7 @@
 import { t } from './text.js';
 import { BLD } from './buildings.js';
 import { S } from './core.js';
-import { t3DrawnTex } from './town3d.js';
+import { t3DrawnTex } from './town3dkit.js';
 import { headsPlace } from './square3dtalk.js';
 
 // Names show over places this near your champion.

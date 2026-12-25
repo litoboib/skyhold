@@ -1,6 +1,6 @@
 // The dungeon portal on the Great Square (placed by js/square3dplaces.js; the opening shows it
 // too, js/openingstage.js): its ring, its glow and the light it spills on the ground.
-import { t3DrawnTex } from './town3d.js';
+import { t3DrawnTex } from './town3dkit.js';
 import { joined, painted, shade } from './square3dparts.js';
 
 // The ring leans back so travellers can see through it from the high street camera.

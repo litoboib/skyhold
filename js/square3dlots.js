@@ -1,6 +1,6 @@
 // What stands on one of Stonebridge's eight building lots (placed by js/square3dplaces.js): its
 // paved ground and survey board, and the house of a building that has no model of its own.
-import { t3DrawnTex } from './town3d.js';
+import { t3DrawnTex } from './town3dkit.js';
 import { paneMat } from './square3dnight.js';
 import { joined, painted, shade } from './square3dparts.js';
 
