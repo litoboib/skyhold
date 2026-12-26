@@ -1,11 +1,14 @@
 // Dungeons in 3D, the four-legged beasts: their bones and their shape, made from numbers (the art
 // packs have no animals): one skin over the whole spine from the tail to the nose, four legs, a ruff,
-// ears and eyes. js/beast3d.js makes each beast from it and moves it.
+// ears and eyes (the tools it is made with: js/beast3dclay.js). js/beast3d.js makes each beast from it
+// and moves it.
 import { d3Dot, d3Shades } from './delve3dpaint.js';
 import { clamp } from './drawkit.js';
+import { clay, eye, facet, fired, ring, skin, tuft } from './beast3dclay.js';
 
 /** @typedef {[number, number, number]} Spot3 */
-/** @typedef {[bone: number, second?: number, share?: number]} Held which bone moves a corner; a second one takes a share */
+/** @typedef {import('./beast3dclay.js').Clay} Clay */
+/** @typedef {import('./beast3dclay.js').Ring} Ring */
 
 // ---------- bones ----------
 // Few enough that the picture they are sent in stays the smallest there is (16 at most).
@@ -41,20 +44,6 @@ export const BONES = [
 ];
 
 // ---------- the shape of a wolf ----------
-// Rings of a skin, from one end to the other. y, z: the ring's middle (z: forward). w: half its
-// width. up, down: how far it reaches to either side of that. shade: along its top, its sides and
-// underneath, from the back's colour (0) over the coat's (0.5) to the belly's (1).
-/** @typedef {{ y: number, z: number, w: number, up: number, down: number, shade: Spot3, by: Held }} Ring */
-/** @returns {Ring} */
-const ring = (y, z, w, up, down, /** @type {Spot3} */ shade, bone, second = 0, share = 0) => ({
-  y,
-  z,
-  w,
-  up,
-  down,
-  shade,
-  by: [bone, second, share],
-});
 const SPINE = [
   ring(0.22, -0.98, 0, 0, 0, [0, 0, 0], TAIL),
   ring(0.27, -0.89, 0.035, 0.035, 0.035, [0, 0.05, 0.1], TAIL),
@@ -94,148 +83,48 @@ const FORELEG = [
     ring(0.012, -0.23, 0, 0, 0, [0.7, 0.7, 0.7], 1),
   ];
 
-/**
- * Collects corners and triangles into one shape. bend: moves every corner to where this kind has it.
- * @param {(p: Spot3) => Spot3} bend
- */
-function sculpt(bend) {
-  /** @type {number[]} */
-  const at = [],
-    uv = [],
-    bones = [],
-    shares = [],
-    index = [],
-    lit = [];
-  const corner = (/** @type {Spot3} */ p, /** @type {[number, number]} */ dot, by) => {
-      const [a, b = 0, share = 0] = /** @type {Held} */ (by);
-      at.push(...bend(p));
-      uv.push(...dot);
-      bones.push(a, b, 0, 0);
-      shares.push(1 - share, share, 0, 0);
-      return at.length / 3 - 1;
-    },
-    // A triangle with corners of its own, so that it stays sharp, seen from the side away from `in`.
-    facet = (/** @type {Spot3[]} */ ps, dots, by, /** @type {Spot3} */ inside) => {
-      const [a, b, c] = ps.map(p => new THREE.Vector3(...p)),
-        out = b.clone().sub(a).cross(c.clone().sub(a)),
-        [i, j, k] = ps.map((p, n) => corner(p, dots[n] || dots[0], by));
-      index.push(i, ...(out.dot(a.sub(new THREE.Vector3(...inside))) > 0 ? [j, k] : [k, j]));
-      return [i, j, k];
-    };
-  return {
-    facet,
-    /**
-     * A skin round rings, `sides` corners to each (one where a ring has no width: a tip).
-     * @param {Ring[]} rings @param {(shade: number) => [number, number]} coat
-     * @param {(by: Held) => Held} by the bones it is on
-     * @param {(ring: number) => number} x how far to the side a ring is
-     */
-    skin(rings, sides, coat, by = b => b, x = () => 0) {
-      /** @type {number[][]} */
-      const rows = rings.map((r, i) => {
-        // (across the way the skin runs, which bends up and down but never sideways)
-        const p = rings[Math.max(0, i - 1)],
-          q = rings[Math.min(rings.length - 1, i + 1)],
-          long = Math.hypot(q.y - p.y, q.z - p.z),
-          ny = (q.z - p.z) / long,
-          nz = -(q.y - p.y) / long;
-        return Array.from({ length: r.w ? sides : 1 }, (_, k) => {
-          const a = (k / sides) * 2 * Math.PI,
-            c = Math.cos(a),
-            far = c * (c > 0 ? r.up : r.down),
-            [top, side, under] = r.shade;
-          return corner(
-            [x(i) + Math.sin(a) * r.w, r.y + ny * far, r.z + nz * far],
-            coat(side + (c > 0 ? (top - side) * Math.min(1, c * 1.1) : (side - under) * c)),
-            by(r.by),
-          );
-        });
-      });
-      for (let i = 1; i < rows.length; i++)
-        for (let k = 0; k < sides; k++) {
-          const [a, b] = [rows[i - 1], rows[i]],
-            at = (/** @type {number[]} */ r, /** @type {number} */ n) => r[n % r.length];
-          if (a.length > 1) index.push(at(a, k), at(b, k), at(a, k + 1));
-          if (b.length > 1) index.push(at(a, k + 1), at(b, k), at(b, k + 1));
-        }
-    },
-    /** A tuft or a thorn: from its foot to its tip, as wide as `wide`, its back raised by `out`. */
-    tuft(/** @type {Spot3} */ foot, /** @type {Spot3} */ tip, wide, out, dots, by, whole = false) {
-      const add = (/** @type {Spot3} */ v, k = 1) =>
-          /** @type {Spot3} */ (foot.map((n, i) => n + v[i] * k)),
-        [l, r, back] = [add(wide, -1), add(wide), add(out)],
-        inside = /** @type {Spot3} */ (foot.map((n, i) => (n * 3 + out[i] + tip[i]) / 4 + 1e-4)),
-        [low, high] = dots;
-      facet([l, back, tip], [low, low, high], by, inside);
-      facet([back, r, tip], [low, low, high], by, inside);
-      if (whole) facet([r, l, tip], [low, low, high], by, inside);
-    },
-    /** An eye: always lit from above, whichever way the head is held. */
-    eye(/** @type {Spot3[]} */ ps, dot, by) {
-      lit.push(...facet(ps, [dot], by, [0, 0.5, 0.6]));
-    },
-    done() {
-      const geo = new THREE.BufferGeometry();
-      geo.setAttribute('position', new THREE.Float32BufferAttribute(at, 3));
-      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-      geo.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint16Array(bones), 4));
-      geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(shares, 4));
-      geo.setIndex(index);
-      geo.computeVertexNormals();
-      for (const i of lit) geo.attributes.normal.setXYZ(i, 0, 1, 0);
-      return geo;
-    },
-  };
+// This kind's own spine: how heavy, how long in the tail and the snout, how thick in the ruff.
+/** @param {BeastLook} look @returns {Ring[]} */
+function spineOf({ bulk = 1, ruff = 1, snout = 1, brush = 1, tail = 1, stripes = 0 }) {
+  return SPINE.map((r, i) => {
+    const k = i < 4 ? brush : i < 11 ? bulk : i === 11 ? (bulk + 0.25 * ruff) / 1.1 : 1,
+      o = { ...r, w: r.w * k, up: r.up * (i < 4 ? k : (k + 1) / 2), down: r.down * k };
+    if (i < 4) {
+      o.z = -0.47 + (r.z + 0.47) * tail;
+      o.y = 0.55 + (r.y - 0.55) * tail;
+    }
+    if (i > 13) o.z = 0.65 + (r.z - 0.65) * snout;
+    if (stripes && i > 5 && i < 11 && i % 2) o.shade = [0, 0.45 - stripes, 0.8];
+    return o;
+  });
 }
-
-/**
- * The shape of one kind of beast.
- * @param {BeastLook} look @param {import('three').Color} coat
- */
-export function beastGeo(look, coat) {
-  const {
-      bulk = 1,
-      ruff = 1,
-      crest = 0,
-      ears = 1,
-      snout = 1,
-      brush = 1,
-      tail = 1,
-      slope = 0,
-      legs = 0,
-      neck = 0,
-      stripes = 0,
-    } = look,
-    tone = (/** @type {string | undefined} */ c, k) =>
+// Longer or shorter legs; a back that slopes down to the hips; a neck held high.
+/** @param {BeastLook} look @returns {(p: Spot3) => Spot3} */
+const bent =
+  ({ slope = 0, legs = 0, neck = 0 }) =>
+  ([x, y, z]) => {
+    y += Math.min(y, 0.44) * legs;
+    y *= 1 - slope * clamp((0.3 - z) / 0.6);
+    const up = clamp((z - 0.3) / 0.28);
+    y += neck * up * up * (3 - 2 * up);
+    return /** @type {Spot3} */ ([x, y, z]);
+  };
+/** This kind's colours: its fur by shade, from the back to the belly.
+ * @param {BeastLook} look @param {import('three').Color} coat */
+function furOf(look, coat) {
+  const tone = (/** @type {string | undefined} */ c, k) =>
       c ? new THREE.Color(c) : coat.clone().multiplyScalar(k),
     pale = look.belly
       ? new THREE.Color(look.belly)
-      : coat.clone().lerp(new THREE.Color(0xf4ead8), 0.55),
-    fur = d3Shades([tone(look.back, 0.1), coat, pale]),
-    solid = (/** @type {any} */ c) => d3Dot(new THREE.Color(c)),
-    dark = solid(0x17141a),
-    bend = (/** @type {Spot3} */ [x, y, z]) => {
-      // Longer or shorter legs; a back that slopes down to the hips; a neck held high.
-      y += Math.min(y, 0.44) * legs;
-      y *= 1 - slope * clamp((0.3 - z) / 0.6);
-      const up = clamp((z - 0.3) / 0.28);
-      y += neck * up * up * (3 - 2 * up);
-      return /** @type {Spot3} */ ([x, y, z]);
-    },
-    s = sculpt(bend),
-    // This kind's own spine: how heavy, how long in the tail and the snout, how thick in the ruff.
-    spine = SPINE.map((r, i) => {
-      const k = i < 4 ? brush : i < 11 ? bulk : i === 11 ? (bulk + 0.25 * ruff) / 1.1 : 1,
-        o = { ...r, w: r.w * k, up: r.up * (i < 4 ? k : (k + 1) / 2), down: r.down * k };
-      if (i < 4) {
-        o.z = -0.47 + (r.z + 0.47) * tail;
-        o.y = 0.55 + (r.y - 0.55) * tail;
-      }
-      if (i > 13) o.z = 0.65 + (r.z - 0.65) * snout;
-      if (stripes && i > 5 && i < 11 && i % 2) o.shade = [0, 0.45 - stripes, 0.8];
-      return o;
-    });
-  s.skin(spine, 8, fur);
+      : coat.clone().lerp(new THREE.Color(0xf4ead8), 0.55);
+  return d3Shades([tone(look.back, 0.1), coat, pale]);
+}
+const solid = (/** @type {any} */ c) => d3Dot(new THREE.Color(c));
+/** @typedef {(shade: number) => [number, number]} Fur */
+
+/** @param {Clay} s @param {BeastLook} look @param {Fur} fur */
+function fourLegs(s, look, fur) {
+  const { bulk = 1 } = look;
   LEGS.forEach((l, i) => {
     const thick = 0.4 + 0.6 * bulk,
       rings = (l.hind ? HINDLEG : FORELEG).map((r, n) => ({
@@ -247,7 +136,8 @@ export function beastGeo(look, coat) {
           ? /** @type {Spot3} */ (r.shade.map(v => v + (0.02 - v) * clamp((n - 1) / 2)))
           : r.shade,
       }));
-    s.skin(
+    skin(
+      s,
       rings,
       5,
       fur,
@@ -255,9 +145,12 @@ export function beastGeo(look, coat) {
       () => l.side * 0.105,
     );
   });
+}
 
-  // ---- the head ----
-  const face = 0.65 + 0.185 * snout;
+// ---- the head ----
+/** @param {Clay} s @param {BeastLook} look @param {Fur} fur */
+function earsAndEyes(s, look, fur) {
+  const { ears = 1 } = look;
   for (const side of [-1, 1]) {
     // Pointed ears, dark behind and pale within.
     const e = ears,
@@ -267,11 +160,12 @@ export function beastGeo(look, coat) {
       r = /** @type {Spot3} */ ([foot[0] + 0.036 * e, 0.675, 0.565]),
       behind = /** @type {Spot3} */ ([foot[0], 0.665, 0.5]),
       inside = /** @type {Spot3} */ ([foot[0], 0.7, 0.545]);
-    s.facet([l, r, tip], [fur(0.9)], [HEAD], inside);
-    s.facet([l, behind, tip], [fur(0.05)], [HEAD], inside);
-    s.facet([behind, r, tip], [fur(0.05)], [HEAD], inside);
+    facet(s, [l, r, tip], [fur(0.9)], [HEAD], inside);
+    facet(s, [l, behind, tip], [fur(0.05)], [HEAD], inside);
+    facet(s, [behind, r, tip], [fur(0.05)], [HEAD], inside);
     // Eyes that catch the light.
-    s.eye(
+    eye(
+      s,
       [
         [side * 0.034, 0.669, 0.676],
         [side * 0.086, 0.67, 0.636],
@@ -281,7 +175,12 @@ export function beastGeo(look, coat) {
       [HEAD],
     );
   }
-  s.tuft(
+}
+/** The nose and the lower jaw. @param {Clay} s @param {BeastLook} look @param {Fur} fur @param {[number, number]} dark */
+function noseAndJaw(s, { snout = 1 }, fur, dark) {
+  const face = 0.65 + 0.185 * snout;
+  tuft(
+    s,
     [0, 0.572, face - 0.03],
     [0, 0.578, face + 0.02],
     [0.034, 0, 0],
@@ -298,12 +197,15 @@ export function beastGeo(look, coat) {
       [0, 0.515, 0.69],
     ]),
     mid = /** @type {Spot3} */ ([0, 0.54, 0.72]);
-  s.facet([jaw[0], jaw[1], jaw[2]], [solid(0x9c2222)], [JAW], mid);
-  s.facet([jaw[0], jaw[3], jaw[2]], [fur(1)], [JAW], mid);
-  s.facet([jaw[3], jaw[1], jaw[2]], [fur(1)], [JAW], mid);
+  facet(s, [jaw[0], jaw[1], jaw[2]], [solid(0x9c2222)], [JAW], mid);
+  facet(s, [jaw[0], jaw[3], jaw[2]], [fur(1)], [JAW], mid);
+  facet(s, [jaw[3], jaw[1], jaw[2]], [fur(1)], [JAW], mid);
+}
 
-  // ---- fur, thorns and horns ----
-  // The ruff: two rows of tufts round the neck, swept back over the shoulders.
+// ---- fur, thorns and horns ----
+// The ruff: two rows of tufts round the neck, swept back over the shoulders.
+/** @param {Clay} s @param {BeastLook} look @param {Fur} fur */
+function neckRuff(s, { bulk = 1, ruff = 1 }, fur) {
   if (ruff)
     for (const [y, z, r, n, long, out, by] of [
       [0.6, 0.46, 0.106, 8, 0.15, 0.052, NECK],
@@ -315,7 +217,8 @@ export function beastGeo(look, coat) {
           from = r * (by === BODY ? bulk : (bulk + 0.25 * ruff) / 1.1),
           to = from + out * ruff,
           shade = 0.45 - 0.4 * cos;
-        s.tuft(
+        tuft(
+          s,
           [sin * from, y + cos * from, z],
           [sin * to, y + cos * to, z - long * (0.4 + 0.6 * ruff)],
           [cos * 0.058, -sin * 0.058, 0],
@@ -324,10 +227,15 @@ export function beastGeo(look, coat) {
           [by],
         );
       }
-  // Hair standing up along the back.
+}
+// Hair standing up along the back.
+/** @param {Clay} s @param {BeastLook} look @param {Fur} fur */
+function backCrest(s, look, fur) {
+  const { crest = 0 } = look;
   for (let i = 0; crest && i < 6; i++) {
     const z = 0.27 - i * 0.12;
-    s.tuft(
+    tuft(
+      s,
       [0, 0.63, z],
       [0, 0.69 + 0.07 * crest, z - 0.13],
       [0.03, 0, 0],
@@ -337,12 +245,16 @@ export function beastGeo(look, coat) {
       true,
     );
   }
-  // Thorns over the back and shoulders.
+}
+// Thorns over the back and shoulders.
+/** @param {Clay} s @param {BeastLook} look */
+function backThorns(s, look) {
   for (let i = 0; look.thorns && i < 14; i++) {
     const a = [-1.05, -0.35, 0.35, 1.05][i % 4] + (i % 3) * 0.12,
       z = 0.28 - i * 0.05,
       [sin, cos] = [Math.sin(a), Math.cos(a)];
-    s.tuft(
+    tuft(
+      s,
       [sin * 0.11, 0.53 + cos * 0.11, z],
       [sin * 0.25, 0.55 + cos * 0.24, z - 0.05],
       [cos * 0.02, -sin * 0.02, 0],
@@ -352,11 +264,15 @@ export function beastGeo(look, coat) {
       true,
     );
   }
-  // Antlers: a beam that sweeps out, up and forward, and its points.
+}
+// Antlers: a beam that sweeps out, up and forward, and its points.
+/** @param {Clay} s @param {BeastLook} look */
+function antlers(s, look) {
   for (const side of look.antlers ? [-1, 1] : []) {
     const horn = solid(look.antlers),
       out = [0.03, 0.14, 0.22, 0.2];
-    s.skin(
+    skin(
+      s,
       [
         ring(0.67, 0.55, 0.026, 0.026, 0.026, [0, 0, 0], HEAD),
         ring(0.79, 0.5, 0.022, 0.024, 0.024, [0, 0, 0], HEAD),
@@ -373,7 +289,8 @@ export function beastGeo(look, coat) {
       [0.14, 0.79, 0.5, 0.03, 0.12, 0.13],
       [0.21, 0.92, 0.5, 0.09, 0.13, -0.05],
     ])
-      s.tuft(
+      tuft(
+        s,
         [side * x, y, z],
         [side * (x + dx), y + dy, z + dz],
         [0.02, 0, 0],
@@ -383,8 +300,28 @@ export function beastGeo(look, coat) {
         true,
       );
   }
+}
 
-  const geo = s.done(),
+/**
+ * The shape of one kind of beast.
+ * @param {BeastLook} look @param {import('three').Color} coat
+ */
+export function beastGeo(look, coat) {
+  // (The palette fills in the order colours are first asked for: the fur, then the dark of the nose.)
+  const fur = furOf(look, coat),
+    dark = solid(0x17141a),
+    bend = bent(look),
+    s = clay(bend);
+  skin(s, spineOf(look), 8, fur);
+  fourLegs(s, look, fur);
+  earsAndEyes(s, look, fur);
+  noseAndJaw(s, look, fur, dark);
+  neckRuff(s, look, fur);
+  backCrest(s, look, fur);
+  backThorns(s, look);
+  antlers(s, look);
+
+  const geo = fired(s),
     p = geo.attributes.position,
     on = geo.attributes.skinIndex;
   // Half the body's width: how high its middle is when it lies on its side.

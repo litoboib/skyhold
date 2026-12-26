@@ -235,6 +235,7 @@ import * as m_delve3dtown from './delve3dtown.js';
 import * as m_delve3dfield from './delve3dfield.js';
 import * as m_delve3dprops from './delve3dprops.js';
 import * as m_delve3dpaint from './delve3dpaint.js';
+import * as m_beast3dclay from './beast3dclay.js';
 import * as m_beast3dshape from './beast3dshape.js';
 import * as m_beast3d from './beast3d.js';
 import * as m_delve3dready from './delve3dready.js';
@@ -515,6 +516,7 @@ for (const m of [
   m_delve3dfield,
   m_delve3dprops,
   m_delve3dpaint,
+  m_beast3dclay,
   m_beast3dshape,
   m_beast3d,
   m_delve3dready,
