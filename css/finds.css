@@ -25,13 +25,22 @@
   position: fixed;
   /* (under the job's line and two lines of news, where the screen is high enough) */
   --ftop: clamp(90px, 100dvh - 468px, 172px);
-  /* (Its foot stands still, clear of the skills and potions at the right; where the letters come
-     out wider and the words take a line more, it grows upwards, over the news, not down.) */
-  inset: auto 0 max(190px, 100dvh - var(--ftop) - 282px);
-  margin-block: 0;
-  max-height: calc(100dvh - 246px);
+  inset: var(--ftop) 0 150px;
+  margin-block: 0 auto;
+  /* (Between the news above and the skills and potions at the right. Where the letters come out
+     wider and the words take a line more, the card scrolls under its last line, which stays in reach: below.) */
+  max-height: calc(100dvh - var(--ftop) - 190px);
   z-index: 61;
   width: min(92vw, 516px);
+}
+@media (min-height: 481px) {
+  #finddlg.field .fbody:not(.ftold) footer {
+    position: sticky;
+    bottom: -8px;
+    margin-bottom: -8px;
+    padding-bottom: 8px;
+    background: #121a1d;
+  }
 }
 /* The button for a chest or door nearby (js/nearby.js) waits until the card is gone: on a small
    phone the card would lie over it. */
