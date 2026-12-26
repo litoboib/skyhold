@@ -198,7 +198,7 @@ async function falls(kind, team, dies, on) {
           (at.slain || []).map(s => s.n),
           at.champs.concat(at.bench).find(c => c.name === u.name)?.inv[0]?.q,
         ];
-        raidFinish(false, true);
+        raidFinish(false);
         raidForget();
         return { name: u.name, before, left, written, kept, still: [...new Set(still)] };
       },
