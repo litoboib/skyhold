@@ -1132,6 +1132,9 @@ index.html          Page markup (lobby, settings dialog, game screens)
 css/*.css           Styles, one file per screen (base, town, battle, ...), loaded in the order
                     index.html lists them; the build joins them
 assets/             Images (Emberlyn's portrait, the app icon) and fonts (fonts/, SIL Open Font License)
+                    The fonts are trimmed to what the game can show, from the downloaded ones in
+                    art/fonts: after wording with a new letter or sign, `pip install fonttools brotli`
+                    and `python3 scripts/fonts.py` (a test says when)
 js/                 Game code, loaded in this order. Data and rules files never touch the page (see
                     docs/PORTING.md and scripts/layers.js; npm run lint checks it):
   champions.js      Data: roles, stars, classes, elements, names, summoning, skins, legends, hero
@@ -1398,6 +1401,8 @@ js/                 Game code, loaded in this order. Data and rules files never 
   main.js           Startup: save migration, buttons, the 30-second game tick
 scripts/serve.js    Local preview server
 scripts/build.js    Bundles everything into dist/skyhold.html
+scripts/artpack.js  How the build writes the 3D art in fewer letters (and checks it unpacks the same)
+scripts/fonts.py    Trims the fonts in art/fonts into assets/fonts
 scripts/balance.js  Balance sweep: plays levels headless many times (npm run balance)
 scripts/trips.js    Whole trips into the Mist, played by the rules alone (npm run trips)
 scripts/kits.js     What a party brings besides a healer, for those two reports
@@ -1410,6 +1415,7 @@ tests/              The test suite (npm test): run.js, lib.js helpers, *.test.js
 tests/rules/        The rules' own cases, in plain Node (npm run test:rules): lib.js, world.js
 art/                3D art (CC0): Kenney's Retro Fantasy Kit and Animated Characters Retro,
                     Quaternius' figures and clips (quaternius-chars);
+                    art/fonts holds the fonts as downloaded (scripts/fonts.py trims them);
                     art/custom holds champions' own models; art/scenery, art/dungeon,
                     art/props and art/monsters are ready for new models (each has a README
                     on what goes in it and how big a model may be)
