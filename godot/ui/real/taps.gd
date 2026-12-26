@@ -16,6 +16,7 @@ const Start := preload("res://ui/real/start.gd")
 const Later := preload("res://ui/real/later.gd")
 const Trips := preload("res://ui/real/trips.gd")
 const OpeningStreet := preload("res://rules/battle/openingstreet.gd")
+const Aftermath := preload("res://rules/town/aftermath.gd")
 const Raid := preload("res://rules/battle/raid.gd")
 
 const D := preload("res://rules/town/data.gd")
@@ -951,11 +952,11 @@ static func act(g: Node, k: String) -> void:
 		"enter":
 			if g.twice() or St.busy:
 				return
-			Raid.start_dungeon(Ui.sel)
+			set_out(Ui.sel)
 		"mist":
 			if g.twice() or St.busy:
 				return
-			Raid.start_dungeon(1, Guild.packing())
+			set_out(1, Guild.packing())
 			if St.busy:
 				Guild.contract = ""
 				Guild.posting = false
@@ -979,3 +980,18 @@ static func page(name: String) -> void:
 ## The streets or the map: kept with the settings.
 static func keep_view() -> void:
 	Prefs.put("town", Ui.town)
+
+
+# The party goes into the goblin town, or with a pack into the Mist, if it may (js/combat.js, fight()): it is not too
+# large, and nobody of it is out already. Whatever work they had waits for them.
+# A stand-in: helper 1's Raid.fight() takes its place when it is there.
+static func set_out(level: float, pack: Variant = null) -> void:
+	if not Aftermath.can_fight(level):
+		return
+	St.S.last = ""
+	if pack == null:
+		Raid.start_dungeon(level)
+	else:
+		Raid.start_dungeon(level, pack)
+	if St.busy:
+		Aftermath.party_leaves()
