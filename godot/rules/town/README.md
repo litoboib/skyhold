@@ -28,6 +28,7 @@ how the rules are written). No nodes, scenes, sound or input. Functions keep the
 | `townplaces.gd` | `townplaces.js`, `stonebridgespots.js` | where the town's places and the square's things are | played, asked |
 | `stonebridge*.gd` | same names; `stonebridgebuilt.js` in `stonebridgeblock.gd` | the ground, what blocks walking, a step, the stick's way round small things, a whole way | asked (`walk.js`) |
 | `keepers.gd` | `square3dkeepers.js`, `doorstopview.js` | shopkeepers and the baker: where, their names and words | asked (`walk.js`) |
+| `townlooks.gd` | `square3dworks.js`, `square3dnight.js` | what shows on Stonebridge: `built()`, `fronts()`, `dark()` | played |
 | `townsfolk.gd` | `townsfolk.js` | who is out, and why | played: who is out, where each goes and what they do, by the time of day; not where chance alone sends them (`open_spot`) |
 | `js.gd`, `data.gd` | | small helpers; the tables under short names | through the others |
 
@@ -92,8 +93,8 @@ for questions that are only sums (star odds by depth).
   death could not be written down (a full phone) and the fight must wait; `death:unsaved` says who.
 - **The time of day** is the phone's, wherever it is, as in today's game (the owner's decision, 26 December 2026). Only
   `clock.gd` turns a moment into an hour or a day.
-- **Summer time:** today's game asks the phone for the offset on the town's own date. Godot only knows it for now, so where
-  summer time exists the town's hours can be one off from today's game for part of the year, unless a scene sets
-  `Device.offset` to ask the phone (or the browser) for a given date.
+- **Summer time:** as today's game does, the phone is asked for its offset on the town's own date (`Device.zone`): Android
+  through `java.time`, a web page through JavaScript. Tried in Chromium in three time zones; **not yet on a phone**. Where
+  nobody can say (Android 7, a computer) it is the offset of now, so an hour can be off across a change of the clocks.
 - **Files** in `user://town`: `town.sav`, `town-good.sav`, `town-broken.sav`, `deaths.a`, `deaths.b`. Not text and not for
   moving between phones. `SAVE_V` starts at 1; a step in `_upgrade()` must never make the game easier.

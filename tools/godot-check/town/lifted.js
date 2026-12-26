@@ -71,6 +71,13 @@ module.exports = () => `
     away();
     return UI.imsg;
   };
+  // (Stonebridge's own six rows of homes: the list above is only for where people walk.)
+  const looks = (ROWS => {
+    ${part('square3dworks', 'const sigNow', '/** Keeps')}
+    ${part('square3dworks', 'function homeFronts', 'const boarded')}
+    ${part('square3dnight', 'function ruined', '// A painted')}
+    return { built: () => sigNow().split(',').filter(Boolean), fronts: homeFronts, dark: () => [...ruined()] };
+  })(a.rows);
   Object.assign(UI, { view: 'game', tab: 'town' });
-  globalThis.lifted = { IN, TW, roomProps, roomPeople, iSpot, iBlocked, iPath, buildTap, buildAct, folkRole, folkPeople, folkDay, heroNews, noChange };
+  globalThis.lifted = { IN, TW, roomProps, roomPeople, iSpot, iBlocked, iPath, buildTap, buildAct, folkRole, folkPeople, folkDay, heroNews, noChange, looks };
 `;

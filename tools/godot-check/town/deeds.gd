@@ -10,6 +10,7 @@ const Lodge := preload("res://rules/town/lodge.gd")
 const Rel := preload("res://rules/core/relationships.gd")
 const Rooms := preload("res://rules/town/rooms.gd")
 const St := preload("res://rules/town/state.gd")
+const Looks := preload("res://rules/town/townlooks.gd")
 const Townsfolk := preload("res://rules/town/townsfolk.gd")
 const Units := preload("res://rules/town/units.gd")
 const Combat := preload("res://rules/battle/combat.gd")
@@ -157,6 +158,32 @@ static func preview_load(plan: Dictionary) -> Dictionary:
 
 static func lane(c: Dictionary) -> float:
 	return Townsfolk._lane(c)
+
+
+## What shows as built with this in the journal: a festival so many days ago, a vigil for so many hours yet.
+static func built_if(decor: Array, ago: float, left: float) -> Array:
+	var was: Variant = St.S.get("journal")
+	St.S.journal = {"decor": decor, "festival": Clock.day_id() - ago, "vigilUntil": Clock.world_now() + left * Clock.HOUR}
+	var out := Looks.built()
+	if was == null:
+		St.S.erase("journal")
+	else:
+		St.S.journal = was
+	return out
+
+
+## The buildings that stay dark, were these plots (and the inn) in ruins.
+static func dark_if(plots: Array, inn: bool) -> Array:
+	var all := plots.map(func(i: float) -> Dictionary: return St.S.plots[int(i)])
+	if inn and St.S.has("lodge"):
+		all.append(St.S.lodge)
+	var hp := all.map(func(o: Dictionary) -> float: return o.hp)
+	for o: Dictionary in all:
+		o.hp = 0.0
+	var out := Looks.dark()
+	for i in all.size():
+		all[i].hp = hp[i]
+	return out
 
 
 static func climb(c: Dictionary, f: float) -> void:

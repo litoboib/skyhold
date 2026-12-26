@@ -4,9 +4,12 @@ extends RefCounted
 
 ## Where the town's files are. Tests point it somewhere else.
 static var folder := "user://town"
-## Tests set these: the time in ms, and how far the device's clock is from UTC in ms (of a moment).
+## Tests set these: the time in ms, and how far the device's clock is from UTC at a moment, both in ms.
 static var clock := Callable()
 static var offset := Callable()
+## Asks the device how far its clock is from UTC at a moment (ms), summer time and all; null when it cannot say. Tests put
+## their own here.
+static var ask_zone := _ask_zone
 static var numbers := Callable()
 ## Tests set this to true to act a device that refuses to write.
 static var refuse := false
@@ -26,12 +29,44 @@ static func now() -> float:
 	return clock.call() if clock.is_valid() else floorf(Time.get_unix_time_from_system() * 1000)
 
 
-## The device's own time of day against UTC at a moment, in ms. Godot alone only knows what it is now: where
-## the platform can tell it for another date (summer time), `offset` is set to ask it.
+## The device's own time of day against UTC at a moment, in ms. The town asks many times a second, and the answer never
+## changes within a quarter of an hour, so each is asked once, until the phone is in another time zone.
 static func zone(at: float) -> float:
 	if offset.is_valid():
 		return offset.call(at)
-	return Time.get_time_zone_from_system().bias * 60000.0
+	var here := Time.get_time_zone_from_system()
+	if here != _here or _zones.size() > 500:
+		_here = here
+		_zones.clear()
+	var part := floorf(at / 900000)
+	if not _zones.has(part):
+		var got: Variant = ask_zone.call(at)
+		# (Godot alone knows only what it is now.)
+		_zones[part] = here.bias * 60000.0 if got == null else got
+	return _zones[part]
+
+
+static var _here := {}
+static var _zones := {}
+
+
+# Android by its own java.time (Android 8 and later), a web page by JavaScript.
+static func _ask_zone(at: float) -> Variant:
+	if OS.has_feature("web") and Engine.has_singleton("JavaScriptBridge"):
+		var minutes: Variant = Engine.get_singleton("JavaScriptBridge").eval("new Date(%d).getTimezoneOffset()" % int(at))
+		return null if minutes == null else -float(minutes) * 60000
+	if not OS.has_feature("android") or not Engine.has_singleton("JavaClassWrapper"):
+		return null
+	var java := Engine.get_singleton("JavaClassWrapper")
+	var instant: Object = java.wrap("java.time.Instant")
+	var zones: Object = java.wrap("java.time.ZoneId")
+	var dates: Object = java.wrap("java.time.ZonedDateTime")
+	if instant == null or zones == null or dates == null:
+		return null
+	var then: Variant = dates.ofInstant(instant.ofEpochMilli(int(at)), zones.systemDefault())
+	if java.get_exception() != null or then == null:
+		return null
+	return then.getOffset().getTotalSeconds() * 1000.0
 
 
 ## A number never given before, for a town or a champion. Not the game's dice, and not a count,

@@ -87,13 +87,14 @@ const count = (all, { op, args: [kind, , names], ret }) => {
       init: `() => void (Date.now = () => ${startOf(seed)})`,
     });
     const steps = await game.evaluate(
-        `async a => { try { globalThis.conversation = (await import(a.talk)).conversation; new Function(a.lifted)(); new Function(a.fights)(); return (${driver})(a); } catch (e) { throw new Error(e.stack); } }`,
+        `async a => { try { globalThis.conversation = (await import(a.talk)).conversation; new Function('a', a.lifted)({ rows: (await import(a.town)).ROWS }); new Function(a.fights)(); return (${driver})(a); } catch (e) { throw new Error(e.stack); } }`,
         {
           seed,
           days,
           whole: !!process.env.WHOLE,
           start: startOf(seed),
           talk: 'file://' + path.join(ROOT, 'js/interiortalk.js'),
+          town: 'file://' + path.join(ROOT, 'js/stonebridge.js'),
           lifted: lifted(),
           // (Nobody holds the stick here: there is no march to go on with.)
           fights: `const marchOn = () => {};
