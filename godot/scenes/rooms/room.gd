@@ -42,6 +42,8 @@ var _fit := ""
 var _far := 8.0
 var _shift := Vector2.ZERO
 var _rise := 0.0
+var _from := Vector2.INF  # where you came in
+var _walked := false
 var _look := Vector4.INF  # where the camera looks, x and z; from how far; how far the picture is moved up
 var _face := Node2D.new()
 var _edges := ColorRect.new()
@@ -95,6 +97,8 @@ func show_room(inside: Dictionary, rigs: Dictionary) -> void:
 	_people.clear()
 	_built = ""
 	_look = Vector4.INF
+	_from = Vector2.INF
+	_walked = false
 	Light.tell(&"haze", Vector4(1000, 1, 0, 0))
 
 
@@ -357,15 +361,19 @@ func _ends(half: float, wide: float) -> Rect2:
 
 
 # The game's own camera, on you as you walk about, in the middle of what the bars leave free; the whole room while
-# furnishing.
+# furnishing, and as you come in, until you take a step: on a low screen little but the floor by the door would show.
 func _follow(dt: float) -> void:
 	var size := get_viewport().get_visible_rect().size
 	_fit_in(size)
 	var half := Lens.half(size)
 	var wide := WIDE * Fray.S
 	var goal := Vector4(wide / 2, (DEEP + 40) / 2 * Fray.S, _far, _rise)
-	if not Fray.yes(room.get("build")):
-		var you: Variant = room.get("you")
+	var you: Variant = room.get("you")
+	if _from == Vector2.INF:
+		_from = Vector2(you.x, you.y) if you else Vector2.ZERO
+	var stood: bool = not _walked and you != null and _from.distance_to(Vector2(you.x, you.y)) < 6
+	_walked = _walked or not stood
+	if not stood and not Fray.yes(room.get("build")):
 		var at := Vector2(you.x, you.y) * Fray.S if you else Vector2(WIDE, DEEP) / 2 * Fray.S
 		# (Not so far to a side or to the front that much of what lies outside the room shows.)
 		var side := maxf(0, wide / 2 + 0.6 - Lens.SPAN / 2 * (size.x - right) / minf(size.x, size.y))

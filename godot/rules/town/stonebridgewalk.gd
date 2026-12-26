@@ -18,7 +18,7 @@ const SLIP := {
 }
 static var TURN := cos(25 * PI / 180)  # the stick turned further than this: choose again
 ## The models one slips round. Every other one (houses, walls, stairs, the fountain) stops walkers.
-const LITTLE := ["bench", "lamp", "market-stall", "notice-board", "tree-cypress"]
+const LITTLE := ["bench", "lamp", "lantern-post", "broken-fence", "mossy-stone", "market-stall", "notice-board", "tree-cypress"]
 
 # Everything the game draws in town, seen from above: [x, z, half width, half depth, cos and sin of its turn].
 static var _little: Array = []
