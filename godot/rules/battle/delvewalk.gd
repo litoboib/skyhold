@@ -36,26 +36,42 @@ static func d_clear(a: Variant, b: Variant, short := 0.0) -> bool:
 	var R := F.R
 	if not R.walled:
 		return true
-	var ax: float = a.x
-	var ay: float = a.y
-	var dx: float = b.x - ax
-	var dy: float = b.y - ay
-	var d := sqrt(dx * dx + dy * dy)
-	var n := floori((d - short) / 12.0)
+	return clear_line(a.x, a.y, b.x, b.y, short)
+
+
+## The same from (ax, ay) to (bx, by), on ground with walls.
+static func clear_line(ax: float, ay: float, bx: float, by: float, short: float) -> bool:
+	var R := F.R
 	var cols := R.cols
 	var rows := R.rows
-	var grid := R.grid
-	var dcell := R.dcell
+	# With no wall or closed door anywhere in the box between them there is none on the way.
+	var c0 := floori(minf(ax, bx) / DCELL)
+	var c1 := floori(maxf(ax, bx) / DCELL) + 1
+	var r0 := floori(minf(ay, by) / DCELL)
+	var r1 := floori(maxf(ay, by) / DCELL) + 1
+	if c0 >= 0 and r0 >= 0 and c1 <= cols and r1 <= rows:
+		var shut := R.shut
+		var top := r0 * (cols + 1)
+		var low := r1 * (cols + 1)
+		if shut[low + c1] - shut[low + c0] - shut[top + c1] + shut[top + c0] == 0:
+			return true
+	var dx := bx - ax
+	var dy := by - ay
+	var d := sqrt(dx * dx + dy * dy)
+	var n := floori((d - short) / 12.0)
+	var stop := R.stop
+	# (Between two spots of the ground there is no way past its edge.)
+	if c0 >= 0 and r0 >= 0 and c1 <= cols and r1 <= rows:
+		for i in range(1, n + 1):
+			var t := (i * 12.0) / d
+			if stop[floori((ay + dy * t) / DCELL) * cols + floori((ax + dx * t) / DCELL)]:
+				return false
+		return true
 	for i in range(1, n + 1):
 		var t := (i * 12.0) / d
 		var c := floori((ax + dx * t) / DCELL)
 		var r := floori((ay + dy * t) / DCELL)
-		if c < 0 or r < 0 or c >= cols or r >= rows:
-			return false
-		var j := r * cols + c
-		if not grid[j]:
-			return false
-		if dcell[j] >= 0 and not R.map.doors[dcell[j]].open:
+		if c < 0 or r < 0 or c >= cols or r >= rows or stop[r * cols + c]:
 			return false
 	return true
 

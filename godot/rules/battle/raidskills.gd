@@ -56,7 +56,7 @@ static func _use(u: F.Body, k: Dictionary, aggro: Array, force: bool) -> bool:
 				return false
 			for g: F.Body in near:
 				Kit.skill_blow(u, g, k["pow"])
-			R.fx.append({k = "ring", x = u.x, y = u.y, r = k.range, t = 0.3, col = "#ff6b5a", look = "cleave"})
+			R.fx.append({"k": "ring", "x": u.x, "y": u.y, "r": k.range, "t": 0.3, "col": "#ff6b5a", "as": "cleave"})
 		"volley":
 			var spot: Variant = Aim.aimed_at(u)
 			var g: Variant = spot
@@ -69,7 +69,7 @@ static func _use(u: F.Body, k: Dictionary, aggro: Array, force: bool) -> bool:
 				return false
 			for o: F.Body in group.filter(func(o: F.Body) -> bool: return RaidHits.raid_shot_lands(u, o)):
 				Kit.skill_blow(u, o, k["pow"])
-			R.fx.append({k = "ring", x = g.x, y = g.y, r = k.range, t = 0.4, col = "#ff9a3c", look = "volley"})
+			R.fx.append({"k": "ring", "x": g.x, "y": g.y, "r": k.range, "t": 0.4, "col": "#ff9a3c", "as": "volley"})
 		"bleed":
 			var g := ClassPick.takes_one(u, k, aggro, null, force)
 			if not g:
@@ -80,7 +80,7 @@ static func _use(u: F.Body, k: Dictionary, aggro: Array, force: bool) -> bool:
 				from = u,
 			})
 			g.gash = u
-			R.fx.append({k = "ring", x = g.x, y = g.y, r = 16, t = 0.4, col = "#b3122a", look = "rend"})
+			R.fx.append({"k": "ring", "x": g.x, "y": g.y, "r": 16, "t": 0.4, "col": "#b3122a", "as": "rend"})
 		"vanish":
 			var hunters := aggro.filter(func(g: F.Body) -> bool: return g.tgt == u)
 			if not force and hunters.size() < 2 and u.hp / u.max > 0.5:
@@ -160,7 +160,7 @@ static func raid_land() -> void:
 		var g: Variant = l.g
 		# (The mark on the ground shows even where every monster dodged.)
 		if l.has("mark"):
-			var m := {k = "ring", x = g.x, y = g.y, t = 0.45, look = "spell"}
+			var m := {"k": "ring", "x": g.x, "y": g.y, "t": 0.45, "as": "spell"}
 			m.merge(l.mark, true)
 			R.fx.append(m)
 			ClassSkills.spell_ground(l.u, l.ground, g)
@@ -343,7 +343,7 @@ static func raid_taunt(u: F.Body, aggro: Array, force := false) -> bool:
 		g.taunt = RAID.tauntTime
 		g.tgt = u
 		g.threat[u] = g.threat.get(u, 0.0) + 50
-	F.R.fx.append({k = "ring", x = u.x, y = u.y, r = RAID.tauntR, t = 0.6, col = "#ffb347", look = "taunt"})
+	F.R.fx.append({"k": "ring", "x": u.x, "y": u.y, "r": RAID.tauntR, "t": 0.6, "col": "#ffb347", "as": "taunt"})
 	u.tag = Text.t("raid.tag.taunt")
 	u.tagT = 1.2
 	u.mp -= K.mp

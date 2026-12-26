@@ -4,11 +4,11 @@ class_name FloorMarks
 extends MeshInstance3D
 
 var off := false  ## the trial's speed test leaves them out
-var _battle: Battle
+var _battle: BattleView
 var _pen := Pen.new()
 
 
-func _init(of: Battle) -> void:
+func _init(of: BattleView) -> void:
 	_battle = of
 	mesh = ArrayMesh.new()
 	# (drawn in the rules' measure, x and y: laid down here, just over the ground)
@@ -32,7 +32,7 @@ func _draw_all(x: Pen) -> void:
 	var R := Fray.R
 	# First what is the party's own, then over it whatever can hurt them.
 	for f: Dictionary in R.fx:
-		if ClassMarks.underfoot(f):
+		if ClassMarks.underfoot(f) and not f.get("own"):
 			ClassMarks.draw(x, f)
 	SupportMarks.laid(x)
 	TrickMarks.floor(x)
@@ -51,6 +51,8 @@ func _draw_all(x: Pen) -> void:
 		if not u.dead:
 			_unit(x, u, heals and Fray.apart(u, aim.u) < aim.ring.r)
 	for f: Dictionary in R.fx:
+		if f.get("own"):  # (a skill with an effect of its own: scenes/effects/)
+			continue
 		if f.k == "sweep":
 			_sweep(x, f)
 		elif f.k == "ring" and not ClassMarks.underfoot(f):

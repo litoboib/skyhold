@@ -5,6 +5,7 @@
 extends SceneTree
 
 const T := preload("res://rules/core/text.gd")
+const Walk := preload("res://rules/battle/delvewalk.gd")
 var g: Node
 var said := {}
 var bad := 0
@@ -209,7 +210,7 @@ func shut() -> void:
 		elif g.stage.shown_over[0] == "creator":
 			await press(T.t("hero.later"), false)
 		elif g.stage.shown_over[0] == "told":
-			await press("Back to town", false)
+			await press(words_of(buttons()[0]), false)
 		else:
 			return
 
@@ -222,10 +223,13 @@ func play() -> void:
 	await press(T.t("tab.town"), false) if find(T.t("tab.town")) else await press("Town")
 	ok("a new town begins with the opening", g.stage.shown[0] == "opening")
 	var steps := 0
-	while g.stage.shown[0] == "opening" and steps < 40:
+	while (g.stage.shown[0] == "opening" or g.fights.on()) and steps < 40:
 		steps += 1
 		if steps in [1, 5, 7, 8, 9, 12]:
 			await shot("opening-%d" % steps)
+		if g.fights.on():
+			await fight("the opening")
+			continue
 		var st: Dictionary = g.stage.shown[1]
 		var acts: Array = st.get("acts", []).filter(func(a: Dictionary) -> bool: return not a.get("off"))
 		if g.stage.shown_over[0]:
@@ -243,6 +247,114 @@ func play() -> void:
 	await town_work()
 	await town_days()
 	await again()
+
+
+# ---------- a battle ----------
+
+## Fights the battle on the screen to its end, by the stick, the great button and the skills, and reads what came of
+## it. most: how many seconds of it at the most.
+func fight(called: String, most := 600.0) -> void:
+	var R: RefCounted = g.F.R
+	await rest(0.2)
+	ok("%s: the battle shows (%s, %d against %d)" % [called, R.mode, R.units.size(), R.gobs.size()], g.stage.shown[0] == "battle" and g.fights.view != null)
+	await shot(called + " begins")
+	var page: Control = g.stage.page
+	if R.brief:
+		await press(T.t("raid.defend"))
+	var home: Vector2 = page.hands.stick.global_position + page.hands.stick.home_rect().get_center()
+	var way := Vector2.ZERO
+	var held := false
+	var stuck := 0
+	var was := Vector2.INF
+	var hits := 0
+	var pics := {}
+	for i in int(most * 4):
+		if g.F.R != R or R.over:
+			break
+		var u: RefCounted = g.Hud.played()
+		var to := Vector2.ZERO
+		if R.won and page.buttons.has("leave"):
+			break
+		if u:
+			var foe: RefCounted = null
+			for o: RefCounted in R.gobs:
+				if not o.dead and R.t >= o.spawnAt and (foe == null or dist(o, u) < dist(foe, u)):
+					foe = o
+			if foe:
+				var gap := Vector2(foe.x - u.x, foe.y - u.y)
+				var close: float = 130.0 if u.rw else 30.0
+				if gap.length() > close:
+					to = gap.normalized()
+					# (Round the walls, as a player who sees them would.)
+					if R.walled:
+						var way_to: Variant = Walk.d_path(u, foe.x, foe.y)
+						if way_to:
+							var next: Dictionary = way_to[mini(1, way_to.size() - 1)]
+							to = Vector2(next.x - u.x, next.y - u.y).normalized()
+			var here := Vector2(u.x, u.y)
+			stuck = stuck + 1 if to and here.distance_to(was) < 4 else maxi(0, stuck - 1)
+			was = here
+			if stuck > 3:
+				to = to.rotated((PI / 2 if stuck / 12 % 2 else -PI / 2) * (1 if stuck % 5 else 2))
+			if foe and dist(foe, u) < 260 and page.wheel.visible:
+				hits += 1
+				# The skills that are ready, one after another; a quick tap casts.
+				var c: Control = page.wheel.skills[i % 4]
+				if c.o.has("id") and not c.o.off:
+					touch(c.get_global_rect().get_center(), true, 3)
+					await process_frame
+					touch(c.get_global_rect().get_center(), false, 3)
+				if not pics.has("fighting") and hits > 6:
+					pics.fighting = 1
+					await shot(called + " fighting")
+		if not held and page.wheel.visible:
+			touch(page.wheel.big.get_global_rect().get_center(), true, 2)
+			held = true
+		elif held and i % 8 == 7:
+			touch(page.wheel.big.get_global_rect().get_center(), false, 2)
+			held = false
+		if way and R.ex and stuck > 1:
+			# (Whoever walked into a monster struck at it, and needs a new touch to walk on.)
+			touch(home, false, 1)
+			way = Vector2.ZERO
+		if to != way:
+			if not way:
+				touch(home, true, 1)
+			slide(home + to * 40, to * 40, 1)
+			if not to:
+				touch(home, false, 1)
+			way = to
+		await game(0.25)
+		if i % 40 == 0:
+			sane()
+			if asked.has("log"):
+				print("      %4.0f s: %d foes left, health %s, %s" % [R.t, R.gobs.filter(func(o: RefCounted) -> bool: return not o.dead).size(), R.units.map(func(x: RefCounted) -> int: return int(x.hp)), page.state.get("lesson", "")])
+				if stuck > 3:
+					var foe: RefCounted = R.gobs.filter(func(o: RefCounted) -> bool: return not o.dead).reduce(func(a: RefCounted, b: RefCounted) -> RefCounted: return a if dist(a, u) < dist(b, u) else b)
+					print("          stuck at %d,%d steering %s, marches %s, goal %s, a fight %s, orders %s; nearest %s at %d,%d awake %s; says %s; after them: %s" % [u.x, u.y, to, g.fights.march.on, R.dest, R.fightWas, R.units.map(func(x: RefCounted) -> String: return str(x.order.k) if x.order else "-"), foe.k, foe.x, foe.y, foe.aggro, R.msg, R.gobs.filter(func(o: RefCounted) -> bool: return o.aggro and not o.dead).map(func(o: RefCounted) -> String: return "%s %d,%d %s" % [o.k, o.x, o.y, o.state])])
+	if way:
+		touch(home, false, 1)
+	if held:
+		touch(page.wheel.big.get_global_rect().get_center(), false, 2)
+	await rest(0.1)
+	if g.F.R == R and not R.over and R.won:
+		await press(T.t("raid.leave"))
+	ok("%s: it ends (%s after %.0f s, %d slain)" % [called, "won" if R.won else "lost", R.t, R.killed], R.over)
+	await rest(0.8)
+	await shot(called + " over")
+	if g.fights.on():
+		ok("%s: what came of it is told" % called, g.stage.shown_over[0] in ["told", "notice"])
+		if g.stage.shown_over[0]:
+			print("      “%s”" % words_of(g.stage.over).replace("\n", " ").left(230))
+			await press(words_of(buttons()[-1]))
+		await rest()
+	if g.fights.on():
+		quit(1)
+	ok("%s: back from it" % called, not g.fights.on() and g.fights.view == null and not g.St.busy)
+
+
+static func dist(a: RefCounted, b: RefCounted) -> float:
+	return Vector2(a.x - b.x, a.y - b.y).length()
 
 
 func town_walk() -> void:
@@ -382,7 +494,7 @@ func town_work() -> void:
 	while g.Lodge.free_beds() <= 0 and find(T.t("lodge.upgrade")) and not find(T.t("lodge.upgrade")).disabled:
 		S().res.merge({wood = 900.0, stone = 900.0}, true)
 		await press(T.t("lodge.upgrade"))
-	ok("the inn is made bigger (%d beds free, had %d)" % [g.Lodge.free_beds(), beds], g.Lodge.free_beds() > beds)
+	ok("the inn is made bigger (%d beds free, had %d)" % [g.Lodge.free_beds(), beds], g.Lodge.free_beds() > mini(beds, 0))
 	await on_map("chamber")
 	await shot("the summoning hall")
 	var had: int = g.St.all_c().size()

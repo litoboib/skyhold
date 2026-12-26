@@ -12,24 +12,68 @@ Dungeon battles, town defense, the fight in the street that opens a new town, an
 - `fight.gd` holds what is fought with: `F.R` (the battle on now, or null), `F.Battle`, `F.Body` (a champion, a monster or
   a shadow) and `F.Fog`. Places are `{x, y}`.
 - A few names had to change: `u.guard` of a defender is `u.posted`; the street's guards have `k.watch`; an archer's `aimAt`
-  is `aimNext`; a mark's `as` is `look`; `R.map` is set with `R.ground(map)`.
+  is `aimNext`; `R.map` is set with `R.ground(map)`.
 - `townlink.gd` is all a battle asks of the town (the Gazette, the memorial, jobs, pay, the quarter that opens). A battle
-  never loads a file of the town. `jointown.gd` is the one file that knows both: `JoinTown.join()`, once, before the town
-  is loaded.
+  never loads a file of the town. `jointown.gd` is the one file that knows both: `JoinTown.join()`, called by
+  `St.load_town()` itself, and by the first death should nobody have done it.
 - `tripsave.gd` puts a trip into the save. Write the save with `JSON.stringify(State.S, "", false, true)`: names in
   the order they have (gear is added up in that order), numbers in full.
 
-## How a screen runs a battle
+## How to run a live battle, and a trip
 
-1. `Raid.start_dungeon(1)`, `RaidDefense.start_defense()`, `OpeningStreet.start_street()`, or for the Mist
-   `Raid.start_dungeon(1, {kits, lantern, frame, region, fed, far, contract})`.
-2. In every picture `RaidFight.raid_step(dt)`, with steps of at most 0.05 seconds (`js/raidloop.js`); on a trip
-   `Trip.trip_run(true)` instead. While the player is in town, `Trip.trip_tick()`: call it every second or so rather
-   than every five, so that a phone does a little at a time.
-3. The player's orders: `raidorders.gd`, `aim.gd`, `dash.gd`, `freeshot.gd` (the attack button), `gather.gd`,
-   `raidrest.gd`, `camping.gd`, `findask.gd` (questions on a trip), `tripgear.gd` (the pack). Each says why not as text, or ''.
-4. When `F.R.over`, `Raid.raid_close()`. As the game opens: `Burial.bury_left()` (this folder's: it knows the trip), then
-   `Trip.recover_mist()`.
+The game's own screens do all of this in `godot/ui/real/fights.gd`.
+
+**Once, as the game opens:** `St.load_town()` joins the battles to the town by itself; the rest of the opening order is at
+the top of `jointown.gd`.
+
+**Start** (a party stands in `S.champs`; each ends with the signal `raid:open`, and the battle is `F.R`):
+
+| What                  | Call                                                                                                                                                         |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| The goblin town       | `Raid.start_dungeon(1)`                                                                                                                                      |
+| A trip into the Mist  | `Raid.start_dungeon(1, {region, fed, far, kits, lantern, frame, contract})`; nothing happens if it cannot be paid (`Trip.trip_why`, `Mist.shortage` say why) |
+| A break into the town | `RaidDefense.maybe_defend()`: starts one if one waits. No time passes until the player is ready: then `R.brief = ""; R.speed = 1.0`                          |
+| The opening's street  | `OpeningStreet.start_street()`                                                                                                                               |
+
+**In every picture**, `dt` being the seconds since the last one, 0.05 at most:
+
+```gdscript
+Stick.picture()                      # before the step
+if not F.R.mist:
+	for i in int(F.R.speed):         # 0: paused, 2: twice as fast
+		RaidFight.raid_step(dt)
+elif Trip.trip():
+	Trip.trip_run(true)              # it reads the world's clock itself
+if F.R.brief:
+	F.R.msgT = maxf(0, F.R.msgT - dt)
+```
+
+then draw `F.R`. When `F.R.over`, show `F.R.result` and `F.R.won`; as the player leaves, `Raid.raid_close()` (it may start
+the next break). On a trip `Trip.trip_leave()` goes back to town and the trip goes on: from then on `Trip.trip_tick()`
+about once a second, `Trip.trip_look()` to look in again, and the signal `trip:home` when it has ended (`S.tripReport`).
+
+**What the player can do.** `u` is the champion they play: `R.sel`, or `R.lead` where there is a leader.
+
+| Finger                             | Call                                                                                                                                                                                                                                                                 |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The stick                          | `Stick.steer([x, y])`, one long, whenever it moves; `Stick.steer(null)` as it lifts. In a town's defense, where nobody leads: `Stick.nudge(x, y)` for the selected champion                                                                                          |
+| The attack button                  | down: `FreeShot.raid_fire(true, way)`, up: `FreeShot.raid_fire(false)`. `way` is `NAN` if `FreeShot.aims_own(FreeShot.presser())`, else `Stick.angle()`. If `u` is not `FreeShot.presser()`: a tap is `RaidOrders.raid_attack(u, Stick.angle())`                     |
+| Dash                               | `Dash.steer_dash(u, Stick.dir)`: "dash" (then `Stick.go_on()`), "room" (no room: say `raid.noRoom`) or "no"                                                                                                                                                          |
+| A skill                            | the buttons are `RaidOrders.raid_abilities(u)`. A tap: `RaidOrders.raid_cast(u, id)`; on an ally: `raid_cast(u, id, NAN, ally)`; a slash turned by the thumb: `raid_cast(u, id, way)`; let go over a spot: `raid_cast(u, id, NAN, null, spot)`. Gives why not, or "" |
+| A potion                           | `RaidOrders.raid_use_item(u, i)`, bag slot `i`. Gives why not, or ""                                                                                                                                                                                                 |
+| A tap on the ground or a monster   | `Delve.delve_tap(x, y, true)`                                                                                                                                                                                                                                        |
+| A champion's picture               | `RaidOrders.raid_select(u)`                                                                                                                                                                                                                                          |
+| Stay close, Rest, Camp             | `Gather.raid_gather()`, `RaidRest.raid_rest()`, `Trip.raid_camp()`                                                                                                                                                                                                   |
+| A trip's question                  | `FindAsk.ask_view(r)`, `FindAsk.ask_choose(r, answer)`                                                                                                                                                                                                               |
+| The pack                           | `TripGear` and `Pack.craft`; open: `TripGear.pack_wait(R, true)`                                                                                                                                                                                                     |
+| The party by itself, how far to go | `TripMind.by_itself(R, on)`, `Finds.set_far(r, "near" / "half" / "far")`                                                                                                                                                                                             |
+
+Why not, where a call says so, goes to `RaidFight.raid_toast(text)`. What the battle says itself is `R.msg` while `R.msgT > 0`.
+
+**Signals** (`Hooks.on(name, fn)`, all listed in `js/hooks.js`): `raid:open`, `raid:close`, `raid:hud` (buttons and bars have
+changed; also draw them ten times a second), `sound` (name), `fx` (kind, ...: `hit`, `lunge`, `burst`, `slam`, `shake`,
+`restore`), `loot` (where, how many crystals), `trip:home`, `redraw` (the town has changed). Most marks are not signals but
+lie in `R.fx` and `R.txt` until their time `t` runs out.
 
 `F.R` has the field names of today's `R`, but for the few above, and is not a Dictionary: `u.hp` works as before, `u.get("cast")`
 too, but not `u.get("cast", null)` or `u.has("cast")` (use `"cast" in u`). A screen that wants to keep something of its own on a
@@ -57,6 +101,7 @@ on both sides for this (`Num.matched`): the two engines differ in the last one. 
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
 | The shared core: dice, champions, gear, bonds, clock                                                                                                       | `rules/core/`                                                                                                                                                                          | `core.js`                     |
 | The goblin town, every class, star and skill; orders, potions, self-heal, calm and rest, followers, aimed skills, dash, the attack button                  | `raid*`, `delve*`, `class*`, `support*`, `aim`, `dash`, `freeshot`, `gather`, `follow`, `fightstand`, `selfheal`, `potions`, `goblintricks`, `tactics`, `aggro`, `manner`, `townwalls` | `battles.js town`             |
+| Leading them with the stick                                                                                                                                | `stick`                                                                                                                                                                                | `battles.js stick`            |
 | A break into the town: waves, guards, the gate, what the monsters ruin                                                                                     | `raiddefense`, `defenses`                                                                                                                                                              | `battles.js defense`          |
 | The street of the opening                                                                                                                                  | `openingstreet`                                                                                                                                                                        | `battles.js street`           |
 | A trip into the Mist: walking, foes, hunger, weather, finds and their questions, camps, jobs, the pack, making things, changing gear, the party's own mind | `mist*`, `find*`, `camping`, `contracts`, `pack`, `wear`, `trip*`                                                                                                                      | `battles.js mist`             |
@@ -71,12 +116,18 @@ sure the battles then part.
 Run them with `GODOT=/path/to/godot node tools/godot-check/battle/battles.js town` (each about a minute; `home` some
 minutes). The numbers of the last run are in the commit that brought it.
 
+**Speed.** Most of a step goes over some fifty monsters, nearly all asleep: keep loops over `R.gobs` plain (no lambda) and
+leave early. `Battle.count_shut()` adds up the walls so that a clear line of sight costs next to nothing: call it when a
+door opens or a wall changes. `Pack.repack(r)` must be called by whatever changes the bags or gear of a trip during a step
+(the checks stop if it was forgotten).
+
 ## Not checked
 
 - **Deeper levels than the first.** Rooms and corridors (`delvemap.gd`), the other families and the dungeon bosses are
   translated, but no check may enter a deeper level (the owner's rule).
-- **Speed on a phone.** On a desktop a step takes about 0.8 thousandths of a second in the goblin town and 1.3 in the
-  Mist, five to seven times what `js/` takes there.
+- **Speed on a phone.** `speed.js` measures it on the machine it runs on. On a desktop, as a web page, a step takes about
+  0.5 thousandths of a second in the goblin town (95 of 100 under 1.6) and 1.0 in the Mist. A phone may need several times
+  as long.
 
 ## Not here
 

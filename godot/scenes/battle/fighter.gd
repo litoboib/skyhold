@@ -11,7 +11,7 @@ var monster := false
 var look := {}  ## how a monster looks (Fray.look_of)
 var ring_hue := Color.WHITE
 var ringed := false
-var _battle: Battle
+var _battle: BattleView
 var _figure: Figure
 var _beast: Beast
 var _size := 1.0
@@ -43,7 +43,7 @@ static func by_hex(hex: int) -> Color:
 
 
 ## mon: one of the monsters. (Champions: o.c is who they are.)
-func _init(of: Battle, who: Dictionary, mon: bool) -> void:
+func _init(of: BattleView, who: Dictionary, mon: bool) -> void:
 	_battle = of
 	o = who
 	monster = mon

@@ -5,7 +5,7 @@ extends Node3D
 
 const LIT := 8  ## so many of the nearest fires light the ground
 
-var _battle: Battle
+var _battle: BattleView
 var _doors: Array[Dictionary] = []
 var _chests: Array[Dictionary] = []
 var _fires: Array = []
@@ -14,7 +14,7 @@ var _sticks := MultiMesh.new()
 var _flames := MultiMesh.new()
 
 
-func _init(of: Battle) -> void:
+func _init(of: BattleView) -> void:
 	_battle = of
 	var m: Dictionary = Fray.R.map
 	for d: Dictionary in Fray.list(m, "doors"):

@@ -1,8 +1,8 @@
-## Joins the battles to the town: the one file that knows both sides. Call join() once, as the game starts and before the
-## town is loaded. From then on a battle's news, deaths, jobs and pay are the town's (townlink.gd), and the town knows of
+## Joins the battles to the town: the one file that knows both sides. St.load_town() calls join(), so that no
+## screen can forget it. From then on a battle's news, deaths, jobs and pay are the town's (townlink.gd), and the town knows of
 ## the battle that is on and of the trip in its save.
 ##
-## As the game opens: join(), the town is loaded (rules/town/README.md), Burial.bury_left() of this folder,
+## As the game opens: the town is loaded (rules/town/README.md), Burial.bury_left() of this folder,
 ## Trip.recover_mist(), Town.tidy(), St.finish_load().
 extends RefCounted
 

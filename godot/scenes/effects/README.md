@@ -1,0 +1,77 @@
+# Skill effects
+
+What is seen when a skill is used. Adding one takes no programming: put the pictures in `art/`, and describe the
+effect in `effects.json`.
+
+## Adding an effect, step by step
+
+1. Put the picture (a PNG) into `art/`. Its file name, without `.png`, is how the table calls it.
+2. Write a line about it in `art/LICENCES.md`: the file, where it came from, its licence. Without that it does not go in.
+3. Open `effects.json` and find the skill. Every skill of the game is there by name. One with only a name keeps
+   today's drawn marks.
+4. Say what is seen at up to three moments:
+   - `cast`: at whoever uses the skill
+   - `flight`: on the way to the target (for skills that fly or shine across)
+   - `hit`: where it lands
+5. Look at it: the trial's Battle, button Effects.
+
+Each moment is a list of small pictures, all played at once. A moment that is left out keeps today's mark; `"none"`
+shows nothing at all.
+
+```json
+"hit": [
+  { "picture": "ring", "color": "#ff8a30", "lies": true, "size": 1.5, "grow": 2, "time": 0.4 },
+  { "picture": "spark", "color": "#ffeeb0", "count": 8, "size": 0.3, "speed": 2, "time": 0.6 }
+]
+```
+
+| Word                    | What it does                                                                        | If left out |
+| ----------------------- | ----------------------------------------------------------------------------------- | ----------- |
+| `picture`               | The file in `art/`, without `.png`                                                  | (needed)    |
+| `color`                 | Its colour, or `"skill"` for the colour the game gives that shot                    | `"skill"`   |
+| `size`                  | How wide, in metres (a champion stands about 1.4 high)                              | 0.5         |
+| `reach`                 | Instead of `size`: as wide as the skill reaches (1: exactly; 1.3: a little further) |             |
+| `grow`                  | How many times as large at its end (0.5: it shrinks)                                | 1           |
+| `time`                  | Seconds it lasts, at most 1.5                                                       | 0.4         |
+| `wait`                  | Seconds before it starts                                                            | 0           |
+| `count`                 | How many of them, at most 16                                                        | 1           |
+| `apart`                 | Seconds between one and the next of `count`                                         | 0           |
+| `spread`                | How far they are scattered at the start, in metres                                  | 0           |
+| `speed`, `rise`, `fall` | How fast they fly outward and upward (metres a second), and how strongly they drop  | 0           |
+| `turn`                  | `"way"`: turned toward the target. `"any"`: each turned at random                   | upright     |
+| `spin`                  | Turns a second. With `"swings": true` instead: one swing that wide, like a blade    | 0           |
+| `height`                | How high above the ground, in metres                                                | 0.75, or 0  |
+| `lies`                  | `true`: flat on the ground                                                          | facing us   |
+| `stands`                | `true`: stands up from the ground, like a shaft of light                            |             |
+| `stretch`               | `true`, in `flight`: one long ray from the caster to the target                     |             |
+| `follows`               | `true`: goes along with whoever it is on                                            |             |
+| `solid`                 | `true`: covers what is behind it (smoke, soot). Otherwise it shines, like light     | shines      |
+| `frames`                | How many pictures stand beside each other in one row of the file: played in turn    | 1           |
+| `strong`                | How strong, from 0 to 1                                                             | 1           |
+
+## Keeping it quick and readable
+
+At most 96 small pictures at once in a battle (the oldest go first), 16 from one line, none longer than 1.5 seconds or
+wider than 6 metres. What costs a phone most is large pictures lying over one another: at most two or three as wide
+as the skill reaches, the rest small. A whole skill should be over in about a second. The red warnings on the ground
+must stay easy to see, so nothing solid and red on the ground.
+
+Changing Animations to off in the game's settings shows today's marks instead of effects.
+
+## Looking for pictures
+
+- **Kind:** single shapes on a **transparent** background: glows, sparks, streaks, rings, slashes, smoke, flames, magic
+  circles, cracks. White or grey is best, as the table gives the colour, and one picture then serves many skills.
+- **Direction:** anything that flies or strikes points to the **right** in the picture.
+- **Size:** square, 128 or 256 dots wide. 512 only for something as large as a magic circle. Larger is wasted.
+- **Moving ones:** a **sheet**, with 4 to 8 pictures of the same size in **one row** in one file. (Sheets with several
+  rows can be cut into one row; send them as they are.) Not GIFs or videos.
+- **Licence:** **CC0** ("public domain") only. The page must say so. Keep its address.
+- **Not:** black backgrounds, whole scenes, painted people, or effects made as projects for another game engine.
+
+## For programmers
+
+`effects.gd` learns which skill was used from the name over its champion's head (`tag`), and where from the battle's
+`fx` marks and signals; the rules know nothing of effects. After a new skill in `js/`:
+`node tools/godot-check/scenes/effectlist.mjs` adds its line. The pictures here are drawn by
+`tools/godot-check/scenes/effectart.js`.

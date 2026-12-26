@@ -98,6 +98,11 @@ func stores() -> void:
 	hands.add_child(row)
 	row.position = Vector2(8, 8)
 	K.quiet(row)
+	if state.get("trip"):
+		var m := trip_button()
+		hands.add_child(m)
+		m.size = Vector2(80, 48)
+		m.position = Vector2(6, size.y - 6 - maxf(48, m.get_combined_minimum_size().y))
 
 
 func bar() -> void:

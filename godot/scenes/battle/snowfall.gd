@@ -6,12 +6,12 @@ extends MeshInstance3D
 const MANY := 300
 const BOX := Vector3(24, 5, 17)
 
-var _battle: Battle
+var _battle: BattleView
 var _left := 0.0
 var _t := 0.0
 
 
-func _init(of: Battle, left: float) -> void:
+func _init(of: BattleView, left: float) -> void:
 	_battle = of
 	_left = left
 	var a := []

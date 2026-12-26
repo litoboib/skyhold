@@ -31,5 +31,5 @@ static func hunt_mul(r: F.Battle) -> float:
 static func going_round(r: F.Battle) -> bool:
 	return (
 		r.mist != null and r.mist.get("round", false)
-		and not r.gobs.any(func(g: F.Body) -> bool: return g.aggro and not g.dead)
+		and not r.awake()
 	)

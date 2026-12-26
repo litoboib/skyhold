@@ -17,6 +17,9 @@ const Journal := preload("res://ui/real/journal.gd")
 const Start := preload("res://ui/real/start.gd")
 const Taps := preload("res://ui/real/taps.gd")
 const Streets := preload("res://ui/real/streets.gd")
+const Fights := preload("res://ui/real/fights.gd")
+const Hud := preload("res://ui/real/hud.gd")
+const Trips := preload("res://ui/real/trips.gd")
 const Stage := preload("res://ui/stage.gd")
 const K := preload("res://ui/kit.gd")
 const Iron := preload("res://ui/look/iron.gd")
@@ -26,7 +29,6 @@ const Hooks := preload("res://rules/core/hooks.gd")
 const Clock := preload("res://rules/core/clock.gd")
 const Acts := preload("res://rules/town/acts.gd")
 const After := preload("res://rules/town/aftermath.gd")
-const Burial := preload("res://rules/town/burial.gd")
 const Defenses := preload("res://rules/town/defenses.gd")
 const Homes := preload("res://rules/town/homes.gd")
 const Lodge := preload("res://rules/town/lodge.gd")
@@ -36,6 +38,12 @@ const Tax := preload("res://rules/town/tax.gd")
 const Town := preload("res://rules/town/town.gd")
 const Units := preload("res://rules/town/units.gd")
 const Weather := preload("res://rules/town/weather.gd")
+const CoreState := preload("res://rules/core/state.gd")
+const F := preload("res://rules/battle/fight.gd")
+const Grave := preload("res://rules/battle/burial.gd")
+const JoinTown := preload("res://rules/battle/jointown.gd")
+const RaidDefense := preload("res://rules/battle/raiddefense.gd")
+const Trip := preload("res://rules/battle/trip.gd")
 
 const TICK := 30.0  # seconds from one look at the town's hours to the next
 const SOON := 500  # ms: a tap this soon after a question or a payment was meant for what was there before
@@ -44,6 +52,7 @@ const NEAR := 30.0  # ... and so is a second tap this close to the first
 @export var solid := false
 var stage := Stage.new()
 var streets: Streets = null  # the 3D town, once it is there
+var fights := Fights.new(self)  # the battle, while there is one
 var over := ""  # "settings", "journal", or ""
 var journal_said := ""
 var told := {}  # words over the page, with a button
@@ -65,15 +74,21 @@ var _down := {}
 var _warn: Control = null
 var _reason := ""
 var _names := ""
+var _chip := ""
 
 
 func _ready() -> void:
 	add_child(stage)
+	add_child(fights)
 	Prefs.bring()
+	CoreState.SET = Prefs.SET
+	CoreState.set_saver = Prefs.keep
+	JoinTown.join()
 	Ui.town = Prefs.SET.get("town", "walk")
 	stage.asked.connect(_asked)
 	stage.set_text_size(Prefs.text_size())
 	Hooks.on("redraw", draw)
+	Hooks.on("trip:home", _home)
 	Hooks.on("save:warning", _warning)
 	Hooks.on("death:unsaved", _unwritten)
 	# (The clock keeps what it is told for good, so it must not hold on to this game itself.)
@@ -100,6 +115,7 @@ func _build_town() -> void:
 
 func _exit_tree() -> void:
 	Hooks.off("redraw", draw)
+	Hooks.off("trip:home", _home)
 	Hooks.off("save:warning", _warning)
 	Hooks.off("death:unsaved", _unwritten)
 
@@ -112,9 +128,10 @@ func begin() -> void:
 	St.set_s(had if had is Dictionary else St.fresh())
 	if St.problem:
 		note(C.t("save." + St.problem))
-	var fell: Array = Burial.bury_left()
+	var fell: Array = Grave.bury_left()
 	if fell:
 		note(C.t("save.fell", {names = ", ".join(fell)}))
+	Trip.recover_mist()
 	Defenses.check_break()
 	Town.tidy()
 	Lodge.hap_tick()
@@ -122,6 +139,7 @@ func begin() -> void:
 	_weather = weather()
 	draw()
 	St.finish_load()
+	RaidDefense.maybe_defend.call_deferred()
 
 
 ## A word to the player on the start screen.
@@ -186,14 +204,17 @@ func _follow() -> void:
 func framed(tab: String, state: Dictionary, own := "tab") -> Dictionary:
 	state[own] = tab
 	state.say = C.bare(Front.tip())
-	return state
+	return Trips.chip(state)
 
 
 func _show_page() -> void:
 	var step := opening_now()
 	var walks := false
+	if fights.on():
+		stage.show_page("battle", Hud.state(fights), true)
+		return
 	if Ui.view == "lobby":
-		stage.show_page("lobby", Front.lobby())
+		stage.show_page("lobby", Trips.chip(Front.lobby()))
 	elif Portal.town_empty() and not St.busy:
 		stage.show_page("fallen", Start.empty())
 	elif step:
@@ -235,8 +256,16 @@ func _show_page() -> void:
 
 func _show_over() -> void:
 	var list := tax_due()
+	var trip := fights.over_page() if fights.on() else Trips.over_page()
 	if question:
 		stage.show_over("ask", {title = question.title, text = question.text, yes = question.yes, no = question.no})
+	elif fights.on() or (trip and not list):
+		if trip and stage.shown_over[0] != trip[0]:
+			since = Time.get_ticks_msec()
+		if trip:
+			stage.show_over(trip[0], trip[1])
+		else:
+			stage.show_over()
 	elif told:
 		stage.show_over("told", told)
 	elif list:
@@ -260,7 +289,7 @@ func _show_over() -> void:
 
 ## Those the tax question is about, once the player is free to answer it.
 func tax_due() -> Array:
-	if St.busy or Ui.view == "lobby" or St.S.get("tripReport") or stage.turn or opening_now():
+	if St.busy or Ui.view == "lobby" or Trips.open or Trips.told or St.S.get("tripReport") or stage.turn or opening_now():
 		return []
 	return Tax.tax_ask()
 
@@ -292,6 +321,8 @@ func _asked(what: String, with: Dictionary) -> void:
 		if what == "yes":
 			then.call()
 		return
+	if fights.on():
+		return fights.asked(what, with)
 	if stage.shown_over[0] == "notice" and Time.get_ticks_msec() - since < SOON + 200:
 		return
 	Taps.go(self, what, with)
@@ -333,7 +364,7 @@ func _input(e: InputEvent) -> void:
 
 ## Time stands still: the phone is held upright, or the tax question is open.
 func holds() -> bool:
-	return stage.turn != null or stage.shown_over[0] == "notice"
+	return stage.turn != null or (stage.shown_over[0] == "notice" and not fights.on() and not Trips.over_page())
 
 
 func weather() -> String:
@@ -362,6 +393,7 @@ func _process(dt: float) -> void:
 	if _second <= 0:
 		_second = 1.0
 		Clock.world_now()
+		_out()
 		if not St.busy and not stage.turn and Ui.view == "game" and Portal.skip_days():
 			hours()
 			draw()
@@ -376,6 +408,11 @@ func _process(dt: float) -> void:
 ## Every half minute: the hours that have gone by, and the page again if anything on it changed.
 func tick() -> void:
 	Clock.world_now()
+	if Trip.watching() and St.busy:
+		# (In the field with a party on a trip, the town's hours go on.)
+		St.busy = false
+		hours()
+		St.busy = true
 	if St.busy:
 		return
 	if hours() or Ui.tab == "wild" or weather() != _weather or Ui.view == "lobby" or stage.shown[0] == "town":
@@ -390,13 +427,34 @@ func anew() -> void:
 	_owed = false
 	_weather = weather()
 	draw()
+	RaidDefense.maybe_defend()
+
+
+## A party out in the Mist goes on while the player is in town; what the town shows of them is kept up to date.
+func _out() -> void:
+	if not Trip.trip() or Trip.watching() or stage.turn:
+		return
+	var all := St.all_c().size()
+	Trip.trip_tick()
+	if not Trip.trip() or all != St.all_c().size():
+		draw()
+	elif not St.busy and _down.is_empty():
+		var now := str(Trips.chip({}))
+		if now != _chip or stage.shown_over[0] in ["notice", "find"]:
+			_chip = now
+			_show_page()
+			_show_over()
+
+
+func _home() -> void:
+	draw.call_deferred()
 
 
 func _notification(what: int) -> void:
 	# (The world only moves while the game is in view: put away, it stops, and the save keeps when.)
 	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_CLOSE_REQUEST] and St.S:
 		Clock.clock_pause()
-		if St.S.get("started") and not St.busy:
+		if St.S.get("started") and (not St.busy or Trip.watching()):
 			St.save()
 
 

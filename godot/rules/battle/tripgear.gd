@@ -5,6 +5,7 @@
 extends RefCounted
 
 const F := preload("res://rules/battle/fight.gd")
+const Pack := preload("res://rules/battle/pack.gd")
 const Num := preload("res://rules/core/num.gd")
 const State := preload("res://rules/core/state.gd")
 const Text := preload("res://rules/core/text.gd")
@@ -15,7 +16,7 @@ const Wear := preload("res://rules/battle/wear.gd")
 
 ## Whether a monster is after the party.
 static func hunted(r: F.Battle) -> bool:
-	return r.gobs.any(func(g: F.Body) -> bool: return g.aggro and not g.dead)
+	return r.awake()
 
 
 ## The party stands still while its pack is open, so that it does not walk into a fight unseen.
@@ -52,6 +53,7 @@ static func _refit(r: F.Battle, u: F.Body, change: Callable) -> String:
 	var worn := func() -> Array: return u.c.eq.values().filter(func(it: Variant) -> bool: return it != null)
 	var before: Array = worn.call()
 	var said: String = change.call()
+	Pack.repack(r)
 	var after: Array = worn.call()
 	for it: Dictionary in before:
 		if _lacks(after, it):

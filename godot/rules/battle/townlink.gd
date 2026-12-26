@@ -8,7 +8,11 @@ const Clock := preload("res://rules/core/clock.gd")
 static var report_town := func(_text: String) -> void: pass  # the Gazette (js/hold.js)
 static var record_loss := func(_c: Dictionary) -> void: pass  # the memorial and those left behind
 static var legend_after := func(_c: Dictionary, _win: bool) -> void: pass
-static var note_death := func(_c: Dictionary, _how: Dictionary, _again: bool) -> void: pass  # js/deathnote.js
+## The death note (js/deathnote.js): the fallen stay dead even if the save is lost. This one must never be missing: if a
+## champion falls and nobody has joined the battles to the town yet, that is done now.
+static var note_death := func(c: Dictionary, how: Dictionary, again: bool) -> void:
+	load("res://rules/battle/jointown.gd").join()
+	note_death.call(c, how, again)
 ## What the death notes beside the save say, as the game opens: [[the living champion meant, how they died], ...].
 static var left_notes := func() -> Array: return []
 static var free_reserve := func() -> Array: return State.have(State.S, "bench", [])  # without a job (js/wildgate.js)

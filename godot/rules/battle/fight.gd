@@ -282,6 +282,9 @@ class Battle:
 	var fire: Variant = null
 	var swing: Variant = null
 	var mist: Variant = null  # what is a trip's own (js/mist.js)
+	# What all they wear and carry weighs, kept while a step lasts (pack.gd). -1: no step is on; NAN: not weighed yet, or
+	# something was taken, used or found since.
+	var carried := -1.0
 	# the walkable ground, out of map (ground() keeps the two together)
 	var grid := PackedByteArray()
 	var dcell := PackedInt32Array()
@@ -291,6 +294,8 @@ class Battle:
 	var w := 0.0
 	var h := 0.0
 	var halls := false  # rooms and corridors, not open land
+	var stop := PackedByteArray()  # 1: a wall or a closed door
+	var shut := PackedInt32Array()  # how many cells are walls or closed doors above and left of each corner (count_shut)
 
 	func ground(m: Dictionary) -> void:
 		map = m
@@ -303,6 +308,31 @@ class Battle:
 			dcell = m.dcell
 			cols = m.cols
 			rows = m.rows
+			count_shut()
+
+	## Adds up the walls and the closed doors, so that any stretch of the ground is known to be free of them at once
+	## (delvewalk.gd). To be done again whenever a door opens.
+	func count_shut() -> void:
+		if not walled:
+			return
+		var wide := cols + 1
+		stop.resize(cols * rows)
+		shut.resize(wide * (rows + 1))
+		shut.fill(0)
+		for r in rows:
+			var line := 0
+			for c in cols:
+				var i := r * cols + c
+				stop[i] = int(not grid[i] or (dcell[i] >= 0 and not map.doors[dcell[i]].open))
+				line += stop[i]
+				shut[(r + 1) * wide + c + 1] = shut[r * wide + c + 1] + line
+
+	## Whether any monster is awake.
+	func awake() -> bool:
+		for g in gobs:
+			if g.aggro and not g.dead:
+				return true
+		return false
 
 	## The battle is over and nobody looks at it any more. Without this its bodies, who know each other, stay in memory.
 	func clear() -> void:

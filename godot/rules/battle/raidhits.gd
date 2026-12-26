@@ -89,6 +89,7 @@ static func _slain(g: F.Body, u: F.Body) -> void:
 				RaidFight.raid_toast(Text.t("field.noGear", {name = Inventory.grade_name(gear)}))
 			else:
 				R.mist.gear.append(gear)
+				Pack.repack(R)
 				Mist.note(R, Text.t("raid.mist.found", {item = Inventory.grade_name(gear)}))
 		if g.boss:
 			Mist.note(R, Text.t("trip.slew", {name = Combat.kind_of(g).n}))

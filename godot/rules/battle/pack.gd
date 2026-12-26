@@ -2,6 +2,7 @@
 ## fixed by how many set out, so a death cannot delete existing loot.
 extends RefCounted
 
+const Num := preload("res://rules/core/num.gd")
 const F := preload("res://rules/battle/fight.gd")
 const Tables := preload("res://rules/core/tables.gd")
 const State := preload("res://rules/core/state.gd")
@@ -28,26 +29,58 @@ static func field_weight(m: Dictionary) -> float:
 	return m.get("wood", 0.0) + m.get("stone", 0.0) + ceilf((m.get("herbs", 0.0) + m.get("ore", 0.0)) / 2)
 
 
-static func measure(team: Array, m: Dictionary) -> Dictionary:
-	var weight: float = (
-		m.get("rations", m.get("food", 0.0)) + m.kits * 2 + (1.0 if m.get("lantern") else 0.0) + field_weight(m)
-		+ m.get("boxes", []).size() * Tables.of("findkinds").FINDS.box.weighs
-	)
+## The strongboxes, the gear they found, and all they wear and have in their bags.
+static func _things(team: Array, m: Dictionary) -> float:
+	var weight: float = m.get("boxes", []).size() * Tables.of("findkinds").FINDS.box.weighs
 	for c: Dictionary in team:
-		for it: Variant in c.get("eq", {}).values():
-			weight += item_weight(it)
+		var eq: Dictionary = c.get("eq", {})
+		for k: String in eq:
+			weight += item_weight(eq[k])
 		for it: Variant in c.inv if c.get("inv") else []:
-			weight += item_weight(it)
+			if it:
+				weight += item_weight(it)
 	for it: Dictionary in m.get("gear", []):
 		weight += item_weight(it)
-	var capacity := 8 + 26.0 * team.size() + (12.0 if m.get("frame") else 0.0)
+	return weight
+
+
+static func measure(team: Array, m: Dictionary) -> Dictionary:
+	return _measured(team.size(), m, _things(team, m))
+
+
+static func _measured(size: int, m: Dictionary, things: float) -> Dictionary:
+	var weight: float = (
+		m.get("rations", m.get("food", 0.0)) + m.kits * 2 + (1.0 if m.get("lantern") else 0.0) + field_weight(m) + things
+	)
+	var capacity := 8 + 26.0 * size + (12.0 if m.get("frame") else 0.0)
 	return {
 		weight = weight, capacity = capacity, heavy = weight > capacity * 0.75, free = maxf(0, capacity - weight)
 	}
 
 
 static func load_info(r: F.Battle) -> Dictionary:
-	return measure(r.units.map(func(u: F.Body) -> Dictionary: return u.c), r.mist)
+	if r.carried >= 0:
+		if Num.matched and r.carried != _things(_team(r), r.mist):
+			push_error("Something in the packs changed, and nobody said so (repack)")
+		return _measured(r.units.size(), r.mist, r.carried)
+	var things := _things(_team(r), r.mist)
+	if is_nan(r.carried):
+		r.carried = things
+	return _measured(r.units.size(), r.mist, things)
+
+
+static func _team(r: F.Battle) -> Array:
+	var team := []
+	for u in r.units:
+		team.append(u.c)
+	return team
+
+
+## Whoever changes what a champion wears or carries, or the gear or boxes of a trip, while a step of the battle runs says
+## so here: it is weighed again.
+static func repack(r: F.Battle) -> void:
+	if r and r.carried >= 0:
+		r.carried = NAN
 
 
 # ---------- made in the field ----------
@@ -66,7 +99,7 @@ static func _available(r: F.Battle, id: String, w: float, s: float, c: float) ->
 	if id == "dropWood" or id == "dropStone":
 		return true
 	if (
-		r.gobs.any(func(g: F.Body) -> bool: return g.aggro and not g.dead)
+		r.awake()
 		or r.units.any(func(u: F.Body) -> bool: return not u.dead and u.cast != null)
 	):
 		return false

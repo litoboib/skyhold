@@ -32,7 +32,7 @@ static func _say(o: F.Body, id: String, col := "#ffe9a8") -> void:
 
 
 static func _mark(at: Variant, as_name: String, r := 20.0, secs := 0.5, more := {}) -> void:
-	var m := {k = "ring", x = at.x, y = at.y, r = r, t = secs, full = secs, col = "#ffe9a8", look = as_name}
+	var m := {"k": "ring", "x": at.x, "y": at.y, "r": r, "t": secs, "full": secs, "col": "#ffe9a8", "as": as_name}
 	m.merge(more, true)
 	F.R.fx.append(m)
 
@@ -458,9 +458,12 @@ static func class_step(dt: float) -> void:
 	for g in R.gobs:
 		if g.dead:
 			continue
-		g.pin = maxf(0, g.pin - dt)
-		g.mire = maxf(0, g.mire - dt)
-		g.feeble = maxf(0, g.feeble - dt)
+		if g.pin:
+			g.pin = maxf(0, g.pin - dt)
+		if g.mire:
+			g.mire = maxf(0, g.mire - dt)
+		if g.feeble:
+			g.feeble = maxf(0, g.feeble - dt)
 		if g.shove:
 			var s := minf(dt, g.shove.left)
 			var x: float = g.x + g.shove.x * s

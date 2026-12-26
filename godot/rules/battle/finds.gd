@@ -279,7 +279,7 @@ static func tick_finds(r: F.Battle, dt: float) -> void:
 	var L := r.lead
 	# (Below nothing it goes on: how long they have looked for something.)
 	m.askIn -= dt / Tables.TRIP.sleepSpeed if m.get("sleepUntil") or FindLast.going_round(r) else dt
-	var fight := r.gobs.any(func(g: F.Body) -> bool: return g.aggro and not g.dead)
+	var fight := r.awake()
 	if FindWait.hold_ask(r, fight):
 		State.save()
 	# (A pack that is up, or killed, in the fight is no question any more: see below.)
