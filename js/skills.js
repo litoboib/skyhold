@@ -332,7 +332,7 @@ export const TANK_SKILLS = {
     pow: 0.02,
     dur: 8,
     at: 0.55,
-    d: 'Brings back 2% of their full health every second for 8 seconds.',
+    d: 'Brings back 2% of their full health every second for 8 seconds. Monsters nearby grow angrier at the tank.',
   },
 };
 // Mage spells, one path per element. A mage walks their own element's path: each spell
