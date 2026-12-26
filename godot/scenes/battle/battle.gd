@@ -25,6 +25,7 @@ var town := true  ## open ground, with no halls
 var field := false  ## a town's defense, by day
 var time := 0.0
 var look := Vector3.INF
+var place: RuinedTown
 var props: BattleProps
 var camp: Camp
 var fighters: Fighters
@@ -40,6 +41,7 @@ var _parts: Array[Node] = []
 var _apart: Array[Dictionary] = []
 var _seen: ImageTexture
 var _seen_at := -1.0
+var _fog_was := [null, null]
 
 
 func _init() -> void:
@@ -68,14 +70,14 @@ func show_battle(battle: Dictionary) -> void:
 	fx = Fx.new()
 	_fog(true)
 	if town:
-		_part(RuinedTown.new(self))
+		place = _part(RuinedTown.new(self))
 	props = _part(BattleProps.new(self))
 	camp = _part(Camp.new(self))
 	marks = _part(FloorMarks.new(self))
 	fighters = _part(Fighters.new(self))
 	over = _part(Overlay.new(self))
 	Paint.night = false
-	RenderingServer.global_shader_parameter_set("haze", Vector4(1000, 1, 0, 0))
+	Light.tell(&"haze", Vector4(1000, 1, 0, 0))
 
 
 func _part(n: Node) -> Node:
@@ -162,10 +164,12 @@ func step(dt: float, still := false) -> void:
 	planes = camera.get_frustum()
 	var lead: Dictionary = al[0]
 	var at := Vector3(lead.x * Fray.S, 0, lead.y * Fray.S)
-	RenderingServer.global_shader_parameter_set("leader", Vector4(at.x, 0, at.z, 0))
+	Light.tell(&"leader", Vector4(at.x, 0, at.z, 0))
 	_fog()
 	for a in _apart:
 		a.node.visible = sees_box(a.box)
+	if town:
+		place.step(look)
 	camp.step()
 	_light(at)
 	props.step(dt)
@@ -249,6 +253,9 @@ func _fog(anew := false) -> void:
 	if not anew and _seen_at == F.t:
 		return
 	_seen_at = F.t
+	if not anew and F.seen == _fog_was[0] and F.vis == _fog_was[1]:
+		return
+	_fog_was = [F.seen.duplicate(), F.vis.duplicate()]
 	var dark: Array = DARK[1 if town else 0]
 	var never := roundi((1 - float(dark[0])) * 255)
 	var n: int = F.seen.size()
@@ -268,8 +275,8 @@ func _fog(anew := false) -> void:
 
 
 func _tell_fog(size: Vector2, kept: float) -> void:
-	RenderingServer.global_shader_parameter_set("seen_map", _seen)
-	RenderingServer.global_shader_parameter_set("seen_fit", Vector4(size.x, size.y, kept, 0))
+	Light.tell(&"seen_map", _seen)
+	Light.tell(&"seen_fit", Vector4(size.x, size.y, kept, 0))
 
 
 ## Where a spot of the level, h up, is on the screen.

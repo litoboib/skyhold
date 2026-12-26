@@ -10,13 +10,15 @@ var across := 36.0:  ## how much ground the shadow picture covers
 	set(much):
 		across = much
 		_cam.size = much
+static var _told := {}
+static var _names: Array[Array] = []
 var env := Environment.new()
 var shadows := true:
 	set(on):
 		shadows = on
 		_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS if on else SubViewport.UPDATE_DISABLED
 		if not on:
-			_tell("shade_at", Projection(Vector4.ZERO, Vector4.ZERO, Vector4.ZERO, Vector4(9, 9, 9, 1)))
+			tell(&"shade_at", Projection(Vector4.ZERO, Vector4.ZERO, Vector4.ZERO, Vector4(9, 9, 9, 1)))
 var _view := SubViewport.new()
 var _cam := Camera3D.new()
 var _back := Transform3D.IDENTITY
@@ -47,37 +49,46 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	_tell("shade_map", _view.get_texture())
+	tell(&"shade_map", _view.get_texture())
 
 
-static func _tell(what: StringName, value: Variant) -> void:
+## Hands every paint a value at once. (Only what changed: each is a call into the engine.)
+static func tell(what: StringName, value: Variant) -> void:
+	if value is Object:
+		_told.erase(what)
+	elif _told.get(what) == value:
+		return
+	else:
+		_told[what] = value
 	RenderingServer.global_shader_parameter_set(what, value)
 
 
 ## The sky's colour, the light from it and off the ground, and the sun's.
 func sky(back: Color, from_sky: Vector3, from_floor: Vector3, sun: Vector3) -> void:
 	env.background_color = back
-	_tell("haze_color", Vector3(back.r, back.g, back.b))
-	_tell("sky_light", from_sky)
-	_tell("floor_light", from_floor)
-	_tell("sun_light", sun)
+	tell(&"haze_color", Vector3(back.r, back.g, back.b))
+	tell(&"sky_light", from_sky)
+	tell(&"floor_light", from_floor)
+	tell(&"sun_light", sun)
 
 
 func haze(from: float, deep: float) -> void:
-	_tell("haze", Vector4(from, deep, 0, 0))
+	tell(&"haze", Vector4(from, deep, 0, 0))
 
 
 ## The i-th small light: where, how far it reaches, its light and how fast it falls off.
 func lamp(i: int, at: Vector3, reach: float, hue: Vector3, falls := 2.0) -> void:
-	_tell("lamp_at_%d" % i, Vector4(at.x, at.y, at.z, reach))
-	_tell("lamp_hue_%d" % i, Vector4(hue.x, hue.y, hue.z, falls))
+	while _names.size() <= i:
+		_names.append([StringName("lamp_at_%d" % _names.size()), StringName("lamp_hue_%d" % _names.size())])
+	tell(_names[i][0], Vector4(at.x, at.y, at.z, reach))
+	tell(_names[i][1], Vector4(hue.x, hue.y, hue.z, falls))
 
 
 ## The sun stands at `from` from where the camera looks. The shadow picture moves by whole dots, so that the
 ## edges of shadows stand still while you walk.
 func sun(look: Vector3, from: Vector3) -> void:
 	_way = from.normalized()
-	_tell("sun_way", _way)
+	tell(&"sun_way", _way)
 	if not shadows:
 		return
 	var turn := Basis.looking_at(-from)
@@ -91,16 +102,16 @@ func sun(look: Vector3, from: Vector3) -> void:
 	var fit := Projection(
 		Vector4(1 / across, 0, 0, 0), Vector4(0, -1 / across, 0, 0), Vector4(0, 0, -1 / DEEP, 0), Vector4(0.5, 0.5, 0, 1)
 	)
-	_tell("shade_at", fit * Projection(_back))
+	tell(&"shade_at", fit * Projection(_back))
 
 
 ## The light from above on a battle's party, which throws the shadows: from where, at what, how wide its cone is
 ## (the angle from its middle to its edge), how much of that is soft, and how far it reaches.
 func spot(from: Vector3, to: Vector3, hue: Vector3, wide: float, soft: float, reach: float) -> void:
 	var way := (from - to).normalized()
-	_tell("spot_at", Vector4(from.x, from.y, from.z, reach))
-	_tell("spot_way", Vector4(way.x, way.y, way.z, cos(wide)))
-	_tell("spot_hue", Vector4(hue.x, hue.y, hue.z, cos(wide * (1 - soft))))
+	tell(&"spot_at", Vector4(from.x, from.y, from.z, reach))
+	tell(&"spot_way", Vector4(way.x, way.y, way.z, cos(wide)))
+	tell(&"spot_hue", Vector4(hue.x, hue.y, hue.z, cos(wide * (1 - soft))))
 	if not shadows or not hue:
 		return
 	_cam.projection = Camera3D.PROJECTION_PERSPECTIVE
@@ -109,18 +120,18 @@ func spot(from: Vector3, to: Vector3, hue: Vector3, wide: float, soft: float, re
 	_back = _cam.global_transform.affine_inverse()
 	var k := 0.5 / tan(wide)
 	var fit := Projection(Vector4(k, 0, 0, 0), Vector4(0, -k, 0, 0), Vector4(-0.5, -0.5, -1 / DEEP, -1), Vector4.ZERO)
-	_tell("shade_at", fit * Projection(_back))
+	tell(&"shade_at", fit * Projection(_back))
 
 
 ## A light without a shadow, from far away.
 func rim(way: Vector3, hue: Vector3) -> void:
-	_tell("sun_way", way.normalized())
-	_tell("sun_light", hue)
+	tell(&"sun_way", way.normalized())
+	tell(&"sun_light", hue)
 
 
 ## How many of the small lights burn, and whether the sun (or else the spot) throws the shadows.
 func burning(lamps: int, day: bool) -> void:
-	_tell("night", Vector4(lamps, 1 if day else 0, 0, 0))
+	tell(&"night", Vector4(lamps, 1 if day else 0, 0, 0))
 
 
 ## Whether a ball's shadow may be seen: it is in the shadow picture, and on its way down to the ground it does not

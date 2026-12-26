@@ -3,7 +3,11 @@
 class_name RuinedTown
 extends Node3D
 
+const STEP := 0.2  ## how fine the ground's grid is
+const GRID := Vector2(28, 16)  ## and how large: more than the camera sees
+
 var _battle: Battle
+var _grid: MeshInstance3D
 var _m: Dictionary
 
 
@@ -13,10 +17,10 @@ func _init(of: Battle) -> void:
 	var mist: Variant = Fray.R.get("mist")
 	var frost: bool = mist != null and mist.get("region") == "frost"
 	var pic := GroundPaint.picture(of, _m, _floors)
-	_plane(_m.w * Fray.S, _m.h * Fray.S, 0, Paint.make({picture = pic, fogged = true}))
+	_ground(pic)
 	# Dark heath beyond the town's edge, so that the view never ends in a black void.
 	var heath := Shapes.hue(0x26374e if frost else (0x102923 if mist else 0x241c15))
-	_plane(_m.w * Fray.S * 4, _m.h * Fray.S * 3, -0.03, Paint.make({plain = true, tint = Vector4(heath.r, heath.g, heath.b, 1)}))
+	_heath(Paint.make({plain = true, tint = Vector4(heath.r, heath.g, heath.b, 1)}))
 	if mist:
 		_wilds(frost)
 		of.sky_hue = Color.hex(0x94bbefff if frost else 0x83ada3ff)
@@ -32,10 +36,32 @@ func _init(of: Battle) -> void:
 	_stand(stones, {fogged = true})
 
 
-func _plane(w: float, d: float, y: float, paint: Material) -> void:
+# The ground under the camera: a fine grid, for its light is worked out at the corners (GROUND in thing.gdshaderinc).
+func _ground(pic: Texture2D) -> void:
 	var p := PlaneMesh.new()
-	p.size = Vector2(w, d)
-	_battle.thing(p, paint, self, Transform3D(Basis.IDENTITY, Vector3(_m.w * Fray.S / 2, y, _m.h * Fray.S / 2)), false)
+	p.size = GRID
+	p.subdivide_width = int(GRID.x / STEP) - 1
+	p.subdivide_depth = int(GRID.y / STEP) - 1
+	var paint := Paint.make({picture = pic, fogged = true, ground = true, whole = Vector2(_m.w, _m.h) * Fray.S})
+	_grid = _battle.thing(p, paint, self, Transform3D.IDENTITY, false)
+	# (Drawn after what stands on it, which hides much of it.)
+	_grid.sorting_offset = -100
+
+
+## The ground's grid lies under where the camera looks, moved by whole steps.
+func step(look: Vector3) -> void:
+	_grid.position = (Vector3(look.x, 0, look.z - 1) / STEP).round() * STEP
+
+
+# (Only round the ground, not under it.)
+func _heath(paint: Material) -> void:
+	var w: float = _m.w * Fray.S
+	var h: float = _m.h * Fray.S
+	for r: Rect2 in [Rect2(-w, -h, w * 3, h), Rect2(-w, h, w * 3, h), Rect2(-w, 0, w, h), Rect2(w, 0, w, h)]:
+		var p := PlaneMesh.new()
+		p.size = r.size
+		var mid := r.get_center()
+		_battle.thing(p, paint, self, Transform3D(Basis.IDENTITY, Vector3(mid.x, -0.03, mid.y)), false)
 
 
 # The floors of the houses, burnt black.
