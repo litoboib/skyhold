@@ -99,3 +99,13 @@ func resized_to() -> void:
 func anew() -> void:
 	if size != built_for:
 		show_state(state)
+
+
+## The way to a party that is out in the Mist: state.trip says how they are, tripAsks lights it.
+func trip_button() -> Button:
+	var m := K.button(state.trip, asks("trip"), {kind = "choice", on = state.get("tripAsks", false), size = 11, wrap = true, low = 48})
+	for s: String in ["normal", "hover"]:
+		m.add_theme_stylebox_override(s, Iron.look("btn", [2, 3]))
+	for s: String in ["pressed", "hover_pressed"]:
+		m.add_theme_stylebox_override(s, Iron.look("on", [2, 3]))
+	return m

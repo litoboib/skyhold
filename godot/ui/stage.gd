@@ -84,7 +84,14 @@ func show_page(name: String, state: Dictionary, bare := false) -> Control:
 		page.size = Vector2(get_window().size) / get_window().content_scale_factor - Vector2(e[0] + e[2], e[1] + e[3])
 	shown = [name, state]
 	page.show_state(state)
+	_fingers()
 	return page
+
+
+# The fingers of a view of the world (touch/fingers.gd) hear nothing while something lies over it.
+func _fingers() -> void:
+	if page and page.get("hands") and page.hands.active != (over == null):
+		page.hands.set_active(over == null)
 
 
 ## Shows a dialog over the page, or with no name takes it away.
@@ -94,6 +101,7 @@ func show_over(name := "", state := {}) -> Control:
 		over = null
 	shown_over = [name, state]
 	if name.is_empty():
+		_fingers()
 		return null
 	if not over:
 		over = load(PAGES % name).new()
@@ -107,6 +115,7 @@ func show_over(name := "", state := {}) -> Control:
 		over.offset_right = -e[2]
 		over.offset_bottom = -e[3]
 	over.show_state(state)
+	_fingers()
 	return over
 
 

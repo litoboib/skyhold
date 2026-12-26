@@ -89,6 +89,8 @@ func build() -> void:
 	for s: String in ["normal", "hover", "pressed", "hover_pressed"]:
 		gear.add_theme_stylebox_override(s, Iron.box({top = Color("4a3826"), low = Color("1d1614"), edge = Color("c79a4e"), wide = 2.0, round = 30.0}))
 	corner(gear, -12, -foot, 60, 60)
+	if state.get("trip"):
+		corner(trip_button(), 12, -foot - (56 if small else 68) - 8, 150, 48)
 	if state.get("update"):
 		var word := K.bold(t("lobby.update"), {size = 12.5 if small else 15.0, col = Color("ffe3b3"), wrap = false})
 		var card := K.card(K.col([word, K.words(t("lobby.updateTap"), {size = 12, col = Color("ffe3b3"), wrap = false})], 0), asks("restart"), "plate", [10, 4])

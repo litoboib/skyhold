@@ -38,12 +38,7 @@ func build() -> void:
 		if tab[0] == "lobby" and state.get("dot"):
 			b.add_child(dot())
 	if state.get("trip"):
-		var m := K.button(state.trip, asks("trip"), {kind = "choice", on = state.get("tripAsks", false), size = 11, wrap = true, low = 48})
-		for s: String in ["normal", "hover"]:
-			m.add_theme_stylebox_override(s, Iron.look("btn", [2, 3]))
-		for s: String in ["pressed", "hover_pressed"]:
-			m.add_theme_stylebox_override(s, Iron.look("on", [2, 3]))
-		tabs.add_child(m)
+		tabs.add_child(trip_button())
 	rail.add_child(tabs)
 	var page := Control.new()
 	page.name = "Inside"
