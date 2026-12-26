@@ -3,7 +3,6 @@ extends RefCounted
 
 const Acts := preload("res://rules/town/acts.gd")
 const Aftermath := preload("res://rules/town/aftermath.gd")
-const Burial := preload("res://rules/town/burial.gd")
 const Clock := preload("res://rules/town/clock.gd")
 const D := preload("res://rules/town/data.gd")
 const Defenses := preload("res://rules/town/defenses.gd")
@@ -14,7 +13,16 @@ const Rooms := preload("res://rules/town/rooms.gd")
 const St := preload("res://rules/town/state.gd")
 const Townsfolk := preload("res://rules/town/townsfolk.gd")
 const Units := preload("res://rules/town/units.gd")
-const Trip := preload("res://rules/town/trip.gd")
+const F := preload("res://rules/battle/fight.gd")
+const Num := preload("res://rules/core/num.gd")
+const OpeningStreet := preload("res://rules/battle/openingstreet.gd")
+const Posts := preload("res://rules/town/posts.gd")
+const Raid := preload("res://rules/battle/raid.gd")
+const RaidDefense := preload("res://rules/battle/raiddefense.gd")
+const RaidFight := preload("res://rules/battle/raidfight.gd")
+const RaidResults := preload("res://rules/battle/raidresults.gd")
+const Trip := preload("res://rules/battle/trip.gd")
+const Fights := preload("res://fights/play.gd")
 
 
 ## So many hours go by.
@@ -36,65 +44,121 @@ static func rest(i: float) -> void:
 	St.S.bench.append(St.S.champs.pop_at(int(i)))
 
 
-static func _units(r: Dictionary) -> void:
-	for u: Dictionary in r.units:
-		u.c = St.champion(u.name)
-	r.gobs = range(int(r.gobs))
+## A battle from beginning to end, with the orders today's player gave at these steps.
+static func battle(kind: String, asked: Array, most: float) -> Variant:
+	Num.matched = true
+	var out: Variant = _battle(kind, asked, int(most))
+	Num.matched = false
+	return out
 
 
-## The dungeon's battle r ended (r.units: who fought, by name).
-static func dungeon(r: Dictionary, win: bool) -> String:
-	_units(r)
-	St.busy = true
-	return Aftermath.dungeon_finish(r, win)
+static func _battle(kind: String, asked: Array, most: int) -> Variant:
+	match kind:
+		"street":
+			OpeningStreet.start_street()
+		"defense":
+			RaidDefense.start_defense()
+		"first":
+			Raid.start_dungeon(1)
+		_:
+			_fight()
+	var r := F.R
+	if not r:
+		return null
+	var seen := []
+	var next := 0
+	for i in most:
+		if r.over:
+			break
+		while next < asked.size() and int(asked[next][0]) == i:
+			Fights.do_it(asked[next][1])
+			next += 1
+		RaidFight.raid_step(0.05)
+		if i % 200 == 199:
+			seen.append(Fights.picture())
+	if not r.over and kind != "cut":
+		RaidResults.raid_finish(false)
+	var told := _tale(r, seen)
+	Raid.raid_forget()
+	St.busy = false
+	return told
 
 
-static func defense(r: Dictionary) -> String:
-	_units(r)
-	St.busy = true
-	return Aftermath.defense_finish(r)
+## The map's button (fight() in js/combat.js).
+static func _fight(mist: Variant = null, l := 1.0) -> void:
+	if not Aftermath.can_fight(l):
+		return
+	St.S.last = ""
+	Raid.start_dungeon(l, mist)
+	if St.busy:
+		Posts.leave_jobs(St.S.champs.map(func(c: Dictionary) -> String: return c.name))
 
 
-## The town with nobody home to defend it.
-static func undefended() -> Dictionary:
-	return Aftermath.defense_call()
+## Back in town a defense that waits begins at once: it is played in a step of its own.
+static func _put_away() -> void:
+	Raid.raid_forget()
+	St.busy = false
 
 
-static func slain(r: Dictionary) -> void:
-	_units(r)
-	Burial.fell_in_battle(r)
+## Who may go through the portal, and whose work waits.
+static func portal(names: Array, own: Array, l: float, busy: bool) -> Array:
+	var all := St.all_c()
+	St.S.champs = all.filter(func(c: Dictionary) -> bool: return names.has(c.name))
+	St.S.bench = all.filter(func(c: Dictionary) -> bool: return not names.has(c.name))
+	St.S.last = "win"
+	St.busy = busy
+	_fight(null, l)
+	var got := [F.R != null, St.S.last]
+	_put_away()
+	St.S.champs = all.filter(func(c: Dictionary) -> bool: return own.has(c.name))
+	St.S.bench = all.filter(func(c: Dictionary) -> bool: return not own.has(c.name))
+	return got
 
 
-static func set_out(options: Dictionary, names: Array) -> Variant:
-	var plan: Variant = Trip.pay_for(options)
-	if plan != null:
-		Aftermath.party_leaves()
-		Trip.set_out(names)
-	return plan
+static func _tale(r: F.Battle, seen: Array) -> Dictionary:
+	var dead := []
+	for u in r.units:
+		if u.dead:
+			dead.append([u.name, u.foe])
+	return {seen = seen, over = r.over, won = r.won, result = r.result, killed = r.killed, t = r.t, dead = dead}
 
 
-static func trip_dead(r: Dictionary) -> Variant:
-	_units(r)
-	Trip.bury_fallen(r)
-	return r.mist.get("grief")
+## Into the Mist, for so many days, and back to the town.
+static func set_out(options: Dictionary, days: float) -> bool:
+	Num.matched = true
+	_fight(options)
+	var out := F.R != null
+	if out:
+		F.R.mist.duration = days * 24 * F.R.mist.hour
+		Trip.trip_leave()
+		_put_away()
+	Num.matched = false
+	return out
 
 
-static func trip_home(r: Dictionary, win: bool) -> void:
-	_units(r)
-	for u: Dictionary in r.units:
-		if u.has("own"):
-			u.c = u.own
-	Trip.trip_finish(r, win)
-
-
-## The opening's fight in the street, held.
-static func street(r: Dictionary, win: bool) -> void:
-	_units(r)
-	Aftermath.street_finish(r, win)
-
-
-static func defense_begun(team: Array) -> void:
-	Aftermath.defense_begun(team)
+## The party lives the time that has gone by; then the player looks in for so many pictures.
+static func trip_on(asked: Array, looks: float) -> Dictionary:
+	Num.matched = true
+	var r := Trip.trip()
+	while true:
+		Trip.trip_tick()
+		if not Trip.trip() or Trip.trip().mist.owed <= 0.1:
+			break
+	var next := 0
+	for i in int(looks) + 2:
+		var ran := i > 0 and i <= looks and not r.over
+		while next < asked.size() and int(asked[next][0]) == i:
+			Fights.do_it(asked[next][1])
+			next += 1
+		if ran:
+			St.S.wt += 300 * Clock.SPEED
+			Trip.trip_run(true)
+	var seen := []
+	F.with_battle(r, func() -> void: seen.append(Fights.picture()))
+	_put_away()
+	var told := _tale(r, seen)
+	Num.matched = false
+	return told
 
 
 static func climb(c: Dictionary, f: float) -> void:

@@ -21,6 +21,7 @@ function project() {
     ['rules', 'godot/rules'],
     ['data', 'dist/data'],
     ['checks', 'tools/godot-check/town'],
+    ['fights', 'tools/godot-check/battle'],
   ]) {
     fs.rmSync(path.join(DIR, name), { force: true });
     fs.symlinkSync(path.join(ROOT, to), path.join(DIR, name));
