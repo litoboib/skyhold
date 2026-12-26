@@ -2167,6 +2167,7 @@ export const TEXT = {
   'soc.quest.ready': 'Ready in the Town Journal',
   'soc.quest.underway': 'In progress',
   'soc.quest.help': 'Will you help?',
+  'soc.quest.thanks': 'Thank you. I will not forget it.',
   'soc.quest.trust': 'I trust you. Ask me about my personal quest.',
   'soc.noRumor': 'The old well is where I go to hear the news.',
   'inv.legend': 'Legend of the town',

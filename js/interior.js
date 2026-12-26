@@ -111,7 +111,7 @@ function inOpen() {
       if (f) return buildAct('pick', f.dataset.if);
       const b = /** @type {HTMLElement | null} */ (tg.closest('[data-ia]')),
         ia = b && b.dataset.ia;
-      if (ia) ia[0] === 'b' ? buildAct(ia) : inAct(ia);
+      if (ia) IN.build ? buildAct(ia) : inAct(ia);
     });
   }
   o.hidden = false;
