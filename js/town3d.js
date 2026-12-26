@@ -185,6 +185,9 @@ async function t3Given() {
   const t = T3;
   // (Taken again meanwhile: the next one brings it back.)
   if (t3Broken || t.ren.getContext().isContextLost()) return;
+  // (Taken in the middle of drawing a shadow, three.js was left drawing into the shadow's own picture:
+  // without this nothing would reach the screen again.)
+  t.ren.setRenderTarget(null);
   t.ren.shadowMap.needsUpdate = true;
   Object.assign(t, { ok: false, vf: 0, blank: 0, vNext: 0 }); // (looked at again: t3Verify)
   t3Away = false;
