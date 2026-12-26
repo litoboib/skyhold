@@ -41,8 +41,21 @@ module.exports = {
         eq(a, [n, 40 - 7 * n, 7 * n, true, 0, 0, items], 'food');
         // The trip carries on by itself, with the player in the lobby. (A slow, busy machine can
         // take most of a minute to start.)
+        // It plays on in real time, so how far they are when the test looks depends on the machine:
+        // what the save held is read the moment it is loaded, and what comes home is compared with
+        // what they carry at the end (a monster beaten meanwhile may have left something). They
+        // are given health for the wait, so nobody else falls in it.
+        await page.addInitScript(() => {
+          const look = setInterval(() => {
+            const r = window.trip?.();
+            if (!r) return;
+            clearInterval(look);
+            window.kept = [r.mist.crystals, r.mist.gear.length];
+            for (const u of r.units) if (!u.dead) u.hp = u.max = 1e6;
+          }, 0);
+        });
         await page.reload({ timeout: 60000 });
-        await page.waitForFunction(() => window.trip?.(), {}, { timeout: 60000 });
+        await page.waitForFunction(() => window.kept, {}, { timeout: 60000 });
         const [resumed, home] = await page.evaluate(() => {
           const inTown = !R && !UI.busy;
           tripLook();
@@ -60,15 +73,17 @@ module.exports = {
           // (One time in four, some of what the fallen wore is found as the trip ends,
           // js/burial.js: that is the dice's, and how far they have rolled by then depends on how
           // long the game took to open. What the party found is what must come home.)
-          const theirs = new Set(R.units.filter(u => u.dead).flatMap(u => worn(u.c)));
+          const theirs = new Set(R.units.filter(u => u.dead).flatMap(u => worn(u.c))),
+            carried = [R.mist.crystals, R.mist.gear.length];
           R.t = R.mist.duration;
           raidStep(0.01);
           const purses = allC().reduce((n, c) => n + (c.life?.coin || 0), 0);
           return [
             [
               ...state,
-              S.manaCrystals + S.portal.held + purses,
-              S.stash.filter(it => !theirs.has(it)).length,
+              window.kept,
+              S.manaCrystals + S.portal.held + purses - carried[0],
+              S.stash.filter(it => !theirs.has(it)).length - carried[1],
               !!S.mistRun,
               S.champs.length,
             ],
@@ -85,8 +100,9 @@ module.exports = {
             7 * n,
             n > 1,
             true,
-            10,
-            items + 1,
+            [10, 1],
+            0,
+            items,
             false,
             1 === n ? 1 : n - 1,
           ],
