@@ -13,7 +13,6 @@ const Guild := preload("res://ui/real/guild.gd")
 const Map := preload("res://ui/real/map.gd")
 const Journal := preload("res://ui/real/journal.gd")
 const Start := preload("res://ui/real/start.gd")
-const Later := preload("res://ui/real/later.gd")
 const Trips := preload("res://ui/real/trips.gd")
 const OpeningStreet := preload("res://rules/battle/openingstreet.gd")
 const Aftermath := preload("res://rules/town/aftermath.gd")
@@ -960,7 +959,11 @@ static func act(g: Node, k: String) -> void:
 				Ui.tab = "town"  # (where the player comes back to)
 				Ui.msel = ""
 		"trip": Trips.open = "page"
-		"inside": g.told = Later.told("room")
+		"inside":
+			var into: String = Ui.msel
+			Ui.msel = ""
+			Ui.bk = ""
+			g.rooms.enter(into)
 	g.draw()
 
 

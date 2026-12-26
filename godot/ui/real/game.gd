@@ -18,6 +18,7 @@ const Start := preload("res://ui/real/start.gd")
 const Taps := preload("res://ui/real/taps.gd")
 const Streets := preload("res://ui/real/streets.gd")
 const Fights := preload("res://ui/real/fights.gd")
+const Rooms := preload("res://ui/real/rooms.gd")
 const Hud := preload("res://ui/real/hud.gd")
 const Trips := preload("res://ui/real/trips.gd")
 const Stage := preload("res://ui/stage.gd")
@@ -54,6 +55,7 @@ const NEAR := 30.0  # ... and so is a second tap this close to the first
 var stage := Stage.new()
 var streets: Streets = null  # the 3D town, once it is there
 var fights := Fights.new(self)  # the battle, while there is one
+var rooms := Rooms.new(self)  # the room inside a building, while the player is in one
 var over := ""  # "settings", "journal", or ""
 var journal_said := ""
 var told := {}  # words over the page, with a button
@@ -82,6 +84,7 @@ var _chip := ""
 func _ready() -> void:
 	add_child(stage)
 	add_child(fights)
+	add_child(rooms)
 	Prefs.bring()
 	CoreState.SET = Prefs.SET
 	CoreState.set_saver = Prefs.keep
@@ -215,7 +218,11 @@ func _show_page() -> void:
 	if fights.on():
 		stage.show_page("battle", Hud.state(fights), true)
 		return
-	if Ui.view == "lobby":
+	if rooms.on() and (Ui.view == "lobby" or Portal.town_empty()):
+		rooms.leave()
+	if rooms.on():
+		stage.show_page("room", rooms.state(), true)
+	elif Ui.view == "lobby":
 		stage.show_page("lobby", Trips.chip(Front.lobby()))
 	elif Portal.town_empty() and not St.busy:
 		stage.show_page("fallen", Start.empty())
@@ -252,7 +259,7 @@ func _show_page() -> void:
 					stage.show_page("street", streets.state(), true)
 				else:
 					stage.show_page("town", framed("town", Map.town()))
-	if streets:
+	if streets and not rooms.on():
 		streets.show_town(walks)
 
 
@@ -329,6 +336,8 @@ func _asked(what: String, with: Dictionary) -> void:
 		return fights.asked(what, with)
 	if stage.shown_over[0] == "notice" and Time.get_ticks_msec() - since < SOON + 200:
 		return
+	if rooms.on() and stage.shown_over[0] == "":
+		return rooms.asked(what, with)
 	Taps.go(self, what, with)
 
 
@@ -436,7 +445,6 @@ func anew() -> void:
 	RaidDefense.maybe_defend()
 
 
-## A party out in the Mist goes on while the player is in town; what the town shows of them is kept up to date.
 # After a jump in time a party in the Mist has hundreds of steps to do: a little in each picture, and until it has
 # caught up the player waits.
 func _catching() -> bool:
@@ -459,6 +467,7 @@ func _catching() -> bool:
 	return on
 
 
+## A party out in the Mist goes on while the player is in town; what the town shows of them is kept up to date.
 func _out() -> void:
 	if not Trip.trip() or Trip.watching() or stage.turn:
 		return

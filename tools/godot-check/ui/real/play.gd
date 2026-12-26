@@ -38,6 +38,11 @@ func _initialize() -> void:
 	Clock.real = Device.clock
 	Device.offset = func(_at: float) -> float: return 0.0
 	await open()
+	# (Without a screen, --headless, every window is 64x64 whatever was asked for.)
+	var page: Vector2 = g.stage.page.size * root.content_scale_factor
+	if Vector2(root.size) != Vector2(s[0], s[1]) or not page.is_equal_approx(Vector2(root.size)):
+		print("WRONG  the window is %s and the page %s, not %s: run it on a screen (run.js does)" % [root.size, page, asked.size])
+		return quit(1)
 	await play()
 	print("\n%d checks, %d wrong" % [done, bad])
 	quit(1 if bad else 0)
@@ -156,6 +161,8 @@ func press(what: String, must := true) -> bool:
 		if p is ScrollContainer:
 			p.ensure_control_visible(b)
 			await rest()
+			if not is_instance_valid(p):
+				break
 		p = p.get_parent()
 	if not is_instance_valid(b):
 		return await press(what, must)
