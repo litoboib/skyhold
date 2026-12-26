@@ -1,6 +1,6 @@
 # What today's game does and the screens once did not: the clock, a party in the Mist and a town's defense at the same
 # time, a thumb lifted under a page that came up, the game put away. Each of these failed before it was put right.
-# -- size=844x390 [only=empty,release,ordinary,mark,order,away,faces,card,start,still,sparks,redrawn,slow,notice,freeze]
+# -- size=844x390 [only=empty,release,ordinary,mark,order,away,faces,card,start,still,sparks,redrawn,readings,slow,notice,freeze]
 extends "battles.gd"
 
 const H := 3600000.0
@@ -9,7 +9,7 @@ var Trip: GDScript = load("res://rules/battle/trip.gd")
 
 
 func play() -> void:
-	for k: String in str(asked.get("only", "empty,release,ordinary,mark,order,away,faces,card,start,still,sparks,redrawn,slow,notice,freeze")).split(","):
+	for k: String in str(asked.get("only", "empty,release,ordinary,mark,order,away,faces,card,start,still,sparks,redrawn,readings,slow,notice,freeze")).split(","):
 		await fresh(k == "empty")
 		await call(k)
 
@@ -345,6 +345,19 @@ func redrawn() -> void:
 			await rest(0.6)
 	await rest(0.1)
 	ok("and the tap counts all the same", R.brief == "")
+
+
+# What a debug build on a phone tells of itself (godot/PHONE_TEST.md).
+func readings() -> void:
+	ok("on a computer it tells nothing", not g.has_node("Readings"))
+	var r: Node = g.Readings.new(g)
+	g.add_child(r)
+	g.St.save()
+	await game(1)
+	r.speed()
+	ok("speed, a save, and the clock in winter and summer are told (%d lines)" % r.told.size(), ["phone: ", "clock on 15.1.", "clock on 15.7.", "save: ", "speed: "].all(func(k: String) -> bool: return r.told.any(func(l: String) -> bool: return l.begins_with(k))))
+	r.queue_free()
+	await rest()
 
 
 # A phone that will not save says so, and the page makes room for it: nothing lies under it.
