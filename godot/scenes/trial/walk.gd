@@ -47,8 +47,6 @@ func _ready() -> void:
 	town.turn = float(asked.get("turn", "0"))
 	town.zoom = float(asked.get("zoom", "0.92"))
 	town.hour(asked.get("hour", "day"), asked.get("weather", "clear"), asked.has("late"))
-	if asked.has("thick"):
-		town.fall.thick = int(asked.thick)
 	town.show_works(asked.works.split(",") if asked.has("works") else [], asked.get("fronts", ""), asked.dark.split(",") if asked.has("dark") else [])
 	town.light.shadows = asked.get("shadows", "1") == "1"
 	var file := Models.MADE + "town/folk.json"
@@ -163,10 +161,9 @@ func next_hour() -> void:
 
 
 func next_weather() -> void:
-	var all := ["clear", "rain", "more rain", "snow", "more snow", "fog"]
+	var all := ["clear", "rain", "snow", "fog"]
 	sky = all[(all.find(sky) + 1) % all.size()]
-	town.fall.thick = Fall.MOST if sky.begins_with("more") else 1
-	town.hour(town.phase, sky.trim_prefix("more "))
+	town.hour(town.phase, sky)
 
 
 # Nothing, all that can be built with a festival on, a vigil.

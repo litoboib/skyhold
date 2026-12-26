@@ -3,7 +3,7 @@
 shader_type spatial;
 render_mode unshaded, fog_disabled, depth_draw_never, blend_mix, cull_disabled;
 #include "res://scenes/paint/light.gdshaderinc"
-const vec3 BOX = vec3(30.0, 11.0, 24.0);
+const vec3 BOX = vec3(20.0, 9.0, 15.0);
 uniform float t;
 uniform vec3 look;
 uniform vec3 run; // how far a second, along x, y and z
@@ -11,7 +11,6 @@ uniform float sway;
 uniform float size;
 uniform float wide; // how wide it is for its height
 uniform vec4 tint;
-uniform int many; // so many of them show
 varying float show;
 
 void vertex() {
@@ -22,7 +21,7 @@ void vertex() {
 	show = smoothstep(0.0, 0.5, p.y - from.y) * (1.0 - smoothstep(BOX.y - 1.5, BOX.y, p.y - from.y));
 	vec4 seen = VIEW_MATRIX * vec4(p, 1.0);
 	seen.xy += UV * vec2(wide, 1.0) * 0.5 * size * CUSTOM0.x / abs(PROJECTION_MATRIX[1][1]);
-	POSITION = VERTEX_ID / 4 < many ? PROJECTION_MATRIX * seen : vec4(0.0);
+	POSITION = PROJECTION_MATRIX * seen;
 }
 
 void fragment() {

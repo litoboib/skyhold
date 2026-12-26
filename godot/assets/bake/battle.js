@@ -1,6 +1,5 @@
 // What battles are drawn with, out of today's game (bake.js calls this): the shapes of its beasts, the skins
 // of its monsters, the small pictures beside a health bar, and how each monster looks (battle/looks.json).
-// The numbers of the rules in looks.json are only for scenes/battle/ to draw by, until rules/ has the tables.
 const fs = require('fs'),
   path = require('path');
 module.exports = async (lib, to) => {
@@ -121,11 +120,6 @@ module.exports = async (lib, to) => {
       looks: {
         kinds,
         families,
-        circle: RAID.circle,
-        fuse: RAID.fuse,
-        trick: TRICK,
-        snare: SUPPORT.Snare,
-        bleeds: Object.keys(DPS_SKILLS),
       },
     };
   });
