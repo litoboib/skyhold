@@ -95,7 +95,7 @@ Whole battles were watched step by step, with eight different parties. The compu
 whoever stood first in the party list, which was not always the tank. Now it goes to the tank, and
 the mark shown while the button is held shows the same one.
 
-## 5. For the owner to decide
+## 5. Decided by the owner (25 December 2026): it stays as it is
 
 **A skill used on a captain who is about to fall.** Enhancers and sabotagers keep their skills for
 a fight worth it: three monsters or more, or a captain or the boss. A captain counts however little
@@ -103,12 +103,9 @@ health is left. In about one fight in a hundred (4 of some 560 watched), a ten-s
 used less than a second before the last monster fell: Slow with the captain at 3% of its health,
 Vigor at 6%, Fury at 15%, Hex at 24%.
 
-- **A.** Leave it. It is rare, and the skill is ready again 12 seconds later.
-- **B.** The computer keeps the skill when the only monster left is below some share of its health
-  (the owner names the share; a quarter would have stopped all four). This changes only what the
-  computer does by itself, never what a player may do.
-
-Until then a test holds today's way, and it changes with the answer.
+The owner chose to leave it: it is rare, and the skill is ready again 12 seconds later. (The other
+way would have been for the computer to keep the skill when the only monster left is below some
+share of its health.) A test holds this way of doing it.
 
 Also worth knowing, not a fault: **these skills have no reach.** A Fury or a Hex works on the whole
 party or on every monster that is awake, however far away. Once the party had chased a fleeing boss
