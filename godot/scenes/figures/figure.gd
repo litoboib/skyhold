@@ -37,6 +37,7 @@ var _posed := 0.0
 var _rest: Transform3D
 var _sits := false
 static var _shadows := {}  # what each figure looks like to the sun, one mesh for all of it
+static var _faces := {}
 static var _kit := {}
 
 
@@ -211,8 +212,11 @@ func _usual(c: Dictionary) -> void:
 				_solid.erase(m)
 				m.queue_free()
 				continue
-		elif of.contains("Superhero") and Dress.hue(c, "skin"):
-			tint = Paint.light(Color.hex(Dress.hue(c, "skin") << 8 | 255))
+		elif of.contains("Superhero"):
+			if Dress.choice(c, "face"):
+				m.mesh = _with_face(m, Dress.choice(c, "face"))
+			if Dress.hue(c, "skin"):
+				tint = Paint.light(Color.hex(Dress.hue(c, "skin") << 8 | 255))
 		var picture := (m.mesh.surface_get_material(0) as BaseMaterial3D).albedo_texture
 		_wear(m, {picture = picture, tint = Vector4(tint.x, tint.y, tint.z, 1)})
 	var skin := _solid[0].skin
@@ -229,6 +233,35 @@ func _usual(c: Dictionary) -> void:
 	_arm(c, "off", "hand_l", 1, Basis(Vector3.RIGHT, PI / 2), 1)
 	body.scale = Vector3.ONE * TALL * float({tank = 1.12, sabotager = 0.9}.get(c.role, 1.0))
 	_shadow("")
+
+
+# The same body with another jaw: 1 round, 2 angular, 3 broad (reshape in js/atelier.js).
+static func _with_face(m: MeshInstance3D, face: int) -> Mesh:
+	var key := [m.mesh, face]
+	if _faces.has(key):
+		return _faces[key]
+	var out := ArrayMesh.new()
+	for s in m.mesh.get_surface_count():
+		var a := m.mesh.surface_get_arrays(s)
+		var spots: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var which: PackedInt32Array = a[Mesh.ARRAY_BONES]
+		var how: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
+		var each := which.size() / spots.size()
+		for i in spots.size():
+			if m.skin.get_bind_name(which[i * each]) != "Head" or how[i * each] <= 0.5:
+				continue
+			var local := m.skin.get_bind_pose(which[i * each])
+			var v := local * spots[i]
+			var jaw := clampf((0.12 - v.y) / 0.13, 0, 1)
+			v.x *= 1 + [0.2, -0.16, 0.32][face - 1] * jaw
+			v.y += [0.019, -0.018, 0.0][face - 1] * jaw
+			v.z += [0.0, 0.008, 0.006][face - 1] * jaw
+			spots[i] = local.affine_inverse() * v
+		a[Mesh.ARRAY_VERTEX] = spots
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+		out.surface_set_material(s, m.mesh.surface_get_material(s))
+	_faces[key] = out
+	return out
 
 
 # (No shadow falls on a champion: they must stand out wherever they are.)
