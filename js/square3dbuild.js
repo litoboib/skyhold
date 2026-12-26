@@ -191,26 +191,24 @@ export function sqBuild() {
   top.rotation.x = -Math.PI / 2;
   top.position.y = T.height + 0.01;
   stone.side = THREE.DoubleSide;
-  const front = solid(
-    new THREE.CylinderGeometry(
-      T.edge,
-      T.edge,
-      T.height,
-      64,
-      1,
-      true,
-      (180 - T.to) * deg,
-      span * deg,
-    ),
-    stone,
-  );
-  front.position.y = T.height / 2;
+  const front = new THREE.CylinderGeometry(
+    T.edge,
+    T.edge,
+    T.height,
+    64,
+    1,
+    true,
+    (180 - T.to) * deg,
+    span * deg,
+  )
+    .toNonIndexed()
+    .translate(0, T.height / 2, 0);
   // The ground last of all that is solid, the highest first: what stands on it hides much of it, and
   // the chip then never paints the dots behind (before the line round whom you talk to, at 1).
   [top, square, ground].forEach((o, i) => (o.renderOrder = 0.5 + i / 10));
-  scene.add(ground, square, top, front);
-  // The terrace's two side walls and the walls under the sloping streets: one shape.
-  const walls = sqRamps(scene, R, stones);
+  scene.add(ground, square, top);
+  // The terrace's front and side walls and the walls under the sloping streets: one shape.
+  const walls = [front, ...sqRamps(scene, R, stones)];
   for (const b of [T.from, T.to]) {
     const len = R - T.edge,
       mid = T.edge + len / 2;
