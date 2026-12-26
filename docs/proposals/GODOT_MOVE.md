@@ -204,9 +204,20 @@ I give no date. Trial A shows that rules move well with a check beside them; not
 ## 5. Small jobs in today's code: what was done (26 December 2026)
 
 1. **A plain shuffle: done, with today's odds.** Six places shuffled by sorting with the dice, which every
-   engine does its own way (Chrome even changes its way after some thousands of sorts). All use one
-   `shuffle(list)` in `js/core.js` now. It mixes as Chrome's did, roll for roll, so nothing about the game
-   changed: the same seeded battles come out the same.
+   engine does its own way. All use one
+   `shuffle(list)` in `js/core.js` now. In Chrome the game plays as before,
+   but for one rare case, below.
+   - **How that was checked.** On the game's own page in Chrome 159, lists of 2 to 9 things with 500 seeds each:
+     all 4,000 came out in the same order as the old sort, with the same next roll of the dice. Chrome itself
+     changes its way after about 570 such sorts on one page, more than a visit to the game is likely to make.
+   - **The rare case: lists of 16 or more.** Chrome sorts those another way. The rules' lists of skills hold 9 at
+     most, but the worn and carried gear of a champion who fell far away can pass 16. Whether any of it is found,
+     and how many pieces, has the same odds as before; which pieces can differ.
+   - **Other engines mixed in their own way, and now mix as Chrome does.** Node 22's own sort differs in 3,372 of the
+     same 4,000. The rules' tests did not notice, because they put a copy of Chrome's way in place of Node's sort
+     (`tests/rules/sort.js`, no longer needed), before the change as after it. So the 99 seeded fights that came out
+     the same show that the rules kept to Chrome's way, not that every engine always did. On an iPhone (Safari) new
+     champions' skills may come up in somewhat other shares than before: not measured.
    - **What this turned up: the mix was never even.** The first skills in a list come out more often. A new 1★
      healer knows Mend 31 times in 100 and Cleanse 12; with an even mix each would be 22. I had called
      the difference tiny, and it is not.

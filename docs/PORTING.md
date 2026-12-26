@@ -53,7 +53,9 @@ empty (a file that breaks a rule fails `npm run lint`).
      then whole battles come out the same step by step (`tools/godot-trial/`).
    - ~~The rules shuffle by sorting with the dice~~ (done, 26 December 2026): `shuffle()` in
      `js/core.js` rolls the same dice on any engine, and a test keeps the old way out. It is
-     not an even mix, and the game is balanced on it: carry it over as it is.
+     not an even mix, and the game is balanced on it: carry it over as it is. (It is what Chrome's
+     sort did on a page just opened, for lists under 16. Do not check it against Node's own sort,
+     which mixes another way.)
    - The rules' other sorts count on equal things keeping their order, as JavaScript promises. Godot's
      own sort does not: write one sort there that does, and use only that.
    - `npm run answers` writes small questions with their exact answers (the dice, a champion's

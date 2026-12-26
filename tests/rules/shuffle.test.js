@@ -32,6 +32,7 @@ module.exports = {
       ])
         ok(Math.abs(r.first[id] - of100) < 1.5, `${id}: ${r.first[id]} in 100, was ${of100}`);
     }),
+  // (Taken from Chrome's own sort on a page just opened. Node's sort mixes another way.)
   'a shuffle gives the order Chrome’s sort gave for the same dice': () =>
     withGame({ seed: 'shuffle' }, async game => {
       const r = await game.evaluate(() =>

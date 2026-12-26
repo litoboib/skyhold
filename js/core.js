@@ -53,8 +53,9 @@ export const pick = a => a[rnd(a.length)];
  * Mixes a list by the dice, in place, the same way on any engine: each piece goes in among those
  * before it, its place found by halving. Not an even mix: the first of a list come out first more
  * often (a healer's Mend 31 times in 100, where even would be 22). It is what sorting by the dice
- * gave in Chrome, roll for roll, and the game is balanced on it: an even mix costs a 1★ party about
- * 5 wins in 100 (docs/proposals/GODOT_MOVE.md, section 5).
+ * gave in Chrome on a page just opened, roll for roll, for lists under 16 (Node's and Safari's own
+ * sorts mix in other ways). The game is balanced on it: an even mix costs a 1★ party about 5 wins
+ * in 100 (docs/proposals/GODOT_MOVE.md, section 5).
  * @template T @param {T[]} list @returns {T[]}
  */
 export function shuffle(list) {
