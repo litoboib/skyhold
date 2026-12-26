@@ -31,8 +31,8 @@ const SupportSkills := preload("res://rules/battle/supportskills.gd")
 class Turn:
 	extends RefCounted
 	var dt := 0.0
-	var alive := []
-	var aggro := []
+	var alive: Array[F.Body] = []
+	var aggro: Array[F.Body] = []
 	var kills := 0
 	var fighting := false
 	var tank: F.Body
@@ -67,18 +67,27 @@ static func _tick(f: Turn, u: F.Body) -> void:
 		* RaidHits.raid_ail_mul(u, "slow")
 	)
 	u.scd -= dt
-	u.hitT = maxf(0, u.hitT - dt)
-	u.tagT = maxf(0, u.tagT - dt)
+	if u.hitT:
+		u.hitT = maxf(0, u.hitT - dt)
+	if u.tagT:
+		u.tagT = maxf(0, u.tagT - dt)
 	if not u.tagT:
 		u.tag = ""
 	RaidRest.calm_step(u, f.aggro, dt)  # (in combat or out of it)
-	u.hid = maxf(0, u.hid - dt)
-	u.wall = maxf(0, u.wall - dt)
-	u.wcd = maxf(0, u.wcd - dt)
-	u.ccd = maxf(0, u.ccd - dt)
-	u.bcd = maxf(0, u.bcd - dt)
-	u.kcd = maxf(0, u.kcd - dt)
-	u.bubT = maxf(0, u.bubT - dt)
+	if u.hid:
+		u.hid = maxf(0, u.hid - dt)
+	if u.wall:
+		u.wall = maxf(0, u.wall - dt)
+	if u.wcd:
+		u.wcd = maxf(0, u.wcd - dt)
+	if u.ccd:
+		u.ccd = maxf(0, u.ccd - dt)
+	if u.bcd:
+		u.bcd = maxf(0, u.bcd - dt)
+	if u.kcd:
+		u.kcd = maxf(0, u.kcd - dt)
+	if u.bubT:
+		u.bubT = maxf(0, u.bubT - dt)
 	if not u.bubT:
 		u.bub = 0.0
 	for id: String in u.hcd:

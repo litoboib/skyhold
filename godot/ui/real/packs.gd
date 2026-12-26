@@ -13,7 +13,8 @@ const CoreState := preload("res://rules/core/state.gd")
 const Inv := preload("res://rules/core/inventory.gd")
 const Tables := preload("res://rules/core/tables.gd")
 const Potions := preload("res://rules/town/potions.gd")
-const Wear := preload("res://rules/town/wear.gd")
+const Bottles := preload("res://rules/battle/potions.gd")
+const Wear := preload("res://rules/battle/wear.gd")
 const Money := preload("res://rules/town/money.gd")
 
 const LEFT := ["necklace", "ring1", "ring2", "brace1", "brace2", "belt"]
@@ -270,7 +271,7 @@ static func piece(c: Dictionary) -> Array:
 		out.append(C.words(line(it, c)))
 		out.append_array(repair([it], false))
 		var acts := []
-		var potion: bool = Potions.is_potion(it)
+		var potion: bool = Bottles.is_potion(it)
 		if Ui.isel.src == "inv":
 			if potion:
 				acts.append(C.tap(t("inv.return"), "rt"))

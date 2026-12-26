@@ -38,6 +38,17 @@ drunk (`potions.gd`), the party's layout (`tactics.gd`), how far it is sent (`tr
 portal (`Raid.fight()`) and what a battle's end means (`afterbattle.gd`, `raidresults.gd`, `raiddefense.gd`,
 `openingstreet.gd`, `combat.gd`).
 
+**What a death survives.** The note of a death is written before anything else happens, in two files, then the town beside
+its old file, whose place it takes in one step (`rename`).
+
+- *The game is killed or crashes:* the death stays; the system has the bytes. (Checked on Linux by killing the game at that moment.)
+- *The phone loses power:* Godot 4.8 never asks for bytes to be put on the disk itself (its `flush()` only hands them to the
+  system). `Device.to_disk` asks Android (`fsync`, through JavaClassWrapper): the note first, then the town before the
+  swap. **Not yet tried on a phone**: `Device.sure` says whether it worked and has to be true there. Without it the last
+  seconds before the power went, a death among them, may be lost. A disk that lies about having written cannot be helped.
+- *The web page (a trial only):* the browser stores files a moment later. Tried in Chromium: a tab closed or killed within
+  50 ms of a write came back with the old file; after a second the new one was there. So there a quick hand can undo a death.
+
 **For now, forwards.** `aftermath.gd`, `contracts.gd`, `mist.gd`, `party.gd`, `trip.gd` and `wear.gd` here, and `is_potion`,
 `g_bonus` and `dmul` in `potions.gd` and `defenses.gd`, only hand on calls of the screens (`godot/ui/real/`), each marked
 "moved: call X". They go when the screens call X themselves.

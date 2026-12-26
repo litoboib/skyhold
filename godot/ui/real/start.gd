@@ -2,6 +2,7 @@
 # champion (js/atelier.js) and the screen of a town where nobody is left (js/unitsview.js, lostCheck).
 extends RefCounted
 
+const Hooks := preload("res://rules/core/hooks.gd")
 const C := preload("res://ui/real/tell.gd")
 const Ui := preload("res://ui/real/ui.gd")
 const Packs := preload("res://ui/real/packs.gd")
@@ -38,6 +39,8 @@ static func begin(now: String) -> void:
 		step = now
 		return
 	step = now
+	if now == "bells":
+		Hooks.emit("sound", "bells")
 	line = 0
 	pick = -1
 	duo = []

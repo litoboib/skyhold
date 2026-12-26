@@ -36,9 +36,12 @@ static func can_gather() -> bool:
 	return (
 		R != null and R.ex and not R.auto and not R.over
 		and not (R.mist and (R.mist.get("auto") or R.mist.get("sleepUntil")))
-		and R.lead != null and not R.lead.dead and RaidFight.raid_alive().size() > 1
-		and R.awake()
+		and R.lead != null and not R.lead.dead and R.units.any(_other) and R.awake()
 	)
+
+
+static func _other(u: F.Body) -> bool:
+	return not u.dead and u != F.R.lead
 
 
 ## Everyone is called: what they were doing is dropped, and whoever had fallen back comes too.

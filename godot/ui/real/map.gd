@@ -17,12 +17,13 @@ const Town := preload("res://rules/town/town.gd")
 const Lodge := preload("res://rules/town/lodge.gd")
 const Homes := preload("res://rules/town/homes.gd")
 const Defenses := preload("res://rules/town/defenses.gd")
+const Guards := preload("res://rules/battle/defenses.gd")
 const Money := preload("res://rules/town/money.gd")
 const Potions := preload("res://rules/town/potions.gd")
 const Weather := preload("res://rules/town/weather.gd")
 const Wild := preload("res://rules/town/wildgate.gd")
 const Wander := preload("res://rules/town/wander.gd")
-const After := preload("res://rules/town/aftermath.gd")
+const Combat := preload("res://rules/battle/combat.gd")
 const Moments := preload("res://rules/town/moments.gd")
 const Places := preload("res://rules/town/townplaces.gd")
 
@@ -289,7 +290,7 @@ static func you_are() -> Dictionary:
 static func guard() -> Dictionary:
 	var def: Dictionary = St.S.def
 	var out_there: int = def.guards.filter(func(g: Dictionary) -> bool: return g.get("pat", false)).size()
-	var state := t("bld.guard.state", {n = float(def.guards.size()), max = Defenses.g_slots(), patrol = float(out_there), wall = def.wall, cut = J.rounded((1 - Defenses.dmul()) * 100)})
+	var state := t("bld.guard.state", {n = float(def.guards.size()), max = Defenses.g_slots(), patrol = float(out_there), wall = def.wall, cut = J.rounded((1 - Guards.dmul()) * 100)})
 	return sheet(t("bld.guard"), t("bld.guard.about"), [note(state)], [act(t("bld.guard.open"), "opendef"), act(Work.jail_tab(), "openjail"), act(t("bld.enter"), "inside")])
 
 
@@ -346,7 +347,7 @@ static func depth(l: float) -> Dictionary:
 
 static func portal() -> Dictionary:
 	var team: Array = St.S.champs
-	var cap: float = After.party_cap()
+	var cap: float = Combat.party_cap()
 	Ui.sel = clampf(Ui.sel, 1, maxf(1, cap))
 	var l := Ui.sel
 	var foes: String = depth(l).fam
@@ -376,7 +377,7 @@ static func portal() -> Dictionary:
 		body.append({k = "fewer", t = t("portal.levelN", {level = l}), less = C.tap("−", "act", {k = "lvm"}), more = C.tap("+", "act", {k = "lvp"})})
 		if known:
 			after.append_array(matchup(foes))
-		var relic: Array = After.relic_of(l)
+		var relic: Array = Combat.relic_of(l)
 		var prize := "%s %s ×%d" % [relic[1], relic[2], 2 if fmod(l, 10) == 0 else 1] if known else t("portal.unknownRelic")
 		after.append(note(t("portal.claimed") if St.S.get("firstDone", []).has(l) else t("portal.reward", {relic = prize})))
 		if cap < St.S.unlocked:

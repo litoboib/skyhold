@@ -21,7 +21,7 @@ const D := preload("res://rules/town/data.gd")
 const St := preload("res://rules/town/state.gd")
 const Inv := preload("res://rules/core/inventory.gd")
 const Acts := preload("res://rules/town/acts.gd")
-const After := preload("res://rules/town/aftermath.gd")
+const Combat := preload("res://rules/battle/combat.gd")
 const Defenses := preload("res://rules/town/defenses.gd")
 const Hold := preload("res://rules/town/hold.gd")
 const Homes := preload("res://rules/town/homes.gd")
@@ -33,7 +33,7 @@ const Potions := preload("res://rules/town/potions.gd")
 const Tax := preload("res://rules/town/tax.gd")
 const Town := preload("res://rules/town/town.gd")
 const Units := preload("res://rules/town/units.gd")
-const Wear := preload("res://rules/town/wear.gd")
+const Wear := preload("res://rules/battle/wear.gd")
 const Wild := preload("res://rules/town/wildgate.gd")
 
 static var _paid := ""  # the building last paid for, and when
@@ -252,6 +252,7 @@ static func opening(g: Node, what: String, with: Dictionary) -> void:
 						Start.looks_open(five[Start.pick], func() -> void: St.save())
 				"gift":
 					Opening.opening_gift()
+					g.sound.play("linked")
 					Start.line = 2
 				"fight":
 					if g.twice():
@@ -286,6 +287,7 @@ static func take(g: Node) -> void:
 		return
 	Ui.tab = "town"
 	Ui.usel = 0
+	g.sound.play("cheer")
 	g.draw()
 
 
@@ -905,7 +907,7 @@ static func act(g: Node, k: String) -> void:
 			Ui.msel = ""
 			keep_view()
 		"lvm": Ui.sel = maxf(1, Ui.sel - 1)
-		"lvp": Ui.sel = minf(After.party_cap(), Ui.sel + 1)
+		"lvp": Ui.sel = minf(Combat.party_cap(), Ui.sel + 1)
 		"build":
 			if St.busy or not Town.build_or_raise(int(Ui.msel), Ui.bk):
 				return

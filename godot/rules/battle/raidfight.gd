@@ -49,6 +49,8 @@ static func raid_alive() -> Array[F.Body]:
 
 static func raid_aggro() -> Array[F.Body]:
 	var got: Array[F.Body] = []
+	if not F.R.noisy:
+		return got
 	for g in F.R.gobs:
 		if g.aggro and not g.dead:
 			got.append(g)
@@ -124,11 +126,27 @@ static func _form_up(f: RaidChampions.Turn, next: Variant) -> void:
 static func _wake_step(alive: Array) -> void:
 	var R := F.R
 	var far: float = Tables.RAID.aggroR
+	# (Most monsters are further off than the edge of the party's ground alone: those need no look at each champion.)
+	var left := INF
+	var right := -INF
+	var top := INF
+	var low := -INF
+	for u: F.Body in alive:
+		left = minf(left, u.x)
+		right = maxf(right, u.x)
+		top = minf(top, u.y)
+		low = maxf(low, u.y)
+	left -= far + 1
+	right += far + 1
+	top -= far + 1
+	low += far + 1
 	for g in R.gobs:
-		if g.dead or g.aggro:
-			continue
 		var x := g.x
+		if x < left or x > right:
+			continue
 		var y := g.y
+		if y < top or y > low or g.dead or g.aggro:
+			continue
 		for u: F.Body in alive:
 			var dx := u.x - x
 			if dx >= far or dx <= -far:
@@ -222,13 +240,15 @@ static func _spread_bodies(alive: Array, fighting: bool, dt: float) -> void:
 ## The marks and numbers over the fight run out.
 static func _fade_marks(dt: float) -> void:
 	var R := F.R
-	for f: Dictionary in R.fx:
-		f.t -= dt
-	R.fx = R.fx.filter(func(f: Dictionary) -> bool: return f.t > 0)
-	for f: Dictionary in R.txt:
-		f.t -= dt
-		f.y -= 22 * dt
-	R.txt = R.txt.filter(func(f: Dictionary) -> bool: return f.t > 0).slice(-60)
+	if R.fx:
+		for f: Dictionary in R.fx:
+			f.t -= dt
+		R.fx = R.fx.filter(func(f: Dictionary) -> bool: return f.t > 0)
+	if R.txt:
+		for f: Dictionary in R.txt:
+			f.t -= dt
+			f.y -= 22 * dt
+		R.txt = R.txt.filter(func(f: Dictionary) -> bool: return f.t > 0).slice(-60)
 
 
 ## End conditions.
@@ -306,6 +326,7 @@ static func _step(R: F.Battle, dt: float) -> void:
 	f.aggro = raid_aggro()
 	f.kills = R.killed
 	f.fighting = f.aggro.size() > 0
+	R.noisy = f.fighting or R.mode == "street"  # (openingstreet.gd wakes its own)
 	for u: F.Body in f.alive:
 		if u.beh == "tank" and not f.tank:
 			f.tank = u
@@ -329,13 +350,15 @@ static func _step(R: F.Battle, dt: float) -> void:
 		RaidChampions.champion_step(f, f.alive[i], i)
 	RaidChampions.refresh_enemies(f)
 	_wake_step(f.alive)
-	for k: F.Body in R.clones.duplicate():
-		_clone_step(k, f.aggro, dt)
-	R.clones = R.clones.filter(func(k: F.Body) -> bool: return not k.dead)
+	if R.clones:
+		for k: F.Body in R.clones.duplicate():
+			_clone_step(k, f.aggro, dt)
+		R.clones = R.clones.filter(func(k: F.Body) -> bool: return not k.dead)
 	_waves_early()
 	RaidMonsters.monsters_step(f.alive, dt)
 	_spread_bodies(f.alive, f.fighting, dt)
 	_fade_marks(dt)
 	for k: Dictionary in R.map.camps:
-		k.cheer = maxf(0, k.cheer - dt)
+		if k.cheer:
+			k.cheer = maxf(0, k.cheer - dt)
 	_end_step(f.alive, dt)

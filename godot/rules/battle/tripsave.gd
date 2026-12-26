@@ -8,7 +8,7 @@ const F := preload("res://rules/battle/fight.gd")
 const Tables := preload("res://rules/core/tables.gd")
 const State := preload("res://rules/core/state.gd")
 ## What only a screen needs of a battle, and what is made again from the map.
-const PASSING := ["fx", "txt", "sel", "packing", "hot", "grid", "dcell", "cols", "rows", "walled", "w", "h", "halls", "shut", "stop", "carried"]
+const PASSING := ["fx", "txt", "sel", "packing", "hot", "grid", "dcell", "cols", "rows", "walled", "w", "h", "halls", "shut", "stop", "carried", "noisy"]
 
 static var _last := 0.0
 static var _fought := false

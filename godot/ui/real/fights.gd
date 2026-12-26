@@ -230,6 +230,9 @@ func let_go(what: String) -> void:
 
 
 func _run(R: F.Battle, dt: float) -> void:
+	# (A heavy blow lands: nothing moves on for a moment but the picture. A trip's clock makes it up.)
+	if view.fx.held(dt):
+		return
 	if R.mist:
 		if Trip.trip():
 			TripSave.picture.on = true

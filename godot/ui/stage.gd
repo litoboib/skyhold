@@ -6,6 +6,7 @@ const Iron := preload("res://ui/look/iron.gd")
 const K := preload("res://ui/kit.gd")
 const Screen := preload("res://ui/screen.gd")
 const Words := preload("res://ui/words.gd")
+const HEAD := 280.0  # how much of a battle's top line the champion's portrait and bars take
 const PAGES := "res://ui/pages/%s.gd"
 
 signal asked(what: String, with: Dictionary)
@@ -15,6 +16,8 @@ var ground := Panel.new()  # the iron behind a page (none over a 3D view)
 var page: Control
 var over: Control  # a dialog, or null
 var turn: Control
+var notice: Control  # a warning that stays (put_notice)
+var above := 0.0  # the room it takes above the page
 var shown := ["", {}]
 var shown_over := ["", {}]
 
@@ -43,7 +46,7 @@ func _notification(what: int) -> void:
 func fit() -> void:
 	Screen.fit(get_window())
 	theme = Iron.theme()
-	K.margins(safe, Screen.edges(get_window()))
+	_make_room()
 	ground.add_theme_stylebox_override("panel", Iron.look("ground"))
 	var up := Screen.upright(Vector2(get_window().size) / get_window().content_scale_factor)
 	if up and not turn:
@@ -80,9 +83,10 @@ func show_page(name: String, state: Dictionary, bare := false) -> Control:
 		page.asked.connect(func(what: String, with: Dictionary) -> void: asked.emit(what, with))
 		safe.add_child(page)
 		# (Pages lay themselves out by their size, which a new one would only know a moment later.)
-		var e := Screen.edges(get_window())
+		var e := edges()
 		page.size = Vector2(get_window().size) / get_window().content_scale_factor - Vector2(e[0] + e[2], e[1] + e[3])
 	shown = [name, state]
+	_make_room()
 	page.show_state(state)
 	_fingers()
 	return page
@@ -109,14 +113,59 @@ func show_over(name := "", state := {}) -> Control:
 		over.asked.connect(func(what: String, with: Dictionary) -> void: asked.emit(what, with))
 		add_child(over)
 		over.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		var e := Screen.edges(get_window())
-		over.offset_left = e[0]
-		over.offset_top = e[1]
-		over.offset_right = -e[2]
-		over.offset_bottom = -e[3]
+		_inset(over)
 	over.show_state(state)
 	_fingers()
 	return over
+
+
+# ---------- a warning that stays ----------
+
+## Shows a warning above the page, which moves down for it; over a battle, which fills the screen, it lies at the top
+## right. null takes it away.
+func put_notice(what: Control) -> void:
+	if notice:
+		notice.queue_free()
+	notice = what
+	if notice:
+		add_child(notice)
+		# (How high it is shows only once its words are set in lines.)
+		notice.minimum_size_changed.connect(func() -> void: _make_room.call_deferred())
+	_make_room()
+
+
+## The strips at the sides that a page keeps clear of: the phone's own, and the warning's above.
+func edges() -> Array:
+	var e := Screen.edges(get_window())
+	return [e[0], e[1] + above, e[2], e[3]]
+
+
+func _make_room() -> void:
+	if not is_inside_tree():
+		return
+	above = 0.0
+	if notice:
+		var e := Screen.edges(get_window())
+		var wide: float = get_window().size.x / get_window().content_scale_factor - e[0] - e[2]
+		var battle: bool = shown[0] == "battle"
+		var w := minf(460, wide - HEAD - 8) if battle else wide - 16
+		notice.custom_minimum_size.x = w
+		var h := notice.get_combined_minimum_size().y
+		notice.position = Vector2(e[0] + wide - 8 - w, e[1] + 6)
+		notice.size = Vector2(w, h)
+		notice.z_index = 60
+		above = 0.0 if battle else h + 10
+	K.margins(safe, edges())
+	if over:
+		_inset(over)
+
+
+func _inset(c: Control) -> void:
+	var e := edges()
+	c.offset_left = e[0]
+	c.offset_top = e[1]
+	c.offset_right = -e[2]
+	c.offset_bottom = -e[3]
 
 
 ## The text size of the settings: everything on the screen is set again in it.

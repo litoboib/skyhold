@@ -2,7 +2,7 @@
 //   GODOT=... node tools/godot-check/town/play.js [towns] [days] [first seed]
 // Two ways: "sync" sets the Godot town to today's after every step (every step is judged alone, so one
 // difference does not hide the next); "run" sets it once, so that a whole game must stay the same.
-// WHOLE=1: trips into the Mist last all their seven days (minutes), not one or two.
+// WHOLE=1: trips into the Mist last all their seven days (minutes), not mostly one.
 // ZONE=America/New_York: the same in another time zone, each town founded just before its clocks change.
 process.env.TZ = process.env.ZONE || 'UTC';
 const { openGame } = require('../../../tests/rules/lib');
