@@ -468,6 +468,31 @@ module.exports = {
       );
     }),
 
+  'the guild’s warning looks at the weakest: a strong leader does not make 1 star companions safe':
+    () =>
+      withGame({ seed: 'odds' }, async game => {
+        await game.found(0);
+        const r = await game.evaluate(() => {
+          const team = stars =>
+              [['tank'], ['healer'], ['damage', 'Assassin']].map(([role, cls], i) => {
+                const c = { name: newName(), role, star: stars[i], tier: 1, v: 1 };
+                if (cls) c.cls = cls;
+                addCls(c);
+                ensureInv(c);
+                return c;
+              }),
+            p = (t, far) => tripOdds(t, far).p,
+            led = team([4, 1, 1]);
+          return {
+            far: tripOdds(led, 'far').k,
+            worse: p(led, 'far') > p(team([2, 2, 2]), 'far'),
+            better: p(led, 'far') < p(team([1, 1, 1]), 'far'),
+            near: tripOdds(team([1, 1, 1]), 'near').k,
+          };
+        });
+        eq(r, { far: 'risky', worse: true, better: true, near: 'safe' }, 'the warning');
+      }),
+
   'a first trip and a party of only 1 star start halfway out, others at the far edge': () =>
     withGame({ seed: 'start' }, async game => {
       const r = await game.evaluate(() => {
