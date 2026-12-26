@@ -42,6 +42,8 @@ func _init() -> void:
 	var first := OS.get_cmdline_user_args()
 	if first:
 		unjoined(first[0])
+	if first and first[0] == "killed":
+		return
 	for m in [] if first else get_script().get_script_method_list():
 		if m.name.begins_with("test_"):
 			wipe()
@@ -54,6 +56,10 @@ func _init() -> void:
 ## The very first thing this game does with a town that never went through load_town(): somebody dies. The battles have
 ## not been joined to the town by anybody (a game of its own for each: joined once is joined for good).
 func unjoined(how: String) -> void:
+	if how == "killed":
+		return killed()
+	if how == "after":
+		return after()
 	wipe()
 	DirAccess.make_dir_recursive_absolute(Device.folder)
 	St.S = St.fresh()
@@ -67,6 +73,59 @@ func unjoined(how: String) -> void:
 	var said := Notes.read_notes().map(func(d: Dictionary) -> String: return d.n)
 	check("a town nobody joined (%s): the death is noted, %s" % [how, said], said == [c.name])
 	wipe()
+
+
+## Somebody dies, and the system kills the game that very moment (no closing, no tidying). after(): the next start.
+func killed() -> void:
+	wipe()
+	found()
+	St.save()
+	Burial.fell_in_battle(lost("raid", [St.S.champs.back()]))
+	OS.kill(OS.get_process_id())
+
+
+func after() -> void:
+	var said := Notes.read_notes().map(func(d: Dictionary) -> String: return d.n)
+	reopen()
+	var living := said.filter(func(n: String) -> bool: return St.champion(n) != null)
+	check("killed as somebody died: noted (%s), and still dead (%s)" % [said, living], said.size() == 1 and not living)
+	wipe()
+
+
+## What goes to the disk, and in which order: the note of a death first, then the town, before it takes its place.
+func test_to_disk() -> void:
+	found()
+	St.save()
+	var asked := []
+	var was := Device.to_disk
+	Device.to_disk = func(at: String) -> bool:
+		var town: Variant = Device.read(St.TOWN)
+		var mine: PackedByteArray = FileAccess.get_file_as_bytes(at)
+		asked.append([at.trim_suffix("/").get_file(), mine.size() > 0, mine != town])
+		return true
+	fall()
+	check("the note of a death is on the disk at once, both copies: %s" % [asked],
+		asked.map(func(a: Array) -> String: return a[0]).filter(func(n: String) -> bool: return n != Device.folder.get_file()).slice(0, 3)
+		== ["deaths.a.new", "deaths.b.new", St.TOWN + ".new"])
+	asked.clear()
+	fall()
+	check("and the next one's: %s" % [asked],
+		asked.map(func(a: Array) -> String: return a[0]).slice(0, 2) == ["deaths.a", "deaths.b"])
+	asked.clear()
+	St.S.pop += 1
+	St.save()
+	check("a town is whole on the disk before it takes the old one's place: %s" % [asked],
+		asked.any(func(a: Array) -> bool: return a == [St.TOWN + ".new", true, true]))
+	check("its second copy is not waited for", not asked.any(func(a: Array) -> bool: return St.GOOD in a[0]))
+	wipe()
+	asked.clear()
+	found()
+	St.save()
+	check("a first town: its name too: %s" % [asked], asked.any(func(a: Array) -> bool: return a[0] == Device.folder.get_file()))
+	Device.to_disk = func(_at: String) -> bool: return false
+	St.S.pop += 1
+	check("a device that cannot be asked saves all the same", St.save() and not Device.sure)
+	Device.to_disk = was
 
 
 func wipe() -> void:

@@ -297,7 +297,7 @@ static func finish_load() -> void:
 # Once the town is saved, an older copy could bring a fallen champion back: if it cannot be
 # replaced it is taken away.
 static func _mirror(raw: PackedByteArray) -> bool:
-	if Device.write(GOOD, raw):
+	if Device.write(GOOD, raw, true):
 		return _warn("")
 	if _same(Device.read(TOWN), raw):
 		Device.remove(GOOD)
