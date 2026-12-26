@@ -123,7 +123,7 @@ const useful = said =>
     .filter(
       l =>
         l.trim() &&
-        !/^Godot Engine|^OpenGL API|^\s*$|leaked at exit|ObjectDB|still in use|Dummy|GDScript backtrace/.test(
+        !/^Godot Engine|V-Sync|vsync|was leaked|_free_rids|core\/object\/object.cpp|^OpenGL API|^\s*$|leaked at exit|ObjectDB|still in use|Dummy|GDScript backtrace/.test(
           l,
         ),
     )
@@ -137,6 +137,20 @@ async function main() {
       godot,
       ['--headless', '--path', work, '--export-release', 'Web', path.resolve(folder, 'index.html')],
       { encoding: 'utf8' },
+    );
+    const page = path.resolve(folder, 'index.html');
+    const about =
+      'A trial of the Skyhold game screens drawn by Godot, for a phone held sideways: the start screen, ' +
+      'settings and the battle controls (stick, attack button, skills, potions, map) over a practice floor. ' +
+      'Two small arrows at the bottom go from screen to screen. Dark iron and gold look.';
+    fs.writeFileSync(
+      page,
+      fs
+        .readFileSync(page, 'utf8')
+        .replace(
+          /<title>[^<]*<\/title>/,
+          `<title>Skyhold screens trial</title><meta name="claude:search" content="${about}">`,
+        ),
     );
     console.log(useful(r.stdout + r.stderr), fs.readdirSync(folder).join(' '));
     return;

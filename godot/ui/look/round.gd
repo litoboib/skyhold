@@ -20,6 +20,7 @@ var lead := false:  # they lead the party: footprints
 			steps.visible = to
 var steps: Label
 var sign: Label
+var foot := Rect2()  # where the role's sign stands
 
 
 static func make(c: Dictionary, wide: float, forged := false) -> Control:
@@ -34,14 +35,24 @@ static func make(c: Dictionary, wide: float, forged := false) -> Control:
 	r.sign.set_meta("small", true)
 	r.sign.set_meta("over", true)
 	r.add_child(r.sign)
-	r.sign.size = Vector2(b, b)
-	r.sign.position = Vector2(wide - b + (2 if forged else 5), wide - b + (4 if forged else 1))
+	r.foot = Rect2(wide - b + (2 if forged else 5), wide - b + (4 if forged else 1), b, b)
 	r.steps = K.words("👣", {size = (13.0 if forged else 11.0) / Iron.ts, wrap = false})
 	r.steps.set_meta("over", true)
 	r.add_child(r.steps)
 	r.steps.position = Vector2(-6 if not forged else -4, wide - 15)
 	r.steps.visible = false
 	return r
+
+
+# (A label is as high as its lettering, which it knows only here: it is laid over the middle of its place.)
+func _ready() -> void:
+	set_sign.call_deferred()
+	sign.minimum_size_changed.connect(set_sign)
+
+
+func set_sign() -> void:
+	sign.size = Vector2.ZERO
+	sign.position = foot.get_center() - sign.size / 2
 
 
 func _draw() -> void:
@@ -64,6 +75,6 @@ func _draw() -> void:
 		draw_texture_rect(Art.get_pic("hud:portrait-frame", size.x), Rect2(Vector2.ZERO, size), false)
 	else:
 		draw_arc(mid, r - 1, 0, TAU, 48, Iron.RING if chosen else col, 2, true)
-	var b := sign.get_rect()
+	var b := foot
 	draw_circle(b.get_center(), b.size.x / 2, Iron.TRIM, true, -1, true)
 	draw_circle(b.get_center(), b.size.x / 2 - 1, col, true, -1, true)

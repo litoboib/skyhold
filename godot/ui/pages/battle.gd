@@ -1,7 +1,7 @@
 # What lies over a battle (js/raidscreen.js): the champion you play large at the top left with their bars,
 # the others small below; how the fight stands and the news along the top; the stick on the left, the
 # skills on the right, and a row of buttons along the bottom. Given anew as often as the rules change
-# (ten times a second is plenty): only what is different is drawn again.
+# (ten times a second is plenty): only what is different is drawn again. (So hand over a new dictionary each time, not the last one changed.)
 # state: {
 #   units: [ as battle/unit.gd ], main: which is large, switch: whether their small portraits stand under the thumb,
 #   top: [ { t, kind: "b" or "mute", col } ], night, news, job: { title, hint, done }, lesson,

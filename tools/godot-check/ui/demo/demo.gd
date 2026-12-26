@@ -5,11 +5,14 @@ extends Control
 
 const Stage := preload("res://ui/stage.gd")
 const Iron := preload("res://ui/look/iron.gd")
+const Play := preload("res://demo/play.gd")
 const Fit := preload("res://demo/fit.gd")
 
 var stage := Stage.new()
 var samples: Array = []
 var at := 0
+var trying := false
+var floor_under := Play.new()
 
 
 func _ready() -> void:
@@ -18,8 +21,7 @@ func _ready() -> void:
 	stage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var args := OS.get_cmdline_user_args()
 	if args.is_empty():
-		stage.asked.connect(asked)
-		show_sample(0)
+		by_hand()
 		return
 	var some := Array(args.slice(3))
 	Iron.set_size(float(args[2]))
@@ -77,6 +79,32 @@ func faults() -> void:
 	get_tree().quit(1 if missed.size() else 0)
 
 
+# To try: a floor to walk on behind the battles, and a small row at the top to go from screen to screen.
+func by_hand() -> void:
+	floor_under.demo = self
+	add_child(floor_under)
+	move_child(floor_under, 0)
+	floor_under.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	stage.asked.connect(asked)
+	var row := HBoxContainer.new()
+	row.z_index = 50
+	row.add_theme_constant_override("separation", 2)
+	for by: int in [-1, 1]:
+		var b := Button.new()
+		b.text = "‹" if by < 0 else "›"
+		b.theme = Iron.theme()
+		b.custom_minimum_size = Vector2(40, 40)
+		b.focus_mode = Control.FOCUS_NONE
+		b.modulate.a = 0.75
+		b.pressed.connect(func() -> void: show_sample(posmod(at + by, samples.size())))
+		row.add_child(b)
+	add_child(row)
+	row.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 12)
+	row.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	trying = true
+	show_sample(0)
+
+
 func show_sample(i: int) -> void:
 	at = i
 	var s: Dictionary = samples[i]
@@ -84,6 +112,9 @@ func show_sample(i: int) -> void:
 	stage.show_page(s.page, s.state, s.get("bare", false))
 	if s.get("over"):
 		stage.show_over(s.over[0], s.over[1])
+	floor_under.visible = trying and s.page == "battle" and not s.get("over")
+	if floor_under.visible:
+		floor_under.start(s.state, samples)
 
 
 func named(n: String) -> bool:
@@ -96,7 +127,9 @@ func named(n: String) -> bool:
 
 # By hand: what a tap asks for leads to the sample that shows it.
 func asked(what: String, with: Dictionary) -> void:
-	print(what, " ", with)
+	if floor_under.visible:
+		floor_under.heard(what, with)
+		return
 	match what:
 		"go":
 			named({units = "units", party = "party", inv = "inventory", recruit = "chamber", store = "store", town = "town", lobby = "lobby"}.get(with.tab, ""))
