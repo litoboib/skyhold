@@ -75,6 +75,65 @@ module.exports = {
       eq(r.cut, 0, 'what is left of it in front');
     },
 
+  // (The owner, 25 December 2026. Many parties, as how soon one turns is a matter of who they are.)
+  'a sharp turn of the leader’s reaches each follower in their own time, and no two together':
+    async () => {
+      const turns = await scene((go, rest) => {
+        const home = R.units.map(u => ({ u, x: u.x, y: u.y })),
+          names = ['Bran', 'Wren', 'Mara', 'Kesten', 'Ashel', 'Edda', 'Rook', 'Lys'],
+          got = [];
+        names.forEach((name, n) => {
+          rest[0].name = name;
+          rest[1].name = names[(n + 3) % names.length] + 'a';
+          for (const h of home) Object.assign(h.u, { x: h.x, y: h.y, go: 0, side: undefined });
+          R.trail = null;
+          go(null, 1);
+          for (const [was, now] of [
+            [
+              [0, -1],
+              [1, 0],
+            ],
+            [
+              [1, 0],
+              [0, -1],
+            ],
+          ]) {
+            go(was, 3);
+            // Seconds until each is 15 degrees off the way they went, and until they go the new way.
+            const at = rest.map(u => ({ x: u.x, y: u.y })),
+              r = rest.map(() => ({ bent: 9, round: 9 }));
+            let t = 0;
+            go(now, 2.5, () => {
+              t += 1 / 60;
+              rest.forEach((u, i) => {
+                const dx = u.x - at[i].x,
+                  dy = u.y - at[i].y,
+                  d = Math.hypot(dx, dy);
+                Object.assign(at[i], { x: u.x, y: u.y });
+                if (d < 0.1) return;
+                if ((dx * was[0] + dy * was[1]) / d < Math.cos(0.26))
+                  r[i].bent = Math.min(r[i].bent, t);
+                if ((dx * now[0] + dy * now[1]) / d > Math.cos(0.4))
+                  r[i].round = Math.min(r[i].round, t);
+              });
+            });
+            got.push(r);
+          }
+        });
+        return got;
+      });
+      const bent = turns.flat().map(r => r.bent),
+        gaps = turns.map(([a, b]) => Math.abs(a.bent - b.bent)),
+        mean = list => list.reduce((a, b) => a + b, 0) / list.length;
+      ok(
+        Math.min(...bent) >= 0.15,
+        `nobody at once: the first after ${Math.min(...bent).toFixed(2)} s`,
+      );
+      ok(mean(gaps) > 0.15, `the two of them ${mean(gaps).toFixed(2)} s apart, taken together`);
+      ok(gaps.filter(g => g < 0.05).length <= turns.length / 4, 'seldom in the same moment');
+      ok(Math.max(...turns.flat().map(r => r.round)) < 2.5, 'and all come round');
+    },
+
   'no two followers can be given the same moment to set off': async () => {
     const r = await scene(() => {
       const all = [];

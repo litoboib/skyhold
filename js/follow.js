@@ -274,7 +274,8 @@ function share(u, alive) {
       .filter(o => o !== R.lead)
       .sort((p, q) => manner(p)[0] - manner(q)[0] || (p.name < q.name ? -1 : 1)),
     i = Math.max(0, rest.indexOf(u)),
-    is = (i + whim(u, u.starts || 0)) / (rest.length || 1);
+    // (Never the last of their part, so that there is always a moment between two of them.)
+    is = (i + 0.6 * whim(u, u.starts || 0)) / (rest.length || 1);
   u.shared = { t: R.t, n: alive.length, is };
   return is;
 }
@@ -368,6 +369,25 @@ function rest(u, alive, dt) {
   return true;
 }
 
+// The leader has turned sharply, and champion u has not taken it in yet: they walk straight on, each
+// for their own moment (F.notice), and only then begin to come round. Gives back a spot straight on,
+// or null: nothing to notice, or no ground to walk on to. u.knows: the way they last saw them go.
+function unaware(u, alive, dt) {
+  const way = R.trail.way;
+  if (Math.abs(turned((u.knows ??= way), way)) <= F.bend) u.knows = way;
+  if (u.knows === way) {
+    u.missed = 0;
+    return null;
+  }
+  u.missed = (u.missed || 0) + dt;
+  const p = { x: u.x + Math.cos(u.knows) * F.wayAhead, y: u.y + Math.sin(u.knows) * F.wayAhead };
+  if (u.missed < between(F.notice, share(u, alive)) && free(u, p)) return p;
+  u.knows = way;
+  u.missed = 0;
+  u.starts = (u.starts || 0) + 1;
+  return null;
+}
+
 // The leader walks (or stopped this moment, and they have not noticed yet).
 function walk(u, alive, dt, leading) {
   const L = R.lead,
@@ -402,8 +422,17 @@ function walk(u, alive, dt, leading) {
     if (gate < 1 || (!way && u.react < between(f > 0 ? F.ahead : F.react, mine))) return false;
     u.starts = (u.starts || 0) + 1;
     u.heads = undefined;
+    u.knows = T.way;
   }
   u.amble = '';
+  // (Whoever the leader is about to walk into has seen it.)
+  if (way) u.knows = T.way;
+  const on = leading && !way ? unaware(u, alive, dt) : null;
+  if (on) {
+    // (As fast as they were going.)
+    step(u, on, alive, dt);
+    return true;
+  }
   lean(u, alive, dt);
   const spot = way || walkSpot(u, alive),
     out = rdist(u, spot),

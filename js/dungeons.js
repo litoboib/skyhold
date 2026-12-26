@@ -137,6 +137,7 @@ export const RAID = {
     slack: [16, 10],
     react: [0.08, 0.3],
     ahead: [0.08, 0.2], // (one whose place is in front of the leader: sooner, and with no slack)
+    notice: [0.15, 0.5], // the leader turns sharply: each walks straight on this long before they see it
     turn: [2.6, 1.6], // ...and comes round to a turn of the leader's this fast (radians a second)
     sees: [0, 36], // ...which they see coming from this far up the leader's trail
     ease: [0.36, 0.3], // ...trails this long behind where they mean to be, so nobody is rigid...
