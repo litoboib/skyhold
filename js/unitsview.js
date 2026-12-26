@@ -1,4 +1,5 @@
-// The Units screen: the champion list and sheet, skins, synthesizer, fallen, codex. Rules live in units.js.
+// The Units screen: the champion list and sheet, skins, fallen, codex. Rules live in units.js. The
+// Synthesis page is js/synthview.js.
 import { t } from './text.js';
 import {
   ELS,
@@ -38,7 +39,6 @@ import { recall, bondMul, relLab, relV } from './relationships.js';
 import { homeTxt, mood } from './lodge.js';
 import { jLv, jobTxt } from './town.js';
 import { isOut, outTxt } from './wildgate.js';
-import { askDissolve } from './ask.js';
 import { inMist, restLeft, trip } from './trip.js';
 import { mistStatus } from './mist.js';
 import { accOf, elInfo } from './combat.js';
@@ -56,20 +56,17 @@ import { portalPrice, townEmpty } from './portal.js';
 import { draw } from './ui.js';
 import {
   allUnits,
-  essOf,
   fearful,
   floorOf,
   magePath,
   promoInfo,
   resolve,
   stats,
-  synth,
   foundTown,
   townLost,
 } from './units.js';
 import { MAP_BUTTONS } from './buttons.js';
 import { askFound } from './ask.js';
-import { page } from './pages.js';
 
 // A champion's picture for their card: their own art (a legend's, or PORTRAIT by class), else
 // their 3D figure (fig3d.js), or without 3D a drawn one (flatface.js), else their role's sign
@@ -181,52 +178,6 @@ export function skinsHtml(c) {
     return `<button class="skc ${on ? 'on' : ''}" data-skin="${id}" aria-pressed="${on}"><span class="skb" style="background:${bg}" aria-hidden="true">${e}</span><b>${n}</b><small>${t(on ? 'skin.on' : 'skin.tap')}</small></button>`;
   };
   return `<div class="skg">${sc('default', RI[c.role], t('skin.default'), 'var(--line)')}${own.map(k => sc(k.id, k.e, k.n, k.c)).join('')}<button class="skc lk" data-gostore="1"><span class="ski" aria-hidden="true">🛒</span><b>${t('skin.more')}</b><small>${t('skin.store')}</small></button></div>`;
-}
-export function synthHtml() {
-  const u = allUnits(),
-    byN = n => u.find(y => y.c.name === n);
-  UI.syF = UI.syF.filter(n => byN(n)?.loc === 'Reserve' && !isOut(n));
-  const card = (y, a, on) =>
-    `<button class="ch ${on ? 'on' : ''}" ${a} aria-pressed="${on}"><div class="ic">${ico(y.c)}</div><b>${y.c.name}</b><div class="st">${'★'.repeat(y.c.star)}</div><small>${t('walk.lv', { l: y.c.lv || 1 })} · ✨${essOf(y.c)}</small></button>`;
-  let h = `<div class="sth"><h2 style="margin:0">${t('bld.synth')}</h2><button class="chip" id="syb">${t('wild.backToTown')}</button></div><p class="syp">${t('synth.about')}</p>${UI.sym ? `<div class="dt" style="margin:0 0 8px">${UI.sym}</div>` : ''}<p class="syp">${t('synth.have', { n: `<b>✨ ${Math.floor(S.res.essence || 0)}</b>` })}</p>`;
-  // Never the hero: they are your main character.
-  const rs = u.filter(y => y.loc === 'Reserve' && !isOut(y.c.name) && !y.c.hero);
-  h +=
-    `<h2>${t('synth.pick')}</h2>` +
-    (rs.length
-      ? `<div class="party">${rs.map(y => card(y, `data-syf="${y.c.name}"`, UI.syF.includes(y.c.name))).join('')}</div>`
-      : `<p class="syp">${t('synth.only')}</p>`);
-  // Each name left in UI.syF is in the reserve (filtered just above).
-  const gain = UI.syF.reduce((a, n) => a + essOf(/** @type {{ c: Champion }} */ (byN(n)).c), 0);
-  h += `<div class="dt"><b>${t('synth.gain', { n: gain })}</b><button class="cta" id="sygo" ${!UI.syF.length || UI.busy ? 'disabled' : ''}>${t('synth.go')}</button><p class="syp">${t('synth.gone')}</p></div>`;
-  return h;
-}
-export function bindSynth(el) {
-  el.querySelector('#syb').onclick = () => {
-    UI.tab = 'town';
-    UI.sym = '';
-    draw();
-  };
-  el.querySelectorAll('[data-syf]').forEach(
-    b =>
-      (b.onclick = () => {
-        const n = b.dataset.syf;
-        UI.syF = UI.syF.includes(n) ? UI.syF.filter(x => x !== n) : UI.syF.concat(n);
-        UI.sym = '';
-        draw();
-      }),
-  );
-  const go = el.querySelector('#sygo');
-  if (go)
-    go.onclick = () => {
-      const names = [...UI.syF];
-      askDissolve(names, () => {
-        if (UI.busy) return;
-        UI.sym = synth(names);
-        UI.syF = [];
-        draw();
-      });
-    };
 }
 /** @param {Champion} c */
 export function resolveTxt(c) {
@@ -468,22 +419,11 @@ export function lostCheck() {
   o.innerHTML = `<div class="lostc"><div class="lostp" aria-hidden="true">🏚️</div><h2>${t('lost.title')}</h2><p>${t(n === 1 ? 'lost.one' : 'lost.many', { n, level: S.unlocked || 1 })}</p>${past.length ? `<p class="lostm">${t('lost.past', { n: past.length, deepest: Math.max(S.unlocked || 1, ...past.map(x => x.lv)) })}</p>` : ''}<button class="cta" id="found">${t('lost.found')}</button></div>`;
 }
 
-// From the Map (js/buttons.js): the way to the Synthesis page, and founding a new town.
-MAP_BUTTONS.on('opensy', () => {
-  UI.tab = 'synth';
-  UI.msel = null;
-  UI.sym = '';
-});
+// From the Map (js/buttons.js): founding a new town.
 MAP_BUTTONS.on('found', () => {
   // (A battle may begin while the question is open: a town in a fight is not left.)
   askFound(() => {
     if (!UI.busy) newTown();
   });
   return false;
-});
-
-// The Synthesis page (js/pages.js).
-page('synth', 'synth', 'tt', el => {
-  el.innerHTML = synthHtml();
-  bindSynth(el);
 });

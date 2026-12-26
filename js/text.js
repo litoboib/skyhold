@@ -170,7 +170,7 @@ export const TEXT = {
   'job.return': 'Survive recall · +{n} ◆',
   'job.range': '{arrow} {n} m',
   'job.short': 'Gather 3 wood before trading',
-  // The job's own question, on the card (js/finds.js): its answers and what each costs or brings.
+  // The job's own question, on the card (js/findask.js): its answers and what each costs or brings.
   'job.ask.rescue': 'A scout lies trapped in the ruins.',
   'job.ask.relic': 'A relic stands on the altar, and something watches it.',
   'job.ask.trade': 'A traveler offers a deal.',
@@ -287,7 +287,7 @@ export const TEXT = {
   'tab.units': 'Champions',
   'tab.store': 'Store',
 
-  // ---------- settings (index.html, js/audio.js) ----------
+  // ---------- settings (index.html, js/settingsview.js) ----------
   'set.title': 'Settings',
   'set.close': 'Close settings',
   'set.master': 'Master volume',

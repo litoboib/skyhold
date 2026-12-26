@@ -5,19 +5,8 @@
 // Animations off everything stands still.
 //
 // The marks on the floor use only lines and arcs, as those in js/hitfx.js must.
-import {
-  TAU,
-  circle,
-  clamp,
-  clock,
-  fade,
-  inked,
-  line,
-  place,
-  spokes,
-  streak,
-  through,
-} from './classskillskit.js';
+import { TAU, circle, clamp, clock, line } from './drawkit.js';
+import { fade, inked, place, spokes, streak, through } from './classskillskit.js';
 
 /** @typedef {CanvasRenderingContext2D} Ctx */
 

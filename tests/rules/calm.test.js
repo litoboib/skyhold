@@ -254,11 +254,11 @@ module.exports = {
       Object.entries(found).sort(([a], [b]) => (a < b ? -1 : 1)),
       [
         ['lodge.js L.hp', 1], // (a better house: a building's health)
+        ['raidheals.js t.hp', 1], // a healer's spell, also one that goes on (raidHealUnit)
         ['raidorders.js u.hp', 1], // a potion
         ['raidorders.js u.mp', 1],
         ['raidrest.js u.hp', 1], // eight calm seconds
         ['raidrest.js u.mp', 1],
-        ['raidskills.js t.hp', 1], // a healer's spell, also one that goes on (raidHealUnit)
         ['selfheal.js u.hp', 1], // a skill or gear of their own
       ],
       'where health and mana come from',

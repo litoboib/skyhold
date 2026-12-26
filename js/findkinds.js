@@ -1,6 +1,6 @@
 // What a party in the Mist may find on its way and ask the player about (docs/proposals/
 // TRIPS_NEXT.md, section 5), and how far out it may be told to go. Only numbers: what each answer
-// does is in js/finds.js, what the card says in js/text.js ('find.'), its picture in
+// does is in js/findask.js, what the card says in js/text.js ('find.'), its picture in
 // js/findart.js.
 
 // When they ask. Minutes are of play, as the player feels them.

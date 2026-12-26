@@ -6,13 +6,13 @@ import { BANNER, SUPPORT_USE } from './skills.js';
 import { RAID } from './dungeons.js';
 import { R, rdist } from './raid.js';
 import { raidAggro, raidAlive } from './raidfight.js';
-import { healReach, neediest } from './raidskills.js';
+import { healReach, neediest } from './raidheals.js';
 import { ailing } from './classskills.js';
 import { bannerSpot, snareSpot } from './supportskills.js';
 import { aimRing } from './aim.js';
 import { t } from './text.js';
 
-/** The friends within r of spot o, the most hurt first (as a healer chooses: js/raidskills.js). */
+/** The friends within r of spot o, the most hurt first (as a healer chooses: js/raidheals.js). */
 export const friendsNear = (/** @type {any} */ o, /** @type {number} */ r) =>
   raidAlive()
     .filter(a => rdist(a, o) < r)

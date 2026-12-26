@@ -6,10 +6,10 @@ import { R } from './raid.js';
 import { kindOf } from './combat.js';
 import { delveShown } from './delve.js';
 import { fxOn } from './fx.js';
+import { clamp } from './drawkit.js';
 import { TRICK, onLine } from './goblintricks.js';
 
 /** @typedef {CanvasRenderingContext2D} Ctx */
-const clamp = (/** @type {number} */ v) => Math.max(0, Math.min(1, v));
 
 /** On the ground, under everyone. @param {Ctx} x */
 export function drawTricks(x) {
