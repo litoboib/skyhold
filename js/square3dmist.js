@@ -4,8 +4,6 @@ import { edgeLeft } from './stonebridgeground.js';
 import { t3DrawnTex } from './town3dkit.js';
 import { SQ } from './square3d.js';
 
-const HAZE = new THREE.Color(0.74, 0.8, 0.6);
-
 // A seamless bank of rolling fog, rising against the walls. Fade both margins
 // to avoid a hard boundary where the town gives way to the sky.
 function mistBank(radius) {
@@ -101,14 +99,15 @@ export function edgeMist(scene, radius) {
   ribbon.name = 'District mist';
   ribbon.renderOrder = -1;
   const { bank, drift } = mistBank(radius);
+  const haze = new THREE.Color(0.74, 0.8, 0.6);
   bank.name = 'Drifting mist';
   scene.add(ribbon, bank);
   return time => {
     ribbon.visible = bank.visible = edgeLeft(SQ.x, SQ.z) < 24;
     if (!ribbon.visible) return;
     // (toward the meadow's green, square3dtrim.js: sky blue lay round the wall like a moat)
-    ribbon.material.color.copy(scene.background).multiply(HAZE);
-    bank.material.color.copy(scene.background).multiplyScalar(2.4).multiply(HAZE);
+    ribbon.material.color.copy(scene.background).multiply(haze);
+    bank.material.color.copy(scene.background).multiplyScalar(2.4).multiply(haze);
     drift.x = time * 0.004;
     map.offset.x = time * 0.007;
   };
