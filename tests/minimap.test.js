@@ -6,7 +6,11 @@ module.exports = {
   'the mini-map shows only what the party has explored, and grows': () =>
     withPage(async page => {
       await newGame(page);
-      await page.evaluate(() => startDungeon(1));
+      // (No monsters: a fight closes the map, and how soon one starts depends on the machine.)
+      await page.evaluate(() => {
+        startDungeon(1);
+        R.gobs.forEach(g => (g.spawnAt = Infinity));
+      });
       await page.waitForFunction(() => window.R && R.fog && !byId('rmapb').hidden);
       ok(await page.isHidden('#rmini'), 'closed at the start');
       await page.click('#rmapb');

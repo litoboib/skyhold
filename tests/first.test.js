@@ -1,6 +1,6 @@
 // The first screens a player meets: the start screen and what it says about the saved town, the
 // page that asks for a sideways phone, making a hero, and the sound.
-const { withPage, newGame, reloadWith, started, ok, eq } = require('./lib');
+const { withPage, newGame, reloadWith, started, frames, ok, eq } = require('./lib');
 
 const SMALL = { width: 640, height: 360 },
   LARGE = { width: 844, height: 390 };
@@ -76,7 +76,7 @@ module.exports = {
       eq(await readable('lnote', 'save.newer'), [true, true], 'the note, clear of the guide');
       await page.evaluate(() => (byId('lnote').hidden = true));
       eq(await readable('save-message', 'save.warning.changed'), [true, true], 'the warning');
-      await page.waitForTimeout(100);
+      await frames(page, 3); // (the screen makes room for it as the next picture is drawn)
       const r = await page.evaluate(() => {
         const box = q => document.querySelector(q).getBoundingClientRect(),
           say = box('#lsay');
@@ -841,15 +841,21 @@ module.exports = {
             pack = p.scrollWidth <= p.clientWidth && box('#rpackx').right <= innerWidth;
           byId('rpack').click();
           raidHud();
-          const job = box('#rtop').bottom <= box('#rcontract').top,
+          return { clipped, pack };
+        });
+        // (What is under the strip along the top moves as the next picture is drawn.)
+        await frames(page, 3);
+        const under = await page.evaluate(() => {
+          const box = q => document.querySelector(q).getBoundingClientRect(),
+            job = box('#rtop').bottom <= box('#rcontract').top,
             bar = [...document.querySelectorAll('.rbar button')].every(
               b => !b.offsetWidth || b.getBoundingClientRect().right <= innerWidth,
             );
           byId('rpack').click();
           document.querySelector('[data-ptab=made]').click();
-          return { clipped, pack, job, bar };
+          return { job, bar };
         });
-        eq(r, { clipped: 0, pack: true, job: true, bar: true }, at);
+        eq({ ...r, ...under }, { clipped: 0, pack: true, job: true, bar: true }, at);
       }
     }),
 };
