@@ -98,6 +98,7 @@ func _open() -> void:
 	view = BattleView.new()
 	add_child(view)
 	view.show_battle(mirror.it)
+	view.over.layer = -1  # (under the page's buttons)
 	view.camera.make_current()
 	get_viewport().disable_3d = false
 	g.draw.call_deferred()

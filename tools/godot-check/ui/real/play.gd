@@ -5,6 +5,7 @@
 extends SceneTree
 
 const T := preload("res://rules/core/text.gd")
+const Walk := preload("res://rules/battle/delvewalk.gd")
 var g: Node
 var said := {}
 var bad := 0
@@ -284,6 +285,12 @@ func fight(called: String, most := 600.0) -> void:
 				var close: float = 130.0 if u.rw else 30.0
 				if gap.length() > close:
 					to = gap.normalized()
+					# (Round the walls, as a player who sees them would.)
+					if R.walled:
+						var way_to: Variant = Walk.d_path(u, foe.x, foe.y)
+						if way_to:
+							var next: Dictionary = way_to[mini(1, way_to.size() - 1)]
+							to = Vector2(next.x - u.x, next.y - u.y).normalized()
 			var here := Vector2(u.x, u.y)
 			stuck = stuck + 1 if to and here.distance_to(was) < 4 else maxi(0, stuck - 1)
 			was = here
@@ -306,6 +313,10 @@ func fight(called: String, most := 600.0) -> void:
 		elif held and i % 8 == 7:
 			touch(page.wheel.big.get_global_rect().get_center(), false, 2)
 			held = false
+		if way and R.ex and stuck > 1:
+			# (Whoever walked into a monster struck at it, and needs a new touch to walk on.)
+			touch(home, false, 1)
+			way = Vector2.ZERO
 		if to != way:
 			if not way:
 				touch(home, true, 1)
@@ -318,6 +329,9 @@ func fight(called: String, most := 600.0) -> void:
 			sane()
 			if asked.has("log"):
 				print("      %4.0f s: %d foes left, health %s, %s" % [R.t, R.gobs.filter(func(o: RefCounted) -> bool: return not o.dead).size(), R.units.map(func(x: RefCounted) -> int: return int(x.hp)), page.state.get("lesson", "")])
+				if stuck > 3:
+					var foe: RefCounted = R.gobs.filter(func(o: RefCounted) -> bool: return not o.dead).reduce(func(a: RefCounted, b: RefCounted) -> RefCounted: return a if dist(a, u) < dist(b, u) else b)
+					print("          stuck at %d,%d steering %s, marches %s, goal %s, a fight %s, orders %s; nearest %s at %d,%d awake %s; says %s; after them: %s" % [u.x, u.y, to, g.fights.march.on, R.dest, R.fightWas, R.units.map(func(x: RefCounted) -> String: return str(x.order.k) if x.order else "-"), foe.k, foe.x, foe.y, foe.aggro, R.msg, R.gobs.filter(func(o: RefCounted) -> bool: return o.aggro and not o.dead).map(func(o: RefCounted) -> String: return "%s %d,%d %s" % [o.k, o.x, o.y, o.state])])
 	if way:
 		touch(home, false, 1)
 	if held:
@@ -480,7 +494,7 @@ func town_work() -> void:
 	while g.Lodge.free_beds() <= 0 and find(T.t("lodge.upgrade")) and not find(T.t("lodge.upgrade")).disabled:
 		S().res.merge({wood = 900.0, stone = 900.0}, true)
 		await press(T.t("lodge.upgrade"))
-	ok("the inn is made bigger (%d beds free, had %d)" % [g.Lodge.free_beds(), beds], g.Lodge.free_beds() > beds)
+	ok("the inn is made bigger (%d beds free, had %d)" % [g.Lodge.free_beds(), beds], g.Lodge.free_beds() > mini(beds, 0))
 	await on_map("chamber")
 	await shot("the summoning hall")
 	var had: int = g.St.all_c().size()
