@@ -1,8 +1,7 @@
 # Moving Skyhold to Godot: how far, in what steps, and what you decide
 
-Status: **a proposal, 26 December 2026; the owner has answered most of it (section 7).** The small jobs of
-section 5 are done, trial A has been run and trial B waits for your phone (section 6); the move itself is
-not started. `docs/PORTING.md` is the technical note this grows out of.
+Status: **the move started on 26 December 2026, on the owner's word (section 7 says who does what).** The small jobs of
+section 5 are done, trial A has been run and trial B's numbers from your phone are still to come (section 6). `docs/PORTING.md` is the technical note this grows out of.
 
 **How to read it.** Numbers about our game were counted in the code on 26 December 2026. Facts about
 Godot marked "tried" were tried in Godot 4.8 itself. The others come from its documentation, read through a
@@ -11,7 +10,7 @@ says **not verified**.
 
 ## The short version
 
-- **The preparation is well along; the move itself has not begun.** The rules are cut free of the browser
+- **The preparation is well along; the move itself began on 26 December 2026.** The rules are cut free of the browser
   and can be tested without one. But every line of rules, every screen and every 3D view would still have
   to be written again: about 51,000 lines, of which Godot replaces some by itself.
 - **About a third of that is rules, two thirds is what you see and touch.** The rules can be checked
@@ -23,8 +22,8 @@ says **not verified**.
 - **No web version in Godot** (the owner, 26 December 2026): phone apps only. That leaves out a whole build
   and the crossing of saves. **Today's phone app is itself the web version**, so it stays until a Godot one
   replaces it.
-- **Recommended: do not decide on the move yet.** The rules were the smaller worry. What is left to learn is how
-  the Great Square looks and runs on your phone. Until then, keep building today's game as now.
+- **The advice here was to wait for your phone's numbers first; you chose to start now.** The rules were the smaller worry. What is left to learn is how
+  the Great Square looks and runs on your phone. Those numbers are still worth sending.
 
 ---
 
@@ -287,11 +286,27 @@ usually faster (**not verified** for ours).
 | A new town in a store app? | "Yes?"                               | Taken as yes for the plan. To be asked again, plainly, before "go": yours too     |
 | The original models?       | Fine as it is; you will add more     | New ones go in as now. Please keep the originals of those: Godot is best fed them |
 
+**The move started on 26 December 2026.** Asked to "start the Godot move and add the four helpers", four helpers work side
+by side, each in folders and on a branch of their own, from the main version that holds this plan and the trials:
+
+| Helper                             | Branch                    | Their folders                                         |
+| ---------------------------------- | ------------------------- | ----------------------------------------------------- |
+| Rules of battles and the Mist      | `claude/godot-battle`     | `godot/rules/core`, `godot/rules/battle`              |
+| Rules of town, money and the month | `claude/godot-town-rules` | `godot/rules/town`                                    |
+| The 3D places                      | `claude/godot-scenes`     | `godot/project.godot`, `godot/scenes`, `godot/assets` |
+| Menus and touch                    | `claude/godot-ui`         | `godot/ui`                                            |
+
+Today's game stays the one you play until the swap.
+
 **Still open:**
 
+- **A new town in the Godot app?** The move means starting afresh there: a town cannot be carried over (section 3, F). Your
+  "yes?" still needs a plain yes or no from you, before anyone swaps.
 - **Should new champions' skills be an even draw?** Recommended: leave it. Even is more varied (more healers with
   Cleanse, fewer with Mend), but it costs a 1★ party about 5 wins in 100, and dead champions stay dead.
-- Trial B's numbers from your phone, and which phone it is. (An iPhone needs a Mac to put an app on it.)
+- Trial B's numbers from your phone, folded and unfolded. (It is a Samsung Fold, an Android phone: an app can be put on it
+  without a Mac. Today's game stays at Medium graphics on it with the new healer model.)
+- The plan your Meshy models were made on. (Tripo's was a paid one.)
 
 ## Sources
 
