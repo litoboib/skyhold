@@ -246,6 +246,10 @@ import * as m_delve3dlight from './delve3dlight.js';
 import * as m_delve3doverlay from './delve3doverlay.js';
 import * as m_inside3dparts from './inside3dparts.js';
 import * as m_inside3dpieces from './inside3dpieces.js';
+import * as m_inside3dcommon from './inside3dcommon.js';
+import * as m_inside3dworkroom from './inside3dworkroom.js';
+import * as m_inside3dstores from './inside3dstores.js';
+import * as m_inside3dsmall from './inside3dsmall.js';
 import * as m_inside3d from './inside3d.js';
 import * as m_inside3dframe from './inside3dframe.js';
 import * as m_hero from './hero.js';
@@ -521,6 +525,10 @@ for (const m of [
   m_delve3doverlay,
   m_inside3dparts,
   m_inside3dpieces,
+  m_inside3dcommon,
+  m_inside3dworkroom,
+  m_inside3dstores,
+  m_inside3dsmall,
   m_inside3d,
   m_inside3dframe,
   m_hero,
