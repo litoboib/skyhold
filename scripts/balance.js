@@ -14,6 +14,7 @@
 //        npm run balance -- 100 lead=ranged the player leads the Archer, Mage or Necromancer
 //        npm run balance -- 100 set='TANK_SKILLS.wind.pow = 0.015'   numbers changed for this run
 //        npm run balance -- 100 game=<dir>  the game in another folder, led by today's players
+//        npm run balance -- part=1/2        every second row, for two machines side by side (GitHub)
 // Only level 1 is checked for now (the owner's choice): deeper levels are not tuned yet.
 //        npm run balance -- --save          also keeps the results in scripts/balance.json
 //        npm run balance -- --check         compares with scripts/balance.json (GitHub runs this)
@@ -75,6 +76,17 @@ if (!rows.length)
     ...['1:1', '1:2', '1:3'],
     ...THIRD.flatMap(c => [`1:1:${c}:person`, `1:1:${c}:careless`]),
   ];
+// part=2/3: the second of three shares of the rows. (A row's battles do not depend on the others.)
+const [PART, PARTS] = (opt('part') || '1/1').split('/').map(Number);
+if (!(PARTS >= 1 && PART >= 1 && PART <= PARTS && PART % 1 === 0 && PARTS % 1 === 0))
+  throw new Error('Expected part=1/2, not ' + opt('part'));
+if (PARTS > 1 && args.includes('--save')) throw new Error('--save needs every row: no part=');
+// Dealt out and back (1 2 2 1 1 2 ...): a person's row and the careless one after it are a pair, and
+// by turns alone one machine had every person's row, which play far longer.
+rows = rows.filter((_, i) => {
+  const at = i % PARTS;
+  return (Math.floor(i / PARTS) % 2 ? PARTS - 1 - at : at) === PART - 1;
+});
 const parts = row => {
   const [L, star, third = 'Assassin', who = 'computer'] = row.split(':');
   return { L: +L, star: +star, third, who };
@@ -150,7 +162,7 @@ async function play(row, chunk, count) {
 function check(now) {
   const pct = x => Math.round(x * 100) + '%';
   compare({
-    title: 'Balance',
+    title: PARTS > 1 ? `Balance (${PART} of ${PARTS})` : 'Balance',
     file: FILE,
     save: 'npm run balance -- --save',
     now,
