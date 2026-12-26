@@ -153,10 +153,13 @@ vec3 spot_on(vec3 at, vec3 n) {
 	edge = 1.0 - edge * edge * edge * edge;
 	return spot_hue.rgb * facing * edge * edge / pow(d, 1.2);
 }
+// What throws the shadows: by day the sun, by night the lamp over the party.
+vec3 cast_on(vec3 at, vec3 n) {
+	return night.y > 0.5 ? sun_light * max(0.0, dot(n, sun_way)) : spot_on(at, n);
+}
 vec3 light_on(vec3 at, vec3 n) {
 	vec3 l = spread_on(at, n);
-	// (by day the sun throws the shadows, by night the lamp)
-	vec3 cast = night.y > 0.5 ? sun_light * max(0.0, dot(n, sun_way)) : spot_on(at, n);
+	vec3 cast = cast_on(at, n);
 	if (cast.r + cast.g + cast.b > 0.0) {
 #ifdef OPEN
 		l += cast;

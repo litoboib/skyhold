@@ -25,7 +25,7 @@ var town := true  ## open ground, with no halls
 var field := false  ## a town's defense, by day
 var time := 0.0
 var look := Vector3.INF
-var place: RuinedTown
+var place: Node3D
 var props: BattleProps
 var camp: Camp
 var fighters: Fighters
@@ -70,8 +70,7 @@ func show_battle(battle: Dictionary) -> void:
 	_seen_at = -1
 	fx = Fx.new()
 	_fog(true)
-	if town:
-		place = _part(RuinedTown.new(self))
+	place = _part(HallsView.new(self) if not town else (FieldView.new(self) if field else RuinedTown.new(self)))
 	props = _part(BattleProps.new(self))
 	camp = _part(Camp.new(self))
 	marks = _part(FloorMarks.new(self))
@@ -171,8 +170,7 @@ func step(dt: float, still := false) -> void:
 	_fog()
 	for a in _apart:
 		a.node.visible = sees_box(a.box)
-	if town:
-		place.step(look)
+	place.step(look)
 	camp.step()
 	_light(at)
 	props.step(dt)
@@ -239,6 +237,9 @@ func _light(at: Vector3) -> void:
 		var hue := Pen.hue(f.get("col") if f.get("col") else "#9ab8ff") if f.k == "bolt" else Pen.hue("#7dffa8")
 		var much: float = 5.0 if f.k == "bolt" else (minf(5, f.t * 10) if Fray.moves else 0.0)
 		light.lamp(n, Vector3(p.x * Fray.S, 0.8, p.y * Fray.S), 4, Paint.light(hue, much), 1.6)
+		n += 1
+	if field:
+		light.lamp(n, place.at + Vector3(0, 1.2, 0), 9, Paint.light(Color.hex(0xb070ffff), 14 + 4 * sin(R.t * 3)), 1.4)
 		n += 1
 	light.burning(n, field)
 

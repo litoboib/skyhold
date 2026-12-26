@@ -24,6 +24,8 @@ const file = new URL('../../../godot/scenes/effects/effects.json', import.meta.u
     ['a:bolt', "A mage's or healer's ordinary shot"],
     ['a:arrow', "An archer's ordinary shot"],
     ['a:slash', 'An ordinary blow with a weapon'],
+    ['a:hit', 'Any blow or shot that lands: the sparks'],
+    ['a:big', 'The same, for a heavy one'],
     ['g:claw', "A monster's ordinary blow"],
     ['g:bolt', "A monster's magic shot"],
     ['g:arrow', "A monster's arrow"],

@@ -39,10 +39,15 @@ func _hit(o: Dictionary, from: Variant, col: String, big: Variant) -> void:
 	o.kbAt = t
 	o.kbA = atan2(o.y - from.y, o.x - from.x) if known else randf() * 7
 	_blows[Fray.id(o)] = {big = Fray.yes(big), fell = t if o.hp <= 0 else null}
-	burst(o.x, o.y - 6, "#ffd9a0", 4 if big else 2, 170 if big else 120, o.kbA)
-	burst(o.x, o.y - 6, col, 6 if big else 3, 110 if big else 70, o.kbA)
+	# (scenes/effects/ may have sparks of its own for it)
+	var own: bool = Effects.lines("a:big" if Fray.yes(big) else "a:hit", "hit") != null
+	if not own:
+		burst(o.x, o.y - 6, "#ffd9a0", 4 if big else 2, 170 if big else 120, o.kbA)
+		burst(o.x, o.y - 6, col, 6 if big else 3, 110 if big else 70, o.kbA)
 	if big and (o.get("c") or o.get("boss")):
 		shake(2.5)
+	if own:
+		return
 	if glints.size() >= 16:
 		glints.pop_front()
 	glints.append({x = o.x, y = o.y, at = t, big = Fray.yes(big), a = o.kbA if known else 0.6})

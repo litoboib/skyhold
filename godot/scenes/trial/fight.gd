@@ -1,6 +1,6 @@
 ## TRIAL: a fight on dungeon level 1, written down from today's game (tools/godot-check/scenes/battle.js) and shown
 ## again and again, until the rules' own battles are here. For the helpers: --  fight at=150 shot=file.png
-## (file=mist: a trip into the Mist, by mist.js beside it; file=marks at=3: the pages of marks.js)
+## (file=halls4 or defense: other places, only to be looked at, by halls.js; file=mist: a trip into the Mist, by mist.js; file=marks at=3: the pages of marks.js)
 class_name Fight
 extends Node3D
 
@@ -68,7 +68,8 @@ func _ready() -> void:
 		["Bolt", _alone.bind("a:bolt")],
 		["Mend", _alone.bind("h:mend")],
 		["Fireball", _alone.bind("m:Fireball")],
-		["All four", _alone.bind("")],
+		["Swing", _alone.bind("a:slash")],
+		["All", _alone.bind("")],
 		["Fight on", func() -> void: _still = false],
 	])
 	layer.add_child(_more)
@@ -113,7 +114,7 @@ func _next() -> void:
 # A closed chest close to the leader (what the rules will tell ui/, and ui/ the battle).
 func _near() -> Dictionary:
 	var R := tape.root
-	for c: Dictionary in R.map.chests:
+	for c: Dictionary in Fray.list(R.map, "chests"):
 		if R.get("lead") and not c.get("open") and Fray.apart(c, R.lead) < 90 and Fray.seen(c):
 			return {x = c.x, y = c.y, r = 16, name = "Treasure chest"}
 	return {}
@@ -148,6 +149,8 @@ func _process(dt: float) -> void:
 		if tape.n + 1 >= tape.size():
 			return _restart()
 		_next()
+		if _every > 2:  # (a place only to be looked at: straight over to the next view)
+			battle.look = Vector3.INF
 	tape.between(_t / _every)
 	var began := Time.get_ticks_usec()
 	battle.step(dt)
@@ -218,6 +221,8 @@ func _clock() -> void:
 
 # One effect by itself: the fight goes back to where all three champions stand together, and holds still there.
 func _alone(id: String) -> void:
+	if record != "fight":
+		return
 	if not _still or tape.n != 14:
 		_restart()
 		while tape.n < 14:
@@ -242,6 +247,9 @@ func _show(id: String) -> void:
 	match id:
 		"c:sweep":
 			battle.effects.show_off(id, tank, foe, 70)
+		"a:slash":
+			battle.effects.play(id, "hit", foe, foe + (foe - Vector2(tank.x, tank.y)))
+			battle.effects.play("a:big", "hit", foe, foe + (foe - Vector2(tank.x, tank.y)), 0, null, "#ffe9c0")
 		"a:bolt":
 			battle.effects.show_off(id, by.call("damage"), foe, 0, null, "#c4553c")
 		"h:mend":
