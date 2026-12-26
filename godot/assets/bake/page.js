@@ -57,6 +57,72 @@ module.exports = () => {
       for (let k = 0; k < n; k++) out[i * n + k] = k < a.itemSize ? a.getComponent(i, k) : 1;
     return to(out);
   };
+  // One thing taken apart: of(corner) says which piece the triangle that starts there belongs to.
+  const apart = (o, of) => {
+    const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry,
+      from = o.geometry.index?.array,
+      lists = {};
+    for (let i = 0; i < g.attributes.position.count; i += 3)
+      (lists[of(from ? from[i] : i, g.attributes.position, i)] ||= []).push(i, i + 1, i + 2);
+    return Object.entries(lists).map(([name, list]) => {
+      const piece = new THREE.BufferGeometry();
+      for (const [k, a] of Object.entries(g.attributes)) {
+        const n = a.itemSize,
+          out = new Float32Array(list.length * n);
+        list.forEach((v, i) => {
+          for (let j = 0; j < n; j++) out[i * n + j] = a.getComponent(v, j);
+        });
+        piece.setAttribute(k, new THREE.BufferAttribute(out, n));
+      }
+      const m = new THREE.Mesh(piece, o.material);
+      return Object.assign(m, {
+        name,
+        renderOrder: o.renderOrder,
+        castShadow: o.castShadow,
+        receiveShadow: o.receiveShadow,
+      });
+    });
+  };
+  // The light on the ground at night: each home's door, each place's, and all the rest (js/square3dnight.js).
+  const pools = () => {
+    const o = SQN.pools,
+      c = o.geometry.attributes.color,
+      doors = o.userData.doorways;
+    for (let i = 0; i < c.count; i++) c.setW(i, i < ROWS.length * 4 ? 0.75 : 1);
+    return apart(o, v => {
+      const row = Math.floor(v / 4),
+        door = doors.find(d => d.row === row);
+      return row < ROWS.length ? 'home-' + row : door ? 'door-' + door.name : 'rest';
+    });
+  };
+  // What the town can build or celebrate, each by itself, and what lies before each home's door with nobody
+  // told of yet (x), nobody in, one, or two (js/square3dworks.js).
+  const works = () => {
+    const out = [],
+      was = [S.journal, S.quarter];
+    for (const k of ['road', 'garden', 'fountain', 'banner', 'festival', 'vigil']) {
+      const scene = new THREE.Scene();
+      S.journal = { decor: [k] };
+      if (k === 'festival') S.journal = { decor: [], festival: dayId() };
+      if (k === 'vigil') S.journal = { decor: [], vigilUntil: worldNow() + 1e6 };
+      sqWorks(scene);
+      const o = scene.children.find(m => m.name !== 'Stonebridge doorsteps');
+      out.push(...apart(o, () => k));
+    }
+    for (const n of ['x', 0, 1, 2]) {
+      const scene = new THREE.Scene();
+      if (n === 'x') delete S.quarter;
+      else S.quarter = { homes: ROWS.map(() => ({ who: Array(n).fill('') })) };
+      homeDetails(scene, ROWS);
+      const near = (p, i) =>
+        ROWS.map(([x, z], k) => [Math.hypot(p.getX(i) - x, p.getZ(i) - z), k]).sort(
+          (a, b) => a[0] - b[0],
+        )[0][1];
+      out.push(...apart(scene.children[0], (_, p, i) => 'step-' + near(p, i) + '-' + n));
+    }
+    [S.journal, S.quarter] = was;
+    return out;
+  };
   /** Everything drawn under o, as it stands there; keep(p) says what is wanted. */
   const things = (o, keep = () => true) => {
     const out = [];
@@ -127,6 +193,8 @@ module.exports = () => {
   window.BAKE = {
     things,
     limbs,
+    pools,
+    works,
     take: () => ({ paints: [...same.values()], pictures: [...pictures.values()] }),
   };
 };

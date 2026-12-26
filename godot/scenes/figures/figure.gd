@@ -16,6 +16,7 @@ const ROLE_MODELS := {tank = "tank-meshy", healer = "healer-meshy"}
 var mixed := 0.15  ## seconds to go over from one move to another
 var fights := false  ## in a battle: can light up and fade, and put down what they hold (say so before setup())
 var held: Array[Node3D] = []  ## what they hold
+var _in_hand: Array[Array] = []  # each piece of it: its shape, which bone, and how it lies there
 var yaw := 0.0
 var shaded := false  ## whether shadows fall on them
 var grounded := false  ## a model from elsewhere, whose moves may wander off
@@ -277,16 +278,13 @@ func _arm(c: Dictionary, slot: String, bone: String, k: float, hold: Basis, shie
 	hand.bone_name = bone
 	for p: Array in _pieces(Dress.HELD[key][0]):
 		var at := Transform3D(turn * Basis.from_scale(Vector3.ONE * s), (Vector3(0.05, 0.05, 0) if guard else Vector3(-0.03, 0.09, 0)) * k)
-		for layer: int in [Paint.MAIN, Paint.SHADE]:
-			var m := MeshInstance3D.new()
-			m.mesh = p[0]
-			m.transform = at * (p[1] as Transform3D)
-			m.layers = layer
-			hand.add_child(m)
-			if layer == Paint.MAIN:
-				_wear(m, {picture = p[2]})
-			else:
-				m.material_override = Paint.shade()
+		var m := MeshInstance3D.new()
+		m.mesh = p[0]
+		m.transform = at * (p[1] as Transform3D)
+		m.layers = Paint.MAIN
+		hand.add_child(m)
+		_wear(m, {picture = p[2]})
+		_in_hand.append([p[0], bone, m.transform])
 	held.append(hand)
 
 
@@ -309,6 +307,8 @@ func _shadow(same: String) -> void:
 				how.append_array(a[Mesh.ARRAY_WEIGHTS])
 				for i: int in a[Mesh.ARRAY_INDEX]:
 					index.append(from + i)
+		for h in _in_hand:
+			_shade_in_hand(h, spots, which, how, index)
 		var all := []
 		all.resize(Mesh.ARRAY_MAX)
 		all[Mesh.ARRAY_VERTEX] = spots
@@ -326,6 +326,31 @@ func _shadow(same: String) -> void:
 	s.material_override = Paint.shade()
 	_solid[0].get_parent().add_child(s)
 	s.skeleton = s.get_path_to(bones)
+
+
+# What lies in a hand throws its shadow with the rest: as if it hung on that one bone.
+func _shade_in_hand(h: Array, spots: PackedVector3Array, which: PackedInt32Array, how: PackedFloat32Array, index: PackedInt32Array) -> void:
+	var skin := _solid[0].skin
+	var bone := bones.find_bone(h[1])
+	var bind := -1
+	for i in skin.get_bind_count():
+		if skin.get_bind_bone(i) == bone or skin.get_bind_name(i) == h[1]:
+			bind = i
+	if bind < 0:
+		return
+	var at := skin.get_bind_pose(bind).affine_inverse() * (h[2] as Transform3D)
+	var each := roundi(float(which.size()) / spots.size())
+	for s in (h[0] as Mesh).get_surface_count():
+		var a := (h[0] as Mesh).surface_get_arrays(s)
+		var from := spots.size()
+		var more: PackedVector3Array = at * (a[Mesh.ARRAY_VERTEX] as PackedVector3Array)
+		spots.append_array(more)
+		for i in more.size():
+			for k in each:
+				which.append(bind)
+				how.append(0.0 if k else 1.0)
+		for i: int in a[Mesh.ARRAY_INDEX]:
+			index.append(from + i)
 
 
 # Champions move under the game's control: the hips keep their height but not any drift over the ground.

@@ -73,7 +73,7 @@ async function scenery() {
       by = n => scene.getObjectByName(n),
       ramparts = by('ramparts'),
       // The models (instanced, or one group each), and what moves or changes, are not still scenery.
-      skip = new Set([ramparts, SBP.group, SQ.steps, SQN.pools]),
+      skip = new Set([ramparts, SBP.group, SQ.steps, SQN.pools, by('Stonebridge doorsteps')]),
       loose = scene.children.filter(
         o => (o.isMesh || o.isPoints) && !o.isInstancedMesh && !o.isSkinnedMesh && !skip.has(o),
       ),
@@ -87,7 +87,8 @@ async function scenery() {
         ),
         walls: ramparts.children,
         bridges,
-        pools: [SQN.pools],
+        pools: BAKE.pools(),
+        works: BAKE.works(),
         signs: scene.children.filter(o => /-signs$/.test(o.name)),
         mist: loose.filter(o => /mist$/i.test(o.name)),
         shutter: [by('Stonebridge shop shutters')],

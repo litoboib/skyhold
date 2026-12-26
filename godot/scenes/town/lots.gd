@@ -14,6 +14,7 @@ var _leaves := MultiMesh.new()
 var _shut := -1.0
 var _swirl: MeshInstance3D
 var _turned := 0.0
+var _shadows := MeshInstance3D.new()  # of all that stands on them, thrown in one go
 var _middle := Vector3(0, (0.44575 + 0.035) * 3.2, -0.014 * 3.2)
 
 
@@ -26,6 +27,9 @@ func _init(of: Town) -> void:
 	for i in town.data.lots.size():
 		_built.append("")
 		_on.append({})
+	_shadows.material_override = Paint.shade()
+	_shadows.layers = Paint.SHADE
+	add_child(_shadows)
 	_gate()
 	var leaf := Models.parts("town/shutter.glb")[0]
 	_leaves.transform_format = MultiMesh.TRANSFORM_3D
@@ -55,6 +59,7 @@ func _gate() -> void:
 ## town), "wreck", or what kind of building (forge, workshop, farm, garden, quarry, smithy, apoth, watch,
 ## memorial, tower, barracks).
 func show_lots(what: Array) -> void:
+	var anew := false
 	for i in _built.size():
 		if what[i] == _built[i]:
 			continue
@@ -62,16 +67,24 @@ func show_lots(what: Array) -> void:
 		for m: Node in _on[i].get("nodes", []):
 			m.queue_free()
 		_on[i] = _build(town.data.lots[i], what[i])
+		anew = true
+	if anew:
+		var casts := []
+		for h in _on:
+			casts.append_array(h.casts)
+		_shadows.mesh = Shapes.joined(casts)
 	_shut = -1.0
 	hour()
 
 
 func _build(lot: Array, what: String) -> Dictionary:
 	var at := Transform3D(Basis(Vector3.UP, lot[2]), Vector3(lot[0], town.ground.height(lot[0], lot[1]), lot[1]))
-	var now := {nodes = [], panes = [], walls = [], hidden = false, at = at, high = 1.4 if what == "wreck" else 5.65}
+	var now := {nodes = [], panes = [], walls = [], casts = [], hidden = false, at = at, high = 1.4 if what == "wreck" else 5.65}
 	var ground := what if what == "empty" else "bare"
 	for p: Dictionary in _parts[ground]:
-		now.nodes.append(town.thing(p.part[0], Models.paint(p.part, p.note), at, p.note.cast, self))
+		now.nodes.append(town.thing(p.part[0], Models.paint(p.part, p.note), at, false, self))
+		if p.note.cast:
+			now.casts.append([p.part[0], at])
 	if what == ground:
 		return now
 	for p: Dictionary in _parts[what]:
@@ -79,7 +92,9 @@ func _build(lot: Array, what: String) -> Dictionary:
 		var solid := Models.paint(p.part, p.note, more)
 		var t: Vector4 = solid.get_shader_parameter("tint")
 		more.merge({through = true, tint = Vector4(t.x, t.y, t.z, Crowd.FADED)})
-		var m := town.thing(p.part[0], solid, at, p.note.cast, self)
+		var m := town.thing(p.part[0], solid, at, false, self)
+		if p.note.cast:
+			now.casts.append([p.part[0], at])
 		var through := Models.paint(p.part, p.note, more)
 		now.nodes.append(m)
 		now.walls.append([m, solid, through])
