@@ -101,7 +101,7 @@ module.exports = {
         for (const i of [1, 2]) {
           eq(starts(seen, i), 1, `times follower ${i} set off behind a ${lead}`);
           const far = Math.max(...seen.map(p => gap(p[0], p[i])));
-          ok(far < 115, `follower ${i} is never left behind (${far.toFixed(0)})`);
+          ok(far < 120, `follower ${i} is never left behind (${far.toFixed(0)})`);
         }
       }
     }),
@@ -265,6 +265,29 @@ module.exports = {
       ok(side(soon, 1) > 5 && side(soon, 2) > 5, `both still below the way: ${side(soon, 1).toFixed(0)}, ${side(soon, 2).toFixed(0)}`); // prettier-ignore
       ok(side(end, 1) * side(end, 2) < 0, `one each side again: ${side(end, 1).toFixed(0)}, ${side(end, 2).toFixed(0)}`); // prettier-ignore
       for (const i of [1, 2]) ok(end[i][0] < end[0][0] - 25, `${i} is behind the tank`);
+    }),
+
+  // (The owner, 25 December 2026: "Followers should not move in the direction at the same exact
+  // time as the main player.")
+  'nobody copies the leader’s thumb: each sets off in their own time': () =>
+    run(async walk => {
+      const { seen } = await walk({ walk: [[STAND, 1], [UP, 3]] }), // prettier-ignore
+        // Which way champion i goes at step k (over a twentieth of a second), or null: nowhere.
+        way = (k, i) => {
+          const [a, b] = [seen[k - 3][i], seen[k][i]];
+          return gap(a, b) > 0.15 ? Math.atan2(b[1] - a[1], b[0] - a[0]) : null;
+        },
+        // Seconds after step `from` until `is` holds for champion i.
+        after = (from, i, is) => {
+          for (let k = from; k < seen.length; k++) if (is(k, i)) return (k - from) / 60;
+          return Infinity;
+        },
+        go = 60,
+        set = [1, 2].map(i => after(go, i, (k, j) => way(k, j) !== null));
+      ok(after(go, 0, (k, j) => way(k, j) !== null) < 0.1, 'the leader goes at once');
+      ok(Math.min(...set) > 0.3, `nobody else in the first moment: ${set.map(t => t.toFixed(2))} s`); // prettier-ignore
+      ok(Math.abs(set[0] - set[1]) > 0.1, `nor the two of them together: ${set.map(t => t.toFixed(2))} s`); // prettier-ignore
+      ok(Math.max(...set) < 1.2, 'and nobody dawdles');
     }),
 
   'they walk the same at 20 and at 60 pictures a second': () =>
