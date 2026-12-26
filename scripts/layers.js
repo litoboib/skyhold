@@ -109,6 +109,7 @@ module.exports = {
     'stonebridgeground.js',
     'stonebridgeroute.js',
     'stonebridgespots.js',
+    'stonebridgetrim.js',
     'stonebridgewalk.js',
     'tactics.js',
     'tax.js',

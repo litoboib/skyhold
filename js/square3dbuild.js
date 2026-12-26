@@ -28,6 +28,8 @@ import {
 } from './square3dground.js';
 import { castleWall } from './square3dwall.js';
 import { sqRamps } from './square3dramp.js';
+import { sqTrim } from './square3dtrim.js';
+import { squareSmoke } from './square3dsmoke.js';
 import { bridgeShapes, bridgesHang } from './square3dbridge.js';
 import { squareLife } from './square3dlife.js';
 import { UI } from './dom.js';
@@ -174,7 +176,8 @@ export function sqBuild() {
   square.position.y = 0.01;
   streetWash(scene, R);
   squareInlay(scene);
-  const life = squareLife(scene, hemi, sun);
+  const life = squareLife(scene, hemi, sun),
+    smoke = squareSmoke(scene);
   const T = TERRACE,
     span = (((T.to - T.from) % 360) + 360) % 360,
     deg = Math.PI / 180,
@@ -218,7 +221,7 @@ export function sqBuild() {
         .translate(Math.sin(b * deg) * mid, T.height / 2, -Math.cos(b * deg) * mid),
     );
   }
-  scene.add(solid(THREE.mergeGeometries(walls), stone));
+  scene.add(solid(THREE.mergeGeometries(walls), stone), sqTrim());
   // The stairs, as plain steps (hidden once the stair models have come).
   const steps = [];
   for (const s of STAIRS) {
@@ -286,6 +289,7 @@ export function sqBuild() {
     shopShutters(scene),
   ];
   animateSquare = dt => {
+    smoke(dt);
     // Even at full zoom out the central streets cannot see the walls.
     // Very wide displays may see further out to the sides.
     const { look, cam } = SQ;

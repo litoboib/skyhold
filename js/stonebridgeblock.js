@@ -1,6 +1,7 @@
 // What blocks walking in Stonebridge: the solid squares of what is drawn, the empty lots' stakes and
 // what the player has built, and whether a champion can stand at a point or step to the next.
 
+import { stampTrim } from './stonebridgetrim.js';
 import { SOLIDS } from './stonebridgesolids.js';
 import { PLACES } from './stonebridgeplaces.js';
 import { SB, ROWS, CARTS, QUAY } from './stonebridge.js';
@@ -100,7 +101,7 @@ function withFrontage(/** @type {Uint8Array} */ grid) {
           grid[j * SOLIDS.size + i] = 1;
       }
   }
-  return grid;
+  return stampTrim(grid, SOLIDS.size, SOLIDS.cell);
 }
 // Each worked out on first use.
 /** @type {{ whole: Uint8Array | null, drawn: Uint8Array | null }} */
