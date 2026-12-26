@@ -290,10 +290,22 @@ module.exports = {
       eq(
         got.places,
         [
-          ...[0, 1, 2, 3, 4, 5, 6, 7],
-          ...['chamber', 'synth', 'guard', 'lodge', 'wild', 'portal'],
-          // (the two workshops that wait to be built: WAITS in js/stonebridgespots.js)
-          ...['blacksmith', 'apothecary'],
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          'chamber',
+          'synth',
+          'guard',
+          'lodge',
+          'wild',
+          'portal',
+          'blacksmith',
+          'apothecary',
         ],
         'every place',
       );
