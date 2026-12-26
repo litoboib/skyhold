@@ -1,0 +1,368 @@
+## Saving, loading and the death notes of godot/rules/town/, on real files in a folder of its own:
+## what a phone can do to a town (closed at any moment, a damaged file, a full disk, an older copy) and
+## that nobody who fell comes back by it. Prints one line for each check; "BAD" where it fails.
+extends SceneTree
+
+const Aftermath := preload("res://rules/town/aftermath.gd")
+const Burial := preload("res://rules/town/burial.gd")
+const Clock := preload("res://rules/town/clock.gd")
+const Core := preload("res://rules/core/state.gd")
+const Device := preload("res://rules/town/device.gd")
+const Dice := preload("res://rules/core/dice.gd")
+const Hooks := preload("res://rules/core/hooks.gd")
+const Notes := preload("res://rules/town/deathnote.gd")
+const Opening := preload("res://rules/town/opening.gd")
+const St := preload("res://rules/town/state.gd")
+const Town := preload("res://rules/town/town.gd")
+const Units := preload("res://rules/town/units.gd")
+
+var time := 1780304400000.0
+var bad := 0
+var good := 0
+var told := []
+
+
+func check(what: String, ok: bool) -> void:
+	if ok:
+		good += 1
+	else:
+		bad += 1
+		print("BAD  ", what)
+
+
+func _init() -> void:
+	Device.folder = "res://user-save"
+	Device.offset = func(_at: float) -> float: return 0.0
+	Device.clock = func() -> float: return time
+	Clock.real = Device.clock
+	Clock.clock_held(func() -> bool: return true)
+	Dice.seed_with("save")
+	Hooks.on("save:warning", func(why: String) -> void: told.append(why))
+	Hooks.on("death:unsaved", func(who: String) -> void: told.append("unsaved " + who))
+	for m in get_script().get_script_method_list():
+		if m.name.begins_with("test_"):
+			wipe()
+			call(m.name)
+	wipe()
+	print("%d checks good, %d bad" % [good, bad])
+	quit()
+
+
+func wipe() -> void:
+	Device.refuse = false
+	if DirAccess.dir_exists_absolute(Device.folder):
+		for f in DirAccess.get_files_at(Device.folder):
+			DirAccess.remove_absolute(Device.folder.path_join(f))
+	told = []
+
+
+## A new town with a hero and a few champions, saved.
+func found() -> void:
+	St.closed = false
+	St.busy = false
+	St.S = {}
+	check("an empty device has no town", St.load_town() == null and St.problem == "")
+	St.S = St.fresh()
+	Opening.found_plain("Aria")
+	Notes.read_notes()
+	Town.tidy()
+	St.finish_load()
+	check("a new town is saved", St.save())
+
+
+## The game is closed as it stands and opened again, the way a scene does it.
+func reopen() -> Array:
+	St.S = {}
+	St.closed = false
+	St.busy = false
+	St.hold = false
+	Notes._known = false
+	Notes._open = []
+	Notes._unkept = []
+	var s: Variant = St.load_town()
+	if s == null:
+		return ["no town"]
+	St.S = s
+	var fell := Burial.bury_left()
+	Town.tidy()
+	St.finish_load()
+	return fell
+
+
+func bytes(name: String) -> Variant:
+	return Device.read(name)
+
+
+func spoil(name: String) -> void:
+	var raw: PackedByteArray = bytes(name)
+	raw[raw.size() / 2] ^= 255
+	Device.write(name, raw)
+
+
+func names() -> Array:
+	return St.all_c().map(func(c: Dictionary) -> String: return c.name)
+
+
+func buried(n: String) -> bool:
+	return not names().has(n) and St.S.get("fallen", []).filter(
+		func(f: Dictionary) -> bool: return f.n == n).size() == 1
+
+
+## Somebody of the party, and a battle they fell in that is not over.
+func fall() -> Dictionary:
+	var c: Dictionary = St.S.champs.back()
+	var r := {"mode": "raid", "LS": 1.0, "gobs": [], "units": [
+		{"c": c, "name": c.name, "hp": 0.0, "max": 90.0, "dead": true, "foe": "gob"}]}
+	Burial.fell_in_battle(r)
+	return c
+
+
+func test_round_trip() -> void:
+	found()
+	St.S.res.wood = 0.1 + 0.2
+	St.S.odd = [1.0 / 3.0, 5e-324, 1.7976931348623157e308, -0.0, "Łucja 🦅", null, true, {"a": []}]
+	St.save()
+	var was := var_to_bytes(St.S)
+	reopen()
+	St.S.erase("slain")
+	check("the same town, to the last digit", var_to_bytes(St.S) == was)
+	check("and both copies are alike", bytes(St.TOWN) == bytes(St.GOOD))
+
+
+func test_core_saves() -> void:
+	found()
+	St.S.res.stone = 77.0
+	Core.save()
+	St.S = {}
+	reopen()
+	check("the core's save() keeps the town", St.S.res.stone == 77.0)
+
+
+func test_every_byte() -> void:
+	found()
+	var raw: PackedByteArray = bytes(St.TOWN)
+	var through := 0
+	for i in raw.size():
+		var r := raw.duplicate()
+		r[i] ^= 1 << (i % 8)
+		if St.unpack(r) != null:
+			through += 1
+	for n: int in [0, 1, 7, 39, 40, 41, raw.size() / 2, raw.size() - 1]:
+		if St.unpack(raw.slice(0, n)) != null:
+			through += 1
+	check("no damaged byte goes unnoticed (%d of %d did)" % [through, raw.size()], through == 0)
+
+
+func test_damaged_town() -> void:
+	found()
+	var all := names()
+	spoil(St.TOWN)
+	var damaged: PackedByteArray = bytes(St.TOWN)
+	reopen()
+	check("the last good copy comes back", names() == all and St.problem == "restored")
+	check("the damaged town is set aside", bytes(St.BROKEN) == damaged)
+	check("and the town is whole again", St.unpack(bytes(St.TOWN)) != null)
+
+
+func test_damaged_both() -> void:
+	found()
+	spoil(St.TOWN)
+	spoil(St.GOOD)
+	check("both damaged: no town", reopen() == ["no town"] and St.problem == "broken")
+	check("and what there was is kept", bytes(St.BROKEN) != null)
+
+
+func test_lost_town_file() -> void:
+	found()
+	var all := names()
+	Device.remove(St.TOWN)
+	reopen()
+	check("only the good copy left: the town comes back", names() == all)
+
+
+func test_death_in_battle() -> void:
+	found()
+	var c := fall()
+	check("the death is in the save at once", St.S.slain.any(
+		func(s: Dictionary) -> bool: return s.n == c.name))
+	check("closed in the battle: buried at the start", reopen() == [c.name] and buried(c.name))
+	check("once", reopen() == [] and buried(c.name))
+
+
+func test_death_older_copy() -> void:
+	# The town and its copy as they were before the battle are put back.
+	found()
+	var old: PackedByteArray = bytes(St.TOWN)
+	var c := fall()
+	Device.write(St.TOWN, old)
+	Device.write(St.GOOD, old)
+	check("an older town put back: the note buries them", reopen() == [c.name] and buried(c.name))
+
+
+func test_death_damaged_town() -> void:
+	# The good copy is from before; the newest is damaged.
+	found()
+	var old: PackedByteArray = bytes(St.TOWN)
+	var c := fall()
+	Device.write(St.GOOD, old)
+	spoil(St.TOWN)
+	check("damaged after a death: still dead", reopen() == [c.name] and buried(c.name))
+
+
+func test_death_no_notes() -> void:
+	# The notes are gone too, but the newest town is readable and only its trip is not.
+	found()
+	var older: Dictionary = St.S.duplicate(true)
+	var c := fall()
+	var newer: Dictionary = St.S.duplicate(true)
+	St.keep_dead(newer, older)
+	check("an older copy takes over the deaths", older.slain.any(
+		func(s: Dictionary) -> bool: return s.n == c.name))
+	Burial.bury_left()
+	St.keep_dead(St.S, older)
+	check("each once", older.slain.size() == 1)
+	var other: Dictionary = older.duplicate(true)
+	other.id = "another town"
+	other.erase("slain")
+	St.keep_dead(St.S, other)
+	check("never into another town", not other.has("slain"))
+
+
+func test_full_disk() -> void:
+	found()
+	var old: PackedByteArray = bytes(St.TOWN)
+	Device.refuse = true
+	var c := fall()
+	check("nothing can be written: the fight waits", St.hold)
+	check("and the player is told", told.has("unsaved " + c.name))
+	Notes.retry_notes()
+	check("it waits on", St.hold)
+	Device.refuse = false
+	Notes.retry_notes()
+	check("room again: it goes on", not St.hold)
+	Device.write(St.TOWN, old)
+	Device.write(St.GOOD, old)
+	check("and the death is known", reopen() == [c.name] and buried(c.name))
+
+
+func test_note_damaged() -> void:
+	found()
+	var old: PackedByteArray = bytes(St.TOWN)
+	var c := fall()
+	Device.write(St.TOWN, old)
+	Device.write(St.GOOD, old)
+	var raw: PackedByteArray = bytes(Notes.FILES[0])
+	raw[20] = 33
+	Device.write(Notes.FILES[0], raw)
+	check("one file of notes damaged: the other tells", reopen() == [c.name])
+
+
+func test_note_never_kills_another() -> void:
+	found()
+	var c := fall()
+	reopen()
+	# Somebody new of the same name, in the same town.
+	var d := Units.newcomer()
+	d.name = c.name
+	St.save()
+	check("a new champion of that name lives", reopen() == [] and names().has(c.name))
+	# And another town on the same device.
+	Device.remove(St.TOWN)
+	Device.remove(St.GOOD)
+	found()
+	check("another town loses nobody", reopen() == [] and St.all_c().size() > 1)
+
+
+func test_notes_crossed_out() -> void:
+	found()
+	var c := fall()
+	reopen()
+	check("a note stays for an hour", Notes.read_notes().size() == 1)
+	time += 3.7e6
+	St.S.res.wood += 1
+	St.save()
+	St.S.res.wood += 1
+	St.save()
+	check("then it is crossed out", Notes.read_notes().is_empty() and buried(c.name))
+
+
+func test_many_notes() -> void:
+	found()
+	for i in 6:
+		Units.newcomer()
+	St.save()
+	var old: PackedByteArray = bytes(St.TOWN)
+	var all := names()
+	var r := {"mode": "defense", "LS": 1.0, "gobs": [], "units": St.all_c().map(
+		func(c: Dictionary) -> Dictionary: return {
+			"c": c, "name": c.name, "hp": 0.0, "max": 90.0, "dead": true})}
+	Burial.fell_in_battle(r)
+	Device.write(St.TOWN, old)
+	Device.write(St.GOOD, old)
+	var fell := reopen()
+	fell.sort()
+	all.sort()
+	check("a whole town falls and stays fallen", fell == all and St.all_c().is_empty())
+
+
+func test_newer_version() -> void:
+	found()
+	var raw: PackedByteArray = bytes(St.TOWN)
+	raw.encode_u32(4, St.SAVE_V + 1)
+	Device.write(St.TOWN, raw)
+	check("a newer game's town is not opened", reopen() == ["no town"] and St.problem == "newer")
+	St.S = St.fresh()
+	check("nor written over", not St.save() and bytes(St.TOWN) == raw)
+
+
+func test_second_window() -> void:
+	found()
+	var raw: PackedByteArray = bytes(St.TOWN)
+	St.S.res.wood = 5.0
+	St.save()
+	var other: PackedByteArray = bytes(St.TOWN)
+	Device.write(St.TOWN, raw)
+	St.S.res.wood = 6.0
+	check("another window saved since: this one does not", not St.save() and bytes(St.TOWN) == raw)
+	check("(it is told)", told.has("changed") and other != raw)
+
+
+func test_unsound_town() -> void:
+	found()
+	var raw: PackedByteArray = bytes(St.TOWN)
+	St.S.champs[0].star = 99.0
+	check("an unsound town is not saved", not St.save() and bytes(St.TOWN) == raw)
+
+
+func test_cut_while_writing() -> void:
+	# Closed while the new file is half written: the old one is still there.
+	found()
+	var all := names()
+	var raw: PackedByteArray = bytes(St.TOWN)
+	var f := FileAccess.open(Device.folder.path_join(St.TOWN + ".new"), FileAccess.WRITE)
+	f.store_buffer(raw.slice(0, raw.size() / 2))
+	f.close()
+	reopen()
+	check("half a new file harms nothing", names() == all and St.problem == "")
+	check("and the next save works", St.save())
+
+
+func test_time_zones() -> void:
+	# Founded where it is 3 in the afternoon, then taken where it is 8 hours later.
+	var zone := [-5 * 3.6e6]
+	Device.offset = func(_at: float) -> float: return zone[0]
+	for follow: bool in [true, false]:
+		wipe()
+		Clock.follow_phone = follow
+		zone[0] = -5 * 3.6e6
+		found()
+		var here := Clock.hour_of(St.S.wt)
+		var phone := fposmod(floorf((time + zone[0]) / 3.6e6), 24)
+		check("a new town has the phone's time of day", here == phone)
+		zone[0] = 3 * 3.6e6
+		reopen()
+		var there := Clock.hour_of(St.S.wt)
+		check("travel: the town follows the phone" if follow else "travel: the town keeps its own time",
+			there == (fposmod(here + 8, 24) if follow else here))
+	Clock.follow_phone = true
+	Device.offset = func(_at: float) -> float: return 0.0
