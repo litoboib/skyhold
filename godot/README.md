@@ -36,6 +36,8 @@ the signals `fx` and `loot`, `pick(finger)` says where a finger points; `over.ne
 `js/fx.js` also writes on fighters. How monsters look comes from `assets/made/battle/looks.json`, made from today's
 tables, until the rules' own tables are here.
 
+**The effects of skills** (`scenes/effects/`): a table and small pictures; its own `README.md` says how to add one.
+
 **Speed.** The trial's battle has a Speed test button: it holds the fight still, leaves out one part of the picture after
 another and shows how long each picture took on that device (`-- fight cost at=150` prints it). Two things keep a
 battle quick: its flat ground takes its light at the corners of a grid (`GROUND` in `thing.gdshaderinc`), and the

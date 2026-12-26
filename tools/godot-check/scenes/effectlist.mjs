@@ -1,0 +1,41 @@
+// Puts every skill of today's tables that has no line yet into the table of effects
+// (godot/scenes/effects/effects.json), with nothing filled in: it then keeps today's drawn marks.
+// What is filled in stays as it is. After a new skill in js/:   node tools/godot-check/scenes/effectlist.mjs
+import fs from 'node:fs';
+import { SKILLS, HEAL_SKILLS, DPS_SKILLS, MAGE_SPELLS, TANK_SKILLS } from '../../../js/skills.js';
+import { t } from '../../../js/text.js';
+const file = new URL('../../../godot/scenes/effects/effects.json', import.meta.url),
+  had = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {},
+  all = [
+    ['c:sweep', t('raid.ab.sweep')],
+    ['t:taunt', t('raid.ab.taunt')],
+    ['w:wall', t('raid.tag.shieldWall')],
+    ['k:bash', t('raid.ab.bash')],
+    ['b:bubble', t('raid.ab.bubble')],
+    ...Object.entries(TANK_SKILLS).map(([id, k]) => ['r:' + id, k.n]),
+    ...Object.entries(HEAL_SKILLS).map(([id, k]) => ['h:' + id, k.n]),
+    ...Object.values(MAGE_SPELLS)
+      .flat()
+      .map(k => ['m:' + k.n, k.n]),
+    ...Object.entries(DPS_SKILLS).map(([id, k]) => ['d:' + id, k.n]),
+    ...Object.values(SKILLS)
+      .flat()
+      .map(n => ['s:' + n, n]),
+    ['a:bolt', "A mage's or healer's ordinary shot"],
+    ['a:arrow', "An archer's ordinary shot"],
+    ['a:slash', 'An ordinary blow with a weapon'],
+    ['g:claw', "A monster's ordinary blow"],
+    ['g:bolt', "A monster's magic shot"],
+    ['g:arrow', "A monster's arrow"],
+    ['g:aim', "The goblin archer's aimed shot"],
+    ['g:blow', "A captain's or boss's heavy blow (the red circle)"],
+    ['g:fuse', "The powder goblin's keg bursts"],
+    ['g:chant', "The goblin shaman's chant is finished"],
+    ['g:snare', "The kobold's snare closes"],
+  ],
+  out = Object.fromEntries(all.map(([id, name]) => [id, { ...had[id], name }])),
+  gone = Object.keys(had).filter(id => !out[id]);
+fs.writeFileSync(file, JSON.stringify(out, null, 2) + '\n');
+console.log(all.length, 'lines', gone.length ? 'left out: ' + gone : '');
+for (const [id, name] of all)
+  if (!name || name.startsWith('raid.')) console.log('no name:', id, name);

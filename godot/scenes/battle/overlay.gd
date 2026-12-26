@@ -192,6 +192,8 @@ func _monster(x: Pen, g: Dictionary, crowd: bool, last: Array[Array]) -> void:
 
 # Spells in flight, slashes and claws, heals and puffs.
 func _flight(x: Pen, f: Dictionary, scr: Callable) -> void:
+	if f.get("own"):  # (a skill with an effect of its own: scenes/effects/)
+		return
 	match f.k:
 		"arrow", "bolt", "beam":
 			var from := Vector2(f.x, f.y)
@@ -294,6 +296,8 @@ func _shine(x: Pen) -> void:
 	for f in _battle.shown_lights:
 		_glow(x, f.x, f.y + 10, 1.1, 70, Pen.hue("#ff8c32"))
 	for f: Dictionary in Fray.R.fx:
+		if f.get("own"):
+			continue
 		if f.k in ["bolt", "beam"]:
 			_glow(x, f.x2, f.y2, 0.8, 34, Pen.hue("#7dffa8" if f.k == "beam" else "#96b4ff"))
 		elif f.k == "sweep":
