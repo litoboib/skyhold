@@ -14,6 +14,7 @@ import { dropPost, waiting } from './posts.js';
 import { draw } from './ui.js';
 import { bindHall, hallTabs, jailHtml } from './jailview.js';
 import { dmul, gBonus, gSlots, guardEligible, wallCost } from './defenses.js';
+import { MAP_BUTTONS } from './buttons.js';
 
 export function defHtml() {
   if (UI.jail) return jailHtml();
@@ -119,3 +120,12 @@ export function bindDef(el) {
       }),
   );
 }
+
+// The ways to this page from the Guard Post's panel on the Map (js/buttons.js): the defenses, or the jail.
+MAP_BUTTONS.on('opendef openjail', (_, a) => {
+  UI.tab = 'def';
+  UI.jail = a === 'openjail';
+  UI.msel = null;
+  UI.dsel = null;
+  UI.dmsg = '';
+});

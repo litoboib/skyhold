@@ -4,6 +4,7 @@
 import { t } from './text.js';
 import { BLD } from './buildings.js';
 import { S } from './core.js';
+import { WAITS, placeSpots } from './stonebridgespots.js';
 
 // The fixed places: what each opens, and its room if it has one.
 const TFIX = /** @type {Record<string, { open: string, room?: string, portal?: number }>} */ ({
@@ -56,5 +57,8 @@ export function twPlaces() {
     )
   );
   for (const k in TFIX) out.push({ key: k, n: t('map.' + k), ...TFIX[k] });
+  // A workshop that stands in town with nothing built for it yet: wait is what to build.
+  const spots = placeSpots(S.plots);
+  for (const k in WAITS) if (spots[k]) out.push({ key: k, n: t('sbm.' + k), wait: WAITS[k] });
   return out;
 }

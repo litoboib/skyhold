@@ -22,12 +22,14 @@ import { portal, stock } from './money.js';
 import { portalPrice, portalWaits } from './portal.js';
 import { dmul, gSlots, left } from './defenses.js';
 import { jailTab } from './jailview.js';
-import { elMul, famOf, mon, partyCap, relicAmt, relicOf, seenL } from './combat.js';
+import { elMul, famOf, fight, mon, partyCap, relicAmt, relicOf, seenL } from './combat.js';
 import { atSpot } from './wander.js';
 import { wanderPanel } from './wanderview.js';
 
 import { ART, PATCH } from './mapart.js';
+import { WAITS } from './stonebridgespots.js';
 import { tripNow } from './mapmist.js';
+import { MAP_BUTTONS } from './buttons.js';
 
 export const art = k =>
   `<svg viewBox="0 0 100 90" aria-hidden="true">${PATCH}${k === 'lodge' ? lodgeArt(S.lodge ? S.lodge.lv : 1) : ART[k]}</svg>`;
@@ -311,27 +313,44 @@ function plotPanel(/** @type {any} */ i) {
   } else return null;
   return { title, d, body, btn, after };
 }
+/** A workshop that waits to be built (WAITS): what to build, its price, and the way to a free lot. */
+function waitPanel(/** @type {string} */ model) {
+  const k = WAITS[model],
+    lot = S.plots.findIndex(p => !p);
+  return {
+    title: t('sbm.' + model),
+    d: t('sbm.wait.' + model, { name: BLD[k].n }),
+    body: matsHtml(bcost(k, 0)),
+    btn:
+      lot < 0
+        ? `<p class="pn">${t('sbm.wait.nolot')}</p>`
+        : `<button class="pb" data-sel="${lot}">${t('sbm.wait.lot')}</button>`,
+    after: '',
+  };
+}
 /** The panel of the place chosen on the map (UI.msel), or '' when there is none to show. */
 export function panelHtml(side) {
   if (UI.msel === null) return '';
   const panel =
-    UI.msel === 'chamber'
-      ? chamberPanel()
-      : UI.msel === 'weather'
-        ? weatherPanel()
-        : typeof UI.msel === 'string' && UI.msel.startsWith('w:')
-          ? walkerPanel(UI.msel.slice(2))
-          : UI.msel === 'guard'
-            ? guardPanel()
-            : UI.msel === 'wild'
-              ? wildPanel()
-              : UI.msel === 'lodge'
-                ? lodgePanel()
-                : UI.msel === 'synth'
-                  ? synthPanel()
-                  : UI.msel === 'portal'
-                    ? portalPanel()
-                    : plotPanel(UI.msel);
+    typeof UI.msel === 'string' && UI.msel in WAITS
+      ? waitPanel(UI.msel)
+      : UI.msel === 'chamber'
+        ? chamberPanel()
+        : UI.msel === 'weather'
+          ? weatherPanel()
+          : typeof UI.msel === 'string' && UI.msel.startsWith('w:')
+            ? walkerPanel(UI.msel.slice(2))
+            : UI.msel === 'guard'
+              ? guardPanel()
+              : UI.msel === 'wild'
+                ? wildPanel()
+                : UI.msel === 'lodge'
+                  ? lodgePanel()
+                  : UI.msel === 'synth'
+                    ? synthPanel()
+                    : UI.msel === 'portal'
+                      ? portalPanel()
+                      : plotPanel(UI.msel);
   if (!panel) return '';
   const { title, d, body, btn, after } = panel;
   return `<div class="ip ${side}" role="region" aria-label="${t('panel.details')}"><button class="x" data-act="close" aria-label="${t('panel.close')}">✕</button><h3>${title}</h3><p class="pd">${d}</p>${body}${btn}${after}</div>`;
@@ -343,3 +362,15 @@ export function matchupHtml(mn) {
     mg = S.champs.filter(c => c.el);
   return `<p class="pn">${t('portal.matchup', { fam: F.n, weak: ELS[w].e + ' ' + ELS[w].n, resist: ELS[r].e + ' ' + ELS[r].n })}${mg.length ? ' ' + t('portal.mages', { list: mg.map(c => ELS[c.el].e + (elMul(c.el, mn) > 1 ? '✓' : elMul(c.el, mn) < 1 ? '✗' : '')).join(' ') }) : ''}</p><p class="pn">${t('portal.meet', { list: F.roster.map(([k]) => MONSTER[k].e + ' ' + MONSTER[k].n.toLowerCase()).join(', ') })}</p>`;
 }
+
+// What the Portal's buttons do (js/buttons.js): which level, and going in.
+MAP_BUTTONS.on('lvm', () => {
+  UI.sel = Math.max(1, UI.sel - 1);
+});
+MAP_BUTTONS.on('lvp', () => {
+  UI.sel = Math.min(partyCap(), UI.sel + 1);
+});
+MAP_BUTTONS.on('enter', () => {
+  fight(UI.sel);
+  return false;
+});

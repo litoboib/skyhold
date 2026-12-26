@@ -1,6 +1,7 @@
 // The shopkeepers of Stonebridge: who stands in which building, and how they greet your champion.
 
 import { t } from './text.js';
+import { BLD } from './buildings.js';
 import { WORKS } from './works.js';
 import { S } from './core.js';
 import { SET } from './settings.js';
@@ -79,6 +80,12 @@ function keeperSpot(/** @type {typeof KEEPERS[number]} */ k, /** @type {number[]
     front = new THREE.Vector3(0, 0, 1).transformDirection(m);
   return { x: at.x, z: at.z, yaw: Math.atan2(front.x, front.z) };
 }
+/** What a shopkeeper is called, in words: their own name if they have one, and their post. The
+ * label over their head and the box they talk in both show it from here. */
+export const keeperCalled = (/** @type {typeof KEEPERS[number]} */ k) => ({
+  name: k.name ? t(k.name) : '',
+  title: t(k.title),
+});
 /** As a champion's shape, for the figure and the face of one who has no model. */
 const asChampion = (/** @type {typeof KEEPERS[number]} */ k) =>
   /** @type {Champion} */ ({
@@ -176,6 +183,8 @@ export function sqKeeper(
  * @param {typeof KEEPERS[number]} k @param {'line' | 'says'} what @param {any} q
  */
 export function keeperWords(k, what, q) {
+  // Nothing is built for this workshop yet (WAITS in js/stonebridgespots.js): they say so.
+  if (q?.wait) return t('sbm.wait.' + q.key, { name: BLD[q.wait].n });
   const p = q?.p,
     busy = what === 'line' && p?.w?.length ? k.busy : '',
     key = (p?.k === 'forge' && k.forge?.[what]) || busy || k[what];

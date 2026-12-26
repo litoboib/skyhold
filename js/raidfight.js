@@ -36,9 +36,14 @@ export function raidAlive() {
 export function raidAggro() {
   return R.gobs.filter(g => !g.dead && g.aggro);
 }
+// Whether the news that the leader fell is up (js/delve.js): it stays its whole time.
+const fellUp = () => R.msgT > 0 && R.msg === R.fellMsg;
 export function raidToast(m) {
+  // (Other news waits until that has been read: the last of it, shown from raidStep.)
+  if (fellUp() && m !== R.fellMsg) return void (R.msgNext = m);
   R.msg = m;
   R.msgT = 3;
+  R.msgNext = '';
 }
 // Bodies are kept this far apart (the end of raidStep). A boss is wider than the others, so it is
 // reached, and reaches, from that much further off: with one reach for all, a boss and those who
@@ -70,7 +75,8 @@ import { raidMoveTo, raidNearestGob, raidPriorityTarget, raidWake } from './raid
 // whose shield is up to them: js/goblintricks.js).
 const kept = u => (u.fights && !u.fights.dead && !shielded(u.fights, u) ? u.fights : null);
 // A warning locks onto a point. Moving out works even without a dash (js/dash.js).
-const warnCircle = () => raidToast(t('raid.circle'));
+// (Not over the news of a death, nor after it: by then the circle has gone off.)
+const warnCircle = () => fellUp() || raidToast(t('raid.circle'));
 // The player's Camp button. Waking the party puts the player in charge: left to itself it would
 // go straight back to bed.
 export function raidCamp() {
@@ -85,6 +91,7 @@ export function raidStep(dt) {
   for (const k in R.buff) R.buff[k] = Math.max(0, R.buff[k] - dt);
   for (const k in R.debuff) R.debuff[k] = Math.max(0, R.debuff[k] - dt);
   R.msgT = Math.max(0, R.msgT - dt);
+  if (R.msgNext && !(R.msgT > 0)) raidToast(R.msgNext);
   // Hunger comes first: whoever starves now takes no part in the rest of the step.
   if (R.mist) mistMeals(R, dt);
   const alive = raidAlive();

@@ -1,6 +1,6 @@
 // Settings dialog and sound effects.
 import { R } from './raid.js';
-import { CLASS_SOUNDS } from './classskillsfx.js';
+import { CLASS_SOUNDS } from './classskillsound.js';
 import { t } from './text.js';
 import { on } from './hooks.js';
 import { copyText, errClear, errLog } from './crash.js';

@@ -43,6 +43,7 @@ import { R } from './raid.js';
 import { newName } from './units.js';
 import { t3Want } from './town3d.js';
 import { draw } from './ui.js';
+import { MAP_BUTTONS } from './buttons.js';
 
 /**
  * Where the player is within a step: line, of the bells or the arrival; pick, the one of the five
@@ -420,3 +421,9 @@ function take() {
   emit('sound', 'cheer');
   draw();
 }
+
+// The Summoning Chamber's button on the Map (js/buttons.js).
+MAP_BUTTONS.on('summon5', () => {
+  openingCheck();
+  return false;
+});

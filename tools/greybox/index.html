@@ -354,6 +354,31 @@
           n = Math.round(height / s.rise),
           run = s.len / n,
           P = TERRACE_STONE[s.kind];
+        // A sloping street (kind 'ramp'): one wedge of road, no steps and no stone model.
+        if (s.kind === 'ramp') {
+          const h = s.width / 2,
+            p = (along, across, y) => [
+              s.x + s.dx * along - s.dz * across,
+              y,
+              s.z + s.dz * along + s.dx * across,
+            ],
+            tris = [];
+          for (const k of [-h, h])
+            tris.push(...p(0, k, s.top), ...p(s.len, k, s.bottom), ...p(0, k, s.bottom));
+          tris.push(...p(0, -h, s.top), ...p(s.len, -h, s.bottom), ...p(s.len, h, s.bottom));
+          tris.push(...p(0, -h, s.top), ...p(s.len, h, s.bottom), ...p(0, h, s.top));
+          const g = new THREE.BufferGeometry();
+          g.setAttribute('position', new THREE.Float32BufferAttribute(tris, 3));
+          g.computeVertexNormals();
+          const m = new THREE.Mesh(
+            g,
+            new THREE.MeshLambertMaterial({ color: 0xa29c90, side: THREE.DoubleSide }),
+          );
+          m.castShadow = m.receiveShadow = true;
+          scene.add(m);
+          fixed(m);
+          return s.len;
+        }
         for (let i = 0; i < n; i++) {
           const d = (i + 0.5) * run;
           P.standIns.push(
@@ -459,7 +484,7 @@
               );
             }
         }
-        // Where the ring road crosses the terrace's sides it steps down, away from the terrace.
+        // Where the ring road crosses the terrace's sides it slopes down, away from the terrace.
         flight(byName('Ring Road West Steps'));
         flight(byName('Ring Road East Steps'));
       }
@@ -618,13 +643,20 @@
         // of stalls turn the corner south of River Gate street, leaving a side
         // entrance from the fountain between them and the cloth merchants.
         market = [
-          [5.6, -11.3, 9], [13.5, -10.1, -36],
-          [15.3, -7.6, -56], [16.1, -4.85, -78],
-          [8.1, -3.5, 100], [7.85, -6.55, 72],
-          [8.05, 2.68, 138], [10.24, 4.42, 119],
+          [5.6, -11.3, 9],
+          [13.5, -10.1, -36],
+          [15.3, -7.6, -56],
+          [16.1, -4.85, -78],
+          [8.1, -3.5, 100],
+          [7.85, -6.55, 72],
+          [8.05, 2.68, 138],
+          [10.24, 4.42, 119],
           [5.95, 7.72, 14],
-          [15.46, 2.85, -100], [15.13, 6.04, -76], [13.92, 8.81, -58],
-          [8.56, 13.28, -148], [8.87, 8.12, -31],
+          [15.46, 2.85, -100],
+          [15.13, 6.04, -76],
+          [13.92, 8.81, -58],
+          [8.56, 13.28, -148],
+          [8.87, 8.12, -31],
         ].concat(DRESS.stalls); // (and those along River Gate street)
       for (const [kind, [x, z, angle]] of market.entries()) {
         const turn = (angle * Math.PI) / 180,
@@ -833,18 +865,77 @@
       // Each: the middle of its front, the way it faces (degrees), its houses.
       const blocks = [
         // Above and below the smithy yard, opposite the back of the tavern.
-        [-31.4, -8, -95, [['A', 3.92], ['A', 4.05], ['C', 3.28]]],
+        [
+          -31.4,
+          -8,
+          -95,
+          [
+            ['A', 3.92],
+            ['A', 4.05],
+            ['C', 3.28],
+          ],
+        ],
         [-25.74, -15.9, -15, [['B', 3.32]]],
-        [-27.6, 6.6, 86, [['A', 4.17], ['E', 3.45]]],
-        [-24.9, 14.5, 138, [['A', 3.68], ['C', 3.44]]],
+        [
+          -27.6,
+          6.6,
+          86,
+          [
+            ['A', 4.17],
+            ['E', 3.45],
+          ],
+        ],
+        [
+          -24.9,
+          14.5,
+          138,
+          [
+            ['A', 3.68],
+            ['C', 3.44],
+          ],
+        ],
         // Mill Lane cottages and the yard behind the southern building lots.
-        [-23.83, 26.37, -135, [['A', 4.08], ['A', 3.86]]],
-        [-14.9, 26.9, 190, [['A', 4.12], ['C', 3.28]]],
+        [
+          -23.83,
+          26.37,
+          -135,
+          [
+            ['A', 4.08],
+            ['A', 3.86],
+          ],
+        ],
+        [
+          -14.9,
+          26.9,
+          190,
+          [
+            ['A', 4.12],
+            ['C', 3.28],
+          ],
+        ],
         [-5.66, 31.93, 7, [['B', 3.42]]],
-        [9, 31.5, 10, [['C', 3.5], ['A', 4.04], ['A', 3.85]]],
+        [
+          9,
+          31.5,
+          10,
+          [
+            ['C', 3.5],
+            ['A', 4.04],
+            ['A', 3.85],
+          ],
+        ],
         [14.9, 26.35, -48, [['E', 3.38]]],
         // Two short frontages behind the apothecary, a gap towards the river.
-        [28.6, 6.8, -100, [['A', 3.95], ['C', 3.32], ['A', 3.87]]],
+        [
+          28.6,
+          6.8,
+          -100,
+          [
+            ['A', 3.95],
+            ['C', 3.32],
+            ['A', 3.87],
+          ],
+        ],
         [25.4, 18.7, -34, [['B', 3.35]]],
         [22.66, 21.58, -98, [['A', 3.96]]],
       ];
@@ -854,7 +945,8 @@
         L.ring - L.street / 2 - 2.6,
         4.2,
         'BAECABEA',
-        deg => nearLandmark(deg, 127, 154) || nearLandmark(deg, 206, 223) || nearLandmark(deg, 243, 273),
+        deg =>
+          nearLandmark(deg, 127, 154) || nearLandmark(deg, 206, 223) || nearLandmark(deg, 243, 273),
       );
       // The Inn Quarter (7 on the map) lies south-south-east, between the ring road and the wall:
       // a small yard with the inn behind it (built further down), so the rows leave room.
@@ -889,33 +981,197 @@
       // [front x, front z, facing in degrees, houses left to right]
       const yards = [
         // The orchard is tucked between the terrace and the lane by the wall.
-        [22.45,-47.2,8,[['A',3.8],['A',3.75],['A',3.87]]],
-        [27.1,-41.7,-67,[['A',4.03],['B',3.48]]],
-        [40.4,-29.7,-56,[['B',3.6],['A',4.11]]],
+        [
+          22.45,
+          -47.2,
+          8,
+          [
+            ['A', 3.8],
+            ['A', 3.75],
+            ['A', 3.87],
+          ],
+        ],
+        [
+          27.1,
+          -41.7,
+          -67,
+          [
+            ['A', 4.03],
+            ['B', 3.48],
+          ],
+        ],
+        [
+          40.4,
+          -29.7,
+          -56,
+          [
+            ['B', 3.6],
+            ['A', 4.11],
+          ],
+        ],
 
         // A garden enclosed on three sides behind the Guild.
-        [-48.3,-19.3,84,[['A',3.95],['A',3.85]]],
-        [-43.2,-24.3,27,[['A',3.95],['A',3.93]]],
-        [-38.5,-29.4,36,[['A',3.84],['A',3.92]]],
+        [
+          -48.3,
+          -19.3,
+          84,
+          [
+            ['A', 3.95],
+            ['A', 3.85],
+          ],
+        ],
+        [
+          -43.2,
+          -24.3,
+          27,
+          [
+            ['A', 3.95],
+            ['A', 3.93],
+          ],
+        ],
+        [
+          -38.5,
+          -29.4,
+          36,
+          [
+            ['A', 3.84],
+            ['A', 3.92],
+          ],
+        ],
         // River Gate. Two short shop fronts turn into a long delivery lane.
-        [44.4, 4.4, -86, [['A', 4.26], ['A', 3.84]]],
-        [51.7, 5.8, -98, [['A', 3.8], ['B', 3.15]]],
-        [44.7, 10.65, -9, [['A', 3.87], ['A', 3.97]]],
-        [50.35, 14.9, -111, [['B', 3.66], ['A', 4.2]]],
-        [45.15, 17.35, 58, [['A', 4.15], ['A', 3.9], ['A', 4.32]]],
-        [44.85, 23.7, -127, [['A', 3.68], ['B', 3.62]]],
+        [
+          44.4,
+          4.4,
+          -86,
+          [
+            ['A', 4.26],
+            ['A', 3.84],
+          ],
+        ],
+        [
+          51.7,
+          5.8,
+          -98,
+          [
+            ['A', 3.8],
+            ['B', 3.15],
+          ],
+        ],
+        [
+          44.7,
+          10.65,
+          -9,
+          [
+            ['A', 3.87],
+            ['A', 3.97],
+          ],
+        ],
+        [
+          50.35,
+          14.9,
+          -111,
+          [
+            ['B', 3.66],
+            ['A', 4.2],
+          ],
+        ],
+        [
+          45.15,
+          17.35,
+          58,
+          [
+            ['A', 4.15],
+            ['A', 3.9],
+            ['A', 4.32],
+          ],
+        ],
+        [
+          44.85,
+          23.7,
+          -127,
+          [
+            ['A', 3.68],
+            ['B', 3.62],
+          ],
+        ],
         [35.42, 26.1, -128, [['A', 4.15]]],
-        [38.97, 33.08, -64, [['A', 4.18], ['A', 3.97], ['A', 3.75]]],
-        [32.46, 35.1, -68, [['A', 4.1], ['A', 3.95]]],
+        [
+          38.97,
+          33.08,
+          -64,
+          [
+            ['A', 4.18],
+            ['A', 3.97],
+            ['A', 3.75],
+          ],
+        ],
+        [
+          32.46,
+          35.1,
+          -68,
+          [
+            ['A', 4.1],
+            ['A', 3.95],
+          ],
+        ],
         // The millers' yard. Small cottages look into a green on the bend.
-        [-5.25, 44.6, 172, [['A', 4.05], ['A', 4.4]]],
-        [-9.65, 49.8, 86, [['A', 3.66], ['A', 3.88]]],
+        [
+          -5.25,
+          44.6,
+          172,
+          [
+            ['A', 4.05],
+            ['A', 4.4],
+          ],
+        ],
+        [
+          -9.65,
+          49.8,
+          86,
+          [
+            ['A', 3.66],
+            ['A', 3.88],
+          ],
+        ],
         [-4.85, 51.55, 164, [['B', 3.38]]],
-        [-16.38, 42.06, 131, [['A', 4.1], ['A', 3.88]]],
-        [-18.1, 49.09, 168, [['A', 3.95], ['B', 3.4]]],
-        [-24.4, 44.55, 119, [['A', 4.1], ['A', 3.87], ['A', 4.36]]],
+        [
+          -16.38,
+          42.06,
+          131,
+          [
+            ['A', 4.1],
+            ['A', 3.88],
+          ],
+        ],
+        [
+          -18.1,
+          49.09,
+          168,
+          [
+            ['A', 3.95],
+            ['B', 3.4],
+          ],
+        ],
+        [
+          -24.4,
+          44.55,
+          119,
+          [
+            ['A', 4.1],
+            ['A', 3.87],
+            ['A', 4.36],
+          ],
+        ],
         [-26.65, 36.5, 149, [['B', 3.3]]],
-        [-32.3, 39.94, 81, [['A', 3.76], ['A', 4.08]]],
+        [
+          -32.3,
+          39.94,
+          81,
+          [
+            ['A', 3.76],
+            ['A', 4.08],
+          ],
+        ],
       ];
       for (const [x, z, front, row] of yards)
         terrace(x, z, (front * Math.PI) / 180, row).forEach(h => build(h, true));
@@ -1216,10 +1472,20 @@
       // Keep the formal pairs beside the two flights of steps. Down in
       // the market, light the turns of the counters, benches and cart bays.
       for (const [bearing, r] of [
-        [-13, 18.8], [13, 18.8], [35, 18.8], [49, 18.8],
-        [80, 18], [95, 18.8], [132, 16.6], [147, 18.8],
-        [173, 18.8], [190, 16.3], [220, 18.65], [237, 16.85],
-        [265, 18.8], [284, 16.3],
+        [-13, 18.8],
+        [13, 18.8],
+        [35, 18.8],
+        [49, 18.8],
+        [80, 18],
+        [95, 18.8],
+        [132, 16.6],
+        [147, 18.8],
+        [173, 18.8],
+        [190, 16.3],
+        [220, 18.65],
+        [237, 16.85],
+        [265, 18.8],
+        [284, 16.3],
       ])
         lamp(...at(bearing, r));
       // The street lamps (js/stonebridgedress.js).
@@ -1245,8 +1511,10 @@
       // A sheltered meeting place on the west side and a pair of trees
       // outside the Tavern. The younger tree leaves the notice board in view.
       for (const [x, z, turn, height] of [
-        [-6.55, 13.18, 0.46, 4.55], [-13.66, 6.91, 2.84, 6.08],
-        [-13.05, -7.74, 4.12, 5.74], [-8.74, -9.74, 1.55, 4.15],
+        [-6.55, 13.18, 0.46, 4.55],
+        [-13.66, 6.91, 2.84, 6.08],
+        [-13.05, -7.74, 4.12, 5.74],
+        [-8.74, -9.74, 1.55, 4.15],
       ]) {
         cyl(1.3, 0.55, x, z, 0x8b867c, 0, 16);
         PROPS.treeSquare.standIns.push(cyl(0.25, 2.6, x, z, 0x5e5246, 0.55, 8));
@@ -1260,8 +1528,11 @@
       // Neighbours can sit across from each other under the elm. The
       // remaining benches look out over the approach to the fountain.
       for (const [x, z, turn] of [
-        [-11.03, 7.01, -2.87], [-9.85, 3.82, -0.32], [-9.9, -6.2, 0.45],
-        [-1.95, -6.91, 0.4], [-1.36, 8.13, 2.88],
+        [-11.03, 7.01, -2.87],
+        [-9.85, 3.82, -0.32],
+        [-9.9, -6.2, 0.45],
+        [-1.95, -6.91, 0.4],
+        [-1.36, 8.13, 2.88],
       ]) {
         PROPS.bench.standIns.push(box(1.8, 0.45, 0.55, x, z, 0x7a7266, 0, turn));
         prop('bench', x, z, turn);
@@ -1269,14 +1540,18 @@
       // Tall narrow cypresses where the houses leave a yard, in twos and threes or one alone, and
       // dead trees outside the three town gates. Each [x, z, turn, height].
       for (const [x, z, turn, tall] of [
-        [41.4, -20.5, 0.9, 7.3], [43, -18, 1.8, 6.7], // by the Church Stair
+        [41.4, -20.5, 0.9, 7.3],
+        [43, -18, 1.8, 6.7], // by the Church Stair
         [43.7, -3.2, 0.8, 7.3], // on the way to the River Gate
         [-39, 29.5, 4.6, 7.2], // behind the houses south of the West Gate street
         [-37.9, 12.4, 0.6, 6.6], // the forge yard, behind the Enchanter
-        [15.2, -20.8, 4.7, 7], [-2.5, -34, 4.1, 7.1], // the terrace
-        [-27, -8, 3, 6.8], [-26.4, -10, 0.9, 7.2], // behind the Tavern
+        [15.2, -20.8, 4.7, 7],
+        [-2.5, -34, 4.1, 7.1], // the terrace
+        [-27, -8, 3, 6.8],
+        [-26.4, -10, 0.9, 7.2], // behind the Tavern
         [-28.4, 26.6, 5.4, 6.6], // off the lane south of the smithy
-        [30.4, 35, 0.3, 6.7], [31.2, 36.7, 4.5, 6.8], // below the bank
+        [30.4, 35, 0.3, 6.7],
+        [31.2, 36.7, 4.5, 6.8], // below the bank
         [-18.6, 33.4, 2.2, 6.9], // the gap on Mill Lane
         [-43.5, -10.5, 1.8, 6.6], // by the Explorers' Guild
       ])

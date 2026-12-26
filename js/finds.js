@@ -18,6 +18,7 @@ import { chooseEvent, jobChoices } from './contracts.js';
 import { dispatchHunt } from './mistfoes.js';
 import { hoursOut, note } from './mist.js';
 import { risk } from './tripmind.js';
+import { goingRound } from './findlast.js';
 import { answer, MORE_ANSWERS, MORE_DO, READY } from './findmore.js';
 
 /** @typedef {{ kind: string, x: number, y: number, day: number, seed: number, camp?: number }} Find */
@@ -193,7 +194,7 @@ export function tickFinds(/** @type {any} */ r, /** @type {number} */ dt) {
     a = m.ask,
     L = r.lead;
   // (Below nothing it goes on: how long they have looked for something.)
-  m.askIn = (m.askIn || 0) - (m.sleepUntil || m.round ? dt / TRIP.sleepSpeed : dt);
+  m.askIn = (m.askIn || 0) - (m.sleepUntil || goingRound(r) ? dt / TRIP.sleepSpeed : dt);
   const fight = r.gobs.some((/** @type {any} */ g) => g.aggro && !g.dead);
   if (a) {
     // (Woken by something else, or killed: there is nobody left to creep past.)

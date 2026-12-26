@@ -276,6 +276,10 @@
   font-size: 0.62em;
   letter-spacing: 0;
 }
+/* A shopkeeper's post after their name, as over their head. */
+.tk-page h3 small.tk-post {
+  font-size: 0.72em;
+}
 /* Three lines of words show at a time; the arrow turns to the next three. */
 .tk-words {
   height: calc(var(--line) * 3);
