@@ -33,6 +33,7 @@ async function fightPage(mist = false) {
     S.champs = who.map(([name, role, cls]) => {
       const c = { ...structuredClone(like), name, role, cls, hero: false, star: 3, lv: 12 },
         eq = kit[cls] || kit[role];
+      if (cls === 'Mage') c.el = 'fire';
       for (const k in eq) c.eq = { ...c.eq, [k]: { p: 9, n: k, k, ...c.eq[k], ...eq[k] } };
       return c;
     });

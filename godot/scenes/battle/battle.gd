@@ -32,6 +32,7 @@ var fighters: Fighters
 var marks: FloorMarks
 var over: Overlay
 var fx: Fx
+var effects: Effects
 var rim_way := Vector3.UP
 var sky_hue := Color.hex(0x5a6aa8ff)
 var rim_hue := Color.hex(0x86a4ffff)
@@ -75,6 +76,7 @@ func show_battle(battle: Dictionary) -> void:
 	camp = _part(Camp.new(self))
 	marks = _part(FloorMarks.new(self))
 	fighters = _part(Fighters.new(self))
+	effects = _part(Effects.new(self))
 	over = _part(Overlay.new(self))
 	Paint.night = false
 	Light.tell(&"haze", Vector4(1000, 1, 0, 0))
@@ -118,6 +120,7 @@ func heard(kind: String, args: Array) -> void:
 	else:
 		fx.heard(kind, args)
 		over.heard(kind, args)
+		effects.heard(kind, args)
 
 
 # Who the camera stays on: the selected champion, else the leader, else the whole party.
@@ -174,6 +177,7 @@ func step(dt: float, still := false) -> void:
 	_light(at)
 	props.step(dt)
 	fighters.step(dt, gone)
+	effects.step(dt)
 	marks.step()
 	over.step(dt)
 

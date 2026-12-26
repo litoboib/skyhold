@@ -1,0 +1,498 @@
+{
+  "c:sweep": {
+    "name": "Sweeping Slash",
+    "cast": [
+      {
+        "picture": "crescent",
+        "color": "#ffe9b8",
+        "lies": true,
+        "height": 0.45,
+        "reach": 1.05,
+        "turn": "way",
+        "spin": 0.42,
+        "swings": true,
+        "time": 0.28,
+        "strong": 0.95
+      },
+      {
+        "picture": "crescent",
+        "color": "#ff9d3c",
+        "lies": true,
+        "height": 0.3,
+        "reach": 0.95,
+        "turn": "way",
+        "spin": 0.42,
+        "swings": true,
+        "time": 0.38,
+        "wait": 0.03,
+        "strong": 0.5
+      },
+      {
+        "picture": "streak",
+        "color": "#ffd27a",
+        "count": 7,
+        "size": 0.5,
+        "time": 0.35,
+        "wait": 0.08,
+        "spread": 1.1,
+        "speed": 1.2,
+        "rise": 1.6,
+        "fall": 6,
+        "turn": "any"
+      }
+    ]
+  },
+  "t:taunt": {
+    "name": "Taunt"
+  },
+  "w:wall": {
+    "name": "Shield Wall"
+  },
+  "k:bash": {
+    "name": "Shield Bash"
+  },
+  "b:bubble": {
+    "name": "Shield Bubble"
+  },
+  "r:wind": {
+    "name": "Second Wind"
+  },
+  "h:mend": {
+    "name": "Mending Light",
+    "cast": [
+      {
+        "picture": "seal",
+        "color": "#ffd98a",
+        "lies": true,
+        "size": 1.7,
+        "grow": 1.15,
+        "spin": 0.12,
+        "time": 0.7,
+        "follows": true,
+        "strong": 0.6
+      },
+      {
+        "picture": "glow",
+        "color": "#9dffc4",
+        "size": 1.1,
+        "time": 0.45,
+        "height": 1.1,
+        "follows": true,
+        "strong": 0.6
+      }
+    ],
+    "flight": [
+      {
+        "picture": "streak",
+        "color": "#8dffc0",
+        "size": 0.22,
+        "stretch": true,
+        "time": 0.3,
+        "strong": 0.8
+      }
+    ],
+    "hit": [
+      {
+        "picture": "shaft",
+        "color": "#a8ffce",
+        "stands": true,
+        "height": 0,
+        "size": 0.75,
+        "time": 0.8,
+        "follows": true,
+        "strong": 0.75
+      },
+      {
+        "picture": "seal",
+        "color": "#ffe2a0",
+        "lies": true,
+        "size": 1.5,
+        "grow": 1.25,
+        "spin": -0.15,
+        "time": 0.8,
+        "follows": true,
+        "strong": 0.7
+      },
+      {
+        "picture": "spark",
+        "color": "#ffeeb0",
+        "count": 8,
+        "size": 0.28,
+        "spread": 0.45,
+        "rise": 1.3,
+        "time": 0.8,
+        "apart": 0.03,
+        "follows": true,
+        "height": 0.2
+      }
+    ]
+  },
+  "h:balm": {
+    "name": "Quick Balm"
+  },
+  "h:renew": {
+    "name": "Verdant Renewal"
+  },
+  "h:bloom": {
+    "name": "Spring Bloom"
+  },
+  "h:grace": {
+    "name": "Sunlit Grace"
+  },
+  "h:radiance": {
+    "name": "Dawnbreak Radiance"
+  },
+  "h:chorus": {
+    "name": "Choir of Dawn"
+  },
+  "h:tide": {
+    "name": "Gentle Tide"
+  },
+  "h:cleanse": {
+    "name": "Cleanse"
+  },
+  "m:Ember Bolt": {
+    "name": "Ember Bolt"
+  },
+  "m:Fireball": {
+    "name": "Fireball",
+    "cast": [
+      {
+        "picture": "fire",
+        "frames": 4,
+        "color": "#ff9a3c",
+        "count": 4,
+        "size": 0.45,
+        "spread": 0.35,
+        "rise": 0.9,
+        "time": 0.35,
+        "height": 0.7,
+        "follows": true
+      },
+      {
+        "picture": "glow",
+        "color": "#ff7b22",
+        "size": 1.6,
+        "time": 0.35,
+        "height": 1,
+        "follows": true,
+        "strong": 0.7
+      }
+    ],
+    "flight": [
+      {
+        "picture": "glow",
+        "color": "#fff0b8",
+        "size": 0.8
+      },
+      {
+        "picture": "glow",
+        "color": "#ff6a1c",
+        "size": 2,
+        "strong": 0.75
+      },
+      {
+        "picture": "streak",
+        "color": "#ffa040",
+        "size": 2,
+        "turn": "way"
+      }
+    ],
+    "hit": [
+      {
+        "picture": "scorch",
+        "color": "#140a06",
+        "solid": true,
+        "lies": true,
+        "reach": 0.95,
+        "time": 1.5,
+        "strong": 0.75
+      },
+      {
+        "picture": "glow",
+        "color": "#ffb45a",
+        "reach": 1.3,
+        "grow": 1.2,
+        "time": 0.28,
+        "height": 0.6,
+        "strong": 0.65
+      },
+      {
+        "picture": "ring",
+        "color": "#ff8a30",
+        "lies": true,
+        "reach": 0.6,
+        "grow": 2.1,
+        "time": 0.38
+      },
+      {
+        "picture": "fire",
+        "frames": 4,
+        "color": "#ff8a2c",
+        "count": 9,
+        "size": 0.8,
+        "grow": 1.3,
+        "spread": 0.75,
+        "rise": 1.1,
+        "time": 0.6,
+        "height": 0.35
+      },
+      {
+        "picture": "smoke",
+        "color": "#3a302a",
+        "solid": true,
+        "count": 4,
+        "size": 0.9,
+        "grow": 1.9,
+        "spread": 0.6,
+        "rise": 0.8,
+        "time": 1.1,
+        "wait": 0.18,
+        "height": 0.5,
+        "turn": "any",
+        "spin": 0.1,
+        "strong": 0.5
+      },
+      {
+        "picture": "streak",
+        "color": "#ffd27a",
+        "count": 8,
+        "size": 0.4,
+        "speed": 3,
+        "rise": 2.6,
+        "fall": 8,
+        "time": 0.5,
+        "height": 0.4,
+        "turn": "any"
+      }
+    ]
+  },
+  "m:Inferno": {
+    "name": "Inferno"
+  },
+  "m:Frost Shard": {
+    "name": "Frost Shard"
+  },
+  "m:Tidal Crash": {
+    "name": "Tidal Crash"
+  },
+  "m:Maelstrom": {
+    "name": "Maelstrom"
+  },
+  "m:Stone Spike": {
+    "name": "Stone Spike"
+  },
+  "m:Quake": {
+    "name": "Quake"
+  },
+  "m:Landslide": {
+    "name": "Landslide"
+  },
+  "m:Gale Blade": {
+    "name": "Gale Blade"
+  },
+  "m:Cyclone": {
+    "name": "Cyclone"
+  },
+  "m:Tempest": {
+    "name": "Tempest"
+  },
+  "m:Spark": {
+    "name": "Spark"
+  },
+  "m:Chain Lightning": {
+    "name": "Chain Lightning"
+  },
+  "m:Thunderstorm": {
+    "name": "Thunderstorm"
+  },
+  "d:bleed": {
+    "name": "Bleed"
+  },
+  "d:cleave": {
+    "name": "Cleave"
+  },
+  "d:whirl": {
+    "name": "Whirlwind"
+  },
+  "d:volley": {
+    "name": "Volley"
+  },
+  "d:barrage": {
+    "name": "Barrage"
+  },
+  "d:thirst": {
+    "name": "Blood Thirst"
+  },
+  "d:vanish": {
+    "name": "Vanish"
+  },
+  "d:shadowstep": {
+    "name": "Shadow Step"
+  },
+  "d:clone": {
+    "name": "Shadow Clone"
+  },
+  "d:charge": {
+    "name": "Shoulder Charge"
+  },
+  "d:grit": {
+    "name": "Grit"
+  },
+  "d:finish": {
+    "name": "Finish"
+  },
+  "d:pin": {
+    "name": "Pinning Arrow"
+  },
+  "d:longshot": {
+    "name": "Long Shot"
+  },
+  "d:blink": {
+    "name": "Blink"
+  },
+  "d:repel": {
+    "name": "Repel"
+  },
+  "d:raise": {
+    "name": "Raise"
+  },
+  "d:boneburst": {
+    "name": "Bone Burst"
+  },
+  "d:gravehands": {
+    "name": "Grave Hands"
+  },
+  "d:withertouch": {
+    "name": "Wither Touch"
+  },
+  "s:Vigor": {
+    "name": "Vigor"
+  },
+  "s:Fury": {
+    "name": "Fury"
+  },
+  "s:Haste": {
+    "name": "Haste"
+  },
+  "s:Ward": {
+    "name": "Ward"
+  },
+  "s:Focus": {
+    "name": "Focus"
+  },
+  "s:Edge": {
+    "name": "Edge"
+  },
+  "s:Pierce": {
+    "name": "Pierce"
+  },
+  "s:War Banner": {
+    "name": "War Banner"
+  },
+  "s:Slow": {
+    "name": "Slow"
+  },
+  "s:Hex": {
+    "name": "Hex"
+  },
+  "s:Silence": {
+    "name": "Silence"
+  },
+  "s:Wither": {
+    "name": "Wither"
+  },
+  "s:Snare": {
+    "name": "Snare"
+  },
+  "a:bolt": {
+    "name": "A mage's or healer's ordinary shot",
+    "cast": [
+      {
+        "picture": "spark",
+        "color": "skill",
+        "size": 0.9,
+        "grow": 0.3,
+        "time": 0.16,
+        "height": 1
+      }
+    ],
+    "flight": [
+      {
+        "picture": "streak",
+        "color": "skill",
+        "size": 1.3,
+        "turn": "way"
+      },
+      {
+        "picture": "glow",
+        "color": "#ffffff",
+        "size": 0.45,
+        "strong": 0.9
+      },
+      {
+        "picture": "glow",
+        "color": "skill",
+        "size": 1.3,
+        "strong": 0.55
+      }
+    ],
+    "hit": [
+      {
+        "picture": "spark",
+        "color": "#fff1e0",
+        "size": 1.1,
+        "grow": 1.5,
+        "time": 0.16
+      },
+      {
+        "picture": "ring",
+        "color": "skill",
+        "size": 0.5,
+        "grow": 2.6,
+        "time": 0.25,
+        "strong": 0.8
+      },
+      {
+        "picture": "glow",
+        "color": "skill",
+        "count": 5,
+        "size": 0.2,
+        "time": 0.35,
+        "speed": 1.8,
+        "rise": 1.2,
+        "fall": 5
+      }
+    ]
+  },
+  "a:arrow": {
+    "name": "An archer's ordinary shot"
+  },
+  "a:slash": {
+    "name": "An ordinary blow with a weapon"
+  },
+  "g:claw": {
+    "name": "A monster's ordinary blow"
+  },
+  "g:bolt": {
+    "name": "A monster's magic shot"
+  },
+  "g:arrow": {
+    "name": "A monster's arrow"
+  },
+  "g:aim": {
+    "name": "The goblin archer's aimed shot"
+  },
+  "g:blow": {
+    "name": "A captain's or boss's heavy blow (the red circle)"
+  },
+  "g:fuse": {
+    "name": "The powder goblin's keg bursts"
+  },
+  "g:chant": {
+    "name": "The goblin shaman's chant is finished"
+  },
+  "g:snare": {
+    "name": "The kobold's snare closes"
+  }
+}
