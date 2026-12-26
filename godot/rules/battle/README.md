@@ -81,7 +81,7 @@ Why not, where a call says so, goes to `RaidFight.raid_toast(text)`. What the ba
 
 **Signals** (`Hooks.on(name, fn)`, all listed in `js/hooks.js`): `raid:open`, `raid:close`, `raid:hud` (buttons and bars have
 changed; also draw them ten times a second), `sound` (name), `fx` (kind, ...: `hit`, `lunge`, `burst`, `slam`, `shake`,
-`restore`), `loot` (where, how many crystals), `trip:home`, `redraw` (the town has changed). Most marks are not signals but
+`restore`, `freeze`: call no step for so many seconds, 0.08 at most; a trip's clock makes it up), `loot` (where, how many crystals), `trip:home`, `redraw` (the town has changed). Most marks are not signals but
 lie in `R.fx` and `R.txt` until their time `t` runs out.
 
 `F.R` has the field names of today's `R`, but for the few above, and is not a Dictionary: `u.hp` works as before, `u.get("cast")`
