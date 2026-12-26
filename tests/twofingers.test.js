@@ -38,15 +38,23 @@ async function hands(page) {
       return (ms, type, ...touchPoints) =>
         input.send('Input.dispatchTouchEvent', { type, touchPoints, timestamp: from + ms / 1000 });
     },
-    // One finger lands on a, and while it is there another taps b.
+    // One finger lands on a, and while it is there another taps b. Two quick taps (held: 0) are sent
+    // in one go, in their order: waiting for each answer, a busy machine kept the first finger down
+    // for longer than a blow takes, and a thumb held that long on the big button rightly swings twice.
     async both(a, b, held = 0) {
       const A = await at(a, 0),
-        B = await at(b, 1);
-      await touch('touchStart', A);
-      if (held) await page.waitForTimeout(held);
-      await touch('touchStart', A, B);
-      await touch('touchEnd', B);
-      await touch('touchEnd', A);
+        B = await at(b, 1),
+        down = touch('touchStart', A);
+      if (held) {
+        await down;
+        await page.waitForTimeout(held);
+      }
+      await Promise.all([
+        down,
+        touch('touchStart', A, B),
+        touch('touchEnd', B),
+        touch('touchEnd', A),
+      ]);
     },
   };
 }

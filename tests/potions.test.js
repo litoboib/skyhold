@@ -1,6 +1,18 @@
 // Potions on screen: ordering them at the Apothecary, and drinking and choosing them in a fight, by
 // touch, with the largest text too. The rules are in tests/rules/potions.test.js.
-const { withPage, newGame, tapsAt, ok, eq } = require('./lib');
+const { withPage, newGame, tapsAt, shows, ok, eq } = require('./lib');
+// Brings a thing into view in one step inside the page: the page redraws itself now and then, and a
+// scroll that takes two steps from outside can find its element swapped for a new one in between.
+const toView = (page, q) =>
+  shows(
+    page,
+    q => (
+      document.querySelector(q)?.scrollIntoView({ block: 'nearest' }),
+      !!document.querySelector(q)
+    ),
+    q + ' is there',
+    q,
+  );
 
 const SIZES = [
   [640, 360, 1.3],
@@ -149,13 +161,13 @@ module.exports = Object.fromEntries(
               return S.journal.news[0].line;
             });
             ok(/finished its order: Minor healing potion/.test(news), news);
-            await page.locator('#brewPack').scrollIntoViewIfNeeded();
+            await toView(page, '#brewPack');
             eq(await wrong(page, '#brewPack', 40), [], 'the way to the Inventory');
             await page.locator('#brewPack').tap();
-            await page.locator('#stashv #pk').scrollIntoViewIfNeeded();
+            await toView(page, '#stashv #pk');
             await says('#stashv .dact', /Below 30% health they drink one by themselves/);
             eq(await wrong(page, '#stashv #pk', 40), [], 'the button that packs');
-            await page.locator('#stashv [data-pk=potionS]').scrollIntoViewIfNeeded();
+            await toView(page, '#stashv [data-pk=potionS]');
             await says('#stashv .pwhat', /Minor healing potion · .+ has 0/);
             const seen = await page.evaluate(() => {
               const box = document.querySelector('#stashv .dbody');
