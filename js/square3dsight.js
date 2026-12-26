@@ -142,7 +142,8 @@ export function clearSight(cam, y) {
     }
     if (obj.hidden === hide) continue;
     obj.hidden = hide;
-    for (const p of obj.shades) p.castShadow = !hide;
+    // (Bridges and what else comes here by itself keep their shadows: they have no list.)
+    for (const p of obj.shades || []) p.castShadow = !hide;
     for (const mat of obj.mats) {
       mat.transparent = hide;
       mat.opacity = hide ? (obj.root?.userData?.fadeOpacity ?? 0.18) : 1;
