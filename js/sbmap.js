@@ -438,11 +438,16 @@ export function sbMapBind(root) {
   const inner = /** @type {HTMLElement} */ (v.firstElementChild),
     W = inner.offsetWidth,
     H = inner.offsetHeight;
-  if (!UI.mscroll) {
-    const [l, tp] = mapPct(0, 0);
-    UI.mscroll = { l: (l / 100) * W - v.clientWidth / 2, t: (tp / 100) * H - v.clientHeight / 2 };
-  }
   const pick = /** @type {HTMLElement | null} */ (v.querySelector('.sbp.on, .wkr.on'));
+  // (Until a finger moves it, it stays on the square: also when the screen or the text changes size.)
+  if (!UI.mscroll || (UI.mscroll.home && !pick)) {
+    const [l, tp] = mapPct(0, 0);
+    UI.mscroll = {
+      l: (l / 100) * W - v.clientWidth / 2,
+      t: (tp / 100) * H - v.clientHeight / 2,
+      home: true,
+    };
+  }
   if (UI.msel !== shownSel && pick) {
     const panel = /** @type {HTMLElement | null} */ (root.querySelector('.ip')),
       pw = panel ? panel.offsetWidth + 12 : 0,
@@ -454,17 +459,29 @@ export function sbMapBind(root) {
       free1 = v.clientWidth - (onRight ? pw : 0),
       sx = x - UI.mscroll.l,
       sy = y - UI.mscroll.t;
+    const { l, t } = UI.mscroll;
     if (sx < free0 + 30 || sx > free1 - 30) UI.mscroll.l = x - (free0 + free1) / 2;
     if (sy < 60 || sy > v.clientHeight - 70) UI.mscroll.t = y - v.clientHeight / 2;
+    if (UI.mscroll.l !== l || UI.mscroll.t !== t) UI.mscroll.home = false;
   }
   shownSel = UI.msel;
   v.scrollLeft = UI.mscroll.l;
   v.scrollTop = UI.mscroll.t;
+  // The guide's tip floats over the top left of the map: the square's name opens just below it.
+  const home = !!UI.mscroll.home,
+    name = home && !pick && v.querySelector('.sbn.sq')?.getBoundingClientRect(),
+    tip = document.getElementById('fsay')?.getBoundingClientRect();
+  if (name && tip?.height && tip.right > name.left && tip.left < name.right)
+    v.scrollTop -= Math.max(0, tip.bottom + 4 - name.top);
   // Where the browser kept it (it stops at the map's edges).
-  UI.mscroll = { l: v.scrollLeft, t: v.scrollTop - inner.offsetTop };
+  const kept = (UI.mscroll = { l: v.scrollLeft, t: v.scrollTop - inner.offsetTop, home });
   v.addEventListener(
     'scroll',
-    () => (UI.mscroll = { l: v.scrollLeft, t: v.scrollTop - inner.offsetTop }),
+    () => {
+      const now = { l: v.scrollLeft, t: v.scrollTop - inner.offsetTop };
+      // (The browser also tells of where the map was just put: only a finger takes it from home.)
+      UI.mscroll = { ...now, home: kept.home && now.l === kept.l && now.t === kept.t };
+    },
     {
       passive: true,
     },

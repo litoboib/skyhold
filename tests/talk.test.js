@@ -385,11 +385,31 @@ Object.assign(module.exports, {
             [...document.querySelectorAll('.tk-acts button')].map(b => b.dataset.ta),
             document.querySelector('.tk-roll').textContent.includes('Smithy'),
           ]),
-          ['Blacksmith', ['in', 'wk', 'to'], true],
+          ['Brannoc Thorne [Blacksmith]', ['in', 'wk', 'to'], true],
           'the blacksmith speaks for the smithy',
         );
         await page.tap('#tpan [data-ta="in"]');
         ok(await page.evaluate(() => !!IN && !byId('inside').hidden), 'and lets you in');
+      }),
+  'a shopkeeper is called the same in the box they talk in as over their head: name, then post':
+    () =>
+      withPage({ viewport: { width: 844, height: 390 }, touch: true, seed: 'talk' }, async page => {
+        if (process.env.TEST_DIST) return; // (the single file has no shopkeepers)
+        await square(page);
+        await page.evaluate(() => {
+          men.forEach((m, i) => Object.assign(m, { x: i - 3, z: 11, work: null, r: 'wander' }));
+          const p = SBP.list.find(p => p.q?.key === 0);
+          sqStand(...p.door);
+          SQ.look.set(SQ.x, heightAt(SQ.x, SQ.z), SQ.z);
+        });
+        await page.tap('#townwalk .nbub.talk');
+        await talking(page);
+        const [box, head] = await page.evaluate(() => {
+          const h = HEADS.list.find(h => h.key === TW.talk.keeper);
+          return [document.querySelector('#tkname').textContent, `${h.name} [${h.title}]`];
+        });
+        eq(box, head, 'the same words in both places');
+        eq(box, 'Brannoc Thorne [Blacksmith]', 'the name first, the post as the title');
       }),
   'a greeting never shows with a panel open, and goes when one opens': () =>
     withPage({ viewport: { width: 640, height: 360 }, touch: true, seed: 'talk' }, async page => {

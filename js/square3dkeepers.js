@@ -79,6 +79,12 @@ function keeperSpot(/** @type {typeof KEEPERS[number]} */ k, /** @type {number[]
     front = new THREE.Vector3(0, 0, 1).transformDirection(m);
   return { x: at.x, z: at.z, yaw: Math.atan2(front.x, front.z) };
 }
+/** What a shopkeeper is called, in words: their own name if they have one, and their post. The
+ * label over their head and the box they talk in both show it from here. */
+export const keeperCalled = (/** @type {typeof KEEPERS[number]} */ k) => ({
+  name: k.name ? t(k.name) : '',
+  title: t(k.title),
+});
 /** As a champion's shape, for the figure and the face of one who has no model. */
 const asChampion = (/** @type {typeof KEEPERS[number]} */ k) =>
   /** @type {Champion} */ ({

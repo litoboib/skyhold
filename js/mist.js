@@ -80,8 +80,9 @@ export const span = hours => {
 /** Something worth telling: shown in the field, and kept for the trip's page. */
 export function note(r, text, log = text) {
   const m = r.mist;
-  r.msg = text;
-  r.msgT = 3;
+  // (The news that the leader fell stays its whole time: this shows after it, js/raidfight.js.)
+  if (r.msgT > 0 && r.msg === r.fellMsg) r.msgNext = text;
+  else Object.assign(r, { msg: text, msgT: 3 });
   m.log = [{ h: Math.floor(hoursOut(r)), text: log }, ...(m.log || [])].slice(0, 12);
 }
 /** Woken by an attack: a night's wake-ups are one line of the trip's page, however many. */
