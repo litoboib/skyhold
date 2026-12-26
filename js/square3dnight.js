@@ -94,63 +94,84 @@ function ruined() {
   if (S.lodge && S.lodge.hp <= 0 && spots.lodge?.model) out.add(spots.lodge.model);
   return out;
 }
-// A painted trade emblem hangs from each stall. Share the artwork across the square.
-function tradeSign(/** @type {string} */ trade) {
-  return t3DrawnTex(128, 160, g => {
-    const herbs = trade.endsWith('herbs'),
-      cloth = trade.endsWith('cloth');
-    g.beginPath();
-    g.moveTo(5, 5);
-    g.lineTo(123, 5);
-    g.lineTo(123, 119);
-    g.lineTo(64, 154);
-    g.lineTo(5, 119);
-    g.closePath();
-    g.fillStyle = herbs ? '#126556' : cloth ? '#374887' : '#992e32';
-    g.fill();
-    g.lineWidth = 7;
-    g.strokeStyle = '#ecc27d';
-    g.stroke();
-    g.fillStyle = g.strokeStyle = '#fff1be';
-    g.lineWidth = 6;
-    g.lineCap = 'round';
-    g.beginPath();
-    if (herbs) {
-      g.moveTo(64, 119);
-      g.lineTo(64, 55);
-      g.stroke();
-      for (const [x, y, r] of [
-        [64, 41, 0],
-        [40, 62, -0.85],
-        [88, 62, 0.85],
-        [40, 95, -0.85],
-        [88, 95, 0.85],
-      ]) {
-        g.beginPath();
-        g.ellipse(x, y, 10, 20, r, 0, Math.PI * 2);
-        g.fill();
-      }
-    } else if (cloth) {
-      g.translate(64, 70);
-      g.rotate(0.35);
-      for (const y of [-42, 42]) g.fillRect(-36, y - 5, 72, 10);
-      for (let y = -22; y <= 32; y += 13) {
-        g.moveTo(-24, y);
-        g.lineTo(24, y - 10);
-      }
-      g.stroke();
-    } else {
-      g.ellipse(64, 34, 9, 19, 0.95, 0, Math.PI * 2);
-      g.fill();
-      for (const x of [49, 79]) {
-        g.beginPath();
-        g.ellipse(x, 83, 24, 34, (x - 64) * 0.017, 0, Math.PI * 2);
-        g.fill();
-      }
-    }
-  });
+// A painted trade emblem hangs from each stall. All of them are one picture, side by side, so that
+// the graphics chip draws every sign of the square in one go.
+const TRADES = ['market-stall', 'market-stall-cloth', 'market-stall-herbs'];
+function tradeSigns() {
+  const map = t3DrawnTex(128 * TRADES.length, 160, g =>
+      TRADES.forEach((trade, i) => {
+        g.save();
+        g.translate(128 * i, 0);
+        tradeSign(g, trade);
+        g.restore();
+      }),
+    ),
+    paint = new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide, alphaTest: 0.5 });
+  // (trade: which of them this board shows)
+  paint.onBeforeCompile = (/** @type {any} */ sh) => {
+    sh.vertexShader =
+      'attribute float trade;\n' +
+      sh.vertexShader.replace(
+        '#include <uv_vertex>',
+        `#include <uv_vertex>\nvMapUv.x = (vMapUv.x + trade) / ${TRADES.length}.;`,
+      );
+  };
+  return paint;
 }
-// Puts a sign's board where it hangs now, in the one mesh all the stalls of its kind share.
+function tradeSign(/** @type {CanvasRenderingContext2D} */ g, /** @type {string} */ trade) {
+  const herbs = trade.endsWith('herbs'),
+    cloth = trade.endsWith('cloth');
+  g.beginPath();
+  g.moveTo(5, 5);
+  g.lineTo(123, 5);
+  g.lineTo(123, 119);
+  g.lineTo(64, 154);
+  g.lineTo(5, 119);
+  g.closePath();
+  g.fillStyle = herbs ? '#126556' : cloth ? '#374887' : '#992e32';
+  g.fill();
+  g.lineWidth = 7;
+  g.strokeStyle = '#ecc27d';
+  g.stroke();
+  g.fillStyle = g.strokeStyle = '#fff1be';
+  g.lineWidth = 6;
+  g.lineCap = 'round';
+  g.beginPath();
+  if (herbs) {
+    g.moveTo(64, 119);
+    g.lineTo(64, 55);
+    g.stroke();
+    for (const [x, y, r] of [
+      [64, 41, 0],
+      [40, 62, -0.85],
+      [88, 62, 0.85],
+      [40, 95, -0.85],
+      [88, 95, 0.85],
+    ]) {
+      g.beginPath();
+      g.ellipse(x, y, 10, 20, r, 0, Math.PI * 2);
+      g.fill();
+    }
+  } else if (cloth) {
+    g.translate(64, 70);
+    g.rotate(0.35);
+    for (const y of [-42, 42]) g.fillRect(-36, y - 5, 72, 10);
+    for (let y = -22; y <= 32; y += 13) {
+      g.moveTo(-24, y);
+      g.lineTo(24, y - 10);
+    }
+    g.stroke();
+  } else {
+    g.ellipse(64, 34, 9, 19, 0.95, 0, Math.PI * 2);
+    g.fill();
+    for (const x of [49, 79]) {
+      g.beginPath();
+      g.ellipse(x, 83, 24, 34, (x - 64) * 0.017, 0, Math.PI * 2);
+      g.fill();
+    }
+  }
+}
+// Puts a sign's board where it hangs now, in the one mesh all the stalls share.
 function hang(/** @type {{ board: any, mesh: any, i: number }} */ { board, mesh, i }) {
   board.scale.setScalar(board.visible ? 1 : 0);
   board.updateMatrix();
@@ -161,10 +182,23 @@ function marketSigns(/** @type {any} */ scene) {
   const signs = /** @type {{ board: any, mesh: any, i: number }[]} */ ([]),
     timber = [],
     lights = [],
-    meshes = new Map(),
-    many = PLACES.placed.filter(([n]) => n.startsWith('market-stall')).length;
-  for (const [model, ...m] of PLACES.placed) {
-    if (!model.startsWith('market-stall')) continue;
+    stalls = PLACES.placed.filter(([n]) => n.startsWith('market-stall')),
+    mesh = new THREE.InstancedMesh(
+      new THREE.PlaneGeometry(0.66, 0.825).translate(0, -0.41, 0),
+      tradeSigns(),
+      stalls.length,
+    );
+  mesh.name = 'market-signs';
+  mesh.frustumCulled = false; // (its bounds are one sign's)
+  mesh.geometry.setAttribute(
+    'trade',
+    new THREE.InstancedBufferAttribute(
+      Float32Array.from(stalls, ([n]) => Math.max(0, TRADES.indexOf(n))),
+      1,
+    ),
+  );
+  scene.add(mesh);
+  for (const [model, ...m] of stalls) {
     const { x, z, fx, fz } = placeDoor({ model, m, at: [m[9], m[11]] });
     const px = x - fx * 0.99 + fz * 0.92,
       pz = z - fz * 0.99 - fx * 0.92,
@@ -181,28 +215,11 @@ function marketSigns(/** @type {any} */ scene) {
     lights.push(
       new THREE.SphereGeometry(0.14, 5, 3).scale(1, 1.55, 1).translate(px, base + 3.22, pz),
     );
-    let mesh = meshes.get(model);
-    if (!mesh) {
-      mesh = new THREE.InstancedMesh(
-        new THREE.PlaneGeometry(0.66, 0.825).translate(0, -0.41, 0),
-        new THREE.MeshBasicMaterial({
-          map: tradeSign(model),
-          side: THREE.DoubleSide,
-          alphaTest: 0.5,
-        }),
-        many,
-      );
-      mesh.name = model + '-signs';
-      mesh.count = 0;
-      mesh.frustumCulled = false; // (its bounds are one sign's)
-      meshes.set(model, mesh);
-      scene.add(mesh);
-    }
     const board = new THREE.Group();
     board.position.set(px - fz * 0.45, base + 2.98, pz + fx * 0.45);
     board.rotation.order = 'YXZ';
     board.rotation.y = yaw;
-    signs.push({ board, mesh, i: mesh.count++ });
+    signs.push({ board, mesh, i: signs.length });
   }
   const caps = new THREE.MeshBasicMaterial();
   scene.add(

@@ -15,6 +15,8 @@ const MANY = /^(tree-|market-stall|terrace-wall|house-|stair-small)/;
 export const crowded = (/** @type {string} */ name) => MANY.test(name) || slight(name);
 // Little and many, low on the ground: they throw no shadow, and Low draws every other one.
 const LITTER = /^mossy-stone$/;
+// What hangs on a house wall or leans on it: gone while that house is seen through.
+const LEANS = /^(wall-lamp|ladder)$/;
 // What is too low or too thin to hide anyone: it never fades.
 export const slight = (/** @type {string} */ name) => SMALL.test(name) || HUNG.test(name);
 /** seen: how many of the copies drawn (now, by number) are in view; the rest only cast shadows.
@@ -35,7 +37,7 @@ export function crowdAdd(scene, model, placed, name = '') {
       panes: panes < 0 ? null : partsOf(o)[panes].material,
     }));
   const own = (panes < 0 ? [null] : [false, true]).map(lit =>
-    crowd(scene, parts, copies, lit, LITTER.test(name), name === 'wall-lamp'),
+    crowd(scene, parts, copies, lit, LITTER.test(name), LEANS.test(name)),
   );
   crowds.push(...own);
   return own.flatMap(c => c.meshes);
@@ -80,7 +82,12 @@ function crowd(
 }
 // Whether the house a lamp hangs on is faded now: the lamp goes with it, or it would float.
 export function wallGone(/** @type {typeof crowds[number]['copies'][number]} */ p) {
-  p.wall ||= obstacles.find(o => o.box && o.box.distanceToPoint(p.ball.center) < 0.3);
+  if (!p.wall) {
+    // (A lantern hangs close by its wall; the middle of a ladder is a step away from it.)
+    const far = (/** @type {any} */ o) => (o.box ? o.box.distanceToPoint(p.ball.center) : 9);
+    const near = obstacles.reduce((a, b) => (far(b) < far(a) ? b : a), {});
+    if (far(near) < 1) p.wall = near;
+  }
   return !!p.wall?.hidden;
 }
 // Which copies are drawn now: those in view, then those whose shadow alone may fall into it.
