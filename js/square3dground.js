@@ -5,6 +5,7 @@ import { PLACES } from './stonebridgeplaces.js';
 import { at, SB, ROWS, CARTS, TERRACE } from './stonebridge.js';
 import { RING_ROAD, COURTS, LANES, laneLine } from './stonebridgelanes.js';
 import { outline } from './stonebridgespots.js';
+import { wallFeet } from './stonebridgeclutter.js';
 import { t3DrawnTex } from './town3dkit.js';
 import { squeeze } from './squeeze3d.js';
 
@@ -277,6 +278,7 @@ export function streetWash(scene, radius) {
       g.restore();
     }
     for (const [x, z] of ROWS) stain(x, z, 2.9, 2.9, '#1d1a1890');
+    streetWear(g, stain, radius);
     // The wear starts softly at the square's paving: cut off there, it drew a hard dark edge.
     const soft = SB.square + 3.5,
       fade = g.createRadialGradient(0, 0, SB.square, 0, 0, soft);
@@ -310,6 +312,49 @@ export function streetWash(scene, radius) {
   wash.name = 'Street wear';
   wash.renderOrder = -2;
   scene.add(wash);
+}
+
+// The streets worn a little paler down the middle, and moss and damp at the foot of the walls: the last
+// strokes on the same picture, with their own dice so that nothing under them moves.
+function streetWear(
+  /** @type {CanvasRenderingContext2D} */ g,
+  /** @type {(x: number, z: number, width: number, depth: number, color: string) => void} */ stain,
+  /** @type {number} */ radius,
+) {
+  let seed = 4421;
+  const pick = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  g.lineCap = 'butt';
+  g.lineJoin = 'round';
+  g.strokeStyle = '#e6cda314';
+  for (const wide of [2.3, 1.75, 1.2]) {
+    g.lineWidth = wide;
+    g.beginPath();
+    for (const { deg } of SB.streets) {
+      g.moveTo(...at(deg, SB.square));
+      g.lineTo(...at(deg, radius));
+    }
+    g.stroke();
+    g.beginPath();
+    for (const p of RING_ROAD) g.lineTo(...p);
+    g.closePath();
+    g.stroke();
+  }
+  for (const [x0, z0, x1, z1] of wallFeet()) {
+    const len = Math.hypot(x1 - x0, z1 - z0),
+      ux = (x1 - x0) / len,
+      uz = (z1 - z0) / len;
+    for (let s = 0; s < len; s += 0.4 + pick() * 0.5) {
+      const off = pick() * 0.3,
+        size = 0.35 + pick() * 0.45;
+      stain(
+        x0 + ux * s - uz * off,
+        z0 + uz * s + ux * off,
+        size,
+        size,
+        ['#4a5a2c52', '#55642f48', '#2b2a2630'][Math.floor(pick() * 3)],
+      );
+    }
+  }
 }
 
 // Curving cart tracks, masonry edging, fallen leaves and contact shadows.

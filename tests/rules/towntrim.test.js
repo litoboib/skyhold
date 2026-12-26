@@ -1,5 +1,6 @@
 // The grass banks, hanging signs and washing lines the game adds to Stonebridge,
-// and which chimneys smoke (js/stonebridgetrim.js).
+// and which chimneys smoke (js/stonebridgetrim.js), and the grass,
+// stones, posts and fences (js/stonebridgeclutter.js).
 const { withGame, eq } = require('./lib');
 
 module.exports = {
@@ -65,90 +66,139 @@ module.exports = {
         eq(r, [], 'what is wrong');
       }),
 
-  'the dressed street: grass and stones hug the walls, off every way and door, and it stays open to walk':
-    () =>
-      withGame({}, async game => {
-        const r = await game.evaluate(() => {
-          standing(PLACES.lots.map(() => null));
-          const bad = [],
-            named = name => PLACES.placed.filter(p => p[0] === name).map(p => [p[10], p[12]]),
-            grass = weedSpots(),
-            stones = named('mossy-stone'),
-            doors = [
-              ...PLACES.placed
-                .filter(p => /^(house|market|tavern|inn|bank)/.test(p[0]))
-                .map(([model, ...m]) => placeDoor({ model, m, at: [0, 0] }))
-                .map(d => [d.x, d.z]),
-              ...ROWS.map(([x, z, turn, k]) => [
-                x + Math.sin(turn) * (0.401 * k + 0.6),
-                z + Math.cos(turn) * (0.401 * k + 0.6),
-              ]),
-              ...PLACES.lots.map(([x, z]) => [x, z]),
-              // (a door built up against a neighbour's wall is nobody's way in)
-            ].filter((d, i, all) => i >= all.length - PLACES.lots.length || !blocked(...d)),
-            // How far a point is from the middle of a way made of points.
-            off = (x, z, line) =>
-              Math.min(
-                ...line.slice(1).map(([bx, bz], i) => {
-                  const [ax, az] = line[i],
-                    l = (bx - ax) ** 2 + (bz - az) ** 2 || 1,
-                    t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / l));
-                  return Math.hypot(ax + (bx - ax) * t - x, az + (bz - az) * t - z);
-                }),
-              ),
-            ways = [
-              {
-                width: SB.street,
-                line: SB.streets.map(s => at(s.deg, 58)).flatMap(p => [[0, 0], p]),
-              },
-              { width: SB.street, line: RING_ROAD },
-              ...LANES.map(l => ({ width: l.width, line: laneLine(l.points) })),
-            ];
-          for (const [what, list] of [
-            ['grass', grass],
-            ['a stone', stones],
-          ])
-            for (const [x, z] of list) {
-              const is = why => bad.push(`${what} at ${x.toFixed(2)}, ${z.toFixed(2)} ${why}`);
-              if (ways.some(w => off(x, z, w.line) < w.width / 2)) is('is on a way');
-              if (doors.some(d => Math.hypot(d[0] - x, d[1] - z) < 0.6)) is('is at a door');
-              let by = false;
-              for (let a = 0; a < 6.3; a += 0.5)
-                for (const d of [0, 0.25, 0.5])
-                  by ||= blocked(x + Math.sin(a) * d, z + Math.cos(a) * d);
-              if (!by) is('stands by itself');
+  'the dressed town: grass, stones, posts and fences keep off every way, door, lot and stair': () =>
+    withGame({}, async game => {
+      const r = await game.evaluate(() => {
+        standing(PLACES.lots.map(() => null));
+        const bad = [],
+          named = name => PLACES.placed.filter(p => p[0] === name).map(p => [p[10], p[12]]),
+          grass = weedSpots(),
+          stones = stoneSpots(),
+          doors = [
+            ...PLACES.placed
+              .filter(p => /^(house|market|tavern|inn|bank)/.test(p[0]))
+              .map(([model, ...m]) => placeDoor({ model, m, at: [0, 0] }))
+              .map(d => [d.x, d.z]),
+            ...ROWS.map(([x, z, turn, k]) => [
+              x + Math.sin(turn) * (0.401 * k + 0.6),
+              z + Math.cos(turn) * (0.401 * k + 0.6),
+            ]),
+            ...PLACES.lots.map(([x, z]) => [x, z]),
+            // (a door built up against a neighbour's wall is nobody's way in)
+          ].filter((d, i, all) => i >= all.length - PLACES.lots.length || !blocked(...d)),
+          // How far a point is from the middle of a way made of points.
+          off = (x, z, line) =>
+            Math.min(
+              ...line.slice(1).map(([bx, bz], i) => {
+                const [ax, az] = line[i],
+                  l = (bx - ax) ** 2 + (bz - az) ** 2 || 1,
+                  t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / l));
+                return Math.hypot(ax + (bx - ax) * t - x, az + (bz - az) * t - z);
+              }),
+            ),
+          ways = [
+            {
+              width: SB.street,
+              line: SB.streets.map(s => at(s.deg, 58)).flatMap(p => [[0, 0], p]),
+            },
+            { width: SB.street, line: RING_ROAD },
+            ...LANES.map(l => ({ width: l.width, line: laneLine(l.points) })),
+          ];
+        for (const [what, list] of [
+          ['grass', grass],
+          ['a stone', stones],
+        ])
+          for (const [x, z] of list) {
+            const is = why => bad.push(`${what} at ${x.toFixed(2)}, ${z.toFixed(2)} ${why}`);
+            if (ways.some(w => off(x, z, w.line) < w.width / 2)) is('is on a way');
+            if (doors.some(d => Math.hypot(d[0] - x, d[1] - z) < 0.6)) is('is at a door');
+            if (Math.hypot(x, z) < SB.square - 1.3) is('is in the Great Square');
+            for (const [lx, lz, turn, w, d] of PLACES.lots) {
+              const c = Math.cos(turn),
+                s = Math.sin(turn);
+              if (
+                Math.abs((x - lx) * c - (z - lz) * s) < w / 2 &&
+                Math.abs((x - lx) * s + (z - lz) * c) < d / 2
+              )
+                is('is on a lot');
             }
-          // The post and the fence are solid, and every way past them is still there.
-          const [post] = PLACES.placed.filter(p => p[0] === 'lantern-post'),
-            [fence] = named('broken-fence');
-          return {
-            bad,
-            some: [grass.length > 60, stones.length > 24],
-            solid: [
-              blocked(post[10] + 0.165 * post[1], post[12] + 0.165 * post[3]),
-              blocked(...fence),
-            ],
-            open: [
-              clear(0, 27, 0, 56),
-              clear(-1.4, 38.5, -1.4, 56),
-              clear(1.4, 38.5, 1.4, 56),
-              route(0, 49.3, -8.8, 46.24).length > 0,
-              route(0, 49.3, 6.6, 47).length > 0,
-              route(0, 42, 3.1, 43.4).length > 0,
-            ],
-          };
-        });
-        eq(
-          r,
-          {
-            bad: [],
-            some: [true, true],
-            solid: [true, true],
-            open: [true, true, true, true, true, true],
-          },
-          'the dressed street',
-        );
-      }),
+            const step = stairAt(x, z);
+            if (step) is('is on ' + step.stair.name);
+          }
+        // No stone lies more than a hand into a building's outline (as the grey box's own rule, in
+        // tests/rules/stonebridge.test.js), and each rests in the ground, not over it.
+        const over = (a, b) => {
+          let least = Infinity;
+          for (const q of [a, b])
+            for (const n of [1, 3]) {
+              const x = q[n][0] - q[0][0],
+                z = q[n][1] - q[0][1],
+                len = Math.hypot(x, z),
+                [pa, pb] = [a, b].map(o => o.map(p => (p[0] * x + p[1] * z) / len));
+              least = Math.min(
+                least,
+                Math.min(Math.max(...pa), Math.max(...pb)) -
+                  Math.max(Math.min(...pa), Math.min(...pb)),
+              );
+            }
+          return least;
+        };
+        const homes = PLACES.placed
+          .filter(p => !/^(tree|terrace|mossy|stair)/.test(p[0]))
+          .map(([name, ...m]) => [name, outline(name, m).corners]);
+        for (const s of stones) {
+          const m = stonePlace(s),
+            box = outline('mossy-stone', m).corners,
+            foot = m[10] - heightAt(s[0], s[1]);
+          for (const [name, o] of homes)
+            if (Math.hypot(o[0][0] - s[0], o[0][1] - s[1]) < 16 && over(box, o) > 0.25)
+              bad.push(`a stone at ${s[0].toFixed(2)}, ${s[1].toFixed(2)} is in ${name}`);
+          if (foot > s[4] / 2) bad.push('a stone floats at ' + s.slice(0, 2));
+        }
+        // Every post and fence is solid and off the ways, no lamp stands by a post, and each part of
+        // town can still be walked to.
+        const posts = PLACES.placed
+            .filter(p => p[0] === 'lantern-post')
+            .map(p => [p[10] + 0.165 * p[1], p[12] + 0.165 * p[3]]),
+          fences = named('broken-fence');
+        for (const [x, z] of [...posts, ...fences]) {
+          const is = why => bad.push(`at ${x.toFixed(2)}, ${z.toFixed(2)}: ${why}`);
+          if (!blocked(x, z)) is('not solid');
+          if (ways.some(w => off(x, z, w.line) < w.width / 2)) is('on a way');
+          if (doors.some(d => Math.hypot(d[0] - x, d[1] - z) < 0.6)) is('at a door');
+        }
+        for (const [x, z] of posts)
+          if (named('lamp').some(l => Math.hypot(l[0] - x, l[1] - z) < 4.5))
+            bad.push(`a street lamp stands by the post at ${x.toFixed(2)}, ${z.toFixed(2)}`);
+        for (const d of doors.slice(0, -PLACES.lots.length))
+          if (!route(0, 26, ...d).length) bad.push('no way to the door at ' + d);
+        for (const l of LANES)
+          if (!route(0, 26, ...laneLine(l.points)[Math.floor(l.points.length / 2)]).length)
+            bad.push('no way to the lane at ' + l.points[0]);
+        return {
+          bad: bad.slice(0, 20),
+          blooming: Math.round(grass.length / grass.filter(g => blooms(g[4])).length),
+          some: [grass.length > 2500, stones.length > 90, stones.length < 220],
+          posts: posts.length >= 2 && posts.length <= 4,
+          fences: fences.length >= 1 && fences.length <= 2,
+          same: JSON.stringify(weedSpots()) === JSON.stringify(grass),
+        };
+      });
+      eq(
+        r,
+        {
+          bad: [],
+
+          blooming: 8,
+
+          some: [true, true, true],
+          posts: true,
+          fences: true,
+          same: true,
+        },
+        'the dressed town',
+      );
+    }),
 
   'the inns always have a fire, the Blacksmith only once a forge works there': () =>
     withGame({}, async game => {

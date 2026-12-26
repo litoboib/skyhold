@@ -4,22 +4,26 @@
 import { clearSigns } from './square3dnight.js';
 import { inSight, shadeOwn, shadeSeen } from './shade3d.js';
 import { SQ } from './square3d.js';
+import { sparse } from './square3dclutter.js';
 
 // The small things that stand all over town. The graphics chip draws every one of a kind in one go
 // (the number of separate things to draw is the main cost on phones); a copy that must fade is
 // drawn on its own meanwhile. So are the houses: those with lit windows (js/square3dnight.js) in one
 // go and those that are dark in another.
-export const CROWD = /^(bench|lamp|tree-|market-stall|terrace-wall|house-|stair-small|mossy-stone)/;
+export const CROWD =
+  /^(bench|lamp|tree-|market-stall|terrace-wall|house-|stair-small|mossy-stone|lantern-post|broken-fence)/;
+// Little and many, low on the ground: they throw no shadow, and Low draws every other one.
+const LITTER = /^mossy-stone$/;
 // What is too low or too thin to hide anyone: it never fades.
 export const SLIGHT = /^(bench|lamp|lantern-post|broken-fence|mossy-stone)$/;
 /** seen: how many of the copies drawn (now, by number) are in view; the rest only cast shadows.
  * lit: only the copies whose windows are lit, or only the dark ones (null: they have none).
  * @type {{ meshes: any[], copies: { o: any, at: any, ball: any, panes: any }[], now: number[],
- *   seen: number, lit: boolean | null }[]} */
+ *   seen: number, lit: boolean | null, litter: boolean }[]} */
 export const crowds = [];
 let crowdAt = /** @type {any} */ (null);
 /** Draws every copy of a model together from now on. Returns the things that do. */
-export function crowdAdd(scene, model, placed) {
+export function crowdAdd(scene, model, placed, name = '') {
   model.updateMatrixWorld(true);
   const parts = partsOf(model);
   const panes = parts.findIndex(p => p.material.emissiveMap),
@@ -29,7 +33,9 @@ export function crowdAdd(scene, model, placed) {
       ball: new THREE.Box3().setFromObject(o).getBoundingSphere(new THREE.Sphere()),
       panes: panes < 0 ? null : partsOf(o)[panes].material,
     }));
-  const own = (panes < 0 ? [null] : [false, true]).map(lit => crowd(scene, parts, copies, lit));
+  const own = (panes < 0 ? [null] : [false, true]).map(lit =>
+    crowd(scene, parts, copies, lit, LITTER.test(name)),
+  );
   crowds.push(...own);
   return own.flatMap(c => c.meshes);
 }
@@ -45,13 +51,15 @@ function crowd(
   /** @type {any[]} */ parts,
   /** @type {typeof crowds[number]['copies']} */ copies,
   /** @type {boolean | null} */ lit,
+  /** @type {boolean} */ litter,
 ) {
   const c = /** @type {typeof crowds[number]} */ ({
     meshes: parts.map(p => {
       const paint = lit ? p.material.clone() : p.material,
         m = new THREE.InstancedMesh(p.geometry, paint, copies.length);
       m.userData.part = p.matrixWorld.clone();
-      m.castShadow = m.receiveShadow = true;
+      m.castShadow = !litter;
+      m.receiveShadow = true;
       m.frustumCulled = false; // (crowdDraw picks which copies are in view)
       m.onBeforeShadow = () => (m.count = c.now.length);
       m.onBeforeRender = () => (m.count = c.seen);
@@ -63,13 +71,15 @@ function crowd(
     now: [],
     seen: -1,
     lit,
+    litter,
   });
   return c;
 }
 // Which copies are drawn now: those in view, then those whose shadow alone may fall into it.
 export function crowdDraw() {
   crowdAt ||= new THREE.Matrix4();
-  const alone = new Set(obstacles.filter(o => o.hidden).map(o => o.root));
+  const low = sparse(),
+    alone = new Set(obstacles.filter(o => o.hidden).map(o => o.root));
   for (const c of crowds) {
     const now = /** @type {number[]} */ ([]),
       shade = /** @type {number[]} */ ([]);
@@ -77,10 +87,11 @@ export function crowdDraw() {
     c.copies.forEach((p, i) => {
       p.o.visible = alone.has(p.o);
       if (p.o.visible) return;
+      if (c.litter && low && i % 2) return;
       if (c.lit !== null && c.lit !== p.panes.emissiveIntensity > 0) return;
       if (c.lit) glow = p.panes.emissiveIntensity;
       if (inSight(p.ball)) now.push(i);
-      else if (shadeSeen(p.ball)) shade.push(i);
+      else if (!c.litter && shadeSeen(p.ball)) shade.push(i);
     });
     if (c.lit) for (const m of c.meshes) m.material.emissiveIntensity = glow;
     const seen = now.length;

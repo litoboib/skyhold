@@ -39,8 +39,10 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'),
     building: { tris: 8000, px: 1024, off: 0.014 },
     house: { tris: 3600, px: 1024, off: 0.01 },
     prop: { tris: 2000, px: 512, off: 0.03 },
+    // The wooden post and the fence: a dozen of each about the town, a few sticks of wood.
+    sticks: { tris: 1100, px: 512, off: 0.03 },
     // Knee-high at most, and dozens of them in view at once.
-    stone: { tris: 220, px: 256, off: 0.1 },
+    stone: { tris: 120, px: 256, off: 0.1 },
     // Already as light as they should be (scripts/bake3d.py).
     // (Half the picture from 26 December 2026: at the town's camera nobody sees the difference, and
     // each takes a quarter of the graphics memory.)
@@ -62,11 +64,13 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'),
             ? 'stair'
             : /^(tree-|terrace-wall|stair-small)/.test(n)
               ? 'baked'
-              : /^(bench|notice-board|lantern-post|broken-fence)/.test(n)
+              : /^(bench|notice-board)/.test(n)
                 ? 'prop'
-                : n === 'mossy-stone'
-                  ? 'stone'
-                  : 'building';
+                : /^(lantern-post|broken-fence)/.test(n)
+                  ? 'sticks'
+                  : n === 'mossy-stone'
+                    ? 'stone'
+                    : 'building';
 
 // The largest a file may be: a little under the app's limit (tests/budget.test.js: 400 KB).
 const LIMIT = 390 * 1024;

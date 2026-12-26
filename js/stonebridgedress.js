@@ -119,49 +119,36 @@ export const DRESS = {
     [28.56, 1.35, 178],
     [32.78, 1.61, 178],
   ],
-  // One street dressed as a sample (the owner, 26 December 2026: "dress one street and show me"): the
-  // South Gate street, round where the ring road crosses it. Its dry grass is WEEDS in
-  // js/stonebridgetrim.js.
-  // A wooden lantern post, [x, z, turn, how far it leans towards its lantern]: at the corner.
-  posts: [[3.05, 44.3, 0.1, 0.1]],
-  // A broken fence, [x, z, turn], before the back wall of the houses by the lane to the mill.
-  fences: [[-5.45, 48, 0.06]],
-  // Mossy stones at the foot of the walls, each [x, z, turn, lean, size]: low enough to step over.
-  stones: [
-    [-8.2, 31.52, 4.94, 0.18, 0.36],
-    [-7.83, 31.39, 3.62, -0.35, 0.3],
-    [-2.92, 30.83, 1.52, 0.15, 0.43],
-    [-2.52, 30.7, 5.01, 0.15, 0.18],
-    [-3.12, 30.81, 6, -0.32, 0.25],
-    [-2.74, 29.2, 4.68, 0.32, 0.46],
-    [-2.87, 28.78, 0.8, 0.01, 0.22],
-    [4.48, 31.37, 2.71, 0.06, 0.47],
-    [4.62, 31.79, 1.4, -0.02, 0.31],
-    [-2.65, 38.18, 2.26, -0.23, 0.38],
-    [-2.6, 37.8, 5.26, -0.11, 0.31],
-    [-4.44, 38.65, 5.12, 0.16, 0.45],
-    [-4.01, 38.68, 5.01, 0.25, 0.3],
-    [-8.42, 38.98, 0.56, 0.1, 0.41],
-    [-8.02, 39.05, 4.72, -0.15, 0.31],
-    [-6.08, 39.56, 2.37, -0.32, 0.47],
-    [-5.65, 39.6, 0.88, -0.31, 0.3],
-    [2.48, 38.98, 5.26, -0.1, 0.4],
-    [2.61, 39.37, 5.49, 0.3, 0.22],
-    [4.04, 39.74, 2.06, -0.3, 0.49],
-    [5.86, 39.44, 2.98, 0.16, 0.45],
-    [6.27, 39.3, 4.36, 0.31, 0.22],
-    [5.62, 39.37, 1.1, -0.35, 0.21],
-    [8.98, 38.97, 5.1, 0.11, 0.49],
-    [9.41, 38.84, 3.97, 0.15, 0.29],
-    [-3.34, 47.01, 5.1, 0.16, 0.5],
-    [-3.38, 46.55, 3.49, -0.13, 0.23],
-    [-7.36, 47.38, 2.37, 0.07, 0.43],
-    [-6.94, 47.34, 2.37, 0.09, 0.18],
-    [-4.67, 47.31, 3.43, -0.12, 0.42],
-    [-4.26, 47.29, 5.78, -0.3, 0.31],
-    [3.78, 46, 3.93, -0.08, 0.5],
-    [3.98, 46.43, 1.75, -0.1, 0.21],
-    [-2.23, 53.87, 5.58, -0.2, 0.39],
-    [3.51, 52.74, 5.19, -0.13, 0.46],
+  // The town is lived in and looked after, not ruined (the owner, 26 December 2026: "switch the town
+  // dressing to the cared-for direction"). The grass, wildflowers and nearly all the stones go by
+  // rule: js/stonebridgeclutter.js.
+  // Old wooden lantern posts, each [x, z, turn, how far it leans towards its lantern] (its lantern
+  // hangs towards its own left): only in back lanes and by the town wall, where no lamp stands near.
+  posts: [
+    [-29.3, -17.1, 0.3, 0.08], // behind the Tavern
+    [50.6, 10.2, 0.1, 0.1], // the quay's loading yard
+    [-48.4, 13.4, -0.2, 0.1], // behind the Budget Inn
   ],
+  // Broken fences, each [x, z, turn]: only out by the town wall, where nobody has got round to them.
+  fences: [
+    [-46.5, 20.8, 0.3],
+    [-31.5, -37.2, 0.7],
+  ],
+  // The mossy stone's model, once (the grey box measures it here).
+  stones: [[2.61, 39.37, 5.49, 0.3, 0.22]],
+
+  // Places kept for the cared-for things the owner is having drawn. Empty until each has a model (then
+  // the grey box's PROPS needs an entry for it, and this list its spots, each [x, z, turn]).
+  /** Flower boxes under windows and by doors. @type {number[][]} */
+  flowerBoxes: [],
+  /** Picket fences round side yards and gardens. @type {number[][]} */
+  pickets: [],
+  /** Washing lines (those there now are drawn: WASHING in js/stonebridgetrim.js). @type {number[][]} */
+  washing: [],
+  /** Baskets by doors and stalls. @type {number[][]} */
+  baskets: [],
+  /** Crystal street lanterns. @type {number[][]} */
+  crystalLanterns: [],
+  /** Pennants strung over the streets. @type {number[][]} */
+  pennants: [],
 };

@@ -10,6 +10,7 @@ import { S, have } from './core.js';
 import { PLACES } from './stonebridgeplaces.js';
 import { ROWS, CARTS, SB, TERRACE } from './stonebridge.js';
 import { DRAWN, STAIRS, heightAt, stairThere } from './stonebridgeground.js';
+import { stonePlace, stoneSpots } from './stonebridgeclutter.js';
 import { T3 } from './town3d.js';
 import { GFX_VIEWS, gfxLight, paceRest } from './town3dgfx.js';
 import { t3Free } from './town3dfree.js';
@@ -118,6 +119,7 @@ function townKinds() {
       y = -PLACES.models['house-a'].box[1] * k;
     byKind['house-a'].push([c, 0, -s, 0, k, 0, s, 0, c, x, y, z]);
   }
+  byKind['mossy-stone'] = stoneSpots().map(stonePlace);
   return byKind;
 }
 const FIXTURES = ['portal', 'barracks'];
@@ -260,7 +262,8 @@ export function sqBuild() {
   streetCargo(scene, CARTS);
   homeDetails(scene, ROWS);
   for (const [name, list] of Object.entries(byKind)) {
-    if (/^stair-/.test(name)) continue;
+    // (nor stones: grey boxes all along the walls would look like nothing)
+    if (/^(stair-|mossy-stone)/.test(name)) continue;
     const b = PLACES.models[name].box,
       geos = list.map(m => {
         const g = new THREE.BoxGeometry(b[3] - b[0], b[4] - b[1], b[5] - b[2]);
@@ -421,7 +424,7 @@ function sqModels(/** @type {Record<string, number[][]>} */ byKind) {
       if (CROWD.test(name))
         // (Its pictures go to the graphics chip now, one model a frame: sent on the first step into a
         // street, those of every kind of house would hold up the same picture.)
-        for (const { material: paint } of crowdAdd(scene, g.scene, placed))
+        for (const { material: paint } of crowdAdd(scene, g.scene, placed, name))
           for (const pic of [paint.map, paint.emissiveMap]) if (pic) T3?.ren.initTexture(pic);
       if (name === 'house-b') bridgesHang(scene, g.scene);
       const s = SQ.standIns[name];
