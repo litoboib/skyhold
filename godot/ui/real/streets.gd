@@ -37,7 +37,11 @@ const POP := 2.5  # seconds a little picture stays over someone's head
 const PASSING := 9.0  # people this near may say something
 # The nearest and the furthest the camera goes, and where it starts: there a champion is as tall on the screen as the
 # hero of Diablo Immortal is in its towns, 15% of its height (the owner, 26 December 2026, with a picture of each).
-const LENS := [0.7, 2.5, 0.92]
+const LENS := [0.95, 2.5, 1.27]
+# The town is built in metres (a bench is 1.9 long and 1 high), and its people were made 1.3 tall. In the streets they
+# stand as tall as people do (the owner, 26 December 2026: a champion in proportion to the bench).
+const GROWN := 1.8 / 1.3
+const OVERHEAD := 1.5 * GROWN  # where a name stands
 
 var g: Node  # game.gd
 var away := false  # a battle has the screen
@@ -97,6 +101,12 @@ func _init(of: Node) -> void:
 func _ready() -> void:
 	town.zoom = LENS[2]
 	add_child(town)
+	var grow := func(who: Node) -> void:
+		if who is Figure:
+			(who as Figure).scale = Vector3.ONE * GROWN
+	for who in town.folk.get_children():
+		grow.call(who)
+	town.folk.child_entered_tree.connect(grow)
 	ways = Ways.new()
 	crowd = Strollers.new(ways)
 	town.look = Vector3(at.x, town.ground.height(at.x, at.y), at.y)
@@ -271,6 +281,7 @@ func _dress() -> void:
 		hero.queue_free()
 	hero = Figure.new()
 	add_child(hero)
+	hero.scale = Vector3.ONE * GROWN
 	hero.setup(you, town.data.rigs)
 	var ring := Shapes.new()
 	var p := PackedVector3Array()
@@ -484,7 +495,8 @@ func _process(dt: float) -> void:
 	hero.position = Vector3(at.x, town.ground.height(at.x, at.y), at.y)
 	hero.face(yaw, dt)
 	hero.pace("run" if moves else "idle")
-	hero.move(dt)
+	# (Longer legs, and the same way in a second: fewer steps.)
+	hero.move(dt / GROWN if moves else dt)
 	var people: Array = crowd.shown()
 	_doorstop(people, quiet)
 	town.folk.show_people(people)
@@ -644,17 +656,17 @@ func _names() -> void:
 		var id: String = m.c.name
 		if not town.folk.shows(id) or not town.folk.figure(id).visible:
 			continue
-		var p := _screen(m.at.x, 1.5, m.at.y)
+		var p := _screen(m.at.x, OVERHEAD, m.at.y)
 		where[id] = p
 		heads.append({who = id, t = (m.c.get("crest", "") + " " if m.c.get("hero") else "") + id, post = Chat.post(m), x = p.x, y = p.y - 5, lit = id == lit, far = -1.0 if id == lit else m.at.distance_to(at)})
 	for k: Dictionary in _keepers():
 		if k.far < 40 and town.sees_body(Vector3(k.at.x, town.ground.height(k.at.x, k.at.y), k.at.y)):
-			var p := _screen(k.at.x, 1.5, k.at.y)
+			var p := _screen(k.at.x, OVERHEAD, k.at.y)
 			var on: bool = shop and k.k == shop.at
 			heads.append({t = k.name, post = k.post, x = p.x, y = p.y - 5, lit = on, far = -1.0 if on else k.far})
 	heads.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.far < b.far)
 	heads.resize(mini(heads.size(), 6 if page.size.y < 420 else 10))
-	var me := _screen(at.x, 1.5, at.y)
+	var me := _screen(at.x, OVERHEAD, at.y)
 	heads.push_front({t = you.name, x = me.x, y = me.y - 5, you = true})
 	for h in heads:
 		var pop: Dictionary = _pops.get(h.who if h.has("who") else you.name if h.get("you") else "", {})

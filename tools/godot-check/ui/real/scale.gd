@@ -18,7 +18,7 @@ func play() -> void:
 	await game(3)
 	var st: Node = g.streets
 	var feet: Vector2 = st._screen(st.at.x, 0, st.at.y)
-	var head: Vector2 = st._screen(st.at.x, 1.3, st.at.y)
+	var head: Vector2 = st._screen(st.at.x, 1.8, st.at.y)
 	var part: float = (feet.y - head.y) / g.stage.size.y
 	ok("the champion stands %.1f%% of the screen's height" % (part * 100), part > 0.14 and part < 0.165)
 	await shot("the town")
