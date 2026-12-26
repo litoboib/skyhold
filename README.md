@@ -1347,6 +1347,9 @@ js/                 Game code, loaded in this order. Data and rules files never 
   stonebridgeplaces.js  Which model stands where in the Great Square district (made by scripts/stonebridgedata.mjs)
   square3d.js       Stonebridge, the town in 3D: the Great Square, walked in the Town's street view
   square3dramp.js    The streets that slope between levels (stairs of kind 'ramp'): the ring road onto the terrace
+  stonebridgetrim.js The terrace's grass banks, the hanging signs and the washing lines: where they are, what blocks walking
+  square3dtrim.js    Draws those, as one mesh
+  square3dsmoke.js   Smoke from the chimneys near your champion
   square3dbridge.js  Covered bridges between houses: House B's upper floor, cut off and hung over a lane
   square3dbuild.js  Building its scene once: terrace, stairs, grey shapes, and the models as they come
   squeeze3d.js      Packs pictures to a quarter of the graphics memory, on phones that can read them so
