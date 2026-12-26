@@ -1,0 +1,249 @@
+# A trial build's first page (tools/godot-check/ui/run.js phone makes it the first; the game's own is
+# scenes/main.tscn). Plain words before anything of the game is read: which build, which phone, what its graphics can
+# do, each step as it is reached, and any error, so that one photo tells where a phone stops. The steps are also
+# written down: if the game closed by itself, the next start says how far it came, and waits.
+extends CanvasLayer
+
+const MAIN := "res://scenes/main.tscn"
+const NOTE := "user://start.json"
+const LOG := "user://logs/godot.log"
+const PICTURES := 20  # drawn with the game there, before this page goes
+const MOST := 12  # errors kept in full
+# What a phone's graphics can do, by the numbers OpenGL gives them.
+const LIMITS := {
+	"uniform vectors, fragment": 0x8DFD,
+	"uniform vectors, vertex": 0x8DFB,
+	"uniform block bytes": 0x8A30,
+	"uniform blocks, fragment": 0x8A2D,
+	"textures, fragment": 0x8872,
+	"texture size": 0x0D33,
+}
+
+
+# Hears every error, from any thread.
+class Ear:
+	extends Logger
+	var lock := Mutex.new()
+	var heard: Array[String] = []
+
+	func _log_error(_function: String, file: String, line: int, code: String, why: String, _editor: bool, type: int, _traces: Array[ScriptBacktrace]) -> void:
+		if type == ERROR_TYPE_WARNING:
+			return
+		lock.lock()
+		heard.append("%s (%s:%d)" % [(why if why else code).strip_edges().left(300), file.get_file(), line])
+		lock.unlock()
+
+	func all() -> Array[String]:
+		lock.lock()
+		var out := heard.duplicate()
+		lock.unlock()
+		return out
+
+
+static var ear: Ear = null
+
+var steps: Array[String] = []
+var game: Node  # the game's own, once it is there
+var facts := ""
+var _page := ColorRect.new()
+var _text := Label.new()
+var _go := Button.new()
+var _chip := Button.new()  # over the game: how many errors there were; opens this page again
+var _seen := 0  # errors already shown
+var _where := ""
+var _went := false
+
+
+func _ready() -> void:
+	layer = 120
+	if not ear:
+		ear = Ear.new()
+		ear.heard = _before()
+		OS.add_logger(ear)
+	_page.color = Color(0.05, 0.05, 0.06)
+	_page.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(_page)
+	var scroll := ScrollContainer.new()
+	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 14)
+	scroll.offset_left = 48  # (clear of a phone's round corners and camera)
+	scroll.offset_right = -190
+	_page.add_child(scroll)
+	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_text.add_theme_font_size_override("font_size", 13)
+	scroll.add_child(_text)
+	_page.add_child(_go)
+	_go.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+	_go.custom_minimum_size = Vector2(130, 56)
+	_go.position -= Vector2(170, 28)
+	_go.visible = false
+	add_child(_chip)
+	_chip.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_chip.position.x -= 40
+	_chip.visible = false
+	_chip.pressed.connect(func() -> void: _open("Back to the game"))
+	facts = _facts()
+	var last := _last()
+	if last:
+		steps = ["LAST TIME the game closed by itself at: " + last, "Please take a photo of this page, then tap Try again."]
+		_open("Try again")
+		await _go.pressed
+		steps = []
+	await _begin()
+
+
+func _facts() -> String:
+	var out := "SKYHOLD TRIAL %s\n" % ProjectSettings.get_setting("application/config/version", "(no number)")
+	out += "%s, %s %s, screen %s\n" % [OS.get_model_name(), OS.get_name(), OS.get_version(), get_window().size]
+	out += "Graphics: %s, %s, %s\n" % [RenderingServer.get_video_adapter_name(), RenderingServer.get_video_adapter_vendor(), RenderingServer.get_video_adapter_api_version()]
+	return out + "Limits: " + _limits()
+
+
+# Godot does not tell these: Android itself is asked. (Its game runs on the thread that draws.)
+func _limits() -> String:
+	if not OS.has_feature("android"):
+		return "only told on a phone"
+	var gl: JavaClass = JavaClassWrapper.wrap("android.opengl.GLES30")
+	var buffer: JavaClass = JavaClassWrapper.wrap("java.nio.IntBuffer")
+	if not gl or not buffer:
+		return "the phone would not say"
+	var out := PackedStringArray()
+	for what: String in LIMITS:
+		var into: Variant = buffer.call("allocate", 1)
+		if into == null:
+			return "the phone would not say"
+		gl.call("glGetIntegerv", LIMITS[what], into)
+		out.append("%s %s" % [what, into.call("get", 0)])
+	return ", ".join(out)
+
+
+# Errors from before this page could listen (the graphics starting up): out of Godot's own log of this start.
+func _before() -> Array[String]:
+	var out: Array[String] = []
+	var inside := false
+	for line in FileAccess.get_file_as_string(LOG).split("\n") if FileAccess.file_exists(LOG) else PackedStringArray():
+		var at := line.strip_edges()
+		if at.begins_with("ERROR:") or at.begins_with("SCRIPT ERROR:"):
+			out.append(at)
+			inside = true
+		elif at.begins_with("at:"):
+			inside = false
+		elif inside and at:
+			out[-1] += " " + at
+	return out
+
+
+# The step an earlier start stopped at; "" if it did not close by itself.
+func _last() -> String:
+	if not FileAccess.file_exists(NOTE):
+		return ""
+	var note: Variant = JSON.parse_string(FileAccess.get_file_as_string(NOTE))
+	return str(note.at) if note is Dictionary and note.get("at") else ""
+
+
+func _write(at: String) -> void:
+	var file := FileAccess.open(NOTE, FileAccess.WRITE)
+	if file:
+		file.store_string(JSON.stringify({at = at}))
+		file.close()
+
+
+# Tells the step that begins now, and lets the page be drawn before it does.
+func _step(what: String) -> void:
+	if steps:
+		steps[-1] += " done"
+	steps.append("%d. %s ..." % [steps.size() + 1, what])
+	print("SKYHOLD start: ", steps[-1])
+	_write(what)
+	_show()
+	for i in 3:
+		await get_tree().process_frame
+
+
+func _begin() -> void:
+	_go.visible = false
+	await _step("Reading the game")
+	var scene := load(MAIN) as PackedScene
+	if not scene:
+		return _stuck("the game could not be read")
+	await _step("Starting the game")
+	game = scene.instantiate()
+	add_sibling(game)
+	var play: Node = game.get_child(0) if game.get_child_count() else null
+	if not play or not "streets" in play:
+		return _stuck("the game did not start")
+	await _step("Building the town")
+	while not play.streets:
+		await get_tree().process_frame
+	await _step("Drawing the first pictures")
+	for i in PICTURES:
+		await get_tree().process_frame
+	steps[-1] += " done"
+	_went = true
+	_note_place()
+	if ear.all():
+		_open("Play")
+		await _go.pressed
+	_close()
+
+
+func _stuck(why: String) -> void:
+	steps.append("STOPPED: " + why)
+	_show()
+
+
+func _show() -> void:
+	var errors := ear.all()
+	_seen = errors.size()
+	var out := facts + "\n\n" + "\n".join(steps)
+	if errors:
+		out += "\n\nERRORS: %d\n%s" % [errors.size(), "\n".join(errors.slice(0, MOST))]
+	_text.text = out
+
+
+func _open(word: String) -> void:
+	_show()
+	_go.text = word
+	_go.visible = true
+	_page.visible = true
+	_chip.visible = false
+	if _went and not _go.pressed.is_connected(_close):
+		_go.pressed.connect(_close)
+
+
+func _close() -> void:
+	_page.visible = false
+	_chip.text = "Errors: %d" % _seen
+	_chip.visible = _seen > 0
+
+
+# Where the player is, written down when it changes.
+func _note_place() -> void:
+	var play: Node = game.get_child(0)
+	var where := "Playing: %s, %s" % [play.Ui.view, play.Ui.tab]
+	if play.fights.on():
+		where = "Playing: a battle"
+	elif play.rooms.on():
+		where = "Playing: a room"
+	if where != _where:
+		_where = where
+		_write(where)
+
+
+func _process(_dt: float) -> void:
+	if not _went:
+		if ear and ear.all().size() != _seen:
+			_show()
+		return
+	_note_place()
+	if not _page.visible and ear.all().size() != _seen:
+		_show()
+		_close()
+
+
+# Put away or shut by the player: that is no fault, and the next start says nothing of it.
+func _notification(what: int) -> void:
+	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_EXIT_TREE]:
+		_write("")
+	elif what == NOTIFICATION_APPLICATION_RESUMED:
+		_write(_where if _went else (steps[-1] if steps else ""))
