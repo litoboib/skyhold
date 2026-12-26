@@ -4,6 +4,7 @@
 //   node tools/godot-check/ui/run.js play                          days of a real new town, by a finger's touches
 //   node tools/godot-check/ui/run.js play battles                  a defense, losses, trips into the Mist: the same way
 //   node tools/godot-check/ui/run.js play rooms                    the rooms inside the buildings
+//   node tools/godot-check/ui/run.js play audit                    the clock, a trip and a defense at once, a lifted thumb
 //   node tools/godot-check/ui/run.js play killed                   killed the moment someone falls, and opened again
 //   node tools/godot-check/ui/run.js town <folder>                 the real game as a web page, to try the town
 //   node tools/godot-check/ui/run.js faults                        does the check find planted faults?
