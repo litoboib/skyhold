@@ -71,3 +71,10 @@ people and every champion's body; "to draw" is the memory the pictures take whil
 
 Keep Godot, its export templates and everything it writes outside git. Commit the small `.uid` files it puts
 beside scripts: scenes find scripts by them.
+
+## Limits on lights
+
+`rendering/limits/opengl/` in `project.godot` allows only two of Godot's own lights and decals, the least there can be: the
+game uses none (its light is worked out in `scenes/paint/`), and room for them makes Godot's shader too large for some
+phones (768 uniform vectors, counting its blocks; 120 now; an Android emulator stops at 261). Raise them before adding a
+`Light3D` or a `Decal`.

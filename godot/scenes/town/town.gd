@@ -54,7 +54,6 @@ var _casts := []
 
 func _ready() -> void:
 	data = Models.json(place + "/town.json")
-	data.rigs = Models.rigs()  # (until ui/real/streets.gd asks Models)
 	ground = Ground.new(data.grid, place)
 	add_child(light)
 	camera.near = 0.5

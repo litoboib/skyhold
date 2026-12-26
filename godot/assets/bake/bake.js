@@ -279,9 +279,6 @@ async function bodies() {
   fs.writeFileSync(path.join(RAW, 'rigs.json'), JSON.stringify(rigs));
   fs.writeFileSync(path.join(RAW, 'town.json'), JSON.stringify({ grid, ...where, green, ...town }));
   places.sort(RAW, MADE);
-  // (Until godot/ui/real/rooms.gd asks Models.rigs().)
-  fs.mkdirSync(path.join(MADE, 'town'));
-  fs.writeFileSync(path.join(MADE, 'town/town.json'), JSON.stringify({ rigs }));
   // The owner's own files, in the same folders: one with the name of a model that is there takes its place.
   for (const folder of own) {
     for (const f of fs.readdirSync(path.join(OWN, folder)).filter(f => f.endsWith('.glb')))
