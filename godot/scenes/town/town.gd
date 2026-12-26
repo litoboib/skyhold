@@ -26,6 +26,7 @@ var look := Vector3.ZERO
 var data: Dictionary
 var ground: Ground
 var phase := ""
+var level := 0.0  ## how far the lights of the houses are up, 0 to 1: they go up and down over a few seconds
 var weather := "clear"  ## as the rules call it (js/life.js, WX)
 var late := false  ## from 11 at night until 5 most homes are dark
 var hero := Vector3.ZERO  ## where your champion stands
@@ -46,6 +47,7 @@ var _halos: ShaderMaterial
 var _panes: Array[ShaderMaterial] = []
 var _lamps := PackedVector3Array()
 var _drawn_at := Vector3.INF
+var _open := false  # somebody has seen the town: from then on its lights change slowly
 var _casts := []
 
 
@@ -198,17 +200,23 @@ func hour(now: String, sky := weather, sleeping := late) -> void:
 		var k: float = h[7]
 		(u[0] as ShaderMaterial).set_shader_parameter("tint", Vector4(c.x * k, c.y * k, c.z * k * (1.35 if now == "night" else 1.0), c.w))
 	_halos.set_shader_parameter("tint", Vector4(1, 1, 1, h[9]))
-	works.pools.set_shader_parameter("tint", Vector4(1, 1, 1, 0.68 * h[8]))
-	_windows()
-	_caps.set_shader_parameter("tint", Vector4(1, 0.41 + 0.33 * h[8], 0.07 + 0.2 * h[8], 1))
+	if not _open or not Fray.moves:
+		level = h[8]
+	_glow()
 	air.hour()
-	lots.hour()
+	lots.glow()
 	_drawn_at = Vector3.INF
+
+
+func _glow() -> void:
+	works.pools.set_shader_parameter("tint", Vector4(1, 1, 1, 0.68 * level))
+	_caps.set_shader_parameter("tint", Vector4(1, 0.41 + 0.33 * level, 0.07 + 0.2 * level, 1))
+	_windows()
 
 
 # Which windows have light, and which doors light the street.
 func _windows() -> void:
-	var glow := 1.6 * float(HOURS[phase][8])
+	var glow := 1.6 * level
 	var beds := []
 	for kind: String in _crowds:
 		var crowd: Crowd = _crowds[kind]
@@ -233,6 +241,12 @@ static func bedtime(x: float, z: float) -> float:
 ## Follows a champion who stands at (x, z): the camera, the shadows, what is drawn and what is seen through.
 func follow(x: float, z: float, dt: float) -> void:
 	time += dt
+	_open = true
+	if level != HOURS[phase][8]:
+		level = move_toward(level, HOURS[phase][8], dt * 0.35)
+		_glow()
+		lots.glow()
+		_drawn_at = Vector3.INF
 	var stands := Vector3(x, ground.height(x, z), z)
 	look = look.lerp(stands, minf(1, dt * 5)) if look.distance_to(stands) < 12 else stands
 	hero = stands

@@ -74,7 +74,7 @@ func show_lots(what: Array) -> void:
 			casts.append_array(h.casts)
 		_shadows.mesh = Shapes.joined(casts)
 	_shut = -1.0
-	hour()
+	glow()
 
 
 func _build(lot: Array, what: String) -> Dictionary:
@@ -103,12 +103,12 @@ func _build(lot: Array, what: String) -> Dictionary:
 	return now
 
 
-func hour() -> void:
-	var glow := Paint.light(Color("ffac52"), 1.6 * float(town.HOURS[town.phase][8]))
+func glow() -> void:
+	var hue := Paint.light(Color("ffac52"), 1.6 * town.level)
 	for h in _on:
 		for p: ShaderMaterial in h.get("panes", []):
-			p.set_shader_parameter("glow", glow)
-			p.set_shader_parameter("alone", 1.6 * float(town.HOURS[town.phase][8]))
+			p.set_shader_parameter("glow", hue)
+			p.set_shader_parameter("alone", 1.6 * town.level)
 
 
 ## Houses between the champion (eye) and the camera are seen through.

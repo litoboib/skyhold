@@ -48,9 +48,7 @@ func _init(of: BattleView) -> void:
 	var falls := ShaderMaterial.new()
 	falls.shader = load("res://scenes/battle/weather.gdshader")
 	_falls.material = falls
-	var sheet := PlaneMesh.new()
-	sheet.size = Vector2.ONE
-	_falls.mesh = sheet
+	_falls.mesh = _scattered(1400)
 	_falls.visible = false
 	add_child(_falls)
 
@@ -71,6 +69,34 @@ func step(dt: float) -> void:
 	_face.queue_redraw()
 
 
+# One sheet for the light of the snow, then so many drops or flakes: what each corner says, weather.gdshader reads.
+static func _scattered(most: int) -> ArrayMesh:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 7
+	var spots := PackedVector2Array()
+	var corners := PackedVector2Array()
+	var own := PackedColorArray()
+	var index := PackedInt32Array()
+	for i in most + 1:
+		var at := Vector2(dice.randf(), dice.randf())
+		var c := Color(dice.randf(), dice.randf(), dice.randf(), dice.randf())
+		for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+			spots.append(at)
+			corners.append(corner)
+			own.append(c)
+		for k: int in [0, 1, 2, 0, 2, 3]:
+			index.append(i * 4 + k)
+	var all := []
+	all.resize(Mesh.ARRAY_MAX)
+	all[Mesh.ARRAY_VERTEX] = spots
+	all[Mesh.ARRAY_TEX_UV] = corners
+	all[Mesh.ARRAY_COLOR] = own
+	all[Mesh.ARRAY_INDEX] = index
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, all)
+	return out
+
+
 # (It stands still while the game waits, and where moving things are turned off.)
 func _rain(dt: float, size: Vector2) -> void:
 	var R := Fray.R
@@ -80,10 +106,11 @@ func _rain(dt: float, size: Vector2) -> void:
 	if not _falls.visible:
 		return
 	if Fray.moves and Fray.num(R, "speed", 1) and not R.get("over"):
-		_fell = fposmod(_fell + dt, 3)
+		_fell = fposmod(_fell + dt, 600)
 	var m: ShaderMaterial = _falls.material
 	m.set_shader_parameter("size", size)
 	m.set_shader_parameter("snow", now == "Blizzard")
+	m.set_shader_parameter("many", size.x * size.y / (1900.0 if now == "Blizzard" else 700.0))
 	m.set_shader_parameter("time", _fell)
 
 
