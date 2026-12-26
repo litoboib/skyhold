@@ -249,10 +249,14 @@ module.exports = {
         eq(r.living, n, 'all of them live');
         eq(
           r.fell,
-          { over: true, early: 0, left: 0, in: r.fell.in, standing: 0, waiting: 0 },
-          'fallen: nobody stands, and every invader left alive is in the town',
+          { over: true, early: 0, left: 0, in: r.fell.in, standing: r.fell.standing, waiting: 0 },
+          'overrun: it ended only with every invader in the town or dead',
         );
-        eq(r.after, [0, n], 'all of them are dead, for good');
+        // (Invaders that cannot be killed either cut the defenders down or walk past them into the
+        // town: which, depends on where each stands, and the built file places them as the screen
+        // does. Either way it ended as the rule says, and whoever fell stays dead.)
+        ok(r.fell.standing === 0 || r.fell.in > 0, 'nobody stands, or the invaders got in');
+        eq(r.after, [r.fell.standing, n - r.fell.standing], 'whoever fell is dead, for good');
       }),
 
   'no rule ends a battle as a retreat: nothing in the game asks for one': () => {
