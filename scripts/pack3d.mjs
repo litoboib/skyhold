@@ -7,7 +7,8 @@
 // - models are quantized (positions, normals and weights as small integers; three.js reads
 //   them as they are, and town3dart.js turns kit pieces back into floats before moving them), then
 //   compressed with meshopt (the loader unpacks them with the MeshoptDecoder bundled in three.min.js);
-// - character skins become WebP (quality 90, which looks the same in the game);
+// - character skins become WebP (quality 90, which looks the same in the game), and the kit's
+//   textures WebP that loses nothing;
 // - animation clips keep only rotations and the hips' position, as 16-bit integers in base64.
 // Kit pieces the game never builds with (KIT_SKIP) are left out.
 import fs from 'fs';
@@ -22,7 +23,11 @@ import { glbBin, glbIO, glbJson, glbWrite } from './glb.mjs';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'),
   art = p => path.join(root, 'art', p),
   b64 = f => fs.readFileSync(f).toString('base64'),
-  png = f => 'data:image/png;base64,' + b64(f),
+  // The kit's small PNG textures as WebP that loses nothing (every pixel the same, the colour under
+  // see-through ones too): a tenth smaller. They keep their .png names, which the models ask for.
+  png = async f =>
+    'data:image/webp;base64,' +
+    (await sharp(f).webp({ lossless: true, effort: 6, exact: true }).toBuffer()).toString('base64'),
   webp = async f =>
     'data:image/webp;base64,' +
     (await sharp(f).webp({ quality: 90 }).toBuffer()).toString('base64');
@@ -134,10 +139,12 @@ const A3D = {
   kit: { ...(await glbs('kenney-fantasy')), ...props },
   tex: {
     ...Object.fromEntries(
-      fs
-        .readdirSync(art('kenney-fantasy/Textures'))
-        .filter(f => !TEX_SKIP.includes(f))
-        .map(f => ['Textures/' + f, png(art('kenney-fantasy/Textures/' + f))]),
+      await Promise.all(
+        fs
+          .readdirSync(art('kenney-fantasy/Textures'))
+          .filter(f => !TEX_SKIP.includes(f))
+          .map(async f => ['Textures/' + f, await png(art('kenney-fantasy/Textures/' + f))]),
+      ),
     ),
     ...webps('quaternius-props/Textures'),
     ...webps('quaternius-chars/Textures'),

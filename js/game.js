@@ -44,6 +44,7 @@ import * as m_savecheck from './savecheck.js';
 import * as m_core from './core.js';
 import * as m_clock from './clock.js';
 import * as m_dom from './dom.js';
+import * as m_buttons from './buttons.js';
 import * as m_settings from './settings.js';
 import * as m_anim from './anim.js';
 import * as m_weather from './weather.js';
@@ -98,7 +99,10 @@ import * as m_dash from './dash.js';
 import * as m_raidskills from './raidskills.js';
 import * as m_relearn from './relearn.js';
 import * as m_classskillart from './classskillart.js';
+import * as m_classskillskit from './classskillskit.js';
 import * as m_classskillsfx from './classskillsfx.js';
+import * as m_classskillsover from './classskillsover.js';
+import * as m_classskillsound from './classskillsound.js';
 import * as m_classpick from './classpick.js';
 import * as m_townwalls from './townwalls.js';
 import * as m_supportpick from './supportpick.js';
@@ -126,6 +130,9 @@ import * as m_raidparty from './raidparty.js';
 import * as m_fingers from './fingers.js';
 import * as m_ahead from './ahead.js';
 import * as m_raidscreen from './raidscreen.js';
+import * as m_raidhudmist from './raidhudmist.js';
+import * as m_raidwheel from './raidwheel.js';
+import * as m_raidtaps from './raidtaps.js';
 import * as m_delve from './delve.js';
 import * as m_delvemap from './delvemap.js';
 import * as m_delvewalk from './delvewalk.js';
@@ -163,6 +170,7 @@ import * as m_mapart from './mapart.js';
 import * as m_mapmist from './mapmist.js';
 import * as m_mappanel from './mappanel.js';
 import * as m_map from './map.js';
+import * as m_mapbuild from './mapbuild.js';
 import * as m_wander from './wander.js';
 import * as m_wanderview from './wanderview.js';
 import * as m_interiorroom from './interiorroom.js';
@@ -175,7 +183,10 @@ import * as m_interior from './interior.js';
 import * as m_wishview from './wishview.js';
 import * as m_townplaces from './townplaces.js';
 import * as m_townwalk from './townwalk.js';
+import * as m_townwalkwho from './townwalkwho.js';
+import * as m_townwalkout from './townwalkout.js';
 import * as m_townwalkpanel from './townwalkpanel.js';
+import * as m_townwalkguide from './townwalkguide.js';
 import * as m_stonebridgeplaces from './stonebridgeplaces.js';
 import * as m_square3dparts from './square3dparts.js';
 import * as m_square3dlots from './square3dlots.js';
@@ -224,6 +235,8 @@ import * as m_delve3dpaint from './delve3dpaint.js';
 import * as m_beast3d from './beast3d.js';
 import * as m_delve3dready from './delve3dready.js';
 import * as m_delve3dfig from './delve3dfig.js';
+import * as m_delve3dpose from './delve3dpose.js';
+import * as m_delve3dflow from './delve3dflow.js';
 import * as m_battleshaders from './battleshaders.js';
 import * as m_delve3dframe from './delve3dframe.js';
 import * as m_delve3dlight from './delve3dlight.js';
@@ -302,6 +315,7 @@ for (const m of [
   m_core,
   m_clock,
   m_dom,
+  m_buttons,
   m_settings,
   m_anim,
   m_weather,
@@ -356,7 +370,10 @@ for (const m of [
   m_raidskills,
   m_relearn,
   m_classskillart,
+  m_classskillskit,
   m_classskillsfx,
+  m_classskillsover,
+  m_classskillsound,
   m_classpick,
   m_townwalls,
   m_supportpick,
@@ -384,6 +401,9 @@ for (const m of [
   m_fingers,
   m_ahead,
   m_raidscreen,
+  m_raidhudmist,
+  m_raidwheel,
+  m_raidtaps,
   m_delve,
   m_delvemap,
   m_delvewalk,
@@ -421,6 +441,7 @@ for (const m of [
   m_mapmist,
   m_mappanel,
   m_map,
+  m_mapbuild,
   m_wander,
   m_wanderview,
   m_interiorroom,
@@ -433,7 +454,10 @@ for (const m of [
   m_wishview,
   m_townplaces,
   m_townwalk,
+  m_townwalkwho,
+  m_townwalkout,
   m_townwalkpanel,
+  m_townwalkguide,
   m_stonebridgeplaces,
   m_square3dparts,
   m_square3dlots,
@@ -482,6 +506,8 @@ for (const m of [
   m_beast3d,
   m_delve3dready,
   m_delve3dfig,
+  m_delve3dpose,
+  m_delve3dflow,
   m_battleshaders,
   m_delve3dframe,
   m_delve3dlight,

@@ -12,3 +12,7 @@ export const inThick = (/** @type {any} */ r) => !!r?.mist && r.mist.thick > r.t
 export const sightMul = (/** @type {any} */ r) => (inThick(r) ? FINDS.thick.sight : 1);
 /** How many times as often hunters come. */
 export const huntMul = (/** @type {any} */ r) => (inThick(r) ? FINDS.thick.hunted : 1);
+/** Whether they feel their way round a bank of thick mist with nobody after them: only then does their
+ * time run faster (js/trip.js). A fight on the way is fought at the pace of any other. */
+export const goingRound = (/** @type {any} */ r) =>
+  !!r?.mist?.round && !r.gobs.some((/** @type {any} */ g) => g.aggro && !g.dead);

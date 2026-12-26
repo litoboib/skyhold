@@ -454,7 +454,7 @@ module.exports = {
           p = (t, far) => tripOdds(t, far).p,
           [one, two, three] = [team(1), team(2), team(3)];
         return {
-          pair: k(team(1, 2), 'far'),
+          pair: p(team(1, 2), 'far') > p(one, 'far'),
           weak: k(one, 'far'),
           strong: k(three, 'far'),
           stars: p(one, 'far') > p(two, 'far') && p(two, 'far') > p(three, 'far'),
@@ -463,10 +463,37 @@ module.exports = {
       });
       eq(
         r,
-        { pair: 'doomed', weak: 'doomed', strong: 'safe', stars: true, nearer: true },
+        { pair: true, weak: 'risky', strong: 'safe', stars: true, nearer: true },
         'the warning',
       );
     }),
+
+  'the guild’s warning looks at the weakest: a strong leader does not make 1 star companions safe':
+    () =>
+      withGame({ seed: 'odds' }, async game => {
+        await game.found(0);
+        const r = await game.evaluate(() => {
+          const team = (kinds, stars) =>
+              kinds.map((k, i) => {
+                const c = ['tank', 'healer'].includes(k) ? { role: k } : { role: 'damage', cls: k };
+                Object.assign(c, { name: newName(), star: stars[i], tier: 1, v: 1 });
+                addCls(c);
+                ensureInv(c);
+                return c;
+              }),
+            p = (t, far) => tripOdds(t, far).p,
+            led = team(['Assassin', 'tank', 'Archer'], [4, 1, 1]),
+            healed = team(['Assassin', 'tank', 'healer'], [4, 1, 1]),
+            weak = team(['tank', 'healer', 'Assassin'], [1, 1, 1]);
+          return {
+            far: tripOdds(led, 'far').k,
+            healer: p(healed, 'far') < p(led, 'far'),
+            better: p(led, 'far') < p(team(['Assassin', 'tank', 'Archer'], [1, 1, 1]), 'far'),
+            near: tripOdds(weak, 'near').k,
+          };
+        });
+        eq(r, { far: 'risky', healer: true, better: true, near: 'safe' }, 'the warning');
+      }),
 
   'a first trip and a party of only 1 star start halfway out, others at the far edge': () =>
     withGame({ seed: 'start' }, async game => {

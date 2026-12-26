@@ -6,11 +6,12 @@ import { S } from './core.js';
 import { UI, qs } from './dom.js';
 import { RARES } from './gatehome.js';
 import { act } from './map.js';
-import { mistGo, mistOffer } from './mapmist.js';
+import { mistGo, mistOffer, posting } from './mapmist.js';
 import { inMist, restLeft } from './trip.js';
 import { thirtyBind, thirtyHtml } from './thirtyview.js';
 import { ico } from './unitsview.js';
 import { draw } from './ui.js';
+import { MAP_BUTTONS } from './buttons.js';
 
 // Whether champion c can go: away already, still resting, or ready.
 /** @param {Champion} c */
@@ -79,3 +80,10 @@ function raresHtml() {
         .join('')}</div><p class="syp">${t('wild.matsAbout')}</p>`
     : '';
 }
+
+// The ways to this page from the Map (js/buttons.js): Plan a trip, and the notice board's contracts.
+MAP_BUTTONS.on('openwild contracts', (_, a) => {
+  if (a === 'contracts') posting.open = true;
+  UI.tab = 'wild';
+  UI.msel = null;
+});

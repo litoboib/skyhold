@@ -1,8 +1,8 @@
 // Where the guild's warning (js/tripodds.js) comes from: whole trips of all sorts of parties,
 // played by the rules alone, and whether anyone died. A weight for each thing the warning looks at
 // is fitted to them, and then tried on other trips it was not made from.
-// Usage: npm run odds                            all of it anew: 80 parties, 40 more to try it on, and
-//                                                 the fit (over an hour on 4 cores)
+// Usage: npm run odds                            all of it anew: 150 parties, 60 more to try it on, and
+//                                                 the fit (about two and a half hours on 4 cores)
 //        node scripts/tripodds.js play 100        plays trips 0 to 99 at each distance (long: about
 //                                                 8 minutes for 100 on 4 cores) into tripodds.json
 //        node scripts/tripodds.js play 60 1000    the trips to try it on: from 1000 on
@@ -26,14 +26,22 @@ function play(far) {
   TRIP.save.calm = TRIP.save.fight = 1e9;
   const size = rand() < 0.8 ? 3 : rand() < 0.75 ? 2 : 1,
     roles = ['tank', 'healer', 'damage'];
-  if (rand() < 0.35) roles.forEach((_, i) => (roles[i] = pick(['tank', 'healer', 'damage'])));
+  if (rand() < 0.5) roles.forEach((_, i) => (roles[i] = pick(['tank', 'healer', 'damage'])));
   const luck = rand(), // some towns are better off than others
-    gear = rand() < 0.5 ? 0 : rnd(5);
+    gear = rand() < 0.5 ? 0 : rnd(5),
+    // Two in five are as a town is right after its opening: a leader of 3 or 4 stars, the others 1.
+    lead = rand() < 0.4 ? rnd(size) : -1,
+    leads = 3 + rnd(2);
   S.champs = roles
     .slice(size === 3 ? 0 : rnd(4 - size))
     .slice(0, size)
-    .map(role => {
-      const star = 1 + Number(rand() < luck) + Number(rand() < luck * luck),
+    .map((role, at) => {
+      const star =
+          at === lead
+            ? leads
+            : lead < 0
+              ? 1 + Number(rand() < luck) + Number(rand() < luck * luck)
+              : 1,
         c = { name: newName(), role, star, tier: rnd(4), v: 1, rs: 60, hap: 60 };
       addCls(c);
       ensureInv(c);
@@ -161,8 +169,8 @@ function fitAll() {
 if (what === 'all')
   (async () => {
     fs.rmSync(FILE, { force: true }); // (trips of an older game say nothing about this one)
-    await collect(+rest[0] || 80, 0);
-    await collect(+rest[1] || 40, 1000);
+    await collect(+rest[0] || 150, 0);
+    await collect(+rest[1] || 60, 1000);
     fitAll();
   })();
 else if (what === 'play') collect(+rest[0] || 20, +rest[1] || 0);

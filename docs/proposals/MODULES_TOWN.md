@@ -90,8 +90,9 @@ Each needed more than a move, so each got a commit of its own and the whole test
    panel says) and `js/townwalk.js` (opening and closing, who you walk as, what the buttons do,
    each frame).
 
-What is still mixed, for a later batch: `act` in `js/map.js` answers the trip's packing and the
-opening of screens in one chain, and `twAct` in `js/townwalk.js` does the same for the walked town.
+That was still mixed then, and is cut since (25 December 2026): `act` in `js/map.js` and `twAct` in
+`js/townwalk.js` only look a button's name up in a table (`js/buttons.js`) that each system's own
+file fills in (`docs/MODULES.md`, "The buttons").
 
 ## How it was checked
 

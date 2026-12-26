@@ -16,7 +16,7 @@ import { heightAt } from './stonebridgeground.js';
 import { SBP } from './square3dplaces.js';
 import { claim, fits } from './square3dnames.js';
 import { SQ } from './square3d.js';
-import { keeperFace, keeperOf, keeperWords } from './square3dkeepers.js';
+import { keeperCalled, keeperFace, keeperOf, keeperWords } from './square3dkeepers.js';
 import { SQF } from './square3dfolk.js';
 import { TW } from './townwalk.js';
 import { nearNow } from './nearby.js';
@@ -113,8 +113,10 @@ export function headsPlace(
     if (m === TW.you) add(m, m.c.name, '', m.x, m.z);
     else if (SQF.figs.get(m)?.g.visible)
       add(m, (m.c.hero ? m.c.crest + ' ' : '') + m.c.name, titleOf(m), m.x, m.z);
-  for (const p of SQ.keepers)
-    add(p, p.k.name ? t(p.k.name) : '', t(p.k.title), p.holder.position.x, p.holder.position.z);
+  for (const p of SQ.keepers) {
+    const { name, title } = keeperCalled(p.k);
+    add(p, name, title, p.holder.position.x, p.holder.position.z);
+  }
   const rank = (/** @type {Head} */ h) => (h.key === TW.you ? -2 : h.key === HEADS.who ? -1 : h.d);
   HEADS.list = list.sort((a, b) => rank(a) - rank(b));
   HEADS.named = [];
