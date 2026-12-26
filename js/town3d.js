@@ -88,13 +88,13 @@ export function t3Ensure() {
 // Brings the packed art in and unpacks it.
 function artLoad(tries = 3) {
   artAsking = true;
-  // (What is late is not asked for a second time: the next try waits for the same file.)
-  const late = new Promise((_, no) =>
-    setTimeout(() => no(new Error('no 3D art yet')), ART_AGAIN.wait),
-  );
+  // (What is late is not asked for a second time: the next try waits for the same file. Only when
+  // the art is still to come: a clock nobody waits on would end as an error 45 seconds later.)
+  const late = () =>
+    new Promise((_, no) => setTimeout(() => no(new Error('no 3D art yet')), ART_AGAIN.wait));
   (typeof A3D !== 'undefined'
     ? t3LoadAll()
-    : Promise.race([artIn(tries), late]).then(t3LoadAll)
+    : Promise.race([artIn(tries), late()]).then(t3LoadAll)
   ).then(
     () => {
       have(T3);
