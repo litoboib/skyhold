@@ -1,6 +1,7 @@
 # "They found something": the card with the party's question (js/findsview.js). In the field it lies
 # over the fight, which goes on; in town it is a dialog (pages/find.gd) made of the same.
 #   ask: { kind, title, text, answers: [ { k, label, sub, danger, off } ], wait (0 to 1), say, ownway }
+#   (after an answer: told, what came of it, in place of text, answers and wait)
 #   Asks "answer" { k }; "aside".
 extends PanelContainer
 
@@ -53,8 +54,8 @@ func build() -> void:
 	var pic := K.pic("find:" + ask.kind, 34 if narrow else 100, 45 if narrow else 0.0)
 	var head := K.row([pic, title, shut] if narrow else [title, shut], 6)
 	var in_it := K.col([], 5 if low else 7)
-	in_it.add_child(K.words(ask.text, {size = px(12 if narrow else 14), col = Iron.INK}))
-	for a: Dictionary in ask.answers:
+	in_it.add_child(K.words(ask.get("told", ask.get("text", "")), {size = px(12 if narrow else 14), col = Iron.INK}))
+	for a: Dictionary in ask.get("answers", []):
 		var sub := K.rich(("[color=#ffa98c][b]⚠ %s[/b][/color] " % Words.t("find.danger") if a.get("danger") else "") + K.plain(a.sub), {size = px(11 if narrow else 12.5), col = Iron.MUTE})
 		var b := K.card(K.col([K.bold(a.label, {size = px(14 if narrow else 16), col = Iron.ON_INK}), sub], 0), answer.bind(a.k), "btn", [10, 4])
 		b.disabled = a.get("off", false)
@@ -67,8 +68,10 @@ func build() -> void:
 	list.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	bar = K.bar(0, Iron.TRIM, "", 4)
 	say = K.words("", {size = px(12), col = Iron.MUTE})
-	var foot := K.row([K.col([bar, say], 2)], 10)
-	if not ask.get("ownway"):
+	var foot: Control = K.row([K.col([bar, say], 2)], 10)
+	if ask.has("told"):
+		foot = K.go(Words.t("trip.done"), answer.bind("done"), {size = px(15), low = 46})
+	elif not ask.get("ownway"):
 		foot.add_child(K.button(Words.t("find.leave"), answer.bind("leave"), {size = px(13), fill = false, wide = 88}))
 	var side := K.inset(K.col([head, list, foot], 3), [9, 3, 9, 6])
 	if narrow:

@@ -8,10 +8,12 @@
 #   { k: "cards", list: [ { c or ic or pic, t, stars, lines, share, col, note, empty, on, + a tap } ], least }
 #   { k: "go", list: [ tap ], two: in two columns }                                          what there is to do
 #   { k: "many", n, most, what, with }                                  how many at once
-#   { k: "people", list: [ { c, t, what, note, button: a tap, bars: [ [words, share, colour] ] } ] }   one below the other
+#   { k: "people", list: [ { c, t, what, note, button: a tap, bars: [ [words, share, colour] ] } ], look: "none" for no plates }
 #   { k: "meter", t, share, note, col }                                 how full something is
 #   { k: "fewer", t, less: tap, more: tap }                             − words +
 #   { k: "tick", t, on, what, with }                                    a box to tick
+#   { k: "colours", list: [ { col, t, on, what, with } ] }                 round spots of colour to choose from
+#   { k: "input", t: what is written there, text, most, what, dice: what a throw of the dice asks }   a line to write on
 #   { k: "pick", list: [ [value, words] ], at, what }                   a list to choose one from
 #   { k: "two", left, right }                                          two columns, where there is room
 #   { k: "box", parts, look }                                           some of these on a plate
@@ -72,7 +74,7 @@ static func part(p: Dictionary, ask: Callable) -> Control:
 			# (What matters fills the line; the rest are as wide as their words.)
 			var plain: bool = not p.get("two") and p.list.all(func(b: Dictionary) -> bool: return b.get("kind", "go") == "btn")
 			var made: Array = p.list.map(func(b: Dictionary) -> Control:
-				var long: bool = b.t.length() > 30
+				var long: bool = b.t.length() > 30 and not p.get("two")
 				var made := tap(b, ask, {kind = b.get("kind", "go"), low = 42, fill = long or not plain, wrap = long or not plain})
 				if long:
 					made.custom_minimum_size.x = 260 * Iron.ts
@@ -91,6 +93,10 @@ static func part(p: Dictionary, ask: Callable) -> Control:
 			return tap(K.merged(p, {t = ("✓  " if p.get("on") else "") + p.t}), ask, {kind = "choice", size = 13})
 		"pick":
 			return Pick.make(p.list, p.at, func(v: Variant) -> void: ask.call(p.what, K.merged(p.get("with", {}), {v = v})))
+		"colours":
+			return K.flow(p.list.map(func(q: Dictionary) -> Control: return swatch(q, ask)), 5)
+		"input":
+			return input(p, ask)
 		"two":
 			return K.grid([K.col(make(p.left, ask), 7), K.col(make(p.right, ask), 7)], 300 * Iron.ts, 10, 2)
 		"box":
@@ -117,7 +123,7 @@ static func person(q: Dictionary, p: Dictionary, ask: Callable) -> Control:
 	var all := K.row([K.col([face, stars], 0, false), said], 10)
 	if q.get("button"):
 		all.add_child(tap(q.button, ask, {fill = false, wrap = false}))
-	return K.panel(p.get("look", "plate"), all, 8)
+	return all if p.get("look") == "none" else K.panel(p.get("look", "plate"), all, 8)
 
 
 static func rows(p: Dictionary) -> Control:
@@ -168,6 +174,32 @@ static func card(c: Dictionary, ask: Callable) -> Control:
 	var b := K.card(held, func() -> void: ask.call(c.what, with), "on" if c.get("on") else ("off" if c.get("off") else "btn"), 7)
 	b.disabled = c.get("off", false)
 	return b
+
+
+## A round spot of colour to choose.
+static func swatch(q: Dictionary, ask: Callable) -> Button:
+	var with: Dictionary = q.get("with", {})
+	var b := K.button("", func() -> void: ask.call(q.what, with), {kind = "bare", fill = false, wide = 42, low = 42, name = q.t})
+	var s := Panel.new()
+	s.add_theme_stylebox_override("panel", Iron.box({top = Color(q.col), low = Color(q.col), edge = Iron.RING if q.get("on") else Color("5a5348"), wide = 3.0 if q.get("on") else 1.0, round = 18.0}))
+	s.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(s)
+	s.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 3)
+	return b
+
+
+## Asks `what` with { t } at every letter.
+static func input(p: Dictionary, ask: Callable) -> Control:
+	var line := LineEdit.new()
+	line.text = p.text
+	line.max_length = int(p.get("most", 0))
+	line.tooltip_text = p.t
+	line.custom_minimum_size.y = 44
+	line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	line.text_changed.connect(func(to: String) -> void: ask.call(p.what, {t = to}))
+	if not p.get("dice"):
+		return line
+	return K.row([line, K.button("🎲", func() -> void: ask.call(p.dice, {}), {fill = false, wide = 46, low = 44, name = Words.t("hero.random")})], 6)
 
 
 ## − a number +, and the most there can be. Asks `what` with { n } added.

@@ -140,9 +140,10 @@ async function main() {
     );
     const page = path.resolve(folder, 'index.html');
     const about =
-      'A trial of the Skyhold game screens drawn by Godot, for a phone held sideways: the start screen, ' +
-      'settings and the battle controls (stick, attack button, skills, potions, map) over a practice floor. ' +
-      'Two small arrows at the bottom go from screen to screen. Dark iron and gold look.';
+      'A trial of the Skyhold game screens drawn by Godot, for a phone held sideways: the start screen, the ' +
+      'town map, champions, inventory, party, store, journal, trips and the battle controls over a practice ' +
+      'floor. Nothing in it is a real game: taps lead from screen to screen, and two small arrows at the ' +
+      'bottom go through all of them. Dark iron and gold look.';
     fs.writeFileSync(
       page,
       fs

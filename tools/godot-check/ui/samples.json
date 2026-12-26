@@ -15735,5 +15735,4383 @@
     }
    }
   }
+ },
+ {
+  "name": "pack, the bag",
+  "page": "battle",
+  "bare": true,
+  "state": {
+   "units": [
+    {
+     "c": {
+      "name": "Aria",
+      "role": "tank",
+      "hero": true,
+      "col": "#8a5bb8",
+      "crest": "🔥",
+      "star": 2,
+      "lv": 2
+     },
+     "hp": 227,
+     "max": 227,
+     "mp": 150,
+     "mmax": 150,
+     "dead": false,
+     "sel": true,
+     "lead": true,
+     "lv": 2,
+     "fed": 1
+    },
+    {
+     "c": {
+      "name": "Garel",
+      "role": "healer",
+      "star": 2,
+      "lv": 2
+     },
+     "hp": 123,
+     "max": 123,
+     "mp": 300,
+     "mmax": 300,
+     "dead": false,
+     "sel": false,
+     "lead": false,
+     "lv": 2,
+     "fed": 1
+    },
+    {
+     "c": {
+      "name": "Gara",
+      "role": "damage",
+      "cls": "Brawler",
+      "star": 3,
+      "lv": 2
+     },
+     "hp": 285,
+     "max": 285,
+     "mp": 150,
+     "mmax": 150,
+     "dead": false,
+     "sel": false,
+     "lead": false,
+     "lv": 2,
+     "fed": 1
+    }
+   ],
+   "main": 0,
+   "switch": true,
+   "top": [
+    {
+     "t": "Day 1 · 7d 0h left",
+     "kind": "b"
+    },
+    {
+     "t": "☀ Day · Reach 1/4"
+    },
+    {
+     "t": "◆ 0",
+     "col": "87e8ff"
+    },
+    {
+     "t": "🪵 40 🪨 20 ⚔ 2"
+    },
+    {
+     "t": "🍞 21 · food for 7 days"
+    },
+    {
+     "t": "Fatigue 0%"
+    }
+   ],
+   "news": "Frozen Reach · They know what to do. Steer to take over.",
+   "map_on": true,
+   "wheel": {
+    "big": {
+     "pic": "item:sword",
+     "name": "Attack"
+    },
+    "skills": [
+     {
+      "id": "t:taunt",
+      "pic": "skill:t:taunt",
+      "name": "Taunt",
+      "aim": "",
+      "reach": true,
+      "wait": 0.26288578571984544,
+      "say": "2.1s",
+      "off": true,
+      "dry": false
+     },
+     {
+      "id": "c:sweep",
+      "pic": "skill:c:sweep",
+      "name": "Sweeping Slash",
+      "aim": "arc",
+      "reach": true,
+      "wait": 0,
+      "say": "",
+      "off": false,
+      "dry": false
+     },
+     {
+      "id": "k:bash",
+      "pic": "skill:k:bash",
+      "name": "Shield Bash",
+      "aim": "",
+      "reach": true,
+      "wait": 0,
+      "say": "",
+      "off": false,
+      "dry": false
+     },
+     {
+      "id": "r:wind",
+      "pic": "skill:r:wind",
+      "name": "Second Wind",
+      "aim": "",
+      "reach": false,
+      "wait": 0,
+      "say": "",
+      "off": false,
+      "dry": false
+     }
+    ],
+    "more": [
+     {
+      "id": "w:wall",
+      "pic": "skill:w:wall",
+      "name": "Shield Wall",
+      "aim": "",
+      "reach": false,
+      "wait": 0,
+      "say": "",
+      "off": false,
+      "dry": false
+     }
+    ],
+    "potion": {
+     "k": "potionS",
+     "pic": "kind:potionS",
+     "name": "Minor healing potion",
+     "size": "Minor",
+     "count": 2,
+     "mana": false
+    },
+    "potions": [
+     {
+      "k": "potionS",
+      "pic": "kind:potionS",
+      "name": "Minor healing potion",
+      "size": "Minor",
+      "count": 2,
+      "mana": false
+     },
+     {
+      "k": "potion",
+      "pic": "kind:potion",
+      "name": "Regular healing potion",
+      "size": "Regular",
+      "count": 3,
+      "mana": false
+     },
+     {
+      "k": "tonicS",
+      "pic": "kind:tonicS",
+      "name": "Minor mana potion",
+      "size": "Minor",
+      "count": 2,
+      "mana": true
+     },
+     {
+      "k": "tonic",
+      "pic": "kind:tonic",
+      "name": "Regular mana potion",
+      "size": "Regular",
+      "count": 1,
+      "mana": true
+     }
+    ],
+    "dash": "ready",
+    "full": 1
+   },
+   "bar": [
+    {
+     "k": "pack",
+     "t": "🎒 122/86",
+     "on": false,
+     "off": false
+    },
+    {
+     "k": "camp",
+     "t": "Camp · 0",
+     "on": false,
+     "off": true
+    },
+    {
+     "k": "auto",
+     "t": "Auto",
+     "on": true,
+     "off": false
+    },
+    {
+     "k": "leave",
+     "t": "To town",
+     "on": false,
+     "off": false,
+     "right": true
+    }
+   ]
+  },
+  "over": [
+   "inventory",
+   {
+    "who": [
+     {
+      "name": "Aria",
+      "role": "tank",
+      "hero": true,
+      "col": "#8a5bb8",
+      "crest": "🔥",
+      "star": 2,
+      "lv": 2
+     },
+     {
+      "name": "Garel",
+      "role": "healer",
+      "star": 2,
+      "lv": 2
+     },
+     {
+      "name": "Gara",
+      "role": "damage",
+      "cls": "Brawler",
+      "star": 3,
+      "lv": 2
+     }
+    ],
+    "at": 0,
+    "sub": "Lv 2 · Tank",
+    "stats": "❤ 227 · ⚔ 13 · 🛡 7",
+    "left": [
+     {
+      "k": "necklace",
+      "name": "Necklace",
+      "bare": true,
+      "pic": "slot:necklace"
+     },
+     {
+      "k": "ring1",
+      "name": "Ring 1",
+      "bare": true,
+      "pic": "slot:ring1"
+     },
+     {
+      "k": "ring2",
+      "name": "Ring 2",
+      "bare": true,
+      "pic": "slot:ring2"
+     },
+     {
+      "k": "brace1",
+      "name": "Brace 1",
+      "bare": true,
+      "pic": "slot:brace1"
+     },
+     {
+      "k": "brace2",
+      "name": "Brace 2",
+      "bare": true,
+      "pic": "slot:brace2"
+     },
+     {
+      "k": "belt",
+      "name": "Belt",
+      "sub": "+2",
+      "pic": "item:basic_belt"
+     }
+    ],
+    "right": [
+     {
+      "k": "head",
+      "name": "Head",
+      "bare": true,
+      "pic": "slot:head"
+     },
+     {
+      "k": "shoulder",
+      "name": "Shoulder",
+      "bare": true,
+      "pic": "slot:shoulder"
+     },
+     {
+      "k": "chest",
+      "name": "Chest",
+      "sub": "+2",
+      "pic": "item:cloth_shirt"
+     },
+     {
+      "k": "gloves",
+      "name": "Gloves",
+      "sub": "+2",
+      "pic": "item:basic_gloves"
+     },
+     {
+      "k": "pants",
+      "name": "Pants",
+      "sub": "+2",
+      "pic": "item:cloth_pants"
+     },
+     {
+      "k": "boots",
+      "name": "Boots",
+      "sub": "+2",
+      "pic": "item:basic_shoes"
+     },
+     {
+      "k": "main",
+      "name": "Main hand",
+      "sub": "+2",
+      "pic": "item:sword"
+     },
+     {
+      "k": "off",
+      "name": "Off hand",
+      "bare": true,
+      "pic": "slot:off"
+     }
+    ],
+    "purse": "🎒 122/86   ◆ 0",
+    "cells": [
+     {
+      "k": "",
+      "name": "",
+      "sub": "×2",
+      "pic": "kind:potionS"
+     },
+     {
+      "k": "",
+      "name": "",
+      "sub": "×3",
+      "pic": "kind:potion"
+     },
+     {
+      "k": "",
+      "name": "",
+      "sub": "×2",
+      "pic": "kind:tonicS"
+     },
+     {
+      "k": "",
+      "name": "",
+      "sub": "×1",
+      "pic": "kind:tonic"
+     },
+     {
+      "k": "",
+      "name": ""
+     },
+     {
+      "k": "",
+      "name": ""
+     },
+     {
+      "k": "",
+      "name": ""
+     },
+     {
+      "k": "",
+      "name": ""
+     },
+     {
+      "k": "",
+      "name": ""
+     },
+     {
+      "k": "",
+      "name": ""
+     }
+    ],
+    "tabs": [
+     {
+      "k": "bag",
+      "t": "Bag 4/10",
+      "pic": "slot:head",
+      "on": true
+     },
+     {
+      "k": "found",
+      "t": "Found 2",
+      "pic": "slot:main",
+      "on": false
+     },
+     {
+      "k": "made",
+      "t": "Supplies",
+      "pic": "slot:belt",
+      "on": false
+     }
+    ],
+    "parts": [
+     {
+      "k": "words",
+      "t": "Heavy load · −15% movement, +25% fatigue.",
+      "mute": true
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "pack, what was found",
+  "page": "battle",
+  "bare": true,
+  "state": {
+   "units": [
+    {
+     "c": {
+      "name": "Aria",
+      "role": "tank",
+      "hero": true,
+      "col": "#8a5bb8",
+      "crest": "🔥",
+      "star": 2,
+      "lv": 2
+     },
+     "hp": 227,
+     "max": 227,
+     "mp": 150,
+     "mmax": 150,
+     "dead": false,
+     "sel": true,
+     "lead": true,
+     "lv": 2,
+     "fed": 1
+    },
+    {
+     "c": {
+      "name": "Garel",
+      "role": "healer",
+      "star": 2,
+      "lv": 2
+     },
+     "hp": 123,
+     "max": 123,
+     "mp": 300,
+     "mmax": 300,
+     "dead": false,
+     "sel": false,
+     "lead": false,
+     "lv": 2,
+     "fed": 1
+    },
+    {
+     "c": {
+      "name": "Gara",
+      "role": "damage",
+      "cls": "Brawler",
+      "star": 3,
+      "lv": 2
+     },
+     "hp": 285,
+     "max": 285,
+     "mp": 150,
+     "mmax": 150,
+     "dead": false,
+     "sel": false,
+     "lead": false,
+     "lv": 2,
+     "fed": 1
+    }
+   ],
+   "main": 0,
+   "switch": true,
+   "top": [
+    {
+     "t": "Day 1 · 7d 0h left",
+     "kind": "b"
+    },
+    {
+     "t": "☀ Day · Reach 1/4"
+    },
+    {
+     "t": "◆ 0",
+     "col": "87e8ff"
+    },
+    {
+     "t": "🪵 40 🪨 20 ⚔ 2"
+    },
+    {
+     "t": "🍞 21 · food for 7 days"
+    },
+    {
+     "t": "Fatigue 0%"
+    }
+   ],
+   "news": "Frozen Reach · They know what to do. Steer to take over.",
+   "map_on": true,
+   "wheel": {
+    "big": {
+     "pic": "item:sword",
+     "name": "Attack"
+    },
+    "skills": [
+     {
+      "id": "t:taunt",
+      "pic": "skill:t:taunt",
+      "name": "Taunt",
+      "aim": "",
+      "reach": true,
+      "wait": 0.26288578571984544,
+      "say": "2.1s",
+      "off": true,
+      "dry": false
+     },
+     {
+      "id": "c:sweep",
+      "pic": "skill:c:sweep",
+      "name": "Sweeping Slash",
+      "aim": "arc",
+      "reach": true,
+      "wait": 0,
+      "say": "",
+      "off": false,
+      "dry": false
+     },
+     {
+      "id": "k:bash",
+      "pic": "skill:k:bash",
+      "name": "Shield Bash",
+      "aim": "",
+      "reach": true,
+      "wait": 0,
+      "say": "",
+      "off": false,
+      "dry": false
+     },
+     {
+      "id": "r:wind",
+      "pic": "skill:r:wind",
+      "name": "Second Wind",
+      "aim": "",
+      "reach": false,
+      "wait": 0,
+      "say": "",
+      "off": false,
+      "dry": false
+     }
+    ],
+    "more": [
+     {
+      "id": "w:wall",
+      "pic": "skill:w:wall",
+      "name": "Shield Wall",
+      "aim": "",
+      "reach": false,
+      "wait": 0,
+      "say": "",
+      "off": false,
+      "dry": false
+     }
+    ],
+    "potion": {
+     "k": "potionS",
+     "pic": "kind:potionS",
+     "name": "Minor healing potion",
+     "size": "Minor",
+     "count": 2,
+     "mana": false
+    },
+    "potions": [
+     {
+      "k": "potionS",
+      "pic": "kind:potionS",
+      "name": "Minor healing potion",
+      "size": "Minor",
+      "count": 2,
+      "mana": false
+     },
+     {
+      "k": "potion",
+      "pic": "kind:potion",
+      "name": "Regular healing potion",
+      "size": "Regular",
+      "count": 3,
+      "mana": false
+     },
+     {
+      "k": "tonicS",
+      "pic": "kind:tonicS",
+      "name": "Minor mana potion",
+      "size": "Minor",
+      "count": 2,
+      "mana": true
+     },
+     {
+      "k": "tonic",
+      "pic": "kind:tonic",
+      "name": "Regular mana potion",
+      "size": "Regular",
+      "count": 1,
+      "mana": true
+     }
+    ],
+    "dash": "ready",
+    "full": 1
+   },
+   "bar": [
+    {
+     "k": "pack",
+     "t": "🎒 122/86",
+     "on": false,
+     "off": false
+    },
+    {
+     "k": "camp",
+     "t": "Camp · 0",
+     "on": false,
+     "off": true
+    },
+    {
+     "k": "auto",
+     "t": "Auto",
+     "on": true,
+     "off": false
+    },
+    {
+     "k": "leave",
+     "t": "To town",
+     "on": false,
+     "off": false,
+     "right": true
+    }
+   ]
+  },
+  "over": [
+   "inventory",
+   {
+    "who": [
+     {
+      "name": "Aria",
+      "role": "tank",
+      "hero": true,
+      "col": "#8a5bb8",
+      "crest": "🔥",
+      "star": 2,
+      "lv": 2
+     },
+     {
+      "name": "Garel",
+      "role": "healer",
+      "star": 2,
+      "lv": 2
+     },
+     {
+      "name": "Gara",
+      "role": "damage",
+      "cls": "Brawler",
+      "star": 3,
+      "lv": 2
+     }
+    ],
+    "at": 0,
+    "sub": "Lv 2 · Tank",
+    "stats": "❤ 227 · ⚔ 13 · 🛡 7",
+    "left": [
+     {
+      "k": "necklace",
+      "name": "Necklace",
+      "bare": true,
+      "pic": "slot:necklace"
+     },
+     {
+      "k": "ring1",
+      "name": "Ring 1",
+      "bare": true,
+      "pic": "slot:ring1"
+     },
+     {
+      "k": "ring2",
+      "name": "Ring 2",
+      "bare": true,
+      "pic": "slot:ring2"
+     },
+     {
+      "k": "brace1",
+      "name": "Brace 1",
+      "bare": true,
+      "pic": "slot:brace1"
+     },
+     {
+      "k": "brace2",
+      "name": "Brace 2",
+      "bare": true,
+      "pic": "slot:brace2"
+     },
+     {
+      "k": "belt",
+      "name": "Belt",
+      "sub": "+2",
+      "pic": "item:basic_belt"
+     }
+    ],
+    "right": [
+     {
+      "k": "head",
+      "name": "Head",
+      "bare": true,
+      "pic": "slot:head"
+     },
+     {
+      "k": "shoulder",
+      "name": "Shoulder",
+      "bare": true,
+      "pic": "slot:shoulder"
+     },
+     {
+      "k": "chest",
+      "name": "Chest",
+      "sub": "+2",
+      "pic": "item:cloth_shirt"
+     },
+     {
+      "k": "gloves",
+      "name": "Gloves",
+      "sub": "+2",
+      "pic": "item:basic_gloves"
+     },
+     {
+      "k": "pants",
+      "name": "Pants",
+      "sub": "+2",
+      "pic": "item:cloth_pants"
+     },
+     {
+      "k": "boots",
+      "name": "Boots",
+      "sub": "+2",
+      "pic": "item:basic_shoes"
+     },
+     {
+      "k": "main",
+      "name": "Main hand",
+      "sub": "+2",
+      "pic": "item:sword"
+     },
+     {
+      "k": "off",
+      "name": "Off hand",
+      "bare": true,
+      "pic": "slot:off"
+     }
+    ],
+    "purse": "🎒 122/86   ◆ 0",
+    "cells": [
+     {
+      "k": "",
+      "name": "",
+      "sub": "+2",
+      "pic": "item:sword"
+     },
+     {
+      "k": "",
+      "name": "",
+      "sub": "+2",
+      "pic": "item:cloth_shirt"
+     },
+     {
+      "k": "",
+      "name": ""
+     },
+     {
+      "k": "",
+      "name": ""
+     },
+     {
+      "k": "",
+      "name": ""
+     }
+    ],
+    "tabs": [
+     {
+      "k": "bag",
+      "t": "Bag 4/10",
+      "pic": "slot:head",
+      "on": false
+     },
+     {
+      "k": "found",
+      "t": "Found 2",
+      "pic": "slot:main",
+      "on": true
+     },
+     {
+      "k": "made",
+      "t": "Supplies",
+      "pic": "slot:belt",
+      "on": false
+     }
+    ],
+    "parts": [
+     {
+      "k": "words",
+      "t": "Heavy load · −15% movement, +25% fatigue.",
+      "mute": true
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "pack, supplies",
+  "page": "battle",
+  "bare": true,
+  "state": {
+   "units": [
+    {
+     "c": {
+      "name": "Aria",
+      "role": "tank",
+      "hero": true,
+      "col": "#8a5bb8",
+      "crest": "🔥",
+      "star": 2,
+      "lv": 2
+     },
+     "hp": 227,
+     "max": 227,
+     "mp": 150,
+     "mmax": 150,
+     "dead": false,
+     "sel": true,
+     "lead": true,
+     "lv": 2,
+     "fed": 1
+    },
+    {
+     "c": {
+      "name": "Garel",
+      "role": "healer",
+      "star": 2,
+      "lv": 2
+     },
+     "hp": 123,
+     "max": 123,
+     "mp": 300,
+     "mmax": 300,
+     "dead": false,
+     "sel": false,
+     "lead": false,
+     "lv": 2,
+     "fed": 1
+    },
+    {
+     "c": {
+      "name": "Gara",
+      "role": "damage",
+      "cls": "Brawler",
+      "star": 3,
+      "lv": 2
+     },
+     "hp": 285,
+     "max": 285,
+     "mp": 150,
+     "mmax": 150,
+     "dead": false,
+     "sel": false,
+     "lead": false,
+     "lv": 2,
+     "fed": 1
+    }
+   ],
+   "main": 0,
+   "switch": true,
+   "top": [
+    {
+     "t": "Day 1 · 7d 0h left",
+     "kind": "b"
+    },
+    {
+     "t": "☀ Day · Reach 1/4"
+    },
+    {
+     "t": "◆ 0",
+     "col": "87e8ff"
+    },
+    {
+     "t": "🪵 40 🪨 20 ⚔ 2"
+    },
+    {
+     "t": "🍞 21 · food for 7 days"
+    },
+    {
+     "t": "Fatigue 0%"
+    }
+   ],
+   "news": "Frozen Reach · They know what to do. Steer to take over.",
+   "map_on": true,
+   "wheel": {
+    "big": {
+     "pic": "item:sword",
+     "name": "Attack"
+    },
+    "skills": [
+     {
+      "id": "t:taunt",
+      "pic": "skill:t:taunt",
+      "name": "Taunt",
+      "aim": "",
+      "reach": true,
+      "wait": 0.26288578571984544,
+      "say": "2.1s",
+      "off": true,
+      "dry": false
+     },
+     {
+      "id": "c:sweep",
+      "pic": "skill:c:sweep",
+      "name": "Sweeping Slash",
+      "aim": "arc",
+      "reach": true,
+      "wait": 0,
+      "say": "",
+      "off": false,
+      "dry": false
+     },
+     {
+      "id": "k:bash",
+      "pic": "skill:k:bash",
+      "name": "Shield Bash",
+      "aim": "",
+      "reach": true,
+      "wait": 0,
+      "say": "",
+      "off": false,
+      "dry": false
+     },
+     {
+      "id": "r:wind",
+      "pic": "skill:r:wind",
+      "name": "Second Wind",
+      "aim": "",
+      "reach": false,
+      "wait": 0,
+      "say": "",
+      "off": false,
+      "dry": false
+     }
+    ],
+    "more": [
+     {
+      "id": "w:wall",
+      "pic": "skill:w:wall",
+      "name": "Shield Wall",
+      "aim": "",
+      "reach": false,
+      "wait": 0,
+      "say": "",
+      "off": false,
+      "dry": false
+     }
+    ],
+    "potion": {
+     "k": "potionS",
+     "pic": "kind:potionS",
+     "name": "Minor healing potion",
+     "size": "Minor",
+     "count": 2,
+     "mana": false
+    },
+    "potions": [
+     {
+      "k": "potionS",
+      "pic": "kind:potionS",
+      "name": "Minor healing potion",
+      "size": "Minor",
+      "count": 2,
+      "mana": false
+     },
+     {
+      "k": "potion",
+      "pic": "kind:potion",
+      "name": "Regular healing potion",
+      "size": "Regular",
+      "count": 3,
+      "mana": false
+     },
+     {
+      "k": "tonicS",
+      "pic": "kind:tonicS",
+      "name": "Minor mana potion",
+      "size": "Minor",
+      "count": 2,
+      "mana": true
+     },
+     {
+      "k": "tonic",
+      "pic": "kind:tonic",
+      "name": "Regular mana potion",
+      "size": "Regular",
+      "count": 1,
+      "mana": true
+     }
+    ],
+    "dash": "ready",
+    "full": 1
+   },
+   "bar": [
+    {
+     "k": "pack",
+     "t": "🎒 122/86",
+     "on": false,
+     "off": false
+    },
+    {
+     "k": "camp",
+     "t": "Camp · 0",
+     "on": false,
+     "off": true
+    },
+    {
+     "k": "auto",
+     "t": "Auto",
+     "on": true,
+     "off": false
+    },
+    {
+     "k": "leave",
+     "t": "To town",
+     "on": false,
+     "off": false,
+     "right": true
+    }
+   ]
+  },
+  "over": [
+   "inventory",
+   {
+    "who": [
+     {
+      "name": "Aria",
+      "role": "tank",
+      "hero": true,
+      "col": "#8a5bb8",
+      "crest": "🔥",
+      "star": 2,
+      "lv": 2
+     },
+     {
+      "name": "Garel",
+      "role": "healer",
+      "star": 2,
+      "lv": 2
+     },
+     {
+      "name": "Gara",
+      "role": "damage",
+      "cls": "Brawler",
+      "star": 3,
+      "lv": 2
+     }
+    ],
+    "at": 0,
+    "sub": "Lv 2 · Tank",
+    "stats": "❤ 227 · ⚔ 13 · 🛡 7",
+    "left": [
+     {
+      "k": "necklace",
+      "name": "Necklace",
+      "bare": true,
+      "pic": "slot:necklace"
+     },
+     {
+      "k": "ring1",
+      "name": "Ring 1",
+      "bare": true,
+      "pic": "slot:ring1"
+     },
+     {
+      "k": "ring2",
+      "name": "Ring 2",
+      "bare": true,
+      "pic": "slot:ring2"
+     },
+     {
+      "k": "brace1",
+      "name": "Brace 1",
+      "bare": true,
+      "pic": "slot:brace1"
+     },
+     {
+      "k": "brace2",
+      "name": "Brace 2",
+      "bare": true,
+      "pic": "slot:brace2"
+     },
+     {
+      "k": "belt",
+      "name": "Belt",
+      "sub": "+2",
+      "pic": "item:basic_belt"
+     }
+    ],
+    "right": [
+     {
+      "k": "head",
+      "name": "Head",
+      "bare": true,
+      "pic": "slot:head"
+     },
+     {
+      "k": "shoulder",
+      "name": "Shoulder",
+      "bare": true,
+      "pic": "slot:shoulder"
+     },
+     {
+      "k": "chest",
+      "name": "Chest",
+      "sub": "+2",
+      "pic": "item:cloth_shirt"
+     },
+     {
+      "k": "gloves",
+      "name": "Gloves",
+      "sub": "+2",
+      "pic": "item:basic_gloves"
+     },
+     {
+      "k": "pants",
+      "name": "Pants",
+      "sub": "+2",
+      "pic": "item:cloth_pants"
+     },
+     {
+      "k": "boots",
+      "name": "Boots",
+      "sub": "+2",
+      "pic": "item:basic_shoes"
+     },
+     {
+      "k": "main",
+      "name": "Main hand",
+      "sub": "+2",
+      "pic": "item:sword"
+     },
+     {
+      "k": "off",
+      "name": "Off hand",
+      "bare": true,
+      "pic": "slot:off"
+     }
+    ],
+    "purse": "🎒 122/86   ◆ 0",
+    "cells": [],
+    "tabs": [
+     {
+      "k": "bag",
+      "t": "Bag 4/10",
+      "pic": "slot:head",
+      "on": false
+     },
+     {
+      "k": "found",
+      "t": "Found 2",
+      "pic": "slot:main",
+      "on": false
+     },
+     {
+      "k": "made",
+      "t": "Supplies",
+      "pic": "slot:belt",
+      "on": true
+     }
+    ],
+    "parts": [
+     {
+      "k": "words",
+      "t": "🪵 40   🪨 20   🌿 6   ⛏️ 3   ⛺ 0"
+     },
+     {
+      "k": "many",
+      "n": 1,
+      "most": 13,
+      "what": "many"
+     },
+     {
+      "k": "go",
+      "two": true,
+      "list": [
+       {
+        "t": "⛺ Camp kit\n3 wood · 1 stone",
+        "what": "craft",
+        "with": {
+         "k": "kits",
+         "n": "1"
+        },
+        "off": true,
+        "kind": "btn"
+       },
+       {
+        "t": "🔨 Mend gear\n1 wood · 3 stone",
+        "what": "craft",
+        "with": {
+         "k": "mend",
+         "n": "1"
+        },
+        "off": true,
+        "kind": "btn"
+       },
+       {
+        "t": "🏮 Lantern\n2 wood · 2 stone · 25 ◆",
+        "what": "craft",
+        "with": {
+         "k": "torch",
+         "n": "1"
+        },
+        "off": true,
+        "kind": "btn"
+       },
+       {
+        "t": "🪵 Discard wood\n−1 wood",
+        "what": "craft",
+        "with": {
+         "k": "dropWood",
+         "n": "1"
+        },
+        "off": true,
+        "kind": "btn"
+       },
+       {
+        "t": "🪨 Discard stone\n−1 stone",
+        "what": "craft",
+        "with": {
+         "k": "dropStone",
+         "n": "1"
+        },
+        "off": true,
+        "kind": "btn"
+       }
+      ]
+     },
+     {
+      "k": "words",
+      "t": "Heavy load · −15% movement, +25% fatigue.",
+      "mute": true
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "trip",
+  "page": "units",
+  "state": {
+   "tab": "units",
+   "say": "A party is out in the Mist. Tap the Mist button to see how they are.",
+   "count": "",
+   "cards": [
+    {
+     "c": {
+      "name": "Aria",
+      "role": "tank",
+      "hero": true,
+      "col": "#8a5bb8",
+      "crest": "🔥",
+      "star": 2,
+      "lv": 2
+     },
+     "signs": [
+      "🛡️"
+     ]
+    },
+    {
+     "c": {
+      "name": "Garel",
+      "role": "healer",
+      "star": 2,
+      "lv": 2
+     },
+     "signs": [
+      "💚"
+     ]
+    },
+    {
+     "c": {
+      "name": "Gara",
+      "role": "damage",
+      "cls": "Brawler",
+      "star": 3,
+      "lv": 2
+     },
+     "signs": [
+      "⚔️"
+     ]
+    },
+    {
+     "c": {
+      "name": "Sora",
+      "role": "healer",
+      "star": 1,
+      "lv": 1
+     },
+     "signs": [
+      "💚"
+     ]
+    },
+    {
+     "c": {
+      "name": "Kestar",
+      "role": "damage",
+      "cls": "Archer",
+      "star": 1,
+      "lv": 1
+     },
+     "signs": [
+      "⚔️"
+     ]
+    },
+    {
+     "c": {
+      "name": "Brynor",
+      "role": "sabotager",
+      "star": 1,
+      "lv": 1
+     },
+     "signs": [
+      "☠️"
+     ]
+    },
+    {
+     "c": {
+      "name": "Vexis",
+      "role": "healer",
+      "star": 1,
+      "lv": 1
+     },
+     "signs": [
+      "💚"
+     ]
+    },
+    {
+     "c": {
+      "name": "Halor",
+      "role": "healer",
+      "star": 1,
+      "lv": 1
+     },
+     "signs": [
+      "💚"
+     ]
+    }
+   ]
+  },
+  "over": [
+   "notice",
+   {
+    "title": "🌀 Day 1 of 7",
+    "side": "7d 0h until they are pulled home",
+    "small": true,
+    "wide": 760,
+    "parts": [
+     {
+      "k": "words",
+      "t": "[b]Keeping watch[/b] · Daylight"
+     },
+     {
+      "k": "people",
+      "list": [
+       {
+        "c": {
+         "name": "Aria",
+         "role": "tank",
+         "hero": true,
+         "col": "#8a5bb8",
+         "crest": "🔥",
+         "star": 2,
+         "lv": 2
+        },
+        "t": "Aria",
+        "bars": [
+         [
+          "Health",
+          1,
+          "3f9a62"
+         ],
+         [
+          "Mana",
+          1,
+          "4478d8"
+         ],
+         [
+          "Fed",
+          1,
+          "d9a43a"
+         ]
+        ]
+       },
+       {
+        "c": {
+         "name": "Garel",
+         "role": "healer",
+         "star": 2,
+         "lv": 2
+        },
+        "t": "Garel",
+        "bars": [
+         [
+          "Health",
+          1,
+          "3f9a62"
+         ],
+         [
+          "Mana",
+          1,
+          "4478d8"
+         ],
+         [
+          "Fed",
+          1,
+          "d9a43a"
+         ]
+        ]
+       },
+       {
+        "c": {
+         "name": "Gara",
+         "role": "damage",
+         "cls": "Brawler",
+         "star": 3,
+         "lv": 2
+        },
+        "t": "Gara",
+        "bars": [
+         [
+          "Health",
+          1,
+          "3f9a62"
+         ],
+         [
+          "Mana",
+          1,
+          "4478d8"
+         ],
+         [
+          "Fed",
+          1,
+          "d9a43a"
+         ]
+        ]
+       }
+      ],
+      "look": "none"
+     }
+    ],
+    "right": [
+     {
+      "k": "words",
+      "t": "[b]Food[/b] 🍞 21 rations · 7 more days"
+     },
+     {
+      "k": "words",
+      "t": "[b]Fatigue[/b] 0% · [b]Camp kits[/b] 0"
+     },
+     {
+      "k": "words",
+      "t": "[b]Carrying[/b] ◆ 0 · 🪵 40 · 🪨 20 · 🌿 6 · ⛏️ 3 · ⚔ 2\n[b]Load[/b] 122 / 86"
+     },
+     {
+      "k": "words",
+      "t": "[b]How far out[/b]"
+     },
+     {
+      "k": "chips",
+      "list": [
+       {
+        "t": "Near the wall",
+        "what": "far",
+        "with": {
+         "k": "near"
+        }
+       },
+       {
+        "t": "Halfway",
+        "what": "far",
+        "with": {
+         "k": "half"
+        }
+       },
+       {
+        "t": "To the far edge",
+        "what": "far",
+        "with": {
+         "k": "far"
+        },
+        "on": true
+       }
+      ]
+     },
+     {
+      "k": "words",
+      "t": "[b]So far[/b]"
+     },
+     {
+      "k": "words",
+      "t": "Day 1, 0h They came out in the Frozen Reach."
+     }
+    ],
+    "foot": [
+     {
+      "t": "Close",
+      "what": "trip",
+      "with": {
+       "k": "close"
+      }
+     },
+     {
+      "t": "Look in",
+      "what": "trip",
+      "with": {
+       "k": "look"
+      },
+      "kind": "go"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "trip, a find",
+  "page": "units",
+  "state": {
+   "tab": "units",
+   "say": "A party is out in the Mist. Tap the Mist button to see how they are.",
+   "count": "",
+   "cards": [
+    {
+     "c": {
+      "name": "Aria",
+      "role": "tank",
+      "hero": true,
+      "col": "#8a5bb8",
+      "crest": "🔥",
+      "star": 2,
+      "lv": 2
+     },
+     "signs": [
+      "🛡️"
+     ]
+    },
+    {
+     "c": {
+      "name": "Garel",
+      "role": "healer",
+      "star": 2,
+      "lv": 2
+     },
+     "signs": [
+      "💚"
+     ]
+    },
+    {
+     "c": {
+      "name": "Gara",
+      "role": "damage",
+      "cls": "Brawler",
+      "star": 3,
+      "lv": 2
+     },
+     "signs": [
+      "⚔️"
+     ]
+    },
+    {
+     "c": {
+      "name": "Sora",
+      "role": "healer",
+      "star": 1,
+      "lv": 1
+     },
+     "signs": [
+      "💚"
+     ]
+    },
+    {
+     "c": {
+      "name": "Kestar",
+      "role": "damage",
+      "cls": "Archer",
+      "star": 1,
+      "lv": 1
+     },
+     "signs": [
+      "⚔️"
+     ]
+    },
+    {
+     "c": {
+      "name": "Brynor",
+      "role": "sabotager",
+      "star": 1,
+      "lv": 1
+     },
+     "signs": [
+      "☠️"
+     ]
+    },
+    {
+     "c": {
+      "name": "Vexis",
+      "role": "healer",
+      "star": 1,
+      "lv": 1
+     },
+     "signs": [
+      "💚"
+     ]
+    },
+    {
+     "c": {
+      "name": "Halor",
+      "role": "healer",
+      "star": 1,
+      "lv": 1
+     },
+     "signs": [
+      "💚"
+     ]
+    }
+   ],
+   "trip": "They found something",
+   "tripAsks": true
+  },
+  "over": [
+   "find",
+   {
+    "kind": "vein",
+    "title": "A crystal vein",
+    "text": "Crystals in the rock. Each blow rings far through the mist.",
+    "answers": [
+     {
+      "k": "strike",
+      "label": "Strike it: ◆ 20",
+      "sub": "Safe: one blow brings nobody"
+     },
+     {
+      "k": "stop",
+      "label": "Leave it and walk on",
+      "sub": "Safe"
+     }
+    ],
+    "wait": 1,
+    "say": "In 2 min they choose the careful way",
+    "ownway": true
+   }
+  ]
+ },
+ {
+  "name": "trip, what came of it",
+  "page": "units",
+  "state": {
+   "tab": "units",
+   "say": "A party is out in the Mist. Tap the Mist button to see how they are.",
+   "count": "",
+   "cards": [
+    {
+     "c": {
+      "name": "Aria",
+      "role": "tank",
+      "hero": true,
+      "col": "#8a5bb8",
+      "crest": "🔥",
+      "star": 2,
+      "lv": 2
+     },
+     "signs": [
+      "🛡️"
+     ]
+    },
+    {
+     "c": {
+      "name": "Garel",
+      "role": "healer",
+      "star": 2,
+      "lv": 2
+     },
+     "signs": [
+      "💚"
+     ]
+    },
+    {
+     "c": {
+      "name": "Gara",
+      "role": "damage",
+      "cls": "Brawler",
+      "star": 3,
+      "lv": 2
+     },
+     "signs": [
+      "⚔️"
+     ]
+    },
+    {
+     "c": {
+      "name": "Sora",
+      "role": "healer",
+      "star": 1,
+      "lv": 1
+     },
+     "signs": [
+      "💚"
+     ]
+    },
+    {
+     "c": {
+      "name": "Kestar",
+      "role": "damage",
+      "cls": "Archer",
+      "star": 1,
+      "lv": 1
+     },
+     "signs": [
+      "⚔️"
+     ]
+    },
+    {
+     "c": {
+      "name": "Brynor",
+      "role": "sabotager",
+      "star": 1,
+      "lv": 1
+     },
+     "signs": [
+      "☠️"
+     ]
+    },
+    {
+     "c": {
+      "name": "Vexis",
+      "role": "healer",
+      "star": 1,
+      "lv": 1
+     },
+     "signs": [
+      "💚"
+     ]
+    },
+    {
+     "c": {
+      "name": "Halor",
+      "role": "healer",
+      "star": 1,
+      "lv": 1
+     },
+     "signs": [
+      "💚"
+     ]
+    }
+   ],
+   "trip": "Mist · Day 1\n6d 20h"
+  },
+  "over": [
+   "find",
+   {
+    "kind": "vein",
+    "title": "A crystal vein",
+    "told": "Job. Done: paid when they come home"
+   }
+  ]
+ },
+ {
+  "name": "trip report",
+  "page": "units",
+  "state": {
+   "tab": "units",
+   "say": "You have enough loot to build or upgrade a Forge. Tap an empty lot or a building in town.",
+   "count": "",
+   "cards": [
+    {
+     "c": {
+      "name": "Aria",
+      "role": "tank",
+      "hero": true,
+      "col": "#8a5bb8",
+      "crest": "🔥",
+      "star": 2,
+      "lv": 2
+     },
+     "signs": [
+      "🛡️"
+     ]
+    },
+    {
+     "c": {
+      "name": "Garel",
+      "role": "healer",
+      "star": 2,
+      "lv": 2
+     },
+     "signs": [
+      "💚"
+     ]
+    },
+    {
+     "c": {
+      "name": "Gara",
+      "role": "damage",
+      "cls": "Brawler",
+      "star": 3,
+      "lv": 2
+     },
+     "signs": [
+      "⚔️"
+     ]
+    },
+    {
+     "c": {
+      "name": "Sora",
+      "role": "healer",
+      "star": 1,
+      "lv": 1
+     },
+     "signs": [
+      "💚"
+     ]
+    },
+    {
+     "c": {
+      "name": "Kestar",
+      "role": "damage",
+      "cls": "Archer",
+      "star": 1,
+      "lv": 1
+     },
+     "signs": [
+      "⚔️"
+     ]
+    },
+    {
+     "c": {
+      "name": "Brynor",
+      "role": "sabotager",
+      "star": 1,
+      "lv": 1
+     },
+     "signs": [
+      "☠️"
+     ]
+    },
+    {
+     "c": {
+      "name": "Vexis",
+      "role": "healer",
+      "star": 1,
+      "lv": 1
+     },
+     "signs": [
+      "💚"
+     ]
+    },
+    {
+     "c": {
+      "name": "Halor",
+      "role": "healer",
+      "star": 1,
+      "lv": 1
+     },
+     "signs": [
+      "💚"
+     ]
+    }
+   ]
+  },
+  "over": [
+   "notice",
+   {
+    "title": "Home from the Mist",
+    "side": "",
+    "small": true,
+    "wide": 520,
+    "parts": [
+     {
+      "k": "words",
+      "t": "Home after a day: Aria, Garel, Gara."
+     },
+     {
+      "k": "words",
+      "t": "[b]They brought[/b] ◆ 0 · 🪵 40 · 🪨 20 · 🌿 6 · ⛏️ 3\nGear: Worn Sword, Cloth shirt\n0 monsters slain"
+     },
+     {
+      "k": "words",
+      "t": "They need 30 days of rest before another trip. Everyone else can still go."
+     }
+    ],
+    "foot": [
+     {
+      "t": "Done",
+      "what": "trip",
+      "with": {
+       "k": "close"
+      },
+      "kind": "go"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "the thirty names",
+  "page": "sheet",
+  "state": {
+   "tab": "town",
+   "say": "You have enough loot to build or upgrade a Forge. Tap an empty lot or a building in town.",
+   "parts": [
+    {
+     "k": "title",
+     "t": "🧭 Explorers’ Guild",
+     "button": {
+      "t": "‹ Back to town",
+      "what": "wdb",
+      "with": {}
+     }
+    },
+    {
+     "k": "box",
+     "parts": [
+      {
+       "k": "title",
+       "t": "Oriel Vance · Guild Master",
+       "size": 16
+      },
+      {
+       "k": "words",
+       "t": "“Thirty names. They went to find a way out, and I wrote down every one.”",
+       "mute": true
+      },
+      {
+       "k": "words",
+       "t": "“I kept the next line empty. I did not like how that looked.”",
+       "mute": true
+      },
+      {
+       "k": "words",
+       "t": "“So I have put you there, Aria. Do me a favor and spoil the page: come home.”",
+       "mute": true
+      },
+      {
+       "k": "go",
+       "list": [
+        {
+         "t": "Go on",
+         "what": "wdt",
+         "with": {},
+         "kind": "btn"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "k": "words",
+     "t": "Trips into the Mist are planned here: who goes, what they pack and the job they take. A party that comes home brings crystals, wood, stone, herbs and ore.",
+     "mute": true
+    },
+    {
+     "k": "two",
+     "left": [
+      {
+       "k": "title",
+       "t": "Who goes"
+      },
+      {
+       "k": "cards",
+       "list": [
+        {
+         "c": {
+          "name": "Aria",
+          "role": "tank",
+          "hero": true,
+          "col": "#8a5bb8",
+          "crest": "🔥",
+          "star": 2,
+          "lv": 2
+         },
+         "t": "Aria",
+         "stars": 2,
+         "lines": [
+          "Resting · 30d 0h"
+         ]
+        },
+        {
+         "c": {
+          "name": "Garel",
+          "role": "healer",
+          "star": 2,
+          "lv": 2
+         },
+         "t": "Garel",
+         "stars": 2,
+         "lines": [
+          "Resting · 30d 0h"
+         ]
+        },
+        {
+         "c": {
+          "name": "Gara",
+          "role": "damage",
+          "cls": "Brawler",
+          "star": 3,
+          "lv": 2
+         },
+         "t": "Gara",
+         "stars": 3,
+         "lines": [
+          "Resting · 30d 0h"
+         ]
+        }
+       ]
+      },
+      {
+       "k": "go",
+       "list": [
+        {
+         "t": "Change the party",
+         "what": "wdp",
+         "with": {},
+         "kind": "btn"
+        }
+       ]
+      }
+     ],
+     "right": [
+      {
+       "k": "box",
+       "parts": [
+        {
+         "k": "words",
+         "t": "The Mist · ◆ 1650 stored"
+        },
+        {
+         "k": "words",
+         "t": "[b]How far out[/b] · the nearer, the safer, and the fewer crystals. Change it on the way."
+        },
+        {
+         "k": "chips",
+         "list": [
+          {
+           "t": "Near the wall",
+           "what": "far",
+           "with": {
+            "k": "near"
+           }
+          },
+          {
+           "t": "Halfway",
+           "what": "far",
+           "with": {
+            "k": "half"
+           }
+          },
+          {
+           "t": "To the far edge",
+           "what": "far",
+           "with": {
+            "k": "far"
+           },
+           "on": true
+          }
+         ]
+        },
+        {
+         "k": "words",
+         "t": "A trip lasts 7 days: about 7 hours with the game open, less for time asleep. Nobody can come home early, and until then those who go cannot fight in the dungeon or work. They act by themselves, and you can look in at any time. Afterwards they rest 30 days before another trip. Whoever dies stays dead, and if nobody returns, what they found is lost."
+        },
+        {
+         "k": "words",
+         "t": "⚠️ The dungeon breaks open in [b]5d 0h 0m[/b]. They may not be home by then, and only those who stay in town can defend it."
+        },
+        {
+         "k": "fewer",
+         "t": "Days of food · 7",
+         "less": {
+          "t": "−",
+          "what": "act",
+          "with": {
+           "k": "pack-fed-"
+          }
+         },
+         "more": {
+          "t": "+",
+          "what": "act",
+          "with": {
+           "k": "pack-fed+"
+          },
+          "off": true
+         }
+        },
+        {
+         "k": "words",
+         "t": "Pack 21 food from the pantry of 39: one each a day."
+        },
+        {
+         "k": "words",
+         "t": "Camp kits"
+        },
+        {
+         "k": "chips",
+         "list": [
+          {
+           "t": "0",
+           "what": "act",
+           "with": {
+            "k": "pack-kits0"
+           },
+           "on": true
+          },
+          {
+           "t": "1",
+           "what": "act",
+           "with": {
+            "k": "pack-kits1"
+           }
+          },
+          {
+           "t": "2",
+           "what": "act",
+           "with": {
+            "k": "pack-kits2"
+           }
+          },
+          {
+           "t": "3",
+           "what": "act",
+           "with": {
+            "k": "pack-kits3"
+           }
+          }
+         ]
+        },
+        {
+         "k": "chips",
+         "list": [
+          {
+           "t": "Lantern · ◆ 50",
+           "what": "act",
+           "with": {
+            "k": "pack-light"
+           }
+          }
+         ]
+        },
+        {
+         "k": "words",
+         "t": "Half of every day is night. Monsters hunt sleepers more. A lantern limits each night hunt to one monster."
+        },
+        {
+         "k": "tick",
+         "t": "Pack frame · +12 capacity for 3 wood per trip",
+         "on": false,
+         "what": "act",
+         "with": {
+          "k": "pack-frame"
+         }
+        },
+        {
+         "k": "words",
+         "t": "0 wood of 199 · One kit is one night’s sleep"
+        },
+        {
+         "k": "words",
+         "t": "Jobs wanted in"
+        },
+        {
+         "k": "chips",
+         "list": [
+          {
+           "t": "Woods",
+           "what": "act",
+           "with": {
+            "k": "pack-woods"
+           },
+           "on": true
+          },
+          {
+           "t": "Frozen Reach",
+           "what": "act",
+           "with": {
+            "k": "pack-frost"
+           }
+          }
+         ]
+        },
+        {
+         "k": "words",
+         "t": "The woods lie west: bring fire."
+        },
+        {
+         "k": "go",
+         "list": [
+          {
+           "t": "▸ Notice board · Optional contracts",
+           "what": "act",
+           "with": {
+            "k": "pack-postings"
+           },
+           "kind": "btn"
+          }
+         ]
+        },
+        {
+         "k": "meter",
+         "t": "Party load · 53 / 86",
+         "share": 0.616279,
+         "note": "Leave room for the haul. Above 75% the party slows down.",
+         "col": "83d5c2"
+        },
+        {
+         "k": "words",
+         "t": "[b]Weight and field crafting[/b]"
+        },
+        {
+         "k": "words",
+         "t": "Equipped gear, bags, provisions, wood, stone, herbs, ore and loot add weight. Crystals weigh nothing. Above 75% load, movement drops 15% and fatigue rises 25%."
+        },
+        {
+         "k": "words",
+         "t": "Open Pack to craft outside combat. Excess materials stay behind, excess gear is lost. Bring all food from town."
+        },
+        {
+         "k": "words",
+         "t": "Camp kit · 3 wood + 1 stone\nLantern · 2 wood + 2 stone + 25 crystals\nRepair · 1 wood + 3 stone"
+        },
+        {
+         "k": "go",
+         "list": [
+          {
+           "t": "Watchtower · ◆ 100 + 6 wood",
+           "what": "act",
+           "with": {
+            "k": "watchtower"
+           },
+           "kind": "go"
+          }
+         ]
+        },
+        {
+         "k": "words",
+         "t": "Gives 4 seconds of warning before a hunt."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "k": "title",
+     "t": "Pantry"
+    },
+    {
+     "k": "words",
+     "t": "[b]Farming[/b]",
+     "mute": true
+    },
+    {
+     "k": "facts",
+     "list": [
+      [
+       "❔ 0",
+       "Undiscovered"
+      ],
+      [
+       "❔ 0",
+       "Undiscovered"
+      ],
+      [
+       "❔ 0",
+       "Undiscovered"
+      ],
+      [
+       "❔ 0",
+       "Undiscovered"
+      ],
+      [
+       "❔ 0",
+       "Undiscovered"
+      ],
+      [
+       "❔ 0",
+       "Undiscovered"
+      ],
+      [
+       "❔ 0",
+       "Undiscovered"
+      ],
+      [
+       "❔ 0",
+       "Undiscovered"
+      ],
+      [
+       "❔ 0",
+       "Undiscovered · Summer, Autumn"
+      ],
+      [
+       "❔ 0",
+       "Undiscovered · Autumn"
+      ],
+      [
+       "❔ 0",
+       "Undiscovered · Summer"
+      ],
+      [
+       "❔ 0",
+       "Undiscovered"
+      ]
+     ]
+    },
+    {
+     "k": "words",
+     "t": "Ingredients saved for later recipes. What the farms grow depends on the season.",
+     "mute": true
+    },
+    {
+     "k": "words",
+     "t": "[b]Safe.[/b] Going out to the far edge, parties like this nearly always all come home."
+    },
+    {
+     "k": "go",
+     "list": [
+      {
+       "t": "Still resting: Aria (30d 0h), Garel (30d 0h), Gara (30d 0h)",
+       "what": "act",
+       "with": {
+        "k": "mist"
+       },
+       "off": true,
+       "kind": "go"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "name": "the bowl",
+  "page": "sheet",
+  "state": {
+   "tab": "town",
+   "say": "You have enough loot to build or upgrade a Forge. Tap an empty lot or a building in town.",
+   "parts": [
+    {
+     "k": "title",
+     "t": "Budget Inn · Lv 1",
+     "button": {
+      "t": "‹ Back to town",
+      "what": "lgb",
+      "with": {}
+     }
+    },
+    {
+     "k": "box",
+     "parts": [
+      {
+       "k": "title",
+       "t": "Pell, the innkeeper",
+       "size": 16
+      },
+      {
+       "k": "words",
+       "t": "“I set a bowl for Garen. My hands did it. I was not thinking.”",
+       "mute": true
+      },
+      {
+       "k": "words",
+       "t": "“It can stay there tonight. Nobody pays for that one.”",
+       "mute": true
+      },
+      {
+       "k": "words",
+       "t": "“Sit down, Aria. Yours is getting cold, and I will not have that as well.”",
+       "mute": true
+      },
+      {
+       "k": "go",
+       "list": [
+        {
+         "t": "Go on",
+         "what": "lgbowlok",
+         "with": {},
+         "kind": "btn"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "k": "facts",
+     "list": [
+      [
+       "◆ 20",
+       "A night, with meals"
+      ],
+      [
+       "0/5",
+       "Beds taken"
+      ],
+      [
+       "0/0",
+       "Guests fed"
+      ]
+     ]
+    },
+    {
+     "k": "words",
+     "t": "Champions pay for their own bed each evening at 8 PM. Guests keep theirs while they pay; a free one goes to whoever has slept in the stable longest. Nobody pays while out in the Mist.",
+     "mute": true
+    },
+    {
+     "k": "title",
+     "t": "Wing 1"
+    },
+    {
+     "k": "cards",
+     "list": [
+      {
+       "ic": "🛏️",
+       "lines": [
+        "Free bed"
+       ],
+       "empty": true
+      },
+      {
+       "ic": "🛏️",
+       "lines": [
+        "Free bed"
+       ],
+       "empty": true
+      },
+      {
+       "ic": "🛏️",
+       "lines": [
+        "Free bed"
+       ],
+       "empty": true
+      },
+      {
+       "ic": "🛏️",
+       "lines": [
+        "Free bed"
+       ],
+       "empty": true
+      },
+      {
+       "ic": "🛏️",
+       "lines": [
+        "Free bed"
+       ],
+       "empty": true
+      }
+     ]
+    },
+    {
+     "k": "title",
+     "t": "Without a bed"
+    },
+    {
+     "k": "cards",
+     "list": [
+      {
+       "c": {
+        "name": "Aria",
+        "role": "tank",
+        "hero": true,
+        "col": "#8a5bb8",
+        "crest": "🔥",
+        "star": 2,
+        "lv": 2
+       },
+       "t": "Aria",
+       "share": 0.6,
+       "col": "7fb24d",
+       "lines": [
+        "🙂 60",
+        "◆ 0",
+        "Waits for 8 PM"
+       ]
+      },
+      {
+       "c": {
+        "name": "Garel",
+        "role": "healer",
+        "star": 2,
+        "lv": 2
+       },
+       "t": "Garel",
+       "share": 0.6,
+       "col": "7fb24d",
+       "lines": [
+        "🙂 60",
+        "◆ 0",
+        "Waits for 8 PM"
+       ]
+      },
+      {
+       "c": {
+        "name": "Gara",
+        "role": "damage",
+        "cls": "Brawler",
+        "star": 3,
+        "lv": 2
+       },
+       "t": "Gara",
+       "share": 0.6,
+       "col": "7fb24d",
+       "lines": [
+        "🙂 60",
+        "◆ 0",
+        "Waits for 8 PM"
+       ]
+      },
+      {
+       "c": {
+        "name": "Sora",
+        "role": "healer",
+        "star": 1,
+        "lv": 1
+       },
+       "t": "Sora",
+       "share": 0.5,
+       "col": "7fb24d",
+       "lines": [
+        "🙂 50",
+        "◆ 0",
+        "Waits for 8 PM"
+       ]
+      },
+      {
+       "c": {
+        "name": "Kestar",
+        "role": "damage",
+        "cls": "Archer",
+        "star": 1,
+        "lv": 1
+       },
+       "t": "Kestar",
+       "share": 0.5,
+       "col": "7fb24d",
+       "lines": [
+        "🙂 50",
+        "◆ 0",
+        "Waits for 8 PM"
+       ]
+      },
+      {
+       "c": {
+        "name": "Brynor",
+        "role": "sabotager",
+        "star": 1,
+        "lv": 1
+       },
+       "t": "Brynor",
+       "share": 0.5,
+       "col": "7fb24d",
+       "lines": [
+        "🙂 50",
+        "◆ 0",
+        "Waits for 8 PM"
+       ]
+      },
+      {
+       "c": {
+        "name": "Vexis",
+        "role": "healer",
+        "star": 1,
+        "lv": 1
+       },
+       "t": "Vexis",
+       "share": 0.5,
+       "col": "7fb24d",
+       "lines": [
+        "🙂 50",
+        "◆ 0",
+        "Waits for 8 PM"
+       ]
+      }
+     ]
+    },
+    {
+     "k": "words",
+     "t": "The stable is free, but nobody eats there and spirits sink. Give them work: a day of it pays ◆ 60.",
+     "mute": true
+    },
+    {
+     "k": "words",
+     "t": "Pantry: 39 🌾. Each fed guest eats 1 food per hour. On the menu: Simple stew.\nThe happiness of a guest who is fed settles around 70.",
+     "mute": true
+    },
+    {
+     "k": "title",
+     "t": "Kitchen"
+    },
+    {
+     "k": "words",
+     "t": "Each chef cooks for 5 guests, more with practice, and sleeps here for free, and chefs cook better meals as the inn levels up. Champions too afraid to fight often find their calling here.",
+     "mute": true
+    },
+    {
+     "k": "cards",
+     "list": [
+      {
+       "ic": "🍳",
+       "lines": [
+        "Hire a chef"
+       ],
+       "what": "cf",
+       "with": {
+        "k": "0"
+       }
+      }
+     ]
+    },
+    {
+     "k": "box",
+     "parts": [
+      {
+       "k": "title",
+       "t": "Upgrade to Lv 2",
+       "size": 16
+      },
+      {
+       "k": "words",
+       "t": "Opens wing 2 (5 beds) and room for another chef. All chefs learn to cook hearty roast. The happiness of fed guests then settles around 80.",
+       "mute": true
+      },
+      {
+       "k": "mats",
+       "t": "Requirements",
+       "list": [
+        {
+         "ic": "🌀",
+         "t": "Trips brought home 1/3",
+         "share": 0.333333,
+         "ok": false
+        },
+        {
+         "ic": "🪵",
+         "t": "Wood 199/200",
+         "share": 0.995,
+         "ok": false
+        },
+        {
+         "ic": "🪨",
+         "t": "Stone 118/140",
+         "share": 0.8428570000000001,
+         "ok": false
+        },
+        {
+         "ic": "◆",
+         "t": "Crystals 1650/600",
+         "share": 1,
+         "ok": true
+        }
+       ]
+      },
+      {
+       "k": "go",
+       "list": [
+        {
+         "t": "Upgrade the inn",
+         "what": "la",
+         "with": {
+          "k": "up"
+         },
+         "off": true,
+         "kind": "go"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "name": "homes",
+  "page": "sheet",
+  "state": {
+   "tab": "town",
+   "say": "You have enough loot to build or upgrade a Forge. Tap an empty lot or a building in town.",
+   "parts": [
+    {
+     "k": "title",
+     "t": "Homes in the Inn Quarter",
+     "button": {
+      "t": "‹ Back to town",
+      "what": "hmb",
+      "with": {}
+     }
+    },
+    {
+     "k": "cards",
+     "list": [
+      {
+       "ic": "🏡",
+       "t": "House 1",
+       "lines": [
+        "Aria"
+       ]
+      },
+      {
+       "ic": "🏠",
+       "t": "House 2",
+       "lines": [
+        "For sale: ◆ 1500"
+       ],
+       "what": "hm",
+       "with": {
+        "k": "1"
+       },
+       "on": true
+      },
+      {
+       "ic": "🏠",
+       "t": "House 3",
+       "lines": [
+        "For sale: ◆ 1500"
+       ],
+       "what": "hm",
+       "with": {
+        "k": "2"
+       }
+      },
+      {
+       "ic": "🏠",
+       "t": "House 4",
+       "lines": [
+        "For sale: ◆ 1500"
+       ],
+       "what": "hm",
+       "with": {
+        "k": "3"
+       }
+      },
+      {
+       "ic": "🏠",
+       "t": "House 5",
+       "lines": [
+        "For sale: ◆ 1500"
+       ],
+       "what": "hm",
+       "with": {
+        "k": "4"
+       }
+      },
+      {
+       "ic": "🏠",
+       "t": "House 6",
+       "lines": [
+        "For sale: ◆ 1500"
+       ],
+       "what": "hm",
+       "with": {
+        "k": "5"
+       }
+      }
+     ]
+    },
+    {
+     "k": "box",
+     "parts": [
+      {
+       "k": "words",
+       "t": "Who moves into house 2?"
+      },
+      {
+       "k": "cards",
+       "list": [
+        {
+         "c": {
+          "name": "Garel",
+          "role": "healer",
+          "star": 2,
+          "lv": 2
+         },
+         "t": "Garel",
+         "lines": [
+          "🙂 Content"
+         ],
+         "what": "hw",
+         "with": {
+          "k": "0"
+         }
+        },
+        {
+         "c": {
+          "name": "Gara",
+          "role": "damage",
+          "cls": "Brawler",
+          "star": 3,
+          "lv": 2
+         },
+         "t": "Gara",
+         "lines": [
+          "🙂 Content"
+         ],
+         "what": "hw",
+         "with": {
+          "k": "1"
+         }
+        },
+        {
+         "c": {
+          "name": "Sora",
+          "role": "healer",
+          "star": 1,
+          "lv": 1
+         },
+         "t": "Sora",
+         "lines": [
+          "🙂 Content"
+         ],
+         "what": "hw",
+         "with": {
+          "k": "2"
+         }
+        },
+        {
+         "c": {
+          "name": "Kestar",
+          "role": "damage",
+          "cls": "Archer",
+          "star": 1,
+          "lv": 1
+         },
+         "t": "Kestar",
+         "lines": [
+          "🙂 Content"
+         ],
+         "what": "hw",
+         "with": {
+          "k": "3"
+         }
+        },
+        {
+         "c": {
+          "name": "Brynor",
+          "role": "sabotager",
+          "star": 1,
+          "lv": 1
+         },
+         "t": "Brynor",
+         "lines": [
+          "🙂 Content"
+         ],
+         "what": "hw",
+         "with": {
+          "k": "4"
+         }
+        },
+        {
+         "c": {
+          "name": "Vexis",
+          "role": "healer",
+          "star": 1,
+          "lv": 1
+         },
+         "t": "Vexis",
+         "lines": [
+          "🙂 Content"
+         ],
+         "what": "hw",
+         "with": {
+          "k": "5"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "name": "room",
+  "page": "room",
+  "bare": true,
+  "state": {
+   "name": "🏠 Budget Inn",
+   "build": false,
+   "panel": {
+    "parts": [
+     {
+      "k": "words",
+      "t": "[b]Sora ★[/b] · 🙂 Content\nWalk on to stop."
+     },
+     {
+      "k": "go",
+      "list": [
+       {
+        "t": "💬 Chat",
+        "what": "ia",
+        "with": {
+         "k": "chat"
+        },
+        "kind": "go"
+       },
+       {
+        "t": "🎮 Control Sora",
+        "what": "ia",
+        "with": {
+         "k": "swap"
+        },
+        "kind": "go"
+       }
+      ]
+     }
+    ]
+   },
+   "near": {
+    "t": "Sora",
+    "sign": "💬",
+    "talk": true
+   },
+   "y": 150,
+   "names": [
+    {
+     "t": "Aria",
+     "x": 420,
+     "y": 150,
+     "you": true
+    },
+    {
+     "t": "Sora",
+     "x": 520,
+     "y": 170
+    }
+   ]
+  }
+ },
+ {
+  "name": "room, furnishing",
+  "page": "room",
+  "bare": true,
+  "state": {
+   "name": "🏠 Budget Inn",
+   "build": true,
+   "panel": {
+    "parts": [
+     {
+      "k": "words",
+      "t": "Pick furniture, then tap the grid. Tap your own furniture to move or store it."
+     },
+     {
+      "k": "cards",
+      "least": 78,
+      "list": [
+       {
+        "ic": "🪑",
+        "lines": [
+         "🪵8"
+        ],
+        "t": "Chair",
+        "what": "if",
+        "with": {
+         "k": "chair"
+        }
+       },
+       {
+        "ic": "🪴",
+        "lines": [
+         "🪵4 🌿4"
+        ],
+        "t": "Potted plant",
+        "what": "if",
+        "with": {
+         "k": "plant"
+        }
+       },
+       {
+        "ic": "🏮",
+        "lines": [
+         "🪵4 ◆30"
+        ],
+        "t": "Lantern",
+        "what": "if",
+        "with": {
+         "k": "lamp"
+        }
+       },
+       {
+        "ic": "🛢️",
+        "lines": [
+         "🪵10"
+        ],
+        "t": "Barrel",
+        "what": "if",
+        "with": {
+         "k": "barrel"
+        }
+       },
+       {
+        "ic": "🍽️",
+        "lines": [
+         "🪵16"
+        ],
+        "t": "Table",
+        "what": "if",
+        "with": {
+         "k": "table"
+        }
+       },
+       {
+        "ic": "📚",
+        "lines": [
+         "🪵20 ◆50"
+        ],
+        "t": "Bookshelf",
+        "what": "if",
+        "with": {
+         "k": "shelf"
+        }
+       },
+       {
+        "ic": "🛋️",
+        "lines": [
+         "🪵24 ◆100"
+        ],
+        "t": "Couch",
+        "what": "if",
+        "with": {
+         "k": "couch"
+        }
+       },
+       {
+        "ic": "🧶",
+        "lines": [
+         "◆125"
+        ],
+        "t": "Rug",
+        "what": "if",
+        "with": {
+         "k": "rug"
+        }
+       },
+       {
+        "ic": "🗿",
+        "lines": [
+         "🪨30 ◆75"
+        ],
+        "t": "Statue",
+        "what": "if",
+        "with": {
+         "k": "statue"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "names": []
+  }
+ },
+ {
+  "name": "the hero, a tank",
+  "page": "units",
+  "state": {
+   "tab": "units",
+   "say": "You have enough loot to build or upgrade a Forge. Tap an empty lot or a building in town.",
+   "count": "",
+   "cards": [
+    {
+     "c": {
+      "name": "Aria",
+      "role": "tank",
+      "hero": true,
+      "col": "#8a5bb8",
+      "crest": "🔥",
+      "star": 2,
+      "lv": 2
+     },
+     "signs": [
+      "🛡️"
+     ]
+    },
+    {
+     "c": {
+      "name": "Garel",
+      "role": "healer",
+      "star": 2,
+      "lv": 2
+     },
+     "signs": [
+      "💚"
+     ]
+    },
+    {
+     "c": {
+      "name": "Gara",
+      "role": "damage",
+      "cls": "Brawler",
+      "star": 3,
+      "lv": 2
+     },
+     "signs": [
+      "⚔️"
+     ]
+    },
+    {
+     "c": {
+      "name": "Sora",
+      "role": "healer",
+      "star": 1,
+      "lv": 1
+     },
+     "signs": [
+      "💚"
+     ]
+    },
+    {
+     "c": {
+      "name": "Kestar",
+      "role": "damage",
+      "cls": "Archer",
+      "star": 1,
+      "lv": 1
+     },
+     "signs": [
+      "⚔️"
+     ]
+    },
+    {
+     "c": {
+      "name": "Brynor",
+      "role": "sabotager",
+      "star": 1,
+      "lv": 1
+     },
+     "signs": [
+      "☠️"
+     ]
+    },
+    {
+     "c": {
+      "name": "Vexis",
+      "role": "healer",
+      "star": 1,
+      "lv": 1
+     },
+     "signs": [
+      "💚"
+     ]
+    },
+    {
+     "c": {
+      "name": "Halor",
+      "role": "healer",
+      "star": 1,
+      "lv": 1
+     },
+     "signs": [
+      "💚"
+     ]
+    }
+   ]
+  },
+  "over": [
+   "creator",
+   {
+    "c": {
+     "col": "8a5bb8",
+     "crest": "🦅"
+    },
+    "sign": "🛡️",
+    "name": "Branen",
+    "sub": "★★ Tank · Brave",
+    "intro": "Your town has no hero yet. Your hero is the champion you walk as in town and the one who leads the party underground. A hero who falls is gone for good: your champions carry on without them.",
+    "parts": [
+     {
+      "k": "title",
+      "t": "Name",
+      "size": 14
+     },
+     {
+      "k": "input",
+      "t": "Name",
+      "text": "Branen",
+      "most": 14,
+      "what": "name",
+      "dice": "dice"
+     },
+     {
+      "k": "title",
+      "t": "Role",
+      "size": 14
+     },
+     {
+      "k": "chips",
+      "list": [
+       {
+        "t": "🛡️ Tank",
+        "what": "h",
+        "with": {
+         "k": "role",
+         "v": "tank"
+        },
+        "on": true
+       },
+       {
+        "t": "💚 Healer",
+        "what": "h",
+        "with": {
+         "k": "role",
+         "v": "healer"
+        }
+       },
+       {
+        "t": "⚔️ Damage dealer",
+        "what": "h",
+        "with": {
+         "k": "role",
+         "v": "damage"
+        }
+       },
+       {
+        "t": "✨ Enhancer",
+        "what": "h",
+        "with": {
+         "k": "role",
+         "v": "enhancer"
+        }
+       },
+       {
+        "t": "☠️ Sabotager",
+        "what": "h",
+        "with": {
+         "k": "role",
+         "v": "sabotager"
+        }
+       }
+      ]
+     },
+     {
+      "k": "words",
+      "t": "Stands in front and draws the monsters onto themselves.",
+      "mute": true
+     },
+     {
+      "k": "title",
+      "t": "Personality",
+      "size": 14
+     },
+     {
+      "k": "chips",
+      "list": [
+       {
+        "t": "Cheerful",
+        "what": "h",
+        "with": {
+         "k": "pers",
+         "v": "Cheerful"
+        }
+       },
+       {
+        "t": "Brave",
+        "what": "h",
+        "with": {
+         "k": "pers",
+         "v": "Brave"
+        },
+        "on": true
+       },
+       {
+        "t": "Shy",
+        "what": "h",
+        "with": {
+         "k": "pers",
+         "v": "Shy"
+        }
+       },
+       {
+        "t": "Hot-headed",
+        "what": "h",
+        "with": {
+         "k": "pers",
+         "v": "Hot-headed"
+        }
+       },
+       {
+        "t": "Calm",
+        "what": "h",
+        "with": {
+         "k": "pers",
+         "v": "Calm"
+        }
+       },
+       {
+        "t": "Proud",
+        "what": "h",
+        "with": {
+         "k": "pers",
+         "v": "Proud"
+        }
+       },
+       {
+        "t": "Kind",
+        "what": "h",
+        "with": {
+         "k": "pers",
+         "v": "Kind"
+        }
+       },
+       {
+        "t": "Loner",
+        "what": "h",
+        "with": {
+         "k": "pers",
+         "v": "Loner"
+        }
+       },
+       {
+        "t": "Curious",
+        "what": "h",
+        "with": {
+         "k": "pers",
+         "v": "Curious"
+        }
+       },
+       {
+        "t": "Stubborn",
+        "what": "h",
+        "with": {
+         "k": "pers",
+         "v": "Stubborn"
+        }
+       }
+      ]
+     },
+     {
+      "k": "words",
+      "t": "Faces danger head-on. It shapes how they get along with others.",
+      "mute": true
+     },
+     {
+      "k": "title",
+      "t": "Crest",
+      "size": 14
+     },
+     {
+      "k": "chips",
+      "list": [
+       {
+        "t": "🦁",
+        "what": "h",
+        "with": {
+         "k": "crest",
+         "v": "🦁"
+        }
+       },
+       {
+        "t": "🐺",
+        "what": "h",
+        "with": {
+         "k": "crest",
+         "v": "🐺"
+        }
+       },
+       {
+        "t": "🦅",
+        "what": "h",
+        "with": {
+         "k": "crest",
+         "v": "🦅"
+        },
+        "on": true
+       },
+       {
+        "t": "🐉",
+        "what": "h",
+        "with": {
+         "k": "crest",
+         "v": "🐉"
+        }
+       },
+       {
+        "t": "🌙",
+        "what": "h",
+        "with": {
+         "k": "crest",
+         "v": "🌙"
+        }
+       },
+       {
+        "t": "☀️",
+        "what": "h",
+        "with": {
+         "k": "crest",
+         "v": "☀️"
+        }
+       },
+       {
+        "t": "🌹",
+        "what": "h",
+        "with": {
+         "k": "crest",
+         "v": "🌹"
+        }
+       },
+       {
+        "t": "🗝️",
+        "what": "h",
+        "with": {
+         "k": "crest",
+         "v": "🗝️"
+        }
+       },
+       {
+        "t": "🔥",
+        "what": "h",
+        "with": {
+         "k": "crest",
+         "v": "🔥"
+        }
+       },
+       {
+        "t": "❄️",
+        "what": "h",
+        "with": {
+         "k": "crest",
+         "v": "❄️"
+        }
+       },
+       {
+        "t": "🌿",
+        "what": "h",
+        "with": {
+         "k": "crest",
+         "v": "🌿"
+        }
+       },
+       {
+        "t": "⚔️",
+        "what": "h",
+        "with": {
+         "k": "crest",
+         "v": "⚔️"
+        }
+       }
+      ]
+     },
+     {
+      "k": "title",
+      "t": "Color",
+      "size": 14
+     },
+     {
+      "k": "colours",
+      "list": [
+       {
+        "t": "Color",
+        "what": "h",
+        "with": {
+         "k": "col",
+         "v": "#c9a227"
+        },
+        "col": "#c9a227"
+       },
+       {
+        "t": "Color",
+        "what": "h",
+        "with": {
+         "k": "col",
+         "v": "#b3452f"
+        },
+        "col": "#b3452f"
+       },
+       {
+        "t": "Color",
+        "what": "h",
+        "with": {
+         "k": "col",
+         "v": "#4f7fd9"
+        },
+        "col": "#4f7fd9"
+       },
+       {
+        "t": "Color",
+        "what": "h",
+        "with": {
+         "k": "col",
+         "v": "#3f9a5a"
+        },
+        "col": "#3f9a5a"
+       },
+       {
+        "t": "Color",
+        "what": "h",
+        "with": {
+         "k": "col",
+         "v": "#8a5bb8"
+        },
+        "on": true,
+        "col": "#8a5bb8"
+       },
+       {
+        "t": "Color",
+        "what": "h",
+        "with": {
+         "k": "col",
+         "v": "#d8d8e0"
+        },
+        "col": "#d8d8e0"
+       },
+       {
+        "t": "Color",
+        "what": "h",
+        "with": {
+         "k": "col",
+         "v": "#2f2f3a"
+        },
+        "col": "#2f2f3a"
+       },
+       {
+        "t": "Color",
+        "what": "h",
+        "with": {
+         "k": "col",
+         "v": "#d9772b"
+        },
+        "col": "#d9772b"
+       }
+      ]
+     },
+     {
+      "k": "words",
+      "t": "Your hero starts at 2★ with above-average potential.",
+      "mute": true
+     }
+    ],
+    "why": ""
+   }
+  ]
+ },
+ {
+  "name": "the hero, a mage",
+  "page": "units",
+  "state": {
+   "tab": "units",
+   "say": "You have enough loot to build or upgrade a Forge. Tap an empty lot or a building in town.",
+   "count": "",
+   "cards": [
+    {
+     "c": {
+      "name": "Aria",
+      "role": "tank",
+      "hero": true,
+      "col": "#8a5bb8",
+      "crest": "🔥",
+      "star": 2,
+      "lv": 2
+     },
+     "signs": [
+      "🛡️"
+     ]
+    },
+    {
+     "c": {
+      "name": "Garel",
+      "role": "healer",
+      "star": 2,
+      "lv": 2
+     },
+     "signs": [
+      "💚"
+     ]
+    },
+    {
+     "c": {
+      "name": "Gara",
+      "role": "damage",
+      "cls": "Brawler",
+      "star": 3,
+      "lv": 2
+     },
+     "signs": [
+      "⚔️"
+     ]
+    },
+    {
+     "c": {
+      "name": "Sora",
+      "role": "healer",
+      "star": 1,
+      "lv": 1
+     },
+     "signs": [
+      "💚"
+     ]
+    },
+    {
+     "c": {
+      "name": "Kestar",
+      "role": "damage",
+      "cls": "Archer",
+      "star": 1,
+      "lv": 1
+     },
+     "signs": [
+      "⚔️"
+     ]
+    },
+    {
+     "c": {
+      "name": "Brynor",
+      "role": "sabotager",
+      "star": 1,
+      "lv": 1
+     },
+     "signs": [
+      "☠️"
+     ]
+    },
+    {
+     "c": {
+      "name": "Vexis",
+      "role": "healer",
+      "star": 1,
+      "lv": 1
+     },
+     "signs": [
+      "💚"
+     ]
+    },
+    {
+     "c": {
+      "name": "Halor",
+      "role": "healer",
+      "star": 1,
+      "lv": 1
+     },
+     "signs": [
+      "💚"
+     ]
+    }
+   ]
+  },
+  "over": [
+   "creator",
+   {
+    "c": {
+     "col": "4f7fd9",
+     "crest": "🗝️"
+    },
+    "sign": "⚔️",
+    "name": "Dunwyn",
+    "sub": "★★ Damage dealer · Mage · Brave",
+    "intro": "Your town has no hero yet. Your hero is the champion you walk as in town and the one who leads the party underground. A hero who falls is gone for good: your champions carry on without them.",
+    "parts": [
+     {
+      "k": "title",
+      "t": "Name",
+      "size": 14
+     },
+     {
+      "k": "input",
+      "t": "Name",
+      "text": "Dunwyn",
+      "most": 14,
+      "what": "name",
+      "dice": "dice"
+     },
+     {
+      "k": "title",
+      "t": "Role",
+      "size": 14
+     },
+     {
+      "k": "chips",
+      "list": [
+       {
+        "t": "🛡️ Tank",
+        "what": "h",
+        "with": {
+         "k": "role",
+         "v": "tank"
+        }
+       },
+       {
+        "t": "💚 Healer",
+        "what": "h",
+        "with": {
+         "k": "role",
+         "v": "healer"
+        }
+       },
+       {
+        "t": "⚔️ Damage dealer",
+        "what": "h",
+        "with": {
+         "k": "role",
+         "v": "damage"
+        },
+        "on": true
+       },
+       {
+        "t": "✨ Enhancer",
+        "what": "h",
+        "with": {
+         "k": "role",
+         "v": "enhancer"
+        }
+       },
+       {
+        "t": "☠️ Sabotager",
+        "what": "h",
+        "with": {
+         "k": "role",
+         "v": "sabotager"
+        }
+       }
+      ]
+     },
+     {
+      "k": "words",
+      "t": "Brings the monsters down. Choose how they fight below.",
+      "mute": true
+     },
+     {
+      "k": "title",
+      "t": "Class",
+      "size": 14
+     },
+     {
+      "k": "chips",
+      "list": [
+       {
+        "t": "Archer",
+        "what": "h",
+        "with": {
+         "k": "cls",
+         "v": "Archer"
+        }
+       },
+       {
+        "t": "Mage",
+        "what": "h",
+        "with": {
+         "k": "cls",
+         "v": "Mage"
+        },
+        "on": true
+       },
+       {
+        "t": "Brawler",
+        "what": "h",
+        "with": {
+         "k": "cls",
+         "v": "Brawler"
+        }
+       },
+       {
+        "t": "Assassin",
+        "what": "h",
+        "with": {
+         "k": "cls",
+         "v": "Assassin"
+        }
+       },
+       {
+        "t": "Necromancer",
+        "what": "h",
+        "with": {
+         "k": "cls",
+         "v": "Necromancer"
+        }
+       }
+      ]
+     },
+     {
+      "k": "words",
+      "t": "Ignores armor and hits monsters close to the target too.",
+      "mute": true
+     },
+     {
+      "k": "title",
+      "t": "Element",
+      "size": 14
+     },
+     {
+      "k": "chips",
+      "list": [
+       {
+        "t": "🔥 Fire",
+        "what": "h",
+        "with": {
+         "k": "el",
+         "v": "fire"
+        }
+       },
+       {
+        "t": "💧 Water",
+        "what": "h",
+        "with": {
+         "k": "el",
+         "v": "water"
+        }
+       },
+       {
+        "t": "⛰️ Earth",
+        "what": "h",
+        "with": {
+         "k": "el",
+         "v": "earth"
+        }
+       },
+       {
+        "t": "🌪️ Wind",
+        "what": "h",
+        "with": {
+         "k": "el",
+         "v": "wind"
+        }
+       },
+       {
+        "t": "🌩️ Lightning",
+        "what": "h",
+        "with": {
+         "k": "el",
+         "v": "lightning"
+        }
+       }
+      ]
+     },
+     {
+      "k": "words",
+      "t": "Their spells follow this element as they grow.",
+      "mute": true
+     },
+     {
+      "k": "title",
+      "t": "Personality",
+      "size": 14
+     },
+     {
+      "k": "chips",
+      "list": [
+       {
+        "t": "Cheerful",
+        "what": "h",
+        "with": {
+         "k": "pers",
+         "v": "Cheerful"
+        }
+       },
+       {
+        "t": "Brave",
+        "what": "h",
+        "with": {
+         "k": "pers",
+         "v": "Brave"
+        },
+        "on": true
+       },
+       {
+        "t": "Shy",
+        "what": "h",
+        "with": {
+         "k": "pers",
+         "v": "Shy"
+        }
+       },
+       {
+        "t": "Hot-headed",
+        "what": "h",
+        "with": {
+         "k": "pers",
+         "v": "Hot-headed"
+        }
+       },
+       {
+        "t": "Calm",
+        "what": "h",
+        "with": {
+         "k": "pers",
+         "v": "Calm"
+        }
+       },
+       {
+        "t": "Proud",
+        "what": "h",
+        "with": {
+         "k": "pers",
+         "v": "Proud"
+        }
+       },
+       {
+        "t": "Kind",
+        "what": "h",
+        "with": {
+         "k": "pers",
+         "v": "Kind"
+        }
+       },
+       {
+        "t": "Loner",
+        "what": "h",
+        "with": {
+         "k": "pers",
+         "v": "Loner"
+        }
+       },
+       {
+        "t": "Curious",
+        "what": "h",
+        "with": {
+         "k": "pers",
+         "v": "Curious"
+        }
+       },
+       {
+        "t": "Stubborn",
+        "what": "h",
+        "with": {
+         "k": "pers",
+         "v": "Stubborn"
+        }
+       }
+      ]
+     },
+     {
+      "k": "words",
+      "t": "Faces danger head-on. It shapes how they get along with others.",
+      "mute": true
+     },
+     {
+      "k": "title",
+      "t": "Crest",
+      "size": 14
+     },
+     {
+      "k": "chips",
+      "list": [
+       {
+        "t": "🦁",
+        "what": "h",
+        "with": {
+         "k": "crest",
+         "v": "🦁"
+        }
+       },
+       {
+        "t": "🐺",
+        "what": "h",
+        "with": {
+         "k": "crest",
+         "v": "🐺"
+        }
+       },
+       {
+        "t": "🦅",
+        "what": "h",
+        "with": {
+         "k": "crest",
+         "v": "🦅"
+        }
+       },
+       {
+        "t": "🐉",
+        "what": "h",
+        "with": {
+         "k": "crest",
+         "v": "🐉"
+        }
+       },
+       {
+        "t": "🌙",
+        "what": "h",
+        "with": {
+         "k": "crest",
+         "v": "🌙"
+        }
+       },
+       {
+        "t": "☀️",
+        "what": "h",
+        "with": {
+         "k": "crest",
+         "v": "☀️"
+        }
+       },
+       {
+        "t": "🌹",
+        "what": "h",
+        "with": {
+         "k": "crest",
+         "v": "🌹"
+        }
+       },
+       {
+        "t": "🗝️",
+        "what": "h",
+        "with": {
+         "k": "crest",
+         "v": "🗝️"
+        },
+        "on": true
+       },
+       {
+        "t": "🔥",
+        "what": "h",
+        "with": {
+         "k": "crest",
+         "v": "🔥"
+        }
+       },
+       {
+        "t": "❄️",
+        "what": "h",
+        "with": {
+         "k": "crest",
+         "v": "❄️"
+        }
+       },
+       {
+        "t": "🌿",
+        "what": "h",
+        "with": {
+         "k": "crest",
+         "v": "🌿"
+        }
+       },
+       {
+        "t": "⚔️",
+        "what": "h",
+        "with": {
+         "k": "crest",
+         "v": "⚔️"
+        }
+       }
+      ]
+     },
+     {
+      "k": "title",
+      "t": "Color",
+      "size": 14
+     },
+     {
+      "k": "colours",
+      "list": [
+       {
+        "t": "Color",
+        "what": "h",
+        "with": {
+         "k": "col",
+         "v": "#c9a227"
+        },
+        "col": "#c9a227"
+       },
+       {
+        "t": "Color",
+        "what": "h",
+        "with": {
+         "k": "col",
+         "v": "#b3452f"
+        },
+        "col": "#b3452f"
+       },
+       {
+        "t": "Color",
+        "what": "h",
+        "with": {
+         "k": "col",
+         "v": "#4f7fd9"
+        },
+        "on": true,
+        "col": "#4f7fd9"
+       },
+       {
+        "t": "Color",
+        "what": "h",
+        "with": {
+         "k": "col",
+         "v": "#3f9a5a"
+        },
+        "col": "#3f9a5a"
+       },
+       {
+        "t": "Color",
+        "what": "h",
+        "with": {
+         "k": "col",
+         "v": "#8a5bb8"
+        },
+        "col": "#8a5bb8"
+       },
+       {
+        "t": "Color",
+        "what": "h",
+        "with": {
+         "k": "col",
+         "v": "#d8d8e0"
+        },
+        "col": "#d8d8e0"
+       },
+       {
+        "t": "Color",
+        "what": "h",
+        "with": {
+         "k": "col",
+         "v": "#2f2f3a"
+        },
+        "col": "#2f2f3a"
+       },
+       {
+        "t": "Color",
+        "what": "h",
+        "with": {
+         "k": "col",
+         "v": "#d9772b"
+        },
+        "col": "#d9772b"
+       }
+      ]
+     },
+     {
+      "k": "words",
+      "t": "Your hero starts at 2★ with above-average potential.",
+      "mute": true
+     }
+    ],
+    "why": "Choose an element."
+   }
+  ]
+ },
+ {
+  "name": "battle, lost",
+  "page": "battle",
+  "bare": true,
+  "state": {
+   "units": [
+    {
+     "c": {
+      "name": "Aria",
+      "role": "tank",
+      "hero": true,
+      "col": "#8a5bb8",
+      "crest": "🔥",
+      "star": 2,
+      "lv": 2
+     },
+     "hp": 0,
+     "max": 227,
+     "mp": 150,
+     "mmax": 150,
+     "dead": true,
+     "sel": true,
+     "lead": true,
+     "lv": 2
+    },
+    {
+     "c": {
+      "name": "Garel",
+      "role": "healer",
+      "star": 2,
+      "lv": 2
+     },
+     "hp": 0,
+     "max": 123,
+     "mp": 300,
+     "mmax": 300,
+     "dead": true,
+     "sel": false,
+     "lead": false,
+     "lv": 2
+    },
+    {
+     "c": {
+      "name": "Gara",
+      "role": "damage",
+      "cls": "Brawler",
+      "star": 3,
+      "lv": 2
+     },
+     "hp": 0,
+     "max": 299,
+     "mp": 150,
+     "mmax": 150,
+     "dead": true,
+     "sel": false,
+     "lead": false,
+     "lv": 2
+    }
+   ],
+   "main": 0,
+   "switch": true,
+   "top": [
+    {
+     "t": "🏚️ Level 1: Goblin town",
+     "kind": "b"
+    },
+    {
+     "t": "👺 50/50"
+    },
+    {
+     "t": "🚩 0/8"
+    },
+    {
+     "t": "🧰 0/6"
+    }
+   ],
+   "news": "Drag on the left to move. Tap a champion to lead with them. Tap a monster to attack.",
+   "map_on": true,
+   "wheel": {
+    "big": {
+     "pic": "item:sword",
+     "name": "Attack"
+    },
+    "skills": [
+     {
+      "id": "t:taunt",
+      "pic": "skill:t:taunt",
+      "name": "Taunt",
+      "aim": "",
+      "reach": true,
+      "wait": 0.4998722590971738,
+      "say": "4.0s",
+      "off": true,
+      "dry": false
+     },
+     {
+      "id": "c:sweep",
+      "pic": "skill:c:sweep",
+      "name": "Sweeping Slash",
+      "aim": "arc",
+      "reach": true,
+      "wait": 0,
+      "say": "",
+      "off": false,
+      "dry": false
+     },
+     {
+      "id": "k:bash",
+      "pic": "skill:k:bash",
+      "name": "Shield Bash",
+      "aim": "",
+      "reach": true,
+      "wait": 0,
+      "say": "",
+      "off": false,
+      "dry": false
+     },
+     {
+      "id": "r:wind",
+      "pic": "skill:r:wind",
+      "name": "Second Wind",
+      "aim": "",
+      "reach": false,
+      "wait": 0,
+      "say": "",
+      "off": false,
+      "dry": false
+     }
+    ],
+    "more": [
+     {
+      "id": "w:wall",
+      "pic": "skill:w:wall",
+      "name": "Shield Wall",
+      "aim": "",
+      "reach": false,
+      "wait": 0,
+      "say": "",
+      "off": false,
+      "dry": false
+     }
+    ],
+    "potion": {
+     "k": "potionS",
+     "pic": "kind:potionS",
+     "name": "Minor healing potion",
+     "size": "Minor",
+     "count": 2,
+     "mana": false
+    },
+    "potions": [
+     {
+      "k": "potionS",
+      "pic": "kind:potionS",
+      "name": "Minor healing potion",
+      "size": "Minor",
+      "count": 2,
+      "mana": false
+     },
+     {
+      "k": "potion",
+      "pic": "kind:potion",
+      "name": "Regular healing potion",
+      "size": "Regular",
+      "count": 3,
+      "mana": false
+     },
+     {
+      "k": "tonicS",
+      "pic": "kind:tonicS",
+      "name": "Minor mana potion",
+      "size": "Minor",
+      "count": 2,
+      "mana": true
+     },
+     {
+      "k": "tonic",
+      "pic": "kind:tonic",
+      "name": "Regular mana potion",
+      "size": "Regular",
+      "count": 1,
+      "mana": true
+     }
+    ],
+    "dash": "ready",
+    "full": 1
+   },
+   "bar": []
+  },
+  "over": [
+   "told",
+   {
+    "title": "☠️ Defeat",
+    "text": "The party was beaten back after defeating 0 of 50 goblins. They bring home a quarter of the loot: 🪵10 🪨5. Fallen: Aria, Garel, Gara. They will not return. Their gear was lost with them. Champions in town grow afraid.",
+    "button": "Return to town"
+   }
+  ]
+ },
+ {
+  "name": "nobody left",
+  "page": "fallen",
+  "state": {
+   "sign": "🌀",
+   "title": "Nobody is left",
+   "text": "The dead will not come back. The portal draws crystals out of the Mist, and the days fly by until someone new comes through.",
+   "parts": [
+    {
+     "k": "mats",
+     "list": [
+      {
+       "ic": "◆",
+       "t": "2230 of 1500 crystals",
+       "share": 1,
+       "ok": false
+      }
+     ]
+    }
+   ],
+   "note": "The pantry has spoiled, and every building needs repair."
+  }
+ },
+ {
+  "name": "the town has fallen",
+  "page": "fallen",
+  "state": {
+   "sign": "🏚️",
+   "title": "The town has fallen",
+   "text": "Your last champion is gone, and there was nothing left to call another. 9 champions died for this town, which reached dungeon level 1.",
+   "note": "Towns before this one: 2. Deepest level ever reached: 1.",
+   "button": "Start a new town",
+   "parts": []
+  }
  }
 ]

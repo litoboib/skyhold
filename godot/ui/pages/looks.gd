@@ -4,7 +4,7 @@
 # Asks "tab" { k }, "look" { k, n }, "shuffle", "zoom", "reset", "cancel", "apply".
 extends "res://ui/page.gd"
 
-
+const Parts := preload("res://ui/look/parts.gd")
 
 func build() -> void:
 	var dark := ColorRect.new()
@@ -33,13 +33,7 @@ func build() -> void:
 		var list: Array = []
 		for q: Dictionary in r.list:
 			if q.get("col"):
-				var b := K.button("", asks("look", {k = r.k, n = q.n}), {kind = "bare", fill = false, wide = 42, low = 42, name = q.t})
-				var s := Panel.new()
-				s.add_theme_stylebox_override("panel", Iron.box({top = Color(q.col), low = Color(q.col), edge = Iron.RING if q.get("on") else Color("5a5348"), wide = 3.0 if q.get("on") else 1.0, round = 18.0}))
-				s.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				b.add_child(s)
-				s.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 3)
-				list.append(b)
+				list.append(Parts.swatch(K.merged(q, {what = "look", with = {k = r.k, n = q.n}}), ask))
 			else:
 				list.append(K.button(q.t, asks("look", {k = r.k, n = q.n}), {kind = "choice", on = q.get("on", false), size = 13, fill = false, wrap = false}))
 		racks.append(K.flow(list, 5))

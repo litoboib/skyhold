@@ -121,7 +121,7 @@ func by_hand() -> void:
 	row.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 12)
 	row.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	trying = true
-	show_sample(0)
+	named("lobby")
 
 
 func show_sample(i: int) -> void:
@@ -131,7 +131,7 @@ func show_sample(i: int) -> void:
 	stage.show_page(s.page, s.state, s.get("bare", false))
 	if s.get("over"):
 		stage.show_over(s.over[0], s.over[1])
-	floor_under.visible = trying and s.page == "battle" and not s.get("over")
+	floor_under.visible = trying and s.page == "battle"
 	if floor_under.visible:
 		floor_under.start(s.state, samples)
 
@@ -144,19 +144,115 @@ func named(n: String) -> bool:
 	return false
 
 
+# Where a tap leads by hand: "what" or "what key" to the sample that shows it.
+const LEADS := {
+	"settings": "settings",
+	"journal": "journal",
+	"town": "town",
+	"trip": "trip",
+	"look": "",
+	"add": "champions, a swap",
+	"swap": "champions, a swap",
+	"swap_off": "champions",
+	"back": "champions",
+	"appearance": "looks, hair",
+	"cancel": "champion",
+	"apply": "champion",
+	"act openlg": "inn",
+	"act openwild": "guild",
+	"act openwk": "smithy",
+	"act opendef": "defense",
+	"act openjail": "jail",
+	"act inside": "room",
+	"act build": "town, the forge",
+	"act enter": "battle",
+	"act mist": "mist",
+	"act walk": "street",
+	"act close": "town",
+	"act leave": "town",
+	"hall guard": "defense",
+	"hall jail": "jail",
+	"near": "street, a champion talks",
+	"in lodge": "room",
+	"lg": "inn",
+	"to lodge": "town, the inn hurt",
+	"to portal": "town, the portal",
+	"bar map": "town",
+	"bar places": "street, places",
+	"bar weather": "town, the weather",
+	"bar leave": "battle, won",
+	"bar pack": "pack, the bag",
+	"tab found": "pack, what was found",
+	"tab made": "pack, supplies",
+	"tab stash": "inventory",
+	"visit portal": "street, the portal",
+	"visit lodge": "street, a shopkeeper talks",
+	"next": "street",
+	"nearest": "street, places",
+	"build": "room, furnishing",
+	"leave": "town",
+	"op line": "the gift",
+	"op gift": "the guard",
+	"op fight": "who comes along",
+	"op go": "battle",
+	"op looks": "looks, hair",
+	"op naming": "the name",
+	"op named": "the choice",
+	"op take": "the crowd",
+	"found": "bells",
+	"tale": "town",
+	"trip look": "mist",
+	"answer": "trip, what came of it",
+}
+const PINS := {
+	"portal": "town, the portal",
+	"guard": "town, the hall",
+	"chamber": "town, the summoning hall",
+	"lodge": "town, the inn hurt",
+	"0": "town, the forge",
+	"1": "town, the farm wrecked",
+	"weather": "town, the weather",
+	"wild": "guild",
+	"synth": "synthesis",
+}
+const PEOPLE := {"combat": "champion", "social": "champion, social", "skills": "champion, skills", "gear": "champion, gear", "skins": "champion, skins"}
+
+
 # By hand: what a tap asks for leads to the sample that shows it.
 func asked(what: String, with: Dictionary) -> void:
-	if floor_under.visible:
+	if floor_under.visible and not stage.over:
 		floor_under.heard(what, with)
+		if what != "bar" or with.get("k") not in ["pack", "leave"]:
+			return
+	var k := str(with.get("k", ""))
+	if what == "op" and samples[at].name == "bells":
+		named("the five")
 		return
 	match what:
 		"go":
-			named({units = "units", party = "party", inv = "inventory", recruit = "chamber", store = "store", town = "town", lobby = "lobby"}.get(with.tab, ""))
-		"town":
-			named("town")
-		"settings", "journal":
-			named(what)
-		"close", "yes", "no":
+			if with.has("tab"):
+				named({units = "champions", party = "party", inv = "inventory", recruit = "chamber", store = "store", town = "town", lobby = "lobby"}.get(with.tab, ""))
+		"pin":
+			named(PINS.get(k, "town, a free lot"))
+		"card":
+			named("champion")
+		"pick":
+			named("the choice")
+		"tab":
+			if samples[at].page == "champion":
+				named(PEOPLE.get(k, "champion"))
+			elif samples[at].page == "looks":
+				named("looks, " + k.to_lower())
+			else:
+				named(LEADS.get("tab " + k, ""))
+		"j":
+			for n: String in ["quests", "bonds", "market", "square", "heroes"]:
+				if with.get("value") and str(with.value).to_lower() == n:
+					named("journal, the square" if n == "square" else "journal, " + n)
+					return
+			if with.get("value") == "Gazette":
+				named("journal")
+		"close", "yes", "no", "aside", "later", "tax", "done":
 			stage.show_over()
 		"set":
 			if stage.over:
@@ -165,3 +261,8 @@ func asked(what: String, with: Dictionary) -> void:
 					stage.set_text_size(with.value)
 				elif not with.value is float:
 					stage.over.show_state(stage.shown_over[1])
+		_:
+			if what.ends_with("b") and what in ["lgb", "wdb", "wkb", "dfb", "syb", "hmb"]:
+				named("town")
+			elif not named(LEADS.get(what + " " + k, LEADS.get(what, ""))) and stage.over and what == "trip":
+				stage.show_over()

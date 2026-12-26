@@ -6,7 +6,7 @@ const fs = require('fs'),
   path = require('path');
 const { open, newGame, closeBrowser } = require('../../../tests/lib');
 const { setup, START } = require('../../../scripts/lookscreens.js');
-const LIST = ['opening', 'first', 'champions', 'town', 'map', 'battle'].map(n =>
+const LIST = ['opening', 'first', 'champions', 'town', 'map', 'battle', 'last'].map(n =>
   require('./samples/' + n + '.js'),
 );
 

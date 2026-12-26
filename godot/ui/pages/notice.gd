@@ -8,7 +8,9 @@ const Parts := preload("res://ui/look/parts.gd")
 
 
 func build() -> void:
-	var head: Array = [K.title(state.title, 18)]
+	var head: Array = [K.title(state.title, 18, {wrap = not state.get("small", false)})]
+	if state.get("small"):
+		head[0].size_flags_horizontal = Control.SIZE_FILL
 	if state.get("side"):
 		head.append(K.mute(state.side, {right = not state.get("small", false)}))
 	var inside: Control = K.col(Parts.make(state.parts, ask), 7)
