@@ -20,7 +20,11 @@ window/handheld/orientation=4
 [importer_defaults]
 
 scene={
-"gltf/embedded_image_handling": 2
+"gltf/embedded_image_handling": 2,
+"meshes/create_shadow_meshes": false,
+"meshes/ensure_tangents": false,
+"meshes/generate_lods": false,
+"meshes/light_baking": 0
 }
 
 [input_devices]
@@ -34,3 +38,134 @@ renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 textures/vram_compression/import_etc2_astc=true
 anti_aliasing/quality/msaa_3d=1
+
+[shader_globals]
+
+sun_way={
+"type": "vec3",
+"value": Vector3(0, 1, 0)
+}
+sun_light={
+"type": "vec3",
+"value": Vector3(1, 1, 1)
+}
+sky_light={
+"type": "vec3",
+"value": Vector3(1, 1, 1)
+}
+floor_light={
+"type": "vec3",
+"value": Vector3(1, 1, 1)
+}
+haze_color={
+"type": "vec3",
+"value": Vector3(1, 1, 1)
+}
+haze={
+"type": "vec4",
+"value": Vector4(1000, 1, 0, 0)
+}
+shade_at={
+"type": "mat4",
+"value": Projection(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9, 9, 9, 1)
+}
+shade_map={
+"type": "sampler2D",
+"value": ""
+}
+lamp_at_0={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+lamp_hue_0={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 2)
+}
+lamp_at_1={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+lamp_hue_1={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 2)
+}
+lamp_at_2={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+lamp_hue_2={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 2)
+}
+lamp_at_3={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+lamp_hue_3={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 2)
+}
+lamp_at_4={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+lamp_hue_4={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 2)
+}
+lamp_at_5={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+lamp_hue_5={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 2)
+}
+lamp_at_6={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+lamp_hue_6={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 2)
+}
+lamp_at_7={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+lamp_hue_7={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 2)
+}
+lamp_at_8={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+lamp_hue_8={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 2)
+}
+lamp_at_9={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+lamp_hue_9={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 2)
+}
+lamp_at_10={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+lamp_hue_10={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 2)
+}
+lamp_at_11={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+lamp_hue_11={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 2)
+}

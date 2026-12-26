@@ -1,6 +1,12 @@
 ## Where the game starts. Shows one place at a time (the town, a battle, a trip, a room).
 extends Node
 
+const FIRST := preload("res://scenes/trial/walk.tscn")
+
+
+func _ready() -> void:
+	show_place(FIRST)
+
 
 ## Frees the place shown and puts another in its stead.
 func show_place(scene: PackedScene) -> Node:

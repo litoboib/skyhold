@@ -1,0 +1,59 @@
+## The paints everything in 3D wears: one shader for each mix of pieces (thing.gdshaderinc), made once.
+class_name Paint
+
+const MAIN := 1  ## the layer the player's camera sees
+const SHADE := 2  ## the layer only the sun's camera sees: copies that throw shadows
+
+static var _shaders := {}
+static var _shade: ShaderMaterial
+
+
+## what: which pieces it has. picture, panes: textures. corners: colours at the corners. plain: takes no light.
+## through: see-through; add: laid over as light. both: seen from both sides. cut: where a picture is cut off.
+## roofs: a house's roof colours. dots: points. boned: whether bones move it.
+static func make(what: Dictionary) -> ShaderMaterial:
+	var lines: Array[String] = ["shader_type spatial;"]
+	var modes: Array[String] = ["unshaded", "fog_disabled"]
+	var through: bool = what.get("through", false) or what.get("add", false)
+	modes.append("cull_disabled" if what.get("both", false) else "cull_back")
+	if what.get("add", false):
+		modes.append("blend_add")
+	if through:
+		modes.append("depth_draw_never")
+		lines.append("#define SEE_THROUGH")
+	lines.insert(1, "render_mode %s;" % ", ".join(modes))
+	for piece: Array in [
+		["picture", "PICTURE"], ["panes", "PANES"], ["corners", "CORNERS"], ["plain", "PLAIN"], ["both", "BOTH_SIDES"], ["roofs", "ROOFS"]
+	]:
+		if what.get(piece[0]):
+			lines.append("#define " + piece[1])
+	if what.get("cut", 0.0) > 0.0:
+		lines.append("#define CUT %.3f" % what.cut)
+	lines.append('#include "res://scenes/paint/%s.gdshaderinc"' % ("dots" if what.get("dots", false) else "thing"))
+	var code := "\n".join(lines)
+	if not _shaders.has(code):
+		var s := Shader.new()
+		s.code = code
+		_shaders[code] = s
+	var m := ShaderMaterial.new()
+	m.shader = _shaders[code]
+	m.set_shader_parameter("tint", what.get("tint", Vector4.ONE))
+	for key: String in ["picture", "panes", "size"]:
+		if what.get(key):
+			m.set_shader_parameter(key, what[key])
+	m.render_priority = what.get("order", 0)
+	return m
+
+
+## The paint of whatever only throws a shadow.
+static func shade() -> ShaderMaterial:
+	if not _shade:
+		_shade = ShaderMaterial.new()
+		_shade.shader = load("res://scenes/paint/shade.gdshader")
+	return _shade
+
+
+## A colour as light, for the shaders (times k).
+static func light(c: Color, k := 1.0) -> Vector3:
+	var l := c.srgb_to_linear()
+	return Vector3(l.r, l.g, l.b) * k

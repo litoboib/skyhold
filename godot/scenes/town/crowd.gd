@@ -1,0 +1,138 @@
+## All the copies of one model in town, drawn in one go: each picture holds only the copies in view, and the
+## shadow picture only those whose shadow may fall into it. One that must be seen through is drawn by itself.
+class_name Crowd
+extends Node3D
+
+const FADED := 0.18  ## how much is left of a thing between you and the camera
+
+var _parts: Array[Dictionary] = []  # mesh, where it is in the model, its two crowds, its see-through paint
+var _spots: Array[Transform3D] = []
+var _balls := PackedVector3Array()
+var _reach := PackedFloat32Array()
+var _lit := PackedFloat32Array()  # how bright each copy's windows are
+var _boxes: Array[AABB] = []
+var _hidden := {}  # copy -> its see-through things
+var _fades := false
+var _now := PackedInt32Array()
+var _thrown := PackedInt32Array()
+
+
+## parts: what the model is made of ([mesh, where, paint, see-through paint]); spots: where its copies stand.
+func setup(parts: Array, spots: Array[Transform3D], fades: bool) -> void:
+	_spots = spots
+	_fades = fades
+	_lit.resize(spots.size())
+	var whole := AABB()
+	for p: Array in parts:
+		var box: AABB = (p[1] as Transform3D) * (p[0] as Mesh).get_aabb()
+		whole = box if _parts.is_empty() else whole.merge(box)
+		_parts.append(
+			{mesh = p[0], at = p[1], through = p[3], seen = _many(p[0], p[2], Paint.MAIN), cast = _many(p[0], Paint.shade(), Paint.SHADE)}
+		)
+	for at in spots:
+		var box := at * whole
+		_boxes.append(box)
+		_balls.append(box.get_center())
+		_reach.append(box.size.length() / 2)
+
+
+func _many(mesh: Mesh, paint: Material, layer: int) -> MultiMesh:
+	var many := MultiMesh.new()
+	many.transform_format = MultiMesh.TRANSFORM_3D
+	many.use_custom_data = layer == Paint.MAIN
+	many.mesh = mesh
+	many.instance_count = _spots.size()
+	many.visible_instance_count = 0
+	# (which copies are in view is worked out here, not by Godot)
+	many.custom_aabb = AABB(Vector3.ONE * -200, Vector3.ONE * 400)
+	var node := MultiMeshInstance3D.new()
+	node.multimesh = many
+	node.material_override = paint
+	node.layers = layer
+	add_child(node)
+	return many
+
+
+## How many triangles are drawn now, the shadow picture's included. (Godot's own count takes in the copies left out.)
+func triangles() -> int:
+	var n := 0
+	for part in _parts:
+		n += (part.mesh as Mesh).get_faces().size() / 3 * (_now.size() + _thrown.size())
+	return n
+
+
+func windows(copy: int, how: float) -> void:
+	if _lit[copy] != how:
+		_lit[copy] = how
+		_now.clear()
+		for i in _hidden.get(copy, []):
+			(i as GeometryInstance3D).set_instance_shader_parameter("lit", how)
+
+
+func size() -> int:
+	return _spots.size()
+
+
+func spot(copy: int) -> Vector3:
+	return _spots[copy].origin
+
+
+## Which copies to draw: planes are the camera's; light says what the shadow picture holds.
+func draw(planes: Array[Plane], light: Light) -> void:
+	var now := PackedInt32Array()
+	var thrown := PackedInt32Array()
+	for i in _spots.size():
+		var at := _balls[i]
+		var r := _reach[i]
+		if light.shades(at, r, planes):
+			thrown.append(i)
+		if _hidden.has(i):
+			continue
+		var seen := true
+		for p in planes:
+			if p.distance_to(at) > r:
+				seen = false
+				break
+		if seen:
+			now.append(i)
+	if now != _now:
+		_now = now
+		for part in _parts:
+			_fill(part.seen, now, part.at, true)
+	if thrown != _thrown:
+		_thrown = thrown
+		for part in _parts:
+			_fill(part.cast, thrown, part.at, false)
+
+
+func _fill(many: MultiMesh, which: PackedInt32Array, at: Transform3D, lit: bool) -> void:
+	many.visible_instance_count = which.size()
+	for k in which.size():
+		many.set_instance_transform(k, _spots[which[k]] * at)
+		if lit:
+			many.set_instance_custom_data(k, Color(_lit[which[k]], 0, 0, 0))
+
+
+## Copies that stand between the champion (eye) and the camera are seen through.
+func clear_sight(eye: Vector3, from: Vector3) -> void:
+	if not _fades:
+		return
+	for i in _boxes.size():
+		var hide := _boxes[i].intersects_segment(eye, from) != null
+		if hide == _hidden.has(i):
+			continue
+		if hide:
+			var things := []
+			for part in _parts:
+				var m := MeshInstance3D.new()
+				m.mesh = part.mesh
+				m.material_override = part.through
+				m.transform = _spots[i] * (part.at as Transform3D)
+				m.layers = Paint.MAIN
+				add_child(m)
+				things.append(m)
+			_hidden[i] = things
+		else:
+			for m: Node in _hidden[i]:
+				m.queue_free()
+			_hidden.erase(i)

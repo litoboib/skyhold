@@ -13,5 +13,8 @@ The new game (plan: `docs/proposals/GODOT_MOVE.md`). Godot 4.8 exactly, the Comp
 Autoloads and project settings are added by the owner of `project.godot`: ask for one rather than editing it.
 The scenes draw what the rules say and hold no rules.
 
+**After cloning, make the models once** (they are too large to commit): the three commands at the top of
+`assets/bake/bake.js`, then `godot --headless --path godot --import`. Under a minute in all.
+
 Keep Godot, its export templates and everything it writes outside git. Commit the small `.uid` files it puts
 beside scripts: scenes find scripts by them.
