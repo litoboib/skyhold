@@ -112,7 +112,8 @@ static func champion() -> Dictionary:
 	var known := support(c)
 	var cls: String = c.get("cls", "")
 	var sub := cls if cls else ", ".join(known)
-	var crit := roundi(10 + (25 if cls == "Assassin" else 0) + 100 * Inv.ranged_of(c).get("crit", 0.0))
+	var blow: Dictionary = D.RAID.crit
+	var crit := roundi(100 * (blow.chance + (blow.assassin if cls == "Assassin" else 0.0) + Inv.ranged_of(c).get("crit", 0.0)))
 	var acc: float = D.RAID.acc + (D.RAID.accArcher if cls == "Archer" else 0.0)
 	var place := t("units.inParty" if x.loc == "Party" else "units.inReserve")
 	var rest := Trip.rest_left(c)
@@ -183,7 +184,7 @@ static func combat(c: Dictionary, s: Dictionary, crit: int, acc: float, known: A
 	list.append(C.row(t("row.regen"), t("row.regenNote", {n = "+" + J.num(regen), s = D.GEAR_REGEN.every}) if regen else none))
 	list.append(C.row(t("row.accuracy"), J.num(acc) + "%"))
 	list.append(C.row(t("row.critChance"), "%d%%" % crit))
-	list.append(C.row(t("row.critDamage"), "220%" if cls == "Assassin" else "150%"))
+	list.append(C.row(t("row.critDamage"), "%d%%" % roundi(100 * (D.RAID.crit.deep if cls == "Assassin" else D.RAID.crit.blow))))
 	var shots: float = shot.get("shots", 1.0)
 	list.append(C.row(t("row.attacks"), "1" if shot.is_empty() else t("row.shots" if shots > 1 else "row.shot", {n = shots})))
 	list.append(C.row(t("row.pierce"), t("row.yes" if cls in ["Mage", "Necromancer"] or shot.get("pierce") else "row.no")))

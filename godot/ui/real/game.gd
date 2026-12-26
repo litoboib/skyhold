@@ -20,6 +20,7 @@ const Streets := preload("res://ui/real/streets.gd")
 const Fights := preload("res://ui/real/fights.gd")
 const Rooms := preload("res://ui/real/rooms.gd")
 const Sound := preload("res://ui/real/sound.gd")
+const Readings := preload("res://ui/real/readings.gd")
 const Hud := preload("res://ui/real/hud.gd")
 const Trips := preload("res://ui/real/trips.gd")
 const Stage := preload("res://ui/stage.gd")
@@ -91,6 +92,8 @@ func _ready() -> void:
 	add_child(rooms)
 	add_child(sound)
 	add_child(Ear.new(self))
+	if Readings.wanted():
+		add_child(Readings.new(self))
 	Prefs.bring()
 	CoreState.SET = Prefs.SET
 	CoreState.set_saver = Prefs.keep
