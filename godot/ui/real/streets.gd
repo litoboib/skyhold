@@ -7,6 +7,7 @@ const C := preload("res://ui/real/tell.gd")
 const Ui := preload("res://ui/real/ui.gd")
 const Prefs := preload("res://ui/real/prefs.gd")
 const Map := preload("res://ui/real/map.gd")
+const Trips := preload("res://ui/real/trips.gd")
 const Taps := preload("res://ui/real/taps.gd")
 const Ways := preload("res://ui/real/ways.gd")
 const Strollers := preload("res://ui/real/strollers.gd")
@@ -34,6 +35,7 @@ const LENS := [1.04, 2.5, 1.62]  # the nearest and the furthest the camera goes,
 const BAKER_AT := [[150, 7.5], [210, 7.5], [120, 9], [240, 9]]
 
 var g: Node  # game.gd
+var away := false  # a battle has the screen
 var town := Town.new()
 var ways: Ways
 var crowd: Strollers
@@ -94,6 +96,8 @@ func _ready() -> void:
 # ---------- shown, or not ----------
 
 func show_town(on: bool) -> void:
+	if away:
+		on = false
 	if on == visible and is_processing() == on:
 		return
 	visible = on
@@ -107,6 +111,24 @@ func show_town(on: bool) -> void:
 	else:
 		push = Vector2.ZERO
 		call = {}
+
+
+## A battle is on: nothing here is drawn, and the light (which every 3D view shares) is the battle's. Afterwards it
+## is the town's again.
+func make_room(battle: bool) -> void:
+	away = battle
+	var light := town.light
+	var sky: WorldEnvironment = light.get_child(0)
+	if battle:
+		show_town(false)
+		light.shadows = false
+		sky.environment = null
+		return
+	sky.environment = light.env
+	light.shadows = true
+	RenderingServer.global_shader_parameter_set("shade_map", light._view.get_texture())
+	town.hour(town.phase)
+	town.camera.make_current()
 
 
 ## The page over the town (pages/street.gd).
@@ -133,6 +155,7 @@ func state() -> Dictionary:
 		out.near = {t = near.verb, sign = near.sign, talk = near.person, name = near.name}
 	if call:
 		out.call = call
+	Trips.chip(out)
 	_drawn = str([talk.get("line"), guide, nearest, marks, picking, panel, note, gate, out.get("near"), call.get("words"), seconds() if guided and path else 0])
 	_stale = false
 	return out

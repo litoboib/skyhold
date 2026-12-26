@@ -1,0 +1,590 @@
+# The battle on the screen (js/raidscreen.js): runs the rules picture by picture, has the 3D view (scenes/battle/)
+# draw how it stands, and turns what the player does into orders. What lies over it is told by hud.gd.
+extends Node
+
+const C := preload("res://ui/real/tell.gd")
+const Hud := preload("res://ui/real/hud.gd")
+const Mirror := preload("res://ui/real/mirror.gd")
+const March := preload("res://ui/real/march.gd")
+const PackPage := preload("res://ui/real/packpage.gd")
+const Prefs := preload("res://ui/real/prefs.gd")
+
+const Hooks := preload("res://rules/core/hooks.gd")
+const Clock := preload("res://rules/core/clock.gd")
+const Tables := preload("res://rules/core/tables.gd")
+const Inv := preload("res://rules/core/inventory.gd")
+const St := preload("res://rules/town/state.gd")
+const Opening := preload("res://rules/town/opening.gd")
+const F := preload("res://rules/battle/fight.gd")
+const Aim := preload("res://rules/battle/aim.gd")
+const Dash := preload("res://rules/battle/dash.gd")
+const Delve := preload("res://rules/battle/delve.gd")
+const FindAsk := preload("res://rules/battle/findask.gd")
+const Finds := preload("res://rules/battle/finds.gd")
+const FreeShot := preload("res://rules/battle/freeshot.gd")
+const Gather := preload("res://rules/battle/gather.gd")
+const Potions := preload("res://rules/battle/potions.gd")
+const Raid := preload("res://rules/battle/raid.gd")
+const RaidCasts := preload("res://rules/battle/raidcasts.gd")
+const RaidFight := preload("res://rules/battle/raidfight.gd")
+const RaidMove := preload("res://rules/battle/raidmove.gd")
+const RaidOrders := preload("res://rules/battle/raidorders.gd")
+const RaidRest := preload("res://rules/battle/raidrest.gd")
+const RaidResults := preload("res://rules/battle/raidresults.gd")
+const Trip := preload("res://rules/battle/trip.gd")
+const TripGear := preload("res://rules/battle/tripgear.gd")
+const TripMind := preload("res://rules/battle/tripmind.gd")
+const TripSave := preload("res://rules/battle/tripsave.gd")
+
+const LOOK := 0.1  # seconds between two looks at what lies over the battle
+const REACH := 26.0  # how near a finger must be to a champion
+const FOE := 24.0  # ... and to a monster
+const SOON := 600  # ms: how long the answers of a card that came up in the field wait
+
+var g: Node  # game.gd
+var view: Battle
+var mirror: Mirror
+var march := March.new()
+var pack: PackPage = null  # the pack of a party in the Mist, while it is open
+var main := 0  # who stands in the large place
+var pv := {}  # what is being aimed: { u, ring, id, pick, dir, off }
+var foe: F.Body = null  # the monster whose card is open
+var near := {}
+var map_open := false
+var aside: Variant = null  # the question the player put aside
+var _asked_at := 0  # when the question on the screen came up
+var _asks: Variant = null
+var _hunted := false  # a fight was on when the map or the pack was opened, or last looked at
+var _look := 0.0
+var _over := false
+var _r: F.Battle = null
+
+
+func _init(of: Node) -> void:
+	g = of
+	name = "Fights"
+
+
+func _ready() -> void:
+	Hooks.on("raid:open", _open)
+	Hooks.on("raid:close", _close)
+	Hooks.on("raid:hud", _hud)
+	Hooks.on("fx", _fx)
+	Hooks.on("loot", _loot)
+
+
+func _exit_tree() -> void:
+	Hooks.off("raid:open", _open)
+	Hooks.off("raid:close", _close)
+	Hooks.off("raid:hud", _hud)
+	Hooks.off("fx", _fx)
+	Hooks.off("loot", _loot)
+
+
+## Whether a battle is what the screen shows.
+func on() -> bool:
+	return _r != null and F.R == _r
+
+
+# ---------- it begins and ends ----------
+
+func _open() -> void:
+	_drop()
+	_r = F.R
+	main = maxi(0, _r.units.find(_r.lead)) if _r.lead else 0
+	if g.streets:
+		g.streets.make_room(true)
+	mirror = Mirror.new(_r)
+	view = Battle.new()
+	add_child(view)
+	view.show_battle(mirror.it)
+	view.camera.make_current()
+	get_viewport().disable_3d = false
+	g.draw.call_deferred()
+
+
+func _drop() -> void:
+	march = March.new()
+	pack = null
+	pv = {}
+	foe = null
+	near = {}
+	map_open = false
+	aside = null
+	_asks = null
+	_over = false
+	_look = 0.0
+	mirror = null
+	if view:
+		view.queue_free()
+		remove_child(view)
+		view = null
+
+
+func _close() -> void:
+	_drop()
+	_r = null
+	if g.streets:
+		g.streets.make_room(false)
+
+
+# Not every kind of news has as many parts.
+func _fx(kind: String, a: Variant = null, b: Variant = null, c: Variant = null, d: Variant = null, e: Variant = null) -> void:
+	if not view or not on():
+		return
+	var args := [a, b, c, d, e].map(mirror.as_seen)
+	while args and args.back() == null:
+		args.pop_back()
+	view.heard(kind, args)
+
+
+func _loot(at: Variant, n: Variant) -> void:
+	if view and on():
+		view.heard("loot", [mirror.as_seen(at), n])
+
+
+func _hud(_full: Variant = null) -> void:
+	_look = 0.0
+
+
+# ---------- each picture ----------
+
+func _process(dt: float) -> void:
+	if not on():
+		return
+	var R := _r
+	# (Upright, nothing of it can be seen: the fight waits. Out in the Mist time goes by without the party.)
+	if g.stage.turn:
+		if R.mist:
+			Clock.world_now()
+		return
+	dt = minf(dt, 0.05)
+	if R.brief and R.msgT > 0:
+		R.msgT -= dt
+	if not R.over:
+		march.step()
+	if on() and R == F.R and not R.over:
+		_run(R, dt)
+	if not on():
+		return
+	if R.over and not _over:
+		_over = true
+		_shut()
+		g.since = Time.get_ticks_msec()
+		_look = 0.0
+		g._show_over.call_deferred()
+	_look -= dt
+	if _look <= 0:
+		_look = LOOK
+		look()
+	_paint(dt)
+
+
+func _run(R: F.Battle, dt: float) -> void:
+	if R.mist:
+		if Trip.trip():
+			TripSave.picture.on = true
+			Trip.trip_run(true)
+			if TripSave.save_owed():
+				(func() -> void: St.save()).call_deferred()
+		return
+	for i in int(R.speed):
+		RaidFight.raid_step(dt)
+		if F.R != R or R.over:
+			return
+
+
+func _paint(dt: float) -> void:
+	mirror.fresh()
+	mirror.it.pv = _aimed()
+	view.over.near = near
+	view.over.said = Rect2(g.stage.page.top.global_position, g.stage.page.top.size) if g.stage.shown[0] == "battle" and g.stage.page.top and g.stage.page.top.visible else Rect2()
+	view.step(dt)
+
+
+# What the player is aiming, as the view draws it: how far it reaches, or the spot it would strike.
+func _aimed() -> Variant:
+	if not pv or pv.u.dead:
+		return null
+	var ring: Dictionary = pv.ring
+	var out := {u = mirror.of(pv.u), ring = ring}
+	if ring.get("arc"):
+		out.arc = ring.arc
+		out.dir = pv.get("dir", RaidOrders.raid_aim_dir(pv.u))
+		out.ring = ring.merged({arc = ring.arc})
+	elif pv.get("off") != null:
+		out.ring = {r = ring.area if ring.get("area") else 12.0, col = ring.col, heal = ring.get("heal"), at = Aim.aim_spot(pv.u, {x = pv.off.x * _far(ring), y = pv.off.y * _far(ring)}, _far(ring))}
+	return out
+
+
+static func _far(ring: Dictionary) -> float:
+	return ring.r if ring.get("r") else Tables.RAID.shootRange
+
+
+## Looks again at what lies over the battle: ten times a second, and after whatever the player did.
+func look() -> void:
+	if not on():
+		return
+	var R := _r
+	if R.sel and R.sel.dead:
+		R.sel = null
+	var u := Hud.played()
+	if pv and pv.u != u:
+		pv = {}
+	if foe and (foe.dead or R.over):
+		foe = null
+	near = Hud.near()
+	var hunted := TripGear.hunted(R)
+	if hunted and not _hunted and (map_open or pack):
+		# (An ambush: the player must see it. Opened in the middle of a fight, it stays.)
+		RaidFight.raid_toast(C.t("raid.mapShut" if map_open else "packui.shut"))
+		_shut()
+	_hunted = hunted
+	if R.mist:
+		var ask: Variant = R.mist.get("ask")
+		if not is_same(aside, ask):
+			aside = null
+		if not is_same(_asks, ask) or hunted:
+			_asks = ask
+			_asked_at = Time.get_ticks_msec()
+	if g.stage.shown[0] == "battle":
+		g.stage.show_page("battle", Hud.state(self), true)
+	if pack and g.stage.shown_over[0] == "inventory":
+		g._show_over()
+
+
+func _shut() -> void:
+	map_open = false
+	if pack:
+		pack = null
+		TripGear.pack_wait(_r, false)
+		g._show_over.call_deferred()
+
+
+## What lies over the battle's own page: [name, state], or none.
+func over_page() -> Array:
+	var R := _r
+	if not R.over:
+		return ["inventory", pack.state()] if pack else []
+	if R.mist:
+		return ["notice", g.Trips.report()] if St.S.get("tripReport") else []
+	if R.mode == "street":
+		var name: String = R.units[0].name
+		return ["told", {title = C.t("open.held" if R.won else "open.fell", {name = name}), text = C.bare(C.t("open.heldSay" if R.won else "open.fellSay", {name = name})), button = C.t("open.next"), extra = []}]
+	var title := "raid.end.defended" if R.won and R.mode == "defense" else "raid.end.hit" if R.mode == "defense" else "raid.end.defeat" if not R.won else "raid.end.liberated" if R.mode == "raid" else "raid.end.victory"
+	return ["told", {title = C.t(title), text = C.bare(R.result), button = C.t("raid.end.return"), extra = []}]
+
+
+## The battle has been read about to its end.
+func leave() -> void:
+	if not on() or not _r.over:
+		return
+	if _r.mist:
+		g.Trips.report_read()
+	Raid.raid_close()
+
+
+# ---------- what the player does ----------
+
+func pot_of(u: F.Body) -> String:
+	return u.more.get("pot", "")
+
+
+func choosing_potion() -> bool:
+	return g.stage.shown[0] == "battle" and g.stage.page.wheel != null and g.stage.page.wheel.open
+
+
+func asked(what: String, with: Dictionary) -> void:
+	if not on():
+		return
+	var R := _r
+	if R.over:
+		if what in ["close", "trip", "phone_back"] and not g.late() and Time.get_ticks_msec() - g.since > 700:
+			leave()
+		return
+	if pack and g.stage.shown_over[0] == "inventory":
+		if what in ["close", "phone_back"]:
+			_shut()
+		elif not pack.asked(what, with, g.twice()):
+			return
+		g._show_over()
+		return look()
+	match what:
+		"steer": march.steer(with.dir)
+		"tap": _tap(with.at)
+		"hold": _hold(with.at)
+		"pick": _pick(int(with.i))
+		"escape":
+			if R.sel:
+				RaidOrders.raid_select(null)
+		"attack": _attack(with.held)
+		"look": _show_reach(with.id)
+		"aim":
+			if pv and pv.get("id") == with.id:
+				pv.erase("dir")
+				pv.erase("off")
+				if with.has("dir"):
+					pv.dir = with.dir
+				elif with.off != null:
+					pv.off = with.off
+			return
+		"self":
+			var a: Variant = _ability(with.id)
+			if a and a.get("ring"):
+				RaidFight.raid_toast(C.t("raid.aim.self", {skill = a.n}))
+		"cast": _cast(with)
+		"drink": _drink(with.k)
+		"potion":
+			var u := Hud.played()
+			if u:
+				u.more.pot = with.k
+				RaidFight.raid_toast(C.t("potion.chosen", {what = Tables.POTION[with.k].n}))
+		"use":
+			var u := Hud.played()
+			if u:
+				pv = {}
+				_say(RaidOrders.raid_use_item(u, int(with.slot)))
+		"dash": _dash()
+		"near":
+			if near:
+				Delve.delve_lead()
+				Delve.delve_tap(near.x, near.y, true, true)
+		"foe_close": foe = null
+		"brief":
+			if R.brief and not g.twice():
+				R.brief = ""
+				R.speed = Hud.start_speed()
+		"speed":
+			Prefs.SET.bspeed = with.x
+			Prefs.keep()
+			if not R.brief:
+				R.speed = float(with.x)
+		"map":
+			map_open = with.open and Hud.map_on()
+			_hunted = TripGear.hunted(R)
+		"far":
+			if R.mist:
+				Finds.set_far(R, with.k)
+		"answer": _answer(with.k)
+		"aside": aside = R.mist.get("ask") if R.mist else null
+		"again": aside = null
+		"bar": _bar(with.k)
+		"phone_back": _back()
+		_: return
+	look()
+
+
+func _say(line: String) -> void:
+	if line:
+		RaidFight.raid_toast(line)
+
+
+# Android's back button: what is open closes; from the Mist it goes home to the town, as the button does.
+func _back() -> void:
+	if map_open or pack or foe or pv:
+		_shut()
+		foe = null
+		pv = {}
+	elif _r.mist:
+		Trip.trip_leave()
+
+
+func _bar(k: String) -> void:
+	var R := _r
+	match k:
+		"pack":
+			if R.mist:
+				foe = null
+				map_open = false
+				pv = {}
+				pack = PackPage.new(R)
+				_hunted = TripGear.hunted(R)
+				TripGear.pack_wait(R, true)
+				g._show_over()
+		"camp":
+			if not g.twice():
+				Trip.raid_camp()
+		"auto":
+			var to: bool = not R.mist.auto
+			TripMind.by_itself(R, to)
+			RaidFight.raid_toast(C.t("trip.autoOn" if to else "trip.autoOff"))
+		"rest": RaidRest.raid_rest()
+		"gather": Gather.raid_gather()
+		"leave":
+			if R.mist:
+				Trip.trip_leave()
+			elif R.mode == "street":
+				if Opening.played_before():
+					Opening.opening_on(true)
+					St.busy = false
+					Raid.raid_close()
+			elif R.won and not g.twice():
+				RaidResults.raid_finish(true)
+
+
+# A question in the field: its answers wait a moment, for a finger that came to strike or to walk.
+func _answer(k: String) -> void:
+	if not _r.mist or g.twice() or Time.get_ticks_msec() - _asked_at < SOON:
+		return
+	if FindAsk.ask_choose(_r, k):
+		Hooks.emit("trip:answered")
+
+
+func _ability(id: String) -> Variant:
+	var u := Hud.played()
+	return F.first(RaidOrders.raid_abilities(u), func(a: Dictionary) -> bool: return a.id == id) if u else null
+
+
+func _show_reach(id: String) -> void:
+	if pv.get("pick"):
+		return
+	pv = {}
+	var a: Variant = _ability(id) if id else null
+	if a and a.get("ring"):
+		pv = {u = Hud.played(), ring = a.ring, id = id}
+
+
+func _cast(with: Dictionary) -> void:
+	var u := Hud.played()
+	var a: Variant = _ability(with.id)
+	if not u or not a:
+		return
+	var ring: Dictionary = a.ring if a.get("ring") else {}
+	var was: String = pv.get("pick", "")
+	pv = {}
+	if ring.get("pick"):
+		# Cast on an ally: the next tap says on whom. The same button again gives up.
+		if was == with.id:
+			_r.msgT = 0
+			return
+		var no: Variant = RaidOrders.raid_cant_cast(u, a)
+		if no != "":
+			return _say(no if no else "")
+		pv = {u = u, ring = ring, id = with.id, pick = with.id}
+		return RaidFight.raid_toast(C.t("raid.pickAlly"))
+	var said := ""
+	if with.has("dir"):
+		said = RaidOrders.raid_cast(u, with.id, with.dir)
+	elif with.get("off") != null:
+		var r := _far(ring)
+		said = RaidOrders.raid_cast(u, with.id, NAN, null, Aim.aim_spot(u, {x = with.off.x * r, y = with.off.y * r}, r))
+	else:
+		said = RaidOrders.raid_cast(u, with.id)
+		if not said and ring.get("spot"):
+			RaidCasts.teach("raid.teach.aim")
+	_say(said)
+
+
+func _drink(k: String) -> void:
+	var u := Hud.played()
+	if not u:
+		return
+	pv = {}
+	var i: int = u.c.inv.find_custom(func(it: Variant) -> bool: return it != null and it.k == k)
+	if i < 0:
+		return
+	var had: float = Inv.bag_count(u.c, k)
+	var said := RaidOrders.raid_use_item(u, i)
+	_say(said)
+	if not said and had == 1:
+		var next := Potions.potion_ready(u.c, pot_of(u))
+		RaidFight.raid_toast(C.t("potion.lastNext", {what = Tables.POTION[next].n}) if next else C.t("potion.last", {name = u.name}))
+
+
+func _attack(held: bool) -> void:
+	if not held:
+		FreeShot.raid_fire(false)
+		return
+	pv = {}
+	var u := Hud.played()
+	if not u:
+		return
+	if u == FreeShot.presser():
+		FreeShot.raid_fire(true, NAN if FreeShot.aims_own(u) else march.angle())
+	else:
+		RaidOrders.raid_attack(u, march.angle())
+
+
+func _dash() -> void:
+	var did := Dash.steer_dash(Hud.played(), [march.dir.x, march.dir.y] if march.dir else null)
+	if did == "no":
+		return
+	if did == "dash":
+		march.again()
+	elif g.stage.page.wheel:
+		g.stage.page.wheel.shake()
+	if did == "room":
+		RaidFight.raid_toast(C.t("raid.noRoom"))
+
+
+func _pick(i: int) -> void:
+	if i < 0 or i >= _r.units.size():
+		return
+	var u := _r.units[i]
+	if pv.get("pick"):
+		return _pick_ally(u)
+	if not u.dead:
+		RaidOrders.raid_select(u)
+
+
+func _pick_ally(o: F.Body) -> void:
+	if o.dead:
+		return
+	if F.rdist(o, pv.u) > pv.ring.r:
+		return RaidFight.raid_toast(C.t("raid.tooFar"))
+	var by := pv
+	pv = {}
+	var said := RaidOrders.raid_cast(by.u, by.pick, NAN, o)
+	if said:
+		RaidFight.raid_toast(said)
+	else:
+		_r.msgT = 0
+
+
+## A tap on the battlefield: picks a champion, or sends the one who is picked, or the party.
+func _tap(at: Vector2) -> void:
+	var R := _r
+	var p := view.pick(at)
+	if p == Vector2.INF or map_open:
+		return
+	var spot := {x = p.x, y = p.y}
+	var u: F.Body = null
+	for x: F.Body in RaidFight.raid_alive():
+		if F.rdist(x, spot) < REACH and (u == null or F.rdist(x, spot) < F.rdist(u, spot)):
+			u = x
+	if pv.get("pick"):
+		if u:
+			_pick_ally(u)
+		else:
+			pv = {}
+		return
+	if u:
+		return RaidOrders.raid_select(u)
+	var s := R.sel
+	if R.ex and (not s or s.dead):
+		Delve.delve_lead()
+		return Delve.delve_tap(p.x, p.y, true)
+	if not s or s.dead:
+		return RaidFight.raid_toast(C.t("raid.pickFirst"))
+	var o := RaidMove.raid_nearest_gob(spot, _foes(), FOE)
+	# (Open ground does nothing: champions are moved with the stick.)
+	if not o:
+		return
+	s.retreat = false
+	s.cast = null
+	s.order = {k = "attack", g = o}
+	s.tag = C.t("raid.state.attack")
+	s.tagT = 0.8
+
+
+## A finger held on a monster shows what it is.
+func _hold(at: Vector2) -> void:
+	var p := view.pick(at)
+	if p != Vector2.INF and not map_open:
+		var o := RaidMove.raid_nearest_gob({x = p.x, y = p.y}, _foes(), 30)
+		if o:
+			foe = o
+
+
+func _foes() -> Array:
+	return _r.gobs.filter(func(o: F.Body) -> bool: return not o.dead and Delve.delve_shown(o))

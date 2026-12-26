@@ -14,6 +14,9 @@ const Map := preload("res://ui/real/map.gd")
 const Journal := preload("res://ui/real/journal.gd")
 const Start := preload("res://ui/real/start.gd")
 const Later := preload("res://ui/real/later.gd")
+const Trips := preload("res://ui/real/trips.gd")
+const OpeningStreet := preload("res://rules/battle/openingstreet.gd")
+const Raid := preload("res://rules/battle/raid.gd")
 
 const D := preload("res://rules/town/data.gd")
 const St := preload("res://rules/town/state.gd")
@@ -43,6 +46,11 @@ static func t(key: String, with := {}) -> String:
 
 
 static func go(g: Node, what: String, with: Dictionary) -> void:
+	if what == "trip" and not g.stage.shown_over[0]:
+		Trips.tap()
+		return g._show_over()
+	if g.stage.shown_over[0] in ["notice", "find"] and Trips.over_page():
+		return Trips.asked(g, what, with)
 	if what == "phone_back":
 		return back(g, with)
 	match g.stage.shown_over[0]:
@@ -252,19 +260,13 @@ static func opening(g: Node, what: String, with: Dictionary) -> void:
 				"fight":
 					if g.twice():
 						return
-					# (FOR NOW the street is held without a fight: later.gd.)
-					Opening.opening_on()
-					Opening.opening_held()
-					St.save()
-					g.told = Later.told("street")
+					OpeningStreet.start_street()
+					return
 				"skipFight": Opening.opening_on(true)
 				"go":
 					if g.twice() or not Opening.opening_set_out(Start.duo):
 						return
-					# (FOR NOW the journey ends as it began: later.gd.)
-					Opening.opening_home(true)
-					St.save()
-					g.told = Later.told("first")
+					Raid.start_dungeon(1)
 				"wait": Opening.opening_wait()
 				"guild", "done":
 					Opening.opening_end()
@@ -946,8 +948,20 @@ static func act(g: Node, k: String) -> void:
 		"found":
 			g.ask({title = t("ask.found"), text = t("ask.foundWhy"), yes = t("ask.foundYes"), no = t("ask.foundNo")}, func() -> void: found(g))
 			return
-		"enter": g.told = Later.told("battle")
-		"mist": g.told = Later.told("mist")
+		"enter":
+			if g.twice() or St.busy:
+				return
+			Raid.start_dungeon(Ui.sel)
+		"mist":
+			if g.twice() or St.busy:
+				return
+			Raid.start_dungeon(1, Guild.packing())
+			if St.busy:
+				Guild.contract = ""
+				Guild.posting = false
+				Ui.tab = "town"  # (where the player comes back to)
+				Ui.msel = ""
+		"trip": Trips.open = "page"
 		"inside": g.told = Later.told("room")
 	g.draw()
 
