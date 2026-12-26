@@ -163,10 +163,14 @@ for (const f of OLD)
         raidForget();
         UI.busy = false;
       });
-      // Whoever will not make tomorrow's tax is asked about within a second, on the start screen
-      // too (the save of a town has five such): the question is answered as a player would, not
-      // outrun. It leads to a place with work, or leaves the start screen as it was.
+      // Whoever will not make tomorrow's tax is asked about within a second of the player being
+      // in the game, never over the start screen (the save of a town has five such): the question
+      // is answered as a player would, not outrun. It may lead to a place with work.
       if (await page.evaluate(() => taxAsk().length > 0)) {
+        if (await page.evaluate(() => UI.view !== 'game')) {
+          eq(await page.evaluate(() => byId('taxdlg').open), false, f + ': not asked before then');
+          await page.click('#town');
+        }
         const leave = page.locator('#taxdlg[open] [data-tax=leave]');
         await leave.waitFor();
         await page.waitForTimeout(800); // (a tap as the question appears is not an answer)
