@@ -2,6 +2,7 @@
 // it outside the repository, so that nothing Godot writes lands here.
 //   node tools/godot-check/ui/run.js check                         every screen at every size: what is wrong
 //   node tools/godot-check/ui/run.js faults                        does the check find planted faults?
+//   node tools/godot-check/ui/run.js touches                       fingers on the battle's controls
 //   node tools/godot-check/ui/run.js shots <folder> [size] [names]  pictures of them
 //   node tools/godot-check/ui/run.js web <folder>                  a web page to try them on a phone
 // Godot 4.8 for Linux is found by GODOT, or at ~/godot/godot.
@@ -147,7 +148,8 @@ async function main() {
       const [size, ts = '1'] = s.split('@');
       jobs.push(() => show(size, ['shots', path.resolve(folder), ts, ...more]));
     }
-  } else if (what === 'faults') jobs.push(() => show('844x390', ['faults', '', '1']));
+  } else if (what === 'faults' || what === 'touches')
+    jobs.push(() => show('844x390', [what, '', '1']));
   else
     for (const s of SIZES)
       for (const ts of TEXT)

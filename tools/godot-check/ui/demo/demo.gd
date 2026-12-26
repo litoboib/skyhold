@@ -27,6 +27,10 @@ func _ready() -> void:
 	# (Drawing is the slow part without a graphics card: only what is photographed is drawn. It needs
 	# --fixed-fps, which run.js gives.)
 	RenderingServer.render_loop_enabled = false
+	if args[0] == "touches":
+		RenderingServer.render_loop_enabled = false
+		get_tree().quit(await load("res://demo/touches.gd").new().run(self))
+		return
 	if args[0] == "faults":
 		await faults()
 		return

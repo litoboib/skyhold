@@ -7,6 +7,7 @@
 
 const THUMB := 40.0
 const READ := 11
+const Fingers := preload("res://ui/touch/fingers.gd")
 
 
 static func look(root: Control, stage: Control) -> Array:
@@ -80,7 +81,7 @@ static func judge(root: Control, top: Control, wrong: Dictionary) -> void:
 			if full.size.x < THUMB - 0.5 or full.size.y < THUMB - 0.5:
 				wrong["too small to tap (%d x %d): %s" % [full.size.x, full.size.y, named(c)]] = 1
 			if whole:
-				for p: Vector2 in [Vector2(0.5, 0.5), Vector2(0.2, 0.25), Vector2(0.8, 0.25), Vector2(0.2, 0.75), Vector2(0.8, 0.75)]:
+				for p: Vector2 in [Vector2(0.5, 0.5), Vector2(0.25, 0.3), Vector2(0.75, 0.3), Vector2(0.25, 0.7), Vector2(0.75, 0.7)] if c.has_method("touches") else [Vector2(0.5, 0.5), Vector2(0.2, 0.25), Vector2(0.8, 0.25), Vector2(0.2, 0.75), Vector2(0.8, 0.75)]:
 					var at := full.position + full.size * p
 					var hit := under(top, at)
 					if hit and hit != c and not c.is_ancestor_of(hit):
@@ -201,7 +202,7 @@ static func all(c: Control) -> Array:
 static func under(c: Control, at: Vector2, solid := false) -> Control:
 	if not c.visible or c.has_meta("unseen"):
 		return null
-	var here := c.get_global_rect().has_point(at)
+	var here: bool = c.touches(at) if c.has_method("touches") and not c is Fingers else c.get_global_rect().has_point(at)
 	if (c.clip_contents or c is ScrollContainer) and not here:
 		return null
 	var kids := c.get_children()

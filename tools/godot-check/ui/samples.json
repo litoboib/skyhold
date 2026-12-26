@@ -108,5 +108,3818 @@
     "no": "No, keep them"
    }
   ]
+ },
+ {
+  "name": "battle",
+  "page": "battle",
+  "bare": true,
+  "state": {
+   "units": [
+    {
+     "c": {
+      "name": "Aria",
+      "role": "tank",
+      "hero": true,
+      "col": "#4f7fd9",
+      "crest": "🌿",
+      "star": 2,
+      "lv": 1
+     },
+     "hp": 216,
+     "max": 216,
+     "mp": 150,
+     "mmax": 150,
+     "dead": false,
+     "sel": true,
+     "lead": true,
+     "lv": 1
+    },
+    {
+     "c": {
+      "name": "Yarar",
+      "role": "healer",
+      "star": 3,
+      "lv": 1
+     },
+     "hp": 207,
+     "max": 207,
+     "mp": 300,
+     "mmax": 300,
+     "dead": false,
+     "sel": false,
+     "lead": false,
+     "lv": 1
+    },
+    {
+     "c": {
+      "name": "Yarine",
+      "role": "damage",
+      "cls": "Necromancer",
+      "star": 1,
+      "lv": 1
+     },
+     "hp": 59,
+     "max": 59,
+     "mp": 150,
+     "mmax": 150,
+     "dead": false,
+     "sel": false,
+     "lead": false,
+     "lv": 1
+    }
+   ],
+   "main": 0,
+   "switch": true,
+   "top": [
+    {
+     "t": "🏚️ Level 1: Goblin town",
+     "kind": "b"
+    },
+    {
+     "t": "👺 50/50"
+    },
+    {
+     "t": "🚩 0/8"
+    },
+    {
+     "t": "🧰 0/6"
+    }
+   ],
+   "news": "Drag on the left to move. Tap a champion to lead with them. Tap a monster to attack.",
+   "map_on": true,
+   "wheel": {
+    "big": {
+     "pic": "item:sword",
+     "name": "Attack"
+    },
+    "skills": [
+     {
+      "id": "t:taunt",
+      "pic": "skill:t:taunt",
+      "name": "Taunt",
+      "aim": "",
+      "reach": true,
+      "wait": 0.26515886263223365,
+      "say": "2.1s",
+      "off": true,
+      "dry": false
+     },
+     {
+      "id": "c:sweep",
+      "pic": "skill:c:sweep",
+      "name": "Sweeping Slash",
+      "aim": "arc",
+      "reach": true,
+      "wait": 0,
+      "say": "",
+      "off": false,
+      "dry": false
+     },
+     {
+      "id": "k:bash",
+      "pic": "skill:k:bash",
+      "name": "Shield Bash",
+      "aim": "",
+      "reach": true,
+      "wait": 0,
+      "say": "",
+      "off": false,
+      "dry": false
+     },
+     {
+      "id": "r:wind",
+      "pic": "skill:r:wind",
+      "name": "Second Wind",
+      "aim": "",
+      "reach": false,
+      "wait": 0,
+      "say": "",
+      "off": false,
+      "dry": false
+     }
+    ],
+    "more": [
+     {
+      "id": "w:wall",
+      "pic": "skill:w:wall",
+      "name": "Shield Wall",
+      "aim": "",
+      "reach": false,
+      "wait": 0,
+      "say": "",
+      "off": false,
+      "dry": false
+     }
+    ],
+    "potion": null,
+    "potions": [],
+    "dash": "ready",
+    "full": 1
+   },
+   "bar": []
+  }
+ },
+ {
+  "name": "battle, the potions",
+  "page": "battle",
+  "bare": true,
+  "state": {
+   "units": [
+    {
+     "c": {
+      "name": "Aria",
+      "role": "tank",
+      "hero": true,
+      "col": "#4f7fd9",
+      "crest": "🌿",
+      "star": 2,
+      "lv": 1
+     },
+     "hp": 216,
+     "max": 216,
+     "mp": 150,
+     "mmax": 150,
+     "dead": false,
+     "sel": true,
+     "lead": true,
+     "lv": 1
+    },
+    {
+     "c": {
+      "name": "Yarar",
+      "role": "healer",
+      "star": 3,
+      "lv": 1
+     },
+     "hp": 207,
+     "max": 207,
+     "mp": 300,
+     "mmax": 300,
+     "dead": false,
+     "sel": false,
+     "lead": false,
+     "lv": 1
+    },
+    {
+     "c": {
+      "name": "Yarine",
+      "role": "damage",
+      "cls": "Necromancer",
+      "star": 1,
+      "lv": 1
+     },
+     "hp": 59,
+     "max": 59,
+     "mp": 150,
+     "mmax": 150,
+     "dead": false,
+     "sel": false,
+     "lead": false,
+     "lv": 1
+    }
+   ],
+   "main": 0,
+   "switch": true,
+   "top": [
+    {
+     "t": "🏚️ Level 1: Goblin town",
+     "kind": "b"
+    },
+    {
+     "t": "👺 50/50"
+    },
+    {
+     "t": "🚩 0/8"
+    },
+    {
+     "t": "🧰 0/6"
+    }
+   ],
+   "news": "Drag on the left to move. Tap a champion to lead with them. Tap a monster to attack.",
+   "map_on": true,
+   "wheel": {
+    "big": {
+     "pic": "item:sword",
+     "name": "Attack"
+    },
+    "skills": [
+     {
+      "id": "t:taunt",
+      "pic": "skill:t:taunt",
+      "name": "Taunt",
+      "aim": "",
+      "reach": true,
+      "wait": 0.26515886263223365,
+      "say": "2.1s",
+      "off": true,
+      "dry": false
+     },
+     {
+      "id": "c:sweep",
+      "pic": "skill:c:sweep",
+      "name": "Sweeping Slash",
+      "aim": "arc",
+      "reach": true,
+      "wait": 0,
+      "say": "",
+      "off": false,
+      "dry": false
+     },
+     {
+      "id": "k:bash",
+      "pic": "skill:k:bash",
+      "name": "Shield Bash",
+      "aim": "",
+      "reach": true,
+      "wait": 0,
+      "say": "",
+      "off": false,
+      "dry": false
+     },
+     {
+      "id": "r:wind",
+      "pic": "skill:r:wind",
+      "name": "Second Wind",
+      "aim": "",
+      "reach": false,
+      "wait": 0,
+      "say": "",
+      "off": false,
+      "dry": false
+     }
+    ],
+    "more": [
+     {
+      "id": "w:wall",
+      "pic": "skill:w:wall",
+      "name": "Shield Wall",
+      "aim": "",
+      "reach": false,
+      "wait": 0,
+      "say": "",
+      "off": false,
+      "dry": false
+     }
+    ],
+    "potion": {
+     "k": "potionS",
+     "pic": "kind:potionS",
+     "name": "Minor healing potion",
+     "size": "Minor",
+     "count": 2,
+     "mana": false
+    },
+    "potions": [
+     {
+      "k": "potionS",
+      "pic": "kind:potionS",
+      "name": "Minor healing potion",
+      "size": "Minor",
+      "count": 2,
+      "mana": false
+     },
+     {
+      "k": "potion",
+      "pic": "kind:potion",
+      "name": "Regular healing potion",
+      "size": "Regular",
+      "count": 3,
+      "mana": false
+     },
+     {
+      "k": "tonicS",
+      "pic": "kind:tonicS",
+      "name": "Minor mana potion",
+      "size": "Minor",
+      "count": 2,
+      "mana": true
+     },
+     {
+      "k": "tonic",
+      "pic": "kind:tonic",
+      "name": "Regular mana potion",
+      "size": "Regular",
+      "count": 1,
+      "mana": true
+     }
+    ],
+    "dash": "ready",
+    "full": 1
+   },
+   "bar": []
+  }
+ },
+ {
+  "name": "battle, a monster",
+  "page": "battle",
+  "bare": true,
+  "state": {
+   "units": [
+    {
+     "c": {
+      "name": "Aria",
+      "role": "tank",
+      "hero": true,
+      "col": "#4f7fd9",
+      "crest": "🌿",
+      "star": 2,
+      "lv": 1
+     },
+     "hp": 129.6,
+     "max": 216,
+     "mp": 67.5,
+     "mmax": 150,
+     "dead": false,
+     "sel": true,
+     "lead": true,
+     "lv": 1,
+     "good": [
+      {
+       "pic": "icon:haste"
+      },
+      {
+       "pic": "icon:shield"
+      }
+     ],
+     "bad": [
+      {
+       "pic": "icon:poison"
+      }
+     ]
+    },
+    {
+     "c": {
+      "name": "Yarar",
+      "role": "healer",
+      "star": 3,
+      "lv": 1
+     },
+     "hp": 72.44999999999999,
+     "max": 207,
+     "mp": 300,
+     "mmax": 300,
+     "dead": false,
+     "sel": false,
+     "lead": false,
+     "lv": 1
+    },
+    {
+     "c": {
+      "name": "Yarine",
+      "role": "damage",
+      "cls": "Necromancer",
+      "star": 1,
+      "lv": 1
+     },
+     "hp": 59,
+     "max": 59,
+     "mp": 150,
+     "mmax": 150,
+     "dead": false,
+     "sel": false,
+     "lead": false,
+     "lv": 1,
+     "good": [
+      {
+       "pic": "icon:heal-over-time"
+      }
+     ],
+     "cast": 0.4
+    }
+   ],
+   "main": 0,
+   "switch": true,
+   "top": [
+    {
+     "t": "🏚️ Level 1: Goblin town",
+     "kind": "b"
+    },
+    {
+     "t": "👺 50/50"
+    },
+    {
+     "t": "🚩 0/8"
+    },
+    {
+     "t": "🧰 0/6"
+    }
+   ],
+   "news": "Drag on the left to move. Tap a champion to lead with them. Tap a monster to attack.",
+   "map_on": true,
+   "wheel": {
+    "big": {
+     "pic": "item:sword",
+     "name": "Attack"
+    },
+    "skills": [
+     {
+      "id": "t:taunt",
+      "pic": "skill:t:taunt",
+      "name": "Taunt",
+      "aim": "",
+      "reach": true,
+      "wait": 0,
+      "say": "",
+      "off": false,
+      "dry": false,
+      "now": true
+     },
+     {
+      "id": "c:sweep",
+      "pic": "skill:c:sweep",
+      "name": "Sweeping Slash",
+      "aim": "arc",
+      "reach": true,
+      "wait": 0,
+      "say": "45 mana",
+      "off": true,
+      "dry": true
+     },
+     {
+      "id": "k:bash",
+      "pic": "skill:k:bash",
+      "name": "Shield Bash",
+      "aim": "",
+      "reach": true,
+      "wait": 0,
+      "say": "",
+      "off": false,
+      "dry": false,
+      "ripe": true
+     },
+     {
+      "id": "r:wind",
+      "pic": "skill:r:wind",
+      "name": "Second Wind",
+      "aim": "",
+      "reach": false,
+      "wait": 0,
+      "say": "",
+      "off": false,
+      "dry": false
+     }
+    ],
+    "more": [
+     {
+      "id": "w:wall",
+      "pic": "skill:w:wall",
+      "name": "Shield Wall",
+      "aim": "",
+      "reach": false,
+      "wait": 0,
+      "say": "",
+      "off": false,
+      "dry": false
+     }
+    ],
+    "potion": {
+     "k": "potionS",
+     "pic": "kind:potionS",
+     "name": "Minor healing potion",
+     "size": "Minor",
+     "count": 2,
+     "mana": false
+    },
+    "potions": [
+     {
+      "k": "potionS",
+      "pic": "kind:potionS",
+      "name": "Minor healing potion",
+      "size": "Minor",
+      "count": 2,
+      "mana": false
+     },
+     {
+      "k": "potion",
+      "pic": "kind:potion",
+      "name": "Regular healing potion",
+      "size": "Regular",
+      "count": 3,
+      "mana": false
+     },
+     {
+      "k": "tonicS",
+      "pic": "kind:tonicS",
+      "name": "Minor mana potion",
+      "size": "Minor",
+      "count": 2,
+      "mana": true
+     },
+     {
+      "k": "tonic",
+      "pic": "kind:tonic",
+      "name": "Regular mana potion",
+      "size": "Regular",
+      "count": 1,
+      "mana": true
+     }
+    ],
+    "dash": "wait",
+    "full": 0.6
+   },
+   "bar": [
+    {
+     "k": "rest",
+     "t": "Rest 30s",
+     "on": false,
+     "off": false
+    }
+   ],
+   "foe": {
+    "title": "👺 Goblin",
+    "sub": "Small, mean and never alone.",
+    "hp": 108,
+    "max": 108,
+    "rows": [
+     [
+      "Health",
+      "108 / 108"
+     ],
+     [
+      "Attack",
+      "3.8"
+     ],
+     [
+      "Armor",
+      "2"
+     ],
+     [
+      "Agility",
+      "10"
+     ],
+     [
+      "Weak to",
+      "🔥 Fire"
+     ],
+     [
+      "Resists",
+      "⛰️ Earth"
+     ],
+     [
+      "Your shots hit",
+      "80% (archers 90%)"
+     ]
+    ]
+   }
+  }
+ },
+ {
+  "name": "battle, the map",
+  "page": "battle",
+  "bare": true,
+  "state": {
+   "units": [
+    {
+     "c": {
+      "name": "Aria",
+      "role": "tank",
+      "hero": true,
+      "col": "#4f7fd9",
+      "crest": "🌿",
+      "star": 2,
+      "lv": 1
+     },
+     "hp": 129.6,
+     "max": 216,
+     "mp": 67.5,
+     "mmax": 150,
+     "dead": false,
+     "sel": true,
+     "lead": true,
+     "lv": 1
+    },
+    {
+     "c": {
+      "name": "Yarar",
+      "role": "healer",
+      "star": 3,
+      "lv": 1
+     },
+     "hp": 72.44999999999999,
+     "max": 207,
+     "mp": 300,
+     "mmax": 300,
+     "dead": false,
+     "sel": false,
+     "lead": false,
+     "lv": 1
+    },
+    {
+     "c": {
+      "name": "Yarine",
+      "role": "damage",
+      "cls": "Necromancer",
+      "star": 1,
+      "lv": 1
+     },
+     "hp": 59,
+     "max": 59,
+     "mp": 150,
+     "mmax": 150,
+     "dead": false,
+     "sel": false,
+     "lead": false,
+     "lv": 1
+    }
+   ],
+   "main": 0,
+   "switch": true,
+   "top": [
+    {
+     "t": "🏚️ Level 1: Goblin town",
+     "kind": "b"
+    },
+    {
+     "t": "👺 50/50"
+    },
+    {
+     "t": "🚩 0/8"
+    },
+    {
+     "t": "🧰 0/6"
+    }
+   ],
+   "news": "Drag on the left to move. Tap a champion to lead with them. Tap a monster to attack.",
+   "map_on": true,
+   "wheel": {
+    "big": {
+     "pic": "item:sword",
+     "name": "Attack"
+    },
+    "skills": [
+     {
+      "id": "t:taunt",
+      "pic": "skill:t:taunt",
+      "name": "Taunt",
+      "aim": "",
+      "reach": true,
+      "wait": 0.26515886263223365,
+      "say": "2.1s",
+      "off": true,
+      "dry": false
+     },
+     {
+      "id": "c:sweep",
+      "pic": "skill:c:sweep",
+      "name": "Sweeping Slash",
+      "aim": "arc",
+      "reach": true,
+      "wait": 0,
+      "say": "",
+      "off": false,
+      "dry": false
+     },
+     {
+      "id": "k:bash",
+      "pic": "skill:k:bash",
+      "name": "Shield Bash",
+      "aim": "",
+      "reach": true,
+      "wait": 0,
+      "say": "",
+      "off": false,
+      "dry": false
+     },
+     {
+      "id": "r:wind",
+      "pic": "skill:r:wind",
+      "name": "Second Wind",
+      "aim": "",
+      "reach": false,
+      "wait": 0,
+      "say": "",
+      "off": false,
+      "dry": false
+     }
+    ],
+    "more": [
+     {
+      "id": "w:wall",
+      "pic": "skill:w:wall",
+      "name": "Shield Wall",
+      "aim": "",
+      "reach": false,
+      "wait": 0,
+      "say": "",
+      "off": false,
+      "dry": false
+     }
+    ],
+    "potion": {
+     "k": "potionS",
+     "pic": "kind:potionS",
+     "name": "Minor healing potion",
+     "size": "Minor",
+     "count": 2,
+     "mana": false
+    },
+    "potions": [
+     {
+      "k": "potionS",
+      "pic": "kind:potionS",
+      "name": "Minor healing potion",
+      "size": "Minor",
+      "count": 2,
+      "mana": false
+     },
+     {
+      "k": "potion",
+      "pic": "kind:potion",
+      "name": "Regular healing potion",
+      "size": "Regular",
+      "count": 3,
+      "mana": false
+     },
+     {
+      "k": "tonicS",
+      "pic": "kind:tonicS",
+      "name": "Minor mana potion",
+      "size": "Minor",
+      "count": 2,
+      "mana": true
+     },
+     {
+      "k": "tonic",
+      "pic": "kind:tonic",
+      "name": "Regular mana potion",
+      "size": "Regular",
+      "count": 1,
+      "mana": true
+     }
+    ],
+    "dash": "ready",
+    "full": 1
+   },
+   "bar": [
+    {
+     "k": "rest",
+     "t": "Rest 30s",
+     "on": false,
+     "off": false
+    }
+   ],
+   "map": {
+    "title": "🏚️ Level 1: Goblin town",
+    "w": 900,
+    "h": 2300,
+    "cols": 30,
+    "rows": 77,
+    "seen": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001111111100000000000000000000001111111110000000000000000000011111111111100000000000000011111111111111110000000000000111111111111111100000000000000111111111111111000000000000001111111111111110000000000000001111111111111110000000000000011111111111111111001110000000011111111111111111111110000000011111111111111111111110000000111111111111111111111111000000111111111111111111111111000000111111111111111111111111000",
+    "vis": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001111111100000000000000000000001111111110000000000000000000011111111111100000000000000011111111111111110000000000000111111111111111100000000000000111111111111111000000000000001111111111111110000000000000001111111111111110000000000000011111111111111111001110000000011111111111111111111110000000011111111111111111111110000000111111111111111111111111000000111111111111111111111111000000111111111111111111111111000",
+    "open": "",
+    "divide": 0,
+    "roads": [
+     [
+      [
+       450,
+       2340
+      ],
+      [
+       450,
+       2040
+      ],
+      [
+       300,
+       1790
+      ],
+      [
+       600,
+       1530
+      ],
+      [
+       430,
+       1290
+      ],
+      [
+       260,
+       1050
+      ],
+      [
+       630,
+       810
+      ],
+      [
+       390,
+       570
+      ],
+      [
+       450,
+       340
+      ]
+     ]
+    ],
+    "trees": [],
+    "houses": [
+     [
+      258.1,
+      1959.8,
+      81.99023709632456,
+      81.52392411604524,
+      -0.03381722099147737
+     ],
+     [
+      617.8,
+      2130.6,
+      80.18667607568204,
+      74.39205429516733,
+      0.04629874373786151
+     ],
+     [
+      255.7,
+      1940.1,
+      118.97811777191237,
+      71.46133485250175,
+      -0.01651842731516808
+     ],
+     [
+      662.5,
+      1946.6,
+      108.39469747617841,
+      78.52209949865937,
+      -0.09627483612857758
+     ],
+     [
+      121.1,
+      1744,
+      70.14840707881376,
+      90.05540888756514,
+      -0.03776152390055358
+     ],
+     [
+      455.3,
+      1829.2,
+      103.29102905699983,
+      80.193259883672,
+      -0.09123205093201249
+     ],
+     [
+      140.4,
+      1834.7,
+      100.29947699978948,
+      79.88699611276388,
+      0.12367040617391467
+     ],
+     [
+      524.8,
+      1693.3,
+      70.61902917223051,
+      87.80608088709414,
+      0.10819523914251476
+     ],
+     [
+      431.8,
+      1476,
+      107.76826622197405,
+      67.7534718066454,
+      -0.09727171375416219
+     ],
+     [
+      828.2,
+      1503.7,
+      117.21103319898248,
+      86.24072358943522,
+      -0.027031684736721216
+     ],
+     [
+      424.1,
+      1568.3,
+      74.22083700541407,
+      63.236860167235136,
+      0.03911553765647113
+     ],
+     [
+      237,
+      1194.3,
+      104.806836664211,
+      63.597175776958466,
+      0.08393745250068604
+     ],
+     [
+      589.7,
+      1334.7,
+      96.05319384019822,
+      65.42521642521024,
+      -0.10430933728348464
+     ],
+     [
+      270.2,
+      1276,
+      91.061621082481,
+      64.05932233668864,
+      -0.0744120066286996
+     ],
+     [
+      591.3,
+      1330.9,
+      74.09927397267893,
+      73.08380380272865,
+      -0.12758069420233367
+     ],
+     [
+      60,
+      1073.3,
+      108.13320805784315,
+      77.90282590314746,
+      -0.0045354945352301
+     ],
+     [
+      305.5,
+      942.3,
+      112.99229074968025,
+      75.0591126549989,
+      0.08830834643449634
+     ],
+     [
+      124,
+      1150.6,
+      91.73366432543844,
+      94.5174259506166,
+      -0.09630193307530134
+     ],
+     [
+      447.1,
+      1134.7,
+      86.72045590821654,
+      65.83798783831298,
+      0.022447623149491846
+     ],
+     [
+      441.3,
+      818.3,
+      107.92893772479147,
+      93.5663366690278,
+      -0.08493549297563731
+     ],
+     [
+      757.2,
+      918.6,
+      84.0214113635011,
+      82.6011135801673,
+      -0.003873498109169304
+     ],
+     [
+      367.2,
+      893.2,
+      115.00758001813665,
+      55.49448512494564,
+      -0.0024150524754077197
+     ],
+     [
+      259.5,
+      484,
+      119.90196595899761,
+      71.5379099547863,
+      0.14004165111109615
+     ],
+     [
+      532.3,
+      521.4,
+      118.8124527852051,
+      94.28513513877988,
+      0.04456448396667838
+     ],
+     [
+      209.5,
+      652.7,
+      71.3830793555826,
+      76.43853690475225,
+      -0.07242371351458132
+     ],
+     [
+      584.7,
+      497.8,
+      89.64577715843916,
+      71.0026843752712,
+      0.10831620160024613
+     ],
+     [
+      223.1,
+      367.1,
+      94.47921653511003,
+      65.41163496673107,
+      0.13911858997307716
+     ],
+     [
+      677.7,
+      396.6,
+      110.75093603460118,
+      78.39086749590933,
+      0.06360836089588702
+     ],
+     [
+      252.5,
+      409.3,
+      111.5593602694571,
+      86.42727298662066,
+      -0.1366133178351447
+     ]
+    ],
+    "doors": [],
+    "chests": [
+     [
+      255.7,
+      1991.8
+     ],
+     [
+      541.2,
+      1753.2
+     ],
+     [
+      589.7,
+      1383.4
+     ],
+     [
+      124,
+      1213.8
+     ],
+     [
+      259.5,
+      535.8
+     ],
+     [
+      677.7,
+      451.8
+     ]
+    ],
+    "places": [
+     {
+      "name": "South gate",
+      "x": 450,
+      "y": 2040
+     },
+     {
+      "name": "Market row",
+      "x": 300,
+      "y": 1790
+     },
+     {
+      "name": "Smithy lane",
+      "x": 600,
+      "y": 1530
+     },
+     {
+      "name": "Old well",
+      "x": 430,
+      "y": 1290
+     },
+     {
+      "name": "Granary",
+      "x": 260,
+      "y": 1050
+     },
+     {
+      "name": "Temple steps",
+      "x": 630,
+      "y": 810
+     },
+     {
+      "name": "Barracks ruins",
+      "x": 390,
+      "y": 570
+     },
+     {
+      "name": "Town hall",
+      "x": 450,
+      "y": 340
+     }
+    ],
+    "foes": [
+     [
+      336.4,
+      1943.3,
+      false
+     ],
+     [
+      434.6,
+      2091.8,
+      false
+     ],
+     [
+      457.1,
+      2101.7,
+      false
+     ]
+    ],
+    "units": [
+     {
+      "x": 450,
+      "y": 2212,
+      "role": "tank",
+      "lead": true
+     },
+     {
+      "x": 472,
+      "y": 2268,
+      "role": "healer",
+      "lead": false
+     },
+     {
+      "x": 428,
+      "y": 2268,
+      "role": "damage",
+      "lead": false
+     }
+    ],
+    "words": {
+     "woods": "Whispering Woods",
+     "frost": "Frozen Reach"
+    }
+   }
+  }
+ },
+ {
+  "name": "battle, few skills",
+  "page": "battle",
+  "bare": true,
+  "state": {
+   "units": [
+    {
+     "c": {
+      "name": "Aria",
+      "role": "tank",
+      "hero": true,
+      "col": "#4f7fd9",
+      "crest": "🌿",
+      "star": 2,
+      "lv": 1
+     },
+     "hp": 129.6,
+     "max": 216,
+     "mp": 67.5,
+     "mmax": 150,
+     "dead": false,
+     "sel": true,
+     "lead": true,
+     "lv": 1
+    },
+    {
+     "c": {
+      "name": "Yarar",
+      "role": "healer",
+      "star": 3,
+      "lv": 1
+     },
+     "hp": 72.44999999999999,
+     "max": 207,
+     "mp": 300,
+     "mmax": 300,
+     "dead": false,
+     "sel": false,
+     "lead": false,
+     "lv": 1
+    },
+    {
+     "c": {
+      "name": "Yarine",
+      "role": "damage",
+      "cls": "Necromancer",
+      "star": 1,
+      "lv": 1
+     },
+     "hp": 59,
+     "max": 59,
+     "mp": 150,
+     "mmax": 150,
+     "dead": false,
+     "sel": false,
+     "lead": false,
+     "lv": 1
+    }
+   ],
+   "main": 0,
+   "switch": true,
+   "top": [
+    {
+     "t": "🏚️ Level 1: Goblin town",
+     "kind": "b"
+    },
+    {
+     "t": "👺 50/50"
+    },
+    {
+     "t": "🚩 0/8"
+    },
+    {
+     "t": "🧰 0/6"
+    }
+   ],
+   "news": "Drag on the left to move. Tap a champion to lead with them. Tap a monster to attack.",
+   "map_on": true,
+   "wheel": {
+    "big": {
+     "pic": "item:sword",
+     "name": "Attack"
+    },
+    "skills": [
+     {
+      "id": "t:taunt",
+      "pic": "skill:t:taunt",
+      "name": "Taunt",
+      "aim": "",
+      "reach": true,
+      "wait": 0.26515886263223365,
+      "say": "2.1s",
+      "off": true,
+      "dry": false
+     }
+    ],
+    "more": [],
+    "potion": null,
+    "potions": [],
+    "dash": "ready",
+    "full": 1
+   },
+   "bar": [
+    {
+     "k": "rest",
+     "t": "Rest 24s"
+    },
+    {
+     "k": "leave",
+     "t": "🏁 Leave",
+     "look": "go",
+     "right": true
+    }
+   ],
+   "lesson": "Put your left thumb on the screen and slide it. That is how you walk.",
+   "near": {
+    "icon": "🚪",
+    "verb": "Open",
+    "name": ""
+   }
+  }
+ },
+ {
+  "name": "battle, won",
+  "page": "battle",
+  "bare": true,
+  "state": {
+   "units": [
+    {
+     "c": {
+      "name": "Aria",
+      "role": "tank",
+      "hero": true,
+      "col": "#4f7fd9",
+      "crest": "🌿",
+      "star": 2,
+      "lv": 2
+     },
+     "hp": 129.6,
+     "max": 216,
+     "mp": 67.5,
+     "mmax": 150,
+     "dead": false,
+     "sel": false,
+     "lead": true,
+     "lv": 2
+    },
+    {
+     "c": {
+      "name": "Yarar",
+      "role": "healer",
+      "star": 3,
+      "lv": 2
+     },
+     "hp": 72.44999999999999,
+     "max": 207,
+     "mp": 300,
+     "mmax": 300,
+     "dead": false,
+     "sel": false,
+     "lead": false,
+     "lv": 2
+    },
+    {
+     "c": {
+      "name": "Yarine",
+      "role": "damage",
+      "cls": "Necromancer",
+      "star": 1,
+      "lv": 2
+     },
+     "hp": 59,
+     "max": 59,
+     "mp": 150,
+     "mmax": 150,
+     "dead": false,
+     "sel": false,
+     "lead": false,
+     "lv": 2
+    }
+   ],
+   "main": 0,
+   "switch": false,
+   "top": [
+    {
+     "t": "🏚️ Level 1: Goblin town",
+     "kind": "b"
+    },
+    {
+     "t": "👺 50/50"
+    },
+    {
+     "t": "🚩 0/8"
+    },
+    {
+     "t": "🧰 0/6"
+    }
+   ],
+   "news": "Drag on the left to move. Tap a champion to lead with them. Tap a monster to attack.",
+   "map_on": false,
+   "wheel": null,
+   "bar": []
+  },
+  "over": [
+   "told",
+   {
+    "title": "🚩 Town liberated!",
+    "text": "Level 1 cleared: the town is free! All 50 goblins were driven out. The champions return with 🪵39 🪨18 ◆60 and 3 pieces of gear. Gear found, now in your stash (wear it from Inventory): 🪖 Uncommon Gleaming Great helm, 🪖 Runed Wizard hat, 🔨 Runed Warhammer. ⬆️ Aria reached Lv 2, Yarar reached Lv 2, Yarine reached Lv 2. First clear! Special reward: 🚩 Goblin warbanner ×1. Half of these crystals fill the portal, which calls new champions. At this level, the next win today would pay ◆30.",
+    "button": "Return to town"
+   }
+  ]
+ },
+ {
+  "name": "defense, before it",
+  "page": "battle",
+  "bare": true,
+  "state": {
+   "units": [
+    {
+     "c": {
+      "name": "Aria",
+      "role": "tank",
+      "hero": true,
+      "col": "#4f7fd9",
+      "crest": "🌿",
+      "star": 2,
+      "lv": 2
+     },
+     "hp": 238,
+     "max": 238,
+     "mp": 150,
+     "mmax": 150,
+     "dead": false,
+     "sel": false,
+     "lead": false,
+     "lv": 2
+    },
+    {
+     "c": {
+      "name": "Yarar",
+      "role": "healer",
+      "star": 3,
+      "lv": 2
+     },
+     "hp": 217,
+     "max": 217,
+     "mp": 300,
+     "mmax": 300,
+     "dead": false,
+     "sel": false,
+     "lead": false,
+     "lv": 2
+    },
+    {
+     "c": {
+      "name": "Yarine",
+      "role": "damage",
+      "cls": "Necromancer",
+      "star": 1,
+      "lv": 2
+     },
+     "hp": 62,
+     "max": 62,
+     "mp": 150,
+     "mmax": 150,
+     "dead": false,
+     "sel": false,
+     "lead": false,
+     "lv": 2
+    },
+    {
+     "c": {
+      "name": "Tilar",
+      "role": "enhancer",
+      "star": 2,
+      "lv": 1
+     },
+     "hp": 93,
+     "max": 93,
+     "mp": 150,
+     "mmax": 150,
+     "dead": false,
+     "sel": false,
+     "lead": false,
+     "lv": 1
+    },
+    {
+     "c": {
+      "name": "Perwyn",
+      "role": "damage",
+      "cls": "Brawler",
+      "star": 1,
+      "lv": 1
+     },
+     "hp": 110,
+     "max": 110,
+     "mp": 150,
+     "mmax": 150,
+     "dead": false,
+     "sel": false,
+     "lead": false,
+     "lv": 1
+    },
+    {
+     "c": {
+      "name": "Noxine",
+      "role": "damage",
+      "cls": "Archer",
+      "star": 1,
+      "lv": 1
+     },
+     "hp": 76,
+     "max": 76,
+     "mp": 150,
+     "mmax": 150,
+     "dead": false,
+     "sel": false,
+     "lead": false,
+     "lv": 1
+    },
+    {
+     "c": {
+      "name": "Pera",
+      "role": "tank",
+      "star": 1,
+      "lv": 1
+     },
+     "hp": 136,
+     "max": 136,
+     "mp": 150,
+     "mmax": 150,
+     "dead": false,
+     "sel": false,
+     "lead": false,
+     "lv": 1
+    },
+    {
+     "c": {
+      "name": "Peror",
+      "role": "damage",
+      "cls": "Archer",
+      "star": 1,
+      "lv": 1
+     },
+     "hp": 70,
+     "max": 70,
+     "mp": 150,
+     "mmax": 150,
+     "dead": false,
+     "sel": false,
+     "lead": false,
+     "lv": 1
+    }
+   ],
+   "main": 0,
+   "switch": false,
+   "top": [
+    {
+     "t": "🏰 Dungeon break",
+     "kind": "b"
+    },
+    {
+     "t": "👺 4/4"
+    },
+    {
+     "t": "🏚️ 0"
+    },
+    {
+     "t": "🌊 0/2"
+    }
+   ],
+   "news": "",
+   "map_on": false,
+   "wheel": null,
+   "bar": [],
+   "speeds": 1,
+   "brief": {
+    "title": "🏰 The dungeon broke!",
+    "text": "Stop the 4 goblins before the gate.",
+    "hint": "Tap a champion, then slide on the left to place them.",
+    "button": "Defend the town"
+   }
+  }
+ },
+ {
+  "name": "defense under way",
+  "page": "battle",
+  "bare": true,
+  "state": {
+   "units": [
+    {
+     "c": {
+      "name": "Aria",
+      "role": "tank",
+      "hero": true,
+      "col": "#4f7fd9",
+      "crest": "🌿",
+      "star": 2,
+      "lv": 2
+     },
+     "hp": 238,
+     "max": 238,
+     "mp": 150,
+     "mmax": 150,
+     "dead": false,
+     "sel": true,
+     "lead": false,
+     "lv": 2
+    },
+    {
+     "c": {
+      "name": "Yarar",
+      "role": "healer",
+      "star": 3,
+      "lv": 2
+     },
+     "hp": 217,
+     "max": 217,
+     "mp": 300,
+     "mmax": 300,
+     "dead": false,
+     "sel": false,
+     "lead": false,
+     "lv": 2
+    },
+    {
+     "c": {
+      "name": "Yarine",
+      "role": "damage",
+      "cls": "Necromancer",
+      "star": 1,
+      "lv": 2
+     },
+     "hp": 62,
+     "max": 62,
+     "mp": 150,
+     "mmax": 150,
+     "dead": false,
+     "sel": false,
+     "lead": false,
+     "lv": 2
+    },
+    {
+     "c": {
+      "name": "Tilar",
+      "role": "enhancer",
+      "star": 2,
+      "lv": 1
+     },
+     "hp": 93,
+     "max": 93,
+     "mp": 150,
+     "mmax": 150,
+     "dead": false,
+     "sel": false,
+     "lead": false,
+     "lv": 1
+    },
+    {
+     "c": {
+      "name": "Perwyn",
+      "role": "damage",
+      "cls": "Brawler",
+      "star": 1,
+      "lv": 1
+     },
+     "hp": 110,
+     "max": 110,
+     "mp": 150,
+     "mmax": 150,
+     "dead": false,
+     "sel": false,
+     "lead": false,
+     "lv": 1
+    },
+    {
+     "c": {
+      "name": "Noxine",
+      "role": "damage",
+      "cls": "Archer",
+      "star": 1,
+      "lv": 1
+     },
+     "hp": 76,
+     "max": 76,
+     "mp": 150,
+     "mmax": 150,
+     "dead": false,
+     "sel": false,
+     "lead": false,
+     "lv": 1
+    },
+    {
+     "c": {
+      "name": "Pera",
+      "role": "tank",
+      "star": 1,
+      "lv": 1
+     },
+     "hp": 136,
+     "max": 136,
+     "mp": 150,
+     "mmax": 150,
+     "dead": false,
+     "sel": false,
+     "lead": false,
+     "lv": 1
+    },
+    {
+     "c": {
+      "name": "Peror",
+      "role": "damage",
+      "cls": "Archer",
+      "star": 1,
+      "lv": 1
+     },
+     "hp": 70,
+     "max": 70,
+     "mp": 150,
+     "mmax": 150,
+     "dead": false,
+     "sel": false,
+     "lead": false,
+     "lv": 1
+    }
+   ],
+   "main": 0,
+   "switch": false,
+   "top": [
+    {
+     "t": "🏰 Dungeon break",
+     "kind": "b"
+    },
+    {
+     "t": "👺 4/4"
+    },
+    {
+     "t": "🏚️ 0"
+    },
+    {
+     "t": "🌊 0/2"
+    }
+   ],
+   "news": "",
+   "map_on": false,
+   "wheel": {
+    "big": {
+     "pic": "item:sword",
+     "name": "Attack"
+    },
+    "skills": [
+     {
+      "id": "t:taunt",
+      "pic": "skill:t:taunt",
+      "name": "Taunt",
+      "aim": "",
+      "reach": true,
+      "wait": 0.3371719585265964,
+      "say": "2.7s",
+      "off": true,
+      "dry": false
+     },
+     {
+      "id": "c:sweep",
+      "pic": "skill:c:sweep",
+      "name": "Sweeping Slash",
+      "aim": "arc",
+      "reach": true,
+      "wait": 0,
+      "say": "",
+      "off": false,
+      "dry": false
+     },
+     {
+      "id": "k:bash",
+      "pic": "skill:k:bash",
+      "name": "Shield Bash",
+      "aim": "",
+      "reach": true,
+      "wait": 0,
+      "say": "",
+      "off": false,
+      "dry": false
+     },
+     {
+      "id": "r:wind",
+      "pic": "skill:r:wind",
+      "name": "Second Wind",
+      "aim": "",
+      "reach": false,
+      "wait": 0,
+      "say": "",
+      "off": false,
+      "dry": false
+     }
+    ],
+    "more": [
+     {
+      "id": "w:wall",
+      "pic": "skill:w:wall",
+      "name": "Shield Wall",
+      "aim": "",
+      "reach": false,
+      "wait": 0,
+      "say": "",
+      "off": false,
+      "dry": false
+     }
+    ],
+    "potion": {
+     "k": "potionS",
+     "pic": "kind:potionS",
+     "name": "Minor healing potion",
+     "size": "Minor",
+     "count": 2,
+     "mana": false
+    },
+    "potions": [
+     {
+      "k": "potionS",
+      "pic": "kind:potionS",
+      "name": "Minor healing potion",
+      "size": "Minor",
+      "count": 2,
+      "mana": false
+     },
+     {
+      "k": "potion",
+      "pic": "kind:potion",
+      "name": "Regular healing potion",
+      "size": "Regular",
+      "count": 3,
+      "mana": false
+     },
+     {
+      "k": "tonicS",
+      "pic": "kind:tonicS",
+      "name": "Minor mana potion",
+      "size": "Minor",
+      "count": 2,
+      "mana": true
+     },
+     {
+      "k": "tonic",
+      "pic": "kind:tonic",
+      "name": "Regular mana potion",
+      "size": "Regular",
+      "count": 1,
+      "mana": true
+     }
+    ],
+    "dash": "ready",
+    "full": 1
+   },
+   "bar": [],
+   "speeds": 1,
+   "foe": {
+    "title": "👹 Hobgoblin",
+    "sub": "A bigger, disciplined cousin of the goblin.",
+    "hp": 280,
+    "max": 280,
+    "rows": [
+     [
+      "Health",
+      "280 / 280"
+     ],
+     [
+      "Attack",
+      "6.5"
+     ],
+     [
+      "Armor",
+      "2"
+     ],
+     [
+      "Agility",
+      "5"
+     ],
+     [
+      "Weak to",
+      "🔥 Fire"
+     ],
+     [
+      "Resists",
+      "⛰️ Earth"
+     ],
+     [
+      "Your shots hit",
+      "85% (archers 95%)"
+     ]
+    ]
+   }
+  }
+ },
+ {
+  "name": "mist",
+  "page": "battle",
+  "bare": true,
+  "state": {
+   "units": [
+    {
+     "c": {
+      "name": "Aria",
+      "role": "tank",
+      "hero": true,
+      "col": "#4f7fd9",
+      "crest": "🌿",
+      "star": 2,
+      "lv": 2
+     },
+     "hp": 238,
+     "max": 238,
+     "mp": 150,
+     "mmax": 150,
+     "dead": false,
+     "sel": true,
+     "lead": true,
+     "lv": 2,
+     "fed": 1
+    },
+    {
+     "c": {
+      "name": "Yarar",
+      "role": "healer",
+      "star": 3,
+      "lv": 2
+     },
+     "hp": 217,
+     "max": 217,
+     "mp": 300,
+     "mmax": 300,
+     "dead": false,
+     "sel": false,
+     "lead": false,
+     "lv": 2,
+     "fed": 1
+    },
+    {
+     "c": {
+      "name": "Yarine",
+      "role": "damage",
+      "cls": "Necromancer",
+      "star": 1,
+      "lv": 2
+     },
+     "hp": 62,
+     "max": 62,
+     "mp": 150,
+     "mmax": 150,
+     "dead": false,
+     "sel": false,
+     "lead": false,
+     "lv": 2,
+     "fed": 1
+    }
+   ],
+   "main": 0,
+   "switch": true,
+   "top": [
+    {
+     "t": "Day 1 · 7d 0h left",
+     "kind": "b"
+    },
+    {
+     "t": "☀ Day · Reach 1/4"
+    },
+    {
+     "t": "◆ 0",
+     "col": "87e8ff"
+    },
+    {
+     "t": "🪵 0 🪨 0 ⚔ 0"
+    },
+    {
+     "t": "🍞 21 · food for 7 days"
+    },
+    {
+     "t": "Fatigue 0%"
+    }
+   ],
+   "news": "Frozen Reach · They know what to do. Steer to take over.",
+   "map_on": true,
+   "wheel": {
+    "big": {
+     "pic": "item:sword",
+     "name": "Attack"
+    },
+    "skills": [
+     {
+      "id": "t:taunt",
+      "pic": "skill:t:taunt",
+      "name": "Taunt",
+      "aim": "",
+      "reach": true,
+      "wait": 0.4034041555132717,
+      "say": "3.2s",
+      "off": true,
+      "dry": false
+     },
+     {
+      "id": "c:sweep",
+      "pic": "skill:c:sweep",
+      "name": "Sweeping Slash",
+      "aim": "arc",
+      "reach": true,
+      "wait": 0,
+      "say": "",
+      "off": false,
+      "dry": false
+     },
+     {
+      "id": "k:bash",
+      "pic": "skill:k:bash",
+      "name": "Shield Bash",
+      "aim": "",
+      "reach": true,
+      "wait": 0,
+      "say": "",
+      "off": false,
+      "dry": false
+     },
+     {
+      "id": "r:wind",
+      "pic": "skill:r:wind",
+      "name": "Second Wind",
+      "aim": "",
+      "reach": false,
+      "wait": 0,
+      "say": "",
+      "off": false,
+      "dry": false
+     }
+    ],
+    "more": [
+     {
+      "id": "w:wall",
+      "pic": "skill:w:wall",
+      "name": "Shield Wall",
+      "aim": "",
+      "reach": false,
+      "wait": 0,
+      "say": "",
+      "off": false,
+      "dry": false
+     }
+    ],
+    "potion": {
+     "k": "potionS",
+     "pic": "kind:potionS",
+     "name": "Minor healing potion",
+     "size": "Minor",
+     "count": 2,
+     "mana": false
+    },
+    "potions": [
+     {
+      "k": "potionS",
+      "pic": "kind:potionS",
+      "name": "Minor healing potion",
+      "size": "Minor",
+      "count": 2,
+      "mana": false
+     },
+     {
+      "k": "potion",
+      "pic": "kind:potion",
+      "name": "Regular healing potion",
+      "size": "Regular",
+      "count": 3,
+      "mana": false
+     },
+     {
+      "k": "tonicS",
+      "pic": "kind:tonicS",
+      "name": "Minor mana potion",
+      "size": "Minor",
+      "count": 2,
+      "mana": true
+     },
+     {
+      "k": "tonic",
+      "pic": "kind:tonic",
+      "name": "Regular mana potion",
+      "size": "Regular",
+      "count": 1,
+      "mana": true
+     }
+    ],
+    "dash": "ready",
+    "full": 1
+   },
+   "bar": [
+    {
+     "k": "pack",
+     "t": "🎒 54/86",
+     "on": false,
+     "off": false
+    },
+    {
+     "k": "camp",
+     "t": "Camp · 0",
+     "on": false,
+     "off": true
+    },
+    {
+     "k": "auto",
+     "t": "Auto",
+     "on": true,
+     "off": false
+    },
+    {
+     "k": "leave",
+     "t": "To town",
+     "on": false,
+     "off": false,
+     "right": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "mist, a find",
+  "page": "battle",
+  "bare": true,
+  "state": {
+   "units": [
+    {
+     "c": {
+      "name": "Aria",
+      "role": "tank",
+      "hero": true,
+      "col": "#4f7fd9",
+      "crest": "🌿",
+      "star": 2,
+      "lv": 2
+     },
+     "hp": 238,
+     "max": 238,
+     "mp": 150,
+     "mmax": 150,
+     "dead": false,
+     "sel": true,
+     "lead": true,
+     "lv": 2,
+     "fed": 1
+    },
+    {
+     "c": {
+      "name": "Yarar",
+      "role": "healer",
+      "star": 3,
+      "lv": 2
+     },
+     "hp": 217,
+     "max": 217,
+     "mp": 300,
+     "mmax": 300,
+     "dead": false,
+     "sel": false,
+     "lead": false,
+     "lv": 2,
+     "fed": 1
+    },
+    {
+     "c": {
+      "name": "Yarine",
+      "role": "damage",
+      "cls": "Necromancer",
+      "star": 1,
+      "lv": 2
+     },
+     "hp": 62,
+     "max": 62,
+     "mp": 150,
+     "mmax": 150,
+     "dead": false,
+     "sel": false,
+     "lead": false,
+     "lv": 2,
+     "fed": 1
+    }
+   ],
+   "main": 0,
+   "switch": true,
+   "top": [
+    {
+     "t": "Day 1 · 7d 0h left",
+     "kind": "b"
+    },
+    {
+     "t": "☀ Day · Reach 1/4"
+    },
+    {
+     "t": "◆ 0",
+     "col": "87e8ff"
+    },
+    {
+     "t": "🪵 0 🪨 0 ⚔ 0"
+    },
+    {
+     "t": "🍞 21 · food for 7 days"
+    },
+    {
+     "t": "Fatigue 0%"
+    }
+   ],
+   "news": "Frozen Reach · They know what to do. Steer to take over.",
+   "map_on": true,
+   "wheel": {
+    "big": {
+     "pic": "item:sword",
+     "name": "Attack"
+    },
+    "skills": [
+     {
+      "id": "t:taunt",
+      "pic": "skill:t:taunt",
+      "name": "Taunt",
+      "aim": "",
+      "reach": true,
+      "wait": 0.4034041555132717,
+      "say": "3.2s",
+      "off": true,
+      "dry": false
+     },
+     {
+      "id": "c:sweep",
+      "pic": "skill:c:sweep",
+      "name": "Sweeping Slash",
+      "aim": "arc",
+      "reach": true,
+      "wait": 0,
+      "say": "",
+      "off": false,
+      "dry": false
+     },
+     {
+      "id": "k:bash",
+      "pic": "skill:k:bash",
+      "name": "Shield Bash",
+      "aim": "",
+      "reach": true,
+      "wait": 0,
+      "say": "",
+      "off": false,
+      "dry": false
+     },
+     {
+      "id": "r:wind",
+      "pic": "skill:r:wind",
+      "name": "Second Wind",
+      "aim": "",
+      "reach": false,
+      "wait": 0,
+      "say": "",
+      "off": false,
+      "dry": false
+     }
+    ],
+    "more": [
+     {
+      "id": "w:wall",
+      "pic": "skill:w:wall",
+      "name": "Shield Wall",
+      "aim": "",
+      "reach": false,
+      "wait": 0,
+      "say": "",
+      "off": false,
+      "dry": false
+     }
+    ],
+    "potion": {
+     "k": "potionS",
+     "pic": "kind:potionS",
+     "name": "Minor healing potion",
+     "size": "Minor",
+     "count": 2,
+     "mana": false
+    },
+    "potions": [
+     {
+      "k": "potionS",
+      "pic": "kind:potionS",
+      "name": "Minor healing potion",
+      "size": "Minor",
+      "count": 2,
+      "mana": false
+     },
+     {
+      "k": "potion",
+      "pic": "kind:potion",
+      "name": "Regular healing potion",
+      "size": "Regular",
+      "count": 3,
+      "mana": false
+     },
+     {
+      "k": "tonicS",
+      "pic": "kind:tonicS",
+      "name": "Minor mana potion",
+      "size": "Minor",
+      "count": 2,
+      "mana": true
+     },
+     {
+      "k": "tonic",
+      "pic": "kind:tonic",
+      "name": "Regular mana potion",
+      "size": "Regular",
+      "count": 1,
+      "mana": true
+     }
+    ],
+    "dash": "ready",
+    "full": 1
+   },
+   "bar": [
+    {
+     "k": "pack",
+     "t": "🎒 54/86",
+     "on": false,
+     "off": false
+    },
+    {
+     "k": "camp",
+     "t": "Camp · 0",
+     "on": false,
+     "off": true
+    },
+    {
+     "k": "auto",
+     "t": "Auto",
+     "on": true,
+     "off": false
+    },
+    {
+     "k": "leave",
+     "t": "To town",
+     "on": false,
+     "off": false,
+     "right": true
+    }
+   ],
+   "job": {
+    "title": "Sworn hunt",
+    "hint": "Bring down the marked beast, west of here"
+   },
+   "find": {
+    "kind": "vein",
+    "title": "A crystal vein",
+    "text": "Crystals in the rock. Each blow rings far through the mist.",
+    "answers": [
+     {
+      "k": "a",
+      "label": "Strike it: ◆ 20",
+      "sub": "one blow brings nobody"
+     },
+     {
+      "k": "b",
+      "label": "Dig it all out: ◆ 60",
+      "sub": "what hunts here will hear it",
+      "danger": true
+     }
+    ],
+    "wait": 0.7,
+    "say": "In 2 min they choose the careful way"
+   }
+  }
+ },
+ {
+  "name": "mist, a find put aside",
+  "page": "battle",
+  "bare": true,
+  "state": {
+   "units": [
+    {
+     "c": {
+      "name": "Aria",
+      "role": "tank",
+      "hero": true,
+      "col": "#4f7fd9",
+      "crest": "🌿",
+      "star": 2,
+      "lv": 2
+     },
+     "hp": 238,
+     "max": 238,
+     "mp": 150,
+     "mmax": 150,
+     "dead": false,
+     "sel": true,
+     "lead": true,
+     "lv": 2,
+     "fed": 1
+    },
+    {
+     "c": {
+      "name": "Yarar",
+      "role": "healer",
+      "star": 3,
+      "lv": 2
+     },
+     "hp": 217,
+     "max": 217,
+     "mp": 300,
+     "mmax": 300,
+     "dead": false,
+     "sel": false,
+     "lead": false,
+     "lv": 2,
+     "fed": 1
+    },
+    {
+     "c": {
+      "name": "Yarine",
+      "role": "damage",
+      "cls": "Necromancer",
+      "star": 1,
+      "lv": 2
+     },
+     "hp": 62,
+     "max": 62,
+     "mp": 150,
+     "mmax": 150,
+     "dead": false,
+     "sel": false,
+     "lead": false,
+     "lv": 2,
+     "fed": 1
+    }
+   ],
+   "main": 0,
+   "switch": true,
+   "top": [
+    {
+     "t": "Day 1 · 7d 0h left",
+     "kind": "b"
+    },
+    {
+     "t": "☀ Day · Reach 1/4"
+    },
+    {
+     "t": "◆ 0",
+     "col": "87e8ff"
+    },
+    {
+     "t": "🪵 0 🪨 0 ⚔ 0"
+    },
+    {
+     "t": "🍞 21 · food for 7 days"
+    },
+    {
+     "t": "Fatigue 0%"
+    }
+   ],
+   "news": "Frozen Reach · They know what to do. Steer to take over.",
+   "map_on": true,
+   "wheel": {
+    "big": {
+     "pic": "item:sword",
+     "name": "Attack"
+    },
+    "skills": [
+     {
+      "id": "t:taunt",
+      "pic": "skill:t:taunt",
+      "name": "Taunt",
+      "aim": "",
+      "reach": true,
+      "wait": 0.4034041555132717,
+      "say": "3.2s",
+      "off": true,
+      "dry": false
+     },
+     {
+      "id": "c:sweep",
+      "pic": "skill:c:sweep",
+      "name": "Sweeping Slash",
+      "aim": "arc",
+      "reach": true,
+      "wait": 0,
+      "say": "",
+      "off": false,
+      "dry": false
+     },
+     {
+      "id": "k:bash",
+      "pic": "skill:k:bash",
+      "name": "Shield Bash",
+      "aim": "",
+      "reach": true,
+      "wait": 0,
+      "say": "",
+      "off": false,
+      "dry": false
+     },
+     {
+      "id": "r:wind",
+      "pic": "skill:r:wind",
+      "name": "Second Wind",
+      "aim": "",
+      "reach": false,
+      "wait": 0,
+      "say": "",
+      "off": false,
+      "dry": false
+     }
+    ],
+    "more": [
+     {
+      "id": "w:wall",
+      "pic": "skill:w:wall",
+      "name": "Shield Wall",
+      "aim": "",
+      "reach": false,
+      "wait": 0,
+      "say": "",
+      "off": false,
+      "dry": false
+     }
+    ],
+    "potion": {
+     "k": "potionS",
+     "pic": "kind:potionS",
+     "name": "Minor healing potion",
+     "size": "Minor",
+     "count": 2,
+     "mana": false
+    },
+    "potions": [
+     {
+      "k": "potionS",
+      "pic": "kind:potionS",
+      "name": "Minor healing potion",
+      "size": "Minor",
+      "count": 2,
+      "mana": false
+     },
+     {
+      "k": "potion",
+      "pic": "kind:potion",
+      "name": "Regular healing potion",
+      "size": "Regular",
+      "count": 3,
+      "mana": false
+     },
+     {
+      "k": "tonicS",
+      "pic": "kind:tonicS",
+      "name": "Minor mana potion",
+      "size": "Minor",
+      "count": 2,
+      "mana": true
+     },
+     {
+      "k": "tonic",
+      "pic": "kind:tonic",
+      "name": "Regular mana potion",
+      "size": "Regular",
+      "count": 1,
+      "mana": true
+     }
+    ],
+    "dash": "ready",
+    "full": 1
+   },
+   "bar": [
+    {
+     "k": "pack",
+     "t": "🎒 54/86",
+     "on": false,
+     "off": false
+    },
+    {
+     "k": "camp",
+     "t": "Camp · 0",
+     "on": false,
+     "off": true
+    },
+    {
+     "k": "auto",
+     "t": "Auto",
+     "on": true,
+     "off": false
+    },
+    {
+     "k": "leave",
+     "t": "To town",
+     "on": false,
+     "off": false,
+     "right": true
+    }
+   ],
+   "again": true,
+   "job": {
+    "title": "Sworn hunt",
+    "hint": "Bring down the marked beast, west of here"
+   }
+  }
+ },
+ {
+  "name": "mist, the map",
+  "page": "battle",
+  "bare": true,
+  "state": {
+   "units": [
+    {
+     "c": {
+      "name": "Aria",
+      "role": "tank",
+      "hero": true,
+      "col": "#4f7fd9",
+      "crest": "🌿",
+      "star": 2,
+      "lv": 2
+     },
+     "hp": 238,
+     "max": 238,
+     "mp": 150,
+     "mmax": 150,
+     "dead": false,
+     "sel": true,
+     "lead": true,
+     "lv": 2,
+     "fed": 1
+    },
+    {
+     "c": {
+      "name": "Yarar",
+      "role": "healer",
+      "star": 3,
+      "lv": 2
+     },
+     "hp": 217,
+     "max": 217,
+     "mp": 300,
+     "mmax": 300,
+     "dead": false,
+     "sel": false,
+     "lead": false,
+     "lv": 2,
+     "fed": 1
+    },
+    {
+     "c": {
+      "name": "Yarine",
+      "role": "damage",
+      "cls": "Necromancer",
+      "star": 1,
+      "lv": 2
+     },
+     "hp": 62,
+     "max": 62,
+     "mp": 150,
+     "mmax": 150,
+     "dead": false,
+     "sel": false,
+     "lead": false,
+     "lv": 2,
+     "fed": 1
+    }
+   ],
+   "main": 0,
+   "switch": true,
+   "top": [
+    {
+     "t": "Day 1 · 7d 0h left",
+     "kind": "b"
+    },
+    {
+     "t": "☀ Day · Reach 1/4"
+    },
+    {
+     "t": "◆ 0",
+     "col": "87e8ff"
+    },
+    {
+     "t": "🪵 0 🪨 0 ⚔ 0"
+    },
+    {
+     "t": "🍞 21 · food for 7 days"
+    },
+    {
+     "t": "Fatigue 0%"
+    }
+   ],
+   "news": "Frozen Reach · They know what to do. Steer to take over.",
+   "map_on": true,
+   "wheel": {
+    "big": {
+     "pic": "item:sword",
+     "name": "Attack"
+    },
+    "skills": [
+     {
+      "id": "t:taunt",
+      "pic": "skill:t:taunt",
+      "name": "Taunt",
+      "aim": "",
+      "reach": true,
+      "wait": 0.4034041555132717,
+      "say": "3.2s",
+      "off": true,
+      "dry": false
+     },
+     {
+      "id": "c:sweep",
+      "pic": "skill:c:sweep",
+      "name": "Sweeping Slash",
+      "aim": "arc",
+      "reach": true,
+      "wait": 0,
+      "say": "",
+      "off": false,
+      "dry": false
+     },
+     {
+      "id": "k:bash",
+      "pic": "skill:k:bash",
+      "name": "Shield Bash",
+      "aim": "",
+      "reach": true,
+      "wait": 0,
+      "say": "",
+      "off": false,
+      "dry": false
+     },
+     {
+      "id": "r:wind",
+      "pic": "skill:r:wind",
+      "name": "Second Wind",
+      "aim": "",
+      "reach": false,
+      "wait": 0,
+      "say": "",
+      "off": false,
+      "dry": false
+     }
+    ],
+    "more": [
+     {
+      "id": "w:wall",
+      "pic": "skill:w:wall",
+      "name": "Shield Wall",
+      "aim": "",
+      "reach": false,
+      "wait": 0,
+      "say": "",
+      "off": false,
+      "dry": false
+     }
+    ],
+    "potion": {
+     "k": "potionS",
+     "pic": "kind:potionS",
+     "name": "Minor healing potion",
+     "size": "Minor",
+     "count": 2,
+     "mana": false
+    },
+    "potions": [
+     {
+      "k": "potionS",
+      "pic": "kind:potionS",
+      "name": "Minor healing potion",
+      "size": "Minor",
+      "count": 2,
+      "mana": false
+     },
+     {
+      "k": "potion",
+      "pic": "kind:potion",
+      "name": "Regular healing potion",
+      "size": "Regular",
+      "count": 3,
+      "mana": false
+     },
+     {
+      "k": "tonicS",
+      "pic": "kind:tonicS",
+      "name": "Minor mana potion",
+      "size": "Minor",
+      "count": 2,
+      "mana": true
+     },
+     {
+      "k": "tonic",
+      "pic": "kind:tonic",
+      "name": "Regular mana potion",
+      "size": "Regular",
+      "count": 1,
+      "mana": true
+     }
+    ],
+    "dash": "ready",
+    "full": 1
+   },
+   "bar": [
+    {
+     "k": "pack",
+     "t": "🎒 54/86",
+     "on": false,
+     "off": false
+    },
+    {
+     "k": "camp",
+     "t": "Camp · 0",
+     "on": false,
+     "off": true
+    },
+    {
+     "k": "auto",
+     "t": "Auto",
+     "on": true,
+     "off": false
+    },
+    {
+     "k": "leave",
+     "t": "To town",
+     "on": false,
+     "off": false,
+     "right": true
+    }
+   ],
+   "map": {
+    "title": "Frozen Reach",
+    "w": 1800,
+    "h": 2300,
+    "cols": 60,
+    "rows": 77,
+    "seen": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001111111000000000000000000000000000000000000000000000000001111111111110000000000000000000000000000000000000000000000011111111111111000000000000000000000000000000000000000000000111111111111111100000000000000000000000000000000000000000001111111111111111110000000000000000000000000000000000000000001111111111111111111000000000000000000000000000000000000000011111111111111111111000000000000000000000000000000000000000011111111111111111111000000000000000000000000000000000000000111111111111111111111000000000000000000000000000000000000000111111111111111111111000000000000000000000000000000000000000111111111111111111111000000000000000000000000000000000000000111111111111111111111000000000000000000000000000000000000000111111111111111111111000000000000000000000000000000000000000111111111111111111111",
+    "vis": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001111111000000000000000000000000000000000000000000000000001111111111110000000000000000000000000000000000000000000000011111111111111000000000000000000000000000000000000000000000111111111111111100000000000000000000000000000000000000000001111111111111111110000000000000000000000000000000000000000001111111111111111111000000000000000000000000000000000000000011111111111111111111000000000000000000000000000000000000000011111111111111111111000000000000000000000000000000000000000111111111111111111111000000000000000000000000000000000000000111111111111111111111000000000000000000000000000000000000000111111111111111111111000000000000000000000000000000000000000111111111111111111111000000000000000000000000000000000000000111111111111111111111000000000000000000000000000000000000000111111111111111111111",
+    "open": "",
+    "divide": 900,
+    "roads": [
+     [
+      [
+       450,
+       2340
+      ],
+      [
+       450,
+       2040
+      ],
+      [
+       300,
+       1790
+      ],
+      [
+       600,
+       1530
+      ],
+      [
+       430,
+       1290
+      ],
+      [
+       260,
+       1050
+      ],
+      [
+       630,
+       810
+      ],
+      [
+       390,
+       570
+      ],
+      [
+       450,
+       340
+      ]
+     ],
+     [
+      [
+       1350,
+       2340
+      ],
+      [
+       1350,
+       2040
+      ],
+      [
+       1510,
+       1790
+      ],
+      [
+       1570,
+       1530
+      ],
+      [
+       1260,
+       1290
+      ],
+      [
+       1140,
+       1050
+      ],
+      [
+       1410,
+       810
+      ],
+      [
+       1560,
+       570
+      ],
+      [
+       1330,
+       340
+      ]
+     ]
+    ],
+    "trees": [
+     [
+      971.4,
+      5,
+      1
+     ],
+     [
+      130,
+      7.7,
+      1.2
+     ],
+     [
+      891.8,
+      41,
+      1
+     ],
+     [
+      613.7,
+      41.2,
+      1
+     ],
+     [
+      697.8,
+      43.3,
+      0.8
+     ],
+     [
+      128,
+      47.6,
+      1
+     ],
+     [
+      776.2,
+      55.7,
+      0.8
+     ],
+     [
+      1789,
+      83.1,
+      0.9
+     ],
+     [
+      1559.9,
+      88,
+      0.8
+     ],
+     [
+      45.4,
+      101.4,
+      0.8
+     ],
+     [
+      887.5,
+      104,
+      1.2
+     ],
+     [
+      1583.8,
+      107.9,
+      1.2
+     ],
+     [
+      1025.5,
+      108,
+      1
+     ],
+     [
+      236.8,
+      109.9,
+      1
+     ],
+     [
+      858.2,
+      116.2,
+      0.8
+     ],
+     [
+      991.5,
+      130,
+      1
+     ],
+     [
+      267.3,
+      172.4,
+      1.1
+     ],
+     [
+      188.7,
+      177.7,
+      1.2
+     ],
+     [
+      724.2,
+      181.1,
+      1.1
+     ],
+     [
+      643.6,
+      194.5,
+      1.1
+     ],
+     [
+      1121.5,
+      210.3,
+      0.7
+     ],
+     [
+      779.1,
+      219.9,
+      1.2
+     ],
+     [
+      771.9,
+      274.5,
+      1.2
+     ],
+     [
+      1155.7,
+      281.1,
+      0.7
+     ],
+     [
+      250.5,
+      283.9,
+      1.1
+     ],
+     [
+      1484.1,
+      323.6,
+      0.8
+     ],
+     [
+      219.2,
+      326.2,
+      1.1
+     ],
+     [
+      649.6,
+      331.5,
+      1.2
+     ],
+     [
+      1043.2,
+      358.3,
+      1.2
+     ],
+     [
+      1662,
+      360.8,
+      0.7
+     ],
+     [
+      822.9,
+      366,
+      1.2
+     ],
+     [
+      97.6,
+      372.2,
+      0.9
+     ],
+     [
+      1551.2,
+      376.7,
+      1
+     ],
+     [
+      732.6,
+      387.7,
+      1.2
+     ],
+     [
+      1657.6,
+      396.1,
+      0.9
+     ],
+     [
+      1033,
+      455.3,
+      0.8
+     ],
+     [
+      812.6,
+      469.2,
+      1
+     ],
+     [
+      939.9,
+      498.6,
+      1.1
+     ],
+     [
+      1662.9,
+      501.8,
+      1.2
+     ],
+     [
+      1211.6,
+      527.8,
+      0.9
+     ],
+     [
+      744.1,
+      531.9,
+      0.9
+     ],
+     [
+      1112.8,
+      532.4,
+      1.1
+     ],
+     [
+      1238.1,
+      534.9,
+      1.2
+     ],
+     [
+      926.9,
+      538.2,
+      1.2
+     ],
+     [
+      43.6,
+      538.6,
+      0.9
+     ],
+     [
+      159.4,
+      543.3,
+      1.2
+     ],
+     [
+      959.8,
+      553.4,
+      1.1
+     ],
+     [
+      563.1,
+      560.2,
+      0.9
+     ],
+     [
+      1374.8,
+      574,
+      1
+     ],
+     [
+      588.2,
+      584,
+      0.9
+     ],
+     [
+      865,
+      607.1,
+      0.8
+     ],
+     [
+      172.9,
+      647.9,
+      0.8
+     ],
+     [
+      684.4,
+      674.3,
+      0.8
+     ],
+     [
+      35.3,
+      687,
+      1.1
+     ],
+     [
+      1647.1,
+      721.6,
+      1.1
+     ],
+     [
+      713.6,
+      737.4,
+      1
+     ],
+     [
+      1693.7,
+      738.3,
+      0.7
+     ],
+     [
+      372.1,
+      738.6,
+      1
+     ],
+     [
+      1001.1,
+      778.4,
+      1
+     ],
+     [
+      178.9,
+      794.4,
+      1.1
+     ],
+     [
+      77.9,
+      822.4,
+      1
+     ],
+     [
+      240.1,
+      844.2,
+      0.7
+     ],
+     [
+      57.6,
+      848.9,
+      0.8
+     ],
+     [
+      946.5,
+      864.5,
+      0.8
+     ],
+     [
+      1696,
+      875.4,
+      0.8
+     ],
+     [
+      335.5,
+      888.9,
+      0.8
+     ],
+     [
+      774.3,
+      903.7,
+      1
+     ],
+     [
+      1033.8,
+      905.9,
+      1
+     ],
+     [
+      1554.3,
+      914.7,
+      1.2
+     ],
+     [
+      102.4,
+      917.5,
+      1
+     ],
+     [
+      713.5,
+      954.9,
+      0.7
+     ],
+     [
+      1096.4,
+      955.8,
+      1.2
+     ],
+     [
+      1529.9,
+      962,
+      0.8
+     ],
+     [
+      1621.3,
+      1007.3,
+      1.1
+     ],
+     [
+      1585.4,
+      1017.1,
+      1.1
+     ],
+     [
+      1623.8,
+      1017.8,
+      1
+     ],
+     [
+      830.6,
+      1033.1,
+      0.7
+     ],
+     [
+      1592.3,
+      1044.5,
+      1
+     ],
+     [
+      440.6,
+      1045.2,
+      1.1
+     ],
+     [
+      1484,
+      1081.9,
+      1
+     ],
+     [
+      135.2,
+      1093.4,
+      1.2
+     ],
+     [
+      848.3,
+      1106.8,
+      0.8
+     ],
+     [
+      1557.8,
+      1113.1,
+      0.8
+     ],
+     [
+      1731.3,
+      1122.3,
+      0.7
+     ],
+     [
+      1673,
+      1136.8,
+      0.9
+     ],
+     [
+      494.3,
+      1162.6,
+      1.2
+     ],
+     [
+      875.7,
+      1166.4,
+      1.2
+     ],
+     [
+      545.8,
+      1186.2,
+      0.9
+     ],
+     [
+      53.6,
+      1202.9,
+      0.7
+     ],
+     [
+      657.8,
+      1203,
+      0.9
+     ],
+     [
+      717.8,
+      1207.6,
+      1.1
+     ],
+     [
+      123.3,
+      1215.3,
+      1.2
+     ],
+     [
+      89.9,
+      1366.3,
+      1
+     ],
+     [
+      255.5,
+      1389.5,
+      1
+     ],
+     [
+      660.2,
+      1395.2,
+      0.9
+     ],
+     [
+      1627.9,
+      1418.6,
+      0.8
+     ],
+     [
+      676.4,
+      1435.5,
+      1.2
+     ],
+     [
+      110.5,
+      1436.3,
+      1.1
+     ],
+     [
+      979.9,
+      1440.6,
+      1
+     ],
+     [
+      926.9,
+      1467.6,
+      1.2
+     ],
+     [
+      765.5,
+      1488.1,
+      0.8
+     ],
+     [
+      1747.8,
+      1498.2,
+      0.9
+     ],
+     [
+      131.7,
+      1503.8,
+      0.7
+     ],
+     [
+      1773,
+      1532.1,
+      0.9
+     ],
+     [
+      384,
+      1545.4,
+      0.9
+     ],
+     [
+      752.9,
+      1584.7,
+      1.2
+     ],
+     [
+      1172.1,
+      1669.7,
+      1
+     ],
+     [
+      1294.3,
+      1670.4,
+      0.8
+     ],
+     [
+      160,
+      1675,
+      1.1
+     ],
+     [
+      1354.6,
+      1676.6,
+      0.8
+     ],
+     [
+      608.5,
+      1695.7,
+      1.2
+     ],
+     [
+      656,
+      1700,
+      1.2
+     ],
+     [
+      1140.7,
+      1705.9,
+      0.9
+     ],
+     [
+      1796.5,
+      1718.3,
+      0.9
+     ],
+     [
+      1311.8,
+      1718.7,
+      1
+     ],
+     [
+      1195.6,
+      1721.7,
+      1
+     ],
+     [
+      1771.2,
+      1747,
+      0.8
+     ],
+     [
+      636.4,
+      1752.4,
+      1.2
+     ],
+     [
+      1163.2,
+      1755.6,
+      1
+     ],
+     [
+      812.4,
+      1756.7,
+      1.2
+     ],
+     [
+      950.2,
+      1815.4,
+      0.9
+     ],
+     [
+      1.5,
+      1822.4,
+      0.8
+     ],
+     [
+      1727.7,
+      1892.3,
+      1
+     ],
+     [
+      1178.8,
+      1895.3,
+      0.9
+     ],
+     [
+      958.6,
+      1905.1,
+      1
+     ],
+     [
+      1621.2,
+      1922,
+      1
+     ],
+     [
+      977.9,
+      1942.8,
+      0.9
+     ],
+     [
+      763.5,
+      1955.8,
+      1
+     ],
+     [
+      1161.5,
+      1990.3,
+      1
+     ],
+     [
+      567,
+      1992.9,
+      0.8
+     ],
+     [
+      853.1,
+      1997.3,
+      0.9
+     ],
+     [
+      701.1,
+      2021.5,
+      1
+     ],
+     [
+      943.9,
+      2022.2,
+      1.1
+     ],
+     [
+      1698,
+      2027.1,
+      1
+     ],
+     [
+      1729.2,
+      2040.9,
+      0.9
+     ],
+     [
+      914.7,
+      2096.4,
+      1
+     ],
+     [
+      743.1,
+      2104.9,
+      1.1
+     ],
+     [
+      231.2,
+      2119.7,
+      1.2
+     ],
+     [
+      839.2,
+      2134.6,
+      1
+     ],
+     [
+      644.9,
+      2145.5,
+      0.7
+     ],
+     [
+      1654.9,
+      2167.5,
+      1.2
+     ],
+     [
+      754.9,
+      2173.7,
+      1
+     ],
+     [
+      711.3,
+      2177.7,
+      1
+     ],
+     [
+      289.9,
+      2190.7,
+      1
+     ],
+     [
+      1007.8,
+      2191.4,
+      1.2
+     ],
+     [
+      805,
+      2215.4,
+      0.8
+     ],
+     [
+      76.5,
+      2246,
+      0.8
+     ],
+     [
+      642.2,
+      2282.4,
+      1.2
+     ]
+    ],
+    "houses": [],
+    "doors": [],
+    "chests": [
+     [
+      450,
+      2105
+     ],
+     [
+      300,
+      1855
+     ],
+     [
+      600,
+      1595
+     ],
+     [
+      430,
+      1355
+     ],
+     [
+      260,
+      1115
+     ],
+     [
+      630,
+      875
+     ],
+     [
+      390,
+      635
+     ],
+     [
+      450,
+      405
+     ],
+     [
+      1350,
+      2105
+     ],
+     [
+      1510,
+      1855
+     ],
+     [
+      1570,
+      1595
+     ],
+     [
+      1260,
+      1355
+     ],
+     [
+      1140,
+      1115
+     ],
+     [
+      1410,
+      875
+     ],
+     [
+      1560,
+      635
+     ],
+     [
+      1330,
+      405
+     ]
+    ],
+    "places": [
+     {
+      "name": "Fern Gate",
+      "x": 450,
+      "y": 2040
+     },
+     {
+      "name": "Briar Path",
+      "x": 300,
+      "y": 1790
+     },
+     {
+      "name": "Hollow Oak",
+      "x": 600,
+      "y": 1530
+     },
+     {
+      "name": "Wisp Pools",
+      "x": 430,
+      "y": 1290
+     },
+     {
+      "name": "Mossy Stones",
+      "x": 260,
+      "y": 1050
+     },
+     {
+      "name": "Moon Grove",
+      "x": 630,
+      "y": 810
+     },
+     {
+      "name": "Split Pines",
+      "x": 390,
+      "y": 570
+     },
+     {
+      "name": "Thorn Crown",
+      "x": 450,
+      "y": 340
+     },
+     {
+      "name": "Snowline",
+      "x": 1350,
+      "y": 2040
+     },
+     {
+      "name": "Rime Trail",
+      "x": 1510,
+      "y": 1790
+     },
+     {
+      "name": "White Pass",
+      "x": 1570,
+      "y": 1530
+     },
+     {
+      "name": "Silent Tarn",
+      "x": 1260,
+      "y": 1290
+     },
+     {
+      "name": "Shattered Lake",
+      "x": 1140,
+      "y": 1050
+     },
+     {
+      "name": "Frost Cairns",
+      "x": 1410,
+      "y": 810
+     },
+     {
+      "name": "Blue Glacier",
+      "x": 1560,
+      "y": 570
+     },
+     {
+      "name": "Pale Summit",
+      "x": 1330,
+      "y": 340
+     }
+    ],
+    "foes": [
+     [
+      1435.6,
+      1975.2,
+      false
+     ],
+     [
+      1459.9,
+      1974.7,
+      false
+     ],
+     [
+      1407.8,
+      1981.7,
+      false
+     ],
+     [
+      1439.7,
+      1945.2,
+      false
+     ]
+    ],
+    "units": [
+     {
+      "x": 1504.6,
+      "y": 2212,
+      "role": "tank",
+      "lead": true
+     },
+     {
+      "x": 1526.6,
+      "y": 2268,
+      "role": "healer",
+      "lead": false
+     },
+     {
+      "x": 1482.6,
+      "y": 2268,
+      "role": "damage",
+      "lead": false
+     }
+    ],
+    "far": "far",
+    "words": {
+     "woods": "Whispering Woods",
+     "frost": "Frozen Reach"
+    }
+   }
+  }
  }
 ]

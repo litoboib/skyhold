@@ -6,7 +6,7 @@ const fs = require('fs'),
   path = require('path');
 const { open, newGame, closeBrowser } = require('../../../tests/lib');
 const { setup } = require('../../../scripts/lookscreens.js');
-const LIST = [require('./samples/first.js')];
+const LIST = ['first', 'battle'].map(n => require('./samples/' + n + '.js'));
 
 (async () => {
   const page = await open({
