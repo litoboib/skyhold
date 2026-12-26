@@ -30,7 +30,14 @@ func _init() -> void:
 
 func _ready() -> void:
 	get_window().size_changed.connect(fit)
+	get_tree().quit_on_go_back = false
 	fit()
+
+
+## Android's back button asks "phone_back", with what is open: it does not shut the game by itself.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		asked.emit("phone_back", {page = shown[0], over = shown_over[0]})
 
 
 func fit() -> void:

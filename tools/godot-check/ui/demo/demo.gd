@@ -223,6 +223,12 @@ const PEOPLE := {"combat": "champion", "social": "champion, social", "skills": "
 
 # By hand: what a tap asks for leads to the sample that shows it.
 func asked(what: String, with: Dictionary) -> void:
+	if what == "phone_back":
+		if with.over:
+			stage.show_over()
+		else:
+			named("lobby")
+		return
 	if floor_under.visible and not stage.over:
 		floor_under.heard(what, with)
 		if what != "bar" or with.get("k") not in ["pack", "leave"]:

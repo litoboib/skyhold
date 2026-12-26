@@ -37,21 +37,10 @@ function prepare() {
   fs.copyFileSync(path.join(__dirname, 'samples.json'), path.join(work, 'samples.json'));
   fs.writeFileSync(
     path.join(work, 'project.godot'),
-    `config_version=5
-[application]
-config/name="Skyhold screens"
-run/main_scene="res://demo/demo.tscn"
-config/features=PackedStringArray("4.8", "GL Compatibility")
-[display]
-window/size/viewport_width=844
-window/size/viewport_height=390
-window/handheld/orientation=4
-[input_devices]
-pointing/emulate_touch_from_mouse=true
-[rendering]
-renderer/rendering_method="gl_compatibility"
-renderer/rendering_method.mobile="gl_compatibility"
-`,
+    // (The game's own settings; only what it opens with is ours.)
+    fs
+      .readFileSync(path.join(root, 'godot/project.godot'), 'utf8')
+      .replace(/run\/main_scene=.*/, 'run/main_scene="res://demo/demo.tscn"'),
   );
   fs.writeFileSync(
     path.join(work, 'export_presets.cfg'),

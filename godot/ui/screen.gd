@@ -10,6 +10,8 @@ static func fit(window: Window) -> bool:
 	var real := Vector2(window.size)
 	if real.x < 1 or real.y < 1:
 		return false
+	# (The project stretches a window of fixed size; the screens count in the phone's own points instead.)
+	window.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	var dots := phone_dots()
 	var long := maxf(real.x, real.y)
 	var short := minf(real.x, real.y)
