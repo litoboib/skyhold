@@ -1428,5 +1428,15 @@ module.exports = ({ seed, days, start }) => {
     } else if (trip_ && may(0.06)) comeHome();
     changesOnly();
   }
+  // Everyone is gone and the town given up: a new one, which remembers it. (Only an older save can say `fell`.)
+  rule('townLost');
+  if (seed % 3) put(null, 'fell', true);
+  rule('townLost');
+  if (R) return steps;
+  put(null, 'champs', []);
+  put(null, 'bench', []);
+  rule('townLost');
+  step('found_town', [], () => (foundTown(), worldNow(), null), { tidy: true });
+  rule('townLost');
   return steps;
 };

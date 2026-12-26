@@ -28,7 +28,9 @@ how the rules are written). No nodes, scenes, sound or input. Functions keep the
 | `aftermath.gd` | parts of `combat.js`, `raidresults.js`, `raiddefense.js` | what a battle's end means for the town | played, with made-up battles |
 | `acts.gd` | parts of `*view.js`, `hero.js`, `interiortalk.js` | what the player's buttons do; talking | played |
 | `rooms.gd` | `interiorroom.js`, `interiorwalk.js`, `interiorbuild.js` | rooms, furniture, ways round it | played |
-| `townplaces.gd` | `townplaces.js`, `stonebridgespots.js` | where the town's places are | played |
+| `townplaces.gd` | `townplaces.js`, `stonebridgespots.js` | where the town's places and the square's things are | played, asked |
+| `stonebridge*.gd` | same names; `stonebridgebuilt.js` in `stonebridgeblock.gd` | the ground, what blocks walking, a step, the stick's way round small things, a whole way | asked (`walk.js`) |
+| `keepers.gd` | `square3dkeepers.js`, `doorstopview.js` | shopkeepers and the baker: where, their names and words | asked (`walk.js`) |
 | `townsfolk.gd` | `townsfolk.js` | who is out, and why | played: who is out, where each goes and what they do, by the time of day; not where chance alone sends them (`open_spot`) |
 | `js.gd`, `data.gd` | | small helpers; the tables under short names | through the others |
 
@@ -40,6 +42,7 @@ town never has.
 
 ```bash
 GODOT=/path/to/godot node tools/godot-check/town/play.js 24 14   # towns, days, [first seed]
+GODOT=/path/to/godot node tools/godot-check/town/walk.js 12   # Stonebridge: 12 times 11,000 questions
 ZONE=Asia/Kolkata GODOT=... node tools/godot-check/town/play.js 8 12   # the same in another time zone
 GODOT=/path/to/godot node tools/godot-check/town/save.js
 ```
@@ -54,6 +57,12 @@ for questions that are only sums (star odds by depth).
 
 ## What other parts need to know
 
+- **Walking:** `Block.standing(S.plots)` when the town opens and whenever what is built changes. `Block.warm()` while it
+  loads (0.15 s on a desktop). Then `Walk.steer()` for the stick (keep the `slip` it gives), `Walk.walk()` for a step along a
+  way, and `Route.new(x0, z0, x1, z1)` with `look(n)` in each picture until it says true: a long way takes up to a quarter
+  of a second on a desktop, so never `Route.route()` at once on a phone. Only the parts the game draws are here.
+- **Not here, on purpose:** the rare materials of the old expeditions, skills that moved between classes (`relearn.js`) and
+  fallen towns (`S.fell`) come only from saves of the web game. `town_lost()` and `found_town()` are here all the same.
 - **One save.** `State.S` of the core is the town; the core's `save()` writes it through `state.gd` here.
 - **Start:** `St.load_town()`; if there is one, put it in `St.S`, else `St.set_s(St.fresh())`. Then
   `Burial.bury_left()`, `Town.tidy()`, `St.finish_load()`: nothing is saved before that last call.

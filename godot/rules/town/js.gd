@@ -122,3 +122,14 @@ static func is_num(v: Variant) -> bool:
 
 static func is_whole(v: Variant) -> bool:
 	return v is int or (v is float and is_finite(v) and v == floorf(v))
+
+
+## A length, to the last digit, as browsers work it out (Math.hypot). For rules where that digit decides, as when two
+## ways round a lamp are equally short; elsewhere sqrt(x * x + y * y) does.
+static func hypot(x: float, y: float) -> float:
+	var most := maxf(absf(x), absf(y))
+	if not most:
+		return 0.0
+	x /= most
+	y /= most
+	return sqrt(x * x + y * y) * most
