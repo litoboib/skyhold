@@ -3,7 +3,8 @@
 // the other (scripts/balanceplayer.js): the computer (nobody steers, nobody rests) at 1★, 2★ and
 // 3★, and a person at 1★ with each class in turn as the third champion, both one who looks out for
 // red circles and casts and one who does not.
-// Usage: npm run balance                    level 1 (the goblin town), 20 battles for each row
+// Usage: npm run balance                    level 1 (the goblin town), 60 battles for each row
+//        npm run balance -- 20              a quick look: 20 battles a row (see the luck below)
 //        npm run balance -- 40 1:1 1:3      40 battles each of level:star rows
 //        npm run balance -- 200 1:1:Mage:person    level:star:third champion:player
 //        npm run balance -- 100 off=wind    one new piece of the fights turned back, for this run
@@ -14,14 +15,27 @@
 //        npm run balance -- 100 lead=ranged the player leads the Archer, Mage or Necromancer
 //        npm run balance -- 100 set='TANK_SKILLS.wind.pow = 0.015'   numbers changed for this run
 //        npm run balance -- 100 game=<dir>  the game in another folder, led by today's players
-//        npm run balance -- part=1/2        every second row, for two machines side by side (GitHub)
+//        npm run balance -- part=1/7        one share of seven of the rows, for machines side by side
+//                                           (GitHub; each share has one row led with care, the slow kind)
+//        npm run balance -- seed=other      other dice: what a change that deals the battles anew
+//                                           would do to the numbers, and nothing else
 // Only level 1 is checked for now (the owner's choice): deeper levels are not tuned yet.
-//        npm run balance -- --save          also keeps the results in scripts/balance.json
+//        npm run balance -- --save          180 battles a row, kept in scripts/balance.json
 //        npm run balance -- --check         compares with scripts/balance.json (GitHub runs this)
-// The dice are seeded, so the same game plays out the same way and a change in the numbers comes
-// from a change in the game. 20 battles still leave a lot to luck (10 points either way): to judge
-// a change, play several hundred. --check warns (it does not fail) when wins or deaths move a lot;
-// after a deliberate balance change, run --save and commit scripts/balance.json.
+// The dice are seeded, so the same game plays out the same way. But nearly every change to the
+// game makes it throw its dice in another order, and that deals other battles: the numbers then
+// move by luck alone. How much luck a row's wins carry (one standard deviation, in points, for a
+// row that wins 65% of the time, as a careless player's do; rows near 100% carry far less):
+//     20 battles: 11     60 battles: 6     180 battles: 3.6     400 battles: 2.4
+// and the gap between two runs carries both: 20 against 20 is 15 points (so the old check, 20
+// against 20 with a limit of 15, called out one such row in three for nothing); 60 against the
+// 180 saved is 7. --check therefore warns (it does not fail) when a row moves by more than its
+// limit AND by more than three times its luck (LUCK): for a 65% row at 60 against 180 that is 21
+// points of wins, and about one such row in 400 is then called out for nothing. A true move of
+// 15 points in such a row is caught only now and then: to judge a change, play several hundred
+// of that row on the game before and after. Each row's line says how far luck alone may take it
+// (the +/-: two standard deviations of that sample). After a deliberate balance change, run
+// --save and commit scripts/balance.json.
 const fs = require('fs'),
   os = require('os'),
   path = require('path');
@@ -33,11 +47,18 @@ const { open, closeBrowser } = require(path.join(GAME, 'tests/lib')),
   compare = require('./balancecheck');
 
 const args = process.argv.slice(2),
-  n = +(args.find(a => /^\d+$/.test(a)) || 20),
+  // Battles a row: what the check plays, and what is saved to compare with (three times that).
+  CHECK = 60,
+  SAVE = 180,
+  n = +(args.find(a => /^\d+$/.test(a)) || (args.includes('--save') ? SAVE : CHECK)),
   FILE = path.join(__dirname, 'balance.json'),
   THIRD = ['Archer', 'Assassin', 'Brawler', 'Mage', 'Necromancer', 'enhancer', 'sabotager'],
-  // How far a row may move before --check calls it out.
+  // How far a row may move before --check calls it out (secs: as a share of itself), if that is
+  // also more than LUCK times what luck alone does to the gap between the two samples.
   MOVE = { wins: 0.15, deaths: 0.5, secs: 0.3 },
+  LUCK = 3,
+  // The dice: each page of battles has its own, named after this.
+  SEED = opt('seed') || 'balance',
   // Battles are played this many to a page, each page with its own dice, a few pages at once.
   CHUNK = 20,
   JOBS = Math.max(1, Math.min(4, +process.env.BALANCE_JOBS || os.availableParallelism()));
@@ -98,7 +119,7 @@ const named = row => {
 
 async function play(row, chunk, count) {
   const { L, star, third, who } = parts(row),
-    page = await open({ seed: 'balance' + (chunk || '') }),
+    page = await open({ seed: SEED + (chunk || '') }),
     out = [];
   try {
     await page.evaluate(person);
@@ -136,19 +157,32 @@ async function play(row, chunk, count) {
   const out = {};
   for (const row of rows) {
     const all = got[row].flat(),
-      mean = k => all.reduce((a, r) => a + r[k], 0) / all.length;
+      mean = k => all.reduce((a, r) => a + r[k], 0) / all.length,
+      // How much one battle differs from the next (the standard deviation).
+      spread = k => {
+        const m = mean(k);
+        return Math.sqrt(
+          all.reduce((a, r) => a + (r[k] - m) ** 2, 0) / Math.max(1, all.length - 1),
+        );
+      };
     out[row] = {
+      n: all.length,
       wins: +mean('won').toFixed(3),
       deaths: +mean('deaths').toFixed(2),
       secs: Math.round(mean('secs')),
       cleared: +mean('cleared').toFixed(2),
       hurt: +mean('hurt').toFixed(1),
+      deathsSpread: +spread('deaths').toFixed(2),
+      secsSpread: Math.round(spread('secs')),
     };
+    const w = out[row].wins,
+      pm = Math.round(200 * Math.sqrt((w * (1 - w)) / n));
     console.log(
-      `${named(row)}: wins ${all.filter(r => r.won).length}/${n}, deaths ${out[row].deaths} per run, ${out[row].secs}s, cleared ${Math.round(100 * out[row].cleared)}%, lost ${out[row].hurt} full health bars`,
+      `${named(row)}: wins ${all.filter(r => r.won).length}/${n} (+/-${pm} points by luck), deaths ${out[row].deaths} per run, ${out[row].secs}s, cleared ${Math.round(100 * out[row].cleared)}%, lost ${out[row].hurt} full health bars`,
     );
   }
   if (args.includes('--save')) {
+    if (n < SAVE) console.log(`Saved from ${n} battles a row: ${SAVE} leave less to luck.`);
     fs.writeFileSync(FILE, JSON.stringify(out, null, 2) + '\n');
     console.log('Saved to scripts/balance.json');
   }
@@ -159,16 +193,33 @@ async function play(row, chunk, count) {
 });
 
 // Compares with the saved results: a table for GitHub's run summary, and a warning per big move.
+// What luck alone does to the gap between the saved number and the new one (one standard
+// deviation): each sample's own, added as squares. (A row saved before the battles were counted
+// was 20 battles; where the spread was not kept, the other sample's stands in.)
+function luck(f, a, b) {
+  const na = a.n || 20,
+    nb = b.n || 20;
+  if (f === 'wins') {
+    const p = (a.wins * na + b.wins * nb) / (na + nb);
+    return Math.sqrt(p * (1 - p) * (1 / na + 1 / nb));
+  }
+  const sa = a[f + 'Spread'] ?? b[f + 'Spread'] ?? 0,
+    sb = b[f + 'Spread'] ?? sa;
+  return Math.sqrt(sa ** 2 / na + sb ** 2 / nb);
+}
 function check(now) {
-  const pct = x => Math.round(x * 100) + '%';
+  const pct = x => Math.round(x * 100) + '%',
+    limit = f => (a, b) =>
+      Math.max(f === 'secs' ? MOVE.secs * a.secs : MOVE[f], LUCK * luck(f, a, b));
   compare({
     title: PARTS > 1 ? `Balance (${PART} of ${PARTS})` : 'Balance',
     file: FILE,
     save: 'npm run balance -- --save',
     now,
     named,
-    move: MOVE,
+    move: { wins: limit('wins'), deaths: limit('deaths'), secs: limit('secs') },
     columns: [
+      ['n', 'Battles', x => x || 20],
       ['wins', 'Wins', pct],
       ['deaths', 'Deaths per run', x => x],
       ['secs', 'Battle length', x => x + 's'],
