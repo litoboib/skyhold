@@ -125,6 +125,20 @@ module.exports = {
       // ...but a picture that stays blank turns 3D off.
       await page.waitForFunction(() => t3Broken);
     }),
+  'with the 3D art in the page, nothing goes wrong once the time for late art has passed': () =>
+    withPage({ clock: true }, async page => {
+      await toTown(page);
+      await wait3d(page);
+      await page.clock.fastForward((await page.evaluate(() => ART_AGAIN.wait)) + 1000);
+      // (An error nobody caught reaches the page a moment later.)
+      await page.evaluate(() => new Promise(r => setTimeout(r, 100)));
+      eq(page.errors, [], 'errors');
+      eq(
+        await page.evaluate(() => [T3.ready, t3Want(), !!document.querySelector('.crash')]),
+        [true, true, false],
+        'still in 3D, no crash screen',
+      );
+    }),
   'a hidden town view does not stop the town or switch off 3D': () =>
     // The "all blue screen": a view with no size made the 2D draw throw and stopped the loop.
     withPage(async page => {
