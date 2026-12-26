@@ -48,7 +48,8 @@ export const purseTxt = (/** @type {Champion} */ c) =>
     ? t('tax.purse', {
         n: purse(c),
         due: TAX.due,
-        left: days(Math.max(0, c.tax.at - worldNow())),
+        // (Never "24" at the end of one line and "days" on the next.)
+        left: days(Math.max(0, c.tax.at - worldNow())).replace(' ', '\u00a0'),
       })
     : `◆ ${purse(c)}`;
 /** On their card: in jail, in debt, or what is missing and how long they have. @param {Champion} c */

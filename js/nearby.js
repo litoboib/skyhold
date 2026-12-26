@@ -260,8 +260,8 @@ export function nearMark(sc, g, scr, now) {
   g.ellipse(c.x, c.y, rx, rx * 0.55, 0, 0, 7);
   g.stroke();
   g.restore();
-  // (People in Stonebridge have their name over them all the time: js/square3dtalk.js.)
-  if (sc === 'square' && n.key.c) return;
+  // (People have their name over them all the time: js/square3dtalk.js, js/inside3dframe.js.)
+  if ((sc === 'square' && n.key.c) || (sc === 'inside' && n.person)) return;
   // A visible roof sign already fits. Keep the ring and only add a name if the sign is hidden.
   if (sc === 'square' && n.key.tag?.visible && n.key.tag.parent) return;
   g.font = '600 12px system-ui, sans-serif';
