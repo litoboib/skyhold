@@ -8,8 +8,8 @@ const READY := 400.0  ## monsters this near are built before they can be seen, o
 static var _rigs := {}
 var _battle: Battle
 var _all := {}  # by Fray.id
-var _rings := ArrayMesh.new()
-var _circle := MeshInstance3D.new()
+var _rings := MultiMesh.new()
+var _circle := MultiMeshInstance3D.new()
 var _first := true
 
 
@@ -21,7 +21,11 @@ static func rigs() -> Dictionary:
 
 func _init(of: Battle) -> void:
 	_battle = of
-	_circle.mesh = _rings
+	_rings.transform_format = MultiMesh.TRANSFORM_3D
+	_rings.use_colors = true
+	_rings.mesh = _hoop()
+	_rings.custom_aabb = AABB(Vector3.ONE * -500, Vector3.ONE * 1000)
+	_circle.multimesh = _rings
 	_circle.layers = Paint.MAIN
 	_circle.material_override = Paint.make({corners = true, plain = true, through = true, both = true, order = 1, tint = Vector4(1, 1, 1, 0.85)})
 	add_child(_circle)
@@ -128,33 +132,39 @@ func _ready_soon(lead: Dictionary, keep: Dictionary) -> void:
 		keep[Fray.id(g)] = true
 
 
-# The rings on the ground, in one mesh. Where two cross, the nearer lies on top.
+# The rings on the ground. Where two cross, the nearer lies on top.
 func _ring() -> void:
 	var on: Array[Fighter] = []
 	for f: Fighter in _all.values():
 		if f.ringed and f.visible and not f.o.get("guard"):
 			on.append(f)
 	on.sort_custom(func(a: Fighter, b: Fighter) -> bool: return a.position.z < b.position.z)
-	_rings.clear_surfaces()
+	if _rings.instance_count < on.size():
+		_rings.instance_count = on.size() + 4
+	_rings.visible_instance_count = on.size()
 	_circle.visible = not on.is_empty()
-	if on.is_empty():
-		return
+	for i in on.size():
+		_rings.set_instance_transform(i, Transform3D(Basis.IDENTITY, on[i].position + Vector3(0, 0.025, 0)))
+		_rings.set_instance_color(i, on[i].ring_hue.srgb_to_linear())
+
+
+# One ring on the ground.
+static func _hoop() -> ArrayMesh:
 	var spots := PackedVector3Array()
 	var hues := PackedColorArray()
 	var index := PackedInt32Array()
-	for f in on:
-		var c := f.ring_hue.srgb_to_linear()
-		for i in 25:
-			var v := Vector3(cos(TAU * i / 24), 0, sin(TAU * i / 24))
-			var n := spots.size()
-			for r: float in [0.27, 0.34]:
-				spots.append(f.position + v * r + Vector3(0, 0.025, 0))
-				hues.append(c)
-			if i:
-				index.append_array([n, n - 1, n - 2, n, n + 1, n - 1])
+	for i in 25:
+		var v := Vector3(cos(TAU * i / 24), 0, sin(TAU * i / 24))
+		var n := spots.size()
+		spots.append_array([v * 0.27, v * 0.34])
+		hues.append_array([Color.WHITE, Color.WHITE])
+		if i:
+			index.append_array([n, n - 1, n - 2, n, n + 1, n - 1])
 	var a := []
 	a.resize(Mesh.ARRAY_MAX)
 	a[Mesh.ARRAY_VERTEX] = spots
 	a[Mesh.ARRAY_COLOR] = hues
 	a[Mesh.ARRAY_INDEX] = index
-	_rings.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	return out

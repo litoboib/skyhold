@@ -212,19 +212,7 @@ func _fill_one(path: PackedVector2Array) -> void:
 	path = path.slice(0, n)
 	var from := _spots.size()
 	if soft.has("mid"):
-		# From the middle outward in rings, so that the colours come out.
-		var rings := 6
-		_corner(soft.mid, _tone(soft.mid))
-		for j in range(1, rings + 1):
-			for p in path:
-				var q := (soft.mid as Vector2).lerp(p, float(j) / rings)
-				_corner(q, _tone(q))
-		for i in n:
-			var k := (i + 1) % n
-			_index.append_array([from, from + 1 + i, from + 1 + k])
-			for j in rings - 1:
-				var a := from + 1 + j * n
-				_index.append_array([a + i, a + n + i, a + n + k, a + i, a + n + k, a + k])
+		_fill_soft(path, n)
 		return
 	var bent := false
 	var side := 0.0
@@ -280,6 +268,39 @@ func _fill_one(path: PackedVector2Array) -> void:
 	for i in n:
 		var k := (i + 1) % n
 		_index.append_array([from + i, edge + i, edge + k, from + i, edge + k, from + k])
+
+
+# From the middle outward in rings, so that the colours come out: one at each stop where only the strength changes
+# (between two of them the screen mixes it as it should), else six.
+func _fill_soft(path: PackedVector2Array, n: int) -> void:
+	var from := _spots.size()
+	var mid: Vector2 = soft.mid
+	var stops: Array = soft.stops
+	var rings: Array[float] = []
+	var far := mid.distance_to(path[0])
+	var whole := absf(far - soft.r) < 0.01 and absf(mid.distance_to(path[n / 3]) - far) < 0.01
+	if whole:
+		for s: Array in stops:
+			var c: Color = s[1]
+			if s[0] > 0:
+				rings.append(s[0])
+			if not is_equal_approx(c.r, stops[0][1].r) or not is_equal_approx(c.g, stops[0][1].g) or not is_equal_approx(c.b, stops[0][1].b):
+				rings.clear()
+				break
+	if rings.is_empty():
+		rings.assign([1 / 6.0, 2 / 6.0, 3 / 6.0, 4 / 6.0, 5 / 6.0, 1.0])
+	_corner(mid, _tone(mid))
+	for k in rings:
+		var c := _tone(mid.lerp(path[0], k))
+		for p in path:
+			var q := mid.lerp(p, k)
+			_corner(q, c if whole else _tone(q))
+	for i in n:
+		var k := (i + 1) % n
+		_index.append_array([from, from + 1 + i, from + 1 + k])
+		for j in rings.size() - 1:
+			var a := from + 1 + j * n
+			_index.append_array([a + i, a + n + i, a + n + k, a + i, a + n + k, a + k])
 
 
 func fill_rect(x: float, y: float, w: float, h: float) -> void:
@@ -370,28 +391,53 @@ func _line(path: PackedVector2Array, closed: bool) -> void:
 		closed = false
 	var none := Color(c, 0)
 	var r := minf(rim / _scale / 2, half)
+	var out := half + r
+	var inside := half - r
 	# (a line thinner than a dot is a fainter one)
 	var from := _spots.size()
+	var made := PackedVector2Array()
+	made.resize(n * 4)
+	_colors.resize(from + n * 4)
+	var before := clean[n - 1]
+	var p := clean[0]
+	var u := (p - before).normalized().orthogonal() if closed else Vector2.ZERO
 	for i in n:
-		var p := clean[i]
-		var before := clean[i - 1] if i else (clean[n - 1] if closed else p)
-		var after := clean[(i + 1) % n] if i < n - 1 or closed else p
-		var u := (p - before).normalized().orthogonal()
-		var v := (after - p).normalized().orthogonal()
-		var m := v if before == p else u
-		if before != p and after != p:
-			m = u + v
+		var v := Vector2.ZERO
+		var after := p
+		if i < n - 1 or closed:
+			after = clean[(i + 1) % n]
+			v = (after - p).normalized().orthogonal()
+		var m := u + v
+		if u and v:
 			var l := m.length_squared()
 			m = m * (2 / l) if l > 0.25 else u
-		_corner(p + m * (half + r), none)
-		_corner(p + m * (half - r), c)
-		_corner(p - m * (half - r), c)
-		_corner(p - m * (half + r), none)
-	for i in n if closed else n - 1:
+		var k := i * 4
+		made[k] = p + m * out
+		made[k + 1] = p + m * inside
+		made[k + 2] = p - m * inside
+		made[k + 3] = p - m * out
+		k += from
+		_colors[k] = none
+		_colors[k + 1] = c
+		_colors[k + 2] = c
+		_colors[k + 3] = none
+		u = v
+		p = after
+	_spots.append_array(at * made)
+	var j := _index.size()
+	var pieces := n if closed else n - 1
+	_index.resize(j + pieces * 18)
+	for i in pieces:
 		var a := from + i * 4
 		var b := from + ((i + 1) % n) * 4
 		for k in 3:
-			_index.append_array([a + k, b + k, b + k + 1, a + k, b + k + 1, a + k + 1])
+			_index[j] = a + k
+			_index[j + 1] = b + k
+			_index[j + 2] = b + k + 1
+			_index[j + 3] = a + k
+			_index[j + 4] = b + k + 1
+			_index[j + 5] = a + k + 1
+			j += 6
 	if round_ends and not closed:
 		_cap(clean[0], clean[0] - clean[1], half, c)
 		_cap(clean[n - 1], clean[n - 1] - clean[n - 2], half, c)
@@ -462,20 +508,16 @@ func picture(tex: Texture2D, x: float, y: float, w: float, h: float) -> void:
 
 
 # ---------- on the ground ----------
-## Puts what has piled up into a mesh lying flat, `up` over the ground, each unit k long. True if there is any.
-func flat(mesh: ArrayMesh, k: float, up: float) -> bool:
+## Puts what has piled up into a mesh, as flat as it was drawn. True if there is any.
+func flat(mesh: ArrayMesh) -> bool:
 	mesh.clear_surfaces()
 	if _index.is_empty():
 		return false
-	var spots := PackedVector3Array()
-	spots.resize(_spots.size())
-	for i in _spots.size():
-		spots[i] = Vector3(_spots[i].x * k, up, _spots[i].y * k)
 	var a := []
 	a.resize(Mesh.ARRAY_MAX)
-	a[Mesh.ARRAY_VERTEX] = spots
+	a[Mesh.ARRAY_VERTEX] = _spots
 	a[Mesh.ARRAY_COLOR] = _colors
 	a[Mesh.ARRAY_INDEX] = _index
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_FLAG_USE_2D_VERTICES)
 	clear()
 	return true

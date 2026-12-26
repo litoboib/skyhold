@@ -13,6 +13,11 @@ var _every := 1.0 / 15
 var _t := 0.0
 var label := Label.new()
 var _times: Array[float] = []
+var _last := Time.get_ticks_usec()
+var _testing := false
+var _reading := false
+var _few := false  # the test leaves the small lights out
+var _sums := 0.0  # how long this program's own sums took, in milliseconds
 
 
 func _ready() -> void:
@@ -25,7 +30,7 @@ func _ready() -> void:
 	var layer := CanvasLayer.new()
 	layer.layer = 5
 	add_child(layer)
-	label.position = Vector2(14, 8)
+	label.position = Vector2(14, 58)
 	label.add_theme_font_size_override("font_size", 13)
 	label.add_theme_color_override("font_outline_color", Color.BLACK)
 	label.add_theme_constant_override("outline_size", 5)
@@ -40,6 +45,7 @@ func _ready() -> void:
 		["Mist", open.bind(self, "mist")],
 		["Rooms", Visit.open.bind(self)],
 		["Again", _restart],
+		["Speed test", _cost],
 		["Shadows", func() -> void: battle.light.shadows = not battle.light.shadows],
 		["Sharpness", func() -> void:
 			var v := get_viewport()
@@ -54,6 +60,8 @@ func _ready() -> void:
 		_shoot()
 	elif asked.has("time"):
 		_clock()
+	elif asked.has("cost"):
+		_cost()
 
 
 ## Shows one of the records instead of what is on the screen.
@@ -93,6 +101,17 @@ func _near() -> Dictionary:
 func _process(dt: float) -> void:
 	if asked.has("shot") or asked.has("time"):
 		return
+	if _testing or _reading:
+		var from := Time.get_ticks_usec()
+		battle.step(0)
+		_sums = (Time.get_ticks_usec() - from) / 1000.0 + battle.over.took
+		if _few:
+			battle.light.burning(1, battle.field)
+		return
+	# (by the clock on the wall: dt never says more than an eighth of a second)
+	var now := Time.get_ticks_usec()
+	_times.append((now - _last) / 1e6)
+	_last = now
 	dt = minf(dt, 0.1)
 	_t += dt
 	while _t >= _every:
@@ -101,11 +120,17 @@ func _process(dt: float) -> void:
 			return _restart()
 		_next()
 	tape.between(_t / _every)
+	var began := Time.get_ticks_usec()
 	battle.step(dt)
-	_times.append(dt)
-	if _times.size() >= 60:
-		label.text = "%d pictures a second\n%s" % [roundi(_times.size() / _times.reduce(func(a: float, b: float) -> float: return a + b)), numbers()]
+	_sums += (Time.get_ticks_usec() - began) / 1000.0 + battle.over.took
+	if _times.size() >= (8 if asked.has("brief") else 60):
+		var v := get_viewport()
+		label.text = "%.1f pictures a second, sums %.1f ms\n%s\nshadows %s, sharpness %d%%, %d x %d dots" % [
+			_times.size() / _times.reduce(func(a: float, b: float) -> float: return a + b), _sums / _times.size(), numbers(),
+			"on" if battle.light.shadows else "off", v.scaling_3d_scale * 100, get_window().size.x, get_window().size.y,
+		]
 		_times.clear()
+		_sums = 0
 		if asked.has("tell"):
 			print(label.text.replace("\n", " | "))
 
@@ -160,3 +185,67 @@ func _clock() -> void:
 	for part: String in sums:
 		print("%s %.2f ms" % [part, sums[part] / 1000.0 / n])
 	get_tree().quit()
+
+
+# What each part of one picture costs to draw, on this very device: the fight stands still, and each part is left out in
+# turn. The table stays on the screen until the next tap. (--  fight cost at=150: from that moment, and printed)
+func _cost() -> void:
+	if _testing:
+		return
+	_testing = true
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	while tape.n < int(asked.get("at", "0")):
+		_next()
+		battle.step(0.05)
+	var shadows := battle.light.shadows
+	var v := get_viewport()
+	var sharp := v.scaling_3d_scale
+	var smooth := v.msaa_3d
+	var table: Array[String] = ["%d x %d dots" % [get_window().size.x, get_window().size.y]]
+	var parts := [
+		["everything", func(_on: bool) -> void: pass],
+		["shadows", func(on: bool) -> void: battle.light.shadows = on and shadows],
+		["small lights", func(on: bool) -> void: _few = not on],
+		["marks on the floor", func(on: bool) -> void: battle.marks.off = not on],
+		["bars, numbers, glows", func(on: bool) -> void: battle.over._face.visible = on],
+		["dark edges", func(on: bool) -> void: battle.over._edges.visible = on],
+		["fighters", func(on: bool) -> void: battle.fighters.visible = on],
+		["fires and chests", func(on: bool) -> void: battle.props.visible = on],
+		["the ground", func(on: bool) -> void: battle.place._grid.visible = on],
+		["ground and ruins", func(on: bool) -> void: battle.place.visible = on],
+		["smooth edges", func(on: bool) -> void: v.msaa_3d = smooth if on else Viewport.MSAA_DISABLED],
+		["three quarters of the dots", func(on: bool) -> void: v.scaling_3d_scale = sharp if on else sharp / 2],
+		["everything", func(_on: bool) -> void: pass],
+	]
+	for part: Array in parts:
+		part[1].call(false)
+		var t := await _drawn()
+		part[1].call(true)
+		table.append(("with %s: %.1f ms" if part[0] == "everything" else "without %s: %.1f ms") % [part[0], t])
+		label.text = "Speed test: %d of %d\n" % [table.size() - 1, parts.size()] + "\n".join(table)
+	table.append("the program's own sums: %.1f ms" % _sums)
+	label.text = "Speed test done (tap to go on)\n" + "\n".join(table)
+	print("\n".join(table))
+	if asked.has("cost"):
+		return get_tree().quit()
+	_testing = false
+	_reading = true
+
+
+# How long one picture takes now, in milliseconds.
+func _drawn() -> float:
+	var n := 5 if asked.has("cost") else 25
+	for i in 3:
+		await get_tree().process_frame
+	var t := Time.get_ticks_usec()
+	for i in n:
+		await get_tree().process_frame
+	return (Time.get_ticks_usec() - t) / 1000.0 / n
+
+
+func _unhandled_input(e: InputEvent) -> void:
+	if e is InputEventMouseButton and e.pressed:
+		_reading = false
+		_times.clear()
+		_sums = 0
+		_last = Time.get_ticks_usec()
