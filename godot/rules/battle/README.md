@@ -55,6 +55,12 @@ then draw `F.R`. When `F.R.over`, show `F.R.result` and `F.R.won`; as the player
 the next break). On a trip `Trip.trip_leave()` goes back to town and the trip goes on: from then on `Trip.trip_tick()`
 about once a second, `Trip.trip_look()` to look in again, and the signal `trip:home` when it has ended (`S.tripReport`).
 
+**After a jump in time** (the phone was away, or a picture took long) a party in the Mist has hundreds of steps to do.
+Give `Trip.trip_run(true, 6)` and `Trip.trip_tick(6)` the milliseconds they may take in one picture. While
+`Trip.catching_up()` is true, call the same one again in every picture, show that the party is catching up, and do nothing
+else: no orders, no taps in town, no hours of the town. The world's clock stands still by itself. The steps and dice are
+the same as in one go (checked with a pause after every single step).
+
 **What the player can do.** `u` is the champion they play: `R.sel`, or `R.lead` where there is a leader.
 
 | Finger                             | Call                                                                                                                                                                                                                                                                 |

@@ -155,6 +155,114 @@ func test_trip_goes_on() -> void:
 	check("and time passes on it", Trip.trip() != null and Trip.trip().t > t)
 
 
+func test_catching_up() -> void:
+	found()
+	var r := go_out()
+	Trip.trip_leave()
+	St.save()
+	var held: Callable = Clock._holds.pop_front()  # (this once the world's clock runs)
+	Clock.world_now()
+	r.mist.at = St.S.wt
+	time += 30000
+	Trip.trip_tick(0.0001)
+	check("the party catches up in pieces", Trip.catching_up())
+	var at: float = St.S.wt
+	time += 5000
+	Clock.world_now()
+	check("and the world waits for them", St.S.wt == at)
+	var t := r.t
+	var owed: float = r.mist.owed
+	St.save()
+	reopen()
+	check("closed there, nothing is lost", owed > 20 and Trip.trip().t == t and is_equal_approx(Trip.trip().mist.owed, owed))
+	check("nor is anything still held", not Trip.catching_up())
+	for i in 9999:
+		Trip.trip_tick(0.0001)
+		if not Trip.catching_up():
+			break
+	check("they go on where they were", not Trip.trip() or Trip.trip().mist.owed < 0.05 and Trip.trip().t > t + 20)
+	at = St.S.wt
+	time += 1000
+	Clock.world_now()
+	check("and the world goes on too", St.S.wt == at + 24000)
+	Clock._holds.push_front(held)
+
+
+## A trip's data as it was written on 26 December 2026 and before: in pairs.
+func in_pairs(v: Variant) -> Variant:
+	if v is Array:
+		return v.map(in_pairs)
+	if not v is Dictionary:
+		return v
+	if not v.has("keys"):
+		return {id = v.id, list = in_pairs(v.list)} if v.has("list") else v
+	var pairs := []
+	for i in v.keys.size():
+		pairs.append([in_pairs(v.keys[i]), in_pairs(v.vals[i])])
+	return {id = v.id, of = v.of, has = pairs} if v.has("of") else {id = v.id, pairs = pairs}
+
+
+func test_an_older_layout() -> void:
+	found()
+	var r := go_out()
+	for i in 600:
+		RaidFight.raid_step(0.05)
+	St.save()
+	var was: Dictionary = St.S.mistRun
+	check("a trip is saved whole", var_to_bytes(TripSave.pack(TripSave.unpack(was))) == var_to_bytes(was))
+	var old: Dictionary = in_pairs(was)
+	check("one in pairs is another text", old.has("has") and not old.has("keys"))
+	St.S.mistRun = old
+	var raw := St.pack(St.S)
+	put_back([raw, raw])
+	var t := r.t
+	check("and opens all the same", reopen() == [] and St.problem == "" and Trip.trip() != null and Trip.trip().t == t)
+	check("with everything in it", same(was))
+	St.save()
+	check("and is saved in the new way", St.S.mistRun.has("keys"))
+	var bad := was.duplicate(true)
+	bad.vals.pop_back()
+	St.S.mistRun = bad
+	check("a list cut short is a damaged trip", not TripSave.trip_fits(St.S))
+
+
+## Whether the trip that goes on is the one in this data, but for its speed and who leads it (as the game opens the party
+## goes by itself).
+func same(was: Dictionary) -> bool:
+	var a: F.Battle = TripSave.unpack(was)
+	var b := Trip.trip()
+	var tell := func(r: F.Battle) -> PackedByteArray:
+		var got: Array = [r.map, r.txt.size(), r.t, r.fog.seen, r.fog.vis, r.mist.food, r.mist.gear]
+		for o: F.Body in r.units + r.gobs:
+			got.append([o.name, o.k, o.x, o.y, o.hp, o.cd, o.face, o.aggro, o.dead, o.slot, o.bag if "bag" in o else null, o.hunger])
+		return var_to_bytes(got)
+	var one: PackedByteArray = tell.call(a)
+	a.clear()
+	return one == tell.call(b)
+
+
+func test_cut_while_writing() -> void:
+	found()
+	var r := go_out()
+	St.save()
+	var before := files()
+	var n := strike(r)
+	St.save()
+	var after := files()
+	check("a death is on the disk at once", n and before[0] != after[0] and after[0] == after[1])
+	# (Closed while the next save was half written.)
+	Device.write("half", after[0].slice(0, after[0].size() / 2))
+	DirAccess.rename_absolute(Device.folder.path_join("half"), Device.folder.path_join(St.TOWN + ".new"))
+	check("a save cut in the middle leaves the one before", reopen() == [] and St.problem == "" and graves(n) == 1)
+	check("and the trip", Trip.trip() != null and Trip.trip().units.any(func(u: F.Body) -> bool: return u.name == n and u.dead))
+	# (Closed between the town and its good copy.)
+	put_back([after[0], before[1]])
+	check("closed between the two files: still dead", reopen() == [] and not names().has(n) and graves(n) == 1)
+	# (Closed after the death, before anything of the save was written: the note is.)
+	put_back(before)
+	check("closed before the save: the note tells", reopen() == [n] and not names().has(n) and graves(n) == 1)
+
+
 func test_a_death_out_there() -> void:
 	found()
 	var r := go_out()

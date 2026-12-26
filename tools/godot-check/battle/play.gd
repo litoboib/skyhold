@@ -286,14 +286,21 @@ static func begin(tale: Dictionary) -> void:
 
 
 ## Some time goes by: a few pictures in the field, five seconds in town.
-static func _on_the_clock() -> void:
+## (Every other trip does it in pieces of a single step, as a phone does that catches up over many pictures.)
+static func _on_the_clock(i: int, ms: float) -> void:
+	if i % 25 == 24:
+		State.S.wt += 30000 * 24.0
 	if F.R:
 		State.S.wt += 300 * 24.0
-		Trip.trip_run(true)
+		Trip.trip_run(true, ms)
+		while Trip.catching_up():
+			Trip.trip_run(true, ms)
 		return
 	State.S.wt += 5000 * 24.0
 	while true:
-		Trip.trip_tick()
+		Trip.trip_tick(ms)
+		while Trip.catching_up():
+			Trip.trip_tick(ms)
 		if not Trip.trip() or Trip.trip().mist.owed <= 0.1:
 			break
 
@@ -333,7 +340,7 @@ static func played(tale: Dictionary) -> Dictionary:
 					r.clear()
 					r = Trip.trip()
 			if tale.how.get("clock"):
-				_on_the_clock()
+				_on_the_clock(i, 0.0001 if int(tale.seed) % 2 else 0.0)
 			elif F.R != r or r.over:
 				break
 			else:
