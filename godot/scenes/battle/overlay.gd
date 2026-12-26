@@ -29,6 +29,10 @@ func _init(of: BattleView) -> void:
 	(_heavy as FontVariation).variation_embolden = 0.5
 	add_child(_face)
 	_face.draw.connect(_draw_face)
+	for i in 2:
+		var over := Node2D.new()
+		_face.add_child(over)
+		_pen.writing.append(over.get_canvas_item())
 	var m := ShaderMaterial.new()
 	m.shader = load("res://scenes/battle/edges.gdshader")
 	m.set_shader_parameter("day", 1.0 if of.field else 0.0)
@@ -70,6 +74,8 @@ func _draw_face() -> void:
 	var size := get_viewport().get_visible_rect().size
 	var crowd := Fray.crowded()
 	x.paint_on(_face)
+	for c in x.writing:
+		RenderingServer.canvas_item_clear(c)
 	shown.clear()
 	if not _battle.field:
 		_shine(x)

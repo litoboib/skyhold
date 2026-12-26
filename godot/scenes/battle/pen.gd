@@ -16,6 +16,9 @@ var round_joints := false
 var rim := EDGE
 var at := Transform2D.IDENTITY
 var canvas := RID()
+## Two canvases for writing (the edges of letters, the letters), over all else that is drawn: every change between
+## shapes and letters would be one more thing to draw. None: it lies between the shapes, in the order it came.
+var writing: Array[RID] = []
 var _spots := PackedVector2Array()
 var _colors := PackedColorArray()
 var _index := PackedInt32Array()
@@ -488,18 +491,27 @@ static func _whole(t: Transform2D) -> Transform2D:
 
 
 func words(s: String, x: float, y: float, font: Font, size: float, color: Color, edge := 0.0, edging := Color.BLACK) -> void:
-	flush()
+	var under := canvas
+	var upper := canvas
+	if writing:
+		under = writing[0]
+		upper = writing[1]
+	else:
+		flush()
 	# (letters are drawn at a whole size, and brought to the size asked for)
 	var px := maxi(1, roundi(size))
 	var k := size / px
 	var w := font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 	var foot := (font.get_ascent(px) - font.get_descent(px)) / 2
-	RenderingServer.canvas_item_add_set_transform(canvas, _whole(at * Transform2D(0, Vector2(k, k), 0, Vector2(x, y))))
+	var there := _whole(at * Transform2D(0, Vector2(k, k), 0, Vector2(x, y)))
 	var from := Vector2(-w / 2, foot).round()
 	if edge:
-		font.draw_string_outline(canvas, from, s, HORIZONTAL_ALIGNMENT_LEFT, -1, px, roundi(edge / k), Color(edging, edging.a * alpha))
-	font.draw_string(canvas, from, s, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color(color, color.a * alpha))
-	RenderingServer.canvas_item_add_set_transform(canvas, Transform2D.IDENTITY)
+		RenderingServer.canvas_item_add_set_transform(under, there)
+		font.draw_string_outline(under, from, s, HORIZONTAL_ALIGNMENT_LEFT, -1, px, roundi(edge / k), Color(edging, edging.a * alpha))
+	if upper != under or not edge:
+		RenderingServer.canvas_item_add_set_transform(upper, there)
+	font.draw_string(upper, from, s, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color(color, color.a * alpha))
+	RenderingServer.canvas_item_add_set_transform(upper, Transform2D.IDENTITY)
 
 
 func picture(tex: Texture2D, x: float, y: float, w: float, h: float) -> void:

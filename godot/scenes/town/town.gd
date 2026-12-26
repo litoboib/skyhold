@@ -42,6 +42,7 @@ var _pools: ShaderMaterial
 var _panes: Array[ShaderMaterial] = []
 var _lamps := PackedVector3Array()
 var _drawn_at := Vector3.INF
+var _casts := []
 
 
 func _ready() -> void:
@@ -55,6 +56,8 @@ func _ready() -> void:
 	_still()
 	_fading("walls", 0.055)
 	_fading("bridges", Crowd.FADED)
+	# (what stands still throws its shadow in one go)
+	thing(Shapes.joined(_casts), Paint.shade()).layers = Paint.SHADE
 	for kind: String in data.placed:
 		_place(kind, data.placed[kind])
 	air = Air.new(self, _halos.get_shader_parameter("picture"))
@@ -104,13 +107,12 @@ func thing(mesh: Mesh, paint: Material, at := Transform3D.IDENTITY, casts := fal
 
 
 func _still() -> void:
-	var casts := []
 	for part in Models.parts("town/still.glb"):
 		var note: Dictionary = data.notes.still[part[4]]
 		var paint := Models.paint(part, note)
 		thing(part[0], paint, part[1])
 		if note.cast:
-			casts.append(part)
+			_casts.append(part)
 		var kind: String = note.paint.kind
 		if note.paint.add:
 			_halos = paint
@@ -119,35 +121,9 @@ func _still() -> void:
 			_caps = paint
 		elif kind == "Points" or (kind == "Basic" and note.paint.transparent):
 			_unlit.append([paint, paint.get_shader_parameter("tint")])
-	# (what stands still throws its shadow in one go)
-	var shade := thing(_joined(casts), Paint.shade())
-	shade.layers = Paint.SHADE
 	for part in Models.parts("town/pools.glb"):
 		_pools = Models.paint(part, data.notes.pools[part[4]])
 		thing(part[0], _pools, part[1])
-
-
-# One mesh of the shapes of several, for their shadow.
-static func _joined(parts: Array) -> ArrayMesh:
-	var spots := PackedVector3Array()
-	var index := PackedInt32Array()
-	for p: Array in parts:
-		for s in (p[0] as Mesh).get_surface_count():
-			var a := (p[0] as Mesh).surface_get_arrays(s)
-			var from := spots.size()
-			spots.append_array((p[1] as Transform3D) * (a[Mesh.ARRAY_VERTEX] as PackedVector3Array))
-			if a[Mesh.ARRAY_INDEX]:
-				for i: int in a[Mesh.ARRAY_INDEX]:
-					index.append(from + i)
-			else:
-				index.append_array(range(from, spots.size()))
-	var all := []
-	all.resize(Mesh.ARRAY_MAX)
-	all[Mesh.ARRAY_VERTEX] = spots
-	all[Mesh.ARRAY_INDEX] = index
-	var out := ArrayMesh.new()
-	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, all)
-	return out
 
 
 ## Things that stand once each and are seen through when they are in the way.
@@ -158,7 +134,8 @@ func _fading(what: String, left: float) -> void:
 		var paint := Models.paint(part, note, more)
 		var t: Vector4 = paint.get_shader_parameter("tint")
 		more.merge({through = true, tint = Vector4(t.x, t.y, t.z, left)})
-		var m := thing(part[0], paint, part[1], true)
+		var m := thing(part[0], paint, part[1])
+		_casts.append(part)
 		_walls.append({node = m, box = (part[0] as Mesh).get_aabb(), solid = paint, through = Models.paint(part, note, more), hidden = false})
 
 

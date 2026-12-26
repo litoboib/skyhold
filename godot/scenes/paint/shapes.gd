@@ -194,3 +194,26 @@ static func hoop(r: float, thick: float, sides: int, around: int, arc := TAU) ->
 			var b := (around + 1) * (j - 1) + i - 1
 			t.append_array([a, b, a + 1, b, b + 1, a + 1])
 	return [p, n, t]
+
+
+## One mesh of the shapes of several ([mesh, where] each), for their shadow.
+static func joined(parts: Array) -> ArrayMesh:
+	var spots := PackedVector3Array()
+	var index := PackedInt32Array()
+	for p: Array in parts:
+		for s in (p[0] as Mesh).get_surface_count():
+			var a := (p[0] as Mesh).surface_get_arrays(s)
+			var from := spots.size()
+			spots.append_array((p[1] as Transform3D) * (a[Mesh.ARRAY_VERTEX] as PackedVector3Array))
+			if a[Mesh.ARRAY_INDEX]:
+				for i: int in a[Mesh.ARRAY_INDEX]:
+					index.append(from + i)
+			else:
+				index.append_array(range(from, spots.size()))
+	var all := []
+	all.resize(Mesh.ARRAY_MAX)
+	all[Mesh.ARRAY_VERTEX] = spots
+	all[Mesh.ARRAY_INDEX] = index
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, all)
+	return out
