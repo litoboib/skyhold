@@ -94,6 +94,8 @@ import * as m_trip from './trip.js';
 import * as m_tripmind from './tripmind.js';
 import * as m_triptick from './triptick.js';
 import * as m_raidfight from './raidfight.js';
+import * as m_raidchampions from './raidchampions.js';
+import * as m_raidmonsters from './raidmonsters.js';
 import * as m_raidmove from './raidmove.js';
 import * as m_raidhits from './raidhits.js';
 import * as m_dash from './dash.js';
@@ -375,6 +377,8 @@ for (const m of [
   m_tripmind,
   m_triptick,
   m_raidfight,
+  m_raidchampions,
+  m_raidmonsters,
   m_raidmove,
   m_raidhits,
   m_dash,

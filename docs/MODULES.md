@@ -21,11 +21,11 @@ Not guarded: `tests/` and `scripts/` (a test file may be long), and `js/assets3d
 | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------- |
 | **Data tables**          | `text`, `monsters`, `gear`, `skills`, `classtables`, `buildings`, `dungeons`, `ingredients`, `economy`, `champions`, `life`, `icons`, `packs`, `stonebridgeplaces`, `stonebridgesolids`                                                                                                                              | data    | nothing but each other                                                                |
 | **Saves**                | `core` (the save `S`, the dice), `savecheck`, `platform`, `settings`, `deathnote`, `mistrecovery`                                                                                                                                                                                                                    | rules   | data; only `platform` touches the device                                              |
-| **Battle rules**         | `raid` (start and end), `raidfight` (each step), `raidorders`, `raidrest`, `dash`, `follow`, `tactics`, `combat`, `fightkit`, `potions`, `delve` (halls, walking, sight)                                                                                                                                             | rules   | data, saves, the town's rules for what a win pays; never a screen                     |
+| **Battle rules**         | `raid` (start and end), `raidfight` (each step), `raidchampions`, `raidmonsters` (one's turn), `raidorders`, `raidrest`, `dash`, `follow`, `tactics`, `combat`, `fightkit`, `potions`, `delve` (halls, walking, sight)                                                                                               | rules   | data, saves, the town's rules for what a win pays; never a screen                     |
 | **Skills**               | `raidskills`, `classskills`, `supportskills`, `selfheal`, `aim`, `gather`, `relearn`                                                                                                                                                                                                                                 | rules   | battle rules, data                                                                    |
 | **Monsters' tricks**     | `raidcasts`, `goblintricks`, `mistfoes`                                                                                                                                                                                                                                                                              | rules   | battle rules, skills, data                                                            |
-| **A battle in 2D**       | `raiddraw`, `delvedraw`, `hitfx`, `castmarks`, `trickmarks`, `supportmarks`, `classskillsfx`, `classskillsover`, `classskillskit`, `classskillsound`, `fx`, `minimap`                                                                                                                                                | showing | battle rules (to read, never to change), data                                         |
-| **A battle in 3D**       | `delve3d*`, `fig3d`, `beast3d`, `regalia`, `shade3d`, `squeeze3d`                                                                                                                                                                                                                                                    | showing | the 2D marks (drawn onto it), battle rules to read, `town3d` for the shared 3D set-up |
+| **A battle in 2D**       | `raiddraw`, `delvedraw`, `hitfx`, `castmarks`, `trickmarks`, `supportmarks`, `classskillsfx`, `classskillsover`, `classskillskit`, `classskillsound`, `drawkit`, `fx`, `minimap`                                                                                                                                     | showing | battle rules (to read, never to change), data                                         |
+| **A battle in 3D**       | `delve3d*`, `fig3d`, `beast3d*`, `regalia`, `shade3d`, `squeeze3d`                                                                                                                                                                                                                                                   | showing | the 2D marks (drawn onto it), battle rules to read, `town3d` for the shared 3D set-up |
 | **A battle's screen**    | `raidscreen`, `raidtaps`, `raidwheel`, `raidhudmist`, `raidloop`, `raidcontrol`, `raidparty`, `stick`, `slidedash`, `aimview`, `classpick`, `gatherview`, `restview`, `potionwheel`, `moninfo`, `healcast`, `keys`                                                                                                   | showing | battle rules and skills (they give the orders), both views                            |
 | **The town**             | rules: `town`, `homes`, `hold`, `lodge`, `market`, `tax`, `posts`, `jail`, `burial`, `money`, `clock`, `weather`, `wander`, `units`, `inventory`, `wear`, `relationships`, `stonebridge*`; showing: `square3d*`, `town3d*`, `inside3d*`, `interior*`, `townsfolk`, `townwalk*`, `townview`, `sbmap`, `map*`, `*view` | both    | rules: data and saves only; showing: the town's rules                                 |
 | **The Mist**             | rules: `mist`, `mistpack`, `trip`, `tripmind`, `tripgear`, `camping`, `pack`, `contracts`; showing: `tripview`, `packview`, `contractmarker`                                                                                                                                                                         | both    | rules: battle rules, the town's rules for what comes home                             |
@@ -57,8 +57,8 @@ For every cut, in this order:
    `raid.js`, so `raidForget` and `raidClose` stay there.
 
 Where the ten stand (25 December 2026): **all ten are cut.** No file has a ceiling left: every file of
-`js/` that is not a table is under 600 lines, and lint keeps it so. The one long function left is
-`raidStep` (section 10).
+`js/` that is not a table is under 600 lines, and lint keeps it so. `raidStep`,
+once one function of about 500 lines, was opened on 26 December 2026 (section 10).
 
 ## The buttons: one answer per system (25 December 2026)
 
@@ -220,14 +220,17 @@ Cut by moving code only:
   `raidHurtUnit`, `raidFall`, `raidBuffMul`, `armorOf`, `raidShotLands`, `raidStrike`.
 - **`raidmove.js`** (139): who stands where and who is near: `raidWake`, `raidMoveTo`, `raidNearestGob`,
   `raidPriorityTarget`, `dangerZones`, `raidDash`.
-- **Stays**: `raidAlive`, `raidAggro`, `raidToast`, `wider`, `raidCamp` and `raidStep`, which is still one
-  function of 500 lines.
-- **Not done, and only if wanted:** opening `raidStep`. One monster's turn (the inside of the "Goblins"
-  loop) reads only `alive` and `dt`, so it could become `monsterStep(g, alive, dt)` in a
-  `raidmonsters.js` cleanly. One champion's turn is harder: it changes the list of awake monsters as
-  it goes (`refreshEnemies`), and the party's minds (`js/aggro.js`, `js/fightstand.js`, `js/follow.js`)
-  hook in there. The dice are thrown in the same order only if the loops and what they call stay in
-  the same order: reorder nothing, and run `scripts/balanceprint.js` after.
+- **`raidStep` opened (26 December 2026):** it is 50 lines, was about 500: it says what happens in a step and
+  in which order. **`raidmonsters.js`** (175): `monsterStep` and its parts (`bleedOn`, `invade`,
+  `heavyBlow`, `chooseTarget`, `stepBack`, `closeOn`, `windUp`, `strike`). **`raidchampions.js`** (233):
+  `championStep` and its parts (`tickChampion`, `march`, `tankTurn`, `meleeTurn`, `backTurn`). What all
+  champions' turns go by is one object made in `raidStep` (`Step`); the list of awake monsters in it
+  changes as they go (`refreshEnemies`), and only there.
+- **Stays** (301): `raidAlive`, `raidAggro`, `raidToast`, `wider`, `reachOf`, `raidCamp`, `raidStep` and its
+  other parts (`tickBattle`, `towerWarns`, `formUp`, `wakeStep`, `cloneStep`, `wavesEarly`, `spreadBodies`,
+  `fadeMarks`, `endStep`).
+- **Reorder nothing in it:** the order of the calls is the order the dice are thrown in. After any change,
+  run `scripts/balanceprint.js`, `npm run balance`, `npm run balance:mist` and `npm run trips` before and after.
 
 ## Four more, from the list above (26 December 2026; code moved only)
 
@@ -245,13 +248,25 @@ Cut by moving code only:
 - **`beast3dshape.js`** (398): the beasts' bones and shape (`BONES`, `sculpt`, `beastGeo`).
   `beast3d.js` 580 → 201: one beast made of that shape, and how it moves.
 
+## Four more again (26 December 2026; code moved only)
+
+- **`inside3dpieces.js`** (565 → 74): its one list, cut where it stood into four, by the kind of room:
+  **`inside3dcommon.js`** (108), **`inside3dworkroom.js`** (150), **`inside3dstores.js`** (160),
+  **`inside3dsmall.js`** (113). Not one file for each building: a table stands in nine of them, a barrel
+  or a bed in several. `i3Piece` goes through the four in that order, and the first entry that fits
+  builds the piece, so an entry's place matters. **A new piece of furniture** goes in the list of its
+  room, before any entry whose test would also fit its name.
+- **`drawkit.js`** (31, imports nothing): `clamp`, `TAU`, `circle`, `line` and the scatter, which were
+  written out again in `hitfx.js`, `classskillskit.js`, `trickmarks.js`, `castmarks.js` and
+  `beast3dshape.js`. The scatters were never one and the same: each file has three numbers of its own
+  (`scatterBy(127.1, 11.7, 43758.5453)`), and with others its marks would lie elsewhere.
+- **`beast3dclay.js`** (133): the tools a shape is made with (`clay`, `facet`, `skin`, `tuft`, `eye`,
+  `fired`), once the inside of `sculpt`. **`beast3dshape.js`** (398 → 334): `beastGeo` is now a list of
+  parts: `spineOf`, `fourLegs`, `earsAndEyes`, `noseAndJaw`, `neckRuff`, `backCrest`, `backThorns`,
+  `antlers`. Their order is the order of the corners and of the colours on the palette.
+- **`raidStep`** is open (section 10).
+
 ## Close to the limit, to watch
 
-Counted without imports: `inside3dpieces.js` 560, `raidfight.js` 547, `pictothings.js` 527,
-`game.js` about 500. How each would be cut:
-
-- `inside3dpieces.js` is nearly all one list (`I3PIECES`): either it is named a table in
-  `scripts/sizes.js`, or cut by room.
-- `raidfight.js`: `raidStep` (section 10).
-- `beast3dshape.js` (398) is two functions, `sculpt` and `beastGeo` (200 lines): the head, the legs
-  and the tail could each be a function, made in place first.
+Counted without imports: `pictothings.js` 527, `game.js` about 510. The first is small drawings, one for
+each thing; the second is the list of all files. Neither needs a cut now.

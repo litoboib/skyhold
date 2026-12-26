@@ -1239,7 +1239,9 @@ js/                 Game code, loaded in this order. Data and rules files never 
   fingers.js        The fingers (and mouse buttons) on the screen now, for what must wait until they lift:
                     the half-minute timer's drawing of the whole page anew (main.js), the work ahead
   tactics.js        Saved party choices, roles and shared formation positions
-  raidfight.js      The fight itself: each step: the clocks, each champion's and each monster's turn, how it ends
+  raidfight.js      The fight itself: each step: the clocks, whose turn it is, bodies kept apart, how it ends
+  raidchampions.js  Rules: one champion's turn: their clocks, their orders, the march, how each kind fights
+  raidmonsters.js   Rules: one monster's turn: its wounds, whom it goes for, its red circle, its hit
   raidhits.js       Rules: who is hurt and by how much: blows, ailments, armour, whether a shot lands, falling
   raidmove.js       Rules: waking a pack, walking to a spot, the nearest monster and the one to go for first
   dash.js           Rules: dashing out of harm's way, how far and where to
@@ -1257,7 +1259,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   classtables.js    Data: the numbers of those skills
   classskillsfx.js  How they look, in both views: the marks on the ground and the signs on a body
   classskillsover.js What stands or flies over those marks
-  classskillskit.js The pen both draw with: circles, spokes, streaks, inked lines
+  classskillskit.js The pen both draw with: the battle's clock, spokes, streaks, inked lines
   classskillsound.js How they sound
   classskillart.js  Their pictures
   relearn.js        Rules: which skills a class can learn; an old save's champions trade, once, a skill that
@@ -1282,6 +1284,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   openingtown.js    The crowd that cheers at the portal in the town, and the smith with the weapon
   openingstreetview.js  The street's lessons and last words over the battle, and the street on the flat map
   openingstreet3d.js    The street in 3D: the town's own houses, evening light, the barricade
+  drawkit.js        What every drawing file shares: a number kept from 0 to 1, a scatter, a circle, a line
   fx.js             Battle polish: lunges, knockback, sparks, screen shake, dust and floor details (visual only)
   hitfx.js          How a blow reads: glints, slashes, claws, bolts and dust (visual only)
   groundmarks.js    What a blow leaves on the ground: warnings, cracks, each skill's own mark and what falls on it
@@ -1378,7 +1381,8 @@ js/                 Game code, loaded in this order. Data and rules files never 
   delve3dflow.js    Dungeons in 3D: the green flow of a heal over time around a champion
   delve3dpaint.js   Dungeons in 3D, what is drawn as one: champions' clothes, the party's rings, one palette for all
   beast3d.js        Dungeons in 3D, four-legged beasts: the shape of wolves, hounds and the hart, and how it moves
-  beast3dshape.js   The beasts' bones and shape, made from numbers
+  beast3dshape.js   The beasts' bones and shape, made from numbers, part by part
+  beast3dclay.js    What a shape is made with: skins round rings, tufts, single faces
   battleshaders.js  Every shader a battle can need, asked for in one place: on the page before it, or as it opens
   delve3dready.js   The figures of monsters not yet in sight, made ahead one a picture, so that none is built as it appears
   delve3dframe.js   Dungeons in 3D, part 3: camera, each frame, taps
@@ -1386,7 +1390,11 @@ js/                 Game code, loaded in this order. Data and rules files never 
   delve3dlight.js   Dungeons in 3D: who casts a shadow, the fires' flicker, the glow and dark corners
   inside3d.js       Building interiors in 3D, part 1: the room, its furniture and Build mode's grid
   inside3dparts.js  Building interiors in 3D, what they are made from: shapes, flames, light, fitted furniture
-  inside3dpieces.js Building interiors in 3D, what each piece of furniture looks like
+  inside3dpieces.js Building interiors in 3D, one piece of furniture: finds in the four lists below what it looks like
+  inside3dcommon.js  Rugs, hearths, beds, couches, benches, chairs
+  inside3dworkroom.js Anvils, tables, racks, shelves, armor stands, dummies
+  inside3dstores.js  Cauldrons, barrels, coal, crates, hay, sacks, the stall, the ladder
+  inside3dsmall.js   Candles, plants, statues, the orb and the rune circle, the kitchen, lamps
   inside3dframe.js  Building interiors in 3D, part 2: camera, each frame, taps
   ui.js             Screen switching, lobby, fairy tips, draw()
   unitspage.js      The Champions page's buttons: swap into the party, promote, retrain, skins

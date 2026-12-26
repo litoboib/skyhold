@@ -91,6 +91,8 @@ module.exports = {
     'relearn.js',
     'raidrest.js',
     'raidfight.js',
+    'raidchampions.js',
+    'raidmonsters.js',
     'raidmove.js',
     'raidhits.js',
     'dash.js',
