@@ -41,8 +41,9 @@ export const UI = {
   view: 'lobby',
   /** @type {string | number | null} */
   msel: null,
-  /** where the town map is dragged to (js/sbmap.js), kept while the game runs
-   * @type {{ l: number, t: number } | null} */
+  /** where the town map is dragged to (js/sbmap.js), kept while the game runs; home: still where
+   * it opened, on the Great Square
+   * @type {{ l: number, t: number, home?: boolean } | null} */
   mscroll: null,
   /** @type {string | null} */
   bk: null,

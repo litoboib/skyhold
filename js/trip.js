@@ -22,7 +22,7 @@ import { backToWork } from './posts.js';
 import { wearParty } from './wear.js';
 import { dispatchHunt } from './mistfoes.js';
 import { huntersAt } from './camping.js';
-import { huntMul } from './findlast.js';
+import { goingRound, huntMul } from './findlast.js';
 import { hoursOut, nightAt, note, span } from './mist.js';
 import { R, raidClose, showBattle, withBattle } from './raid.js';
 import { raidStep, raidToast } from './raidfight.js';
@@ -118,8 +118,13 @@ export function tripRun(smooth = false) {
     const dt = Math.min(TRIP.step, m.owed);
     m.owed -= dt;
     raidStep(dt);
-    // Asleep, or on a long way round (js/findmore.js), several steps go by in the time of one, until the moment something wakes them.
-    for (let k = 1; k < TRIP.sleepSpeed && (m.sleepUntil || m.round) && !m.short && !r.over; k++)
+    // Asleep, or on a long way round (js/findmore.js), several steps go by in the time of one, until the
+    // moment something wakes them or comes after them.
+    for (
+      let k = 1;
+      k < TRIP.sleepSpeed && (m.sleepUntil || goingRound(r)) && !m.short && !r.over;
+      k++
+    )
       raidStep(dt);
   }
 }

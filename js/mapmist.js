@@ -1,7 +1,7 @@
 // The Mist's offer at the Explorers' Guild (js/guildview.js), all of it: the trip under way, or
 // what to pack for the next one, how far out it goes and which posting to take along; and at the
 // foot of that page the way out, always in sight, with the guild's warning. What a tap on it does
-// is in js/map.js (act).
+// is at the foot of this file.
 import { t } from './text.js';
 import { farPlan } from './findsview.js';
 import { foodLasts, tripOdds } from './tripodds.js';
@@ -18,6 +18,9 @@ import { trip, tripWhy } from './trip.js';
 import { mistStatus } from './mist.js';
 import { DAY, LIMIT, left } from './defenses.js';
 import { worldNow } from './clock.js';
+import { fight } from './combat.js';
+import { buildWatchtower } from './town.js';
+import { MAP_BUTTONS } from './buttons.js';
 
 // The trip under way, with the way to its page, or ''.
 export function tripNow() {
@@ -130,3 +133,35 @@ export function mistGo() {
     odds = full ? tripOdds(S.champs, plan.far, plan.fed) : null;
   return `<div class="guildgo">${odds ? `<p class="odds ${odds.k}"><b>${t('odds.' + odds.k)}</b> ${t('odds.' + odds.why + '.why', { far: t('far.' + plan.far).toLowerCase(), day: plan.fed + 1 })}</p>` : ''}<button class="pb" data-act="mist" ${!full || UI.busy || missing ? 'disabled' : ''}>${missing || t('map.mist.enter', { n: TRIP.days })}</button></div>`;
 }
+
+// ---------- what its buttons do (js/buttons.js) ----------
+// What to pack, how far out, which posting: the offer is drawn again with the choice made.
+MAP_BUTTONS.starting('pack-', (/** @type {string} */ key) => {
+  if (key === 'frame') packing.frame = !packing.frame;
+  if (key.startsWith('far-')) packing.far = key.slice(4);
+  if (key === 'light') packing.lantern = !packing.lantern;
+  if (key === 'postings') posting.open = !posting.open;
+  if (key.startsWith('contract-')) {
+    const kind = key.slice('contract-'.length);
+    if (board(S, packing.region).some(o => o.kind === kind))
+      packing.contract = packing.contract === kind ? '' : kind;
+  }
+  if (key === 'woods' || key === 'frost') {
+    if (packing.region !== key) packing.contract = '';
+    packing.region = key;
+  }
+  if (key === 'fed-') packing.fed = Math.max(1, packing.fed - 1);
+  if (key === 'fed+') packing.fed = Math.min(TRIP.days, packing.fed + 1);
+  if (/^kits[0-3]$/.test(key)) packing.kits = Number(key.slice(-1));
+});
+// The way out into the Mist.
+MAP_BUTTONS.on('mist', () => {
+  fight(1, { ...packing });
+  if (UI.busy) {
+    packing.contract = '';
+    posting.open = false;
+    UI.tab = 'town'; // (where the player comes back to)
+  }
+  return false;
+});
+MAP_BUTTONS.on('watchtower', () => !UI.busy && !!buildWatchtower());

@@ -1,18 +1,23 @@
 # Runs the code checks and the test suite once for each pull request (on what main would be
 # after merging) and once on main after a merge; can also be started by hand. The whole suite runs
-# twice, on the game from source and on the built single file, each shared out over seven machines
-# side by side (TEST_PART, tests/run.js: together they run every case). "check" and "built" at the
-# end pass only when every machine before them did.
+# twice, on the game from source and on the built single file. Each kind of test has machines of
+# its own, side by side: the rules alone (seconds each), and the browser's cases shared out over
+# eight machines (TEST_PART, tests/run.js: together they run every case). GitHub gives 20 machines
+# at once, to all runs together: the 21 that start at once are about as long as each other (the
+# short "code" makes room for the last), and the balance report (seven machines) takes the places
+# of the first to finish. "check" and "built" at the end pass only when every machine before them did.
 name: Check
 on:
   push:
     branches: [main]
   pull_request:
   workflow_dispatch:
-# A newer push to the same pull request stops the run still going for the older one.
+# A run that has started always finishes, so it shows everything that fails in it: no machine
+# stops because another failed, and a newer push to the same pull request does not stop it
+# either. The newer push's run waits for it; of several waiting, only the newest is kept.
 concurrency:
   group: check-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: false
 jobs:
   code:
     runs-on: ubuntu-latest
@@ -24,26 +29,62 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # (Each check runs even when one before it failed: one run names everything to fix.)
       - run: npm run lint
       - run: npm run types
+        if: ${{ !cancelled() }}
       - run: npm run format:check
+        if: ${{ !cancelled() }}
       # The data tables must stay plain data an engine can load (docs/PORTING.md).
       - run: npm run export-data
-      # The rules alone, with no browser: a mistake in them shows within a minute.
-      # (The source machines run them again with everything else, the built ones on the built file.)
+        if: ${{ !cancelled() }}
+  # The rules alone, with no browser: a mistake in them shows within two minutes.
+  rules:
+    name: source rules
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
       - run: npm run test:rules
+  # The same rules on the built file, each case on a page of its own. (Beside cases that draw in
+  # 3D each took ten times as long: they have machines to themselves.)
+  built-rules:
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
+    name: built rules ${{ matrix.part }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TEST_PART: ${{ matrix.part }}/3
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Install Playwright and Chromium
+        run: npm i --no-save playwright && npx playwright install --with-deps --only-shell chromium
+      - run: npm run test:dist -- --rules
   tests:
     strategy:
       # One machine's failure does not stop the others: every failure shows in one run.
       fail-fast: false
       matrix:
         game: [source, built]
-        part: [1, 2, 3, 4, 5, 6, 7]
+        part: [1, 2, 3, 4, 5, 6, 7, 8]
     name: ${{ matrix.game }} ${{ matrix.part }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      TEST_PART: ${{ matrix.part }}/7
+      TEST_PART: ${{ matrix.part }}/8
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -54,7 +95,8 @@ jobs:
       # (Only the windowless Chromium, the one the tests run in: about half the download.)
       - name: Install Playwright and Chromium
         run: npm i --no-save playwright && npx playwright install --with-deps --only-shell chromium
-      - run: npm run ${{ matrix.game == 'built' && 'test:dist' || 'test' }}
+      # (Only the cases that need a browser: the rules run on the machines above.)
+      - run: npm run ${{ matrix.game == 'built' && 'test:dist' || 'test' }} -- --pages
       # When a picture check fails, the new pictures can be downloaded from the run's page.
       - uses: actions/upload-artifact@v7
         if: failure()
@@ -63,9 +105,19 @@ jobs:
           path: tests/pictures/*.new.png
           if-no-files-found: ignore
   # A table of wins and deaths per level in the run's summary; a warning when they move a lot.
-  # (It plays in the browser for some minutes: on a machine of its own, so no share of the tests
-  # waits for it.)
+  # (It plays in the browser for some minutes: on seven machines of its own, a share of the rows
+  # each, so no share of the tests waits for it. They start when the rules are done, pass or fail, in
+  # the places "code" and the rules leave free and then those of the first tests to finish. 60
+  # battles a row, against 180 saved: scripts/balance.js says how much of a move is luck. Every row
+  # is on exactly one machine.)
   balance:
+    needs: rules
+    if: ${{ !cancelled() }}
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7]
+    name: balance ${{ matrix.part }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -77,17 +129,17 @@ jobs:
       - run: npm ci
       - name: Install Playwright and Chromium
         run: npm i --no-save playwright && npx playwright install --with-deps --only-shell chromium
-      - run: npm run balance -- --check
+      - run: npm run balance -- --check part=${{ matrix.part }}/7
   # The two results to look for before a merge. They always run: a skipped one could pass for good.
   check:
-    needs: [code, tests, balance]
+    needs: [code, rules, built-rules, tests, balance]
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - run: test "${{ needs.code.result }} ${{ needs.tests.result }} ${{ needs.balance.result }}" = "success success success"
+      - run: test "${{ join(needs.*.result, ' ') }}" = "success success success success success"
   built:
-    needs: tests
+    needs: [built-rules, tests]
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - run: test "${{ needs.tests.result }}" = "success"
+      - run: test "${{ join(needs.*.result, ' ') }}" = "success success"

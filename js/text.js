@@ -399,6 +399,14 @@ export const TEXT = {
   'walk.reached': 'You’ve reached {name}.',
   'sbm.square': 'Great Square',
   'sbm.tavern': 'Tavern',
+  'sbm.blacksmith': 'Blacksmith',
+  'sbm.apothecary': 'Apothecary',
+  'sbm.wait.blacksmith':
+    'No forge burns here yet. Build a {name} on a free lot and the smith sets to work here.',
+  'sbm.wait.apothecary':
+    'The shelves stand empty. Build an {name} on a free lot and the brewers open up here.',
+  'sbm.wait.lot': 'Show a free lot',
+  'sbm.wait.nolot': 'No lot is free.',
   'sbm.bank': 'Bank',
   'bar.break': 'Break in {left}',
   'bar.tapPlot': 'Tap a lot to build.',
@@ -1806,6 +1814,8 @@ export const TEXT = {
   'sq.place.lodge': '🛏️ Budget Inn · champions',
   'sq.place.wild': '🧭 Explorers’ Guild · trips',
   'sq.place.portal': '🌀 Dungeon portal',
+  'sq.place.blacksmith': '🔨 Blacksmith · no forge yet',
+  'sq.place.apothecary': '⚗️ Apothecary · not open yet',
 
   // ---------- the town streets (js/townwalk.js) ----------
   'walk.start':
