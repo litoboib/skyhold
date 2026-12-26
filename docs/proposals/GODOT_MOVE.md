@@ -125,7 +125,7 @@ held to the same measure. All on **dungeon level 1 only**, as you decided.
 | C   | GDScript or C#                   | **GDScript**                                                               |
 | D   | Rewrite the rules or keep them   | **Rewrite by hand**, a system at a time                                    |
 | E   | Where the new game is played     | **Decided: no web.** Android first, then iPhone                            |
-| F   | Players' towns                   | **You leaned to yes:** a new town in the store app                         |
+| F   | Players' towns                   | **Decided: yes, always.** A new town in the store app                      |
 | G   | Browser tests and picture checks | Keep them on the old game; use them as a list for the new one              |
 | H   | New features during the move     | Go on until "go"; then only repairs until the battle and town are over     |
 
@@ -283,7 +283,7 @@ usually faster (**not verified** for ours).
 | Which trials?              | Not sure                             | A is done; B is ready for your phone (section 6). B tells you what you would gain |
 | What should Godot bring?   | All: looks, speed, the app stores    | Trial B is the one that shows looks and speed                                     |
 | Must the web version stay? | Never used it; drop it if not needed | None in Godot. Today's phone app is the web version, so it stays until the swap   |
-| A new town in a store app? | "Yes?"                               | Taken as yes for the plan. To be asked again, plainly, before "go": yours too     |
+| A new town in a store app? | "Yes?", then "Yes, always"           | Settled: the Godot app starts with a new town, and no town is carried over        |
 | The original models?       | Fine as it is; you will add more     | New ones go in as now. Please keep the originals of those: Godot is best fed them |
 
 **The move started on 26 December 2026.** Asked to "start the Godot move and add the four helpers", four helpers work side
@@ -300,8 +300,6 @@ Today's game stays the one you play until the swap.
 
 **Still open:**
 
-- **A new town in the Godot app?** The move means starting afresh there: a town cannot be carried over (section 3, F). Your
-  "yes?" still needs a plain yes or no from you, before anyone swaps.
 - **Should new champions' skills be an even draw?** Recommended: leave it. Even is more varied (more healers with
   Cleanse, fewer with Mend), but it costs a 1★ party about 5 wins in 100, and dead champions stay dead.
 - Trial B's numbers from your phone, folded and unfolded. (It is a Samsung Fold, an Android phone: an app can be put on it
