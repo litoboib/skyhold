@@ -66,6 +66,7 @@ func play() -> void:
 	await into_town()
 	ok("the chair is there after the game was closed", S().decor.lodge.size() == 1)
 	await every()
+	await gate()
 	await goblins()
 
 
@@ -227,9 +228,23 @@ func every() -> void:
 
 
 # Goblins come while you are inside: the defense takes the screen, and afterwards the town is there.
+# The town's own time brings the goblins to the gate while the player is in a room.
+func gate() -> void:
+	g.rooms.enter("guard")
+	g.draw()
+	await rest(0.2)
+	S().clearedAt = Clock.world_now() - g.Defenses.LIMIT - 3600000.0  # (one break, not several)
+	g.tick()
+	await rest(0.5)
+	ok("goblins at the gate: the town's defense takes the screen from the room", g.fights.on() and g.F.R.mode == "defense" and not g.rooms.on() and g.rooms.view == null and g.stage.shown[0] == "battle")
+	await fight("the defense")
+	ok("then the streets, not the room", g.stage.shown[0] == "street" and not g.rooms.on())
+
+
 func goblins() -> void:
-	S().bench += S().champs.slice(3)
-	S().champs = S().champs.slice(0, 3)
+	var all: Array = g.St.all_c()
+	S().champs = all.slice(0, 3)
+	S().bench = all.slice(3)
 	g.rooms.enter("guard")
 	g.draw()
 	await rest(0.2)

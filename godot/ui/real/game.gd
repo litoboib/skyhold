@@ -19,6 +19,7 @@ const Taps := preload("res://ui/real/taps.gd")
 const Streets := preload("res://ui/real/streets.gd")
 const Fights := preload("res://ui/real/fights.gd")
 const Rooms := preload("res://ui/real/rooms.gd")
+const Sound := preload("res://ui/real/sound.gd")
 const Hud := preload("res://ui/real/hud.gd")
 const Trips := preload("res://ui/real/trips.gd")
 const Stage := preload("res://ui/stage.gd")
@@ -57,6 +58,7 @@ var stage := Stage.new()
 var streets: Streets = null  # the 3D town, once it is there
 var fights := Fights.new(self)  # the battle, while there is one
 var rooms := Rooms.new(self)  # the room inside a building, while the player is in one
+var sound := Sound.new()
 var over := ""  # "settings", "journal", or ""
 var journal_said := ""
 var told := {}  # words over the page, with a button
@@ -88,6 +90,7 @@ func _ready() -> void:
 	add_child(stage)
 	add_child(fights)
 	add_child(rooms)
+	add_child(sound)
 	Prefs.bring()
 	CoreState.SET = Prefs.SET
 	CoreState.set_saver = Prefs.keep
@@ -331,6 +334,8 @@ func ask(words: Dictionary, then: Callable) -> void:
 # ---------- taps ----------
 
 func _asked(what: String, with: Dictionary) -> void:
+	if fights.on():
+		sound.thumb(what, with)
 	if (what == "steer" and not with.dir) or (what == "attack" and not with.held):
 		return _let_go(what, with)
 	if Trip.catching_up():
@@ -489,7 +494,7 @@ func _catching() -> bool:
 		_wait.mouse_filter = Control.MOUSE_FILTER_STOP
 		stage.add_child(_wait)
 		_wait.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		var says := K.panel("glass", K.words("🌀 " + C.t("trip.title") + "…", {size = 14, wrap = false}), [16, 8])
+		var says := K.panel("glass", K.words("🌀 " + C.t("trip.catchup"), {size = 14, wrap = false}), [16, 8])
 		_wait.add_child(says)
 		says.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
 	elif _wait and not on:

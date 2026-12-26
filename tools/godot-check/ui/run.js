@@ -4,6 +4,8 @@
 //   node tools/godot-check/ui/run.js play                          days of a real new town, by a finger's touches
 //   node tools/godot-check/ui/run.js play battles                  a defense, losses, trips into the Mist: the same way
 //   node tools/godot-check/ui/run.js play rooms                    the rooms inside the buildings
+//   node tools/godot-check/ui/run.js play works                    rain, a festival and ruins, in the streets
+//   node tools/godot-check/ui/run.js play sounds                   what is heard, and when
 //   node tools/godot-check/ui/run.js play audit                    the clock, a trip and a defense at once, a lifted thumb
 //   node tools/godot-check/ui/run.js play killed                   killed the moment someone falls, and opened again
 //   node tools/godot-check/ui/run.js town <folder>                 the real game as a web page, to try the town
@@ -123,7 +125,7 @@ const useful = said =>
     .filter(
       l =>
         l.trim() &&
-        !/^Godot Engine|V-Sync|vsync|was leaked|_free_rids|core\/object\/object.cpp|^OpenGL API|^\s*$|leaked at exit|ObjectDB|still in use|Dummy|GDScript backtrace/.test(
+        !/^Godot Engine|V-Sync|vsync|was leaked|_free_rids|core\/object\/object.cpp|^OpenGL API|^\s*$|leaked at exit|at: clear \(core|ObjectDB|still in use|Dummy|GDScript backtrace/.test(
           l,
         ),
     )
@@ -200,6 +202,23 @@ window.fetch = async (what, how) => {
   );
   console.log(fs.readdirSync(folder).join(' '));
 }
+// Wording that only this game has (godot/ui/own.gd): none of it is in js/text.js too, and every line is used.
+function ownWords(own = null) {
+  const ui = path.resolve(__dirname, '../../../godot/ui'),
+    keys = (/** @type {string} */ s) => [...s.matchAll(/^\s*['"]([\w.]+)['"]: ?/gm)].map(m => m[1]),
+    game = keys(fs.readFileSync(path.resolve(__dirname, '../../../js/text.js'), 'utf8')),
+    mine = own || keys(fs.readFileSync(path.join(ui, 'own.gd'), 'utf8')),
+    code = fs
+      .readdirSync(ui, { recursive: true, encoding: 'utf8' })
+      .filter(f => f.endsWith('.gd') && f !== 'own.gd' && !f.startsWith('made'))
+      .map(f => fs.readFileSync(path.join(ui, f), 'utf8'))
+      .join('\n');
+  return [
+    ...mine.filter(k => game.includes(k)).map(k => `${k} of own.gd is in js/text.js too`),
+    ...mine.filter(k => !code.includes(`"${k}"`)).map(k => `${k} of own.gd is not used`),
+    ...(game.length > 1000 && mine.length ? [] : ['the wording was not found']),
+  ];
+}
 async function main() {
   const [what, folder, ...more] = process.argv.slice(2);
   if (what === 'play') {
@@ -260,6 +279,12 @@ async function main() {
     }
   };
   await Promise.all([run(), run(), run()]);
+  if (what === 'check')
+    for (const wrong of ownWords()) {
+      bad++;
+      console.log(wrong);
+    }
+  if (what === 'faults' && ownWords(['trip.title', 'no.such']).length !== 2) bad++;
   if (what === 'check')
     console.log(
       bad ? `${bad} of ${SIZES.length * TEXT.length} have something wrong` : 'Every screen fits.',

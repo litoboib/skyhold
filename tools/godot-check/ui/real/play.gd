@@ -564,6 +564,10 @@ func reopen() -> void:
 
 
 func again() -> void:
+	# (No hour of the town may strike between the two looks at it.)
+	now = Device.clock.call()
+	frozen = true
+	g.tick()
 	g._notification(Node.NOTIFICATION_APPLICATION_PAUSED)
 	var kept := JSON.stringify([S().plots, S().res, S().champs.map(func(c: Dictionary) -> String: return c.name)])
 	await reopen()

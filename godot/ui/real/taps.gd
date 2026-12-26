@@ -252,6 +252,7 @@ static func opening(g: Node, what: String, with: Dictionary) -> void:
 						Start.looks_open(five[Start.pick], func() -> void: St.save())
 				"gift":
 					Opening.opening_gift()
+					g.sound.play("linked")
 					Start.line = 2
 				"fight":
 					if g.twice():
@@ -286,6 +287,7 @@ static func take(g: Node) -> void:
 		return
 	Ui.tab = "town"
 	Ui.usel = 0
+	g.sound.play("cheer")
 	g.draw()
 
 
