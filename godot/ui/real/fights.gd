@@ -42,7 +42,7 @@ const FOE := 24.0  # ... and to a monster
 const SOON := 600  # ms: how long the answers of a card that came up in the field wait
 
 var g: Node  # game.gd
-var view: Battle
+var view: BattleView
 var mirror: Mirror
 var march := March.new()
 var pack: PackPage = null  # the pack of a party in the Mist, while it is open
@@ -95,7 +95,7 @@ func _open() -> void:
 	if g.streets:
 		g.streets.make_room(true)
 	mirror = Mirror.new(_r)
-	view = Battle.new()
+	view = BattleView.new()
 	add_child(view)
 	view.show_battle(mirror.it)
 	view.camera.make_current()

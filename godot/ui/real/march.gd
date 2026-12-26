@@ -83,7 +83,7 @@ func _taken() -> bool:
 		return true
 	# (Gather tells the others what to do, and leaves the leader to the player.)
 	for i in R.units.size():
-		var u := R.units[i]
+		var u: F.Body = R.units[i]
 		if not u.dead and u.order and not u.order.get("gather") and not (i < _orders.size() and is_same(u.order, _orders[i])):
 			return true
 	return false

@@ -28,7 +28,7 @@ static func t(key: String, with := {}) -> String:
 	return C.t(key, with)
 
 
-static func free() -> bool:
+static func out() -> bool:
 	return Trip.trip() != null and F.R == null and not St.busy
 
 
@@ -44,7 +44,7 @@ static func hungry(r: F.Battle) -> bool:
 
 ## Puts the button's words into the state of a page with the rail.
 static func chip(state: Dictionary) -> Dictionary:
-	if free():
+	if out():
 		var r := Trip.trip()
 		var m := Mist.mist_status(r)
 		if r.mist.get("ask"):
@@ -173,7 +173,7 @@ static func over_page() -> Array:
 
 ## The button on the rail: their question if they have one, else their page.
 static func tap() -> void:
-	if free():
+	if out():
 		told = {}
 		open = "find" if Trip.trip().mist.get("ask") else "page"
 

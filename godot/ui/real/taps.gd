@@ -260,8 +260,8 @@ static func opening(g: Node, what: String, with: Dictionary) -> void:
 				"fight":
 					if g.twice():
 						return
+					Opening.opening_on()
 					OpeningStreet.start_street()
-					return
 				"skipFight": Opening.opening_on(true)
 				"go":
 					if g.twice() or not Opening.opening_set_out(Start.duo):

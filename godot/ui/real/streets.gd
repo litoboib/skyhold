@@ -31,7 +31,9 @@ const EDGE := 58.0  # the town's edge, where the gates are
 const NOTE := 10.0  # seconds a line with nothing to tap stays
 const CALL := {near = 4.5, again = 240.0, gap = 14.0, next = 3.0}
 const PASSING := 9.0  # people this near may say something
-const LENS := [1.04, 2.5, 1.62]  # the nearest and the furthest the camera goes, and where it starts
+# The nearest and the furthest the camera goes, and where it starts: there a champion is as tall on the screen as the
+# hero of Diablo Immortal is in its towns, 15% of its height (the owner, 26 December 2026, with a picture of each).
+const LENS := [0.7, 2.5, 0.92]
 const BAKER_AT := [[150, 7.5], [210, 7.5], [120, 9], [240, 9]]
 
 var g: Node  # game.gd
@@ -86,6 +88,7 @@ func _init(of: Node) -> void:
 
 
 func _ready() -> void:
+	town.zoom = LENS[2]
 	add_child(town)
 	ways = Ways.new(town.ground)
 	crowd = Strollers.new(ways)

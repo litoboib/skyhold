@@ -338,7 +338,7 @@ static func wheel(u: F.Body, f: Node) -> Dictionary:
 		big.sign = "⚔️"
 	return {
 		big = big, skills = all.slice(0, 4), more = more, potion = pot(u, drink) if drink else null,
-		potions = Tables.POTIONS.filter(func(k: String) -> bool: return Inv.bag_count(u.c, k) > 0).map(func(k: String) -> Dictionary: return pot(u, k)),
+		potions = Tables.POTION.keys().filter(func(k: String) -> bool: return Inv.bag_count(u.c, k) > 0).map(func(k: String) -> Dictionary: return pot(u, k)),
 		pick = f.pv.get("pick", ""), dash = "none" if not R.ex or R.auto else "wait" if wait > 0 else "ready",
 		full = snappedf(1 - wait / Dash.WAIT, 0.01), danger = Dash.in_danger(u),
 	}
@@ -440,11 +440,12 @@ static func asked(r: F.Battle, fight: bool) -> Variant:
 	return {
 		kind = v.kind, title = C.bare(v.title), text = C.bare(v.text), wait = snappedf(v.left / v.wait, 0.01), ownway = v.kind in OWNWAY,
 		say = t("find.fight") if fight else t("find.waits", {n = maxf(1, ceilf(v.left / 60))}),
-		answers = v.answers.map(
-			func(a: Dictionary) -> Dictionary:
-				return {k = a.k, label = C.bare(a.label), sub = C.bare(a.sub), danger = Is.yes(a.get("danger")), off = fight or Is.yes(a.get("off"))}
-		),
+		answers = v.answers.map(func(a: Dictionary) -> Dictionary: return answer(a, fight)),
 	}
+
+
+static func answer(a: Dictionary, fight: bool) -> Dictionary:
+	return {k = a.k, label = C.bare(a.label), sub = C.bare(a.sub), danger = Is.yes(a.get("danger")), off = fight or Is.yes(a.get("off"))}
 
 
 # ---------- the map ----------
