@@ -39,6 +39,8 @@ var rim_hue := Color.hex(0x86a4ffff)
 var planes: Array[Plane] = []
 var shown_lights: Array[Dictionary] = []  ## the fires that light the ground now
 var _parts: Array[Node] = []
+var _placing := false
+var _still: Array[Array] = []  # what stands still and throws a shadow: they throw it in one go
 var _apart: Array[Dictionary] = []
 var _seen: ImageTexture
 var _seen_at := -1.0
@@ -70,7 +72,12 @@ func show_battle(battle: Dictionary) -> void:
 	_seen_at = -1
 	fx = Fx.new()
 	_fog(true)
+	_placing = true
 	place = _part(HallsView.new(self) if not town else (FieldView.new(self) if field else RuinedTown.new(self)))
+	_placing = false
+	if _still:
+		_part(_shadow_of(Shapes.joined(_still)))
+		_still.clear()
 	props = _part(BattleProps.new(self))
 	camp = _part(Camp.new(self))
 	marks = _part(FloorMarks.new(self))
@@ -95,14 +102,21 @@ func thing(mesh: Mesh, paint: Material, to: Node, at := Transform3D.IDENTITY, ca
 	m.layers = Paint.MAIN
 	m.transform = at
 	to.add_child(m)
-	if casts:
-		var s := MeshInstance3D.new()
-		s.mesh = mesh
-		s.material_override = Paint.shade()
-		s.layers = Paint.SHADE
+	if casts and _placing:
+		_still.append([mesh, at])
+	elif casts:
+		var s := _shadow_of(mesh)
 		s.transform = at
 		to.add_child(s)
 	return m
+
+
+static func _shadow_of(mesh: Mesh) -> MeshInstance3D:
+	var s := MeshInstance3D.new()
+	s.mesh = mesh
+	s.material_override = Paint.shade()
+	s.layers = Paint.SHADE
+	return s
 
 
 ## Paint with one of the stone or wood pictures, in a colour. more: as Paint.make.

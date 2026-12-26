@@ -5,7 +5,6 @@ extends Node3D
 
 const CELL := 30.0
 const HIGH := 1.2  ## how high the walls stand (D3WALL)
-const BLOCK := 10  ## so many cells a side are one piece, left out while it is off the screen
 
 var _battle: BattleView
 var _m: Dictionary
@@ -21,9 +20,7 @@ func _init(of: BattleView) -> void:
 	var walls := of.stone("cobblestone", 0x9a8e80, {fogged = true, hole = true})
 	var dark := Shapes.hue(0x2b2622)
 	var tops := Paint.make({fogged = true, hole = true, tint = Vector4(dark.r, dark.g, dark.b, 1)})
-	for r in range(0, int(_m.rows), BLOCK):
-		for c in range(0, int(_m.cols), BLOCK):
-			_block(c, r, floors, walls, tops)
+	_build(floors, walls, tops)
 	_stones()
 
 
@@ -45,44 +42,33 @@ func _wall(c: int, r: int) -> bool:
 	return false
 
 
-func _block(from_c: int, from_r: int, floors: Material, walls: Material, tops: Material) -> void:
+func _build(floors: Material, walls: Material, tops: Material) -> void:
 	var ground := SurfaceTool.new()
 	var wall := SurfaceTool.new()
 	var top := SurfaceTool.new()
-	var some := [0, 0, 0]
 	for s: SurfaceTool in [ground, wall, top]:
 		s.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var size := CELL * Fray.S
-	for r in range(from_r, mini(from_r + BLOCK, int(_m.rows))):
-		for c in range(from_c, mini(from_c + BLOCK, int(_m.cols))):
+	for r in int(_m.rows):
+		for c in int(_m.cols):
 			var a := Vector3(c, 0, r) * size
 			var b := a + Vector3(size, 0, size)
 			if _open(c, r):
-				some[0] += 1
 				_quad(ground, Vector3(a.x, 0, a.z), Vector3(b.x, 0, a.z), Vector3(b.x, 0, b.z), Vector3(a.x, 0, b.z), Vector3.UP, func(p: Vector3) -> Vector2: return Vector2(p.x, -p.z) / 1.5)
 			elif _wall(c, r):
-				some[2] += 1
 				_quad(top, Vector3(a.x, HIGH, a.z), Vector3(b.x, HIGH, a.z), Vector3(b.x, HIGH, b.z), Vector3(a.x, HIGH, b.z), Vector3.UP, func(_p: Vector3) -> Vector2: return Vector2.ZERO)
 				# A face toward each side that is not wall. (The stone runs on from cell to cell.)
 				for side: Array in [[0, 1, a.x, b.z, b.x, b.z], [0, -1, b.x, a.z, a.x, a.z], [1, 0, b.x, b.z, b.x, a.z], [-1, 0, a.x, a.z, a.x, b.z]]:
 					if _wall(c + side[0], r + side[1]):
 						continue
-					some[1] += 1
 					var l := Vector3(side[2], 0, side[3])
 					var e := Vector3(side[4], 0, side[5])
 					var along: bool = side[0] == 0
 					_quad(wall, l + Vector3.UP * HIGH, e + Vector3.UP * HIGH, e, l, Vector3(side[0], 0, side[1]), func(p: Vector3) -> Vector2: return Vector2(p.x if along else p.z, -p.y) / 1.2)
-	var node := Node3D.new()
-	add_child(node)
-	var box := AABB()
-	for part: Array in [[ground, floors, false], [wall, walls, true], [top, tops, true]]:
-		if not some[[ground, wall, top].find(part[0])]:
-			continue
-		var mesh: ArrayMesh = part[0].commit()
-		_battle.thing(mesh, part[1], node, Transform3D.IDENTITY, part[2])
-		box = mesh.get_aabb().merge(box) if box.size else mesh.get_aabb()
-	if box.size:
-		_battle.apart(node, box)
+	# (Whole, not in pieces: a level is a few thousand triangles, and each piece would be one more thing to draw.)
+	_battle.thing(ground.commit(), floors, self, Transform3D.IDENTITY, false)
+	_battle.thing(wall.commit(), walls, self)
+	_battle.thing(top.commit(), tops, self)
 
 
 # Four corners, clockwise as they are seen.

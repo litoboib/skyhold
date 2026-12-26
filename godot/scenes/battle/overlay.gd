@@ -15,6 +15,8 @@ var took := 0.0  ## how long its drawing took last time, in milliseconds
 var _battle: BattleView
 var _face := Node2D.new()
 var _edges := MeshInstance2D.new()
+var _falls := MeshInstance2D.new()  # rain or snow over the Mist
+var _fell := 0.0
 var _pen := Pen.new()
 var _font: Font
 var _heavy: Font
@@ -29,6 +31,10 @@ func _init(of: BattleView) -> void:
 	(_heavy as FontVariation).variation_embolden = 0.5
 	add_child(_face)
 	_face.draw.connect(_draw_face)
+	for i in 2:
+		var over := Node2D.new()
+		_face.add_child(over)
+		_pen.writing.append(over.get_canvas_item())
 	var m := ShaderMaterial.new()
 	m.shader = load("res://scenes/battle/edges.gdshader")
 	m.set_shader_parameter("day", 1.0 if of.field else 0.0)
@@ -39,6 +45,14 @@ func _init(of: BattleView) -> void:
 	grid.subdivide_depth = 23
 	_edges.mesh = grid
 	add_child(_edges)
+	var falls := ShaderMaterial.new()
+	falls.shader = load("res://scenes/battle/weather.gdshader")
+	_falls.material = falls
+	var sheet := PlaneMesh.new()
+	sheet.size = Vector2.ONE
+	_falls.mesh = sheet
+	_falls.visible = false
+	add_child(_falls)
 
 
 static func _write(path: String) -> Font:
@@ -50,9 +64,27 @@ func heard(kind: String, a: Array) -> void:
 		HealMarks.heard(a[0], a[1] if a.size() > 1 else null)
 
 
-func step(_dt: float) -> void:
-	_edges.material.set_shader_parameter("size", get_viewport().get_visible_rect().size)
+func step(dt: float) -> void:
+	var size := get_viewport().get_visible_rect().size
+	_edges.material.set_shader_parameter("size", size)
+	_rain(dt, size)
 	_face.queue_redraw()
+
+
+# (It stands still while the game waits, and where moving things are turned off.)
+func _rain(dt: float, size: Vector2) -> void:
+	var R := Fray.R
+	var mist: Variant = R.get("mist")
+	var now := str(mist.get("weather")) if mist else ""
+	_falls.visible = now in ["Rain", "Blizzard"]
+	if not _falls.visible:
+		return
+	if Fray.moves and Fray.num(R, "speed", 1) and not R.get("over"):
+		_fell = fposmod(_fell + dt, 3)
+	var m: ShaderMaterial = _falls.material
+	m.set_shader_parameter("size", size)
+	m.set_shader_parameter("snow", now == "Blizzard")
+	m.set_shader_parameter("time", _fell)
 
 
 func _bar(x: Pen, p: Vector2, w: float, much: float, col: String) -> void:
@@ -70,6 +102,8 @@ func _draw_face() -> void:
 	var size := get_viewport().get_visible_rect().size
 	var crowd := Fray.crowded()
 	x.paint_on(_face)
+	for c in x.writing:
+		RenderingServer.canvas_item_clear(c)
 	shown.clear()
 	if not _battle.field:
 		_shine(x)
