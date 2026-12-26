@@ -11,6 +11,13 @@ static var numbers := Callable()
 ## Tests set this to true to act a device that refuses to write.
 static var refuse := false
 
+## Has the system put a file (or a folder's list of files) on the disk itself, given its whole path; false when it could
+## not. Godot hands bytes to the system and never asks for this: they outlive the game being killed, but not surely the
+## phone losing power within the next half minute or so. Android can be asked. Tests put their own here.
+static var to_disk := _android_sync
+## Whether the last file asked about really reached the disk, as far as the system says.
+static var sure := false
+
 static var _crypto := Crypto.new()
 
 
@@ -51,9 +58,33 @@ static func read(name: String) -> Variant:
 	return raw if f.get_error() == OK and raw.size() == f.get_length() else false
 
 
+# Android's own fsync (android.system.Os), through Godot's JavaClassWrapper: nothing to install. Elsewhere false.
+static func _android_sync(at: String) -> bool:
+	if not OS.has_feature("android") or not Engine.has_singleton("JavaClassWrapper"):
+		return false
+	var java := Engine.get_singleton("JavaClassWrapper")
+	var os: Object = java.wrap("android.system.Os")
+	if os == null:
+		return false
+	# (0: only to read. A folder cannot be opened any other way, and fsync does not mind.)
+	var f: Variant = os.open(at, 0, 0)
+	if java.get_exception() != null or f == null:
+		return false
+	os.fsync(f)
+	var good: bool = java.get_exception() == null
+	os.close(f)
+	return good
+
+
+# A device that cannot be asked, or says no, is no reason to stop the game: the bytes were read back all the same.
+static func _settle(at: String) -> void:
+	sure = to_disk.is_valid() and to_disk.call(ProjectSettings.globalize_path(at))
+
+
 ## Keeps bytes under a name; false when the device refused. The new file is written whole beside
-## the old one and then takes its place, so a phone that dies half way still has the old one.
-static func write(name: String, raw: PackedByteArray) -> bool:
+## the old one, is on the disk (where the device can be asked) and then takes its place in one step, so a phone that dies
+## half way still has the old one. spare: a second copy of what is on the disk already, which need not be waited for.
+static func write(name: String, raw: PackedByteArray, spare := false) -> bool:
 	if refuse:
 		return false
 	var at := _path(name)
@@ -71,7 +102,15 @@ static func write(name: String, raw: PackedByteArray) -> bool:
 	# (A full disk can pass unnoticed until the file is read back.)
 	if FileAccess.get_file_as_bytes(at + ".new") != raw:
 		return false
-	return DirAccess.rename_absolute(at + ".new", at) == OK
+	if not spare:
+		_settle(at + ".new")
+	var first := not FileAccess.file_exists(at)
+	if DirAccess.rename_absolute(at + ".new", at) != OK:
+		return false
+	# (A name that is new must be on the disk too. For one that was there, the old file would do.)
+	if first and not spare:
+		_settle(folder)
+	return true
 
 
 ## Writes over a file's own bytes, so it works with a full disk once the file is there.
@@ -88,7 +127,10 @@ static func write_over(name: String, raw: PackedByteArray) -> bool:
 	f.flush()
 	var good := f.get_error() == OK
 	f.close()
-	return good and FileAccess.get_file_as_bytes(at).slice(0, raw.size()) == raw
+	if not good or FileAccess.get_file_as_bytes(at).slice(0, raw.size()) != raw:
+		return false
+	_settle(at)
+	return true
 
 
 static func remove(name: String) -> void:

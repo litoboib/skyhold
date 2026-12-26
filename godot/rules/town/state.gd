@@ -43,10 +43,9 @@ static var closed: bool:
 		return Core.RUN.closed
 	set(v):
 		Core.RUN.closed = v
-## The battle side keeps these: the battle on the screen (or null), and the trip into the Mist under
-## way (or null). Of their units the town reads c, name, hp, max, dead, buried, told, foe and hunger.
+## The battle on the screen, or null (rules/battle/jointown.gd sets it). The trip under way is Trip.trip() of
+## rules/battle/trip.gd.
 static var battle: Variant = null
-static var trip: Variant = null
 ## Why the save could not be used as it is: "", "newer" (made by a newer version: never written
 ## over), "broken" (unreadable; set aside) or "restored" (the last good copy was brought back).
 static var problem := ""
@@ -298,7 +297,7 @@ static func finish_load() -> void:
 # Once the town is saved, an older copy could bring a fallen champion back: if it cannot be
 # replaced it is taken away.
 static func _mirror(raw: PackedByteArray) -> bool:
-	if Device.write(GOOD, raw):
+	if Device.write(GOOD, raw, true):
 		return _warn("")
 	if _same(Device.read(TOWN), raw):
 		Device.remove(GOOD)

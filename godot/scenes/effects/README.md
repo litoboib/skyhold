@@ -25,29 +25,31 @@ shows nothing at all.
 ]
 ```
 
-| Word                    | What it does                                                                        | If left out |
-| ----------------------- | ----------------------------------------------------------------------------------- | ----------- |
-| `picture`               | The file in `art/`, without `.png`                                                  | (needed)    |
-| `color`                 | Its colour, or `"skill"` for the colour the game gives that shot                    | `"skill"`   |
-| `size`                  | How wide, in metres (a champion stands about 1.4 high)                              | 0.5         |
-| `reach`                 | Instead of `size`: as wide as the skill reaches (1: exactly; 1.3: a little further) |             |
-| `grow`                  | How many times as large at its end (0.5: it shrinks)                                | 1           |
-| `time`                  | Seconds it lasts, at most 1.5                                                       | 0.4         |
-| `wait`                  | Seconds before it starts                                                            | 0           |
-| `count`                 | How many of them, at most 16                                                        | 1           |
-| `apart`                 | Seconds between one and the next of `count`                                         | 0           |
-| `spread`                | How far they are scattered at the start, in metres                                  | 0           |
-| `speed`, `rise`, `fall` | How fast they fly outward and upward (metres a second), and how strongly they drop  | 0           |
-| `turn`                  | `"way"`: turned toward the target. `"any"`: each turned at random                   | upright     |
-| `spin`                  | Turns a second. With `"swings": true` instead: one swing that wide, like a blade    | 0           |
-| `height`                | How high above the ground, in metres                                                | 0.75, or 0  |
-| `lies`                  | `true`: flat on the ground                                                          | facing us   |
-| `stands`                | `true`: stands up from the ground, like a shaft of light                            |             |
-| `stretch`               | `true`, in `flight`: one long ray from the caster to the target                     |             |
-| `follows`               | `true`: goes along with whoever it is on                                            |             |
-| `solid`                 | `true`: covers what is behind it (smoke, soot). Otherwise it shines, like light     | shines      |
-| `frames`                | How many pictures stand beside each other in one row of the file: played in turn    | 1           |
-| `strong`                | How strong, from 0 to 1                                                             | 1           |
+| Word                    | What it does                                                                                  | If left out |
+| ----------------------- | --------------------------------------------------------------------------------------------- | ----------- |
+| `picture`               | The file in `art/`, without `.png`                                                            | (needed)    |
+| `color`                 | Its colour, or `"skill"` for the colour the game gives that shot                              | `"skill"`   |
+| `size`                  | How wide, in metres (a champion stands about 1.4 high)                                        | 0.5         |
+| `reach`                 | Instead of `size`: as wide as the skill reaches (1: exactly; 1.3: a little further)           |             |
+| `grow`                  | How many times as large at its end (0.5: it shrinks)                                          | 1           |
+| `time`                  | Seconds it lasts, at most 1.5                                                                 | 0.4         |
+| `wait`                  | Seconds before it starts                                                                      | 0           |
+| `count`                 | How many of them, at most 16                                                                  | 1           |
+| `apart`                 | Seconds between one and the next of `count`                                                   | 0           |
+| `spread`                | How far they are scattered at the start, in metres                                            | 0           |
+| `speed`, `rise`, `fall` | How fast they fly outward and upward (metres a second), and how strongly they drop            | 0           |
+| `turn`                  | `"way"`: turned toward the target. `"any"`: each turned at random. `"out"`: along its own way | upright     |
+| `spin`                  | Turns a second. With `"swings": true` instead: one swing that wide, like a blade              | 0           |
+| `cone`                  | Only toward the target, this part of a full circle (0.25: a quarter)                          | all round   |
+| `along`                 | `true`, in `flight`: `count` of them left behind on the way, like a trail of fire             |             |
+| `height`                | How high above the ground, in metres                                                          | 0.75, or 0  |
+| `lies`                  | `true`: flat on the ground                                                                    | facing us   |
+| `stands`                | `true`: stands up from the ground, like a shaft of light                                      |             |
+| `stretch`               | `true`, in `flight`: one long ray from the caster to the target                               |             |
+| `follows`               | `true`: goes along with whoever it is on                                                      |             |
+| `solid`                 | `true`: covers what is behind it (smoke, soot). Otherwise it shines, like light               | shines      |
+| `frames`                | How many pictures stand beside each other in one row of the file: played in turn              | 1           |
+| `strong`                | How strong, from 0 to 1                                                                       | 1           |
 
 ## Keeping it quick and readable
 

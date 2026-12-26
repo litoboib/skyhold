@@ -18,6 +18,7 @@ const Start := preload("res://ui/real/start.gd")
 const Taps := preload("res://ui/real/taps.gd")
 const Streets := preload("res://ui/real/streets.gd")
 const Fights := preload("res://ui/real/fights.gd")
+const Rooms := preload("res://ui/real/rooms.gd")
 const Hud := preload("res://ui/real/hud.gd")
 const Trips := preload("res://ui/real/trips.gd")
 const Stage := preload("res://ui/stage.gd")
@@ -46,6 +47,7 @@ const RaidDefense := preload("res://rules/battle/raiddefense.gd")
 const Trip := preload("res://rules/battle/trip.gd")
 
 const TICK := 30.0  # seconds from one look at the town's hours to the next
+const CATCH := 24.0  # how long a picture may spend on a party that is behind the clock, in milliseconds
 const SOON := 500  # ms: a tap this soon after a question or a payment was meant for what was there before
 const NEAR := 30.0  # ... and so is a second tap this close to the first
 
@@ -53,6 +55,7 @@ const NEAR := 30.0  # ... and so is a second tap this close to the first
 var stage := Stage.new()
 var streets: Streets = null  # the 3D town, once it is there
 var fights := Fights.new(self)  # the battle, while there is one
+var rooms := Rooms.new(self)  # the room inside a building, while the player is in one
 var over := ""  # "settings", "journal", or ""
 var journal_said := ""
 var told := {}  # words over the page, with a button
@@ -67,6 +70,7 @@ var _second := 1.0
 var _walk := 0.0
 var _weather := ""
 var _owed := false
+var _wait: Control  # lies over everything while a party in the Mist catches up with the clock
 var _press := Vector2(-999, -999)
 var _press_at := -SOON
 var _twice := false
@@ -80,6 +84,7 @@ var _chip := ""
 func _ready() -> void:
 	add_child(stage)
 	add_child(fights)
+	add_child(rooms)
 	Prefs.bring()
 	CoreState.SET = Prefs.SET
 	CoreState.set_saver = Prefs.keep
@@ -213,7 +218,11 @@ func _show_page() -> void:
 	if fights.on():
 		stage.show_page("battle", Hud.state(fights), true)
 		return
-	if Ui.view == "lobby":
+	if rooms.on() and (Ui.view == "lobby" or Portal.town_empty()):
+		rooms.leave()
+	if rooms.on():
+		stage.show_page("room", rooms.state(), true)
+	elif Ui.view == "lobby":
 		stage.show_page("lobby", Trips.chip(Front.lobby()))
 	elif Portal.town_empty() and not St.busy:
 		stage.show_page("fallen", Start.empty())
@@ -250,7 +259,7 @@ func _show_page() -> void:
 					stage.show_page("street", streets.state(), true)
 				else:
 					stage.show_page("town", framed("town", Map.town()))
-	if streets:
+	if streets and not rooms.on():
 		streets.show_town(walks)
 
 
@@ -312,6 +321,8 @@ func ask(words: Dictionary, then: Callable) -> void:
 # ---------- taps ----------
 
 func _asked(what: String, with: Dictionary) -> void:
+	if Trip.catching_up():
+		return
 	if stage.shown_over[0] == "ask":
 		if not what in ["yes", "no", "phone_back", "away"] or late():
 			return
@@ -325,6 +336,8 @@ func _asked(what: String, with: Dictionary) -> void:
 		return fights.asked(what, with)
 	if stage.shown_over[0] == "notice" and Time.get_ticks_msec() - since < SOON + 200:
 		return
+	if rooms.on() and stage.shown_over[0] == "":
+		return rooms.asked(what, with)
 	Taps.go(self, what, with)
 
 
@@ -380,6 +393,8 @@ func hours() -> bool:
 func _process(dt: float) -> void:
 	if St.closed:
 		return
+	if _catching():
+		return
 	if _owed and _down.is_empty():
 		anew()
 	if not streets and Ui.view == "game" and Ui.tab == "town" and stage.shown[0] == "town" and Prefs.SET.get("anim", true):
@@ -430,12 +445,34 @@ func anew() -> void:
 	RaidDefense.maybe_defend()
 
 
+# After a jump in time a party in the Mist has hundreds of steps to do: a little in each picture, and until it has
+# caught up the player waits.
+func _catching() -> bool:
+	var on := Trip.catching_up()
+	if on and not fights.on() and not stage.turn:
+		Trip.trip_tick(CATCH)
+		if not Trip.catching_up():
+			draw()
+	if on and not _wait:
+		_wait = Control.new()
+		_wait.mouse_filter = Control.MOUSE_FILTER_STOP
+		stage.add_child(_wait)
+		_wait.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		var says := K.panel("glass", K.words("🌀 " + C.t("trip.title") + "…", {size = 14, wrap = false}), [16, 8])
+		_wait.add_child(says)
+		says.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
+	elif _wait and not on:
+		_wait.queue_free()
+		_wait = null
+	return on
+
+
 ## A party out in the Mist goes on while the player is in town; what the town shows of them is kept up to date.
 func _out() -> void:
 	if not Trip.trip() or Trip.watching() or stage.turn:
 		return
 	var all := St.all_c().size()
-	Trip.trip_tick()
+	Trip.trip_tick(CATCH)
 	if not Trip.trip() or all != St.all_c().size():
 		draw()
 	elif not St.busy and _down.is_empty():

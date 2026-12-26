@@ -64,7 +64,7 @@ func build() -> void:
 			called()
 	if size.y > 460 or not (talking or state.get("guide")):
 		lens()
-	names.put(state.get("names", []), [Rect2(0, 0, size.x, 8 + 26 * Iron.ts), Rect2(0, size.y - (170 if talking else 52), size.x, 200), lens_box()] + ([Rect2(size.x - 80, size.y * 0.48 - 4, 80, 72)] if state.get("near") and not talking else []))
+	names.put(state.get("names", []), [Rect2(0, 0, size.x, 8 + 26 * Iron.ts), Rect2(0, size.y - (170 if talking else 52), size.x, 200), lens_box()] + ([Rect2(0, 0, 108, 70 + 26 * Iron.ts)] if state.get("trip") else []) + ([Rect2(size.x - 80, size.y * 0.48 - 4, 80, 72)] if state.get("near") and not talking else []))
 
 
 ## names: look/names.gd's list; marks: the way on the ground and the ring round what is near, as there.
@@ -101,8 +101,8 @@ func stores() -> void:
 	if state.get("trip"):
 		var m := trip_button()
 		hands.add_child(m)
-		m.size = Vector2(80, 48)
-		m.position = Vector2(6, size.y - 6 - maxf(48, m.get_combined_minimum_size().y))
+		m.size = Vector2(96, 48)
+		m.position = Vector2(8, 14 + 26 * Iron.ts)  # (the corner it has in today's town is the bar's here)
 
 
 func bar() -> void:

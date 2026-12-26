@@ -3,12 +3,12 @@
 ## that nobody who fell comes back by it. Prints one line for each check; "BAD" where it fails.
 extends SceneTree
 
-const Aftermath := preload("res://rules/town/aftermath.gd")
-const Burial := preload("res://rules/town/burial.gd")
+const Burial := preload("res://rules/battle/burial.gd")
 const Clock := preload("res://rules/town/clock.gd")
 const Core := preload("res://rules/core/state.gd")
 const Device := preload("res://rules/town/device.gd")
 const Dice := preload("res://rules/core/dice.gd")
+const F := preload("res://rules/battle/fight.gd")
 const Hooks := preload("res://rules/core/hooks.gd")
 const Notes := preload("res://rules/town/deathnote.gd")
 const Opening := preload("res://rules/town/opening.gd")
@@ -39,13 +39,93 @@ func _init() -> void:
 	Dice.seed_with("save")
 	Hooks.on("save:warning", func(why: String) -> void: told.append(why))
 	Hooks.on("death:unsaved", func(who: String) -> void: told.append("unsaved " + who))
-	for m in get_script().get_script_method_list():
+	var first := OS.get_cmdline_user_args()
+	if first:
+		unjoined(first[0])
+	if first and first[0] == "killed":
+		return
+	for m in [] if first else get_script().get_script_method_list():
 		if m.name.begins_with("test_"):
 			wipe()
 			call(m.name)
 	wipe()
 	print("%d checks good, %d bad" % [good, bad])
 	quit()
+
+
+## The very first thing this game does with a town that never went through load_town(): somebody dies. The battles have
+## not been joined to the town by anybody (a game of its own for each: joined once is joined for good).
+func unjoined(how: String) -> void:
+	if how == "killed":
+		return killed()
+	if how == "after":
+		return after()
+	wipe()
+	DirAccess.make_dir_recursive_absolute(Device.folder)
+	St.S = St.fresh()
+	Opening.found_plain("Aria")
+	Town.tidy()
+	var c: Dictionary = St.S.champs.back()
+	if how == "battle":
+		Burial.fell_in_battle(lost("raid", [c]))
+	else:
+		Burial.die(c, {"L": 1.0, "by": "rite"})
+	var said := Notes.read_notes().map(func(d: Dictionary) -> String: return d.n)
+	check("a town nobody joined (%s): the death is noted, %s" % [how, said], said == [c.name])
+	wipe()
+
+
+## Somebody dies, and the system kills the game that very moment (no closing, no tidying). after(): the next start.
+func killed() -> void:
+	wipe()
+	found()
+	St.save()
+	Burial.fell_in_battle(lost("raid", [St.S.champs.back()]))
+	OS.kill(OS.get_process_id())
+
+
+func after() -> void:
+	var said := Notes.read_notes().map(func(d: Dictionary) -> String: return d.n)
+	reopen()
+	var living := said.filter(func(n: String) -> bool: return St.champion(n) != null)
+	check("killed as somebody died: noted (%s), and still dead (%s)" % [said, living], said.size() == 1 and not living)
+	wipe()
+
+
+## What goes to the disk, and in which order: the note of a death first, then the town, before it takes its place.
+func test_to_disk() -> void:
+	found()
+	St.save()
+	var asked := []
+	var was := Device.to_disk
+	Device.to_disk = func(at: String) -> bool:
+		var town: Variant = Device.read(St.TOWN)
+		var mine: PackedByteArray = FileAccess.get_file_as_bytes(at)
+		asked.append([at.trim_suffix("/").get_file(), mine.size() > 0, mine != town])
+		return true
+	fall()
+	check("the note of a death is on the disk at once, both copies: %s" % [asked],
+		asked.map(func(a: Array) -> String: return a[0]).filter(func(n: String) -> bool: return n != Device.folder.get_file()).slice(0, 3)
+		== ["deaths.a.new", "deaths.b.new", St.TOWN + ".new"])
+	asked.clear()
+	fall()
+	check("and the next one's: %s" % [asked],
+		asked.map(func(a: Array) -> String: return a[0]).slice(0, 2) == ["deaths.a", "deaths.b"])
+	asked.clear()
+	St.S.pop += 1
+	St.save()
+	check("a town is whole on the disk before it takes the old one's place: %s" % [asked],
+		asked.any(func(a: Array) -> bool: return a == [St.TOWN + ".new", true, true]))
+	check("its second copy is not waited for", not asked.any(func(a: Array) -> bool: return St.GOOD in a[0]))
+	wipe()
+	asked.clear()
+	found()
+	St.save()
+	check("a first town: its name too: %s" % [asked], asked.any(func(a: Array) -> bool: return a[0] == Device.folder.get_file()))
+	Device.to_disk = func(_at: String) -> bool: return false
+	St.S.pop += 1
+	check("a device that cannot be asked saves all the same", St.save() and not Device.sure)
+	Device.to_disk = was
 
 
 func wipe() -> void:
@@ -111,10 +191,24 @@ func buried(n: String) -> bool:
 ## Somebody of the party, and a battle they fell in that is not over.
 func fall() -> Dictionary:
 	var c: Dictionary = St.S.champs.back()
-	var r := {"mode": "raid", "LS": 1.0, "gobs": [], "units": [
-		{"c": c, "name": c.name, "hp": 0.0, "max": 90.0, "dead": true, "foe": "gob"}]}
-	Burial.fell_in_battle(r)
+	Burial.fell_in_battle(lost("raid", [c]))
 	return c
+
+
+## A battle that is not over, in which these have just fallen.
+func lost(mode: String, who: Array) -> F.Battle:
+	var r := F.Battle.new()
+	r.mode = mode
+	r.LS = 1.0
+	for c: Dictionary in who:
+		var u := F.Body.new()
+		u.c = c
+		u.name = c.name
+		u.max = 90.0
+		u.dead = true
+		u.foe = "gob"
+		r.units.append(u)
+	return r
 
 
 func test_round_trip() -> void:
@@ -293,10 +387,7 @@ func test_many_notes() -> void:
 	St.save()
 	var old: PackedByteArray = bytes(St.TOWN)
 	var all := names()
-	var r := {"mode": "defense", "LS": 1.0, "gobs": [], "units": St.all_c().map(
-		func(c: Dictionary) -> Dictionary: return {
-			"c": c, "name": c.name, "hp": 0.0, "max": 90.0, "dead": true})}
-	Burial.fell_in_battle(r)
+	Burial.fell_in_battle(lost("defense", St.all_c()))
 	Device.write(St.TOWN, old)
 	Device.write(St.GOOD, old)
 	var fell := reopen()

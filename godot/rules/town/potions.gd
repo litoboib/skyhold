@@ -10,14 +10,11 @@ const Hold = preload("hold.gd")
 const Inv = preload("res://rules/core/inventory.gd")
 const Money = preload("money.gd")
 const Words = preload("res://rules/core/text.gd")
+const Fight = preload("res://rules/battle/potions.gd")
 
 
 static func kinds() -> Array:
 	return D.POTION.keys()
-
-
-static func is_potion(it: Variant) -> bool:
-	return it != null and D.POTION.has(it.k)
 
 
 ## The potions of kind k in the town's store.
@@ -120,36 +117,9 @@ static func return_potion(c: Dictionary, i: float) -> bool:
 	return false
 
 
-# ---------- in a fight ----------
+# ---------- moved ----------
+# (Which potion is drunk in a fight: rules/battle/potions.gd.)
 
-static func _carried(c: Dictionary) -> Array:
-	return kinds().filter(func(k): return Inv.bag_count(c, k) > 0)
-
-
-## The bag slot of the healing potion that champion c, down to `share` of their health, drinks by
-## themselves, or -1. The larger ones are kept for when it is that bad (POTION.below), unless there
-## is nothing smaller.
-static func sip_alone(c: Dictionary, share: float) -> float:
-	var heals := _carried(c).filter(func(k): return D.POTION[k].has("heal"))
-	if heals.is_empty():
-		return -1
-	var bad := heals.filter(func(k): return D.POTION[k].get("below", 0.0) > share)
-	var k: String = bad[-1] if bad.size() else heals[0]
-	for i in c.inv.size():
-		if c.inv[i] != null and c.inv[i].k == k:
-			return i
-	return -1
-
-
-## The kind of potion the player's button drinks: the one they chose (`want`) while any is left; then
-## the smallest that does the same; then the smallest of the others. "" without any.
-static func potion_ready(c: Dictionary, want := "") -> String:
-	var got := _carried(c)
-	if want and got.has(want):
-		return want
-	if want:
-		var heals: bool = D.POTION.get(want, {}).has("heal")
-		for k in got:
-			if D.POTION[k].has("heal") == heals:
-				return k
-	return got[0] if got.size() else ""
+## moved: call rules/battle/potions.gd
+static func is_potion(it: Variant) -> bool:
+	return Fight.is_potion(it)

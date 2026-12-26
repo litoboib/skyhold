@@ -9,6 +9,7 @@ const D := preload("res://rules/town/data.gd")
 const J := preload("res://rules/town/js.gd")
 const St := preload("res://rules/town/state.gd")
 const Units := preload("res://rules/town/units.gd")
+const Tactics := preload("res://rules/battle/tactics.gd")
 const CoreUnits := preload("res://rules/core/units.gd")
 const Inv := preload("res://rules/core/inventory.gd")
 const Rel := preload("res://rules/core/relationships.gd")
@@ -426,34 +427,7 @@ static func party() -> Dictionary:
 ## Where each of them marches (js/tactics.js, formationSlots), for the drawing and for who is in front:
 ## x to the side, y back. The battle's rules have the same (rules/battle); this goes once they are here.
 static func places(team: Array, shape: String) -> Array:
-	var rank := func(c: Dictionary) -> int:
-		if c.role == "tank":
-			return 0
-		if c.role == "healer":
-			return 3
-		return 1 if c.role == "damage" and c.get("cls", "") in ["Brawler", "Assassin"] else 2
-	var order := range(team.size())
-	J.sort_by(order, func(a: int, b: int) -> int: return rank.call(team[a]) - rank.call(team[b]))
-	var out := J.repeat(Vector2.ZERO, team.size())
-	var n := order.size()
-	if n < 2:
-		return out
-	if shape == "ranks":
-		var front := n / 2
-		for i in n:
-			var rear := i >= front
-			var many := n - front if rear else front
-			var col: int = i - front if rear else i
-			if many == 3:
-				col = [0, 2, 1][col]
-			out[order[i]] = Vector2((col - (many - 1) / 2.0) * 44, 56 if rear else 0)
-		return out
-	for i in range(1, n):
-		var back := ceili(i / 2.0)
-		var side := 0 if i == n - 1 and i % 2 else -1 if i % 2 else 1
-		var deep := back * (16 if shape == "arc" else 32)
-		out[order[i]] = Vector2(side * back * (46 if shape == "arc" else 30), deep if side else maxi(32, deep))
-	return out
+	return Tactics.formation_slots(team, shape).map(func(o: Dictionary) -> Vector2: return Vector2(o.side, o.depth))
 
 
 # ---------- the store ----------

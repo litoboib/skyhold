@@ -8,14 +8,14 @@ const Dice = preload("res://rules/core/dice.gd")
 const St = preload("state.gd")
 const Clock = preload("clock.gd")
 const CoreUnits = preload("res://rules/core/units.gd")
-const Defenses = preload("defenses.gd")
+const Guards = preload("res://rules/battle/defenses.gd")
 const Hold = preload("hold.gd")
 const Homes = preload("homes.gd")
 const Jail = preload("jail.gd")
 const Money = preload("money.gd")
 const Tax = preload("tax.gd")
 const Town = preload("town.gd")
-const Trip = preload("trip.gd")
+const Trip = preload("res://rules/battle/trip.gd")
 const Weather = preload("weather.gd")
 const Wild = preload("wildgate.gd")
 const Words = preload("res://rules/core/text.gd")
@@ -308,7 +308,7 @@ static func _home_room(c: Dictionary) -> String:
 			if D.ROOMS.has(p.k):
 				return J.num(i)
 			break
-	return "guard" if Defenses.is_guard(c.name) else "lodge"
+	return "guard" if Guards.is_guard(c.name) else "lodge"
 
 
 ## A champion's wishes [{ f: furniture, k: room, ok: whether it is placed there }]; picked once and

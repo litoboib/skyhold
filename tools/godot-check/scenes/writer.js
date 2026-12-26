@@ -5,49 +5,59 @@ const fs = require('fs'),
   lib = require(path.join(ROOT, 'tests/lib.js'));
 
 /** A page of today's game, with a party of three on dungeon level 1 (the goblin town) that stands still.
- * mist: what they packed, for a trip into the Mist instead. */
-async function fightPage(mist = false) {
+ * mist: what they packed, for a trip into the Mist instead. place: another place, only to be looked at
+ * (halls.js): a deeper level by its number, or 'defense'. */
+async function fightPage(mist = false, place = 1) {
   const page = await lib.open({ viewport: { width: 844, height: 390 }, touch: true, seed: 11 });
   await lib.newGame(page, 1);
   await lib.inStreets(page);
   await page.waitForFunction(() => Object.keys(T3.rigs).length > 3);
   await page.evaluate(writer);
-  await page.evaluate(async mist => {
-    SET.gfx = 'medium';
-    gfxApply();
-    const kit = {
-        tank: {
-          main: { b: 'sword' },
-          off: { k: 'shield' },
-          chest: { b: 'chain_shirt', wt: 'heavy' },
+  await page.evaluate(
+    async ([mist, place]) => {
+      SET.gfx = 'medium';
+      gfxApply();
+      const kit = {
+          tank: {
+            main: { b: 'sword' },
+            off: { k: 'shield' },
+            chest: { b: 'chain_shirt', wt: 'heavy' },
+          },
+          healer: { main: { b: 'mace' } },
+          Mage: { main: { b: 'staff' } },
         },
-        healer: { main: { b: 'mace' } },
-        Mage: { main: { b: 'staff' } },
-      },
-      who = [
-        ['Aldric', 'tank', ''],
-        ['Brenna', 'healer', ''],
-        ['Dara', 'damage', 'Mage'],
-      ],
-      like = S.champs[0];
-    S.champs = who.map(([name, role, cls]) => {
-      const c = { ...structuredClone(like), name, role, cls, hero: false, star: 3, lv: 12 },
-        eq = kit[cls] || kit[role];
-      if (cls === 'Mage') c.el = 'fire';
-      for (const k in eq) c.eq = { ...c.eq, [k]: { p: 9, n: k, k, ...c.eq[k], ...eq[k] } };
-      return c;
-    });
-    S.bench = [];
-    S.unlocked = 5;
-    RUN.busy = 0;
-    if (mist) Object.assign(S.res, { food: 200, wood: 50 });
-    fight(1, mist);
-    if (!R) throw new Error('No fight');
-    cancelAnimationFrame(R.raf);
-    d3Draw();
-    // (its stone, wood and skins load after the first picture)
-    await new Promise(done => setTimeout(done, 1500));
-  }, mist);
+        who = [
+          ['Aldric', 'tank', ''],
+          ['Brenna', 'healer', ''],
+          ['Dara', 'damage', 'Mage'],
+        ],
+        like = S.champs[0];
+      S.champs = who.map(([name, role, cls]) => {
+        const c = { ...structuredClone(like), name, role, cls, hero: false, star: 3, lv: 12 },
+          eq = kit[cls] || kit[role];
+        if (cls === 'Mage') c.el = 'fire';
+        for (const k in eq) c.eq = { ...c.eq, [k]: { p: 9, n: k, k, ...c.eq[k], ...eq[k] } };
+        return c;
+      });
+      S.bench = [];
+      S.unlocked = 5;
+      RUN.busy = 0;
+      if (mist) Object.assign(S.res, { food: 200, wood: 50 });
+      if (place === 'defense') {
+        S.breakQ = 1;
+        startDefense();
+      } else {
+        S.champs.forEach(c => setFloor(c, place - 1));
+        fight(place, mist);
+      }
+      if (!R) throw new Error('No fight');
+      cancelAnimationFrame(R.raf);
+      d3Draw();
+      // (its stone, wood and skins load after the first picture)
+      await new Promise(done => setTimeout(done, 1500));
+    },
+    [mist, place],
+  );
   return page;
 }
 
