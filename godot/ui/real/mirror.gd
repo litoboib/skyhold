@@ -5,6 +5,8 @@
 extends RefCounted
 
 const F := preload("res://rules/battle/fight.gd")
+const Gather := preload("res://rules/battle/gather.gd")
+const RaidOrders := preload("res://rules/battle/raidorders.gd")
 
 var r: F.Battle
 var it := {}  ## the battle, for Battle.show_battle()
@@ -22,7 +24,8 @@ func _init(battle: F.Battle) -> void:
 ## The dictionary of a fighter; made when it is first asked for.
 func of(b: F.Body) -> Dictionary:
 	if not _of.has(b):
-		var d := {}
+		# (kbA: which way they were last struck. The view asks for it, and with Animations off never writes it.)
+		var d := {kbA = 0.0}
 		_of[b] = d
 		_all(b, d)
 		if b.c:
@@ -135,6 +138,8 @@ func fresh() -> void:
 	it.clones = r.clones.map(_bring)
 	it.lead = of(r.lead) if r.lead else null
 	it.sel = of(r.sel) if r.sel else null
+	it.reach = RaidOrders.raid_base_ring(r.sel) if r.sel else null
+	it.gathered = Gather.close_on()
 	var foes := []
 	for g: F.Body in r.gobs:
 		var d := of(g)

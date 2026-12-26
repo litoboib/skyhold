@@ -1,6 +1,6 @@
 # What today's game does and the screens once did not: the clock, a party in the Mist and a town's defense at the same
 # time, a thumb lifted under a page that came up, the game put away. Each of these failed before it was put right.
-# -- size=844x390 [only=empty,release,ordinary,mark,order,away,faces,card,start,still,slow,notice,freeze]
+# -- size=844x390 [only=empty,release,ordinary,mark,order,away,faces,card,start,still,sparks,redrawn,slow,notice,freeze]
 extends "battles.gd"
 
 const H := 3600000.0
@@ -9,7 +9,7 @@ var Trip: GDScript = load("res://rules/battle/trip.gd")
 
 
 func play() -> void:
-	for k: String in str(asked.get("only", "empty,release,ordinary,mark,order,away,faces,card,start,still,slow,notice,freeze")).split(","):
+	for k: String in str(asked.get("only", "empty,release,ordinary,mark,order,away,faces,card,start,still,sparks,redrawn,slow,notice,freeze")).split(","):
 		await fresh(k == "empty")
 		await call(k)
 
@@ -284,7 +284,67 @@ func still() -> void:
 			await process_frame
 			stood += 1
 		ok("a heavy blow: the fight stands still for %d pictures (moving things %s)" % [stood - 1, "on" if moves else "off"], stood - 1 in [2, 3, 4] if moves else stood <= 1)
+	# (A blow with them off: any error stops the check.)
+	var u: RefCounted = g.F.R.units[0]
+	g.Hooks.emit("fx", "hit", g.F.R.gobs[0], {x = u.x, y = u.y}, "#ffffff", true)
 	Prefs.put("anim", true)
+
+
+# Every kind of news a fight tells of gets through to its view and its sounds, with all its parts.
+func sparks() -> void:
+	await gate(false)
+	var most := 0
+	for folder: String in ["battle", "core", "town"]:
+		for f in DirAccess.get_files_at("res://rules/" + folder):
+			if f.ends_with(".gd"):
+				for line in FileAccess.get_file_as_string("res://rules/%s/%s" % [folder, f]).split("\n"):
+					if 'Hooks.emit("fx", "' in line and line.ends_with(")"):
+						# (Its parts: the commas outside any brackets of its own.)
+						var deep := 0
+						var n := 0
+						for c in line.split('Hooks.emit("fx", ')[1]:
+							deep += int(c in "([{") - int(c in ")]}")
+							n += int(c == "," and deep == 0)
+						most = maxi(most, n)
+	var takes := [g.fights._fx, g.sound._fx].map(func(c: Callable) -> int: return c.get_argument_count() - 1)
+	ok("news of a fight has at most %d parts, and is heard with %s" % [most, takes], most >= 6 and takes.min() >= most)
+	var fx: RefCounted = g.fights.view.fx
+	var was: int = fx.parts.size()
+	g.Hooks.emit("fx", "burst", g.F.R.units[0].x, g.F.R.units[0].y, "#e6ff8c", 8, 190, 0.5)
+	ok("the slash's sparks fly (%d)" % (fx.parts.size() - was), fx.parts.size() == was + 8)
+	# The ring of how far a healer reaches, once chosen.
+	var healer: RefCounted = g.F.R.units.filter(func(o: RefCounted) -> bool: return o.beh == "healer")[0]
+	g.fights.RaidOrders.raid_select(null)
+	g.fights.RaidOrders.raid_select(healer)
+	await game(0.1)
+	var ring: Variant = g.fights.mirror.it.reach
+	ok("the view is told how far who is chosen reaches (%s)" % ring, ring and ring.r > 50)
+
+
+# The display is drawn anew ten times a second: a button that comes back under the finger still hears it.
+func redrawn() -> void:
+	var R: RefCounted = await gate(false)
+	var go := find(T.t("raid.defend"))
+	var at := go.get_global_rect().get_center()
+	for kept: bool in [false, true]:
+		touch(at, true)
+		await process_frame
+		g.stage.page.last.erase("brief")
+		g.stage.page.put()
+		await process_frame
+		if kept:
+			ok("the button is another now", not is_instance_valid(go) or go != find(T.t("raid.defend")))
+			touch(at, false)
+		else:
+			# (and a finger that slides off it does no harm)
+			slide(at - Vector2(200, 60), Vector2(-200, -60))
+			touch(at - Vector2(200, 60), false)
+			await process_frame
+			ok("sliding off it starts nothing", R.brief != "")
+			go = find(T.t("raid.defend"))
+			await rest(0.6)
+	await rest(0.1)
+	ok("and the tap counts all the same", R.brief == "")
 
 
 # A phone that will not save says so, and the page makes room for it: nothing lies under it.
