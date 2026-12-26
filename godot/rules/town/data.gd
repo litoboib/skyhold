@@ -107,3 +107,4 @@ static var FINDS = Tables.of("findkinds").FINDS
 static var HOWFAR = Tables.of("findkinds").HOWFAR
 static var TEXT = Tables.of("text").TEXT
 static var PLACES = Tables.of("stonebridgeplaces").PLACES
+static var SOLIDS = Tables.of("stonebridgesolids").SOLIDS

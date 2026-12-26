@@ -7,6 +7,7 @@ const J = preload("js.gd")
 const St = preload("state.gd")
 const Burial = preload("burial.gd")
 const Clock = preload("clock.gd")
+const Device = preload("device.gd")
 const Hold = preload("hold.gd")
 const Hooks = preload("res://rules/core/hooks.gd")
 const Inv = preload("res://rules/core/inventory.gd")
@@ -256,3 +257,24 @@ static func short_handed() -> bool:
 ## itself. Whoever is in jail is not one of them, but still counts for the price.
 static func free_champions() -> Array:
 	return St.all_c().filter(func(c): return not Jail.jailed(c))
+
+
+## Only a town of an older save that had already fallen (S.fell) can be lost: a new town never is. With nobody left,
+## the portal brings someone (portal.gd).
+static func town_lost() -> bool:
+	return St.S.get("fell", false) and not St.busy and St.all_c().is_empty()
+
+
+## Starts over with a new town, which remembers those before it. (Town.tidy() after it, as after any change.)
+static func found_town() -> void:
+	var S := St.S
+	var past: Array = S.get("towns", []) + [{
+		"lv": S.get("unlocked", 1.0),
+		"fallen": float(S.get("fallen", []).size()),
+		"hero": S.get("heroName", ""),
+		"at": Device.now(),
+	}]
+	St.set_s(St.fresh())
+	St.S.towns = past
+	St.save()
+	Hooks.emit("redraw")

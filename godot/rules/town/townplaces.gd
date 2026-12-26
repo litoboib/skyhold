@@ -36,6 +36,15 @@ const FIXED := {
 }
 ## The stalls that trade.
 const STALLS := ["fruit", "cloth", "herbs"]
+## The things in the square you can walk up to, with a line about each: its picture (e), its wording (n: its name,
+## say: the line) and the model that stands for it. The stalls say something else at dawn, dusk and night.
+const PROPS := {
+	"fountain": {"e": "⛲", "n": "walk.fountain", "say": "prop.fountain.say", "model": "fountain"},
+	"board": {"e": "📜", "n": "prop.board", "say": "prop.board.say", "model": "notice-board"},
+	"fruit": {"e": "🍎", "n": "prop.fruit", "say": "prop.fruit.say", "model": "market-stall"},
+	"cloth": {"e": "🧵", "n": "prop.cloth", "say": "prop.cloth.say", "model": "market-stall-cloth"},
+	"herbs": {"e": "🌿", "n": "prop.herbs", "say": "prop.herbs.say", "model": "market-stall-herbs"},
+}
 
 
 ## A spot by its bearing (degrees) and distance from the square's middle.
@@ -138,4 +147,22 @@ static func places() -> Array:
 	for k in WAITS:
 		if spots.has(k):
 			out.append({"key": k, "n": Words.t("sbm." + k), "wait": WAITS[k]})
+	return out
+
+
+## What one of PROPS says at this time of day (Weather.wx_now().phase).
+static func prop_says(k: String, phase: String) -> String:
+	return Words.t("prop.%s.%s" % [k, phase if phase != "day" and STALLS.has(k) else "say"])
+
+
+## Where each of them stands: { k (its key in PROPS), n (its name), model, m, x, z (the spot in front of it), fx, fz }.
+## A stall may stand in the square more than once.
+static func props() -> Array:
+	var out := []
+	for p: Array in D.PLACES.placed:
+		for k: String in PROPS:
+			if PROPS[k].model == p[0]:
+				var one := {"k": k, "n": Words.t(PROPS[k].n), "model": p[0], "m": p.slice(1)}
+				one.merge(place_door(one))
+				out.append(one)
 	return out
