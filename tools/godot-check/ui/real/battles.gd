@@ -1,5 +1,5 @@
 # The battles that are not in the opening: who may not set out, a break to defend against, a trip into the Mist, and a
-# battle that is lost for good.  -- size=844x390 [shots=<folder>] [log=1] [only=refuse,defend,mist,lose]
+# battle that is lost for good.  -- size=844x390 [shots=<folder>] [log=1] [only=refuse,defend,cut,lose,waits,mist]
 extends "play.gd"
 
 const Tables := preload("res://rules/core/tables.gd")
@@ -33,7 +33,7 @@ func names(list: Array) -> Array:
 
 func play() -> void:
 	await ready_town(3)
-	var only: PackedStringArray = str(asked.get("only", "refuse,defend,lose,mist")).split(",")
+	var only: PackedStringArray = str(asked.get("only", "refuse,defend,cut,lose,waits,mist")).split(",")
 	for k: String in only:
 		await call(k)
 
@@ -67,16 +67,87 @@ func defend() -> void:
 
 
 func lose() -> void:
+	if S().champs.is_empty():
+		S().champs = [S().bench.pop_front()]
 	var before := names(S().champs)
 	g.Taps.act(g, "enter")
 	await rest(0.2)
 	for u: RefCounted in g.F.R.units:
 		u.hp = 1.0
+	for o: RefCounted in g.F.R.gobs:  # (so that it is surely lost)
+		o.atk *= 20
 	await fight("the lost battle", 200.0)
 	var gone: Array = before.filter(func(n: String) -> bool: return not n in names(g.St.all_c()))
 	ok("the fallen are gone for good: " + ", ".join(gone), gone.size() > 0)
 	await shut()
 	await shot("after the loss")
+	g._notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+	await reopen()
+	ok("and still are when the game is opened again", gone.all(func(n: String) -> bool: return not n in names(g.St.all_c())))
+	await into_town()
+
+
+func into_town() -> void:
+	g.Ui.view = "game"
+	g.Ui.tab = "town"
+	g.draw()
+	await rest(0.5)
+	await shut()
+
+
+# Someone falls, and the game is killed in the middle of the fight, with no word that it is being closed.
+func cut() -> void:
+	g.Taps.act(g, "enter")
+	await rest(0.2)
+	for o: RefCounted in g.F.R.gobs:  # (so that someone surely falls)
+		o.atk *= 20
+	var r: RefCounted = g.F.R
+	var home: Vector2 = g.stage.page.hands.stick.global_position + g.stage.page.hands.stick.home_rect().get_center()
+	touch(home, true, 1)
+	slide(home + Vector2(0, -40), Vector2(0, -40), 1)
+	await walk_until(func() -> bool: return r.over or r.units.any(func(x: RefCounted) -> bool: return x.dead), 40)
+	touch(home, false, 1)
+	var fell: Array = r.units.filter(func(x: RefCounted) -> bool: return x.dead)
+	var who: String = fell[0].name if fell else "nobody"
+	ok("%s falls in the goblin town, and the fight goes on" % who, fell.size() > 0 and not r.over)
+	await reopen()
+	ok("killed in the middle of the fight, the game still knows %s is dead" % who, not who in names(g.St.all_c()))
+	print("      it says: ", g.Ui.lobby_note)
+	await into_town()
+
+
+# A break waits while the player looks in on a party in the Mist: "To town" goes straight to the gate.
+func waits() -> void:
+	S().champs = S().champs if S().champs else [S().bench.pop_front()]
+	for c: Dictionary in g.St.all_c():
+		c.lv = 4.0
+	S().manaCrystals = 50.0
+	S().res.food = 400.0
+	S().res.wood = 400.0
+	g.Taps.act(g, "mist")
+	await rest(0.3)
+	ok("a party is in the Mist, on the screen", g.fights.on() and g.F.R.mist != null)
+	S().breakQ = 1.0
+	var field: RefCounted = g.F.R
+	await press("To town")
+	await rest(0.4)
+	ok("“To town” with goblins at the gate shows the defense", g.F.R != null and g.F.R != field and g.F.R.mode == "defense" and g.fights.on() and g.stage.shown[0] == "battle" and g.Trip.trip() == field)
+	await shot("from the Mist to the gate")
+	await fight("the defense meanwhile")
+	ok("then the town, and the party still out", g.stage.shown[0] == "street" and g.Trip.trip() == field)
+	# (Home, for what is played after this.)
+	field.mist.duration = 0.0
+	for i in 200:
+		if g.Trip.trip() == null:
+			break
+		now += 1000.0
+		g.Trip.trip_tick()
+	g.draw()
+	await rest(0.8)
+	if g.stage.shown_over[0] == "notice":
+		await press(T.t("trip.done"))
+	for c: Dictionary in g.St.all_c():
+		c.erase("restUntil")
 
 
 func mist() -> void:

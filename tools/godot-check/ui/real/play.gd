@@ -490,11 +490,15 @@ func town_work() -> void:
 	g.Ui.msel = ""
 	g.draw()
 	await rest()
-	var beds: int = g.Lodge.free_beds()
-	while g.Lodge.free_beds() <= 0 and find(T.t("lodge.upgrade")) and not find(T.t("lodge.upgrade")).disabled:
-		S().res.merge({wood = 900.0, stone = 900.0}, true)
-		await press(T.t("lodge.upgrade"))
-	ok("the inn is made bigger (%d beds free, had %d)" % [g.Lodge.free_beds(), beds], g.Lodge.free_beds() > mini(beds, 0))
+	# (Always once: whoever fell in the goblin town may have left a bed free.)
+	var beds: float = g.Lodge.free_beds()
+	var size_was: float = S().lodge.lv
+	S().res.merge({wood = 900.0, stone = 900.0}, true)
+	await press(T.t("lodge.upgrade"))
+	ok(
+		"the inn is made one bigger (level %d, had %d; %d beds free, had %d)" % [S().lodge.lv, size_was, g.Lodge.free_beds(), beds],
+		S().lodge.lv == size_was + 1 and g.Lodge.free_beds() == beds + g.Lodge.INN.beds
+	)
 	await on_map("chamber")
 	await shot("the summoning hall")
 	var had: int = g.St.all_c().size()
@@ -535,11 +539,18 @@ func town_days() -> void:
 	ok("everyone is still there", g.St.all_c().size() > 0)
 
 
-func again() -> void:
-	g._notification(Node.NOTIFICATION_APPLICATION_PAUSED)
-	var kept := JSON.stringify([S().plots, S().res, S().champs.map(func(c: Dictionary) -> String: return c.name)])
+# The game is gone from the phone's memory, and is opened again from what it saved.
+func reopen() -> void:
+	g.F.R = null
+	g.St.busy = false
 	root.remove_child(g)
 	g.queue_free()
 	await rest()
 	await open()
+
+
+func again() -> void:
+	g._notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+	var kept := JSON.stringify([S().plots, S().res, S().champs.map(func(c: Dictionary) -> String: return c.name)])
+	await reopen()
 	ok("the town is as it was left", JSON.stringify([S().plots, S().res, S().champs.map(func(c: Dictionary) -> String: return c.name)]) == kept)
