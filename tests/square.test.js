@@ -708,7 +708,9 @@ module.exports = {
           folkStep(0.05);
           as(you);
           const m = who(c);
-          for (let i = 0; i < 4000 && (i < 9 || m.path.length); i++) folkStep(0.05);
+          // (One way is worked out at a time: with others looking for theirs, they set off later.)
+          const there = () => !m.path.length && m.shift === TW.phase;
+          for (let i = 0; i < 4000 && (i < 9 || !there()); i++) folkStep(0.05);
           folkStep(0.05);
           return [m.duty, far([m.x, m.z], m.work) < 0.5];
         });
