@@ -52,11 +52,11 @@ module.exports = {
       );
       await click('plans');
       await click('feel');
-      const before = await page.evaluate(() => [
-        S.res.food,
-        TW.sel.m.c.hap,
-        relV(TW.you.c.name, TW.sel.m.c.name),
-      ]);
+      // (The town's next hour changes moods and food by itself: a whole one is left until then.)
+      const before = await page.evaluate(() => {
+        S.hapT = worldNow();
+        return [S.res.food, TW.sel.m.c.hap, relV(TW.you.c.name, TW.sel.m.c.name)];
+      });
       await click('meal');
       await click('recall');
       ok(
@@ -172,7 +172,8 @@ module.exports['without 3D the map offers the same talk with whoever is strollin
     });
     const click = k => page.locator('[data-mt="' + k + '"]').click();
     await click('chat');
-    const food = await page.evaluate(() => S.res.food);
+    // (with a whole hour until the town eats by itself)
+    const food = await page.evaluate(() => ((S.hapT = worldNow()), S.res.food));
     await click('meal');
     eq(await page.evaluate(() => [S.res.food, !!S.bench[0].mealDay]), [food - 2, true], 'shared');
     await click('bye');
