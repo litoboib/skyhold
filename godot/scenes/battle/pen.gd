@@ -3,6 +3,7 @@
 ## (paint_on) also writing and pictures; or lying on the ground as one mesh (flat()).
 class_name Pen
 
+const GEM := "◆"  ## at the end of what is written: drawn, not written
 const EDGE := 0.75  ## how wide the soft rim of every shape is
 
 var ink := Color.WHITE  ## what fill() fills with
@@ -688,7 +689,9 @@ func words(s: String, x: float, y: float, font: Font, size: float, color: Color,
 	# (letters are drawn at a whole size, and brought to the size asked for)
 	var px := maxi(1, roundi(size))
 	var k := size / px
-	var w := font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	var gem := px * 0.68 if s.ends_with(GEM) else 0.0  # as wide as it is
+	s = s.trim_suffix(GEM)
+	var w := font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x + gem
 	var foot := (font.get_ascent(px) - font.get_descent(px)) / 2
 	var there := _whole(at * Transform2D(0, Vector2(k, k), 0, Vector2(x, y)))
 	var from := Vector2(-w / 2, foot).round()
@@ -698,7 +701,15 @@ func words(s: String, x: float, y: float, font: Font, size: float, color: Color,
 	if upper != under or not edge:
 		RenderingServer.canvas_item_add_set_transform(upper, there)
 	font.draw_string(upper, from, s, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color(color, color.a * alpha))
+	if gem:
+		_gem(upper, Vector2(w / 2 - gem / 2, 0), px * 0.34, Color(color, color.a * alpha))
 	RenderingServer.canvas_item_add_set_transform(upper, Transform2D.IDENTITY)
+
+
+# The sign for crystals, which the game's fonts do not have: r from its middle to a corner.
+static func _gem(on: RID, m: Vector2, r: float, color: Color) -> void:
+	var spots := PackedVector2Array([m + Vector2(0, -r), m + Vector2(r, 0), m + Vector2(0, r), m + Vector2(-r, 0)])
+	RenderingServer.canvas_item_add_polygon(on, spots, PackedColorArray([color, color, color, color]))
 
 
 func picture(tex: Texture2D, x: float, y: float, w: float, h: float) -> void:
