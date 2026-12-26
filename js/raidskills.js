@@ -3,6 +3,7 @@
 // orders (js/raidorders.js). Each class's own skills are in js/classskills.js, enhancers' and
 // sabotagers' in js/supportskills.js, Second Wind and Blood Thirst in js/selfheal.js.
 import { t } from './text.js';
+import { emit } from './hooks.js';
 import { DPS_SKILLS } from './skills.js';
 import { RAID } from './dungeons.js';
 import { drawOn, inEarshot } from './aggro.js';
@@ -14,7 +15,7 @@ import { R, RELEM, rdist } from './raid.js';
 import { angle, skillBlow, skillUsed, turn } from './fightkit.js';
 import { delveShown } from './delve.js';
 import { takes } from './classpick.js';
-import { classSkill, spellGround, spellTouch } from './classskills.js';
+import { classSkill, shove, spellGround, spellTouch } from './classskills.js';
 import { raidWind, startLeech } from './selfheal.js';
 import { breakCast, castingNear, raidBash } from './raidcasts.js';
 import { raidAimDir } from './raidorders.js';
@@ -261,7 +262,16 @@ export function raidSweep(u, dir) {
     skillBlow(u, g, W.pow, '');
     g.threat.set(u, (g.threat.get(u) || 0) + W.threat);
     g.tgt = u;
+    shove(g, u, W.push);
+    // The blade's edge bursts where it lands, thrown the way the monster is knocked.
+    emit('fx', 'burst', g.x, g.y - 6, '#e6ff8c', 8, 190, angle(u, g));
   });
+  if (hit.length) {
+    emit('fx', 'shake', 1.5);
+    emit('fx', 'freeze', 0.05);
+  }
+  // The tank swings as for a blow of their own, the way they aimed (the model's sword slash).
+  emit('fx', 'lunge', u, { x: u.x + Math.cos(dir) * 30, y: u.y + Math.sin(dir) * 30 });
   R.fx.push({ k: 'sweep', x: u.x, y: u.y, a: dir, r: W.r, arc: W.arc, t: 0.35 });
   u.tag = t('raid.ab.sweep');
   u.tagT = 0.8;

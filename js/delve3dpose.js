@@ -123,15 +123,21 @@ export function d3Pose(o, f, dt, gdt) {
   let d = yaw - body.rotation.y;
   d = Math.atan2(Math.sin(d), Math.cos(d));
   body.rotation.y += d * Math.min(1, dt * (yaw !== f.yaw ? GAIT.gaze : calm ? GAIT.turn : 14));
-  // A short warm flash when struck, not a white-out; a cold blue cast while chilled.
+  // Struck: a monster turns white for a few frames (the owner, 26 December 2026), one of the party
+  // has a short warm flash, not a white-out. A cold blue cast while chilled.
   const k = hitFlash(o),
+    w = f.mon ? k * 0.9 : 0,
     c = chillOf(o),
     [gr, gg, gb] = (f.mon && trickGlow(o)) || (o.minion ? RISEN : [0, 0, 0]);
   f.mats.forEach(
     m =>
       m.emissive &&
       !(f.t && f.t.ghost) &&
-      m.emissive.setRGB(k * 0.42 + gr, k * 0.16 + c * 0.022 + gg, k * 0.1 + c * 0.06 + gb),
+      m.emissive.setRGB(
+        Math.max(w, k * 0.42) + gr,
+        Math.max(w, k * 0.16) + c * 0.022 + gg,
+        Math.max(w, k * 0.1) + c * 0.06 + gb,
+      ),
   );
   // A fallen monster darkens where it lies, so that the living stand out.
   // (In the Mist one may stand again, in its own colours.)

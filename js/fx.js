@@ -11,6 +11,7 @@ on('fx', (/** @type {string} */ k, /** @type {any[]} */ ...a) => {
   else if (k === 'lunge') fxLunge(a[0], a[1]);
   else if (k === 'burst') fxBurst(a[0], a[1], a[2], a[3], a[4], a[5]);
   else if (k === 'shake') fxShake(a[0]);
+  else if (k === 'freeze') fxFreeze(a[0]);
   else if (k === 'slam') {
     fxBurst(a[0], a[1], '#6d5a48', 14, 120);
     fxShake(4);
@@ -70,6 +71,20 @@ export function fxShake(v) {
   R.shake = v;
   nudge.t = 0;
   nudge.a = Math.random() * 7;
+}
+// A heavy blow lands: the fight stands still for a few hundredths of a second (the picture goes on).
+let hold = 0;
+export function fxFreeze(secs) {
+  if (fxOn()) hold = Math.max(hold, Math.min(0.08, secs));
+}
+/** Whether the fight stands still this frame, dt seconds long (js/raidloop.js asks once a frame). */
+export function fxHeld(dt) {
+  if (hold <= 0 || !fxOn()) {
+    hold = 0;
+    return false;
+  }
+  hold -= dt;
+  return true;
 }
 // The camera's nudge this frame: one push that swings back and settles, never a rattle.
 export function fxJolt() {
