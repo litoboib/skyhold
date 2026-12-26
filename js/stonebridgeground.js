@@ -49,14 +49,15 @@ export const groundY = (/** @type {number} */ x, /** @type {number} */ z) =>
 /**
  * A flight of steps, always on the lower ground: from its top edge's middle (x, z) it heads
  * downhill (dx, dz) for len, width wide, from height top to bottom in steps of rise.
- * kind: the stone model it is drawn with (the grey box's TERRACE_STONE).
+ * kind: the stone model it is drawn with (the grey box's TERRACE_STONE), or 'ramp': no steps, the
+ * street itself slopes (js/square3dramp.js draws it). Walking is the same on both: an even climb.
  * @typedef {{ name: string, x: number, z: number, dx: number, dz: number, width: number,
- *   len: number, top: number, bottom: number, rise: number, kind: 'grand' | 'stair' }} Stair
+ *   len: number, top: number, bottom: number, rise: number, kind: 'grand' | 'stair' | 'ramp' }} Stair
  */
 /**
  * @param {string} name @param {number} x @param {number} z
  * @param {number} dir the way down, as facing() gives it (along its -z)
- * @param {number} width @param {'grand' | 'stair'} kind
+ * @param {number} width @param {'grand' | 'stair' | 'ramp'} kind
  * @param {{ top?: number, bottom?: number, rise?: number, run?: number }} [o]
  * @returns {Stair}
  */
@@ -86,21 +87,25 @@ const collegeGate = (() => {
 export const STAIRS = [
   // The grand stair up the Keep's road and the Church stair, from the terrace into the square.
   stair('Grand Stair', ...at(0, TERRACE.edge - 0.25), facing(0), 5.4, 'grand'),
-  stair('Church Stair', ...at(42, TERRACE.edge - 0.25), facing(42), 3.6, 'stair'),
-  // Where the ring road crosses the terrace's sides it steps down, away from the terrace.
+  // (the Church stair is the grand stair's smaller sister: the same carved stone, cheeks and posts)
+  stair('Church Stair', ...at(42, TERRACE.edge - 0.25), facing(42), 3.6, 'grand'),
+  // Where the ring road crosses the terrace's sides it slopes down, away from the terrace: the
+  // road itself climbs (the owner, 25 December 2026: the levels looked unnatural with steps here).
   stair(
     'Ring Road West Steps',
     ...at(TERRACE.from, SB.ring),
     facing(TERRACE.from) - Math.PI / 2,
-    SB.street + 0.6,
-    'stair',
+    SB.street + 1.4,
+    'ramp',
+    { run: 0.7 },
   ),
   stair(
     'Ring Road East Steps',
     ...at(TERRACE.to, SB.ring),
     facing(TERRACE.to) + Math.PI / 2,
-    SB.street + 0.6,
-    'stair',
+    SB.street + 1.4,
+    'ramp',
+    { run: 0.7 },
   ),
   // The College's gate stair, down to the ring road.
   stair('College Steps', collegeGate[0], collegeGate[1], RISE.turn + Math.PI, 3.6, 'stair', {

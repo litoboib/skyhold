@@ -16,6 +16,7 @@ import { portrait } from './hero.js';
 import { R } from './raid.js';
 import { within } from './finds.js';
 import { farNow, farTap, findsDraw, openFind } from './findsview.js';
+import { MAP_BUTTONS } from './buttons.js';
 
 const esc = x =>
   String(x ?? '')
@@ -221,3 +222,9 @@ on('raid:open', () => {
 });
 on('raid:close', () => setTimeout(refresh));
 setInterval(refresh, 1000);
+
+// The way to it from the Map (js/buttons.js).
+MAP_BUTTONS.on('trip', () => {
+  openTrip();
+  return false;
+});

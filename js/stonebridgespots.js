@@ -20,6 +20,13 @@ export const MOVED = {
 // Buildings the player builds that have a building of their own in Stonebridge: the first of each
 // such kind stands there (at its level); a second stays on its lot.
 export const OWN = { smithy: 'blacksmith', forge: 'blacksmith', apoth: 'apothecary' };
+// Until one of them is built, such a building stands waiting: a place of its own under its
+// model's name, which says what to build to put it to work (the owner, 25 December 2026: "Where's
+// the blacksmith?").
+export const WAITS = /** @type {Record<string, string>} */ ({
+  blacksmith: 'smithy',
+  apothecary: 'apoth',
+});
 // The dungeon portal: on the Great Square's west side, turned from facing the fountain towards the
 // usual camera (south of it), which would see the ring edge on and its glow hardly at all.
 export const PORTAL = { deg: 272, r: 13.5, turn: -0.8 };
@@ -76,6 +83,10 @@ export function placeSpots(plots) {
       out[i] = { model: own, m, lot, at: outline(own, m).mid };
     } else out[i] = { lot, at: [lot[0], lot[1]] };
   });
+  for (const model in WAITS) {
+    const m = taken.has(model) ? null : placedAt(model);
+    if (m) out[model] = { model, m, at: outline(model, m).mid };
+  }
   return out;
 }
 /**

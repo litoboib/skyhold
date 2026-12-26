@@ -399,6 +399,14 @@ export const TEXT = {
   'walk.reached': 'You’ve reached {name}.',
   'sbm.square': 'Great Square',
   'sbm.tavern': 'Tavern',
+  'sbm.blacksmith': 'Blacksmith',
+  'sbm.apothecary': 'Apothecary',
+  'sbm.wait.blacksmith':
+    'No forge burns here yet. Build a {name} on a free lot and the smith sets to work here.',
+  'sbm.wait.apothecary':
+    'The shelves stand empty. Build an {name} on a free lot and the brewers open up here.',
+  'sbm.wait.lot': 'Show a free lot',
+  'sbm.wait.nolot': 'No lot is free.',
   'sbm.bank': 'Bank',
   'bar.break': 'Break in {left}',
   'bar.tapPlot': 'Tap a lot to build.',
@@ -926,7 +934,7 @@ export const TEXT = {
     'Hold to aim, let go to slash every monster in front. They turn on the tank.',
   'raid.ab.bash': 'Shield Bash',
   'raid.ab.bashNote':
-    'Strikes one monster, breaks its cast and dazes it for a moment. Bosses are not dazed.',
+    'Strikes one monster, breaks its cast, dazes it for a moment and angers it. Bosses are not dazed.',
   'raid.broken': 'Broken!',
   'raid.blocked': 'Blocked',
   'raid.held.tag': 'Snared!',
@@ -937,7 +945,8 @@ export const TEXT = {
   'raid.aim.none': 'Nothing there to hit',
   'raid.aim.self': '{skill} aims itself: just tap it',
   'raid.snared': 'Held',
-  'raid.ab.wallNote': 'Halves damage taken for 5 seconds.',
+  'raid.ab.wallNote':
+    'Halves damage taken for 5 seconds. Monsters nearby grow angrier at the tank.',
   // Told once ever, when it first happens (teach() in js/raidcasts.js).
   'raid.teach.chant': 'A shaman chants! Break it with Shield Bash, or kill it first',
   'raid.teach.chantKill': 'A shaman chants! Kill it before it is done',
@@ -956,9 +965,9 @@ export const TEXT = {
   'raid.noSkill': 'Empty skill slot',
   'raid.abilities': 'Skills',
   'raid.hitNearest': 'Attack the nearest monster',
-  'raid.fire': 'Shoot the way they face',
+  'raid.fire': 'Shoot',
   'raid.fireTip':
-    'Hold to shoot the way they face, and walk with the stick meanwhile. Slide down to dash.',
+    'Hold to shoot at what the party is fighting (the way they face, if nothing is), and walk with the stick meanwhile. Slide down to dash.',
   'raid.hitTip': 'Attack the nearest monster. Slide down to dash the way you push the stick.',
   'raid.dash': 'Dash',
   'raid.circle': 'Red circle! Slide down on the attack button.',
@@ -1805,6 +1814,8 @@ export const TEXT = {
   'sq.place.lodge': '🛏️ Budget Inn · champions',
   'sq.place.wild': '🧭 Explorers’ Guild · trips',
   'sq.place.portal': '🌀 Dungeon portal',
+  'sq.place.blacksmith': '🔨 Blacksmith · no forge yet',
+  'sq.place.apothecary': '⚗️ Apothecary · not open yet',
 
   // ---------- the town streets (js/townwalk.js) ----------
   'walk.start':

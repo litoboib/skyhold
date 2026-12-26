@@ -289,7 +289,24 @@ module.exports = {
       ok(got.canvas, 'the 3D view is in the street view');
       eq(
         got.places,
-        [0, 1, 2, 3, 4, 5, 6, 7, 'chamber', 'synth', 'guard', 'lodge', 'wild', 'portal'],
+        [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          'chamber',
+          'synth',
+          'guard',
+          'lodge',
+          'wild',
+          'portal',
+          'blacksmith',
+          'apothecary',
+        ],
         'every place',
       );
       eq(got.lots, 8, 'eight empty lots');

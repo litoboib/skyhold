@@ -68,7 +68,7 @@ module.exports = {
       const thumb = await at('#raid .stick-home', 1),
         up = { ...thumb, y: thumb.y - 40 },
         big = await at('#rwheel .rwb.big', 0);
-      // The button first: they aim the way they face, east. Then the stick leads them north.
+      // The button first: they turn to the goblins the party fights, east. Then the stick leads them north.
       await touch('touchStart', big);
       await touch('touchStart', big, thumb);
       await touch('touchMove', big, up);
@@ -78,8 +78,15 @@ module.exports = {
       ok(first[0] > 0, size + ': a shot has landed while they walk');
       await page.waitForFunction(([was, y]) => hurt() > was && A.y < y - 40, first);
       eq(
-        await page.evaluate(() => [A.order, +A.face.toFixed(2)]),
-        [null, 0],
+        // (They look back at what the party fights as they go: how far south of east that is
+        // by now depends on how far they have walked, so it is measured, not assumed.)
+        await page.evaluate(() => {
+          const foe = partyFoe(A),
+            to = foe ? Math.atan2(foe.y - A.y, foe.x - A.x) : R.fire.a,
+            off = Math.abs(Math.atan2(Math.sin(A.face - to), Math.cos(A.face - to)));
+          return [A.order, A.face === R.fire.a && off < 0.5];
+        }),
+        [null, true],
         size + ': no monster is theirs to chase, and they look down their aim',
       );
       // The button let go: no more shots, though the stick still walks them.

@@ -12,9 +12,9 @@ export const ODDS = {
   doomed: 0.5, // on more than this, so more likely than not: "They will likely die"
   /** @type {Record<string, number[]>} */
   fit: {
-    near: [18.693, -1.858, -3.358, 0.469, -1.245, 0.815, 0.989, -1.048],
-    half: [19.457, -1.858, -3.358, 0.469, -1.245, 0.815, 0.989, -1.048],
-    far: [20.334, -1.858, -3.358, 0.469, -1.245, 0.815, 0.989, -1.048],
+    near: [16.038, -0.918, -1.311, -0.101, -2.307, -1.077, 0.079, -0.564, -1.497, 0.435, -0.335],
+    half: [17.378, -0.918, -1.311, -0.101, -2.307, -1.077, 0.079, -0.564, -1.497, 0.435, -0.335],
+    far: [18.154, -0.918, -1.311, -0.101, -2.307, -1.077, 0.079, -0.564, -1.497, 0.435, -0.335],
   },
 };
 /** What the warning looks at. @param {Champion[]} team */
@@ -41,6 +41,11 @@ export function tripSigns(team) {
     has('tank'),
     has('melee'),
     Number(us.length < 3),
+    // The weakest of them: a strong leader does not keep a weak companion alive.
+    Math.log(Math.min(...us.map(u => u.hp))),
+    Math.min(...us.map(u => u.def)),
+    // How far the strongest stands above the weakest: such a party goes where the weak one dies.
+    Math.log(Math.max(...us.map(u => u.hp)) / Math.min(...us.map(u => u.hp))),
   ];
 }
 /** How likely someone of this team dies on a trip this far out, 0 to 1. */

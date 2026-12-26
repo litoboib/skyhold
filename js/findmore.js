@@ -58,7 +58,7 @@ export function foodAhead(/** @type {any} */ r, less = 0) {
 /** Whether both answers would mean something now, by kind. @type {Record<string, (r: any) => boolean>} */
 export const READY = {
   traveler: r => r.mist.rations >= dayMeals(r),
-  // (Not while its gift lasts: a second stone would take the crystals and give nothing more.)
+  // (Not while an earlier stone's gift is on them: a second would take its crystals for nothing.)
   stone: r =>
     !(r.mist.gift > r.t) && r.mist.crystals >= FINDS.stone.asks && toDawn(r) >= FINDS.stone.least,
   thick: r => !(r.mist.thick > r.t) && r.mist.duration - r.t > FINDS.thick.lasts * r.mist.hour,
@@ -145,6 +145,8 @@ export const MORE_DO = {
     return t('find.thick.went', { n: pays });
   },
   round(r, a) {
+    // (Wherever they were being led before the card: this answer is the newer word.)
+    r.dest = null;
     r.mist.round = { x: a.x, y: a.y, until: r.t + FINDS.thick.round * r.mist.hour };
     return t('find.thick.going', { left: FINDS.thick.round });
   },

@@ -27,6 +27,7 @@ import { matsHtml } from './mappanel.js';
 import { purseTxt } from './taxview.js';
 import { pickNote, waitNote, waitTxt } from './townview.js';
 import { waiting } from './posts.js';
+import { MAP_BUTTONS } from './buttons.js';
 
 // A champion under the inn's roof or in its stable: their mood and what is in their purse, of what
 // the tax will ask and when.
@@ -161,3 +162,11 @@ export function lodgeUp() {
     home = Math.min(S.tripsHome || 0, need);
   return `<div class="hcard"><h3>${t('bld.upgrade', { lv: n })}</h3><p class="pd">${t('lodge.upNote', { n, beds: INN.beds, meal: MEALS[n - 1].toLowerCase(), mood: INN.mood.fed + INN.mood.level * n })}</p><div class="mh">${t('lodge.needs')}</div><div class="mr"><span class="mi" aria-hidden="true">🌀</span><span class="mb ${home >= need ? 'ok' : ''}"><i style="width:${(100 * home) / need}%"></i><em>${t('lodge.trips', { have: home, need })}</em></span></div>${matsHtml(lodgeCost(n)).replace(`<div class="mh">${t('mats.need')}</div>`, '')}${L.hp < lodgeMax(L) ? `<p class="pn">${t('bld.repairFirst')}</p>` : ''}<button class="pb" data-la="up" ${lodgeReady() && !UI.busy ? '' : 'disabled'}>${t('lodge.upgrade')}</button></div>`;
 }
+
+// The way to this page from the inn's panel on the Map (js/buttons.js).
+MAP_BUTTONS.on('openlg', () => {
+  UI.tab = 'lodge';
+  UI.msel = null;
+  UI.lsel = null;
+  UI.lmsg = '';
+});
