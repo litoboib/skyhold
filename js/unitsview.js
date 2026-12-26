@@ -94,9 +94,10 @@ export function mistTag(c) {
     rest = restLeft(c),
     why = inMist(c.name)
       ? out
-        ? t('trip.awayLeft', { left: mistStatus(out).left })
+        ? t('trip.awayLeft', { left: mistStatus(out).left.replaceAll(' ', '\u00a0') })
         : t('trip.away')
-      : rest && t('trip.resting', { left: rest });
+      : // (The days and hours stay on one line.)
+        rest && t('trip.resting', { left: rest.replaceAll(' ', '\u00a0') });
   return why ? `<span class="ccw">${why}</span>` : '';
 }
 // A champion's tall card: picture, role and element signs, level, stars and name. attrs: the
@@ -122,7 +123,7 @@ export function gridHtml() {
     );
   // Party first, then the reserve (allUnits already lists them so).
   const order = u.map((y, j) => card(y, j));
-  return `${S.started && !heroOf() && !S.heroName ? `<button class="cta hmk" data-mkhero="1">${t('bld.chamber.hero')}</button>` : ''}<div class="ghead"><h2>${t('lobby.champions')}</h2><span>${t('units.count', { n: u.length, party: S.champs.length, max: PARTY_MAX })}</span></div>${UI.usw ? `<p class="mnote gsw">${t(x.loc === 'Party' ? 'units.tapReserve' : 'units.tapParty')} <button class="chip" id="sw">${t('units.cancelSwap')}</button></p>` : ''}<div class="cgrid">${order.join('')}</div>`;
+  return `${S.started && !heroOf() && !S.heroName ? `<button class="cta hmk" data-mkhero="1">${t('bld.chamber.hero')}</button>` : ''}<div class="ghead"><h2>${t('lobby.champions')}</h2><span>${t(u.length === 1 ? 'units.countOne' : 'units.count', { n: u.length, party: S.champs.length, max: PARTY_MAX })}</span></div>${UI.usw ? `<p class="mnote gsw">${t(x.loc === 'Party' ? 'units.tapReserve' : 'units.tapParty')} <button class="chip" id="sw">${t('units.cancelSwap')}</button></p>` : ''}<div class="cgrid">${order.join('')}</div>`;
 }
 export function unitsHtml() {
   const u = allUnits();
@@ -147,7 +148,7 @@ export function unitsHtml() {
     /** @type {string} */ n,
     /** @type {string | number} */ v,
   ) => `<div class="cst"><span>${ic} ${n}</span><b>${v}</b></div>`;
-  return `<div class="chead"><button class="cback" data-ugrid="1">${t('units.back')}</button></div><div class="chero"><div class="cfig" style="--rc:${RCOL[c.role] || '#8a7458'}"><span class="cfb">${cardPic(c)}</span></div><div class="cside"><div class="cstars" aria-label="${t('units.stars', { n: c.star })}">${'★'.repeat(c.star)}</div><div class="cname"><span class="clv"><small>LV.</small>${c.lv || 1}<small>/${MAX_LV}</small></span><b>${heroTag(c)}${c.name}</b></div><div class="crole">${c.hero ? `<b class="hyou">${t('units.yourHero')}</b> · ` : ''}${ROLE[c.role]}${sub ? ' · ' + (c.el ? ELS[c.el].e + ' ' + sub : sub) : ''}</div><div class="cloc ${x.loc === 'Party' ? 'in' : ''}">${t(x.loc === 'Party' ? 'units.inParty' : 'units.inReserve')}${jailed(c) ? ' · ' + t('lodge.at.jail') : inMist(c.name) ? ' · ' + t('trip.away') : restLeft(c) ? ' · ' + t('trip.resting', { left: restLeft(c) }) : ''}${fearful(c) ? ' · 😨' : ''}${c.grief ? ' · 🖤' : ''}</div>${taxLine(c)}<div class="cstat"><div class="csh">${t('units.status')}</div>${st('❤️', t('row.health'), s.hp)}${st('⚔️', t('row.damage'), s.atk)}${st('🛡️', t('row.defense'), s.def)}${st('🎯', t('row.accuracy'), acc + '%')}${st('💥', t('row.critChance'), crit + '%')}</div></div></div>
+  return `<div class="chead"><button class="cback" data-ugrid="1">${t('units.back')}</button></div><div class="chero"><div class="cfig" style="--rc:${RCOL[c.role] || '#8a7458'}"><span class="cfb">${cardPic(c)}</span></div><div class="cside"><div class="cstars" aria-label="${t(c.star === 1 ? 'units.starOne' : 'units.stars', { n: c.star })}">${'★'.repeat(c.star)}</div><div class="cname"><span class="clv"><small>LV.</small>${c.lv || 1}<small>/${MAX_LV}</small></span><b>${heroTag(c)}${c.name}</b></div><div class="crole">${c.hero ? `<b class="hyou">${t('units.yourHero')}</b> · ` : ''}${ROLE[c.role]}${sub ? ' · ' + (c.el ? ELS[c.el].e + ' ' + sub : sub) : ''}</div><div class="cloc ${x.loc === 'Party' ? 'in' : ''}">${t(x.loc === 'Party' ? 'units.inParty' : 'units.inReserve')}${jailed(c) ? ' · ' + t('lodge.at.jail') : inMist(c.name) ? ' · ' + t('trip.away') : restLeft(c) ? ' · ' + t('trip.resting', { left: restLeft(c) }) : ''}${fearful(c) ? ' · 😨' : ''}${c.grief ? ' · 🖤' : ''}</div>${taxLine(c)}<div class="cstat"><div class="csh">${t('units.status')}</div>${st('❤️', t('row.health'), s.hp)}${st('⚔️', t('row.damage'), s.atk)}${st('🛡️', t('row.defense'), s.def)}${st('🎯', t('row.accuracy'), acc + '%')}${st('💥', t('row.critChance'), crit + '%')}</div></div></div>
  <div class="dt"><h2 class="sr">${heroTag(c)}${c.name}</h2>
  <div class="stb" role="tablist">${[
    ['combat', t('units.tab.combat')],
