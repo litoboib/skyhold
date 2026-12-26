@@ -189,6 +189,11 @@ body:has(#finddlg.field[open]) .rwrap > .nbub {
     max-height: calc(100dvh - var(--top) - var(--under) - var(--st, 0px) - var(--sb, 0px));
     margin: 0;
   }
+  /* (The battle's own message lies behind it there, half to be seen: it shows once the card is
+     gone, for as long as it still has.) */
+  body:has(#finddlg.field[open]) .rmsg.town-notice {
+    visibility: hidden;
+  }
   #finddlg.field .findpic {
     flex-basis: 26%;
     width: 26%;
