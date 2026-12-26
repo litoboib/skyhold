@@ -8,7 +8,7 @@ const pad = (b, fill) => Buffer.concat([b, Buffer.alloc((4 - (b.length % 4)) % 4
 export function split(made) {
   const pics = path.join(made, 'pics');
   fs.mkdirSync(pics, { recursive: true });
-  for (const dir of ['models', 'town', 'bodies'])
+  for (const dir of ['models', 'town', 'bodies', 'rooms'])
     for (const f of fs.readdirSync(path.join(made, dir)).filter(f => f.endsWith('.glb'))) {
       const file = path.join(made, dir, f),
         glb = fs.readFileSync(file),
@@ -21,6 +21,7 @@ export function split(made) {
         },
         out = new Set();
       for (const im of json.images || []) {
+        if (im.uri) continue; // (taken out before)
         const data = view(im.bufferView),
           name = crypto.createHash('sha1').update(data).digest('hex').slice(0, 12) + '.png';
         fs.writeFileSync(path.join(pics, name), data);

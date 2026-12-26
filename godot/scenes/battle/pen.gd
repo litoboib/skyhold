@@ -435,6 +435,12 @@ func flush() -> void:
 	clear()
 
 
+# (letters between two dots of the screen come out grey and blurred)
+static func _whole(t: Transform2D) -> Transform2D:
+	t.origin = t.origin.round()
+	return t
+
+
 func words(s: String, x: float, y: float, font: Font, size: float, color: Color, edge := 0.0, edging := Color.BLACK) -> void:
 	flush()
 	# (letters are drawn at a whole size, and brought to the size asked for)
@@ -442,8 +448,8 @@ func words(s: String, x: float, y: float, font: Font, size: float, color: Color,
 	var k := size / px
 	var w := font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 	var foot := (font.get_ascent(px) - font.get_descent(px)) / 2
-	RenderingServer.canvas_item_add_set_transform(canvas, at * Transform2D(0, Vector2(k, k), 0, Vector2(x, y)))
-	var from := Vector2(-w / 2, foot)
+	RenderingServer.canvas_item_add_set_transform(canvas, _whole(at * Transform2D(0, Vector2(k, k), 0, Vector2(x, y))))
+	var from := Vector2(-w / 2, foot).round()
 	if edge:
 		font.draw_string_outline(canvas, from, s, HORIZONTAL_ALIGNMENT_LEFT, -1, px, roundi(edge / k), Color(edging, edging.a * alpha))
 	font.draw_string(canvas, from, s, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color(color, color.a * alpha))

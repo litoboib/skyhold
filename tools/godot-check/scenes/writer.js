@@ -50,11 +50,11 @@ async function fightPage(mist = false) {
   return page;
 }
 
-// In the page. writeDown() starts a record: { root, whole } is everything of the battle once, every object by
+// In the page. writeDown() starts a record (of the battle, or of top): { root, whole } is everything of it once, every object by
 // number ({ "&": n } points at one); now(list) is what has changed since, in those objects and in new ones.
 function writer() {
   const skip = new Set(['raf', 'last', 'parts', 'motes', 'loot', 'shake', 'fxX', 'fxY', 'fxW']);
-  window.writeDown = () => {
+  window.writeDown = (top = R) => {
     const ids = new Map(),
       whole = [],
       flat = v => {
@@ -77,7 +77,7 @@ function writer() {
         for (const k in o) if (!skip.has(k)) out[k] = flat(o[k]);
         return out;
       },
-      root = flat(R),
+      root = flat(top),
       was = whole.map(o =>
         Object.fromEntries(Object.entries(o).map(([k, v]) => [k, JSON.stringify(v)])),
       ),
@@ -147,4 +147,4 @@ const run = main =>
       console.error(e);
       process.exit(1);
     });
-module.exports = { fightPage, keep, run };
+module.exports = { fightPage, keep, run, writer };

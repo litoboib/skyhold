@@ -4,7 +4,7 @@ uniform vec4 tint = vec4(1.0);
 uniform vec4 over = vec4(1.0); // laid over all of a figure: struck, burning, fading
 #ifdef PICTURE
 #ifdef CRISP
-uniform sampler2D picture : filter_nearest_mipmap, repeat_enable;
+uniform sampler2D picture : filter_linear_mipmap, repeat_enable;
 #else
 uniform sampler2D picture : filter_linear_mipmap_anisotropic, repeat_enable;
 #endif
@@ -29,6 +29,20 @@ varying flat float house;
 #endif
 #ifdef HOLE
 global uniform vec4 leader; // where they stand
+#endif
+#ifdef PICTURE
+#ifdef CRISP
+// Hard dots where the picture is larger than on file, soft where it is smaller (three.js can have both at once).
+vec4 read(vec2 uv) {
+	vec2 size = vec2(textureSize(picture, 0));
+	vec2 x = dFdx(uv);
+	vec2 y = dFdy(uv);
+	vec2 p = uv * size;
+	return textureGrad(picture, max(length(x * size), length(y * size)) < 1.0 ? (floor(p) + 0.5) / size : uv, x, y);
+}
+#else
+#define read(uv) texture(picture, uv)
+#endif
 #endif
 varying vec3 at;
 varying vec3 up;
@@ -62,9 +76,9 @@ void fragment() {
 	vec4 c = tint;
 #ifdef PICTURE
 #ifdef DRIFTS
-	vec4 p = texture(picture, UV + drift);
+	vec4 p = read(UV + drift);
 #else
-	vec4 p = texture(picture, UV);
+	vec4 p = read(UV);
 #endif
 #ifdef CUT
 	if (p.a < CUT) {
