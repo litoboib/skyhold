@@ -231,15 +231,20 @@ export function resolveTxt(c) {
   const r = resolve(c);
   return r.e + ' ' + Math.round(c.rs ?? 50) + ' · ' + r.n;
 }
+/** Where and how one of the fallen died, in a few words. @param {Death} x */
+const fellTxt = x =>
+  x.town
+    ? t('units.fellTown')
+    : x.by === 'trip' || x.by === 'hunger' || x.by === 'rite'
+      ? t('units.fell.' + x.by)
+      : t('units.fellOn', { level: x.L });
 export function fallenHtml() {
   const f = S.fallen || [];
   if (!f.length) return '';
   return `<h2>${t('units.fallen')}</h2><p class="syp">${f
     .slice(-20)
     .reverse()
-    .map(
-      x => `🪦 ${x.n}, ${x.r}, ${x.town ? t('units.fellTown') : t('units.fellOn', { level: x.L })}`,
-    )
+    .map(x => `🪦 ${x.n}, ${x.r}, ${fellTxt(x)}`)
     .join('<br>')}</p>`;
 }
 /** @param {Champion} c */

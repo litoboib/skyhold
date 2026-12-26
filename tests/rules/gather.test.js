@@ -86,6 +86,43 @@ module.exports = {
       ok(r.kept && r.full && r.rest, 'nothing lost: ' + JSON.stringify(r));
     }),
 
+  'a full pack is told of once at each site, however often the party walks by': () =>
+    withGame({ seed: 'finds' }, async game => {
+      await game.found(4);
+      const r = await game.evaluate(() => {
+        S.res.food = 60;
+        fight(1, {});
+        R.gobs = [];
+        const m = R.mist,
+          c = R.map.chests[0],
+          other = R.map.chests[1],
+          // The party goes to that place; whether the full pack is told of there.
+          at = (x, y) => {
+            R.msgT = 0;
+            for (const u of R.units) Object.assign(u, { x, y });
+            delveStep(0.05);
+            return R.msgT > 0 && R.msg === t('field.full');
+          },
+          away = () => at(c.x, c.y + 400);
+        Object.assign(m, { finds: [], contract: null });
+        m.stone += loadInfo(R).free;
+        const told = [at(c.x, c.y), away(), at(c.x, c.y), away(), at(c.x, c.y)];
+        const there = at(other.x, other.y);
+        // Room again: they take some, and a pack that is full once more is told of once more.
+        m.stone -= 4;
+        away();
+        const takes = [at(c.x, c.y), m.wood > 0];
+        away();
+        m.stone += loadInfo(R).free;
+        return { told, there, takes, again: at(c.x, c.y) };
+      });
+      eq(r, {
+        told: [true, false, false, false, false],
+        there: true,
+        takes: [false, true],
+        again: true,
+      });
+    }),
   'a party that comes home brings them, a lost one nothing': () =>
     withGame({ seed: 'finds' }, async game => {
       await game.found(4);
@@ -98,12 +135,14 @@ module.exports = {
           if (win) R.t = R.mist.duration;
           else for (const u of R.units) raidHurtUnit(u, 1e9, R.gobs[0], '');
           raidStep(0.05);
-          const q = S.tripReport;
+          const q = S.tripReport,
+            told = S.journal.news.find(n => n.line.includes('Mist'))?.line;
           raidClose();
-          return [q.win, q.herbs, q.ore, S.res.herbs, S.res.ore];
+          return [q.win, q.herbs, q.ore, S.res.herbs, S.res.ore, told];
         }, win);
-      eq(await end(true), [true, 20, 10, 21, 10], 'home');
-      eq(await end(false), [false, 0, 0, 1, 0], 'lost');
+      const back = n => `Back from the Mist · ${n} survivors.`;
+      eq(await end(true), [true, 20, 10, 21, 10, back(3)], 'home');
+      eq(await end(false), [false, 0, 0, 1, 0, back(0)], 'lost');
     }),
 
   'a trip under way in a save from before herbs and ore carries on': () =>

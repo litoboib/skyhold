@@ -190,7 +190,7 @@ function refill(r) {
     if (!c.open) continue;
     c.openAt ??= r.t;
     if (r.t - c.openAt < wait || !lonely(c.x, c.y)) continue;
-    c.open = c.blocked = false;
+    c.open = c.blocked = c.fullTold = false;
     delete c.openAt;
     for (const [, left] of FINDS) delete c[left];
   }
