@@ -16,6 +16,7 @@ const Finds := preload("res://rules/battle/finds.gd")
 const FindWait := preload("res://rules/battle/findwait.gd")
 const Mist := preload("res://rules/battle/mist.gd")
 const MistFoes := preload("res://rules/battle/mistfoes.gd")
+const Pack := preload("res://rules/battle/pack.gd")
 const TripMind := preload("res://rules/battle/tripmind.gd")
 static var ASK: Dictionary = Tables.of("findkinds").ASK
 static var FINDS: Dictionary = Tables.of("findkinds").FINDS
@@ -152,6 +153,7 @@ static func _do(r: F.Battle, k: String, a: Dictionary, roll: float) -> void:
 		"carry":
 			Finds.room(r, FINDS.box.weighs, Finds.LEAVE, true)
 			m.boxes = m.get("boxes", []) + [a.seed]
+			Pack.repack(r)
 			Mist.note(r, Text.t("find.box.took"))
 		"break":
 			m.crystals += FINDS.box.breaks
@@ -233,7 +235,7 @@ static func ask_choose(r: F.Battle, k: String, own := false) -> bool:
 	if k != "leave" and (at < 0 or v.answers[at].off):
 		return false
 	# (Nobody strikes a vein or a camp's tent while monsters are at them.)
-	if r.gobs.any(func(g: F.Body) -> bool: return g.aggro and not g.dead):
+	if r.awake():
 		return false
 	if k == "leave":
 		Finds.pass_by(r)

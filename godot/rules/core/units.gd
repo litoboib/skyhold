@@ -124,8 +124,8 @@ static func add_cls(c: Dictionary) -> void:
 ## Always the same of a list for the same name.
 static func by_name(name: String, l: Array) -> Variant:
 	var h := 0
-	for i in name.length():
-		h = (h * 31 + name.unicode_at(i)) & 0xffffffff
+	for n in Num.letters(name):
+		h = (h * 31 + n) & 0xffffffff
 	return l[(h >> 3) % l.size()]
 
 

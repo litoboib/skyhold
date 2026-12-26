@@ -141,6 +141,25 @@ static func _strike(g: F.Body, t: F.Body, slow: float) -> void:
 		R.fx.append({k = "claw", x = t.x, y = t.y, t = 0.15})
 
 
+## Every monster's turn. Most of them sleep, and for those only the clocks run.
+static func monsters_step(alive: Array, dt: float) -> void:
+	var R := F.R
+	var t := R.t
+	var marching := R.mode == "defense"
+	for g in R.gobs:
+		if g.dead or t < g.spawnAt:
+			continue
+		if g.aggro or g.dots or marching:
+			monster_step(g, alive, dt)
+			continue
+		if g.hitT:
+			g.hitT = maxf(0, g.hitT - dt)
+		if g.slow:
+			g.slow = maxf(0, g.slow - dt)
+		g.cd -= dt
+		g.wob += dt * 6
+
+
 ## Monster g's turn. alive: the champions who stood as the step began.
 static func monster_step(g: F.Body, alive: Array, dt: float) -> void:
 	var R := F.R

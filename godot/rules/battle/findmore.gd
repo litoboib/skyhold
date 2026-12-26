@@ -219,5 +219,5 @@ static func tick_more(r: F.Battle) -> void:
 	if m.get("thick") and r.t >= m.thick:
 		m.thick = 0.0
 		Mist.note(r, Text.t("find.thick.over"))
-	if m.get("round") and not r.gobs.any(func(g: F.Body) -> bool: return g.aggro and not g.dead):
+	if m.get("round") and not r.awake():
 		_tick_round(r)

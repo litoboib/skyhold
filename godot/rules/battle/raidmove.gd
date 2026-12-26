@@ -134,10 +134,15 @@ static func raid_priority_target(
 ## Everything that has a red mark on the ground (windup).
 static func danger_zones() -> Array:
 	var got := []
+	var lines := []
 	for g in F.R.gobs:
-		if not g.dead and g.windup:
+		if g.dead:
+			continue
+		if g.windup:
 			got.append(g)
-	got.append_array(GoblinTricks.line_zones())
+		if g.aim:
+			lines.append_array(g.aim.zones)  # (as line_zones() in goblintricks.gd)
+	got.append_array(lines)
 	return got
 
 

@@ -83,7 +83,7 @@ static func _works(u: F.Body, aggro: Array, k: String) -> bool:
 				R.fx.append({k = "ring", x = o.x, y = o.y, r = 18, t = 0.6, col = "#9fc4ff"})
 		else:
 			R.buff[k] = use.time
-		R.fx.append({k = "ring", x = u.x, y = u.y, r = 120, t = 0.6, col = GOLD, look = k})
+		R.fx.append({"k": "ring", "x": u.x, "y": u.y, "r": 120, "t": 0.6, "col": GOLD, "as": k})
 		return true
 	R.debuff[k] = use.get("time", NAN)
 	if k == "Silence":
@@ -93,7 +93,7 @@ static func _works(u: F.Body, aggro: Array, k: String) -> bool:
 	var g := RaidMove.raid_nearest_gob(u, aggro)
 	if not g:
 		g = u
-	R.fx.append({k = "ring", x = g.x, y = g.y, r = 140, t = 0.6, col = VIOLET, look = k, foe = true})
+	R.fx.append({"k": "ring", "x": g.x, "y": g.y, "r": 140, "t": 0.6, "col": VIOLET, "as": k, "foe": true})
 	return true
 
 
@@ -114,8 +114,8 @@ static func _lay(u: F.Body, aggro: Array, k: String) -> bool:
 		k = k, x = at.x, y = at.y, r = r, left = use.get("most", -1.0), from = R.t, end = R.t + use.time, had = []
 	})
 	R.fx.append({
-		k = "ring", x = at.x, y = at.y, r = r, t = 0.6, col = VIOLET if k == "Snare" else GOLD, look = k,
-		foe = k == "Snare",
+		"k": "ring", "x": at.x, "y": at.y, "r": r, "t": 0.6, "col": VIOLET if k == "Snare" else GOLD, "as": k,
+		"foe": k == "Snare",
 	})
 	return true
 

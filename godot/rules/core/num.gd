@@ -34,7 +34,27 @@ static func power(x: float, y: float) -> float:
 
 ## Math.round: halves go up. (Godot's round() sends them away from 0.)
 static func jsround(v: float) -> float:
-	return floorf(v + 0.5)
+	var f := floorf(v)
+	return f + 1 if v - f >= 0.5 else f
+
+
+## The letters of a text as today's game walks over them (for (const ch of name) ch.charCodeAt(0)): one number each, and
+## of a rare letter, which JavaScript writes as two, the first.
+static func letters(text: String) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	for i in text.length():
+		var n := text.unicode_at(i)
+		out.append(n if n < 0x10000 else 0xD800 + ((n - 0x10000) >> 10))
+	return out
+
+
+## How long JavaScript says a text is: a rare letter counts twice.
+static func length(text: String) -> int:
+	var n := text.length()
+	for i in text.length():
+		if text.unicode_at(i) >= 0x10000:
+			n += 1
+	return n
 
 
 static func turned(from: float, to: float) -> float:

@@ -9,8 +9,13 @@ const doIt = c => {
       return raidCast(u, c.id, c.dir, c.to == null ? undefined : R.units[c.to], c.at);
     case 'tap':
       return delveTap(c.x, c.y, c.things);
-    case 'dash':
-      return steerDash(u, c.dir);
+    case 'dash': {
+      const did = steerDash(u, c.dir);
+      if (did === 'dash') marchOn(); // (dashNow, js/slidedash.js)
+      return did;
+    }
+    case 'stick':
+      return stickMarch(c.dir);
     case 'fire':
       return raidFire(c.on, c.a);
     case 'swing':
@@ -133,6 +138,9 @@ const aTown = (seed, kind) => {
       c.inv[0] = null;
     }
     for (const k of Object.keys(CONSUMABLE)) if (rnd(3)) bagAdd(c, k, 1 + rnd(2));
+    // (A name with a rare letter, which JavaScript counts as two; a weapon about to earn its title.)
+    if (i < 2 && seed % 4 === 1) c.name += '𠮷'.repeat(1 + i);
+    if (i < 3 && c.eq?.main && seed % 2) c.eq.main.saga = { victories: 4, bearers: [] };
     c.hap = rnd(101);
     c.rs = rnd(101);
     if (rnd(9) === 0) c.recoveringUntil = 1.7e12 + 1e6;
@@ -180,6 +188,7 @@ const aTown = (seed, kind) => {
 };
 /** What each kind of battle begins with: how many steps at most, how long each, how often the player looks. */
 const KINDS = {
+  stick: () => ({ most: 6000, dt: 0.05, every: 5, stick: true }),
   town: () => ({ most: 9000, dt: 0.05, every: 5 }),
   defense: seed => ({ most: 6000, dt: 0.05, every: 5, frail: seed % 4 === 3 }),
   street: seed => ({ most: 4000, dt: 0.05, every: 5, frail: seed % 5 === 4 }),
@@ -436,7 +445,9 @@ const traveling = (own, careful) => {
   return own() < 0.002 ? { k: 'far', to: ['near', 'half', 'far'][Math.floor(own() * 3)] } : null;
 };
 /** Some time goes by: a few pictures in the field, five seconds in town. */
-const onTheClock = () => {
+const onTheClock = i => {
+  // (Now and then the phone was away for a while: hundreds of steps are owed at once.)
+  if (i % 25 === 24) S.wt += 30000 * CLOCK.speed;
   if (R) {
     S.wt += 300 * CLOCK.speed;
     return tripRun(true);
@@ -461,7 +472,8 @@ const played = (seed, kind, how, look = -9) => {
       on(n, fn);
       return fn;
     });
-  const met = [];
+  const met = [],
+    marks = new WeakSet();
   let last = 0;
   let msg = '',
     r = null;
@@ -472,6 +484,7 @@ const played = (seed, kind, how, look = -9) => {
     const why = doIt(c);
     asked.push([i, JSON.parse(JSON.stringify(c)), typeof why === 'string' ? why : null]);
   };
+  stickMarch(null);
   withDice(seed + 5e6, () => {
     begin(kind, how);
     r = R;
@@ -480,7 +493,7 @@ const played = (seed, kind, how, look = -9) => {
         const c = traveling(own, careful);
         if (c) order(i, c);
         r = trip() || r;
-        if (!r.over) onTheClock();
+        if (!r.over) onTheClock(i);
       } else {
         // (In some of them somebody is nearly down all the time, so that they fall.)
         if (how.frail && i % 9 === 8)
@@ -491,6 +504,20 @@ const played = (seed, kind, how, look = -9) => {
           // (A defense has no champion to walk as.)
           if (c && (R.ex || c.k !== 'tap')) order(i, c);
         }
+        if (how.stick) {
+          if (i % 7 === 3 && own() < (stickDir ? 0.12 : 0.4)) {
+            const a = own() * 7;
+            // (Mostly up the street, where the goblins are.)
+            const up = own() < 0.6 ? -1.57 + (a - 3.5) / 5 : a;
+            order(i, {
+              k: 'stick',
+              dir: stickDir && own() < 0.5 ? null : [Math.cos(up), Math.sin(up)],
+            });
+          }
+          const draw = nextPicture;
+          nextPicture = null;
+          draw?.();
+        }
         raidStep(how.dt);
       }
       if (r.mist?.met > last) {
@@ -498,6 +525,12 @@ const played = (seed, kind, how, look = -9) => {
         met.push(r.mist.last);
       }
       withBattle(r, () => {
+        // (Which marks came up: the view chooses their drawing by these words.)
+        for (const f of r.fx)
+          if (!marks.has(f)) {
+            marks.add(f);
+            note('mark')([f.k, f.as, f.col, f.el, f.foe ? 'foe' : ''].map(v => v || '').join());
+          }
         steps.push(picture());
         if (i % (how.clock ? 20 : 250) === 0) said.push([i, JSON.parse(JSON.stringify(glance()))]);
         if (Math.abs(i - look) < 3) shown.push([i, everybody()]);

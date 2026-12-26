@@ -48,7 +48,7 @@ static func rest_secs() -> float:
 
 
 static func _awake() -> bool:
-	return F.R.gobs.any(func(g: F.Body) -> bool: return g.aggro and not g.dead)
+	return F.R.awake()
 
 
 ## Whether the party can sit down now: it is the player's to lead, nothing is awake and somebody is not at full health

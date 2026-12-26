@@ -2,6 +2,8 @@
 ## friendships, and who will not go again.
 extends RefCounted
 
+const Num := preload("res://rules/core/num.gd")
+
 const Tables := preload("res://rules/core/tables.gd")
 const State := preload("res://rules/core/state.gd")
 const Text := preload("res://rules/core/text.gd")
@@ -22,7 +24,7 @@ static func _saga_title(c: Dictionary) -> String:
 			taken.append(it.saga.title)
 	var names := []
 	for i in 4:
-		names.append(Text.t("inv.saga." + str((c.name.length() + i) % 4)))
+		names.append(Text.t("inv.saga." + str((Num.length(c.name) + i) % 4)))
 	for n: String in names:
 		if not taken.has(n):
 			return n

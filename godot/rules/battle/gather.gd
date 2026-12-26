@@ -37,7 +37,7 @@ static func can_gather() -> bool:
 		R != null and R.ex and not R.auto and not R.over
 		and not (R.mist and (R.mist.get("auto") or R.mist.get("sleepUntil")))
 		and R.lead != null and not R.lead.dead and RaidFight.raid_alive().size() > 1
-		and R.gobs.any(func(g: F.Body) -> bool: return g.aggro and not g.dead)
+		and R.awake()
 	)
 
 

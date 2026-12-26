@@ -28,6 +28,7 @@ const RaidDefense := preload("res://rules/battle/raiddefense.gd")
 const RaidFight := preload("res://rules/battle/raidfight.gd")
 const RaidOrders := preload("res://rules/battle/raidorders.gd")
 const RaidRest := preload("res://rules/battle/raidrest.gd")
+const Stick := preload("res://rules/battle/stick.gd")
 const Trip := preload("res://rules/battle/trip.gd")
 const TripGear := preload("res://rules/battle/tripgear.gd")
 const TripMind := preload("res://rules/battle/tripmind.gd")
@@ -50,7 +51,13 @@ static func do_it(c: Dictionary) -> Variant:
 			Delve.delve_tap(c.x, c.y, c.get("things", false))
 			return null
 		"dash":
-			return Dash.steer_dash(u, c.get("dir"))
+			var did := Dash.steer_dash(u, c.get("dir"))
+			if did == "dash":
+				Stick.go_on()
+			return did
+		"stick":
+			Stick.steer(c.dir)
+			return null
 		"fire":
 			FreeShot.raid_fire(c.on, c.get("a", NAN))
 			return null
@@ -279,14 +286,21 @@ static func begin(tale: Dictionary) -> void:
 
 
 ## Some time goes by: a few pictures in the field, five seconds in town.
-static func _on_the_clock() -> void:
+## (Every other trip does it in pieces of a single step, as a phone does that catches up over many pictures.)
+static func _on_the_clock(i: int, ms: float) -> void:
+	if i % 25 == 24:
+		State.S.wt += 30000 * 24.0
 	if F.R:
 		State.S.wt += 300 * 24.0
-		Trip.trip_run(true)
+		Trip.trip_run(true, ms)
+		while Trip.catching_up():
+			Trip.trip_run(true, ms)
 		return
 	State.S.wt += 5000 * 24.0
 	while true:
-		Trip.trip_tick()
+		Trip.trip_tick(ms)
+		while Trip.catching_up():
+			Trip.trip_tick(ms)
 		if not Trip.trip() or Trip.trip().mist.owed <= 0.1:
 			break
 
@@ -301,6 +315,7 @@ static func played(tale: Dictionary) -> Dictionary:
 	State.RUN = {busy = false, hold = false, closed = false}
 	Clock.real = func() -> float: return 1.7e12
 	Clock.set_world(State.S.wt)
+	Stick.steer(null)
 	var heard := {}
 	var ears := {}
 	for name: String in ["sound", "fx"]:
@@ -314,6 +329,7 @@ static func played(tale: Dictionary) -> Dictionary:
 		var r := F.R
 		var msg := ""
 		var met := []
+		var marks: Array[Dictionary] = []
 		var next := 0
 		var asked: Array = tale.asked
 		for i in int(tale.n):
@@ -324,14 +340,23 @@ static func played(tale: Dictionary) -> Dictionary:
 					r.clear()
 					r = Trip.trip()
 			if tale.how.get("clock"):
-				_on_the_clock()
+				_on_the_clock(i, 0.0001 if int(tale.seed) % 2 else 0.0)
 			elif F.R != r or r.over:
 				break
 			else:
+				if tale.how.get("stick"):
+					Stick.picture()
 				RaidFight.raid_step(tale.how.dt)
 			if r.mist and r.mist.get("met", 0) > met.size():
 				met.append(r.mist.last)
 			var keep := func() -> void:
+				for f: Dictionary in r.fx:
+					if marks.any(func(m: Dictionary) -> bool: return is_same(m, f)):
+						continue
+					var words := [f.k, f.get("as"), f.get("col"), f.get("el"), "foe" if f.get("foe") else ""]
+					var key := "mark:" + ",".join(words.map(func(v: Variant) -> String: return str(v) if v else ""))
+					heard[key] = heard.get(key, 0) + 1
+				marks.assign(r.fx)
 				out.steps.append(picture())
 				if i % (20 if tale.how.get("clock") else 250) == 0:
 					out.said.append([i, glance()])

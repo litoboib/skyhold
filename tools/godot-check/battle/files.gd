@@ -7,7 +7,6 @@ const Dice := preload("res://rules/core/dice.gd")
 const Hooks := preload("res://rules/core/hooks.gd")
 const Burial := preload("res://rules/battle/burial.gd")
 const F := preload("res://rules/battle/fight.gd")
-const JoinTown := preload("res://rules/battle/jointown.gd")
 const Raid := preload("res://rules/battle/raid.gd")
 const RaidFight := preload("res://rules/battle/raidfight.gd")
 const RaidHits := preload("res://rules/battle/raidhits.gd")
@@ -38,7 +37,6 @@ func _init() -> void:
 	Device.clock = func() -> float: return time
 	Clock.real = Device.clock
 	Clock.clock_held(func() -> bool: return true)
-	JoinTown.join()
 	for m in get_script().get_script_method_list():
 		if m.name.begins_with("test_"):
 			Dice.seed_with(m.name)
@@ -155,6 +153,39 @@ func test_trip_goes_on() -> void:
 		St.S.wt += 5000 * 24.0
 		Trip.trip_tick()
 	check("and time passes on it", Trip.trip() != null and Trip.trip().t > t)
+
+
+func test_catching_up() -> void:
+	found()
+	var r := go_out()
+	Trip.trip_leave()
+	St.save()
+	var held: Callable = Clock._holds.pop_front()  # (this once the world's clock runs)
+	Clock.world_now()
+	r.mist.at = St.S.wt
+	time += 30000
+	Trip.trip_tick(0.0001)
+	check("the party catches up in pieces", Trip.catching_up())
+	var at: float = St.S.wt
+	time += 5000
+	Clock.world_now()
+	check("and the world waits for them", St.S.wt == at)
+	var t := r.t
+	var owed: float = r.mist.owed
+	St.save()
+	reopen()
+	check("closed there, nothing is lost", owed > 20 and Trip.trip().t == t and is_equal_approx(Trip.trip().mist.owed, owed))
+	check("nor is anything still held", not Trip.catching_up())
+	for i in 9999:
+		Trip.trip_tick(0.0001)
+		if not Trip.catching_up():
+			break
+	check("they go on where they were", not Trip.trip() or Trip.trip().mist.owed < 0.05 and Trip.trip().t > t + 20)
+	at = St.S.wt
+	time += 1000
+	Clock.world_now()
+	check("and the world goes on too", St.S.wt == at + 24000)
+	Clock._holds.push_front(held)
 
 
 func test_a_death_out_there() -> void:

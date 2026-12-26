@@ -1,6 +1,7 @@
 // Battles fought in today's game and in Godot, the same battle in both, compared at every step:
 //   GODOT=/path/to/godot node tools/godot-check/battle/battles.js <kind> [how many] [first=seed]
 // kind: town     the goblin town (dungeon level 1), with a player who tries everything
+//       stick    the same town, walked with a held stick
 //       defense  a break into the town
 //       street   the fight in the street that opens a new town
 //       mist     trips into the Mist: the first day or so
@@ -9,13 +10,15 @@
 //   most=<steps>         stops each battle there
 //   look=<seed>:<step>   that battle alone, with everybody who differs round that step
 // (Only level 1 and what comes out of it: the owner's rule for every check.)
+const fs = require('fs'),
+  path = require('path');
 const { openGame } = require('../../../tests/rules/lib');
 const { PARTS, project, godot, put, get, parted, cutMath } = require('./lib');
 const { FIGHTS } = require('./fights');
 const said = process.argv.slice(2),
   opt = k => (said.find(a => a.startsWith(k + '=')) || '=').split('=')[1],
   // How many fit in about a minute.
-  USUAL = { town: 40, defense: 80, street: 60, mist: 16, trip: 8, home: 4 },
+  USUAL = { town: 40, stick: 24, defense: 80, street: 60, mist: 16, trip: 8, home: 4 },
   KIND = said.find(a => a in USUAL) || 'town',
   first = +opt('first'),
   [LOOK, AT] = opt('look').split(':').map(Number),
@@ -23,11 +26,22 @@ const said = process.argv.slice(2),
   // How far a step's sums may be apart, as a share of them (0: not at all).
   NEAR = +(process.env.NEAR || 0);
 
+/** The march of a held stick (js/keys.js) without its page: the text of that file, unchanged. A picture is drawn when
+ * the player's part says so (nextPicture). */
+const keys = fs.readFileSync(path.join(__dirname, '../../../js/keys.js'), 'utf8'),
+  from = keys.indexOf('const STRIDE = 48'),
+  to = keys.indexOf('// The stick moved (d: a direction');
+if (from < 0 || to < from) throw new Error('js/keys.js has changed: where is its march?');
+const STICK = `let stickDir = null, stickGone, nextPicture = null;
+  const steerDir = () => stickDir, keyScene = () => (R ? 'raid' : ''),
+    requestAnimationFrame = f => ((nextPicture = f), 1), cancelAnimationFrame = () => (nextPicture = null);
+  ${keys.slice(from, to).replace(/^export /gm, '')}`;
 /** Inside the game. */
 const ask = `({ seeds, look, kind, most }) => {
   if (Math.sin(1) !== Math.floor(Math.sin(1) * 1e10 + 0.5) / 1e10) (${cutMath})();
   Date.now = () => 1.7e12;
   TRIP.save.calm = TRIP.save.fight = 1e9; // (nothing here is ever loaded again)
+  ${STICK}
   ${FIGHTS}
   return seeds.map(seed => {
     withDice(seed, () => aTown(seed, kind));
@@ -93,6 +107,7 @@ function differ(a, b) {
 }
 const NAME = {
   town: 'The goblin town',
+  stick: 'The goblin town with the stick',
   defense: 'Town defense',
   street: 'The street',
   mist: 'The Mist',
