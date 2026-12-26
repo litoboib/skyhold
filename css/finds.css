@@ -24,8 +24,12 @@
 #finddlg.field {
   position: fixed;
   /* (under the job's line and two lines of news, where the screen is high enough) */
-  inset: clamp(90px, 100dvh - 468px, 172px) 0 150px;
-  margin-block: 0 auto;
+  --ftop: clamp(90px, 100dvh - 468px, 172px);
+  /* (Its foot stands still, clear of the skills and potions at the right; where the letters come
+     out wider and the words take a line more, it grows upwards, over the news, not down.) */
+  inset: auto 0 max(190px, 100dvh - var(--ftop) - 282px);
+  margin-block: 0;
+  max-height: calc(100dvh - 246px);
   z-index: 61;
   width: min(92vw, 516px);
 }
