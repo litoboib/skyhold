@@ -32,7 +32,7 @@ static func _say(o: F.Body, id: String, col := "#ffe9a8") -> void:
 
 
 static func _mark(at: Variant, as_name: String, r := 20.0, secs := 0.5, more := {}) -> void:
-	var m := {k = "ring", x = at.x, y = at.y, r = r, t = secs, full = secs, col = "#ffe9a8", look = as_name}
+	var m := {"k": "ring", "x": at.x, "y": at.y, "r": r, "t": secs, "full": secs, "col": "#ffe9a8", "as": as_name}
 	m.merge(more, true)
 	F.R.fx.append(m)
 

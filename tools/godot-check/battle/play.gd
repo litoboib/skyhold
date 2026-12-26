@@ -322,6 +322,7 @@ static func played(tale: Dictionary) -> Dictionary:
 		var r := F.R
 		var msg := ""
 		var met := []
+		var marks: Array[Dictionary] = []
 		var next := 0
 		var asked: Array = tale.asked
 		for i in int(tale.n):
@@ -342,6 +343,13 @@ static func played(tale: Dictionary) -> Dictionary:
 			if r.mist and r.mist.get("met", 0) > met.size():
 				met.append(r.mist.last)
 			var keep := func() -> void:
+				for f: Dictionary in r.fx:
+					if marks.any(func(m: Dictionary) -> bool: return is_same(m, f)):
+						continue
+					var words := [f.k, f.get("as"), f.get("col"), f.get("el"), "foe" if f.get("foe") else ""]
+					var key := "mark:" + ",".join(words.map(func(v: Variant) -> String: return str(v) if v else ""))
+					heard[key] = heard.get(key, 0) + 1
+				marks.assign(r.fx)
 				out.steps.append(picture())
 				if i % (20 if tale.how.get("clock") else 250) == 0:
 					out.said.append([i, glance()])

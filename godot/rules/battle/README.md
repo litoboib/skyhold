@@ -12,7 +12,7 @@ Dungeon battles, town defense, the fight in the street that opens a new town, an
 - `fight.gd` holds what is fought with: `F.R` (the battle on now, or null), `F.Battle`, `F.Body` (a champion, a monster or
   a shadow) and `F.Fog`. Places are `{x, y}`.
 - A few names had to change: `u.guard` of a defender is `u.posted`; the street's guards have `k.watch`; an archer's `aimAt`
-  is `aimNext`; a mark's `as` is `look`; `R.map` is set with `R.ground(map)`.
+  is `aimNext`; `R.map` is set with `R.ground(map)`.
 - `townlink.gd` is all a battle asks of the town (the Gazette, the memorial, jobs, pay, the quarter that opens). A battle
   never loads a file of the town. `jointown.gd` is the one file that knows both: `JoinTown.join()`, called by
   `St.load_town()` itself, and by the first death should nobody have done it.
@@ -20,6 +20,8 @@ Dungeon battles, town defense, the fight in the street that opens a new town, an
   the order they have (gear is added up in that order), numbers in full.
 
 ## How to run a live battle, and a trip
+
+The game's own screens do all of this in `godot/ui/real/fights.gd`.
 
 **Once, as the game opens:** `St.load_town()` joins the battles to the town by itself; the rest of the opening order is at
 the top of `jointown.gd`.

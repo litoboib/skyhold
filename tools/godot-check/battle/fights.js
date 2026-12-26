@@ -470,7 +470,8 @@ const played = (seed, kind, how, look = -9) => {
       on(n, fn);
       return fn;
     });
-  const met = [];
+  const met = [],
+    marks = new WeakSet();
   let last = 0;
   let msg = '',
     r = null;
@@ -522,6 +523,12 @@ const played = (seed, kind, how, look = -9) => {
         met.push(r.mist.last);
       }
       withBattle(r, () => {
+        // (Which marks came up: the view chooses their drawing by these words.)
+        for (const f of r.fx)
+          if (!marks.has(f)) {
+            marks.add(f);
+            note('mark')([f.k, f.as, f.col, f.el, f.foe ? 'foe' : ''].map(v => v || '').join());
+          }
         steps.push(picture());
         if (i % (how.clock ? 20 : 250) === 0) said.push([i, JSON.parse(JSON.stringify(glance()))]);
         if (Math.abs(i - look) < 3) shown.push([i, everybody()]);
