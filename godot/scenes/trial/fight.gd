@@ -68,7 +68,8 @@ func _ready() -> void:
 		["Bolt", _alone.bind("a:bolt")],
 		["Mend", _alone.bind("h:mend")],
 		["Fireball", _alone.bind("m:Fireball")],
-		["All four", _alone.bind("")],
+		["Swing", _alone.bind("a:slash")],
+		["All", _alone.bind("")],
 		["Fight on", func() -> void: _still = false],
 	])
 	layer.add_child(_more)
@@ -242,6 +243,9 @@ func _show(id: String) -> void:
 	match id:
 		"c:sweep":
 			battle.effects.show_off(id, tank, foe, 70)
+		"a:slash":
+			battle.effects.play(id, "hit", foe, foe + (foe - Vector2(tank.x, tank.y)))
+			battle.effects.play("a:big", "hit", foe, foe + (foe - Vector2(tank.x, tank.y)), 0, null, "#ffe9c0")
 		"a:bolt":
 			battle.effects.show_off(id, by.call("damage"), foe, 0, null, "#c4553c")
 		"h:mend":
