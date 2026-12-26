@@ -143,6 +143,16 @@ static func outside(b: Array, p: Vector2) -> float:
 	return maxf(absf(d.x * c - d.y * s) - b[2], absf(d.x * s + d.y * c) - b[3])
 
 
+## The nearest open ground.
+func beside(p: Vector2) -> Vector2:
+	for r in range(1, 40):
+		for i in 16:
+			var at := p + Vector2.from_angle(TAU * i / 16) * r * 0.25
+			if not blocked(at):
+				return at
+	return p
+
+
 # ---------- step by step ----------
 
 func can_step(from: Vector2, to: Vector2) -> bool:
@@ -309,7 +319,7 @@ func route(from: Vector2, to: Vector2) -> Array[Vector2]:
 	# Only the corners: skip every point that can be walked to straight from the last kept.
 	var at := from
 	for i in pts.size():
-		if i < pts.size() - 1 and clear(at, pts[i + 1]):
+		if i < pts.size() - 1 and clear(at, pts[i + 1], 0.05):
 			continue
 		if pts[i].distance_to(at) > 0.01:
 			out.append(pts[i])

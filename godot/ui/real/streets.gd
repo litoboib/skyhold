@@ -179,6 +179,7 @@ func look_round() -> void:
 	if built != _built:
 		_built = built
 		ways.standing(S.plots)
+		crowd.make_room()
 		_find_places()
 		var spots := Places.place_spots(S.plots)
 		town.lots.show_lots(range(S.plots.size()).map(func(i: int) -> String:

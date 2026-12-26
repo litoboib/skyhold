@@ -40,8 +40,6 @@ func door(key: String, side := 0.0) -> Vector2:
 	return Vector2(d.x, d.z) if side and ways.blocked(at) else at
 
 
-
-
 func anywhere() -> Vector2:
 	for i in 40:
 		var at := _spot(Places.at.callv(Folk.open_spot(STREETS, SQUARE)))
@@ -69,6 +67,16 @@ func gather(as_who: Dictionary) -> void:
 		m.c = c
 		m.r = role.r
 		men.append(m)
+
+
+## Something was built: nobody is left standing in it, and every way is looked for again.
+func make_room() -> void:
+	for m in men:
+		m.path = []
+		m.goal = ""
+		m.erase("stall")
+		if ways.blocked(m.at):
+			m.at = ways.beside(m.at)
 
 
 func find(name: String) -> Variant:
