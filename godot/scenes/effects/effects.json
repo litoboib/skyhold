@@ -38,7 +38,8 @@
         "speed": 1.2,
         "rise": 1.6,
         "fall": 6,
-        "turn": "any"
+        "turn": "out",
+        "cone": 0.4
       }
     ]
   },
@@ -196,6 +197,18 @@
         "color": "#ffa040",
         "size": 2,
         "turn": "way"
+      },
+      {
+        "picture": "fire",
+        "frames": 4,
+        "color": "#ff8a2c",
+        "along": true,
+        "count": 16,
+        "size": 0.9,
+        "grow": 0.35,
+        "spread": 0.12,
+        "rise": 0.5,
+        "time": 0.5
       }
     ],
     "hit": [
@@ -263,7 +276,7 @@
         "fall": 8,
         "time": 0.5,
         "height": 0.4,
-        "turn": "any"
+        "turn": "out"
       }
     ]
   },
@@ -469,7 +482,89 @@
     "name": "An archer's ordinary shot"
   },
   "a:slash": {
-    "name": "An ordinary blow with a weapon"
+    "name": "An ordinary blow with a weapon",
+    "hit": [
+      {
+        "picture": "crescent",
+        "color": "#fff3d6",
+        "lies": true,
+        "height": 0.75,
+        "size": 2.0,
+        "turn": "way",
+        "spin": 0.3,
+        "swings": true,
+        "time": 0.2,
+        "strong": 0.8
+      }
+    ]
+  },
+  "a:hit": {
+    "name": "Any blow or shot that lands: the sparks",
+    "hit": [
+      {
+        "picture": "spark",
+        "color": "#fff4dc",
+        "size": 0.75,
+        "grow": 1.4,
+        "time": 0.13,
+        "height": 0.85
+      },
+      {
+        "picture": "streak",
+        "color": "#ffd48a",
+        "count": 3,
+        "cone": 0.45,
+        "turn": "out",
+        "size": 0.34,
+        "speed": 3.2,
+        "rise": 1.2,
+        "fall": 7,
+        "time": 0.28,
+        "height": 0.8
+      },
+      {
+        "picture": "glow",
+        "color": "skill",
+        "size": 0.7,
+        "time": 0.16,
+        "height": 0.8,
+        "strong": 0.5
+      }
+    ]
+  },
+  "a:big": {
+    "name": "The same, for a heavy one",
+    "hit": [
+      {
+        "picture": "spark",
+        "color": "#fff4dc",
+        "size": 1.125,
+        "grow": 1.4,
+        "time": 0.13,
+        "height": 0.85
+      },
+      {
+        "picture": "streak",
+        "color": "#ffd48a",
+        "count": 6,
+        "cone": 0.45,
+        "turn": "out",
+        "size": 0.51,
+        "speed": 4.800000000000001,
+        "rise": 1.2,
+        "fall": 7,
+        "time": 0.28,
+        "height": 0.8
+      },
+      {
+        "picture": "glow",
+        "color": "skill",
+        "size": 1.0499999999999998,
+        "time": 0.16,
+        "height": 0.8,
+        "strong": 0.5
+      }
+    ]
   },
   "g:claw": {
     "name": "A monster's ordinary blow"

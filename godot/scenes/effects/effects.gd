@@ -91,13 +91,16 @@ func _sow(l: Dictionary, at: Vector2, to: Vector2, reach: float, who: Variant, h
 		b.line = l
 		b.age = -float(l.get("wait", 0)) - float(l.get("apart", 0)) * i
 		b.life = minf(LONG, float(l.get("time", flight if flight else 0.4)))
-		var a := TAU * (i + randf()) / n
+		var a := TAU * (i + randf()) / n if not l.has("cone") else toward + (randf() - 0.5) * TAU * float(l.cone)
 		var side := Vector3(cos(a), 0, sin(a))
 		b.from = here + side * spread * randf() + Vector3(0, spread * randf() * 0.5, 0)
 		if flight:
-			b.flies = not l.get("stretch")
+			b.flies = not l.get("stretch") and not l.get("along")
 			b.till = there
 			b.life = flight if b.flies else b.life
+			if l.get("along"):
+				b.from += (there - here) * (i + 0.5) / n
+				b.age -= flight * (i + 0.5) / n
 		b.way = side * float(l.get("speed", 0)) * randf_range(0.6, 1.2) + Vector3(0, float(l.get("rise", 0)) * randf_range(0.7, 1.2), 0)
 		b.fall = float(l.get("fall", 0))
 		b.size = minf(LARGE, reach * Fray.S * 2 * float(l.get("reach", 1)) if l.has("reach") and reach else float(l.get("size", 0.5))) * (1 if n == 1 else randf_range(0.7, 1.15))
@@ -107,6 +110,8 @@ func _sow(l: Dictionary, at: Vector2, to: Vector2, reach: float, who: Variant, h
 		match l.get("turn", ""):
 			"way":
 				b.turn += toward
+			"out":
+				b.turn += a
 			"any":
 				b.turn += randf() * TAU
 		b.hue = Pen.hue(hue if hue and l.get("color") == "skill" else ("#ffffff" if l.get("color", "skill") == "skill" else l.color))
@@ -122,7 +127,11 @@ func _sow(l: Dictionary, at: Vector2, to: Vector2, reach: float, who: Variant, h
 
 # ---------- what the rules tell ----------
 func heard(kind: String, a: Array) -> void:
-	if kind == "restore":
+	if kind == "hit":
+		var o: Dictionary = a[0]
+		var at := Vector2(o.x, o.y)
+		play("a:big" if Fray.yes(a[3]) else "a:hit", "hit", at, at + Vector2.from_angle(o.kbA) * 20, 0, null, a[2])
+	elif kind == "restore":
 		_healer = a[0]
 	elif kind == "slam":
 		_slams.append({id = "g:blow", at = Vector2(a[0], a[1]), r = a[2]})
@@ -315,7 +324,7 @@ func _place(b: Bit, eye: Basis) -> void:
 		high = 1
 		size = 1
 	else:
-		if l.get("turn") == "way":
+		if l.get("turn") in ["way", "out"]:
 			var to := Vector3(cos(turn), 0, sin(turn))
 			turn = atan2(to.dot(eye.y), to.dot(eye.x))
 		right = eye.x * cos(turn) + eye.y * sin(turn)

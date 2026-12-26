@@ -1,5 +1,5 @@
 ## TRIAL: walk Stonebridge by thumb, with a count of what it costs. The real screens and stick are ui/'s; this
-## goes when they are here. For the helpers: --  at=x,z hour=night turn=0.5 zoom=1.62 shot=file.png
+## goes when they are here. For the helpers: --  at=x,z hour=night turn=0.5 zoom=0.92 shot=file.png
 extends Node3D
 
 const SPEED := 4.5
@@ -44,7 +44,7 @@ func _ready() -> void:
 		at = Vector2(p[0], p[1])
 	town.look = Vector3(at.x, town.ground.height(at.x, at.y), at.y)
 	town.turn = float(asked.get("turn", "0"))
-	town.zoom = float(asked.get("zoom", "1.62"))
+	town.zoom = float(asked.get("zoom", "0.92"))
 	town.hour(asked.get("hour", "day"))
 	town.light.shadows = asked.get("shadows", "1") == "1"
 	var file := Models.MADE + "town/folk.json"
@@ -141,7 +141,7 @@ func screen() -> void:
 	box.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 10)
 	box.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	box.visible = not asked.has("shot")
-	Asked.buttons(box, [["Battle", Fight.open.bind(self, "fight")], ["Mist", Fight.open.bind(self, "mist")], ["Rooms", Visit.open.bind(self)], ["Hour", next_hour], ["Shadows", flip_shadows], ["Sharpness", flip_sharp]])
+	Asked.buttons(box, [["Battle", Fight.open.bind(self, "fight")], ["Mist", Fight.open.bind(self, "mist")], ["Halls", Fight.open.bind(self, "halls4")], ["Defense", Fight.open.bind(self, "defense")], ["Rooms", Visit.open.bind(self)], ["Hour", next_hour], ["Shadows", flip_shadows], ["Sharpness", flip_sharp]])
 
 
 func next_hour() -> void:

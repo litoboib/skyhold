@@ -62,7 +62,7 @@ void vertex() {
 	VERTEX = (inverse(MODEL_MATRIX) * w).xyz;
 	UV = w.xz / whole;
 	spread = spread_on(w.xyz, vec3(0.0, 1.0, 0.0));
-	cast = spot_on(w.xyz, vec3(0.0, 1.0, 0.0));
+	cast = cast_on(w.xyz, vec3(0.0, 1.0, 0.0));
 	knows = known(w.xyz);
 #endif
 	at = w.xyz;
