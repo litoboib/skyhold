@@ -9,6 +9,7 @@ var _blows := {}  # the last blow each one took (by Fray.id): whether it was a b
 var _shake := 0.0
 var _way := 0.0
 var _swung := 0.0
+var _hold := 0.0
 
 
 ## The rules' signal "fx": what happened, and to whom.
@@ -26,6 +27,8 @@ func heard(kind: String, a: Array) -> void:
 			burst(a[0], a[1], a[2], a[3], a[4], a[5] if a.size() > 5 else null)
 		"shake":
 			shake(a[0])
+		"freeze":
+			_hold = maxf(_hold, minf(0.08, a[0]))
 		"slam":
 			burst(a[0], a[1], "#6d5a48", 14, 120)
 			shake(4)
@@ -68,6 +71,16 @@ func shake(v: float) -> void:
 		_shake = v
 		_swung = 0
 		_way = randf() * 7
+
+
+## A heavy blow lands: whether the fight stands still for this picture, dt seconds long, while the view goes on.
+## Whoever moves the fight on asks once a picture, before it does.
+func held(dt: float) -> bool:
+	if _hold <= 0 or not Fray.moves:
+		_hold = 0
+		return false
+	_hold -= dt
+	return true
 
 
 ## The camera's nudge: one push that swings back and settles, never a rattle.

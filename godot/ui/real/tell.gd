@@ -6,10 +6,11 @@ extends RefCounted
 const D := preload("res://rules/town/data.gd")
 const J := preload("res://rules/town/js.gd")
 const Text := preload("res://rules/core/text.gd")
+const Words := preload("res://ui/words.gd")
 const Tables := preload("res://rules/core/tables.gd")
 const CoreUnits := preload("res://rules/core/units.gd")
-const Trip := preload("res://rules/town/trip.gd")
-const Mist := preload("res://rules/town/mist.gd")
+const Trip := preload("res://rules/battle/trip.gd")
+const Mist := preload("res://rules/battle/mist.gd")
 const Tax := preload("res://rules/town/tax.gd")
 const Jail := preload("res://rules/town/jail.gd")
 const Defenses := preload("res://rules/town/defenses.gd")
@@ -23,7 +24,7 @@ static var ROLED: Dictionary = _champs.ROLED
 
 
 static func t(key: String, with := {}) -> String:
-	return Text.t(key, with)
+	return Words.t(key, with) if Words.Own.TEXT.has(key) else Text.t(key, with)
 
 
 static func n(v: Variant) -> String:

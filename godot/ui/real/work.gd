@@ -18,6 +18,7 @@ const Town := preload("res://rules/town/town.gd")
 const Lodge := preload("res://rules/town/lodge.gd")
 const Homes := preload("res://rules/town/homes.gd")
 const Defenses := preload("res://rules/town/defenses.gd")
+const Guards := preload("res://rules/battle/defenses.gd")
 const Jail := preload("res://rules/town/jail.gd")
 const Money := preload("res://rules/town/money.gd")
 const Portal := preload("res://rules/town/portal.gd")
@@ -468,7 +469,7 @@ static func hall() -> Dictionary:
 	out.append(
 		C.facts(
 			[
-				[t("walk.lv", {l = def.wall}), t("def.walls")], ["−%s%%" % J.num(J.rounded((1 - Defenses.dmul()) * 100)), t("def.breakDmg")],
+				[t("walk.lv", {l = def.wall}), t("def.walls")], ["−%s%%" % J.num(J.rounded((1 - Guards.dmul()) * 100)), t("def.breakDmg")],
 				["%d/%d" % [guards.size(), room], t("def.guards")],
 			]
 		)
@@ -479,7 +480,7 @@ static func hall() -> Dictionary:
 		var g: Variant = at(guards, i)
 		var c: Variant = St.champion(g.n) if g else null
 		if c:
-			var one := card(c, ["%s · +%s%%" % [t("def.patrol" if g.get("pat") else "def.watch"), J.num(J.rounded(Defenses.g_bonus(c, g) * 100))]], "ds", {k = str(i)})
+			var one := card(c, ["%s · +%s%%" % [t("def.patrol" if g.get("pat") else "def.watch"), J.num(J.rounded(Guards.g_bonus(c, g) * 100))]], "ds", {k = str(i)})
 			if Ui.dsel == i:
 				one.on = true
 			cards.append(one)

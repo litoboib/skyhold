@@ -6,6 +6,7 @@ const D := preload("res://rules/town/data.gd")
 const J := preload("res://rules/town/js.gd")
 const St := preload("res://rules/town/state.gd")
 const Defenses := preload("res://rules/town/defenses.gd")
+const Guards := preload("res://rules/battle/defenses.gd")
 const Lodge := preload("res://rules/town/lodge.gd")
 const Potions := preload("res://rules/town/potions.gd")
 const Wander := preload("res://rules/town/wander.gd")
@@ -54,7 +55,7 @@ static func _facts(say: String, p: Variant) -> Variant:
 		"room.apoth.shelf": return {n = Potions.potions_all()}
 		"room.apoth.desk": return Tables.POTION.potionS.cost
 		"room.watch.bows": return {each = D.WORKS.towerPosts, n = Defenses.g_slots()}
-		"room.watch.brazier": return {n = _pct(1 - Defenses.dmul())}
+		"room.watch.brazier": return {n = _pct(1 - Guards.dmul())}
 		"room.memorial.bench":
 			return _who(St.all_c().filter(func(c: Dictionary) -> bool: return c.get("grief") != null), "room.memorial.bench.none")
 		"room.tower.circle": return {n = _pct(D.TOWER.spellPow)}

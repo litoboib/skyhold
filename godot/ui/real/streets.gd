@@ -18,11 +18,14 @@ const St := preload("res://rules/town/state.gd")
 const Acts := preload("res://rules/town/acts.gd")
 const Keepers := preload("res://rules/town/keepers.gd")
 const Moments := preload("res://rules/town/moments.gd")
+const Clock := preload("res://rules/town/clock.gd")
+const Homes := preload("res://rules/town/homes.gd")
 const Places := preload("res://rules/town/townplaces.gd")
 const Units := preload("res://rules/town/units.gd")
 const Weather := preload("res://rules/town/weather.gd")
 const Wild := preload("res://rules/town/wildgate.gd")
 
+const VOICES := 2.5  # your champion hears people talk this near
 const SPEED := 4.5  # units a second
 const START := Vector2(0, 11)  # just south of the fountain
 const REACH := 2.6  # how near a place's front must be for its button to show
@@ -71,6 +74,8 @@ var _called := {}
 var _quiet := {}
 var _said := []  # what people nearby are saying: { man, say, until }
 var _say_next := 2.5
+var _ambient_in := 3.0  # seconds to the next birds, crickets or voices
+var _works := []  # what was last shown of it (_show_works)
 var _built := ""
 var _who := ""
 var _drawn := ""
@@ -215,9 +220,12 @@ func look_round() -> void:
 		))
 		town.air.forge_lit = S.plots.any(func(p: Variant) -> bool: return p != null and p.hp > 0 and p.k in ["smithy", "forge"])
 	var wx := Weather.wx_now()
-	if wx.phase != town.phase:
-		town.hour(wx.phase)
+	var late: bool = wx.h >= 23 or wx.h < 5
+	if [wx.phase, wx.k, late] != [town.phase, town.weather, town.late]:
+		town.hour(wx.phase, wx.k, late)
+		_stale = true  # (the page names the weather)
 	crowd.phase = wx.phase
+	_show_works()
 	var all := St.all_c()
 	if all.is_empty():
 		you = {}
@@ -229,6 +237,33 @@ func look_round() -> void:
 	crowd.gather(you)
 	if crowd.talking and crowd.find(crowd.talking) == null:
 		stop()
+
+
+# What the town built or celebrates on the square, who lives in the Inn Quarter, and what lies in ruins.
+func _show_works() -> void:
+	var S: Dictionary = St.S
+	var j: Dictionary = S.get("journal", {})
+	var built: Array = j.get("decor", []).duplicate()
+	if j.get("festival") == Clock.day_id():
+		built.append("festival")
+	if j.get("vigilUntil", 0.0) > Clock.world_now():
+		built.append("vigil")
+	var fronts := ""
+	if Homes.quarter_open():
+		for h: Variant in S.quarter.homes:
+			fronts += str(mini(2, h.who.size()) if h else 0)
+	var dark := []
+	var down := range(S.plots.size()).filter(func(i: int) -> bool: return S.plots[i] != null and S.plots[i].hp <= 0).map(func(i: int) -> String: return str(i))
+	if S.lodge.hp <= 0:
+		down.append("lodge")
+	if down:
+		var spots := Places.place_spots(S.plots)
+		for k: String in down:
+			if spots.get(k, {}).has("model"):
+				dark.append(spots[k].model)
+	if [built, fronts, dark] != _works:
+		_works = [built, fronts, dark]
+		town.show_works(built, fronts, dark)
 
 
 # Someone who is in town, if anyone is: the party may be out in the Mist.
@@ -476,9 +511,22 @@ func _process(dt: float) -> void:
 		return
 	if not quiet:
 		_timers(dt)
+	_ambient(people, dt)
 	_names()
 	if _stale or _drawn != _now():
 		_again()
+
+
+# Voices nearby, birds by day and crickets by night.
+func _ambient(people: Array, dt: float) -> void:
+	_ambient_in -= dt
+	if _ambient_in > 0:
+		return
+	_ambient_in = 7 + 3 * sin(_t)
+	if people.any(func(p: Dictionary) -> bool: return at.distance_to(Vector2(p.x, p.z)) < VOICES):
+		g.sound.play("murmur")
+	elif not town.weather in ["storm", "rain", "snow"]:
+		g.sound.play("crickets" if town.phase == "night" else "birds")
 
 
 func _now() -> String:

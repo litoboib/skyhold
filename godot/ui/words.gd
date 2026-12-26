@@ -1,11 +1,12 @@
 # The game's wording, by key, as t() in js/text.js. The table itself is made from that file
 # (tools/godot-check/ui/words.mjs), so the wording stays in one place while both games live.
 const TEXT := preload("res://ui/made/words.gd").TEXT
+const Own := preload("res://ui/own.gd")
 
 
 ## A line of wording with its {name} parts filled in. An unknown key shows as itself.
 static func t(key: String, parts := {}) -> String:
-	var line: String = TEXT.get(key, key)
+	var line: String = TEXT.get(key, Own.TEXT.get(key, key))
 	if parts.is_empty() or not line.contains("{"):
 		return line
 	# (Cut at the marks and filled once: what a player's name holds is never read as a mark.)

@@ -1,14 +1,15 @@
 # What today's game does and the screens once did not: the clock, a party in the Mist and a town's defense at the same
 # time, a thumb lifted under a page that came up, the game put away. Each of these failed before it was put right.
-# -- size=844x390 [only=empty,release,ordinary,mark,order,away,faces,card,start,freeze]
+# -- size=844x390 [only=empty,release,ordinary,mark,order,away,faces,card,start,still,slow,notice,freeze]
 extends "battles.gd"
 
 const H := 3600000.0
+const Prefs := preload("res://ui/real/prefs.gd")
 var Trip: GDScript = load("res://rules/battle/trip.gd")
 
 
 func play() -> void:
-	for k: String in str(asked.get("only", "empty,release,ordinary,mark,order,away,faces,card,start,freeze")).split(","):
+	for k: String in str(asked.get("only", "empty,release,ordinary,mark,order,away,faces,card,start,still,slow,notice,freeze")).split(","):
 		await fresh(k == "empty")
 		await call(k)
 
@@ -266,3 +267,83 @@ func start() -> void:
 	await open()
 	Clock.real = real
 	ok("the town's hours come first, then the party in the Mist", seen[0] and Trip.trip() != null)
+
+
+# A heavy blow holds the fight still for a moment, while the picture goes on; not with moving things turned off.
+func still() -> void:
+	g.Taps.act(g, "enter")
+	await rest(0.6)
+	var R: RefCounted = g.F.R
+	for moves: bool in [true, false]:
+		Prefs.put("anim", moves)
+		await game(0.3)
+		g.Hooks.emit("fx", "freeze", 0.05)
+		var t: float = R.t
+		var stood := 0
+		while R.t == t and stood < 60:
+			await process_frame
+			stood += 1
+		ok("a heavy blow: the fight stands still for %d pictures (moving things %s)" % [stood - 1, "on" if moves else "off"], stood - 1 in [2, 3, 4] if moves else stood <= 1)
+	Prefs.put("anim", true)
+
+
+# A phone that will not save says so, and the page makes room for it: nothing lies under it.
+func notice() -> void:
+	g._warning("write")
+	await rest(0.2)
+	for tab: String in ["town", "units", "store", "lobby", "journal", "battle"]:
+		if tab == "battle":
+			g.over = ""
+			g.Ui.view = "game"
+			g.Taps.act(g, "enter")
+			await rest(0.6)
+		elif tab == "journal":
+			g.Ui.view = "game"
+			g.Taps.open_journal(g)
+		else:
+			g.Ui.view = "lobby" if tab == "lobby" else "game"
+			g.Ui.tab = tab if tab != "lobby" else "town"
+			g.draw()
+		await rest(0.3)
+		var by: Rect2 = g.stage.notice.get_global_rect()
+		var all := Rect2(Vector2.ZERO, g.stage.size).grow(1)
+		var under := buttons().filter(func(b: BaseButton) -> bool: return b.get_global_rect().intersects(by)).map(words_of)
+		var held := func(b: BaseButton) -> bool:
+			var p: Node = b.get_parent()
+			while p and not p is ScrollContainer:
+				p = p.get_parent()
+			return p != null
+		var out := buttons().filter(func(b: BaseButton) -> bool: return not held.call(b) and not all.encloses(b.get_global_rect())).map(words_of)
+		# (Over a battle it lies on the top right corner, as in today's game.)
+		if tab == "battle":
+			under = []
+		ok("the warning on %s: whole, no button under it %s or pushed out %s" % [tab, under, out], all.encloses(by) and by.size.y > 20 and under.is_empty() and out.is_empty())
+		await shot("a warning on " + tab)
+	g._warning(null)
+	await rest(0.2)
+	ok("and gone once it saves", g.stage.notice == null and g.stage.above == 0)
+
+
+# A slow phone takes long over each event: the mouse's word of a tap, which Godot adds to the finger's, is no second tap.
+func slow() -> void:
+	var sloth := Sloth.new()
+	root.add_child(sloth)  # (heard before the game: the last one in is asked first)
+	await rest(0.6)
+	touch(Vector2(400, 200), true)
+	touch(Vector2(400, 200), false)
+	ok("one tap on a slow phone is one tap", not g.twice() and sloth.heard >= 2)
+	sloth.queue_free()
+	await rest(0.1)
+	touch(Vector2(400, 200), true)
+	touch(Vector2(400, 200), false)
+	ok("two quick ones are two", g.twice())
+
+
+class Sloth:
+	extends Node
+	var heard := 0
+
+	func _input(e: InputEvent) -> void:
+		if (e is InputEventScreenTouch or e is InputEventMouseButton) and e.pressed:
+			heard += 1
+			OS.delay_msec(30)

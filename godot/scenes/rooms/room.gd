@@ -509,8 +509,9 @@ func pick(finger: Vector2) -> Vector2:
 				how = d
 		if best:
 			return Vector2(best.x, best.y)
-	var from := camera.project_ray_origin(finger)
-	var way := camera.project_ray_normal(finger)
+	# (The camera's picture is moved aside (_shift), which Godot's rays know nothing of: the finger moves as far.)
+	var from := camera.project_ray_origin(finger + _shift)
+	var way := camera.project_ray_normal(finger + _shift)
 	var found := Vector2.INF
 	var close := INF
 	for b in _boxes:

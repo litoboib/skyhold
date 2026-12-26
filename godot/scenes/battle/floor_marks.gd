@@ -34,11 +34,11 @@ func _draw_all(x: Pen) -> void:
 	for f: Dictionary in R.fx:
 		if ClassMarks.underfoot(f) and not f.get("own"):
 			ClassMarks.draw(x, f)
+	if Fray.yes(R.get("gathered")) and R.get("lead") and not R.lead.dead:
+		_gather(x, R.lead)
 	SupportMarks.laid(x)
 	TrickMarks.floor(x)
-	for g: Dictionary in R.gobs:
-		if g.dead or not Fray.shown(g):
-			continue
+	for g in Fray.up:
 		TrickMarks.fuse_ring(x, g)
 		if g.get("windup"):
 			GroundMarks.danger(x, g.windup)
@@ -47,6 +47,8 @@ func _draw_all(x: Pen) -> void:
 	var heals: bool = aim != null and aim.get("ring") != null and Fray.yes(aim.ring.get("heal"))
 	if aim and aim.get("ring"):
 		_aim(x, aim)
+	elif R.get("reach") and R.get("sel") and not R.sel.dead:
+		_reach(x, R.sel, R.reach)
 	for u: Dictionary in R.units:
 		if not u.dead:
 			_unit(x, u, heals and Fray.apart(u, aim.u) < aim.ring.r)
@@ -57,6 +59,31 @@ func _draw_all(x: Pen) -> void:
 			_sweep(x, f)
 		elif f.k == "ring" and not ClassMarks.underfoot(f):
 			GroundMarks.ring(x, f)
+
+
+# The circle everyone keeps to while they stay close to the leader (js/gatherview.js). Whether they do, the rules
+# say: R.gathered.
+static func _gather(x: Pen, lead: Dictionary) -> void:
+	x.line = Pen.hue("rgba(255,224,138,.55)")
+	x.wide = 2.5
+	x.dash = [9.0, 7.0]
+	x.ring(lead.x, lead.y, 44)
+	x.stroke()
+	x.dash = []
+
+
+# How far the selected champion reaches with a bow or a prayer, faintly. The rules say: R.reach (r, col); none for
+# those who fight hand to hand.
+static func _reach(x: Pen, u: Dictionary, g: Dictionary) -> void:
+	var c := Pen.hue(g.col)
+	x.ink = Color(c, 0.05)
+	x.line = Color(c, 0.35)
+	x.wide = 1.5
+	x.dash = [8.0, 6.0]
+	x.ring(u.x, u.y, g.r)
+	x.fill()
+	x.stroke()
+	x.dash = []
 
 
 # How far what the player is aiming reaches. (What it would strike is for the rules to say: R.pv.)

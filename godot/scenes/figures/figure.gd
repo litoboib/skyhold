@@ -15,8 +15,9 @@ const ROLE_MODELS := {tank = "tank-meshy", healer = "healer-meshy"}
 
 var mixed := 0.15  ## seconds to go over from one move to another
 var fights := false  ## in a battle: can light up and fade, and put down what they hold (say so before setup())
-var held: Array[Node3D] = []  ## what they hold
-var _in_hand: Array[Array] = []  # each piece of it: its shape, which bone, and how it lies there
+var _held: Array[MeshInstance3D] = []  # what they hold that is made here
+var _in_hand: Array[Array] = []  # and what comes from the kit: shape, bone, how it lies there, picture
+var _away := false
 var yaw := 0.0
 var shaded := false  ## whether shadows fall on them
 var grounded := false  ## a model from elsewhere, whose moves may wander off
@@ -30,13 +31,14 @@ var _over := Vector4.ONE  # what tint() and gleam() said last, and to how many p
 var _gleam := Vector3.ZERO
 var _dyed := [0, 0]
 var _paints: Array[ShaderMaterial] = []
+var _whats := {}  # what each part's paint is to be made of
 var _faded := {}  # the same paints, see-through (made when first needed)
 var _worn: Array[Array] = []  # who wears which paint, and what that is made of
 var _pose := ""
 var _posed := 0.0
 var _rest: Transform3D
 var _sits := false
-static var _shadows := {}  # what each figure looks like to the sun, one mesh for all of it
+static var _faces := {}
 static var _kit := {}
 
 
@@ -86,7 +88,7 @@ func setup_model(path: String, clips: Dictionary, size: float, up: float, bright
 	for m in _solid:
 		var picture := (m.mesh.surface_get_material(0) as BaseMaterial3D).albedo_texture
 		_wear(m, {picture = picture, tint = Vector4(bright, bright, bright, 1)})
-	_shadow(path)
+	_finish(true)
 	_ready_to_move(0)
 
 
@@ -107,8 +109,7 @@ func setup_monster(look: Dictionary, size: float) -> void:
 			what.merge({ghost = true, tint = Vector4(1, 1, 1, 0.78), glow = Paint.light(Color.hex(0x1a2a55ff))})
 		_wear(m, what)
 	body.scale = Vector3.ONE * size
-	if not look.get("ghost"):
-		_shadow(kind)
+	_finish(not look.get("ghost"))
 	_ready_to_move(randf() * 2)
 
 
@@ -117,8 +118,6 @@ func length(what: String) -> float:
 
 
 func _ready_to_move(from: float) -> void:
-	for m in _solid:
-		m.layers = Paint.MAIN
 	if grounded:
 		for clip: String in _clips.values():
 			_in_place(_player.get_animation(clip))
@@ -154,7 +153,7 @@ func _own(c: Dictionary, kind: String, rig: Dictionary) -> void:
 	var hands := {main = _hand("RightHand"), off = _hand("LeftHand")}
 	var right := bones.find_bone(hands.main)
 	if right < 0 or not c.get("eq"):
-		_shadow(kind)
+		_finish(true)
 		return
 	# (how large the hand's own measure is next to the usual figure's)
 	var k := TALL / (_reach(bones) * bones.get_bone_global_rest(right).basis.get_scale().x)
@@ -162,10 +161,10 @@ func _own(c: Dictionary, kind: String, rig: Dictionary) -> void:
 	var dress := Dress.new(c, skin, k, hold)
 	dress.hold("main", hands.main)
 	dress.hold("off", hands.off)
-	held.append(_suit(dress.out, skin))
+	_hold(_suit(dress.out, skin))
 	_arm(c, "main", hands.main, k, hold, 1.0)
 	_arm(c, "off", hands.off, k, hold, 0.75)
-	_shadow("")
+	_finish(true)
 
 
 # What the bone of a hand is called (mixamorig:RightHand, however the ":" was written down).
@@ -211,8 +210,11 @@ func _usual(c: Dictionary) -> void:
 				_solid.erase(m)
 				m.queue_free()
 				continue
-		elif of.contains("Superhero") and Dress.hue(c, "skin"):
-			tint = Paint.light(Color.hex(Dress.hue(c, "skin") << 8 | 255))
+		elif of.contains("Superhero"):
+			if Dress.choice(c, "face"):
+				m.mesh = _with_face(m, Dress.choice(c, "face"))
+			if Dress.hue(c, "skin"):
+				tint = Paint.light(Color.hex(Dress.hue(c, "skin") << 8 | 255))
 		var picture := (m.mesh.surface_get_material(0) as BaseMaterial3D).albedo_texture
 		_wear(m, {picture = picture, tint = Vector4(tint.x, tint.y, tint.z, 1)})
 	var skin := _solid[0].skin
@@ -220,7 +222,7 @@ func _usual(c: Dictionary) -> void:
 	dress.hold("main", "hand_r")
 	dress.hold("off", "hand_l")
 	if fights:
-		held.append(_suit(dress.out, skin))
+		_hold(_suit(dress.out, skin))
 		dress = Dress.new(c, skin)
 	dress.wear()
 	_suit(dress.out, skin)
@@ -228,19 +230,45 @@ func _usual(c: Dictionary) -> void:
 	_arm(c, "main", "hand_r", 1, Basis(Vector3.RIGHT, 1.22), 1)
 	_arm(c, "off", "hand_l", 1, Basis(Vector3.RIGHT, PI / 2), 1)
 	body.scale = Vector3.ONE * TALL * float({tank = 1.12, sabotager = 0.9}.get(c.role, 1.0))
-	_shadow("")
+	_finish(true)
 
 
-# (No shadow falls on a champion: they must stand out wherever they are.)
+# The same body with another jaw: 1 round, 2 angular, 3 broad (reshape in js/atelier.js).
+static func _with_face(m: MeshInstance3D, face: int) -> Mesh:
+	var key := [m.mesh, face]
+	if _faces.has(key):
+		return _faces[key]
+	var out := ArrayMesh.new()
+	for s in m.mesh.get_surface_count():
+		var a := m.mesh.surface_get_arrays(s)
+		var spots: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var which: PackedInt32Array = a[Mesh.ARRAY_BONES]
+		var how: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
+		var each := which.size() / spots.size()
+		for i in spots.size():
+			if m.skin.get_bind_name(which[i * each]) != "Head" or how[i * each] <= 0.5:
+				continue
+			var local := m.skin.get_bind_pose(which[i * each])
+			var v := local * spots[i]
+			var jaw := clampf((0.12 - v.y) / 0.13, 0, 1)
+			v.x *= 1 + [0.2, -0.16, 0.32][face - 1] * jaw
+			v.y += [0.019, -0.018, 0.0][face - 1] * jaw
+			v.z += [0.0, 0.008, 0.006][face - 1] * jaw
+			spots[i] = local.affine_inverse() * v
+		a[Mesh.ARRAY_VERTEX] = spots
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+		out.surface_set_material(s, m.mesh.surface_get_material(s))
+	_faces[key] = out
+	return out
+
+
+func _hold(m: MeshInstance3D) -> void:
+	if m:
+		_held.append(m)
+
+
 func _wear(m: MeshInstance3D, what: Dictionary) -> void:
-	what.open = not shaded
-	if fights and not what.get("glow"):
-		what.glow = Vector3.ONE * 1e-6
-	var paint := Paint.make(what)
-	m.material_override = paint
-	_paints.append(paint)
-	if fights:
-		_worn.append([m, paint, what])
+	_whats[m] = what
 
 
 # What they wear, as one more mesh moved by the same bones.
@@ -273,84 +301,68 @@ func _arm(c: Dictionary, slot: String, bone: String, k: float, hold: Basis, shie
 	var guard := key in ["shield", "buckler"]
 	var turn := Basis(Vector3.BACK, PI / 2) if guard else hold
 	var s: float = Dress.HELD[key][1] * k * (shield if guard else 1.0)
-	var hand := BoneAttachment3D.new()
-	bones.add_child(hand)
-	hand.bone_name = bone
 	for p: Array in _pieces(Dress.HELD[key][0]):
 		var at := Transform3D(turn * Basis.from_scale(Vector3.ONE * s), (Vector3(0.05, 0.05, 0) if guard else Vector3(-0.03, 0.09, 0)) * k)
-		var m := MeshInstance3D.new()
-		m.mesh = p[0]
-		m.transform = at * (p[1] as Transform3D)
-		m.layers = Paint.MAIN
-		hand.add_child(m)
-		_wear(m, {picture = p[2]})
-		_in_hand.append([p[0], bone, m.transform])
-	held.append(hand)
+		_in_hand.append([p[0], bone, at * (p[1] as Transform3D), p[2]])
 
 
-# Their shadow: everything the bones move, in one go. (The same for all who have the same model.)
-func _shadow(same: String) -> void:
-	var mesh: ArrayMesh = _shadows.get(same)
-	if not mesh:
-		var spots := PackedVector3Array()
-		var which := PackedInt32Array()
-		var how := PackedFloat32Array()
-		var index := PackedInt32Array()
+# Everything is there: each part gets its paint. All that the bones move becomes one mesh, which also throws the
+# shadow: so the limbs are worked out once for a picture, and all of them is one thing to draw.
+func _finish(casts: bool) -> void:
+	if shaded:
+		# (what shadows fall on cannot be drawn into the very picture those are read from)
 		for m in _solid:
-			# (Each part is stored in a measure of its own, which its skin undoes: all go into the first one's.)
-			var fit := _solid[0].skin.get_bind_pose(0).affine_inverse() * m.skin.get_bind_pose(0)
-			for s in m.mesh.get_surface_count():
-				var a := m.mesh.surface_get_arrays(s)
-				var from := spots.size()
-				spots.append_array(fit * (a[Mesh.ARRAY_VERTEX] as PackedVector3Array))
-				which.append_array(a[Mesh.ARRAY_BONES])
-				how.append_array(a[Mesh.ARRAY_WEIGHTS])
-				for i: int in a[Mesh.ARRAY_INDEX]:
-					index.append(from + i)
-		for h in _in_hand:
-			_shade_in_hand(h, spots, which, how, index)
-		var all := []
-		all.resize(Mesh.ARRAY_MAX)
-		all[Mesh.ARRAY_VERTEX] = spots
-		all[Mesh.ARRAY_BONES] = which
-		all[Mesh.ARRAY_WEIGHTS] = how
-		all[Mesh.ARRAY_INDEX] = index
-		mesh = ArrayMesh.new()
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, all)
-		if same:
-			_shadows[same] = mesh
-	var s := MeshInstance3D.new()
-	s.mesh = mesh
-	s.skin = _solid[0].skin
-	s.layers = Paint.SHADE
-	s.material_override = Paint.shade()
-	_solid[0].get_parent().add_child(s)
-	s.skeleton = s.get_path_to(bones)
-
-
-# What lies in a hand throws its shadow with the rest: as if it hung on that one bone.
-func _shade_in_hand(h: Array, spots: PackedVector3Array, which: PackedInt32Array, how: PackedFloat32Array, index: PackedInt32Array) -> void:
-	var skin := _solid[0].skin
-	var bone := bones.find_bone(h[1])
-	var bind := -1
-	for i in skin.get_bind_count():
-		if skin.get_bind_bone(i) == bone or skin.get_bind_name(i) == h[1]:
-			bind = i
-	if bind < 0:
+			m.layers = Paint.MAIN
+			_paint(m, _whats[m])
+			var s := MeshInstance3D.new()
+			s.mesh = m.mesh
+			s.skin = m.skin
+			s.layers = Paint.SHADE
+			s.material_override = Paint.shade()
+			m.get_parent().add_child(s)
+			s.skeleton = s.get_path_to(bones)
 		return
-	var at := skin.get_bind_pose(bind).affine_inverse() * (h[2] as Transform3D)
-	var each := roundi(float(which.size()) / spots.size())
-	for s in (h[0] as Mesh).get_surface_count():
-		var a := (h[0] as Mesh).surface_get_arrays(s)
-		var from := spots.size()
-		var more: PackedVector3Array = at * (a[Mesh.ARRAY_VERTEX] as PackedVector3Array)
-		spots.append_array(more)
-		for i in more.size():
-			for k in each:
-				which.append(bind)
-				how.append(0.0 if k else 1.0)
-		for i: int in a[Mesh.ARRAY_INDEX]:
-			index.append(from + i)
+	var first := _solid[0]
+	if _solid.size() > 1 or _in_hand:
+		_join(first)
+	var what: Dictionary = _whats[first]
+	what.casts = casts
+	first.layers = Paint.MAIN | Paint.SHADE if casts else Paint.MAIN
+	_paint(first, what)
+	_whats.clear()
+
+
+# (No shadow falls on a champion: they must stand out wherever they are.)
+func _paint(m: MeshInstance3D, what: Dictionary) -> void:
+	what.open = not shaded
+	if fights and not what.get("glow"):
+		what.glow = Vector3.ONE * 1e-6
+	var paint := Paint.make(what)
+	m.material_override = paint
+	_paints.append(paint)
+	if fights:
+		_worn.append([m, paint, what])
+
+
+func _join(first: MeshInstance3D) -> void:
+	var j := Joined.new()
+	for m in _solid:
+		# (Each part is stored in a measure of its own, which its skin undoes: all go into the first one's.)
+		var fit := first.skin.get_bind_pose(0).affine_inverse() * m.skin.get_bind_pose(0)
+		j.add(m.mesh, fit, _whats[m].get("picture"), _whats[m].get("tint", Vector4.ONE), m in _held)
+	for h in _in_hand:
+		var bone := bones.find_bone(h[1])
+		for i in first.skin.get_bind_count():
+			if first.skin.get_bind_bone(i) == bone or first.skin.get_bind_name(i) == h[1]:
+				j.add(h[0], first.skin.get_bind_pose(i).affine_inverse() * (h[2] as Transform3D), h[3], Vector4.ONE, true, i)
+				break
+	first.mesh = j.mesh()
+	for m in _solid:
+		if m != first:
+			m.queue_free()
+	_solid = [first]
+	_held.clear()
+	_whats[first] = {joined = j.pictures}
 
 
 # Champions move under the game's control: the hips keep their height but not any drift over the ground.
@@ -388,6 +400,15 @@ func gleam(by: Vector3) -> void:
 		p.set_shader_parameter("glow", by)
 
 
+## Puts away what they hold, or takes it up again.
+func put_away(what: bool) -> void:
+	if what == _away:
+		return
+	_away = what
+	for p in _paints:
+		p.set_shader_parameter("bare", 1.0 if what else 0.0)
+
+
 ## How much of them can be seen (1: they are solid).
 func fade(much: float) -> void:
 	for w in _worn:
@@ -398,6 +419,7 @@ func fade(much: float) -> void:
 				what.ghost = true
 				_faded[paint] = Paint.make(what)
 				_paints.append(_faded[paint])
+				_faded[paint].set_shader_parameter("bare", 1.0 if _away else 0.0)
 			paint = _faded[paint]
 			var t: Vector4 = w[2].get("tint", Vector4.ONE)
 			paint.set_shader_parameter("tint", Vector4(t.x, t.y, t.z, t.w * much))

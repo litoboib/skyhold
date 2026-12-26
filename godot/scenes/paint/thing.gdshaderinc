@@ -12,6 +12,23 @@ uniform sampler2D picture : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec2 drift; // how far the picture has moved
 #endif
 #endif
+#ifdef JOINED
+// Several things in one mesh (figure.gd): CUSTOM0 says of each corner its colour, and which picture it wears (0:
+// none), 8 more if it is held in a hand.
+uniform sampler2D picture_1 : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D picture_2 : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D picture_3 : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D picture_4 : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D picture_5 : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float bare = 0.0; // 1: what they hold is put away
+varying vec3 own;
+varying flat float wears;
+#endif
+#ifdef CASTS
+// It is also what the sun's camera sees (shade.gdshader).
+const float DEEP = 70.0; // (as in light.gd)
+varying float deep;
+#endif
 #ifdef PANES
 uniform sampler2D panes : filter_linear_mipmap, repeat_enable;
 uniform float alone = 0.0; // how bright the windows are of one that is not part of a crowd
@@ -56,6 +73,16 @@ varying float knows;
 #endif
 
 void vertex() {
+#ifdef JOINED
+	own = CUSTOM0.rgb;
+	wears = mod(CUSTOM0.a, 8.0);
+	if (CUSTOM0.a > 7.5 && bare > 0.5) {
+		VERTEX = vec3(0.0);
+	}
+#endif
+#ifdef CASTS
+	deep = -(MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).z / DEEP;
+#endif
 	vec4 w = MODEL_MATRIX * vec4(VERTEX, 1.0);
 #ifdef GROUND
 	w.xz = clamp(w.xz, vec2(0.0), whole);
@@ -78,6 +105,15 @@ void vertex() {
 }
 
 void fragment() {
+#ifdef CASTS
+	if ((CAMERA_VISIBLE_LAYERS & 1u) == 0u) {
+		float a = floor(clamp(deep, 0.0, 0.99999) * 16777216.0);
+		ALBEDO = on_screen(vec3(floor(a / 65536.0), mod(floor(a / 256.0), 256.0), mod(a, 256.0)) / 255.0);
+#ifdef SEE_THROUGH
+		ALPHA = 1.0;
+#endif
+	} else {
+#endif
 #ifdef HOLE
 	// A wall in front never hides the party: it opens round the leader, on the camera's side.
 	vec2 off = at.xz - leader.xz;
@@ -107,6 +143,22 @@ void fragment() {
 	p.rgb = min(p.rgb * dye, 1.0);
 #endif
 	c *= vec4(as_light(p.rgb), p.a);
+#endif
+#ifdef JOINED
+	c.rgb *= own;
+	vec2 x = dFdx(UV);
+	vec2 y = dFdy(UV);
+	if (wears > 4.5) {
+		c.rgb *= as_light(textureGrad(picture_5, UV, x, y).rgb);
+	} else if (wears > 3.5) {
+		c.rgb *= as_light(textureGrad(picture_4, UV, x, y).rgb);
+	} else if (wears > 2.5) {
+		c.rgb *= as_light(textureGrad(picture_3, UV, x, y).rgb);
+	} else if (wears > 1.5) {
+		c.rgb *= as_light(textureGrad(picture_2, UV, x, y).rgb);
+	} else if (wears > 0.5) {
+		c.rgb *= as_light(textureGrad(picture_1, UV, x, y).rgb);
+	}
 #endif
 #ifdef CORNERS
 	c *= COLOR;
@@ -154,5 +206,8 @@ void fragment() {
 	ALBEDO = on_screen(shown);
 #ifdef SEE_THROUGH
 	ALPHA = c.a;
+#endif
+#ifdef CASTS
+	}
 #endif
 }

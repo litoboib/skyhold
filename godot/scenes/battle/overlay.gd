@@ -4,6 +4,8 @@
 class_name Overlay
 extends CanvasLayer
 
+const WAVES := 72
+
 var loot := Loot.new()
 var shown: Array[Dictionary] = []  ## who is on the screen and where: o, unit, p (over the head), foot
 ## The bottom edge of the message at the top of the screen, and how wide it is (ui/ says; none: an empty one). The
@@ -48,9 +50,7 @@ func _init(of: BattleView) -> void:
 	var falls := ShaderMaterial.new()
 	falls.shader = load("res://scenes/battle/weather.gdshader")
 	_falls.material = falls
-	var sheet := PlaneMesh.new()
-	sheet.size = Vector2.ONE
-	_falls.mesh = sheet
+	_falls.mesh = _scattered(1400)
 	_falls.visible = false
 	add_child(_falls)
 
@@ -71,6 +71,34 @@ func step(dt: float) -> void:
 	_face.queue_redraw()
 
 
+# One sheet for the light of the snow, then so many drops or flakes: what each corner says, weather.gdshader reads.
+static func _scattered(most: int) -> ArrayMesh:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 7
+	var spots := PackedVector2Array()
+	var corners := PackedVector2Array()
+	var own := PackedColorArray()
+	var index := PackedInt32Array()
+	for i in most + 1:
+		var at := Vector2(dice.randf(), dice.randf())
+		var c := Color(dice.randf(), dice.randf(), dice.randf(), dice.randf())
+		for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+			spots.append(at)
+			corners.append(corner)
+			own.append(c)
+		for k: int in [0, 1, 2, 0, 2, 3]:
+			index.append(i * 4 + k)
+	var all := []
+	all.resize(Mesh.ARRAY_MAX)
+	all[Mesh.ARRAY_VERTEX] = spots
+	all[Mesh.ARRAY_TEX_UV] = corners
+	all[Mesh.ARRAY_COLOR] = own
+	all[Mesh.ARRAY_INDEX] = index
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, all)
+	return out
+
+
 # (It stands still while the game waits, and where moving things are turned off.)
 func _rain(dt: float, size: Vector2) -> void:
 	var R := Fray.R
@@ -80,10 +108,11 @@ func _rain(dt: float, size: Vector2) -> void:
 	if not _falls.visible:
 		return
 	if Fray.moves and Fray.num(R, "speed", 1) and not R.get("over"):
-		_fell = fposmod(_fell + dt, 3)
+		_fell = fposmod(_fell + dt, 600)
 	var m: ShaderMaterial = _falls.material
 	m.set_shader_parameter("size", size)
 	m.set_shader_parameter("snow", now == "Blizzard")
+	m.set_shader_parameter("many", size.x * size.y / (1900.0 if now == "Blizzard" else 700.0))
 	m.set_shader_parameter("time", _fell)
 
 
@@ -123,9 +152,8 @@ func _draw_face() -> void:
 	for u: Dictionary in R.units:
 		_champion(x, u, crowd)
 	var last: Array[Array] = []
-	for g: Dictionary in R.gobs:
-		if not g.dead and not g.get("breach") and R.t >= Fray.num(g, "spawnAt") and Fray.in_sight(g):
-			_monster(x, g, crowd, last)
+	for g in Fray.up:
+		_monster(x, g, crowd, last)
 	# The guards of the opening's street, and the necromancer's dead: a friend's bar, not a monster's.
 	for k: Dictionary in Fray.list(R, "clones"):
 		if k.get("guard") or k.get("minion"):
@@ -166,14 +194,14 @@ func _champion(x: Pen, u: Dictionary, crowd: bool) -> void:
 		var m := _battle.screen(u.x, 0.75, u.y)
 		var r := maxf(14, absf(_battle.screen(u.x + 20, 0.75, u.y).x - m.x) * 1.15)
 		var a: float = 0.5 + 0.5 * sin(Fray.R.t * 20) if bubble < 1 else 1.0
-		var c := Pen.hue("#8fd8ff")
-		x.soft = Pen.sunny(m.x - r * 0.2, m.y - r * 0.25, r * 1.3, [[0.0, Color(0.9, 0.97, 1, 0.22 * a)], [0.6, Color(c, 0.1 * a)], [1.0, Color(c, 0.32 * a)]])
-		x.line = Color(Pen.hue("#c8eeff"), 0.5 * a)
-		x.wide = 1.5
-		x.ring(m.x, m.y, r)
-		x.fill()
-		x.soft = {}
-		x.stroke()
+		if a == 1:
+			r = roundf(r * 2) / 2
+			x.stamp(["bubble", r], Transform2D(0, m), _bubble.bind(r, 1.0))
+		else:
+			x.save()
+			x.shift(m.x, m.y)
+			_bubble(x, r, a)
+			x.restore()
 	var much: float = u.hp / u.max
 	_bar(x, p, 30, much, "#4fd17a" if much > 0.35 else "#e0402a")
 	var mid := _battle.screen(u.x, 0.7, u.y)
@@ -193,6 +221,17 @@ func _champion(x: Pen, u: Dictionary, crowd: bool) -> void:
 		x.fill()
 	if u.get("tag") and Fray.num(u, "tagT") > 0:
 		x.words(u.tag, p.x, p.y - 20, _font, 11 * Fray.writing, Pen.hue("#ffe9a8"))
+
+
+static func _bubble(x: Pen, r: float, a: float) -> void:
+	var c := Pen.hue("#8fd8ff")
+	x.soft = Pen.sunny(-r * 0.2, -r * 0.25, r * 1.3, [[0.0, Color(0.9, 0.97, 1, 0.22 * a)], [0.6, Color(c, 0.1 * a)], [1.0, Color(c, 0.32 * a)]])
+	x.line = Color(Pen.hue("#c8eeff"), 0.5 * a)
+	x.wide = 1.5
+	x.ring(0, 0, r)
+	x.fill()
+	x.soft = {}
+	x.stroke()
 
 
 func _monster(x: Pen, g: Dictionary, crowd: bool, last: Array[Array]) -> void:
@@ -261,9 +300,20 @@ func _standard(x: Pen, camp: Dictionary, at: Vector2, size: float) -> void:
 	var free := Fray.yes(camp.get("freed"))
 	var age := 4 - Fray.num(camp, "cheer") if free and Fray.moves else 4.0
 	var wave: float = Fray.R.t * 4 + Fray.num(camp, "i") if Fray.moves else 0.0
-	x.save()
-	x.shift(at.x, at.y)
-	x.stretch(size, size)
+	var place := Transform2D(0, Vector2(size, size), 0, at)
+	if age < 1.5:
+		x.save()
+		x.shift(at.x, at.y)
+		x.stretch(size, size)
+		_flag(x, free, age, wave)
+		x.restore()
+	else:
+		# (it waves in so many steps, each drawn once)
+		var step := roundi(fposmod(wave, TAU) / TAU * WAVES) % WAVES
+		x.stamp(["flag", free, step], place, _flag.bind(free, age, step * TAU / WAVES))
+
+
+static func _flag(x: Pen, free: bool, age: float, wave: float) -> void:
 	x.ink = Pen.hue("#0c1019aa")
 	x.begin()
 	x.oval(0, 0, 10, 3)
@@ -322,7 +372,6 @@ func _standard(x: Pen, camp: Dictionary, at: Vector2, size: float) -> void:
 		for p: Vector2 in [Vector2(-9, -6), Vector2(0, 1), Vector2(9, -6), Vector2(6, 3), Vector2(0, 7), Vector2(-6, 3)]:
 			x.to(p.x, p.y)
 	x.fill()
-	x.restore()
 
 
 # A warm glow round torches and spells.
