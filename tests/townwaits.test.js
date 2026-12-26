@@ -142,7 +142,9 @@ module.exports = {
         return {
           there: !!place && !!place.tag,
           listed: listed.filter(n => /Blacksmith|Apothecary/.test(n)).sort(),
-          talk: [!!keeperOf(place.q), keeperWords(keeperOf(place.q).k, 'says', place.q)],
+          // (The smith is a model of the phone app: the single file has none, and the place's
+          // panel says the same words there.)
+          talk: [!!keeperOf(place.q), keeperWords(keeperOf(place.q)?.k, 'says', place.q)],
           atDoor: Math.hypot(SQ.x - point.door[0], SQ.z - point.door[1]) < 1.5,
           guide: guide.filter(n => /Blacksmith|Apothecary/.test(n)),
         };
@@ -153,7 +155,7 @@ module.exports = {
           there: true,
           listed: ['⚗️ Apothecary · not open yet', '🔨 Blacksmith · no forge yet'],
           talk: [
-            true,
+            !process.env.TEST_DIST,
             'No forge burns here yet. Build a Smithy on a free lot and the smith sets to work here.',
           ],
           atDoor: true,

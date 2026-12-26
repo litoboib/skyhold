@@ -16,7 +16,7 @@ const KB = 1024,
     // portraits under the attack button and three more finds (600 lines; the file was 3104 KB).
     // Back to 3100 KB later that day: the models' descriptions are packed as text with shorthands
     // (scripts/artpack.js), the fonts trimmed (scripts/fonts.py), the kit's textures and the SVG
-    // pictures written smaller: 2948 KB, with nothing a player sees changed.
+    // pictures written smaller: 2984 KB, with nothing a player sees changed.
     file: 3100 * KB,
     // three.js, cut down to the parts the game uses (scripts/vendor3d.js).
     three: 650 * KB,

@@ -21,18 +21,20 @@ function fallen() {
   Object.assign(g, { k: 'goblin', rng: 0, boss: true, hp: 9999, max: 9999, spawnAt: 0 });
   Object.assign(g, { x: next.x + 20, y: next.y, aggro: true, cd: 0, spd: 0, tgt: next });
   R.units.forEach(u => Object.assign(u, { manual: true, cd: 99, hp: u.max }));
-  Object.assign(lead, { hp: 0, dead: true });
   return [lead.name, next.name];
 }
+// (The leader dies in the same go as the step that tells of it: on the built file a drawn frame
+// between the two would pick the next leader first, js/nearby.js, and nothing would be told.)
+const dies = 'Object.assign(R.lead, { hp: 0, dead: true });';
 
 module.exports = {
   'a red circle that starts as the leader falls does not take the news of it away': () =>
     withGame({ seed: 'fell' }, async game => {
       const [lead] = await game.evaluate(fallen);
+      await game.evaluate(`() => { ${dies} raidStep(0.05); }`);
       const r = await game.evaluate(() => {
         const g = R.gobs[0],
           seen = [];
-        raidStep(0.05);
         const first = [R.msg, !!g.windup];
         // (Its whole time on the screen: three seconds of the battle.)
         for (let i = 0; i < 56; i++) {
@@ -54,9 +56,8 @@ module.exports = {
   'other news waits until the fall has been read, then shows': () =>
     withGame({ seed: 'fell' }, async game => {
       await game.evaluate(fallen);
+      await game.evaluate(`() => { R.gobs[0].cd = 99; ${dies} raidStep(0.05); }`);
       const r = await game.evaluate(() => {
-        R.gobs[0].cd = 99;
-        raidStep(0.05);
         const fell = R.msg;
         raidToast('first');
         raidToast('second');

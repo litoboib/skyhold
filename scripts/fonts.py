@@ -14,9 +14,9 @@ What is kept:
   one in another alphabet is drawn in the phone's own font, as it always was);
 - every other character of the game's own files (js/, css/, index.html) that the font can draw;
 - kerning, ligatures and the placing of accents.
-What goes: the instructions for sharpening letters on low-resolution Windows screens (more than
-half of MedievalSharp; phones and Macs never used them), fractions written small (the game sets
-none), and characters no screen of the game can show (loose accents, a few signs).
+What goes: fractions written small (the game sets none), and characters no screen of the game
+can show (loose accents, a few signs). The instructions for sharpening letters on low-resolution
+screens stay, for the letters kept: where they are used they also set how wide a letter is.
 """
 import glob
 import os
@@ -69,7 +69,9 @@ def main():
         options = subset.Options()
         options.flavor = 'woff2'
         options.layout_features = FEATURES
-        options.hinting = False
+        # (Kept: without them GitHub's machines, and Windows, set every letter a little wider, and
+        # lines that fitted wrapped: a bar before a defense grew a fourth line.)
+        options.hinting = True
         options.notdef_outline = True
         sub = subset.Subsetter(options)
         sub.populate(unicodes=sorted(keep & has))
