@@ -106,6 +106,36 @@ module.exports = {
       ok(r.msg && !/promo\./.test(r.msg), 'no message: ' + r.msg);
       ok(r.alive ? r.star >= 1 : r.usel === 0, 'a result that does not fit: ' + JSON.stringify(r));
     }),
+  'the list of the fallen says where each of them died, also in the Mist': () =>
+    withPage({ seed: 'graves' }, async page => {
+      await newGame(page, 2);
+      const said = await page.evaluate(() => {
+        const how = [
+          { L: 1 },
+          { L: 1, by: 'fight' },
+          { L: 1, town: 1, by: 'defence' },
+          { L: 1, by: 'trip' },
+          { L: 1, by: 'hunger' },
+          { L: 1, by: 'rite' },
+        ];
+        S.fallen = how.map((d, i) => ({ n: 'N' + i, r: 'Tank', ...d }));
+        const el = document.createElement('div');
+        el.innerHTML = fallenHtml();
+        return el
+          .querySelector('p')
+          .innerHTML.split('<br>')
+          .map(x => x.split('Tank, ')[1])
+          .reverse();
+      });
+      eq(said, [
+        'fell on level 1',
+        'fell on level 1',
+        'fell defending the town',
+        'fell in the Mist',
+        'starved in the Mist',
+        'died in the promotion rite',
+      ]);
+    }),
   'a fallen town shows the lost screen, and founding a new town starts over': () =>
     withPage(async page => {
       await newGame(page, 4);

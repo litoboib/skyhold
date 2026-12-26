@@ -9,7 +9,7 @@ import { raidSelect, raidWheelUnit } from './raidcontrol.js';
 import { miniIsOpen, miniToggle } from './minimap.js';
 import { dashNow } from './slidedash.js';
 import { raidOrderMove } from './raidorders.js';
-import { asideNext, delveLeadPick, delveShown, delveTap } from './delve.js';
+import { asideNext, delveLead, delveShown, delveTap } from './delve.js';
 import { IN, inPanel } from './interior.js';
 import { iBlocked } from './interiorwalk.js';
 import { TW, twNext, twStop } from './townwalk.js';
@@ -247,7 +247,7 @@ export function raidNudge(dx, dy) {
     const from = R.brief && s.order?.k === 'move' ? s.order : s;
     raidOrderMove(s, from.x + dx * 48, from.y + dy * 48);
   } else if (R.ex) {
-    if (!R.lead || R.lead.dead) R.lead = delveLeadPick();
+    delveLead(); // (someone living leads, and the fall of the last is told)
     if (R.lead) delveTap(R.lead.x + dx * STRIDE, R.lead.y + dy * STRIDE);
   }
 }

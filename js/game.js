@@ -45,6 +45,7 @@ import * as m_core from './core.js';
 import * as m_clock from './clock.js';
 import * as m_dom from './dom.js';
 import * as m_buttons from './buttons.js';
+import * as m_pages from './pages.js';
 import * as m_settings from './settings.js';
 import * as m_anim from './anim.js';
 import * as m_weather from './weather.js';
@@ -84,6 +85,7 @@ import * as m_openingstreet from './openingstreet.js';
 import * as m_pack from './pack.js';
 import * as m_wear from './wear.js';
 import * as m_tripgear from './tripgear.js';
+import * as m_raidnews from './raidnews.js';
 import * as m_mist from './mist.js';
 import * as m_camping from './camping.js';
 import * as m_mistfoes from './mistfoes.js';
@@ -130,6 +132,7 @@ import * as m_raidparty from './raidparty.js';
 import * as m_fingers from './fingers.js';
 import * as m_ahead from './ahead.js';
 import * as m_raidscreen from './raidscreen.js';
+import * as m_raidloop from './raidloop.js';
 import * as m_raidhudmist from './raidhudmist.js';
 import * as m_raidwheel from './raidwheel.js';
 import * as m_raidtaps from './raidtaps.js';
@@ -208,6 +211,9 @@ import * as m_square3dlife from './square3dlife.js';
 import * as m_square3dkeepers from './square3dkeepers.js';
 import * as m_square3dsight from './square3dsight.js';
 import * as m_square3dramp from './square3dramp.js';
+import * as m_stonebridgetrim from './stonebridgetrim.js';
+import * as m_square3dtrim from './square3dtrim.js';
+import * as m_square3dsmoke from './square3dsmoke.js';
 import * as m_square3dbridge from './square3dbridge.js';
 import * as m_square3dbuild from './square3dbuild.js';
 import * as m_square3dview from './square3dview.js';
@@ -232,6 +238,7 @@ import * as m_delve3dtown from './delve3dtown.js';
 import * as m_delve3dfield from './delve3dfield.js';
 import * as m_delve3dprops from './delve3dprops.js';
 import * as m_delve3dpaint from './delve3dpaint.js';
+import * as m_beast3dshape from './beast3dshape.js';
 import * as m_beast3d from './beast3d.js';
 import * as m_delve3dready from './delve3dready.js';
 import * as m_delve3dfig from './delve3dfig.js';
@@ -254,6 +261,7 @@ import * as m_taxview from './taxview.js';
 import * as m_jailview from './jailview.js';
 import * as m_ask from './ask.js';
 import * as m_ui from './ui.js';
+import * as m_unitspage from './unitspage.js';
 import * as m_audio from './audio.js';
 import * as m_keys from './keys.js';
 import * as m_stick from './stick.js';
@@ -316,6 +324,7 @@ for (const m of [
   m_clock,
   m_dom,
   m_buttons,
+  m_pages,
   m_settings,
   m_anim,
   m_weather,
@@ -355,6 +364,7 @@ for (const m of [
   m_pack,
   m_wear,
   m_tripgear,
+  m_raidnews,
   m_mist,
   m_camping,
   m_mistfoes,
@@ -401,6 +411,7 @@ for (const m of [
   m_fingers,
   m_ahead,
   m_raidscreen,
+  m_raidloop,
   m_raidhudmist,
   m_raidwheel,
   m_raidtaps,
@@ -479,6 +490,9 @@ for (const m of [
   m_square3dkeepers,
   m_square3dsight,
   m_square3dramp,
+  m_stonebridgetrim,
+  m_square3dtrim,
+  m_square3dsmoke,
   m_square3dbridge,
   m_square3dbuild,
   m_square3dview,
@@ -503,6 +517,7 @@ for (const m of [
   m_delve3dfield,
   m_delve3dprops,
   m_delve3dpaint,
+  m_beast3dshape,
   m_beast3d,
   m_delve3dready,
   m_delve3dfig,
@@ -525,6 +540,7 @@ for (const m of [
   m_jailview,
   m_ask,
   m_ui,
+  m_unitspage,
   m_audio,
   m_keys,
   m_stick,

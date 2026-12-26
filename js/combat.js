@@ -81,7 +81,14 @@ export function runResult(w, team, L, buried = false) {
     k = dead.length,
     cl = v => Math.max(0, Math.min(100, v));
   if (team.length)
-    reportTown(t(w ? 'raid.news.won' : 'raid.news.back', { level: L, n: team.length - k }));
+    reportTown(
+      t(buried ? 'raid.news.mist' : w ? 'raid.news.won' : 'raid.news.back', {
+        level: L,
+        left: t(team.length - k === 1 ? 'raid.news.leftOne' : 'raid.news.left', {
+          n: team.length - k,
+        }),
+      }),
+    );
   const fell = buried ? dead : bury(dead, { L, by: 'fight' }),
     names = new Set(team.map(t => t.name)),
     went = allC().filter(c => names.has(c.name));

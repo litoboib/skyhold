@@ -24,7 +24,8 @@ const toDawn = (/** @type {any} */ r) => 24 - (hoursOut(r) % 24);
 
 /**
  * How the food holds out to the end of the trip if `less` of it is given away: the day of the first
- * missed meal (0: none), and the day somebody starves (0: nobody). The very meals of js/mist.js.
+ * missed meal (0: none), and the day somebody starves (0: nobody; all: whether
+ * none of them lives to the end). The very meals of js/mist.js.
  */
 export function foodAhead(/** @type {any} */ r, less = 0) {
   const m = r.mist,
@@ -34,14 +35,16 @@ export function foodAhead(/** @type {any} */ r, less = 0) {
     at = r.t,
     missed = 0;
   for (let meal = m.nextMeal; ; meal += m.meal) {
-    const to = Math.min(meal, m.duration);
+    const to = Math.min(meal, m.duration),
+      lasting = (/** @type {{ hunger: number }} */ u) => (u.hunger * m.hour) / TRIP.hunger,
+      all = us.every((/** @type {any} */ u) => u.unfed && lasting(u) <= m.duration - at);
     for (const u of us) {
       if (!u.unfed) continue;
-      const lasts = (u.hunger * m.hour) / TRIP.hunger;
-      if (lasts <= to - at) return { missed: missed || day(at), starves: day(at + lasts) };
+      if (lasting(u) <= to - at)
+        return { missed: missed || day(at), starves: day(at + lasting(u)), all };
       u.hunger -= (TRIP.hunger * (to - at)) / m.hour;
     }
-    if (meal >= m.duration) return { missed, starves: 0 };
+    if (meal >= m.duration) return { missed, starves: 0, all: false };
     at = to;
     us.sort((/** @type {any} */ a, /** @type {any} */ b) => a.hunger - b.hunger);
     for (const u of us) {
@@ -69,7 +72,7 @@ export const MORE_ANSWERS = {
   traveler(r) {
     const n = dayMeals(r),
       off = r.mist.rations < n,
-      { missed, starves } = foodAhead(r, off ? 0 : n);
+      { missed, starves, all } = foodAhead(r, off ? 0 : n);
     return [
       answer(
         'share',
@@ -77,7 +80,7 @@ export const MORE_ANSWERS = {
         off
           ? t('find.traveler.none')
           : starves
-            ? t('find.traveler.starve', { day: starves })
+            ? t(all ? 'find.traveler.starveAll' : 'find.traveler.starve', { day: starves })
             : missed
               ? t('find.traveler.hungry', { day: missed })
               : t('find.traveler.enough'),

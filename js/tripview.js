@@ -17,6 +17,7 @@ import { R } from './raid.js';
 import { within } from './finds.js';
 import { farNow, farTap, findsDraw, openFind } from './findsview.js';
 import { MAP_BUTTONS } from './buttons.js';
+import { raidHide } from './raidcontrol.js';
 
 const esc = x =>
   String(x ?? '')
@@ -37,7 +38,7 @@ const hurt = r => r.units.some(u => !u.dead && u.hp / u.max < 0.4),
   hungry = r => r.units.some(u => !u.dead && (u.hunger ?? 100) < 50);
 function chipDraw() {
   const r = trip();
-  chip.hidden = !r || !!R || UI.busy || !byId('settings').hidden;
+  raidHide(chip, !r || !!R || UI.busy || !byId('settings').hidden);
   if (!r || chip.hidden) return;
   const m = mistStatus(r),
     alarm = hungry(r) ? t('trip.chipHungry') : hurt(r) ? t('trip.chipHurt') : '',
@@ -88,10 +89,17 @@ function pageHtml(r) {
     doing = t('trip.doing.' + (m.sleepUntil ? 'sleep' : m.doing || 'wait'));
   const food =
     m.rations > 0
-      ? t(m.foodDays === 1 ? 'trip.foodLeftOne' : 'trip.foodLeft', {
-          n: m.rations,
-          days: m.foodDays,
-        })
+      ? t(
+          m.rations === 1
+            ? 'trip.foodLeftLast'
+            : m.foodDays === 1
+              ? 'trip.foodLeftOne'
+              : 'trip.foodLeft',
+          {
+            n: m.rations,
+            days: m.foodDays,
+          },
+        )
       : t('trip.foodLeftNone');
   return `<div class="tcol"><p class="tnow"><b>${doing}</b> · ${t(m.night ? 'trip.nightTime' : 'trip.dayTime')}${m.sleepUntil ? `<small>${t('trip.asleep', { n: TRIP.sleepSpeed })}</small>` : ''}</p>${m.ask ? `<button type="button" class="asknow" data-trip="ask">${t('trip.chipAsk')} · ${t('find.answer')}</button>` : ''}
     <ul class="twho">${r.units.map(whoHtml).join('')}</ul></div>
@@ -121,7 +129,7 @@ export function reportHtml() {
     q.win
       ? `<b>${t('trip.brought')}</b> ◆&nbsp;${q.crystals} · ${haul(q)}${q.gear.length ? '<br>' + t('trip.gear', { items: q.gear.map(esc).join(', ') }) : ''}${q.share ? '<br>' + t(q.home.length > 1 ? 'trip.shares' : 'trip.shareOne', { n: q.share, rest: q.crystals - q.share * q.home.length }) : ''}`
       : t('trip.nothingBack')
-  }<br>${t('trip.kills', { n: q.kills })}</p>${q.notes.map(n => `<p class="${q.fallen.length ? 'bad' : ''}">${n}</p>`).join('')}${
+  }<br>${t(q.kills === 1 ? 'trip.killOne' : 'trip.kills', { n: q.kills })}</p>${q.notes.map(n => `<p class="${q.fallen.length ? 'bad' : ''}">${n}</p>`).join('')}${
     q.rest && names ? `<p>${t('trip.mustRest', { days: q.rest })}</p>` : ''
   }`;
 }

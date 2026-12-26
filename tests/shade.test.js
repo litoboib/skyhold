@@ -30,7 +30,6 @@ const compare = () => {
       return { px, work: Math.round(work) };
     };
     const now = shot(),
-      again = shot(),
       { intersectsObject } = box;
     // Every tree, lamp and stall in town, and no figure skipped.
     let copies = 0,
@@ -75,12 +74,9 @@ const compare = () => {
       put(o, 'onBeforeShadow', () => (o.count = n));
       put(o, 'onBeforeRender', () => (o.count = n));
     });
-    const whole = shot(); // (every copy drawn, the shadows still chosen as the game does)
     delete box.intersectsObject; // three.js's own again: everything near throws its shadow
     const all = shot();
-    undo.forEach(f => f());
     box.intersectsObject = intersectsObject;
-    Object.assign(P, { drawElements, drawElementsInstanced });
     // How many dots of b differ from the game's picture, and where on the screen they lie.
     const differ = b => {
       const W = gl.drawingBufferWidth,
@@ -95,10 +91,14 @@ const compare = () => {
         }
       return off ? `${off} dots (x ${at[0]} to ${at[2]}, y ${at[1]} to ${at[3]})` : 0;
     };
+    // For a failure only (two more pictures, a third of a view's time on a machine with no graphics
+    // chip): is the picture the same drawn twice, and with only the copies all drawn?
     const off = differ(all),
-      // For a failure: is the picture the same drawn twice, and with only the copies all drawn?
-      why =
-        off && `the same again: ${differ(again)}; every copy, the game's shadows: ${differ(whole)}`;
+      whole = off && differ(shot()); // (every copy drawn, the shadows chosen as the game does)
+    undo.forEach(f => f());
+    const why =
+      off && `the same again: ${differ(shot())}; every copy, the game's shadows: ${whole}`;
+    Object.assign(P, { drawElements, drawElementsInstanced });
     return { off, why, over, now: now.work, all: all.work, copies, seen: new Set(all.px).size };
   };
 };
@@ -140,7 +140,12 @@ const sameAt = (hour, low) => () =>
         for (let k = 0; k < 3; k++) {
           /** @type {HTMLButtonElement} */ (turn).click();
           sqStand(x, z);
-          for (let i = 0; i < 3; i++) sqFrame(0.2); // (the camera comes along)
+          // (The camera comes along. Nobody compares these pictures, so they are not drawn: half of
+          // this test's time on a machine with no graphics chip.)
+          const { render } = T3.ren;
+          T3.ren.render = () => {};
+          for (let i = 0; i < 3; i++) sqFrame(0.2);
+          T3.ren.render = render;
           sqFrame(1);
           out.push({ at: [x, z, k], ...window.bothWays(SQ.sun, SQ.scene, SQ.cam) });
         }

@@ -4,7 +4,8 @@ const { withGame, eq, ok } = require('./lib');
 
 // These work inside the game. seen(): every square that can be walked to from the square, a
 // quarter step across, as [x, z]. gap(x, z): how far a point is from the nearest thing the game
-// draws there (a placed model's outline, or a corner stake of an empty lot; 0 inside it).
+// draws there (a placed model's outline, a corner stake of an empty lot, a grass bank or a
+// signpost; 0 inside it).
 /* global seen, gap */
 const town = fn =>
   withGame({}, async game => {
@@ -32,6 +33,30 @@ const town = fn =>
         return out;
       };
       const boxes = PLACES.placed.map(([n, ...m]) => outline(n, m).corners);
+      // The grass banks, a short piece at a time, and the posts of the hanging signs.
+      for (const b of BANKS)
+        for (const run of b.runs)
+          for (let r = run[0]; r < run.at(-2); r += 0.5) {
+            const w = bankWide(run, r);
+            if (w)
+              boxes.push(
+                [
+                  [r, 0],
+                  [r + 0.5, 0],
+                  [r + 0.5, w],
+                  [r, w],
+                ].map(p => bankAt(b, ...p)),
+              );
+          }
+      for (const [x, z] of SIGNPOSTS)
+        boxes.push(
+          [
+            [-1, -1],
+            [1, -1],
+            [1, 1],
+            [-1, 1],
+          ].map(([a, b]) => [x + a * 0.15, z + b * 0.15]),
+        );
       // Include the rotated footprints of the extra models, without walk padding.
       for (const [x, z, yaw, k] of [...ROWS, ...CARTS]) {
         const w = k ? 0.321 * k : 0.85,

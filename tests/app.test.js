@@ -1,15 +1,14 @@
 // The installable app (dist/app, made by npm run build): it has what a phone needs to install
 // it, and once opened it plays with no connection. The single file plays straight from disk.
-const { execFileSync } = require('child_process'),
-  fs = require('fs'),
+const fs = require('fs'),
   path = require('path');
-const { newContext, newGame, ok, eq, ROOT, started, reloadWith } = require('./lib');
+const { newContext, newGame, ok, eq, ROOT, started, reloadWith, buildOnce } = require('./lib');
 
 // The app's website as GitHub Pages serves it: the browser may keep every file for 10 minutes.
 // `version` is the one it has now (each is a build of its own), and `cut` breaks the page off
 // partway.
 function website() {
-  execFileSync('node', [path.join(ROOT, 'scripts/build.js')], { stdio: 'ignore' });
+  buildOnce();
   const server = require('../scripts/serve.js')(0, true),
     [usual] = /** @type {any[]} */ (server.listeners('request')),
     built = f => fs.readFileSync(path.join(ROOT, 'dist/app', f), 'utf8'),
@@ -19,6 +18,8 @@ function website() {
     site = {
       version: 1,
       cut: false,
+      down: false, // nothing can be had
+      age: 'max-age=600', // how long the browser may keep the art
       art: true, // the newest version's 3D art can be had (a file of its own, new with each version)
       url: `http://localhost:${/** @type {any} */ (server.address()).port}/dist/app/`,
       close() {
@@ -28,11 +29,12 @@ function website() {
     };
   server.removeAllListeners('request');
   server.on('request', (q, a) => {
+    if (site.down) return q.socket.destroy();
     const file = /\/dist\/app\/(index\.html|sw\.js)?(\?|$)/.exec(q.url || ''),
       art = /art\.v(\d+)\.js$/.exec(q.url || '');
     if (art) {
       if (+art[1] === site.version && !site.art) return q.socket.destroy();
-      a.writeHead(200, { 'Content-Type': 'text/javascript', 'Cache-Control': 'max-age=600' });
+      a.writeHead(200, { 'Content-Type': 'text/javascript', 'Cache-Control': site.age });
       return a.end(built(artName));
     }
     if (!file) return usual(q, a);
@@ -60,7 +62,7 @@ const version = page => page.evaluate(() => document.body.dataset.version || '')
 
 module.exports = {
   'the app installs and opens offline': async () => {
-    execFileSync('node', [path.join(ROOT, 'scripts/build.js')], { stdio: 'ignore' });
+    buildOnce();
     const server = require('../scripts/serve.js')(0, true);
     const ctx = await newContext({ viewport: { width: 400, height: 820 } });
     try {
@@ -124,7 +126,7 @@ module.exports = {
     }
   },
   'the installed app really gets the newest version, on a weak signal too': async () => {
-    execFileSync('node', [path.join(ROOT, 'scripts/build.js')], { stdio: 'ignore' });
+    buildOnce();
     const server = require('../scripts/serve.js')(0, true);
     // The website, with a newer page once `answers` is set: so many answers, then only silence.
     const [usual] = /** @type {any[]} */ (server.listeners('request')),
@@ -271,7 +273,7 @@ module.exports = {
     },
   'the single file says it cannot update itself when its town is from a newer version':
     async () => {
-      execFileSync('node', [path.join(ROOT, 'scripts/build.js')], { stdio: 'ignore' });
+      buildOnce();
       const ctx = await newContext({ viewport: { width: 640, height: 360 } });
       try {
         const page = await ctx.newPage(),
@@ -291,7 +293,7 @@ module.exports = {
     },
   // The single file opens straight from disk (no server), plays, and keeps its save.
   'the single file plays from disk and keeps its save': async () => {
-    execFileSync('node', [path.join(ROOT, 'scripts/build.js')], { stdio: 'ignore' });
+    buildOnce();
     const ctx = await newContext({ viewport: { width: 400, height: 820 } });
     try {
       const page = await ctx.newPage(),
@@ -343,6 +345,152 @@ module.exports = {
       site.close();
     }
   },
+  'a crash in the installed app traces back to the source, by either address of its page':
+    async () => {
+      const { trace } = require('../scripts/trace.js'),
+        site = website(),
+        ctx = await newContext({ viewport: { width: 844, height: 390 } });
+      try {
+        const map = JSON.parse(fs.readFileSync(path.join(ROOT, 'dist/skyhold.map.json'), 'utf8')),
+          src = fs.readFileSync(path.join(ROOT, 'js/core.js'), 'utf8').split('\n'),
+          // afford(null) fails on the line after the function's first.
+          line = src.findIndex(l => l.startsWith('export const afford =')) + 2;
+        ok(/Object\.keys\(c\)/.test(src[line - 1]), 'the line that fails: ' + src[line - 1]);
+        let last = '';
+        for (const at of ['', 'index.html', '?launch=home', 'index.html?launch=home']) {
+          const page = await ctx.newPage();
+          await page.goto(site.url + at);
+          await started(page);
+          await page.evaluate(() => void setTimeout(() => afford(null)));
+          await page.waitForSelector('.crash');
+          const report = trace(await page.inputValue('#crtxt'), map);
+          ok(report.includes(`→ js/core.js:${line}:`) && / in afford/.test(report), at + report);
+          last = report;
+          await page.close();
+        }
+        // As Safari writes the same place.
+        const at = /:(\d+:\d+)\)? → js\/core/.exec(last);
+        ok(at, 'a place in the app');
+        const safari = trace(`xY@https://a.example/skyhold/:${at[1]}`, map);
+        ok(safari.includes(`→ js/core.js:${line}:`), safari);
+      } finally {
+        await ctx.close();
+        site.close();
+      }
+    },
+  'offline with files lost from the phone the game still opens, and the next visit puts them back':
+    async () => {
+      const site = website(),
+        ctx = await newContext({ viewport: { width: 844, height: 390 } });
+      site.age = 'no-store'; // (or the browser's own copy stands in for the lost one)
+      try {
+        const page = await ctx.newPage(),
+          // Whether the phone keeps a file whose name starts so (or throws those out).
+          kept = (start, lose = false) =>
+            page.evaluate(async ([start, lose]) => {
+              let n = 0;
+              for (const k of await caches.keys())
+                for (const r of await (await caches.open(k)).keys())
+                  if (r.url.includes(start)) {
+                    n++;
+                    if (lose) await (await caches.open(k)).delete(r);
+                  }
+              return n;
+            }, /** @type {[string, boolean]} */ ([start, lose]));
+        await page.goto(site.url);
+        await started(page);
+        await newGame(page, 0);
+        await page.evaluate(() => save());
+        await page.evaluate(() => navigator.serviceWorker.ready);
+        // (The website goes down, not the page alone: the helper asks it by itself. And the browser's
+        // own copies are kept out of it.)
+        const cdp = await ctx.newCDPSession(page);
+        await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
+        for (const [lost, map] of /** @type {[string, boolean][]} */ ([
+          ['/three.', true],
+          ['/art.', true],
+          ['/packs/', false],
+        ])) {
+          ok(await kept(lost), lost + ' is kept');
+          await kept(lost, true);
+          eq(await kept(lost), 0, lost + ' is lost');
+          site.down = true;
+          await page.reload();
+          await started(page);
+          ok(await page.isVisible('#lobby'), 'the start screen without ' + lost);
+          await page.click('#town');
+          // Without what draws it the town is its map; without its models it stands in grey.
+          if (map) await page.waitForSelector('#island .sbmap');
+          else await page.waitForFunction(() => SQ.open && SQ.scene && SQ.loaded >= SQ.loading);
+          eq(await page.locator('.crash').count(), 0, 'no crash without ' + lost);
+          site.down = false;
+          await page.reload();
+          await started(page);
+          await page.click('#town');
+          await page.waitForFunction(() => SQ.open && SQ.scene && SQ.loaded >= SQ.loading);
+          ok(await kept(lost), lost + ' is kept again');
+        }
+      } finally {
+        await ctx.close();
+        site.close();
+      }
+    },
+  '3D art that stalls on the way does not hold the town: its map shows, and 3D follows':
+    async () => {
+      const site = website(),
+        ctx = await newContext({ viewport: { width: 844, height: 390 } });
+      try {
+        const page = await ctx.newPage();
+        /** @type {() => void} */
+        let go = () => {};
+        const gate = new Promise(r => (go = () => r(null)));
+        await page.route(/art\.v1\.js/, async r => {
+          await gate;
+          await r.continue();
+        });
+        await page.goto(site.url);
+        await started(page);
+        await page.evaluate(() => (ART_AGAIN.wait = 1500));
+        await newGame(page, 0);
+        await page.waitForSelector('#island .sbmap');
+        eq(await page.evaluate(() => [t3Broken, t3Want()]), [false, false], 'only waiting');
+        go();
+        await page.evaluate(() => (ART_AGAIN.gap = 0));
+        await page.waitForFunction(() => T3 && T3.ready && t3Want() && SQ.open);
+        eq(await page.locator('.crash').count(), 0, 'the late file does no harm');
+      } finally {
+        await ctx.close();
+        site.close();
+      }
+    },
+  'three.js that did not come is asked for again before the game starts, and without it the game still opens':
+    async () => {
+      const site = website();
+      try {
+        for (const misses of [2, 3]) {
+          const ctx = await newContext({ viewport: { width: 844, height: 390 } });
+          try {
+            const page = await ctx.newPage();
+            let asked = 0;
+            await page.route(/three\.\w+\.js/, r => (++asked <= misses ? r.abort() : r.continue()));
+            await page.goto(site.url);
+            await started(page);
+            eq(asked, 3, 'times asked for');
+            eq(await page.evaluate(() => !!window.THREE), misses < 3, 'three.js is here');
+            await newGame(page, 0);
+            if (misses < 3)
+              await page.waitForFunction(() => (T3 && T3.ready) || t3Broken, null, {
+                timeout: 60000,
+              });
+            else await page.waitForSelector('#island .sbmap');
+          } finally {
+            await ctx.close();
+          }
+        }
+      } finally {
+        site.close();
+      }
+    },
   '3D art a returning player could not get is asked for again, quietly': async () => {
     const site = website(),
       ctx = await newContext({ viewport: { width: 844, height: 390 } });

@@ -262,7 +262,8 @@ Object.assign(module.exports, {
         heard.push(await says());
       }
       eq(new Set(heard).size, 5, 'five different answers');
-      const food = await page.evaluate(() => S.res.food);
+      // (with a whole hour until the town eats by itself)
+      const food = await page.evaluate(() => ((S.hapT = worldNow()), S.res.food));
       await page.tap('#tpan [data-ta="meal"]');
       eq(await page.evaluate(() => S.res.food), food - 2, 'a shared meal');
       await page.tap('#tpan [data-ta="recall"]');
@@ -411,6 +412,34 @@ Object.assign(module.exports, {
         eq(box, head, 'the same words in both places');
         eq(box, 'Brannoc Thorne [Blacksmith]', 'the name first, the post as the title');
       }),
+  'whoever you have just talked with does not call you over again as you turn away': () =>
+    withPage({ viewport: { width: 840, height: 640 }, touch: true, seed: 'talk' }, async page => {
+      if (process.env.TEST_DIST) return; // (the single file has no shopkeepers)
+      await square(page);
+      await page.evaluate(() => {
+        men.forEach((m, i) => Object.assign(m, { x: i - 3, z: 11, work: null, r: 'wander' }));
+        const p = SBP.list.find(p => p.q?.key === 0);
+        sqStand(...p.door);
+        SQ.look.set(SQ.x, heightAt(SQ.x, SQ.z), SQ.z);
+      });
+      await page.tap('#townwalk .nbub.talk');
+      await talking(page);
+      const called = await page.evaluate(async () => {
+        const next = () => new Promise(r => requestAnimationFrame(r));
+        await next();
+        await next();
+        const smith = HEADS.list.find(h => h.key === TW.talk.keeper);
+        twStop();
+        CALLS.next = 0;
+        const from = TW.t;
+        while (TW.t < from + 1.5) {
+          await next();
+          if (calling()) return document.querySelector('.callbox').textContent;
+        }
+        return smith.d < CALLS.near ? '' : 'too far off to call';
+      });
+      eq(called, '', 'nobody calls');
+    }),
   'a greeting never shows with a panel open, and goes when one opens': () =>
     withPage({ viewport: { width: 640, height: 360 }, touch: true, seed: 'talk' }, async page => {
       await square(page);

@@ -25,6 +25,17 @@ function startServer() {
   }
 }
 
+// Builds the game (dist/) from the files as they are, once in a run however many cases ask: a second
+// build would be the same, and would rewrite the files under a case that is loading them.
+let built = false;
+function buildOnce() {
+  if (built) return;
+  require('child_process').execFileSync('node', [path.join(ROOT, 'scripts/build.js')], {
+    stdio: 'ignore',
+  });
+  built = true;
+}
+
 // The browsers open now; whether a case is using each; and, after one, whether it can take another.
 /** @type {{ app: Promise<import('playwright').Browser>, used: boolean, rested?: Promise<boolean> }[]} */
 let browsers = [];
@@ -325,6 +336,7 @@ module.exports = {
   eq,
   noErrors,
   closeBrowser,
+  buildOnce,
   newContext,
   ROOT,
   Fail,
