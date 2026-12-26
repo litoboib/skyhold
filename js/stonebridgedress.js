@@ -238,17 +238,17 @@ export const DRESS = {
       ],
     },
     // Crystal lamp posts, in place of the iron ones: up the Keep road and by the Enchanter's. The spot is
-    // the middle between the foot and the lantern, which hangs to the right of the foot.
+    // the middle between the foot and the lantern, which hangs along the way, not over it: it is low.
     'crystal-lamp': {
       tall: 3.1,
       spots: [
-        [1.82, -24.5, 3.14],
-        [1.82, -32.2, 3.14],
-        [-1.82, -36.4, 0],
-        [1.82, -47.6, 3.14],
-        [-1.82, -53, 0],
-        [-32.81, 14.29, 0],
-        [-33.66, 9.69, 0],
+        [2.03, -23.97, -1.57],
+        [2.03, -31.67, -1.57],
+        [-2.03, -35.87, -1.57],
+        [2.03, -47.07, -1.57],
+        [-2.03, -52.47, -1.57],
+        [-33.34, 13.76, 1.57],
+        [-34.19, 10.22, -1.57],
       ],
     },
     // Crystal lanterns on the house fronts, a hand over head height: [x, z, turn, 0, how high].
