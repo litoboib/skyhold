@@ -1,0 +1,477 @@
+{
+ "BREAK": {
+  "share": 0.25,
+  "wave": 6,
+  "waveGap": 14,
+  "march": 0.6,
+  "atGate": 6,
+  "residents": 0.5,
+  "hits": 6,
+  "guard": 0.25
+ },
+ "DELVE": {
+  "cols": 4,
+  "slot": [
+   660,
+   540
+  ],
+  "turn": 0.35,
+  "turns": 2,
+  "room": [
+   480,
+   360
+  ],
+  "entry": [
+   360,
+   240
+  ],
+  "sideRoom": [
+   300,
+   300
+  ],
+  "side": 0.7,
+  "deep": 0.4,
+  "sideGuard": 0.6,
+  "sideMon": 3,
+  "chestShare": 0.16666666666666666,
+  "chestItem": 0.5,
+  "view": 380,
+  "sight": 250,
+  "light": 175,
+  "torch": 130,
+  "dark": [
+   1,
+   0.62
+  ],
+  "townDark": [
+   0.72,
+   0.22
+  ],
+  "leash": 110,
+  "aside": 95,
+  "door": 40,
+  "reach": 32
+ },
+ "DUNGEON": {
+  "monHp": 10,
+  "monAtk": 1.6,
+  "monDef": 1,
+  "bossHp": 12,
+  "bossAtk": 2.5,
+  "perRoom": 6,
+  "perRoomGrow": 0.05,
+  "crystals": {
+   "first": 60,
+   "again": 0.5,
+   "deeper": 20
+  }
+ },
+ "RAID": {
+  "level": 1,
+  "w": 900,
+  "h": 2300,
+  "view": 520,
+  "camps": [
+   {
+    "name": "South gate",
+    "x": 450,
+    "y": 2040,
+    "n": 8
+   },
+   {
+    "name": "Market row",
+    "x": 300,
+    "y": 1790,
+    "n": 10
+   },
+   {
+    "name": "Smithy lane",
+    "x": 600,
+    "y": 1530,
+    "n": 12
+   },
+   {
+    "name": "Old well",
+    "x": 430,
+    "y": 1290,
+    "n": 10
+   },
+   {
+    "name": "Granary",
+    "x": 260,
+    "y": 1050,
+    "n": 14
+   },
+   {
+    "name": "Temple steps",
+    "x": 630,
+    "y": 810,
+    "n": 12
+   },
+   {
+    "name": "Barracks ruins",
+    "x": 390,
+    "y": 570,
+    "n": 16
+   },
+   {
+    "name": "Town hall",
+    "x": 450,
+    "y": 340,
+    "n": 18,
+    "boss": 1
+   }
+  ],
+  "gobHp": 6,
+  "gobAtk": 1.2,
+  "bossHp": 12,
+  "bossAtk": 2.5,
+  "gobSpeed": 70,
+  "gobCd": 1.1,
+  "heroDmg": 1,
+  "atkCd": {
+   "tank": 1.1,
+   "melee": 0.9,
+   "ranged": 1.2,
+   "healer": 1.2
+  },
+  "speed": {
+   "tank": 85,
+   "melee": 95,
+   "ranged": 90,
+   "healer": 90
+  },
+  "mana": {
+   "tank": 150,
+   "melee": 150,
+   "ranged": 150,
+   "healer": 300
+  },
+  "manaRest": {
+   "tank": 5,
+   "melee": 5,
+   "ranged": 5,
+   "healer": 7
+  },
+  "calm": 8,
+  "calmReach": 30,
+  "hpRest": 0.03,
+  "skill": {
+   "tank": {
+    "mp": 15,
+    "cd": 8
+   }
+  },
+  "tauntR": 200,
+  "real": 3,
+  "wheel": 4,
+  "wallAt": 0.4,
+  "wallTakes": 0.5,
+  "wallTime": 5,
+  "wallCd": 20,
+  "bubble": {
+   "r": 180,
+   "mp": 25,
+   "cd": 10,
+   "time": 5,
+   "pow": 0.3
+  },
+  "sweep": {
+   "r": 70,
+   "arc": 3.141592653589793,
+   "cd": 1.5,
+   "pow": 0.9,
+   "threat": 40
+  },
+  "tauntTime": 6,
+  "tankThreat": 4,
+  "tankDraw": {
+   "wall": 30,
+   "wind": 30,
+   "bash": 40
+  },
+  "healThreat": 0.3,
+  "retreatAt": 0.45,
+  "returnAt": 0.7,
+  "healerBack": 150,
+  "rangedBack": 120,
+  "firstStands": false,
+  "kiteAt": 70,
+  "shootRange": 230,
+  "crit": {
+   "chance": 0.1,
+   "assassin": 0.25,
+   "blow": 1.5,
+   "deep": 2.2,
+   "edge": 0.5,
+   "foe": 0.2,
+   "foeBlow": 2
+  },
+  "combo": {
+   "within": 0.8,
+   "blow": 1.25,
+   "every": 5,
+   "friends": 30
+  },
+  "save": {
+   "friends": 60,
+   "r": 150,
+   "chance": 0.35,
+   "takes": 0.6
+  },
+  "splash": {
+   "r": 45,
+   "pow": 0.4
+  },
+  "hand": 34,
+  "leap": 90,
+  "risen": {
+   "most": 3,
+   "hp": 0.6,
+   "atk": 0.35,
+   "chance": 0.3,
+   "stray": 600
+  },
+  "healRange": 280,
+  "healBase": 20,
+  "healAtk": 4,
+  "healAt": {
+   "group": 0.75,
+   "urgent": 0.35,
+   "cast": 0.6,
+   "hot": 0.75,
+   "instant": 0.5
+  },
+  "dragMin": 10,
+  "holdMs": 450,
+  "acc": 90,
+  "accArcher": 10,
+  "hitMin": 30,
+  "bossBlow": 0.25,
+  "circle": {
+   "time": 1.25,
+   "blow": 3,
+   "beside": 1,
+   "late": [
+    0.4,
+    0.65
+   ],
+   "r": 29,
+   "boss": 40
+  },
+  "breakLate": 1,
+  "bash": {
+   "mp": 20,
+   "cd": 8,
+   "pow": 1.2,
+   "daze": 1.5,
+   "r": 70,
+   "seek": 220
+  },
+  "chant": {
+   "time": 3,
+   "first": 1,
+   "every": 14,
+   "r": 200,
+   "more": 0.3,
+   "lasts": 8
+  },
+  "fuse": {
+   "from": 220,
+   "run": 1.75,
+   "haste": 1.5,
+   "r": 42,
+   "blow": 3,
+   "own": 0.45
+  },
+  "follow": {
+   "slack": [
+    16,
+    10
+   ],
+   "react": [
+    0.08,
+    0.3
+   ],
+   "ahead": [
+    0.08,
+    0.2
+   ],
+   "notice": [
+    0.15,
+    0.5
+   ],
+   "turn": [
+    2.6,
+    1.6
+   ],
+   "sees": [
+    0,
+    36
+   ],
+   "ease": [
+    0.36,
+    0.3
+   ],
+   "near": [
+    3,
+    4
+   ],
+   "accel": 320,
+   "least": 22,
+   "loose": {
+    "walk": 20
+   },
+   "halt": [
+    0.05,
+    0.4
+   ],
+   "brake": [
+    0.55,
+    0.45
+   ],
+   "short": 34,
+   "on": 0.85,
+   "rest": {
+    "far": 70,
+    "depth": 0.5,
+    "keep": 14,
+    "react": [
+     0.7,
+     1.1
+    ],
+    "shove": [
+     0.25,
+     0.35
+    ],
+    "pace": 0.7,
+    "vain": 1.5
+   },
+   "hurry": {
+    "from": 36,
+    "full": 100,
+    "more": 0.3
+   },
+   "file": 34,
+   "space": 26,
+   "body": 16,
+   "pass": 28,
+   "wayAhead": 52,
+   "dodge": 3,
+   "wait": 150,
+   "sway": 5,
+   "drift": 7,
+   "keep": 12,
+   "stagger": 24,
+   "own": 2.5,
+   "shift": 18,
+   "bend": 0.35,
+   "swing": 4,
+   "trail": 9,
+   "steps": 24,
+   "back": 35
+  },
+  "aggro": {
+   "slip": 0.8,
+   "slipFar": 60,
+   "run": 0.35,
+   "healer": 30,
+   "led": 20,
+   "hurt": 40,
+   "keep": 25
+  },
+  "stand": {
+   "react": [
+    0.12,
+    0.25
+   ],
+   "lull": 1.5,
+   "arc": 1,
+   "ring": 30,
+   "apart": 20,
+   "shuffle": 0.6,
+   "leash": 1,
+   "sense": 110,
+   "home": 0.5,
+   "flee": 60,
+   "clear": 20,
+   "run": 1.15,
+   "ways": 12,
+   "pass": 14,
+   "same": 15,
+   "slack": 45,
+   "near": 8
+  },
+  "aggroR": 130,
+  "packMin": 1,
+  "share": 0.5,
+  "packMax": 6,
+  "packGap": 110,
+  "packSpread": 150,
+  "packCall": 60,
+  "loseDead": 3,
+  "lootWin": 3,
+  "drops": 3
+ },
+ "TRIP": {
+  "days": 7,
+  "rest": 30,
+  "ration": 1,
+  "mealAt": 12,
+  "hunger": 3,
+  "sleep": 8,
+  "sleepSpeed": 4,
+  "fatigue": 3.75,
+  "rested": 12.5,
+  "ambush": {
+   "day": 0.1,
+   "night": 0.18,
+   "asleep": 2,
+   "grace": 2
+  },
+  "refill": {
+   "hours": 48,
+   "far": 500
+  },
+  "finds": {
+   "herbs": 1,
+   "ore": 0.5
+  },
+  "crystals": {
+   "chance": 0.135,
+   "each": 25,
+   "boss": 300
+  },
+  "jobs": {
+   "rescue": 100,
+   "hunt": 150,
+   "relic": 125,
+   "trade": 100,
+   "defend": 175
+  },
+  "scout": 25,
+  "part": 25,
+  "land": {
+   "wall": 60,
+   "side": 70,
+   "camp": 250
+  },
+  "round": 1,
+  "step": 0.05,
+  "burst": 1500,
+  "save": {
+   "calm": 30,
+   "fight": 2
+  },
+  "mind": {
+   "every": 0.5,
+   "rest": 0.75,
+   "mana": 0.5,
+   "ready": 0.97,
+   "risk": 0.45,
+   "tired": 70,
+   "bed": 25,
+   "camp": 260
+  }
+ }
+}

@@ -1,0 +1,15 @@
+{
+ "WORKS": {
+  "forge": 0.06,
+  "barracks": 0.06,
+  "workshop": 0.1,
+  "watch": 0.04,
+  "wall": 0.08,
+  "posts": 3,
+  "towerPosts": 2,
+  "gear": {
+   "ore": 3,
+   "wood": 2
+  }
+ }
+}

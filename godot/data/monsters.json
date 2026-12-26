@@ -1,0 +1,1527 @@
+{
+ "AILMENTS": {
+  "bleed": {
+   "n": "Bleed",
+   "kind": "debuff",
+   "icon": "bleed",
+   "eff": "dot",
+   "dur": 4,
+   "pow": 0.15,
+   "d": "Bleeding: loses health every second."
+  },
+  "poison": {
+   "n": "Poison",
+   "kind": "debuff",
+   "icon": "poison",
+   "eff": "dot",
+   "dur": 8,
+   "pow": 0.06,
+   "d": "Poisoned: loses a little health every second, for a long time."
+  },
+  "chill": {
+   "n": "Chill",
+   "kind": "debuff",
+   "icon": "chill",
+   "eff": "slow",
+   "dur": 4,
+   "pow": 0.3,
+   "d": "Chilled: moves and attacks 30% slower."
+  },
+  "weakness": {
+   "n": "Weakness",
+   "kind": "curse",
+   "icon": "weakness",
+   "eff": "weak",
+   "dur": 6,
+   "pow": 0.25,
+   "d": "Cursed with weakness: hits do 25% less damage."
+  }
+ },
+ "DEPTHS": [
+  {
+   "from": 1,
+   "fam": "Goblins",
+   "relic": [
+    "banner",
+    "🚩",
+    "Goblin warbanner"
+   ]
+  },
+  {
+   "from": 11,
+   "fam": "Wolves",
+   "relic": [
+    "fang",
+    "🦷",
+    "Alpha wolf fang"
+   ]
+  },
+  {
+   "from": 21,
+   "fam": "Skeletons",
+   "relic": [
+    "crown",
+    "💀",
+    "Bone crown shard"
+   ]
+  },
+  {
+   "from": 31,
+   "fam": "Orcs",
+   "relic": [
+    "seal",
+    "🔱",
+    "Warlord seal"
+   ]
+  },
+  {
+   "from": 41,
+   "fam": "Wraiths",
+   "relic": [
+    "essence",
+    "👻",
+    "Wraith essence"
+   ]
+  },
+  {
+   "from": 51,
+   "fam": "Trolls",
+   "relic": [
+    "heart",
+    "❤️‍🔥",
+    "Troll king’s heart"
+   ]
+  },
+  {
+   "from": 61,
+   "fam": "Gnolls",
+   "relic": [
+    "lichbone",
+    "🦴",
+    "Gnoll bone fetish"
+   ]
+  },
+  {
+   "from": 71,
+   "fam": "Lizardfolk",
+   "relic": [
+    "ruby",
+    "🔴",
+    "Lizard king’s ruby"
+   ]
+  },
+  {
+   "from": 81,
+   "fam": "Golems",
+   "relic": [
+    "cog",
+    "⚙️",
+    "Ancient golem’s cog"
+   ]
+  },
+  {
+   "from": 91,
+   "fam": "Demons",
+   "relic": [
+    "voidcore",
+    "⚫",
+    "Void core"
+   ]
+  }
+ ],
+ "FAMILY": {
+  "Thornbound": {
+   "n": "Thornbound",
+   "e": "🌿",
+   "weak": "fire",
+   "resist": "earth",
+   "col": "#72854c",
+   "fx": "#adc873",
+   "draw": "tusks",
+   "look": {
+    "body": "large",
+    "skin": "zombie-masculine",
+    "s": 0.46,
+    "tint": [
+     0.75,
+     1,
+     0.48
+    ]
+   },
+   "spd": 70,
+   "cd": 1.1,
+   "hp": 1,
+   "atk": 1,
+   "agi": 8,
+   "boss": "thornhart",
+   "roster": [
+    [
+     "briar_hound",
+     3
+    ],
+    [
+     "moss_guard",
+     2
+    ],
+    [
+     "mire_wisp",
+     1
+    ]
+   ]
+  },
+  "Frostborn": {
+   "n": "Frostborn",
+   "e": "❄️",
+   "weak": "lightning",
+   "resist": "water",
+   "col": "#9bd5ea",
+   "fx": "#90ecff",
+   "draw": "bones",
+   "look": {
+    "body": "medium",
+    "skin": "zombie-feminine",
+    "s": 0.43,
+    "bone": 1,
+    "tint": [
+     0.74,
+     1,
+     1.4
+    ]
+   },
+   "spd": 72,
+   "cd": 1.1,
+   "hp": 1,
+   "atk": 1,
+   "agi": 10,
+   "boss": "pale_skeld",
+   "roster": [
+    [
+     "rime_wolf",
+     3
+    ],
+    [
+     "glacier_sentry",
+     2
+    ],
+    [
+     "sleet_witch",
+     1
+    ]
+   ]
+  },
+  "Goblins": {
+   "n": "Goblins",
+   "e": "👺",
+   "weak": "fire",
+   "resist": "earth",
+   "col": "#6f9e3a",
+   "fx": "#8fc456",
+   "draw": "ears",
+   "look": {
+    "body": "q-puglin",
+    "s": 0.67
+   },
+   "spd": 70,
+   "cd": 1.1,
+   "hp": 1,
+   "atk": 1,
+   "agi": 10,
+   "boss": "goblin_warchief",
+   "roster": [
+    [
+     "goblin",
+     6
+    ],
+    [
+     "kobold",
+     2
+    ],
+    [
+     "goblin_archer",
+     2
+    ],
+    [
+     "goblin_shaman",
+     2
+    ],
+    [
+     "powder_goblin",
+     1
+    ],
+    [
+     "hobgoblin",
+     1
+    ],
+    [
+     "goblin_knight",
+     1
+    ]
+   ]
+  },
+  "Wolves": {
+   "n": "Wolves",
+   "e": "🐺",
+   "weak": "lightning",
+   "resist": "wind",
+   "col": "#8b8d96",
+   "fx": "#d0453a",
+   "draw": "wolf",
+   "look": {
+    "wolf": 1
+   },
+   "spd": 105,
+   "cd": 0.9,
+   "hp": 0.8,
+   "atk": 1.1,
+   "agi": 20,
+   "boss": "alpha_wolf",
+   "roster": [
+    [
+     "wolf",
+     6
+    ],
+    [
+     "jackal",
+     2
+    ],
+    [
+     "dire_wolf",
+     2
+    ],
+    [
+     "worg",
+     1
+    ]
+   ]
+  },
+  "Skeletons": {
+   "n": "Skeletons",
+   "e": "💀",
+   "weak": "earth",
+   "resist": "lightning",
+   "col": "#ddd6c4",
+   "fx": "#f1ead8",
+   "draw": "bones",
+   "look": {
+    "body": "medium",
+    "skin": "zombie-feminine",
+    "s": 0.4,
+    "bone": 1
+   },
+   "spd": 55,
+   "cd": 1.2,
+   "hp": 1.15,
+   "atk": 0.95,
+   "agi": 5,
+   "boss": "bone_lord",
+   "roster": [
+    [
+     "skeleton",
+     6
+    ],
+    [
+     "skeleton_archer",
+     2
+    ],
+    [
+     "zombie",
+     2
+    ],
+    [
+     "ghoul",
+     1
+    ],
+    [
+     "skeleton_knight",
+     1
+    ]
+   ]
+  },
+  "Orcs": {
+   "n": "Orcs",
+   "e": "👹",
+   "weak": "water",
+   "resist": "fire",
+   "col": "#4f6b3a",
+   "fx": "#7aa845",
+   "draw": "tusks",
+   "look": {
+    "body": "large",
+    "skin": "zombie-masculine",
+    "s": 0.47,
+    "tint": [
+     0.62,
+     0.85,
+     0.48
+    ]
+   },
+   "spd": 65,
+   "cd": 1.3,
+   "hp": 1.3,
+   "atk": 1.15,
+   "agi": 5,
+   "size": 1.2,
+   "boss": "orc_chieftain",
+   "roster": [
+    [
+     "orc",
+     6
+    ],
+    [
+     "orc_archer",
+     2
+    ],
+    [
+     "orc_berserker",
+     1
+    ],
+    [
+     "orc_shaman",
+     1
+    ],
+    [
+     "ogre",
+     1
+    ]
+   ]
+  },
+  "Wraiths": {
+   "n": "Wraiths",
+   "e": "👻",
+   "weak": "wind",
+   "resist": "water",
+   "col": "#9aa7d8",
+   "fx": "#bfe6ff",
+   "draw": "ghost",
+   "look": {
+    "body": "feminine",
+    "skin": "shadow-creature",
+    "s": 0.42,
+    "ghost": 1
+   },
+   "spd": 85,
+   "cd": 1.1,
+   "hp": 0.9,
+   "atk": 1.25,
+   "agi": 25,
+   "boss": "wraith_queen",
+   "roster": [
+    [
+     "wraith",
+     6
+    ],
+    [
+     "shadow",
+     2
+    ],
+    [
+     "specter",
+     2
+    ],
+    [
+     "banshee",
+     1
+    ]
+   ]
+  },
+  "Trolls": {
+   "n": "Trolls",
+   "e": "🧌",
+   "weak": "fire",
+   "resist": "water",
+   "col": "#5f7a6a",
+   "fx": "#8fb39a",
+   "draw": "tusks",
+   "look": {
+    "body": "large",
+    "skin": "zombie-masculine",
+    "s": 0.5,
+    "tint": [
+     0.7,
+     0.9,
+     0.78
+    ]
+   },
+   "spd": 60,
+   "cd": 1.4,
+   "hp": 1.6,
+   "atk": 1.2,
+   "agi": 0,
+   "size": 1.3,
+   "boss": "troll_king",
+   "roster": [
+    [
+     "troll",
+     5
+    ],
+    [
+     "cave_troll",
+     2
+    ],
+    [
+     "troll_shaman",
+     1
+    ],
+    [
+     "ettin",
+     1
+    ]
+   ]
+  },
+  "Gnolls": {
+   "n": "Gnolls",
+   "e": "🐗",
+   "weak": "lightning",
+   "resist": "earth",
+   "col": "#b08a5a",
+   "fx": "#d9b27a",
+   "draw": "ears",
+   "look": {
+    "body": "medium",
+    "skin": "zombie-masculine",
+    "s": 0.42,
+    "tint": [
+     1.15,
+     0.92,
+     0.6
+    ]
+   },
+   "spd": 80,
+   "cd": 1,
+   "hp": 1,
+   "atk": 1.2,
+   "agi": 15,
+   "boss": "gnoll_warlord",
+   "roster": [
+    [
+     "gnoll",
+     5
+    ],
+    [
+     "gnoll_archer",
+     2
+    ],
+    [
+     "hyena",
+     2
+    ],
+    [
+     "gnoll_fang",
+     1
+    ]
+   ]
+  },
+  "Lizardfolk": {
+   "n": "Lizardfolk",
+   "e": "🦎",
+   "weak": "wind",
+   "resist": "water",
+   "col": "#4f8a5a",
+   "fx": "#8fd19a",
+   "draw": "ears",
+   "look": {
+    "body": "medium",
+    "skin": "zombie-feminine",
+    "s": 0.42,
+    "tint": [
+     0.6,
+     1.05,
+     0.7
+    ]
+   },
+   "spd": 70,
+   "cd": 1.1,
+   "hp": 1.2,
+   "atk": 1.1,
+   "agi": 15,
+   "boss": "lizard_king",
+   "roster": [
+    [
+     "lizardfolk",
+     5
+    ],
+    [
+     "lizard_hunter",
+     2
+    ],
+    [
+     "lizard_shaman",
+     1
+    ],
+    [
+     "lizard_brute",
+     1
+    ]
+   ]
+  },
+  "Golems": {
+   "n": "Golems",
+   "e": "🗿",
+   "weak": "water",
+   "resist": "earth",
+   "col": "#8d8a80",
+   "fx": "#c9c4b5",
+   "draw": "tusks",
+   "look": {
+    "body": "large",
+    "skin": "human-masculine",
+    "s": 0.5,
+    "tint": [
+     0.68,
+     0.68,
+     0.72
+    ]
+   },
+   "spd": 50,
+   "cd": 1.5,
+   "hp": 2,
+   "atk": 1.3,
+   "agi": 0,
+   "size": 1.25,
+   "boss": "ancient_golem",
+   "roster": [
+    [
+     "clay_golem",
+     4
+    ],
+    [
+     "animated_armor",
+     2
+    ],
+    [
+     "stone_golem",
+     2
+    ],
+    [
+     "iron_golem",
+     1
+    ]
+   ]
+  },
+  "Demons": {
+   "n": "Demons",
+   "e": "😈",
+   "weak": "water",
+   "resist": "fire",
+   "col": "#a83a32",
+   "fx": "#ff7a4a",
+   "draw": "tusks",
+   "look": {
+    "body": "large",
+    "skin": "shadow-creature",
+    "s": 0.47,
+    "tint": [
+     1.4,
+     0.5,
+     0.45
+    ]
+   },
+   "spd": 85,
+   "cd": 1,
+   "hp": 1.3,
+   "atk": 1.4,
+   "agi": 10,
+   "boss": "demon_lord",
+   "roster": [
+    [
+     "demon",
+     4
+    ],
+    [
+     "imp",
+     3
+    ],
+    [
+     "hellhound",
+     2
+    ],
+    [
+     "pit_brute",
+     1
+    ]
+   ]
+  }
+ },
+ "FXCOL": {
+  "Thornbound": "#adc873",
+  "Frostborn": "#90ecff",
+  "Goblins": "#8fc456",
+  "Wolves": "#d0453a",
+  "Skeletons": "#f1ead8",
+  "Orcs": "#7aa845",
+  "Wraiths": "#bfe6ff",
+  "Trolls": "#8fb39a",
+  "Gnolls": "#d9b27a",
+  "Lizardfolk": "#8fd19a",
+  "Golems": "#c9c4b5",
+  "Demons": "#ff7a4a"
+ },
+ "MONSTER": {
+  "briar_hound": {
+   "n": "Briar hound",
+   "e": "🐺",
+   "d": "Fast but fragile. Bites can cause bleeding.",
+   "draw": "wolf",
+   "look": {
+    "wolf": 1,
+    "beast": {
+     "bulk": 0.88,
+     "ruff": 0,
+     "brush": 0.55,
+     "snout": 1.1,
+     "thorns": "#5d6b2c",
+     "back": "#23260f"
+    }
+   },
+   "col": "#ae784f",
+   "hp": 0.78,
+   "atk": 0.84,
+   "spd": 1.4,
+   "agi": 15,
+   "inflict": [
+    "bleed",
+    0.1
+   ]
+  },
+  "moss_guard": {
+   "n": "Moss guard",
+   "e": "🌳",
+   "d": "Bark armor blunts incoming attacks.",
+   "hp": 1.24,
+   "def": 1.6,
+   "agi": 3,
+   "spd": 0.78,
+   "size": 1.12
+  },
+  "mire_wisp": {
+   "n": "Mire wisp",
+   "e": "🟢",
+   "d": "Hurls poisonous sparks across the trail.",
+   "draw": "ghost",
+   "look": {
+    "body": "feminine",
+    "skin": "shadow-creature",
+    "s": 0.38,
+    "ghost": 1,
+    "tint": [
+     0.55,
+     1.5,
+     0.7
+    ]
+   },
+   "col": "#9de088",
+   "hp": 0.66,
+   "atk": 0.8,
+   "cd": 1.4,
+   "rng": 145,
+   "shot": "bolt",
+   "sc": "#ade884",
+   "inflict": [
+    "poison",
+    0.25
+   ]
+  },
+  "thornhart": {
+   "n": "Thornhart",
+   "e": "🦌",
+   "d": "Patrols the northern woods. Dodge its charge to avoid bleeding.",
+   "draw": "wolf",
+   "look": {
+    "wolf": 1,
+    "beast": {
+     "size": 0.92,
+     "ruff": 0.7,
+     "neck": 0.16,
+     "legs": 0.16,
+     "tail": 0.35,
+     "snout": 1.15,
+     "socks": true,
+     "antlers": "#e6cf98"
+    }
+   },
+   "col": "#cc9b4c",
+   "hp": 0.73,
+   "atk": 0.88,
+   "spd": 1.12,
+   "inflict": [
+    "bleed",
+    0.35
+   ]
+  },
+  "rime_wolf": {
+   "n": "Rime wolf",
+   "e": "🐺",
+   "d": "White wolves chase down stragglers.",
+   "draw": "wolf",
+   "look": {
+    "wolf": 1,
+    "beast": {
+     "ruff": 1.15,
+     "coat": "#c3d8e4",
+     "back": "#1b2b3c",
+     "belly": "#f4fbff",
+     "eyes": "#6fe6ff"
+    }
+   },
+   "col": "#d7edf9",
+   "hp": 0.84,
+   "atk": 0.94,
+   "spd": 1.47,
+   "agi": 17
+  },
+  "glacier_sentry": {
+   "n": "Glacier sentry",
+   "e": "💀",
+   "d": "A frozen soldier. Its touch can slow you.",
+   "hp": 1.32,
+   "def": 1.4,
+   "spd": 0.83,
+   "agi": 3,
+   "inflict": [
+    "chill",
+    0.18
+   ]
+  },
+  "sleet_witch": {
+   "n": "Sleet witch",
+   "e": "❄️",
+   "d": "Fires chilling bolts from behind the pack.",
+   "draw": "ghost",
+   "look": {
+    "body": "feminine",
+    "skin": "shadow-creature",
+    "s": 0.42,
+    "bone": 0,
+    "ghost": 1,
+    "tint": [
+     0.7,
+     1.3,
+     1.6
+    ]
+   },
+   "col": "#83d9ff",
+   "hp": 0.71,
+   "atk": 0.86,
+   "cd": 1.35,
+   "rng": 155,
+   "shot": "bolt",
+   "sc": "#9ae8ff",
+   "inflict": [
+    "chill",
+    0.3
+   ]
+  },
+  "pale_skeld": {
+   "n": "Skeld the Pale",
+   "e": "🧊",
+   "d": "Patrols the high pass. His blows can chill the party.",
+   "draw": "tusks",
+   "look": {
+    "body": "large",
+    "skin": "zombie-masculine",
+    "s": 0.5,
+    "bone": 0,
+    "tint": [
+     0.56,
+     1.2,
+     1.8
+    ]
+   },
+   "col": "#7796d6",
+   "hp": 0.88,
+   "atk": 0.95,
+   "spd": 0.86,
+   "inflict": [
+    "chill",
+    0.35
+   ]
+  },
+  "goblin": {
+   "n": "Goblin",
+   "e": "👺",
+   "d": "Small, mean and never alone."
+  },
+  "kobold": {
+   "agi": 20,
+   "n": "Kobold",
+   "e": "🦎",
+   "hp": 0.6,
+   "atk": 0.7,
+   "spd": 1.15,
+   "size": 0.85,
+   "col": "#b5653a",
+   "look": {
+    "s": 0.58,
+    "tint": [
+     1.5,
+     0.8,
+     0.6
+    ]
+   },
+   "trick": "snare",
+   "d": "Lays a snare on the ground and waits behind it. Walk round the ring."
+  },
+  "powder_goblin": {
+   "n": "Powder goblin",
+   "e": "🧨",
+   "hp": 0.7,
+   "atk": 1,
+   "spd": 1.05,
+   "size": 0.95,
+   "col": "#b03a2a",
+   "look": {
+    "s": 0.62,
+    "tint": [
+     1.9,
+     0.6,
+     0.5
+    ]
+   },
+   "trick": "fuse",
+   "d": "Lights the keg on its back and runs at you. Shoot it early, or lead it into its friends."
+  },
+  "goblin_archer": {
+   "n": "Goblin archer",
+   "e": "🏹",
+   "hp": 0.65,
+   "atk": 0.6,
+   "rng": 150,
+   "shot": "arrow",
+   "col": "#7c8f3a",
+   "look": {
+    "tint": [
+     1.25,
+     1.2,
+     0.5
+    ]
+   },
+   "trick": "aim",
+   "d": "Aims along a red line, then shoots hard down it. Step off the line."
+  },
+  "goblin_shaman": {
+   "n": "Goblin shaman",
+   "e": "🔮",
+   "hp": 0.75,
+   "atk": 1,
+   "cd": 1.3,
+   "rng": 130,
+   "shot": "bolt",
+   "sc": "#b07cff",
+   "col": "#6f6a8f",
+   "look": {
+    "tint": [
+     0.85,
+     0.8,
+     1.15
+    ]
+   },
+   "inflict": [
+    "chill",
+    0.1
+   ],
+   "trick": "chant",
+   "d": "Its chant makes the goblins around it hit harder. Break the chant, or kill it first."
+  },
+  "hobgoblin": {
+   "agi": 5,
+   "n": "Hobgoblin",
+   "e": "👹",
+   "hp": 1.4,
+   "atk": 1.15,
+   "size": 1.1,
+   "col": "#8a6a3a",
+   "look": {
+    "s": 0.74,
+    "tint": [
+     1.2,
+     0.9,
+     0.6
+    ]
+   },
+   "d": "A bigger, disciplined cousin of the goblin."
+  },
+  "goblin_knight": {
+   "agi": 0,
+   "n": "Goblin knight",
+   "e": "🛡️",
+   "hp": 1.5,
+   "atk": 1.05,
+   "def": 2,
+   "spd": 0.85,
+   "size": 1.15,
+   "col": "#5d6b4a",
+   "look": {
+    "s": 0.76,
+    "tint": [
+     0.75,
+     0.8,
+     0.7
+    ]
+   },
+   "trick": "shield",
+   "d": "Its shield stops most of a blow from the front. Go round behind it."
+  },
+  "goblin_warchief": {
+   "agi": 5,
+   "n": "Goblin warchief",
+   "e": "👑",
+   "d": "Rules the goblins by being the meanest of them."
+  },
+  "wolf": {
+   "n": "Wolf",
+   "e": "🐺",
+   "d": "Hunts in packs."
+  },
+  "jackal": {
+   "agi": 25,
+   "n": "Jackal",
+   "e": "🐕",
+   "hp": 0.6,
+   "atk": 0.7,
+   "spd": 1.15,
+   "size": 0.8,
+   "col": "#a89060",
+   "look": {
+    "beast": {
+     "size": 0.88,
+     "bulk": 0.8,
+     "ruff": 0.5,
+     "ears": 1.45,
+     "brush": 0.8,
+     "snout": 1.15
+    }
+   },
+   "d": "Small and fast; nips at the weak."
+  },
+  "dire_wolf": {
+   "agi": 15,
+   "inflict": [
+    "bleed",
+    0.3
+   ],
+   "n": "Dire wolf",
+   "e": "🐺",
+   "hp": 1.5,
+   "atk": 1.2,
+   "size": 1.2,
+   "col": "#6f6f78",
+   "look": {
+    "beast": {
+     "size": 1.12,
+     "bulk": 1.2,
+     "ruff": 1.15,
+     "crest": 0.6,
+     "back": "#1d1d24"
+    }
+   },
+   "d": "A wolf the size of a pony."
+  },
+  "worg": {
+   "agi": 15,
+   "n": "Worg",
+   "e": "🐺",
+   "hp": 1.2,
+   "atk": 1.1,
+   "size": 1.1,
+   "col": "#3f3a40",
+   "look": {
+    "beast": {
+     "size": 1.06,
+     "bulk": 1.12,
+     "slope": 0.1,
+     "crest": 1,
+     "eyes": "#ff5a2a",
+     "socks": true
+    }
+   },
+   "d": "A cunning, evil wolf that schemes with goblins."
+  },
+  "alpha_wolf": {
+   "n": "Alpha wolf",
+   "e": "👑",
+   "look": {
+    "beast": {
+     "bulk": 1.08,
+     "ruff": 1.45,
+     "crest": 0.5,
+     "brush": 1.15,
+     "belly": "#d9d3c6"
+    }
+   },
+   "d": "Leads the pack."
+  },
+  "skeleton": {
+   "n": "Skeleton",
+   "e": "💀",
+   "d": "Bones that will not rest."
+  },
+  "skeleton_archer": {
+   "n": "Skeleton archer",
+   "e": "🏹",
+   "hp": 0.7,
+   "atk": 0.8,
+   "rng": 160,
+   "shot": "arrow",
+   "d": "Never tires of drawing the bow."
+  },
+  "zombie": {
+   "agi": 0,
+   "n": "Zombie",
+   "e": "🧟",
+   "hp": 1.6,
+   "atk": 0.9,
+   "spd": 0.7,
+   "col": "#7f9a6a",
+   "draw": "ears",
+   "look": {
+    "skin": "zombie-masculine",
+    "bone": 0
+   },
+   "d": "Slow, but it takes a lot to put down."
+  },
+  "ghoul": {
+   "agi": 15,
+   "n": "Ghoul",
+   "e": "🧟",
+   "hp": 0.9,
+   "atk": 1.15,
+   "spd": 1.25,
+   "col": "#9a9a7a",
+   "inflict": [
+    "poison",
+    0.3
+   ],
+   "d": "Fast and hungry. Its filthy claws poison."
+  },
+  "skeleton_knight": {
+   "agi": 0,
+   "n": "Skeleton knight",
+   "e": "⚔️",
+   "hp": 2,
+   "atk": 1.2,
+   "def": 2,
+   "size": 1.15,
+   "look": {
+    "s": 0.45
+   },
+   "d": "A fallen knight still bound to its oath."
+  },
+  "bone_lord": {
+   "n": "Bone lord",
+   "e": "👑",
+   "d": "Commands the dead of the depths."
+  },
+  "orc": {
+   "n": "Orc",
+   "e": "👹",
+   "d": "Strong, fierce and proud of it."
+  },
+  "orc_archer": {
+   "n": "Orc archer",
+   "e": "🏹",
+   "hp": 0.75,
+   "atk": 0.85,
+   "rng": 150,
+   "shot": "arrow",
+   "d": "Heavy arrows from a heavy bow."
+  },
+  "orc_berserker": {
+   "agi": 10,
+   "n": "Orc berserker",
+   "e": "🪓",
+   "hp": 1.1,
+   "atk": 1.4,
+   "spd": 1.15,
+   "cd": 0.85,
+   "col": "#7a4a32",
+   "d": "Charges in swinging and does not stop."
+  },
+  "orc_shaman": {
+   "n": "Orc shaman",
+   "e": "🔮",
+   "hp": 0.65,
+   "atk": 1.05,
+   "cd": 1.3,
+   "rng": 130,
+   "shot": "bolt",
+   "sc": "#ff7a3a",
+   "d": "Calls fire down on its foes."
+  },
+  "ogre": {
+   "agi": 0,
+   "n": "Ogre",
+   "e": "👹",
+   "hp": 2.2,
+   "atk": 1.5,
+   "spd": 0.8,
+   "cd": 1.3,
+   "size": 1.35,
+   "col": "#8a7a5a",
+   "look": {
+    "s": 0.58,
+    "tint": [
+     1,
+     0.85,
+     0.65
+    ]
+   },
+   "d": "A huge brute with a tree-trunk club."
+  },
+  "orc_chieftain": {
+   "n": "Orc chieftain",
+   "e": "👑",
+   "d": "The strongest orc, by right of combat."
+  },
+  "wraith": {
+   "n": "Wraith",
+   "e": "👻",
+   "d": "A hateful spirit that hunts the living."
+  },
+  "shadow": {
+   "agi": 35,
+   "n": "Shadow",
+   "e": "🌑",
+   "hp": 0.6,
+   "atk": 1,
+   "spd": 1.3,
+   "size": 0.9,
+   "col": "#4a4a66",
+   "d": "Slips across the floor faster than it should."
+  },
+  "specter": {
+   "n": "Specter",
+   "e": "👻",
+   "hp": 0.7,
+   "atk": 1.1,
+   "spd": 1.2,
+   "col": "#c0d0f0",
+   "inflict": [
+    "chill",
+    0.3
+   ],
+   "d": "A fast, cold ghost. Its touch can chill."
+  },
+  "banshee": {
+   "n": "Banshee",
+   "e": "😱",
+   "hp": 0.7,
+   "atk": 1,
+   "cd": 1.3,
+   "rng": 140,
+   "shot": "bolt",
+   "sc": "#cfe0ff",
+   "inflict": [
+    "weakness",
+    0.25
+   ],
+   "d": "Its wail strikes from afar and saps strength."
+  },
+  "wraith_queen": {
+   "agi": 20,
+   "n": "Wraith queen",
+   "e": "👑",
+   "d": "Mistress of the restless dead."
+  },
+  "troll": {
+   "n": "Troll",
+   "e": "🧌",
+   "d": "Tough, hungry, and hard to keep down."
+  },
+  "cave_troll": {
+   "agi": 0,
+   "n": "Cave troll",
+   "e": "🧌",
+   "hp": 1.3,
+   "def": 1.5,
+   "spd": 0.9,
+   "col": "#6a6a5a",
+   "d": "Hide like stone."
+  },
+  "troll_shaman": {
+   "agi": 5,
+   "n": "Troll shaman",
+   "e": "🔮",
+   "hp": 0.7,
+   "atk": 1,
+   "cd": 1.3,
+   "rng": 130,
+   "shot": "bolt",
+   "sc": "#9aff9a",
+   "inflict": [
+    "weakness",
+    0.3
+   ],
+   "d": "Throws curses with its bones."
+  },
+  "ettin": {
+   "agi": 0,
+   "n": "Ettin",
+   "e": "👥",
+   "hp": 2,
+   "atk": 1.4,
+   "size": 1.3,
+   "look": {
+    "s": 0.62
+   },
+   "d": "Two heads, two clubs, twice the trouble."
+  },
+  "troll_king": {
+   "n": "Troll king",
+   "e": "👑",
+   "d": "Older and larger than any troll alive."
+  },
+  "gnoll": {
+   "n": "Gnoll",
+   "e": "🐗",
+   "d": "A hyena-headed raider."
+  },
+  "gnoll_archer": {
+   "n": "Gnoll archer",
+   "e": "🏹",
+   "hp": 0.7,
+   "atk": 0.85,
+   "rng": 150,
+   "shot": "arrow",
+   "d": "Shoots, then laughs."
+  },
+  "hyena": {
+   "agi": 25,
+   "n": "Hyena",
+   "e": "🐕",
+   "hp": 0.7,
+   "atk": 0.8,
+   "spd": 1.3,
+   "size": 0.85,
+   "draw": "wolf",
+   "look": {
+    "wolf": 1,
+    "beast": {
+     "coat": "#a98a5c",
+     "slope": 0.24,
+     "bulk": 1.05,
+     "ruff": 0,
+     "crest": 0.9,
+     "ears": 1.2,
+     "snout": 0.75,
+     "tail": 0.6,
+     "brush": 0.7,
+     "stripes": 0.35,
+     "socks": true
+    }
+   },
+   "d": "Runs with the gnoll packs."
+  },
+  "gnoll_fang": {
+   "n": "Gnoll fang",
+   "e": "🦷",
+   "hp": 1.3,
+   "atk": 1.3,
+   "size": 1.1,
+   "d": "A champion of the pack."
+  },
+  "gnoll_warlord": {
+   "n": "Gnoll warlord",
+   "e": "👑",
+   "d": "Leads the gnolls to the next raid."
+  },
+  "lizardfolk": {
+   "n": "Lizardfolk",
+   "e": "🦎",
+   "d": "Cold-blooded swamp warriors."
+  },
+  "lizard_hunter": {
+   "agi": 20,
+   "n": "Lizard hunter",
+   "e": "🎯",
+   "hp": 0.75,
+   "atk": 0.85,
+   "rng": 140,
+   "shot": "arrow",
+   "inflict": [
+    "poison",
+    0.25
+   ],
+   "d": "Throws barbed, poisoned javelins."
+  },
+  "lizard_shaman": {
+   "n": "Lizard shaman",
+   "e": "🔮",
+   "hp": 0.7,
+   "atk": 1,
+   "cd": 1.3,
+   "rng": 130,
+   "shot": "bolt",
+   "sc": "#7affd0",
+   "d": "Speaks with the swamp spirits."
+  },
+  "lizard_brute": {
+   "agi": 5,
+   "n": "Lizard brute",
+   "e": "🐊",
+   "hp": 1.8,
+   "atk": 1.3,
+   "size": 1.25,
+   "d": "All jaws and muscle."
+  },
+  "lizard_king": {
+   "n": "Lizard king",
+   "e": "👑",
+   "d": "Rules the drowned halls."
+  },
+  "clay_golem": {
+   "n": "Clay golem",
+   "e": "🗿",
+   "d": "Shaped and woken by old magic."
+  },
+  "animated_armor": {
+   "agi": 0,
+   "n": "Animated armor",
+   "e": "🛡️",
+   "hp": 0.8,
+   "atk": 1,
+   "spd": 1.4,
+   "size": 0.9,
+   "col": "#9aa0aa",
+   "d": "An empty suit of armor that still fights."
+  },
+  "stone_golem": {
+   "n": "Stone golem",
+   "e": "🪨",
+   "hp": 1.4,
+   "def": 1.5,
+   "col": "#77756f",
+   "d": "Slow, heavy and very hard."
+  },
+  "iron_golem": {
+   "n": "Iron golem",
+   "e": "⚙️",
+   "hp": 1.8,
+   "atk": 1.2,
+   "def": 1.5,
+   "size": 1.2,
+   "col": "#5a5f66",
+   "d": "The finest work of a forgotten smith."
+  },
+  "ancient_golem": {
+   "n": "Ancient golem",
+   "e": "👑",
+   "d": "Has guarded this place for a thousand years."
+  },
+  "demon": {
+   "n": "Demon",
+   "e": "😈",
+   "d": "A creature of the burning depths."
+  },
+  "imp": {
+   "agi": 30,
+   "n": "Imp",
+   "e": "👿",
+   "hp": 0.5,
+   "atk": 0.9,
+   "spd": 1.2,
+   "rng": 130,
+   "shot": "bolt",
+   "sc": "#ff9a3a",
+   "size": 0.75,
+   "look": {
+    "body": "q-imp",
+    "s": 0.52
+   },
+   "d": "Tiny, cruel, and throws fire."
+  },
+  "hellhound": {
+   "agi": 20,
+   "n": "Hellhound",
+   "e": "🐕",
+   "hp": 0.9,
+   "atk": 1.1,
+   "spd": 1.3,
+   "draw": "wolf",
+   "look": {
+    "wolf": 1,
+    "beast": {
+     "coat": "#3d1410",
+     "back": "#0e090a",
+     "belly": "#8a2a14",
+     "eyes": "#ffb03a",
+     "ember": "#ff6a1c",
+     "ruff": 0.4,
+     "crest": 1.1,
+     "brush": 0.45,
+     "socks": true
+    }
+   },
+   "col": "#7a2a22",
+   "d": "Breathes smoke and hunts by scent."
+  },
+  "pit_brute": {
+   "agi": 0,
+   "n": "Pit brute",
+   "e": "👹",
+   "hp": 2,
+   "atk": 1.4,
+   "size": 1.3,
+   "look": {
+    "s": 0.58
+   },
+   "d": "A wall of horns and muscle."
+  },
+  "demon_lord": {
+   "n": "Demon lord",
+   "e": "👑",
+   "d": "Waits at the bottom of everything."
+  }
+ },
+ "RELICS": [
+  [
+   "banner",
+   "🚩",
+   "Goblin warbanner"
+  ],
+  [
+   "fang",
+   "🦷",
+   "Alpha wolf fang"
+  ],
+  [
+   "crown",
+   "💀",
+   "Bone crown shard"
+  ],
+  [
+   "seal",
+   "🔱",
+   "Warlord seal"
+  ],
+  [
+   "essence",
+   "👻",
+   "Wraith essence"
+  ],
+  [
+   "heart",
+   "❤️‍🔥",
+   "Troll king’s heart"
+  ],
+  [
+   "lichbone",
+   "🦴",
+   "Gnoll bone fetish"
+  ],
+  [
+   "ruby",
+   "🔴",
+   "Lizard king’s ruby"
+  ],
+  [
+   "cog",
+   "⚙️",
+   "Ancient golem’s cog"
+  ],
+  [
+   "voidcore",
+   "⚫",
+   "Void core"
+  ]
+ ]
+}
