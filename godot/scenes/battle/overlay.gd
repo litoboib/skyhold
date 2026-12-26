@@ -11,9 +11,10 @@ var shown: Array[Dictionary] = []  ## who is on the screen and where: o, unit, p
 var said := Rect2()
 ## The chest or door close enough to open (js/nearby.js says which; ui/ asks the rules): x, y, r, name. None: {}.
 var near := {}
+var took := 0.0  ## how long its drawing took last time, in milliseconds
 var _battle: Battle
 var _face := Node2D.new()
-var _edges := ColorRect.new()
+var _edges := MeshInstance2D.new()
 var _pen := Pen.new()
 var _font: Font
 var _heavy: Font
@@ -32,8 +33,11 @@ func _init(of: Battle) -> void:
 	m.shader = load("res://scenes/battle/edges.gdshader")
 	m.set_shader_parameter("day", 1.0 if of.field else 0.0)
 	_edges.material = m
-	_edges.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_edges.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var grid := PlaneMesh.new()
+	grid.size = Vector2.ONE
+	grid.subdivide_width = 31
+	grid.subdivide_depth = 23
+	_edges.mesh = grid
 	add_child(_edges)
 
 
@@ -59,6 +63,7 @@ func _bar(x: Pen, p: Vector2, w: float, much: float, col: String) -> void:
 
 
 func _draw_face() -> void:
+	var began := Time.get_ticks_usec()
 	var x := _pen
 	var R := Fray.R
 	var scr := _battle.screen
@@ -107,6 +112,7 @@ func _draw_face() -> void:
 			TrickMarks.boss_bar(x, l[0], _clear(l[1], 6))
 		TrickMarks.over(x, l[0], _clear(l[1], 26), l[2])
 	x.flush()
+	took = (Time.get_ticks_usec() - began) / 1000.0
 
 
 func _clear(p: Vector2, up: float) -> Vector2:

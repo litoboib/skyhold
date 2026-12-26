@@ -3,6 +3,7 @@
 class_name FloorMarks
 extends MeshInstance3D
 
+var off := false  ## the trial's speed test leaves them out
 var _battle: Battle
 var _pen := Pen.new()
 
@@ -10,6 +11,8 @@ var _pen := Pen.new()
 func _init(of: Battle) -> void:
 	_battle = of
 	mesh = ArrayMesh.new()
+	# (drawn in the rules' measure, x and y: laid down here, just over the ground)
+	transform = Transform3D(Vector3(Fray.S, 0, 0), Vector3(0, 0, Fray.S), Vector3(0, 1, 0), Vector3(0, 0.02, 0))
 	layers = Paint.MAIN
 	var m := ShaderMaterial.new()
 	m.shader = load("res://scenes/battle/marks.gdshader")
@@ -18,8 +21,11 @@ func _init(of: Battle) -> void:
 
 
 func step() -> void:
+	if off:
+		visible = false
+		return
 	_draw_all(_pen)
-	visible = _pen.flat(mesh, Fray.S, 0.02)
+	visible = _pen.flat(mesh)
 
 
 func _draw_all(x: Pen) -> void:

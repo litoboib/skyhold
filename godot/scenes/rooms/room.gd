@@ -94,7 +94,7 @@ func show_room(inside: Dictionary, rigs: Dictionary) -> void:
 	_people.clear()
 	_built = ""
 	_look = Vector3.INF
-	RenderingServer.global_shader_parameter_set("haze", Vector4(1000, 1, 0, 0))
+	Light.tell(&"haze", Vector4(1000, 1, 0, 0))
 
 
 func _ring(inner: float, outer: float, sides: int) -> MeshInstance3D:

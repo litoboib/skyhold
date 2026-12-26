@@ -14,7 +14,8 @@ Autoloads and project settings are added by the owner of `project.godot`: ask fo
 The scenes draw what the rules say and hold no rules.
 
 **After cloning, make the models once** (they are too large to commit): the three commands at the top of
-`assets/bake/bake.js`, then `godot --headless --path godot --import`. Under a minute in all.
+`assets/bake/bake.js`, then the rules' tables with `npm run export-data -- godot/data` (js/ stays the only place they
+change; again after each change there), then `godot --headless --path godot --import`. Under a minute in all.
 `node tools/godot-check/scenes/townfolk.js` then records a minute of townspeople from today's game, for the
 walking trial (`scenes/trial/`) until the rules move them; run it again after each bake.
 `node tools/godot-check/scenes/battle.js` does the same with a fight on level 1, for the battle trial (start the
@@ -34,6 +35,15 @@ it (a Dictionary with the names of today's `R`), `step(seconds)` draws it as it 
 the signals `fx` and `loot`, `pick(finger)` says where a finger points; `over.near` and `over.said` are for `ui/` to set. It reads `R` and changes only what
 `js/fx.js` also writes on fighters. How monsters look comes from `assets/made/battle/looks.json`, made from today's
 tables, until the rules' own tables are here.
+
+**Speed.** The trial's battle has a Speed test button: it holds the fight still, leaves out one part of the picture after
+another and shows how long each picture took on that device (`-- fight cost at=150` prints it). Two things keep a
+battle quick: its flat ground takes its light at the corners of a grid (`GROUND` in `thing.gdshaderinc`), and the
+program's own sums are kept few (a value is handed to the shaders only when it changed, `Light.tell`). Most of the
+"MB of pictures" on a phone is its own screen: about 25 bytes for each of its dots, 100 MB and more on a large one.
+
+**Owed: the phone's clock on another date.** The town's rules need how far the phone's clock is from UTC on a given
+date (`Device.offset` in `rules/town/`); Godot only tells today's.
 
 **How models are kept:** each picture once, as a PNG beside the GLBs (`assets/bake/split.mjs`), imported as the
 phone's own packed format (ETC2, `project.godot`, `importer_defaults`). Measured on 26 December 2026, the town, its

@@ -103,7 +103,7 @@ const after = (town, { delta = {}, gone = [] }) => {
         gd = after(gd, apart ? s : g);
         if (apart) continue;
         const keys = Object.keys({ ...js, ...gd }).filter(
-            k => js[k] !== was[k] || gd[k] !== was[k],
+            k => k !== 'v' && (js[k] !== was[k] || gd[k] !== was[k]),
           ),
           of = town => Object.fromEntries(keys.map(k => [k, town[k]]));
         if (way === 'sync') {

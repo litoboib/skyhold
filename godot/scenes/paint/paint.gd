@@ -16,6 +16,7 @@ static var _shade: ShaderMaterial
 ## roofs: a house's roof colours. dots: points. crisp: the dots of its picture stay sharp. glow: light of its own.
 ## drifts: its picture moves. raw: shown as it is, without the film curve and the haze.
 ## open: no shadow falls on it. fogged: dark where the party has not been. hole: opens before the leader.
+## ground: a battle's flat ground, `whole` its size (with fogged).
 ## ghost: see-through, but hides what is behind its own front. skin: a monster's, which takes bone and dye.
 static func make(what: Dictionary) -> ShaderMaterial:
 	var lines: Array[String] = ["shader_type spatial;"]
@@ -45,6 +46,7 @@ static func make(what: Dictionary) -> ShaderMaterial:
 		["fogged", "FOGGED"],
 		["hole", "HOLE"],
 		["skin", "SKIN"],
+		["ground", "GROUND"],
 	]:
 		if what.get(piece[0]):
 			lines.append("#define " + piece[1])
@@ -59,7 +61,7 @@ static func make(what: Dictionary) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = _shaders[code]
 	m.set_shader_parameter("tint", what.get("tint", Vector4.ONE))
-	for key: String in ["picture", "panes", "size", "glow", "dye", "bone"]:
+	for key: String in ["picture", "panes", "size", "glow", "dye", "bone", "whole"]:
 		if what.get(key):
 			m.set_shader_parameter(key, what[key])
 	m.render_priority = what.get("order", 0)
