@@ -6,6 +6,7 @@ extends RefCounted
 const Folk := preload("res://rules/town/townsfolk.gd")
 const Places := preload("res://rules/town/townplaces.gd")
 const J := preload("res://rules/town/js.gd")
+const Stone := preload("res://rules/town/stonebridge.gd")
 const Ways := preload("res://ui/real/ways.gd")
 
 const STREETS := [42.0, 88.0, 140.0, 180.0, 228.0, 272.0]
@@ -73,6 +74,7 @@ func gather(as_who: Dictionary) -> void:
 func make_room() -> void:
 	for m in men:
 		m.path = []
+		m.erase("search")
 		m.goal = ""
 		m.erase("stall")
 		if ways.blocked(m.at):
@@ -104,6 +106,7 @@ func step(dt: float) -> void:
 			continue
 		if m.memo.get("phase", phase) != phase or m.get("phase", phase) != phase:
 			m.path = []
+			m.erase("search")
 			m.wait = 0.0
 			m.erase("stall")
 		m.phase = phase
@@ -112,11 +115,13 @@ func step(dt: float) -> void:
 			_keep_to(m, to)
 		elif m.goal and m.r == "wander":
 			m.goal = ""
+		if m.get("search") and m.search.done:
+			_found(m)
 		if m.path:
 			_stride(m, dt)
 			continue
 		m.moves = false
-		if to:
+		if to or m.get("search"):
 			continue
 		if m.r == "patrol":
 			m.duty = "patrol"
@@ -135,14 +140,21 @@ func step(dt: float) -> void:
 			_next(m)
 
 
-# Sends m to a spot; false while there is no way there (they ask again after a while).
-func _send(m: Dictionary, to: Vector2) -> bool:
+# Sends m to a spot: they set out once their way is found (ways.gd).
+func _send(m: Dictionary, to: Vector2) -> void:
 	_look = LOOK
-	m.path = ways.route(m.at, to)
-	if m.path or m.at.distance_to(to) < 1:
-		return true
-	m.retry = _time + 5
-	return false
+	m.search = ways.find(m.at, to)
+
+
+# There may be no way there: they think again after a while.
+func _found(m: Dictionary) -> void:
+	var s: Ways.Search = m.search
+	m.erase("search")
+	m.path = s.way
+	if m.path.is_empty() and m.at.distance_to(s.goal) >= 1:
+		m.retry = _time + 5
+		m.goal = ""
+		m.erase("stall")
 
 
 # Whoever has a post or a home keeps to it.
@@ -155,14 +167,14 @@ func _keep_to(m: Dictionary, to: Dictionary) -> void:
 			return
 		var at: Vector2
 		if to.has("home"):
-			var r: Array = Ways.ROWS[to.home]
+			var r: Array = Stone.ROWS[to.home]
 			var front: float = 0.401 * r[3] + 0.6
 			at = Vector2(r[0], r[1]) + Vector2(sin(r[2]), cos(r[2])) * front + Vector2(cos(r[2]), -sin(r[2])) * to.side
 		else:
 			at = door(to.at, to.side)
-		if _send(m, at):
-			m.goal = key
-	if m.goal == key and m.path.is_empty():
+		_send(m, at)
+		m.goal = key
+	if m.goal == key and m.path.is_empty() and not m.get("search"):
 		m.duty = to.duty
 		m.pose = to.pose
 		if to.has("home"):
@@ -196,10 +208,10 @@ func _next(m: Dictionary) -> void:
 		_send(m, door(to.at, to.side))
 		m.wait = 45.0 if phase == "night" else 4.0
 	elif to.has("stall"):
-		if _send(m, stalls[to.stall][0]):
-			m.stall = to.stall
-			m.memo.browsed = true
-			m.duty = "market"
+		_send(m, stalls[to.stall][0])
+		m.stall = to.stall
+		m.memo.browsed = true
+		m.duty = "market"
 		m.wait = 4.0 + randf() * 4
 	else:
 		var at := _spot(Places.at.callv(to.spot)) if to.has("spot") else anywhere()

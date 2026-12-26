@@ -12,22 +12,16 @@ const Tables := preload("res://rules/core/tables.gd")
 const Rel := preload("res://rules/core/relationships.gd")
 const Clock := preload("res://rules/town/clock.gd")
 const Defenses := preload("res://rules/town/defenses.gd")
+const Keepers := preload("res://rules/town/keepers.gd")
 const Lodge := preload("res://rules/town/lodge.gd")
 const Moments := preload("res://rules/town/moments.gd")
 const Places := preload("res://rules/town/townplaces.gd")
 const Weather := preload("res://rules/town/weather.gd")
 
-## The shopkeepers, by the building they stand in. look: how they are drawn where they have no face of their own.
-const KEEPERS := {
-	"explorers-guild": {k = "guild", look = {role = "enhancer", col = "#5c4a7a", look = {frame = 1, cut = 2, hair = 5, skin = 1}}},
-	"blacksmith": {k = "smith", look = {role = "damage", col = "#6b4a34", look = {frame = 2, cut = 6, hair = 1, face = 4, skin = 2}}},
-	"budget-inn": {k = "inn", look = {role = "damage", col = "#a65a48", look = {frame = 2, cut = 3, hair = 4, skin = 1}}},
-}
-const BAKER := {k = "baker", look = {role = "tank", col = "#d9c9a3", look = {frame = 1, cut = 1, hair = 5, skin = 0}}}
-## The square's things to look at and trade at: their key by the model that stands for them, and their picture.
-const PROPS := {
-	"fountain": ["fountain", "⛲", "walk.fountain"], "notice-board": ["board", "📜", "prop.board"], "market-stall": ["fruit", "🍎", "prop.fruit"],
-	"market-stall-herbs": ["herbs", "🌿", "prop.herbs"], "market-stall-cloth": ["cloth", "🧵", "prop.cloth"],
+## The faces of the shopkeepers who have a body of their own but no drawn face yet, by the building they stand in.
+const FACES := {
+	"explorers-guild": {role = "enhancer", col = "#5c4a7a", look = {frame = 1, cut = 2, hair = 5, skin = 1}},
+	"blacksmith": {role = "damage", col = "#6b4a34", look = {frame = 2, cut = 6, hair = 1, face = 4, skin = 2}},
 }
 
 static var seen := {}  # what these walks have seen of whoever was talked with (Acts.talk_to)
@@ -43,33 +37,28 @@ static func go(line: String, what: String, k := "") -> Dictionary:
 
 ## Whose face a keeper has.
 static func face(keeper: Dictionary) -> Dictionary:
-	return {name = "", star = 1, lv = 1, hero = true}.merged(keeper.look)
+	return {name = "", star = 1, lv = 1, hero = true}.merged(keeper.look if keeper.has("look") else FACES[keeper.at])
 
 
 ## What a keeper is called: { name, post }.
 static func called(keeper: Dictionary) -> Dictionary:
-	return {name = t("sq.name." + keeper.k), post = t("sq.title." + keeper.k)}
+	var is_called := Keepers.keeper_called(keeper)
+	return {name = is_called.name, post = is_called.title}
+
+
+# A place of the streets as the rules know it.
+static func _as_told(p: Dictionary) -> Dictionary:
+	return p.q.merged({model = p.get("model")})
 
 
 ## The shopkeeper who speaks for a place, if its building is whole; {} for none.
 static func keeper_of(p: Dictionary) -> Dictionary:
-	if p.has("prop") or not p.get("model") or (p.q.get("p") and p.q.p.hp <= 0):
-		return {}
-	return KEEPERS.get(p.model, {})
+	return {} if p.has("prop") else Keepers.keeper_of(_as_told(p))
 
 
-## A shopkeeper's words in a place: what they answer ("keeper"), or call out as you pass ("call").
-static func keeper_words(keeper: Dictionary, what: String, q: Dictionary) -> String:
-	if q.get("wait"):
-		return t("sbm.wait." + q.key, {name = D.BLD[q.wait].n})
-	var key := "sq.%s.%s" % [what, keeper.k]
-	if keeper.k == "smith":
-		if q.get("p") and q.p.k == "forge":
-			key += ".forge"
-		elif what == "keeper" and q.get("p") and q.p.get("w"):
-			key += ".busy"
-	var works: Dictionary = Tables.of("works").WORKS
-	return t(key, works.gear.merged({now = J.rounded(100 * works.forge * St.S.get("b", {}).get("forge", 0.0))}))
+## A shopkeeper's words in a place: what they answer ("line"), or call out as you pass ("says").
+static func keeper_words(keeper: Dictionary, what: String, p: Dictionary) -> String:
+	return Keepers.keeper_words(keeper, what, _as_told(p))
 
 
 # ---------- a place, once you stand before it ----------
@@ -83,9 +72,7 @@ static func wrecked(p: Dictionary) -> bool:
 ## What place p says to champion `you`: { parts } for the panel, or { talk }.
 static func place(p: Dictionary, you: Dictionary) -> Dictionary:
 	if p.has("prop"):
-		var say := "prop.%s." % p.prop
-		var phase: String = Weather.wx_now().phase
-		var words := t(say + (phase if phase != "day" and Places.STALLS.has(p.prop) else "say"))
+		var words := Places.prop_says(p.prop, Weather.wx_now().phase)
 		var acts := [go(t("board.open"), "contracts")] if p.prop == "board" else []
 		var trades: bool = Places.STALLS.has(p.prop)
 		acts.append(go(t("prop.trade" if trades else "journal.title"), "journal", "Market" if trades else "Gazette"))
@@ -124,7 +111,7 @@ static func place(p: Dictionary, you: Dictionary) -> Dictionary:
 		out.talk.later = story.slice(1)
 		out.talk.told = Moments.thirty_told if p.key == "wild" else Moments.bowl_told
 		return out
-	return speaks(keeper, keeper_words(keeper, "keeper", q), name + (" · " + what if what else ""), acts)
+	return speaks(keeper, keeper_words(keeper, "line", p), name + (" · " + what if what else ""), acts)
 
 
 static func panel(line: String, acts: Array) -> Dictionary:
@@ -137,7 +124,7 @@ static func speaks(keeper: Dictionary, line: String, note: String, acts: Array) 
 
 static func baker() -> Dictionary:
 	var lines: Array = Moments.doorstop_lines()
-	var out := speaks(BAKER, lines[0], "", [])
+	var out := speaks(Keepers.BAKER, lines[0], "", [])
 	out.talk.later = lines.slice(1)
 	out.talk.told = Moments.doorstop_told
 	return out

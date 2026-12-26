@@ -173,7 +173,7 @@ func step_by_step() -> void:
 	var was := Vector2(r.lead.x, r.lead.y)
 	touch(home, true, 1)
 	slide(home + Vector2(-40, 0), Vector2(-40, 0), 1)
-	await game(2)
+	await rest(2)  # (a trip goes by the phone's clock, however fast the pictures come)
 	touch(home, false, 1)
 	ok("the stick leads the party (%.0f)" % was.distance_to(Vector2(r.lead.x, r.lead.y)), was.distance_to(Vector2(r.lead.x, r.lead.y)) > 20)
 	var b: Array = buttons().filter(func(x: BaseButton) -> bool: return "🎒" in words_of(x) or "/60" in words_of(x))
@@ -217,6 +217,25 @@ func step_by_step() -> void:
 		g.Trip.trip_tick()
 		second = maxi(second, Time.get_ticks_usec() - t0)
 	print("      an ordinary second of it: %.1f ms at worst" % [second / 1000.0])
+	# The phone was away for an hour: the party catches up a little in each picture, while the player waits.
+	now += 3600000.0
+	var longest := 0
+	var pictures := 0
+	var waited := false
+	await walk_until(func() -> bool: return g.Trip.catching_up(), 90)
+	while g.Trip.catching_up():
+		var t0 := Time.get_ticks_usec()
+		await process_frame
+		longest = maxi(longest, Time.get_ticks_usec() - t0)
+		pictures += 1
+		waited = waited or g._wait != null
+		if pictures == 3:
+			await shot("catching up")
+	await rest(0.1)
+	ok(
+		"after an hour away they catch up in %d pictures, none longer than %d ms, and the player can go on" % [pictures, longest / 1000],
+		pictures > 0 and waited and longest < 80000 and g._wait == null
+	)
 	var asks := 0
 	var spent := 0
 	var worst := 0

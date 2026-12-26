@@ -6,6 +6,7 @@ extends SceneTree
 
 const T := preload("res://rules/core/text.gd")
 const Walk := preload("res://rules/battle/delvewalk.gd")
+const Route := preload("res://rules/town/stonebridgeroute.gd")
 var g: Node
 var said := {}
 var bad := 0
@@ -173,7 +174,7 @@ func sane() -> void:
 		if all.has(c.name):
 			wrong.append(c.name + " is there twice")
 		all[c.name] = 1
-	var raw := RegEx.create_from_string("\\b[a-z]{2,}\\.[a-z]{3,}[A-Za-z.]*\\b|<null>|\\{[a-z]+\\}|</?b>")
+	var raw := RegEx.create_from_string("\\b[a-z]{2,}\\.[a-z]{3,}[A-Za-z.]*\\b|<null>|\\{[a-z]+\\}|</?b>|\\[/?(?:b|i|color|img)[\\]=]")
 	for over: Variant in [g.stage.page, g.stage.over]:
 		if over:
 			var hit := raw.search(words_of(over))
@@ -331,7 +332,7 @@ func fight(called: String, most := 600.0) -> void:
 				print("      %4.0f s: %d foes left, health %s, %s" % [R.t, R.gobs.filter(func(o: RefCounted) -> bool: return not o.dead).size(), R.units.map(func(x: RefCounted) -> int: return int(x.hp)), page.state.get("lesson", "")])
 				if stuck > 3:
 					var foe: RefCounted = R.gobs.filter(func(o: RefCounted) -> bool: return not o.dead).reduce(func(a: RefCounted, b: RefCounted) -> RefCounted: return a if dist(a, u) < dist(b, u) else b)
-					print("          stuck at %d,%d steering %s, marches %s, goal %s, a fight %s, orders %s; nearest %s at %d,%d awake %s; says %s; after them: %s" % [u.x, u.y, to, g.fights.march.on, R.dest, R.fightWas, R.units.map(func(x: RefCounted) -> String: return str(x.order.k) if x.order else "-"), foe.k, foe.x, foe.y, foe.aggro, R.msg, R.gobs.filter(func(o: RefCounted) -> bool: return o.aggro and not o.dead).map(func(o: RefCounted) -> String: return "%s %d,%d %s" % [o.k, o.x, o.y, o.state])])
+					print("          stuck at %d,%d steering %s, marches %s, goal %s, a fight %s, orders %s; nearest %s at %d,%d awake %s; says %s; after them: %s" % [u.x, u.y, to, g.fights.Stick._march, R.dest, R.fightWas, R.units.map(func(x: RefCounted) -> String: return str(x.order.k) if x.order else "-"), foe.k, foe.x, foe.y, foe.aggro, R.msg, R.gobs.filter(func(o: RefCounted) -> bool: return o.aggro and not o.dead).map(func(o: RefCounted) -> String: return "%s %d,%d %s" % [o.k, o.x, o.y, o.state])])
 	if way:
 		touch(home, false, 1)
 	if held:
@@ -414,7 +415,7 @@ func town_walk() -> void:
 	# Every place can be walked to.
 	var far := []
 	for p: Dictionary in st.places:
-		if st.ways.route(st.START, p.door).is_empty():
+		if Route.route(st.START.x, st.START.y, p.door.x, p.door.y).is_empty():
 			far.append(p.name)
 	ok("there is a way to every place" + (": not " + ", ".join(far) if far else ""), far.is_empty())
 	# Someone in town, to talk with.
@@ -484,6 +485,10 @@ func town_work() -> void:
 		await rest()
 		await shot("tab " + tab)
 		sane()
+	g.Ui.tab = "wild"
+	g.draw()
+	await rest()
+	ok("the guild says how dangerous a trip looks", ["safe", "risky", "doomed"].any(func(k: String) -> bool: return T.t("odds." + k) in words_of(g.stage.page)))
 	# The inn is made bigger, and a new champion comes through the portal by themselves.
 	S().tripsHome = 9.0  # (the inn grows with the trips that came home, and there are none to make yet)
 	g.Ui.tab = "lodge"

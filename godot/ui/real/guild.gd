@@ -18,6 +18,9 @@ const Moments := preload("res://rules/town/moments.gd")
 const Money := preload("res://rules/town/money.gd")
 const Party := preload("res://rules/town/party.gd")
 const Trip := preload("res://rules/town/trip.gd")
+const TripOdds := preload("res://rules/battle/tripodds.gd")
+
+const ODDS := {safe = "9fe0b4", risky = "ffcf7a", doomed = "ff9d86"}  # the colour of each warning
 
 ## What the player has chosen for the next trip; kept while the game is open.
 static var region := "woods"
@@ -139,9 +142,9 @@ static func offer() -> Dictionary:
 	)
 	out.append(C.words(t("map.mist.food", {n = plan.food, have = J.down(St.S.res.get("food", 0.0))})))
 	# (The first meal they would miss, and whether they last until they are pulled home.)
-	if plan.fed < days:
-		var thin: bool = 24 * (days - plan.fed) - D.TRIP.mealAt < ceilf(100 / D.TRIP.hunger)
-		out.append(warn(t("map.mist.foodThin" if thin else "map.mist.foodLow", {day = plan.fed + 1, hours = ceilf(100 / D.TRIP.hunger)})))
+	var food := TripOdds.food_lasts(plan.fed)
+	if food != "full":
+		out.append(warn(t("map.mist.foodThin" if food == "thin" else "map.mist.foodLow", {day = plan.fed + 1, hours = ceilf(100 / D.TRIP.hunger)})))
 	out.append(C.words(t("map.mist.kits")))
 	out.append(C.chips([0, 1, 2, 3].map(func(i: int) -> Dictionary: return pick.call("kits%d" % i, str(i), plan.kits == i))))
 	out.append(C.chips([pick.call("light", ("✓ " if plan.lantern else "") + t("map.mist.lantern", {cost = D.COST.lantern}), plan.lantern)]))
@@ -186,15 +189,23 @@ static func jobs() -> Array:
 	return out
 
 
-## The way out, always in sight at the foot of the page, or what is missing.
+## The way out, always in sight at the foot of the page: how dangerous it looks for these champions this far out, and
+## the button, or what is missing.
 static func foot() -> Array:
 	if St.S.has("trip"):
 		return []
-	var plan: Dictionary = Mist.expedition_plan(St.S.champs.size(), packing())
-	var missing: String = Trip.trip_why(St.S.champs)
+	var team: Array = St.S.champs
+	var plan: Dictionary = Mist.expedition_plan(team.size(), packing())
+	var missing: String = Trip.trip_why(team)
 	if not missing:
 		missing = Mist.shortage(St.S, plan)
-	return [C.go([C.tap(missing if missing else t("map.mist.enter", {n = D.TRIP.days}), "act", {k = "mist"}, St.S.champs.is_empty() or St.busy or missing != "")])]
+	var out := []
+	if team:
+		var odds := TripOdds.trip_odds(team, plan.far, plan.fed)
+		var why := t("odds.%s.why" % odds.why, {far = t("far." + plan.far).to_lower(), day = plan.fed + 1})
+		out.append({k = "words", t = "[color=#%s][b]%s[/b][/color] %s" % [ODDS[odds.k], C.said(t("odds." + odds.k)), C.said(why)], size = 13})
+	out.append(C.go([C.tap(missing if missing else t("map.mist.enter", {n = D.TRIP.days}), "act", {k = "mist"}, team.is_empty() or St.busy or missing != "")]))
+	return out
 
 
 ## Every ingredient the farms grow, found or not yet, and what is left of the others.
