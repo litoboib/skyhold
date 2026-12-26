@@ -37,21 +37,24 @@ async function prunePacks() {
   const c = await caches.open(PACK_CACHE);
   await Promise.all((await c.keys()).filter(r => !PACKS.includes(r.url)).map(r => c.delete(r)));
 }
-// The packed 3D art, kept by any version or else from the website. The game cannot do without it, so
-// it is kept with the page of its version. Its name carries a fingerprint of its content: one that an
-// older version kept is as good as new.
+// The packed 3D art (and three.js, the same way), kept by any version or else from the website. The
+// game cannot do without it, so it is kept with the page of its version. Its name carries a
+// fingerprint of its content: one that an older version kept is as good as new.
 const art = async (/** @type {string} */ url) => (await caches.match(url)) || fetch(url);
-// Checks that all of a page is here: its own text, and the 3D art it names in its first line. The
-// art goes into the store given.
+// Checks that all of a page is here: its own text, and the files it names in its first line (the 3D
+// art, and three.js that draws it). They go into the store given.
 async function whole(/** @type {Response} */ r, /** @type {Cache | undefined} */ c) {
   const page = await r.clone().blob(),
-    name = /SKYHOLD_ART = '([\w.]+)'/.exec(await page.slice(0, 500).text());
-  if (!name) return;
-  const url = new URL(name[1], SCOPE).href,
-    file = await art(url);
-  if (!file.ok) throw new Error('status ' + file.status);
-  if (c) await c.put(url, file);
-  else await file.blob();
+    start = await page.slice(0, 500).text();
+  await Promise.all(
+    [...start.matchAll(/SKYHOLD_(?:ART|LIB) = '([\w.]+)'/g)].map(async name => {
+      const url = new URL(name[1], SCOPE).href,
+        file = await art(url);
+      if (!file.ok) throw new Error('status ' + file.status);
+      if (c) await c.put(url, file);
+      else await file.blob();
+    }),
+  );
 }
 async function pack(req, url) {
   const c = await caches.open(PACK_CACHE),
@@ -134,7 +137,7 @@ self.addEventListener('fetch', e => {
     e.respondWith(navigate(req));
   } else if (url.href.startsWith(new URL('packs/', SCOPE).href)) {
     e.respondWith(pack(req, url.href));
-  } else if (/^art\.\w+\.js$/.test(url.href.slice(SCOPE.length))) {
+  } else if (/^(?:art|three)\.\w+\.js$/.test(url.href.slice(SCOPE.length))) {
     e.respondWith(art(url.href));
   } else if (ASSETS.includes(url.href)) {
     e.respondWith(caches.match(url.href, { cacheName: CACHE }).then(r => r || fetch(req)));

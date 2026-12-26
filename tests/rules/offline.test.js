@@ -171,6 +171,26 @@ module.exports = {
       h.net = async url => (/art/.test(url) ? down() : good('art.v2.js')(url));
       eq(await h.open(), page('art.v1.js'), 'the website has the page and not its art');
     },
+  'three.js, the other file a page names, is kept with it and asked for once': async () => {
+    const lib = SITE + 'three.aa11.js',
+      both = art =>
+        page(art).replace("';</script>", "'; window.SKYHOLD_LIB = 'three.aa11.js';</script>"),
+      site = art => async url => (url === SITE ? new Response(both(art)) : good(art)(url));
+    const h = helper(site('art.v1.js'));
+    await h.install();
+    const kept = h.all();
+    eq(kept[lib], 'the art three.aa11.js', 'kept');
+    eq(kept[SITE + 'art.v1.js'], 'the art art.v1.js', 'beside the art');
+    // An update with the same three.js: only what changed is asked for.
+    h.asked.length = 0;
+    h.net = site('art.v2.js');
+    eq(await h.open(), both('art.v2.js'), 'the update opens');
+    const asked = h.asked.map(([u]) => u);
+    ok(asked.includes(SITE + 'art.v2.js') && !asked.includes(lib), 'asked for: ' + asked);
+    // Without it a page is not whole: nothing is installed.
+    const bad = helper(async url => (url === lib ? down() : site('art.v1.js')(url)));
+    eq(await bad.install().catch(e => e.message), 'status 503', 'not installed');
+  },
   'with no copy kept, a slow start waits for the website': async () => {
     let answer;
     const h = helper(() => new Promise(r => (answer = r)));

@@ -343,6 +343,34 @@ module.exports = {
       site.close();
     }
   },
+  'three.js that did not come is asked for again before the game starts, and without it the game still opens':
+    async () => {
+      const site = website();
+      try {
+        for (const misses of [2, 3]) {
+          const ctx = await newContext({ viewport: { width: 844, height: 390 } });
+          try {
+            const page = await ctx.newPage();
+            let asked = 0;
+            await page.route(/three\.\w+\.js/, r => (++asked <= misses ? r.abort() : r.continue()));
+            await page.goto(site.url);
+            await started(page);
+            eq(asked, 3, 'times asked for');
+            eq(await page.evaluate(() => !!window.THREE), misses < 3, 'three.js is here');
+            await newGame(page, 0);
+            if (misses < 3)
+              await page.waitForFunction(() => (T3 && T3.ready) || t3Broken, null, {
+                timeout: 60000,
+              });
+            else await page.waitForSelector('#island .sbmap');
+          } finally {
+            await ctx.close();
+          }
+        }
+      } finally {
+        site.close();
+      }
+    },
   '3D art a returning player could not get is asked for again, quietly': async () => {
     const site = website(),
       ctx = await newContext({ viewport: { width: 844, height: 390 } });
