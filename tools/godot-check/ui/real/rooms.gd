@@ -16,6 +16,30 @@ func tap_at(x: float, y: float, h := 0.0) -> void:
 	await press_at(g.rooms.view.screen(x, h, y))
 
 
+# The camera goes with whoever you are: what is out of the picture, or under a bar, is walked to by the stick first.
+func up_to(x: float, y: float) -> void:
+	var home: Vector2 = g.stage.page.hands.stick.global_position + g.stage.page.hands.stick.home_rect().get_center()
+	var holds := false
+	for i in 40:
+		var v: Node = g.rooms.view
+		var clear := Rect2(20, v.top + 10, g.stage.page.size.x - v.right - 40, g.stage.page.size.y - v.top - v.below - 20)
+		var at: Vector2 = v.screen(x, 0.2, y)
+		if clear.has_point(at):
+			break
+		var you: Dictionary = g.rooms.room.you
+		var way := Vector2(x - you.x, y - you.y).normalized()
+		if i % 12 > 7:  # (round what stands between)
+			way = way.rotated(PI / 2 if i % 24 > 12 else -PI / 2)
+		if not holds:
+			touch(home, true, 1)
+			holds = true
+		slide(home + way * 40, way * 40, 1)
+		await game(0.2)
+	if holds:
+		touch(home, false, 1)
+		await game(0.8)
+
+
 func says() -> String:
 	return " ".join(g.rooms.parts.filter(func(p: Dictionary) -> bool: return p.k == "words").map(func(p: Dictionary) -> String: return p.t))
 
@@ -138,6 +162,7 @@ func furniture() -> void:
 			g._asked("phone_back", {})
 		R.men = [R.you]  # (nobody stands in the way of the finger)
 		await game(1.0)
+		await up_to(q.x + q.w / 2, q.y + q.h / 2)
 		await tap_at(q.x + q.w / 2, q.y + q.h / 2, 0.2)
 		ok("a tap on the %s picks it" % q.n, R.sel != null and is_same(R.sel.get("q"), q))
 		await walk_until(func() -> bool: return not g.rooms.parts.is_empty(), 12)

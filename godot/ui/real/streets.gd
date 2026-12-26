@@ -35,9 +35,6 @@ const NOTE := 10.0  # seconds a line with nothing to tap stays
 const CALL := {near = 4.5, again = 240.0, gap = 14.0, next = 3.0}
 const POP := 2.5  # seconds a little picture stays over someone's head
 const PASSING := 9.0  # people this near may say something
-# The nearest and the furthest the camera goes, and where it starts: there a champion is as tall on the screen as the
-# hero of Diablo Immortal is in its towns, 15% of its height (the owner, 26 December 2026, with a picture of each).
-const LENS := [0.95, 2.5, 1.27]
 # The town is built in metres (a bench is 1.9 long and 1 high), and its people were made 1.3 tall. In the streets they
 # stand as tall as people do (the owner, 26 December 2026: a champion in proportion to the bench).
 const GROWN := Folk.GROWN
@@ -99,7 +96,7 @@ func _init(of: Node) -> void:
 
 
 func _ready() -> void:
-	town.zoom = LENS[2]
+	town.zoom = Lens.ZOOM[2]
 	add_child(town)
 	ways = Ways.new()
 	crowd = Strollers.new(ways)
@@ -803,7 +800,7 @@ func _doorstop(people: Array, quiet: bool) -> void:
 func tapped(what: String, with: Dictionary) -> void:
 	match what:
 		"steer": push = with.dir
-		"pinch": town.zoom = clampf(town.zoom / with.by, LENS[0], LENS[1])
+		"pinch": town.zoom = clampf(town.zoom / with.by, Lens.ZOOM[0], Lens.ZOOM[1])
 		"lens": _lens(with.k)
 		"tap": _on_world(with.at)
 		"near":
@@ -865,11 +862,11 @@ func _lens(k: String) -> void:
 	match k:
 		"left": town.turn -= PI / 6
 		"right": town.turn += PI / 6
-		"out": town.zoom = minf(LENS[1], town.zoom + 0.22)
-		"in": town.zoom = maxf(LENS[0], town.zoom - 0.22)
+		"out": town.zoom = minf(Lens.ZOOM[1], town.zoom + 0.22)
+		"in": town.zoom = maxf(Lens.ZOOM[0], town.zoom - 0.22)
 		"reset":
 			town.turn = 0
-			town.zoom = LENS[2]
+			town.zoom = Lens.ZOOM[2]
 
 
 ## Closes what is open over the streets (the phone's own back button); false when nothing is.
