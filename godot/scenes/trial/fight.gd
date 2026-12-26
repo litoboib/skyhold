@@ -8,14 +8,9 @@ static var record := "fight"  ## which one is shown: the goblin town, or "mist"
 
 var battle := Battle.new()
 var asked := Asked.all()
-var _all: Array[Dictionary] = []
-var _frames: Array = []
+var tape: Tape
 var _every := 1.0 / 15
-var _n := -1
 var _t := 0.0
-var _whole: Array = []
-var _root := 0
-var _was := {}
 var label := Label.new()
 var _times: Array[float] = []
 
@@ -24,12 +19,8 @@ func _ready() -> void:
 	record = asked.get("file", record)
 	var file := FileAccess.get_file_as_string(Models.MADE + "battle/%s.json" % record)
 	var data: Dictionary = JSON.parse_string(file)
-	_frames = data.frames
 	_every = data.every
-	_whole = data.whole
-	_root = int(data.root["&"])
-	for i: int in data.all:
-		_all.append({})
+	tape = Tape.new(data)
 	add_child(battle)
 	var layer := CanvasLayer.new()
 	layer.layer = 5
@@ -47,6 +38,7 @@ func _ready() -> void:
 		["Town", func() -> void: get_node("/root/Main").show_place(load("res://scenes/trial/walk.tscn"))],
 		["Battle", open.bind(self, "fight")],
 		["Mist", open.bind(self, "mist")],
+		["Rooms", Visit.open.bind(self)],
 		["Again", _restart],
 		["Shadows", func() -> void: battle.light.shadows = not battle.light.shadows],
 		["Sharpness", func() -> void:
@@ -70,69 +62,32 @@ static func open(from: Node, which: String) -> void:
 	from.get_node("/root/Main").show_place(load("res://scenes/trial/fight.tscn"))
 
 
-func _open(v: Variant) -> Variant:
-	if v is Dictionary:
-		if v.has("&"):
-			return _all[int(v["&"])]
-		if v.has("#"):
-			var out := PackedByteArray()
-			for c: String in v["#"]:
-				out.append(1 if c == "1" else 0)
-			return out
-	if v is Array:
-		return v.map(_open)
-	return v
-
-
 func _restart() -> void:
-	for i in _all.size():
-		_all[i].clear()
-	for i in _whole.size():
-		for k: String in _whole[i]:
-			_all[i][k] = _open(_whole[i][k])
+	tape.restart()
 	if asked.has("usual"):  # everyone in the usual body
-		for u: Dictionary in _all[_root].units:
+		for u: Dictionary in tape.root.units:
 			u.c.look = {frame = int(asked.usual)}
-	_n = -1
 	_t = 0
-	battle.show_battle(_all[_root])
+	battle.show_battle(tape.root)
 	_next()
 
 
 # The next moment of the record.
 func _next() -> void:
-	_n += 1
-	_was.clear()
-	var f: Array = _frames[_n]
-	for i: String in f[0]:
-		var o := _all[int(i)]
-		for k: String in f[0][i]:
-			var v: Variant = _open(f[0][i][k])
-			# (what moves is shown moving on between two moments)
-			if k in ["x", "y"] and o.has(k) and v is float:
-				_was.get_or_add(int(i), {})[k] = [o[k], v]
-			o[k] = v
-	for h: Array in f[1]:
-		battle.heard("loot" if h[0] == "loot" else h[0], h.slice(1).map(_open))
-	_all[_root].speed = 1
+	tape.next()
+	for h: Array in tape.heard:
+		battle.heard(h[0], h.slice(1))
+	tape.root.speed = 1
 	battle.over.near = _near()
 
 
 # A closed chest close to the leader (what the rules will tell ui/, and ui/ the battle).
 func _near() -> Dictionary:
-	var R := _all[_root]
+	var R := tape.root
 	for c: Dictionary in R.map.chests:
 		if R.get("lead") and not c.get("open") and Fray.apart(c, R.lead) < 90 and Fray.seen(c):
 			return {x = c.x, y = c.y, r = 16, name = "Treasure chest"}
 	return {}
-
-
-func _between(k: float) -> void:
-	for i: int in _was:
-		for c: String in _was[i]:
-			var v: Array = _was[i][c]
-			if absf(v[1] - v[0]) < 25:
-				_all[i][c] = lerpf(v[0], v[1], k)
 
 
 func _process(dt: float) -> void:
@@ -142,11 +97,10 @@ func _process(dt: float) -> void:
 	_t += dt
 	while _t >= _every:
 		_t -= _every
-		_between(1)
-		if _n + 1 >= _frames.size():
+		if tape.n + 1 >= tape.size():
 			return _restart()
 		_next()
-	_between(_t / _every)
+	tape.between(_t / _every)
 	battle.step(dt)
 	_times.append(dt)
 	if _times.size() >= 60:
@@ -169,12 +123,12 @@ func numbers() -> String:
 func _shoot() -> void:
 	RenderingServer.render_loop_enabled = false
 	for at: String in String(asked.get("at", "20")).split(","):
-		while _n < int(at):
+		while tape.n < int(at):
 			_next()
 			# (the fallen of the last page come to rest)
-			for i in 60 if record == "marks" and _n == 9 else ceili(_every / 0.07):
+			for i in 60 if record == "marks" and tape.n == 9 else ceili(_every / 0.07):
 				battle.step(minf(_every, 0.05))
-			if _n % 10 == 0:
+			if tape.n % 10 == 0:
 				await get_tree().process_frame
 		battle.step(0, true)
 		battle.over.visible = not asked.has("bare")
@@ -192,7 +146,7 @@ func _clock() -> void:
 	RenderingServer.render_loop_enabled = false
 	var sums := {}
 	var n := 0
-	while _n + 1 < _frames.size():
+	while tape.n + 1 < tape.size():
 		_next()
 		for i in 4:
 			n += 1

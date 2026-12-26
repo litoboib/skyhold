@@ -4,9 +4,12 @@ class_name Light
 extends Node3D
 
 const DEEP := 70.0  ## how far the sun's camera sees (as in shade.gdshader)
-const ACROSS := 36.0  ## how much ground the shadow picture covers
 const DOTS := 1024  ## how many dots wide it is
 
+var across := 36.0:  ## how much ground the shadow picture covers
+	set(much):
+		across = much
+		_cam.size = much
 var env := Environment.new()
 var shadows := true:
 	set(on):
@@ -32,7 +35,7 @@ func _init() -> void:
 	_view.gui_disable_input = true
 	add_child(_view)
 	_cam.projection = Camera3D.PROJECTION_ORTHOGONAL
-	_cam.size = ACROSS
+	_cam.size = across
 	_cam.near = 1.0
 	_cam.far = DEEP
 	_cam.cull_mask = Paint.SHADE
@@ -78,7 +81,7 @@ func sun(look: Vector3, from: Vector3) -> void:
 	if not shadows:
 		return
 	var turn := Basis.looking_at(-from)
-	var dot := ACROSS / DOTS
+	var dot := across / DOTS
 	var p := turn.inverse() * (look + from)
 	p.x = roundf(p.x / dot) * dot
 	p.y = roundf(p.y / dot) * dot
@@ -86,7 +89,7 @@ func sun(look: Vector3, from: Vector3) -> void:
 	_cam.global_transform = Transform3D(turn, turn * p)
 	_back = _cam.global_transform.affine_inverse()
 	var fit := Projection(
-		Vector4(1 / ACROSS, 0, 0, 0), Vector4(0, -1 / ACROSS, 0, 0), Vector4(0, 0, -1 / DEEP, 0), Vector4(0.5, 0.5, 0, 1)
+		Vector4(1 / across, 0, 0, 0), Vector4(0, -1 / across, 0, 0), Vector4(0, 0, -1 / DEEP, 0), Vector4(0.5, 0.5, 0, 1)
 	)
 	_tell("shade_at", fit * Projection(_back))
 
@@ -126,7 +129,7 @@ func shades(ball: Vector3, r: float, planes: Array[Plane]) -> bool:
 	if not shadows:
 		return false
 	var p := _back * ball
-	if absf(p.x) > ACROSS / 2 + r or absf(p.y) > ACROSS / 2 + r:
+	if absf(p.x) > across / 2 + r or absf(p.y) > across / 2 + r:
 		return false
 	var ends := ball - _way * maxf(0, (ball.y + r + 1) / _way.y)
 	for side in planes:

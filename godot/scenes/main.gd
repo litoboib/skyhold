@@ -6,7 +6,8 @@ const FIGHT := preload("res://scenes/trial/fight.tscn")
 
 
 func _ready() -> void:
-	show_place(FIGHT if Asked.all().has("fight") else WALK)
+	var asked := Asked.all()
+	show_place(FIGHT if asked.has("fight") else (load("res://scenes/trial/visit.tscn") if asked.has("room") else WALK))
 
 
 ## Frees the place shown and puts another in its stead.

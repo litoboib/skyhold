@@ -203,6 +203,7 @@ async function bodies() {
     scenery(),
     bodies(),
     require('./battle.js')(lib, path.join(MADE, 'battle')),
+    require('./rooms.js')(lib, path.join(MADE, 'rooms')),
   ]);
   fs.writeFileSync(path.join(MADE, 'town/town.json'), JSON.stringify({ grid, ...where, ...built }));
   // Those the town shows no other way than inside lots.glb and portal.glb, or not at all (the far houses).
@@ -211,7 +212,7 @@ async function bodies() {
     if (kind && !where.placed[kind]) fs.rmSync(path.join(MADE, 'models', f));
   }
   (await import('./split.mjs')).split(MADE);
-  for (const dir of ['town', 'bodies', 'battle'])
+  for (const dir of ['town', 'bodies', 'battle', 'rooms'])
     for (const f of fs.readdirSync(path.join(MADE, dir)))
       console.log(
         dir + '/' + f,
