@@ -1,7 +1,7 @@
 ## A battle in 3D (js/delve3d.js, js/delve3dframe.js): the level, its light, the fog over what nobody has seen,
 ## the fighters and everything drawn over them. show_battle() takes the battle as the rules hold it (a Dictionary with
 ## the names of today's game); step() draws how it stands; heard() takes the rules' signals ("fx" and "loot").
-class_name Battle
+class_name BattleView
 extends Node3D
 
 # Its light, as in a dark action RPG: a dim, cool dark; a warm pool round the party (their lantern and a soft

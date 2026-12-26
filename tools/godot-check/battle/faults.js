@@ -1,0 +1,66 @@
+// Do the checks notice a mistake? One small mistake at a time is put into a copy of Godot's rules, and the battles
+// must part. GODOT=/path/to/godot node tools/godot-check/battle/faults.js
+const fs = require('fs'),
+  path = require('path'),
+  { execFileSync, spawn } = require('child_process');
+const ROOT = path.join(__dirname, '../../..');
+// [which battles, which of them (as in battles.js), file, what stands there, what is put in its place]
+const FAULTS = [
+  ['town', 8, 'raidfight', 'const PUSH := 0.05', 'const PUSH := 0.051'],
+  ['town', 8, 'dash', 'const WAIT := 4.0', 'const WAIT := 4.2'],
+  ['town', 8, 'raidhits', 'g.hitT = 0.15', 'g.hitT = 0.16'],
+  [
+    'town',
+    16,
+    'raidhits',
+    'if R.debuff.get("Wither", 0.0) > 0',
+    'if R.debuff.get("Wither", 0.0) > 0.2',
+  ],
+  ['town', 8, 'freeshot', 'const SHOT_WIDE := 14.0', 'const SHOT_WIDE := 15.0'],
+  ['defense', 40, 'defenses', '(0.5 if g.get("pat") else 1.0)', '(0.6 if g.get("pat") else 1.0)'],
+  ['defense', 40, 'burial', 'if bond.v >= 30:', 'if bond.v > 40:'],
+  ['street', 20, 'openingstreet', 'cap.warned = false', 'pass'],
+  ['mist', '3 most=5000', 'mistfoes', 'const EDGE := 20.0', 'const EDGE := 21.0'],
+  ['mist', '1 first=1', 'mist', 'Tables.TRIP.hunger * dt', 'Tables.TRIP.hunger * 1.01 * dt'],
+  ['mist', '1 first=3', 'findwait', 'if fight and m.get("ask"):', 'if false:'],
+  ['mist', '3 most=5000', 'camping', '1.4 if m.region == "frost"', '1.41 if m.region == "frost"'],
+];
+const DIR = path.join(ROOT, 'dist/godot-check/faulty');
+async function one([kind, n, file, was, is], i) {
+  const rules = path.join(DIR, String(i)),
+    at = path.join(rules, 'battle', file + '.gd');
+  fs.cpSync(path.join(ROOT, 'godot/rules'), rules, { recursive: true });
+  const text = fs.readFileSync(at, 'utf8');
+  if (!text.includes(was)) throw new Error(`${file}.gd has no "${was}" any more`);
+  fs.writeFileSync(at, text.replace(was, is));
+  const from = Date.now();
+  const said = await new Promise(yes => {
+    const run = spawn('node', [path.join(__dirname, 'battles.js'), kind, ...String(n).split(' ')], {
+      env: { ...process.env, FAULT: rules, ONE: '1' },
+    });
+    let out = '';
+    for (const from of [run.stdout, run.stderr]) from.on('data', d => (out += d));
+    run.on('close', () => yes(out));
+  });
+  const [, same, all] = said.match(/: (\d+)\/(\d+) battles the same/) || [];
+  const caught = same !== undefined && +same < +all;
+  console.log(
+    `${caught ? 'noticed' : 'MISSED'}  ${file}.gd: ${is}  (${same ?? said.slice(-300)} of ${all} ${kind} battles still the same, ${Math.round((Date.now() - from) / 1000)} s)`,
+  );
+  return caught;
+}
+(async () => {
+  fs.rmSync(DIR, { recursive: true, force: true });
+  execFileSync('node', [path.join(ROOT, 'scripts/exportdata.mjs')], { cwd: ROOT });
+  const left = FAULTS.map((f, i) => ({ f, i })).reverse(),
+    good = /** @type {boolean[]} */ ([]);
+  await Promise.all(
+    Array.from({ length: 4 }, async () => {
+      for (let next = left.shift(); next; next = left.shift()) good.push(await one(next.f, next.i));
+    }),
+  );
+  if (!good.every(Boolean)) process.exitCode = 1;
+})().catch(e => {
+  console.error(e.message);
+  process.exit(1);
+});

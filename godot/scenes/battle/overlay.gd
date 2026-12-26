@@ -12,7 +12,7 @@ var said := Rect2()
 ## The chest or door close enough to open (js/nearby.js says which; ui/ asks the rules): x, y, r, name. None: {}.
 var near := {}
 var took := 0.0  ## how long its drawing took last time, in milliseconds
-var _battle: Battle
+var _battle: BattleView
 var _face := Node2D.new()
 var _edges := MeshInstance2D.new()
 var _pen := Pen.new()
@@ -20,7 +20,7 @@ var _font: Font
 var _heavy: Font
 
 
-func _init(of: Battle) -> void:
+func _init(of: BattleView) -> void:
 	_battle = of
 	layer = 0
 	_font = _write("res://ui/fonts/nunito-sans-700.woff2")

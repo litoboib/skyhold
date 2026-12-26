@@ -9,7 +9,7 @@ var _flames: Array[Node3D] = []
 var _sparks: Array[Node3D] = []
 
 
-func _init(of: Battle) -> void:
+func _init(of: BattleView) -> void:
 	visible = false
 	var s := Shapes.new()
 	var canvas := Shapes.hue(0x477871)
@@ -32,7 +32,7 @@ func _init(of: Battle) -> void:
 		_sparks.append(_burning(of, Shapes.ball(0.021, 4, 3), 0xffbe5a, Vector3.ZERO))
 
 
-func _burning(of: Battle, shape: Array, hex: int, at: Vector3) -> Node3D:
+func _burning(of: BattleView, shape: Array, hex: int, at: Vector3) -> Node3D:
 	var s := Shapes.new()
 	s.add(shape, Shapes.hue(hex))
 	return of.thing(s.mesh(), Paint.make({corners = true, plain = true}), self, Transform3D(Basis.IDENTITY, at), false)

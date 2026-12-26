@@ -4,11 +4,11 @@ class_name FloorMarks
 extends MeshInstance3D
 
 var off := false  ## the trial's speed test leaves them out
-var _battle: Battle
+var _battle: BattleView
 var _pen := Pen.new()
 
 
-func _init(of: Battle) -> void:
+func _init(of: BattleView) -> void:
 	_battle = of
 	mesh = ArrayMesh.new()
 	# (drawn in the rules' measure, x and y: laid down here, just over the ground)

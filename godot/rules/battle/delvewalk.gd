@@ -1,0 +1,183 @@
+## The walkable ground (js/delvewalk.js): which cells are floor, whether the way between two spots is clear, the
+## nearest floor to a spot, and walking round corners.
+extends RefCounted
+
+const F := preload("res://rules/battle/fight.gd")
+const Num := preload("res://rules/core/num.gd")
+const DCELL := 30.0
+const DIRS8: Array[Vector2i] = [
+	Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1),
+	Vector2i(1, 1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(-1, -1),
+]
+
+
+static func d_cell(x: float, y: float) -> int:
+	var R := F.R
+	var c := floori(x / DCELL)
+	var r := floori(y / DCELL)
+	return -1 if c < 0 or r < 0 or c >= R.cols or r >= R.rows else r * R.cols + c
+
+
+## Champions walk through closed doors (they open them on the way); monsters cannot.
+static func d_open(i: int, hero: bool) -> bool:
+	var R := F.R
+	if i < 0 or not R.grid[i]:
+		return false
+	var d := R.dcell[i]
+	return d < 0 or hero or R.map.doors[d].open
+
+
+static func d_walk(x: float, y: float, hero := false) -> bool:
+	return not F.R.walled or d_open(d_cell(x, y), hero)
+
+
+## A clear line of sight (and of fire) from a to b. Closed doors block it.
+static func d_clear(a: Variant, b: Variant, short := 0.0) -> bool:
+	var R := F.R
+	if not R.walled:
+		return true
+	var ax: float = a.x
+	var ay: float = a.y
+	var dx: float = b.x - ax
+	var dy: float = b.y - ay
+	var d := sqrt(dx * dx + dy * dy)
+	var n := floori((d - short) / 12.0)
+	var cols := R.cols
+	var rows := R.rows
+	var grid := R.grid
+	var dcell := R.dcell
+	for i in range(1, n + 1):
+		var t := (i * 12.0) / d
+		var c := floori((ax + dx * t) / DCELL)
+		var r := floori((ay + dy * t) / DCELL)
+		if c < 0 or r < 0 or c >= cols or r >= rows:
+			return false
+		var j := r * cols + c
+		if not grid[j]:
+			return false
+		if dcell[j] >= 0 and not R.map.doors[dcell[j]].open:
+			return false
+	return true
+
+
+## The middle of the walkable cell nearest to (x, y), as a spot, or null.
+static func d_snap(x: float, y: float, hero := true) -> Variant:
+	var R := F.R
+	# (The open town: a spot past its edge is the edge straight across from it.)
+	if not R.halls:
+		x = clampf(x, 20, R.w - 20)
+		y = clampf(y, 20, R.h - 20)
+	if not R.walled:
+		return {x = x, y = y}
+	var c0 := floori(x / DCELL)
+	var r0 := floori(y / DCELL)
+	for rad in 5:
+		for dr in range(-rad, rad + 1):
+			for dc in range(-rad, rad + 1):
+				if maxi(absi(dr), absi(dc)) != rad:
+					continue
+				var c := c0 + dc
+				var r := r0 + dr
+				if c >= 0 and r >= 0 and c < R.cols and r < R.rows and d_open(r * R.cols + c, hero):
+					return {x = (c + 0.5) * DCELL, y = (r + 0.5) * DCELL} if rad else {x = x, y = y}
+	return null
+
+
+## Shortest way through the grid (no cutting corners), as cell centres, or null.
+static func d_path(o: F.Body, tx: float, ty: float) -> Variant:
+	var R := F.R
+	var C := R.cols
+	var rows := R.rows
+	var hero := not o.c.is_empty()
+	var s := d_cell(o.x, o.y)
+	var end: Variant = d_snap(tx, ty, hero)
+	var e := d_cell(end.x, end.y) if end else -1
+	if s < 0 or e < 0:
+		return null
+	# (Which cells are open to this walker, looked up once: a border of closed ones would need another size.)
+	var free := R.grid
+	if not hero:
+		free = free.duplicate()
+		for d: Dictionary in R.map.doors:
+			if not d.open:
+				for cell: int in d.cells:
+					free[cell] = 0
+	var prev := PackedInt32Array()
+	prev.resize(free.size())
+	prev.fill(-1)
+	var q := PackedInt32Array([s])
+	prev[s] = s
+	var h := 0
+	while h < q.size() and prev[e] < 0:
+		var i := q[h]
+		h += 1
+		var c := i % C
+		var r := (i - c) / C
+		for dir: Vector2i in DIRS8:
+			var nc := c + dir.x
+			var nr := r + dir.y
+			if nc < 0 or nr < 0 or nc >= C or nr >= rows:
+				continue
+			var j := nr * C + nc
+			if prev[j] >= 0 or not free[j]:
+				continue
+			if dir.x and dir.y and (not free[r * C + nc] or not free[nr * C + c]):
+				continue
+			prev[j] = i
+			q.append(j)
+	if prev[e] < 0:
+		return null
+	var pts := [{x = end.x, y = end.y}]
+	var i := prev[e]
+	while i != s:
+		pts.append({x = ((i % C) + 0.5) * DCELL, y = ((i / C) + 0.5) * DCELL})
+		i = prev[i]
+	pts.reverse()
+	return pts
+
+
+## One step, sliding along walls. Who was pushed into a wall may always step, so they can walk back out.
+static func _step(o: F.Body, nx: float, ny: float) -> void:
+	var hero := not o.c.is_empty()
+	if d_walk(nx, ny, hero) or not d_walk(o.x, o.y, hero):
+		o.x = nx
+		o.y = ny
+	elif d_walk(nx, o.y, hero):
+		o.x = nx
+	elif d_walk(o.x, ny, hero):
+		o.y = ny
+
+
+## raid_move_to on ground with walls: straight when the way is clear, else along a path. True once there.
+static func d_move_to(o: F.Body, tx: float, ty: float, spd: float, dt: float) -> bool:
+	var R := F.R
+	if not R.halls:
+		tx = clampf(tx, 20, R.w - 20)
+		ty = clampf(ty, 20, R.h - 20)
+	var goal := {x = tx, y = ty}
+	var straight := true
+	if not d_clear(o, goal):
+		var p: Variant = o.pth
+		if not p or Num.hyp(p.tx - tx, p.ty - ty) > 30 or R.t - p.t > 1.5 or not p.pts:
+			p = {tx = tx, ty = ty, t = R.t, pts = d_path(o, tx, ty)}
+			o.pth = p
+		if p.pts == null:
+			return false
+		var pts: Array = p.pts
+		while pts.size() > 1 and (F.rdist(o, pts[0]) < 6 or d_clear(o, pts[1])):
+			pts.pop_front()
+		goal = pts[0]
+		straight = false
+	else:
+		o.pth = null
+	var dx: float = goal.x - o.x
+	var dy: float = goal.y - o.y
+	var d := Num.hyp(dx, dy)
+	if straight and d < 2:
+		return true
+	if d < 0.01:
+		return false
+	var s := minf(d, spd * dt)
+	_step(o, o.x + (dx / d) * s, o.y + (dy / d) * s)
+	o.face = Num.at2(dy, dx)
+	return false
