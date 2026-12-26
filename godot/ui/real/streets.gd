@@ -40,7 +40,7 @@ const PASSING := 9.0  # people this near may say something
 const LENS := [0.95, 2.5, 1.27]
 # The town is built in metres (a bench is 1.9 long and 1 high), and its people were made 1.3 tall. In the streets they
 # stand as tall as people do (the owner, 26 December 2026: a champion in proportion to the bench).
-const GROWN := 1.8 / 1.3
+const GROWN := Folk.GROWN
 const OVERHEAD := 1.5 * GROWN  # where a name stands
 
 var g: Node  # game.gd
@@ -101,12 +101,6 @@ func _init(of: Node) -> void:
 func _ready() -> void:
 	town.zoom = LENS[2]
 	add_child(town)
-	var grow := func(who: Node) -> void:
-		if who is Figure:
-			(who as Figure).scale = Vector3.ONE * GROWN
-	for who in town.folk.get_children():
-		grow.call(who)
-	town.folk.child_entered_tree.connect(grow)
 	ways = Ways.new()
 	crowd = Strollers.new(ways)
 	town.look = Vector3(at.x, town.ground.height(at.x, at.y), at.y)
@@ -495,8 +489,7 @@ func _process(dt: float) -> void:
 	hero.position = Vector3(at.x, town.ground.height(at.x, at.y), at.y)
 	hero.face(yaw, dt)
 	hero.pace("run" if moves else "idle")
-	# (Longer legs, and the same way in a second: fewer steps.)
-	hero.move(dt / GROWN if moves else dt)
+	hero.move(dt)
 	var people: Array = crowd.shown()
 	_doorstop(people, quiet)
 	town.folk.show_people(people)
