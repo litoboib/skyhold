@@ -184,13 +184,13 @@ static func quests(c: Dictionary, day: float) -> Array:
 	parts.append(C.words(p.room if p.get("room") else t("journal.noNook")))
 	var life := [press(t("journal.practice"), "train", "", p.get("trained") == day)]
 	if not p.get("room"):
-		life.append(press(t("journal.nook"), "room", "", St.S.res.wood < 3))
+		life.append(press(t("journal.nook"), "room", "", not Hold.can_pay("room")))
 	parts.append_array([C.go(life, "btn"), C.words(t("journal.money", {wage = D.PAY.day / 2, night = Lodge.INN.night}))])
 	var out := [card("%s · %s" % [c.name, c.get("pers", c.role)], lines, go), C.box(parts, "plate")]
 	var until := maxf(c.get("recoveringUntil", 0.0), p.get("illUntil", 0.0))
 	if until > Clock.world_now():
 		var left: float = Clocks.play_min_left(until)
-		out.append(card(t("journal.infirmary"), [t("journal.recoveringOne" if left == 1 else "journal.recovering", {n = left})], [press(t("journal.treat"), "treat", "", St.S.res.herbs < 2)]))
+		out.append(card(t("journal.infirmary"), [t("journal.recoveringOne" if left == 1 else "journal.recovering", {n = left})], [press(t("journal.treat"), "treat", "", not Hold.can_pay("treat"))]))
 	return out
 
 
@@ -200,9 +200,9 @@ static func bonds(c: Dictionary, b: Dictionary, day: float) -> Dictionary:
 	var mate: Dictionary = Hold.resident(b)
 	var love := func(x: Dictionary) -> String: return t("journal.married" if x.get("married") else "journal.courting", {name = x.partner}) if x.get("partner") else t("journal.single")
 	var go := [
-		press(t("journal.date"), "court", "", v < 60 or p.has("partner") or mate.has("partner")),
-		press(t("journal.vows"), "vows", "", v < 75 or p.get("partner") != b.name or p.get("married", false) or day - p.get("since", day) < 2),
-		press(t("journal.peace"), "peace", "", v >= 0 or St.S.res.food < 2 or p.get("peace") == day or mate.get("peace") == day),
+		press(t("journal.date"), "court", "", v < Hold.COURT or p.has("partner") or mate.has("partner")),
+		press(t("journal.vows"), "vows", "", v < Hold.VOWS or p.get("partner") != b.name or p.get("married", false) or day - p.get("since", day) < Hold.VOWS_DAYS),
+		press(t("journal.peace"), "peace", "", v >= 0 or not Hold.can_pay("peace") or p.get("peace") == day or mate.get("peace") == day),
 	]
 	if D.TOURNAMENT.on:
 		go.append(press(t("journal.tournament"), "duel", "", p.get("duel") == day or mate.get("duel") == day))
@@ -217,7 +217,7 @@ static func square(j: Dictionary, day: float) -> Array:
 	var out := [
 		card(
 			t("journal.festival", {season = Wild.season_now()}), [t("journal.stores", {food = J.down(r.food), wood = J.down(r.wood), stone = J.down(r.stone)})],
-			[press(t("journal.feast"), "festival", "", j.get("festival") == day or r.food < 6)]
+			[press(t("journal.feast"), "festival", "", j.get("festival") == day or not Hold.can_pay("festival"))]
 		)
 	]
 	for k: String in Hold.IMPROVEMENTS:

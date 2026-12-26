@@ -280,6 +280,10 @@ func fight(called: String, most := 600.0) -> void:
 	var way := Vector2.ZERO
 	var held := false
 	var stuck := 0
+	var aside := 0  # so many more rounds another way, out of a corner
+	var asides := 0
+	var aside_to := Vector2.ZERO
+	var trail := []  # its last rounds, told if the battle does not end
 	var was := Vector2.INF
 	var hits := 0
 	var pics := {}
@@ -309,8 +313,17 @@ func fight(called: String, most := 600.0) -> void:
 			var here := Vector2(u.x, u.y)
 			stuck = stuck + 1 if to and here.distance_to(was) < 4 else maxi(0, stuck - 1)
 			was = here
-			if stuck > 3:
-				to = to.rotated((PI / 2 if stuck / 12 % 2 else -PI / 2) * (1 if stuck % 5 else 2))
+			# Out of a corner: a second another way, and never the same ways in turn. (Turning by a fixed count went round
+			# and round the same four pushes for ever, once in some hundred battles.)
+			if to and aside > 0:
+				aside -= 1
+				to = aside_to
+			elif to and stuck > 3:
+				asides += 1
+				aside_to = to.rotated(asides * 2.4)
+				to = aside_to
+				aside = 3
+				stuck = 0
 			if foe and dist(foe, u) < 260 and page.wheel.visible:
 				hits += 1
 				# The skills that are ready, one after another; a quick tap casts.
@@ -339,6 +352,9 @@ func fight(called: String, most := 600.0) -> void:
 			if not to:
 				touch(home, false, 1)
 			way = to
+		if u:
+			trail.append("%.1f s: %d,%d pushes %s, stuck %d, %d slain, health %s" % [R.t, u.x, u.y, to.round(), stuck, R.killed, R.units.map(func(x: RefCounted) -> int: return int(x.hp))])
+			trail = trail.slice(-16)
 		await game(0.25)
 		if i % 40 == 0:
 			sane()
@@ -352,6 +368,10 @@ func fight(called: String, most := 600.0) -> void:
 	if held:
 		touch(page.wheel.big.get_global_rect().get_center(), false, 2)
 	await rest(0.1)
+	if g.F.R == R and not R.over and not R.won:
+		print("      it did not end. The scripted player's last rounds:\n        " + "\n        ".join(trail))
+		print("      the party: ", R.units.map(func(x: RefCounted) -> String: return "%s %d,%d%s orders %s" % [x.beh, x.x, x.y, " dead" if x.dead else "", x.order.k if x.order else "-"]))
+		print("      the monsters: ", R.gobs.filter(func(o: RefCounted) -> bool: return not o.dead).map(func(o: RefCounted) -> String: return "%s %d,%d%s" % [o.k, o.x, o.y, " awake" if o.aggro else ""]))
 	if g.F.R == R and not R.over and R.won:
 		await press(T.t("raid.leave"))
 	ok("%s: it ends (%s after %.0f s, %d slain)" % [called, "won" if R.won else "lost", R.t, R.killed], R.over)

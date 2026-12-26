@@ -112,7 +112,7 @@ static func work() -> Dictionary:
 	else:
 		for c: Dictionary in ws:
 			speed += Town.w_speed(c, skill)
-		speed *= (1 + 0.15 * (p.l - 1)) * Weather.wx_mul(p.k)
+		speed *= (1 + Town.LEVEL_WORK * (p.l - 1)) * Weather.wx_mul(p.k)
 	var rate: Dictionary = job.rate
 	var made: Dictionary = job.made
 	var so_far: float = p.get("made", 0.0)
