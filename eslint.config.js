@@ -137,6 +137,7 @@ module.exports = [
   {
     files: [
       'tests/**/*.js',
+      'scripts/answers.js',
       'scripts/appdownloads.js',
       'scripts/balance*.js',
       'scripts/mistdanger.js',

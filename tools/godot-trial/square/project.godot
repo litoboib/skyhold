@@ -1,0 +1,22 @@
+; TRIAL, not part of the game (tools/godot-trial/README.md). build.js puts the project together in dist/.
+config_version=5
+
+[application]
+config/name="Skyhold: Godot trial"
+config/features=PackedStringArray("4.8", "GL Compatibility")
+run/main_scene="res://square.tscn"
+
+[display]
+window/size/viewport_width=844
+window/size/viewport_height=390
+window/stretch/aspect="expand"
+window/handheld/orientation=0
+
+[importer_defaults]
+scene={"gltf/embedded_image_handling": 2}
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true
+anti_aliasing/quality/msaa_3d=1

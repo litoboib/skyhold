@@ -17,6 +17,9 @@
 //        npm run balance -- 100 game=<dir>  the game in another folder, led by today's players
 //        npm run balance -- part=1/5        one share of five of the rows, for machines side by side
 //                                           (GitHub; shared by how long their battles last)
+//        npm run balance -- rules=1         by the rules alone, in plain Node with no browser: other
+//                                           battles than the browser's, the same on average (what a
+//                                           game in another engine is compared with)
 //        npm run balance -- seed=other      other dice: what a change that deals the battles anew
 //                                           would do to the numbers, and nothing else
 // Only level 1 is checked for now (the owner's choice): deeper levels are not tuned yet.
@@ -42,6 +45,7 @@ const fs = require('fs'),
 const opt = k => (process.argv.find(a => a.startsWith(k + '=')) || '').slice(k.length + 1),
   GAME = path.resolve(opt('game') || path.join(__dirname, '..'));
 const { open, closeBrowser } = require(path.join(GAME, 'tests/lib')),
+  { openGame } = require(path.join(GAME, 'tests/rules/lib')),
   { person, party, battle } = require('./balanceplayer'),
   { KITS, dress } = require('./kits'),
   compare = require('./balancecheck');
@@ -91,6 +95,9 @@ const set = [
   opt('lead') ? 'balanceLead = 1' : '',
   opt('set'),
 ].join(';');
+const RULES = !!opt('rules');
+if (RULES && (args.includes('--save') || args.includes('--check')))
+  throw new Error('rules=1 plays other battles than the saved ones: no --save or --check');
 let rows = args.filter(a => /^\d+:\d/.test(a));
 if (!rows.length)
   rows = [
@@ -131,7 +138,7 @@ const named = row => {
 
 async function play(row, chunk, count) {
   const { L, star, third, who } = parts(row),
-    page = await open({ seed: SEED + (chunk || '') }),
+    page = await (RULES ? openGame : open)({ seed: SEED + (chunk || '') }),
     out = [];
   try {
     await page.evaluate(person);
@@ -141,9 +148,10 @@ async function play(row, chunk, count) {
       if (kit) await page.evaluate(dress, kit);
       out.push(await page.evaluate(battle, [L, who]));
     }
-    if (page.errors.length) throw new Error(page.errors.slice(0, 3).join(' | '));
+    if (page.errors?.length) throw new Error(page.errors.slice(0, 3).join(' | '));
   } finally {
-    await page.done();
+    const errors = await (RULES ? page.close() : page.done());
+    if (RULES && errors.length) throw new Error(errors.slice(0, 3).join(' | '));
   }
   return out;
 }

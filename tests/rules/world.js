@@ -4,7 +4,6 @@
 const { parentPort, workerData } = require('worker_threads'),
   path = require('path'),
   { pathToFileURL } = require('url'),
-  steadySort = require('./sort'),
   layers = require('../../scripts/layers.js');
 const JS = path.resolve(__dirname, '../../js');
 const answer = value => parentPort.postMessage({ value }),
@@ -33,7 +32,6 @@ const secondPlace = {
   remove: async k => lines.delete(k),
 };
 if (workerData.seed !== undefined) window.SKYHOLD_SEED = workerData.seed;
-steadySort();
 
 // ---------- the game ----------
 // Every name the data and rules files export, reachable as on the page (js/game.js).

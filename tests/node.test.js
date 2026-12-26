@@ -4,8 +4,7 @@
 // is founded (js/hero.js) or a draw tidies the save (draw() in js/ui.js), make the same change in
 // tests/rules/world.js.
 const { withPage, newGame, eq } = require('./lib'),
-  { openGame } = require('./rules/lib'),
-  steadySort = require('./rules/sort');
+  { openGame } = require('./rules/lib');
 
 // The clock stands still, so no time passes between a step here and the same step there.
 const still = () => {
@@ -22,7 +21,7 @@ async function both(steps) {
   let page = [],
     node = [],
     errors = [];
-  await withPage({ seed: 'same', init: `(${steadySort})();(${still})();` }, async p => {
+  await withPage({ seed: 'same', init: `(${still})();` }, async p => {
     page = await play(
       f => p.evaluate(f),
       () => newGame(p, 0),
