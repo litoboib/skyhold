@@ -2,10 +2,11 @@
 # after merging) and once on main after a merge; can also be started by hand. The whole suite runs
 # twice, on the game from source and on the built single file. Each kind of test has machines of
 # its own, side by side: the rules alone (seconds each), and the browser's cases shared out over
-# eight machines (TEST_PART, tests/run.js: together they run every case). GitHub gives 20 machines
-# at once, to all runs together: the 21 that start at once are about as long as each other (the
-# short "code" makes room for the last), and the balance report (five machines) takes the places
-# of the first to finish. "check" and "built" at the end pass only when every machine before them did.
+# eight machines, or seven for the built file (TEST_PART, tests/run.js: together they run every
+# case). GitHub gives 20 machines at once, to all runs together: the 21 that start at once are
+# about as long as each other (the short "code" makes room for the last), and the balance report
+# (five machines) takes the places of the first to finish. "check" and "built" at the end pass
+# only when every machine before them did.
 name: Check
 on:
   push:
@@ -57,12 +58,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3]
+        part: [1, 2, 3, 4]
     name: built rules ${{ matrix.part }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      TEST_PART: ${{ matrix.part }}/3
+      TEST_PART: ${{ matrix.part }}/4
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -80,11 +81,15 @@ jobs:
       matrix:
         game: [source, built]
         part: [1, 2, 3, 4, 5, 6, 7, 8]
+        # (The built file's have seven: its rules, above, needed the eighth more.)
+        exclude:
+          - game: built
+            part: 8
     name: ${{ matrix.game }} ${{ matrix.part }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      TEST_PART: ${{ matrix.part }}/8
+      TEST_PART: ${{ matrix.part }}/${{ matrix.game == 'built' && 7 || 8 }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
