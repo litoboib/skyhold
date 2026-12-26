@@ -17,6 +17,7 @@ import { R } from './raid.js';
 import { within } from './finds.js';
 import { farNow, farTap, findsDraw, openFind } from './findsview.js';
 import { MAP_BUTTONS } from './buttons.js';
+import { raidHide } from './raidcontrol.js';
 
 const esc = x =>
   String(x ?? '')
@@ -37,7 +38,7 @@ const hurt = r => r.units.some(u => !u.dead && u.hp / u.max < 0.4),
   hungry = r => r.units.some(u => !u.dead && (u.hunger ?? 100) < 50);
 function chipDraw() {
   const r = trip();
-  chip.hidden = !r || !!R || UI.busy || !byId('settings').hidden;
+  raidHide(chip, !r || !!R || UI.busy || !byId('settings').hidden);
   if (!r || chip.hidden) return;
   const m = mistStatus(r),
     alarm = hungry(r) ? t('trip.chipHungry') : hurt(r) ? t('trip.chipHurt') : '',

@@ -182,7 +182,8 @@ export function raidSay(el, words) {
   if (words && was instanceof Text && !was.nextSibling) was.data = words;
   else el.textContent = words;
 }
-/** @param {HTMLElement} el @param {boolean} hidden */
+/** Hides el or shows it. (Written only when it changes: each write, even of what it already is, has
+ * the browser go over the page's styles again.) @param {HTMLElement} el @param {boolean} hidden */
 export function raidHide(el, hidden) {
   if (el.hidden !== hidden) el.hidden = hidden;
 }
