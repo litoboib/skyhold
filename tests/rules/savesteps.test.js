@@ -201,7 +201,7 @@ module.exports = {
           all = s => Object.fromEntries(people(s).map(c => [c.name, about(c)]));
         eq(differ(all(old), all(now)), [], f + ': the champions');
         const rest = s => {
-          const { gold, potion, tonic, ...res } = s.res,
+          const { potion, tonic, ...res } = { ...s.res, gold: null },
             held = k => (s.stash || []).filter(it => it.k === k).reduce((a, it) => a + it.q, 0);
           return {
             res,
