@@ -15,6 +15,8 @@ const HOURS := {
 	dawn = ["9e7670", "b2c7ef", "6e5248", 1.4, "ffa463", 1.8, 18.0, 0.7, 0.5, 0.8, 12.0],
 	night = ["213251", "a5c5ff", "435277", 1.24, "a1bcff", 0.95, 18.0, 0.2, 1.0, 1.0, 18.0],
 }
+## Bad weather: a grey sky, a weaker sun, and the far roofs fade sooner. (Nothing falls: so it is in today's game.)
+const WET := ["rain", "storm", "snow", "fog"]
 
 var camera := Camera3D.new()
 var light := Light.new()
@@ -24,6 +26,8 @@ var look := Vector3.ZERO
 var data: Dictionary
 var ground: Ground
 var phase := ""
+var weather := "clear"  ## as the rules call it (js/life.js, WX)
+var late := false  ## from 11 at night until 5 most homes are dark
 var hero := Vector3.ZERO  ## where your champion stands
 var time := 0.0
 var air: Air
@@ -32,13 +36,13 @@ var folk: Folk
 var animals: Animals
 var residents: Residents
 var trades: Trades
+var works: Works
 var _planes: Array[Plane] = []
 var _caps: ShaderMaterial  # the lanterns on the market's posts
 var _crowds := {}
 var _walls: Array[Dictionary] = []
 var _unlit: Array[Array] = []  # paints that take no light, and darken with the hour here
 var _halos: ShaderMaterial
-var _pools: ShaderMaterial
 var _panes: Array[ShaderMaterial] = []
 var _lamps := PackedVector3Array()
 var _drawn_at := Vector3.INF
@@ -61,6 +65,8 @@ func _ready() -> void:
 	for kind: String in data.placed:
 		_place(kind, data.placed[kind])
 	air = Air.new(self, _halos.get_shader_parameter("picture"))
+	works = Works.new(self)
+	add_child(works)
 	lots = Lots.new(self)
 	folk = Folk.new(self)
 	animals = Animals.new(self)
@@ -121,9 +127,6 @@ func _still() -> void:
 			_caps = paint
 		elif kind == "Points" or (kind == "Basic" and note.paint.transparent):
 			_unlit.append([paint, paint.get_shader_parameter("tint")])
-	for part in Models.parts("town/pools.glb"):
-		_pools = Models.paint(part, data.notes.pools[part[4]])
-		thing(part[0], _pools, part[1])
 
 
 ## Things that stand once each and are seen through when they are in the way.
@@ -169,27 +172,55 @@ func triangles() -> int:
 
 
 # ---------- the hour ----------
-## The light of a part of the day: day, dusk, night or dawn.
-func hour(now: String) -> void:
+## What the town has built or celebrates (road, garden, fountain, banner, festival, vigil), how many live in each of
+## the quarter's homes ("201000", or "" while it is not open), and the models whose place lies in ruins.
+func show_works(built: Array, fronts := "", dark := []) -> void:
+	works.built = built
+	works.fronts = fronts
+	works.dark = dark
+	_windows()
+
+
+## The light of a part of the day (day, dusk, night or dawn), the weather, and whether most people sleep.
+func hour(now: String, sky := weather, sleeping := late) -> void:
 	phase = now
+	weather = sky
+	late = sleeping
 	var h: Array = HOURS[now]
-	light.sky(Color(h[0]), Paint.light(Color(h[1]), h[3]), Paint.light(Color(h[2]), h[3]), Paint.light(Color(h[4]), h[5]))
+	var back := Color(h[0])
+	var shine: float = h[5]
+	if weather in WET:
+		shine *= 0.55
+		back = back.srgb_to_linear().lerp(Color("7a8088").srgb_to_linear(), 0.15 if now == "night" else 0.55).linear_to_srgb()
+	light.sky(back, Paint.light(Color(h[1]), h[3]), Paint.light(Color(h[2]), h[3]), Paint.light(Color(h[4]), shine))
 	for u: Array in _unlit:
 		var c: Vector4 = u[1]
 		var k: float = h[7]
 		(u[0] as ShaderMaterial).set_shader_parameter("tint", Vector4(c.x * k, c.y * k, c.z * k * (1.35 if now == "night" else 1.0), c.w))
 	_halos.set_shader_parameter("tint", Vector4(1, 1, 1, h[9]))
-	_pools.set_shader_parameter("tint", Vector4(1, 1, 1, 0.68 * h[8]))
-	for kind: String in _crowds:
-		var crowd: Crowd = _crowds[kind]
-		for i in crowd.size():
-			var m: Array = data.placed[kind][i]
-			var up := not kind.begins_with("house") or bedtime(m[9], m[11]) < 0.85
-			crowd.windows(i, 1.6 * float(h[8]) if up else 0.0)
+	works.pools.set_shader_parameter("tint", Vector4(1, 1, 1, 0.68 * h[8]))
+	_windows()
 	_caps.set_shader_parameter("tint", Vector4(1, 0.41 + 0.33 * h[8], 0.07 + 0.2 * h[8], 1))
 	air.hour()
 	lots.hour()
 	_drawn_at = Vector3.INF
+
+
+# Which windows have light, and which doors light the street.
+func _windows() -> void:
+	var glow := 1.6 * float(HOURS[phase][8])
+	var beds := []
+	for kind: String in _crowds:
+		var crowd: Crowd = _crowds[kind]
+		# (The quarter's homes come last among the houses like them: bake.js, placed().)
+		var homes := crowd.size() - Works.HOMES if kind == "house-a" else crowd.size()
+		for i in crowd.size():
+			var m: Array = data.placed[kind][i]
+			var bed := bedtime(m[9], m[11])
+			if i >= homes:
+				beds.append(bed)
+			crowd.windows(i, glow if (works.lit_place(kind, bed) if i < homes else works.lit(i - homes, bed)) else 0.0)
+	works.renew(beds)
 
 
 ## When a house goes dark: 0 to 1, always the same for the same house (js/square3dnight.js).
@@ -211,7 +242,12 @@ func follow(x: float, z: float, dt: float) -> void:
 	var far := FAR * zoom
 	var flat := cos(EYE) * far
 	camera.look_at_from_position(look + Vector3(sin(turn) * flat, sin(EYE) * far, cos(turn) * flat), look)
-	light.haze(far - 0.35, HOURS[phase][6])
+	if weather == "fog":
+		light.haze(far - 2.8, 12)
+	elif weather in WET:
+		light.haze(far - 1.3, 16)
+	else:
+		light.haze(far - 0.35, HOURS[phase][6])
 	light.sun(look, SUN)
 	_flames(stands)
 	if _drawn_at.distance_to(camera.position) >= 0.2:

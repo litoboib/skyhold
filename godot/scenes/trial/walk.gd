@@ -45,7 +45,8 @@ func _ready() -> void:
 	town.look = Vector3(at.x, town.ground.height(at.x, at.y), at.y)
 	town.turn = float(asked.get("turn", "0"))
 	town.zoom = float(asked.get("zoom", "0.92"))
-	town.hour(asked.get("hour", "day"))
+	town.hour(asked.get("hour", "day"), asked.get("weather", "clear"), asked.has("late"))
+	town.show_works(asked.works.split(",") if asked.has("works") else [], asked.get("fronts", ""), asked.dark.split(",") if asked.has("dark") else [])
 	town.light.shadows = asked.get("shadows", "1") == "1"
 	var file := Models.MADE + "town/folk.json"
 	if FileAccess.file_exists(file) and asked.get("folk", "1") == "1":
@@ -121,7 +122,7 @@ func numbers() -> String:
 func screen() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
-	label.position = Vector2(14, 58)
+	label.position = Vector2(14, 108)
 	label.add_theme_font_size_override("font_size", 13)
 	label.add_theme_color_override("font_outline_color", Color.BLACK)
 	label.add_theme_constant_override("outline_size", 5)
@@ -136,17 +137,37 @@ func screen() -> void:
 	knob.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	knob.visible = false
 	layer.add_child(knob)
-	var box := HBoxContainer.new()
-	layer.add_child(box)
-	box.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 10)
-	box.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	box.visible = not asked.has("shot")
-	Asked.buttons(box, [["Battle", Fight.open.bind(self, "fight")], ["Mist", Fight.open.bind(self, "mist")], ["Halls", Fight.open.bind(self, "halls4")], ["Defense", Fight.open.bind(self, "defense")], ["Rooms", Visit.open.bind(self)], ["Hour", next_hour], ["Shadows", flip_shadows], ["Sharpness", flip_sharp]])
+	var rows := [
+		[
+			["Battle", Fight.open.bind(self, "fight")], ["Mist", Fight.open.bind(self, "mist")], ["Halls", Fight.open.bind(self, "halls4")],
+			["Defense", Fight.open.bind(self, "defense")], ["Rooms", Visit.open.bind(self)],
+		],
+		[["Hour", next_hour], ["Weather", next_weather], ["Festival", next_works], ["Shadows", flip_shadows], ["Sharpness", flip_sharp]],
+	]
+	for i in rows.size():
+		var box := HBoxContainer.new()
+		layer.add_child(box)
+		box.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 10)
+		box.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		box.position.y = 10 + 50 * i
+		box.visible = not asked.has("shot")
+		Asked.buttons(box, rows[i])
 
 
 func next_hour() -> void:
 	var all := ["day", "dusk", "night", "dawn"]
 	town.hour(all[(all.find(town.phase) + 1) % 4])
+
+
+func next_weather() -> void:
+	var all := ["clear", "rain", "fog"]
+	town.hour(town.phase, all[(all.find(town.weather) + 1) % 3])
+
+
+# Nothing, all that can be built with a festival on, a vigil.
+func next_works() -> void:
+	var n: int = {0: 1, 6: 2}.get(town.works.built.size(), 0)
+	town.show_works([[], ["road", "garden", "fountain", "banner", "festival", ""], ["vigil"]][n], ["", "212012", "111111"][n])
 
 
 func flip_shadows() -> void:

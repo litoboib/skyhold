@@ -47,6 +47,10 @@ program's own sums are kept few (a value is handed to the shaders only when it c
 **Owed: the phone's clock on another date.** The town's rules need how far the phone's clock is from UTC on a given
 date (`Device.offset` in `rules/town/`); Godot only tells today's.
 
+**What changes in the town** is told to `Town`: `hour(phase, weather, late)` (late: from 11 at night until 5) and
+`show_works(built, fronts, dark)`: what the journal has built or celebrates, how many live in each home of the
+quarter, and the models whose place lies in ruins. The rain and snow over the Mist follow `mist.weather` by themselves.
+
 **How models are kept:** each picture once, as a PNG beside the GLBs (`assets/bake/split.mjs`), imported as the
 phone's own packed format (ETC2, `project.godot`, `importer_defaults`). Measured on 26 December 2026, the town, its
 people and every champion's body; "to draw" is the memory the pictures take while the town is drawn:

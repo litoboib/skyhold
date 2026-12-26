@@ -46,7 +46,7 @@ func _ready() -> void:
 		["Town", func() -> void: get_node("/root/Main").show_place(load("res://scenes/trial/walk.tscn"))],
 		["Battle", open.bind(self, "fight")],
 		["Mist", open.bind(self, "mist")],
-		["Rooms", Visit.open.bind(self)],
+		["Weather", _next_sky] if record == "mist" else ["Rooms", Visit.open.bind(self)],
 		["Again", _restart],
 		["Effects", func() -> void:
 			_more.visible = not _more.visible
@@ -102,12 +102,19 @@ func _restart() -> void:
 	_next()
 
 
+# Clear, rain, snow.
+func _next_sky() -> void:
+	asked.sky = {Clear = "Rain", Rain = "Blizzard"}.get(asked.get("sky", "Clear"), "Clear")
+
+
 # The next moment of the record.
 func _next() -> void:
 	tape.next()
 	for h: Array in tape.heard:
 		battle.heard(h[0], h.slice(1))
 	tape.root.speed = 1
+	if asked.has("sky") and tape.root.get("mist"):
+		tape.root.mist.weather = asked.sky
 	battle.over.near = _near()
 
 
