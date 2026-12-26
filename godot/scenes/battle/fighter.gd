@@ -201,14 +201,15 @@ func _carry() -> void:
 	_shield.rotation.x = 1.2 if Fray.num(o, "daze") > 0 else 0.0
 
 
-# A short warm flash when struck, a cold blue cast while chilled, and the light of a trick.
+# Struck: a monster turns white for a few frames, one of the party has a short warm flash. A cold blue cast while chilled, and the light of a trick.
 func _shine() -> void:
 	if look.get("ghost"):
 		return
 	var k := Fx.flash(o)
 	var c := 1.0 if WoundMarks.chilled(o) else 0.0
 	var own := TrickMarks.glow(o) if monster else (RISEN if o.get("minion") else Vector3.ZERO)
-	var by := Vector3(k * 0.42, k * 0.16 + c * 0.022, k * 0.1 + c * 0.06) + own
+	var w := k * 0.9 if monster else 0.0
+	var by := Vector3(maxf(w, k * 0.42), maxf(w, k * 0.16) + c * 0.022, maxf(w, k * 0.1) + c * 0.06) + own
 	if _beast:
 		_beast.paint.set_shader_parameter("glow", by + (Vector3.ZERO if o.dead else _beast.glow))
 	else:

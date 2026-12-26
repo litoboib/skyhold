@@ -150,7 +150,8 @@ func _process(dt: float) -> void:
 	if _still:
 		battle.step(dt)
 		return
-	_t += dt
+	if not battle.fx.held(dt):
+		_t += dt
 	while _t >= _every:
 		_t -= _every
 		if tape.n + 1 >= tape.size():
