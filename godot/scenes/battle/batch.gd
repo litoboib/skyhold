@@ -42,20 +42,20 @@ func put(what: String, at: Transform3D, tint := "") -> void:
 			b.index.append(from + i)
 
 
-# (The tiles are the piece whose picture is mostly red clay: bake.js names no materials.)
-static var _red := {}
+# (The tiles are the piece whose picture is a dark green: bake.js names no materials.)
+static var _tiles := {}
 
 
 static func _roof(p: Array) -> bool:
 	var tex: Texture2D = p[2]
-	if not _red.has(tex):
+	if not _tiles.has(tex):
 		var im := tex.get_image()
 		if im.is_compressed():
 			im.decompress()
 		im.resize(1, 1, Image.INTERPOLATE_LANCZOS)
 		var c := im.get_pixel(0, 0)
-		_red[tex] = c.r > c.b * 1.6
-	return _red[tex]
+		_tiles[tex] = c.g > c.r
+	return _tiles[tex]
 
 
 ## Everything as [mesh, paint] pairs. more: pieces for every paint (Paint.make).

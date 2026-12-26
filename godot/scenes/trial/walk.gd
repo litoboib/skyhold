@@ -141,7 +141,7 @@ func screen() -> void:
 	box.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 10)
 	box.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	box.visible = not asked.has("shot")
-	Asked.buttons(box, [["Battle", Fight.open.bind(self, "fight")], ["Mist", Fight.open.bind(self, "mist")], ["Rooms", Visit.open.bind(self)], ["Hour", next_hour], ["Shadows", flip_shadows], ["Sharpness", flip_sharp]])
+	Asked.buttons(box, [["Battle", Fight.open.bind(self, "fight")], ["Mist", Fight.open.bind(self, "mist")], ["Halls", Fight.open.bind(self, "halls4")], ["Defense", Fight.open.bind(self, "defense")], ["Rooms", Visit.open.bind(self)], ["Hour", next_hour], ["Shadows", flip_shadows], ["Sharpness", flip_sharp]])
 
 
 func next_hour() -> void:
