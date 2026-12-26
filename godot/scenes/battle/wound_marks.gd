@@ -3,6 +3,8 @@
 ## own skill heals them.
 class_name WoundMarks
 
+const Tables := preload("res://rules/core/tables.gd")
+
 const DRIP := {blood = "#c0202a", fire = "#ff8a2c", poison = "#7fc23c"}
 
 
@@ -31,7 +33,7 @@ static func _wearing(o: Dictionary) -> String:
 		var d: Dictionary = dots[-1]
 		var from: Variant = d.get("from")
 		var burns: bool = from != null and from.get("c") != null and from.c.get("el") == "fire"
-		return "fire" if burns and d.get("id") not in Fray.looks().bleeds else "blood"
+		return "fire" if burns and not Tables.DPS_SKILLS.has(d.get("id", "")) else "blood"
 	return {bleed = "blood", poison = "poison"}.get(_ails(o, ["bleed", "poison"]), "")
 
 

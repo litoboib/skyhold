@@ -3,6 +3,8 @@
 ## where it lies, and the ropes round whoever it holds.
 class_name SupportMarks
 
+const Tables := preload("res://rules/core/tables.gd")
+
 const BANNER := "War Banner"
 static var _dots := {}
 
@@ -114,7 +116,7 @@ static func _snare(x: Pen, l: Dictionary, r: float) -> void:
 
 # Two loops round the feet, drawn tight as the time runs out.
 static func _ropes(x: Pen, g: Dictionary) -> void:
-	var r: float = (22 if g.get("boss") else 14) + 3 * maxf(0, g.snared - Fray.looks().snare + 0.4)
+	var r: float = (22 if g.get("boss") else 14) + 3 * maxf(0, g.snared - Tables.SUPPORT.Snare + 0.4)
 	for b: Array in [["rgba(18,8,28,.9)", 5], ["#d9b3ff", 2.5]]:
 		x.line = Pen.hue(b[0])
 		x.wide = b[1]

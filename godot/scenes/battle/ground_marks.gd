@@ -2,6 +2,8 @@
 ## skill's own mark, and what falls on it.
 class_name GroundMarks
 
+const Tables := preload("res://rules/core/tables.gd")
+
 const SLAM := 0.9
 const LAST := {cleave = 0.3, volley = 0.4, rend = 0.4, spell = 0.45}
 ## The colour of each skill an enhancer or sabotager casts, so that they can be told apart.
@@ -33,7 +35,7 @@ static func _cracks(x: Pen, f: Dictionary, n: int, r: float, wide: float) -> voi
 ## start, a rim that closes tells the time.)
 static func danger(x: Pen, z: Dictionary) -> void:
 	var left := maxf(0, z.end - Fray.R.t)
-	var q := Fray.unit(1 - left / Fray.looks().circle.time)
+	var q := Fray.unit(1 - left / Tables.RAID.circle.time)
 	x.ink = Pen.hue("rgba(58,6,6,.62)")
 	x.ring(z.x, z.y, z.radius)
 	x.fill()

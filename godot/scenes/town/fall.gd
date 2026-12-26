@@ -3,17 +3,14 @@
 class_name Fall
 extends Node3D
 
-const BOX := Vector3(30, 11, 24)
+const BOX := Vector3(20, 9, 15)
 ## how many (few: on a weak phone), how they go a second, how much they sway, their size, how wide for their height
 const KINDS := {
-	snow = {n = 420, few = 180, run = Vector3(0.3, -1.1, 0.05), sway = 0.35, size = 0.2, wide = 1.0, color = "f4fbff", a = 0.8},
-	rain = {n = 520, few = 220, run = Vector3(1.6, -13, 0.05), sway = 0.0, size = 0.75, wide = 0.07, color = "b9cde0", a = 0.5},
+	snow = {n = 800, few = 320, run = Vector3(0.3, -1.1, 0.05), sway = 0.35, size = 0.24, wide = 1.0, color = "f4fbff", a = 0.8},
+	rain = {n = 1000, few = 400, run = Vector3(1.6, -13, 0.05), sway = 0.0, size = 0.9, wide = 0.1, color = "d9e8f6", a = 0.85},
 }
 
-const MOST := 6
-
 static var sparse := false  ## the picture is set to Low: fewer of them (before the town is made)
-var thick := 1  ## so many times as much falls as today (up to MOST): for the owner to compare
 var _all := {}
 var _time := 0.0
 
@@ -27,7 +24,7 @@ func _init() -> void:
 		for what: String in ["run", "sway", "size", "wide"]:
 			paint.set_shader_parameter(what, k[what])
 		var node := MeshInstance3D.new()
-		node.mesh = _scattered(MOST * (k.few if sparse else k.n))
+		node.mesh = _scattered(k.few if sparse else k.n)
 		node.material_override = paint
 		node.layers = Paint.MAIN
 		node.visible = false
@@ -76,4 +73,3 @@ func step(dt: float, weather: String, look: Vector3) -> void:
 		if node.visible:
 			node.material_override.set_shader_parameter("t", _time)
 			node.material_override.set_shader_parameter("look", look)
-			node.material_override.set_shader_parameter("many", mini(thick, MOST) * (KINDS[kind].few if sparse else KINDS[kind].n))

@@ -13,8 +13,7 @@ const LAMP := 15.0
 const SPOT := 30.0
 const TORCH := [9.0, 11.0]
 const REACH := 7.5
-const LIGHT := 175.0  ## as far as a champion's lantern shows (DELVE.light)
-const DARK := [[1.0, 0.62], [0.72, 0.22]]  ## how dark: where nobody has been, where nobody is now (DELVE.dark, townDark)
+const Tables := preload("res://rules/core/tables.gd")
 const EYE := 0.9075712  ## the camera looks 52 degrees down
 const FAR := 9.438  ## how far off it stands
 const FOV := 38.0
@@ -232,7 +231,7 @@ func _light(at: Vector3) -> void:
 	if camp.visible:
 		lamp_at = camp.lamp()
 		bright *= 1.12 + 0.12 * sin(19 * R.t)
-	light.lamp(0, lamp_at, LIGHT * Fray.S * 1.8 / (0.8 if town else 1.0), Paint.light(Color.hex(0xffb877ff), bright), 1.4)
+	light.lamp(0, lamp_at, Tables.DELVE.light * Fray.S * 1.8 / (0.8 if town else 1.0), Paint.light(Color.hex(0xffb877ff), bright), 1.4)
 	var n := 1
 	shown_lights = props.lit(at)
 	for f in shown_lights:
@@ -276,7 +275,7 @@ func _fog(anew := false) -> void:
 	if not anew and F.seen == _fog_was[0] and F.vis == _fog_was[1]:
 		return
 	_fog_was = [F.seen.duplicate(), F.vis.duplicate()]
-	var dark: Array = DARK[1 if town else 0]
+	var dark: Array = Tables.DELVE.townDark if town else Tables.DELVE.dark
 	var never := roundi((1 - float(dark[0])) * 255)
 	var n: int = F.seen.size()
 	var bytes := PackedByteArray()

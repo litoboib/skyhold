@@ -77,8 +77,7 @@ static func _times(a: int, b: int) -> int:
 	return (a * b) & 0xffffffff
 
 
-## How monsters look, and the numbers of the rules this folder draws by (assets/bake/battle.js), until they
-## come out of the rules' own tables.
+## How monsters look (assets/bake/battle.js).
 static func looks() -> Dictionary:
 	if _looks.is_empty():
 		_looks = JSON.parse_string(FileAccess.get_file_as_string(Models.MADE + "battle/looks.json"))

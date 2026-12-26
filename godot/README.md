@@ -33,8 +33,8 @@ piece that is new in the rules' tables is a plain block until the bake is run ag
 **The battle view** (`scenes/battle/`): `Battle.show_battle(battle)` builds the place for a battle as the rules hold
 it (a Dictionary with the names of today's `R`), `step(seconds)` draws it as it stands, `heard(kind, args)` takes
 the signals `fx` and `loot`, `pick(finger)` says where a finger points; `over.near` and `over.said` are for `ui/` to set. So are two rings on the ground: `R.reach` (`r`, `col`: `raid_base_ring` of the selected champion, or nothing) and `R.gathered` (`close_on()`). It reads `R` and changes only what
-`js/fx.js` also writes on fighters. How monsters look comes from `assets/made/battle/looks.json`, made from today's
-tables, until the rules' own tables are here.
+`js/fx.js` also writes on fighters. How monsters look comes from `assets/made/battle/looks.json`; sizes and times of the marks on the
+ground, and how far a lantern shows, are read from the rules' own tables (`rules/core/tables.gd`, `goblintricks.gd`).
 
 **The effects of skills** (`scenes/effects/`): a table and small pictures; its own `README.md` says how to add one.
 

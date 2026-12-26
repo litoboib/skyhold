@@ -3,6 +3,9 @@
 ## the archers' red line.
 class_name TrickMarks
 
+const Tables := preload("res://rules/core/tables.gd")
+const Tricks := preload("res://rules/battle/goblintricks.gd")
+
 
 ## Whether monster g has a sign to answer: its mark goes over everything else.
 static func urgent(g: Dictionary) -> bool:
@@ -38,8 +41,8 @@ static func over(x: Pen, g: Dictionary, p: Vector2, keg: Vector2) -> void:
 		x.stroke_rect(p.x - 24, y - 1, 48, 10)
 	if g.get("fuse"):
 		# A dark ball with a rim that burns away: at nothing, it bursts.
-		var circle: float = Fray.looks().circle.time
-		var q := Fray.unit((g.fuse.stop + circle - t) / (Fray.looks().fuse.run + circle))
+		var circle: float = Tables.RAID.circle.time
+		var q := Fray.unit((g.fuse.stop + circle - t) / (Tables.RAID.fuse.run + circle))
 		var y := p.y - 10
 		x.ink = Pen.hue("#1a0d08")
 		x.ring(p.x, y, 9)
@@ -112,7 +115,7 @@ static func fuse_ring(x: Pen, g: Dictionary) -> void:
 	x.line = Pen.hue("rgba(255,140,60,.8)")
 	x.wide = 2
 	x.dash = [7.0, 6.0]
-	x.ring(g.x, g.y, Fray.looks().fuse.r)
+	x.ring(g.x, g.y, Tables.RAID.fuse.r)
 	x.stroke()
 	x.dash = []
 
@@ -123,7 +126,7 @@ static func floor(x: Pen) -> void:
 	for g in Fray.up:
 		if g.get("lay"):
 			# While a kobold lays one: the ring closes round its feet.
-			var snare: Dictionary = Fray.looks().trick.snare
+			var snare: Dictionary = Tricks.TRICK.snare
 			x.line = Pen.hue("#ffb45a")
 			x.wide = 2.5
 			x.ring(g.x, g.y, snare.r, -PI / 2, -PI / 2 + TAU * Fray.unit((Fray.R.t - g.lay.from) / snare.lay))
@@ -136,7 +139,7 @@ static func floor(x: Pen) -> void:
 
 # The covered side: a steel arc before the knight, gone while it is dazed; it lights as it is struck.
 static func _cover(x: Pen, g: Dictionary) -> void:
-	var half: float = Fray.looks().trick.shield.arc / 2
+	var half: float = Tricks.TRICK.shield.arc / 2
 	var rang: bool = Fray.R.t - Fray.num(g, "rangAt", -9) < 0.25
 	for b: Array in [["rgba(6,12,20,.75)", 8], ["#ffffff" if rang else "#9cc4e4", 6 if rang else 4]]:
 		x.line = Pen.hue(b[0])
@@ -187,7 +190,7 @@ static func _strip(x: Pen, l: Dictionary, far: float, half: float) -> void:
 
 # The strip the shot will come down, filling from the archer's end.
 static func _line(x: Pen, l: Dictionary) -> void:
-	var w: float = Fray.looks().trick.aim.wide
+	var w: float = Tricks.TRICK.aim.wide
 	var t: float = Fray.R.t
 	var q := Fray.unit((t - l.from) / (l.end - l.from))
 	var last: bool = Fray.moves and l.end - t < 0.25
