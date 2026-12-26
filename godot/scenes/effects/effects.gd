@@ -38,7 +38,7 @@ static var _table := {}
 static var _ids := {}  # by name
 
 var alive: Array[Bit] = []
-var _battle: Battle
+var _battle: BattleView
 var _crowds := {}  # by picture and kind: a MultiMesh, its buffer and how many
 var _used := {}  # by Fray.id: the last skill each one used {id, at}
 var _tags := {}
@@ -47,7 +47,7 @@ var _healer: Variant = null
 var _slams: Array[Dictionary] = []
 
 
-func _init(of: Battle) -> void:
+func _init(of: BattleView) -> void:
 	_battle = of
 	table()
 
