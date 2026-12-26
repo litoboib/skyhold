@@ -83,6 +83,11 @@ float sunlit(vec3 at, vec3 n) {
 	ivec2 c = ivec2(floor(q));
 	vec2 f = q - floor(q);
 	float deep = p.z - 0.0006;
+	// Most places are wholly in the light or wholly in the shade: five of the sixteen dots tell.
+	float some = step(deep, shade_read(c + ivec2(-1, -1))) + step(deep, shade_read(c + ivec2(2, -1))) + step(deep, shade_read(c + ivec2(-1, 2))) + step(deep, shade_read(c + ivec2(2, 2))) + step(deep, shade_read(c));
+	if (some < 0.5 || some > 4.5) {
+		return some / 5.0;
+	}
 	float sum = 0.0;
 	for (int j = -1; j < 3; j++) {
 		float w = j < 0 ? 1.0 - f.y : (j > 1 ? f.y : 1.0);
@@ -108,28 +113,11 @@ vec3 lamp(vec4 where, vec4 hue, vec3 at, vec3 n) {
 }
 // The light on something at a point facing n.
 #ifdef NIGHT
-vec3 light_on(vec3 at, vec3 n) {
+// From the lamps, the sky and (not by day) the light from behind: nothing throws a shadow in it.
+vec3 spread_on(vec3 at, vec3 n) {
 	vec3 l = mix(floor_light, sky_light, 0.5 + 0.5 * n.y);
-	float facing = dot(n, sun_way);
-	if (facing > 0.0) {
-#ifdef OPEN
-		l += sun_light * facing;
-#else
-		l += sun_light * facing * (night.y > 0.5 ? sunlit(at, n) : 1.0);
-#endif
-	}
-	vec3 way = spot_at.xyz - at;
-	float d = length(way);
-	way /= d;
-	facing = dot(n, way) * smoothstep(spot_way.w, spot_hue.w, dot(way, spot_way.xyz));
-	if (facing > 0.0 && d < spot_at.w) {
-		float edge = d / spot_at.w;
-		edge = 1.0 - edge * edge * edge * edge;
-		facing *= edge * edge / pow(d, 1.2);
-#ifndef OPEN
-		facing *= sunlit(at, n);
-#endif
-		l += spot_hue.rgb * facing;
+	if (night.y < 0.5) {
+		l += sun_light * max(0.0, dot(n, sun_way));
 	}
 	l += lamp(lamp_at_0, lamp_hue_0, at, n);
 	if (night.x > 1.0) {
@@ -149,6 +137,32 @@ vec3 light_on(vec3 at, vec3 n) {
 	}
 	if (night.x > 10.0) {
 		l += lamp(lamp_at_10, lamp_hue_10, at, n) + (night.x > 11.0 ? lamp(lamp_at_11, lamp_hue_11, at, n) : vec3(0.0));
+	}
+	return l;
+}
+// From the lamp over the party, as if nothing stood in its way.
+vec3 spot_on(vec3 at, vec3 n) {
+	vec3 way = spot_at.xyz - at;
+	float d = length(way);
+	way /= d;
+	float facing = dot(n, way) * smoothstep(spot_way.w, spot_hue.w, dot(way, spot_way.xyz));
+	if (facing <= 0.0 || d >= spot_at.w) {
+		return vec3(0.0);
+	}
+	float edge = d / spot_at.w;
+	edge = 1.0 - edge * edge * edge * edge;
+	return spot_hue.rgb * facing * edge * edge / pow(d, 1.2);
+}
+vec3 light_on(vec3 at, vec3 n) {
+	vec3 l = spread_on(at, n);
+	// (by day the sun throws the shadows, by night the lamp)
+	vec3 cast = night.y > 0.5 ? sun_light * max(0.0, dot(n, sun_way)) : spot_on(at, n);
+	if (cast.r + cast.g + cast.b > 0.0) {
+#ifdef OPEN
+		l += cast;
+#else
+		l += cast * sunlit(at, n);
+#endif
 	}
 	return l;
 }
@@ -174,8 +188,8 @@ vec3 finished(vec3 light, float far) {
 #endif
 #ifdef FOGGED
 // Black where the party has never been, dim where it has been, full where it can see.
-vec3 known(vec3 c, vec3 at) {
-	vec2 s = texture(seen_map, at.xz / seen_fit.xy).rg;
-	return c * s.r * mix(seen_fit.z, 1.0, s.g);
+float known(vec3 at) {
+	vec2 s = textureLod(seen_map, at.xz / seen_fit.xy, 0.0).rg;
+	return s.r * mix(seen_fit.z, 1.0, s.g);
 }
 #endif

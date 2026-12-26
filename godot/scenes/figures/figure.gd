@@ -25,6 +25,9 @@ var _player: AnimationPlayer
 var _clips := {}
 var _now := ""
 var _solid: Array[MeshInstance3D] = []
+var _over := Vector4.ONE  # what tint() and gleam() said last, and to how many paints
+var _gleam := Vector3.ZERO
+var _dyed := [0, 0]
 var _paints: Array[ShaderMaterial] = []
 var _faded := {}  # the same paints, see-through (made when first needed)
 var _worn: Array[Array] = []  # who wears which paint, and what that is made of
@@ -342,12 +345,20 @@ static func _in_place(a: Animation) -> void:
 
 ## A colour over all of them: struck, burning, fading away (times this).
 func tint(by: Vector4) -> void:
+	if by == _over and _dyed[0] == _paints.size():
+		return
+	_over = by
+	_dyed[0] = _paints.size()
 	for p in _paints:
 		p.set_shader_parameter("over", by)
 
 
 ## Light of their own, on top of what falls on them: struck, chilled, casting.
 func gleam(by: Vector3) -> void:
+	if by == _gleam and _dyed[1] == _paints.size():
+		return
+	_gleam = by
+	_dyed[1] = _paints.size()
 	for p in _paints:
 		p.set_shader_parameter("glow", by)
 

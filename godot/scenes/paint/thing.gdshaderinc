@@ -47,9 +47,24 @@ vec4 read(vec2 uv) {
 varying vec3 at;
 varying vec3 up;
 varying float far;
+#ifdef GROUND
+// A battle's flat ground fills the screen: its light is worked out at the corners of a fine grid, not at every dot.
+uniform vec2 whole; // how large the place is: the grid moves along with the camera and is cut off there
+varying vec3 spread;
+varying vec3 cast;
+varying float knows;
+#endif
 
 void vertex() {
 	vec4 w = MODEL_MATRIX * vec4(VERTEX, 1.0);
+#ifdef GROUND
+	w.xz = clamp(w.xz, vec2(0.0), whole);
+	VERTEX = (inverse(MODEL_MATRIX) * w).xyz;
+	UV = w.xz / whole;
+	spread = spread_on(w.xyz, vec3(0.0, 1.0, 0.0));
+	cast = spot_on(w.xyz, vec3(0.0, 1.0, 0.0));
+	knows = known(w.xyz);
+#endif
 	at = w.xyz;
 	up = mat3(MODEL_MATRIX) * NORMAL;
 	far = -(VIEW_MATRIX * w).z;
@@ -112,7 +127,11 @@ void fragment() {
 	vec3 tile = pick < 0.5 ? vec3(0.215, 0.11, 0.075) : pick < 1.5 ? vec3(0.165, 0.098, 0.078) : pick < 2.5 ? vec3(0.105, 0.124, 0.145) : pick < 3.5 ? vec3(0.19, 0.15, 0.095) : pick < 4.5 ? vec3(0.115, 0.125, 0.08) : vec3(0.14, 0.115, 0.095);
 	c.rgb = mix(c.rgb, tile * (0.35 + 9.0 * dot(c.rgb, vec3(0.3, 0.6, 0.1))), slope * 0.85);
 #endif
+#ifdef GROUND
+	vec3 light = c.rgb / PI * (spread + (cast.r > 0.001 ? cast * sunlit(at, n) : vec3(0.0)));
+#else
 	vec3 light = c.rgb / PI * light_on(at, n);
+#endif
 #ifdef PANES
 	light += as_light(texture(panes, UV).rgb) * lit;
 #endif
@@ -126,7 +145,11 @@ void fragment() {
 	vec3 shown = finished(light, far);
 #endif
 #ifdef FOGGED
-	shown = known(shown, at);
+#ifdef GROUND
+	shown *= knows;
+#else
+	shown *= known(at);
+#endif
 #endif
 	ALBEDO = on_screen(shown);
 #ifdef SEE_THROUGH

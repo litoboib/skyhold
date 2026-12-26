@@ -15,6 +15,9 @@ var knob := Panel.new()
 var label := Label.new()
 var asked := Asked.all()
 var times: Array[float] = []
+var sums := 0.0  # how long this program's own sums took, in milliseconds
+var summed := 0
+var last := Time.get_ticks_usec()
 var told := 0.5
 var record := {}  # a minute of townspeople from today's game (tools/godot-check/scenes/townfolk.js)
 var began := Time.get_ticks_msec()
@@ -118,7 +121,7 @@ func numbers() -> String:
 func screen() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
-	label.position = Vector2(14, 8)
+	label.position = Vector2(14, 58)
 	label.add_theme_font_size_override("font_size", 13)
 	label.add_theme_color_override("font_outline_color", Color.BLACK)
 	label.add_theme_constant_override("outline_size", 5)
@@ -212,15 +215,22 @@ func _process(dt: float) -> void:
 		way = way.rotated(-town.turn)
 		at = town.ground.walk(at, way * SPEED * minf(dt, 0.1))
 		hero.face(atan2(way.x, way.y), dt)
+	var began_sums := Time.get_ticks_usec()
 	hero.pace("run" if moving else "idle")
 	hero.move(dt)
 	hero.position = Vector3(at.x, town.ground.height(at.x, at.y), at.y)
 	people()
 	town.follow(at.x, at.y, dt)
-	count(dt)
+	sums += (Time.get_ticks_usec() - began_sums) / 1000.0
+	summed += 1
+	count()
 
 
-func count(dt: float) -> void:
+func count() -> void:
+	# (by the clock on the wall: a picture's own dt never says more than an eighth of a second)
+	var now := Time.get_ticks_usec()
+	var dt := (now - last) / 1e6
+	last = now
 	times.append(dt)
 	if times.size() > 240:
 		times.pop_front()
@@ -233,14 +243,18 @@ func count(dt: float) -> void:
 	var sum := 0.0
 	for t in times:
 		sum += t
-	label.text = "%d pictures a second, slowest 1 in 20: %d ms, sums %.1f ms\n%s\nshadows %s, sharpness %d%%, %s" % [
+	label.text = "%d pictures a second, slowest 1 in 20: %d ms, sums %.1f ms\n%s\nshadows %s, sharpness %d%%, %d x %d dots, %s" % [
 		roundi(times.size() / sum),
 		roundi(sorted[int(sorted.size() * 0.95)] * 1000),
-		Performance.get_monitor(Performance.TIME_PROCESS) * 1000,
+		sums / summed,
 		numbers(),
 		"on" if town.light.shadows else "off",
 		roundi(get_viewport().scaling_3d_scale * 100),
+		get_window().size.x,
+		get_window().size.y,
 		town.phase,
 	]
+	sums = 0
+	summed = 0
 	if asked.has("tell"):
 		print(label.text.replace("\n", " | "))

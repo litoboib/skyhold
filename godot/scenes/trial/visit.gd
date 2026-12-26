@@ -16,6 +16,7 @@ var _every := 0.05
 var _t := 0.0
 var _label := Label.new()
 var _times: Array[float] = []
+var _last := Time.get_ticks_usec()
 var _rigs: Dictionary
 
 
@@ -34,7 +35,7 @@ func _ready() -> void:
 	var layer := CanvasLayer.new()
 	layer.layer = 5
 	add_child(layer)
-	_label.position = Vector2(14, 8)
+	_label.position = Vector2(14, 58)
 	_label.add_theme_font_size_override("font_size", 13)
 	_label.add_theme_color_override("font_outline_color", Color.BLACK)
 	_label.add_theme_constant_override("outline_size", 5)
@@ -78,6 +79,10 @@ func _enter() -> void:
 func _process(dt: float) -> void:
 	if asked.has("shot"):
 		return
+	# (by the clock on the wall: dt never says more than an eighth of a second)
+	var now := Time.get_ticks_usec()
+	_times.append((now - _last) / 1e6)
+	_last = now
 	dt = minf(dt, 0.1)
 	_t += dt
 	while _t >= _every:
@@ -86,7 +91,6 @@ func _process(dt: float) -> void:
 			_enter()
 	tape.between(_t / _every)
 	room.step(dt)
-	_times.append(dt)
 	if _times.size() >= 40:
 		_label.text = "%s: %d pictures a second\n%d draws, %.1f thousand triangles, %d MB of pictures, %d MB of shapes" % [
 			_visits[which].name, roundi(_times.size() / _times.reduce(func(a: float, b: float) -> float: return a + b)),
