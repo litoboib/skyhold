@@ -19,11 +19,10 @@ export const OPENING = {
   mistAfter: 0,
   along: 2, // how many of them go along on the first journey
   // Looks rolled for those with no figure of their own (js/atelier.js: how many there are of each).
-  // The tank and the mage have one, which any of these would take away.
+  // The tank, the healer and the mage have one, which any of these would take away.
   looks: { cut: 7, face: 4, hair: 8, skin: 5 },
-  plain: ['Mage', 'tank'],
+  plain: ['Mage', 'tank', 'healer'],
   // A man or a woman, rolled too: else it would go by the name, and a new name would change it.
-  // (The healer's own robe and hair go with the usual figure.)
   frames: ['Assassin', 'Archer'],
 };
 // The fight in the street: guards hold it against goblins, and five of them are the player's.
