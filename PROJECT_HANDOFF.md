@@ -362,7 +362,10 @@ Path of Exile 2: 3D, seen from a high tilted camera. Phones are held sideways: e
   388 KB) with idle, walk, run, a sword slash and death, holding their equipped weapon and
   shield. Mage champions use one of two Meshy models, `battlemage` (383 KB) or `battlemage-petite`
   (349 KB), picked from their name (5,000 triangles each), with idle,
-  walk, run, a spell cast and death. Mapping: `T3CUSTOM` (by champion name), then `T3CLASS` (by
+  walk, run, a spell cast and death. Healers use `healer-meshy` (4,884 triangles, 301 KB; made in
+  Tripo, rigged and animated in Meshy, 26 December 2026; which plan it was made on is not known
+  yet), with the same five moves. A champion whose look was changed in the editor keeps the usual
+  body. Mapping: `T3CUSTOM` (by champion name), then `T3CLASS` (by
   class), then `T3ROLE` (by role) in `js/town3dfig.js`;
   clip choices by name in `T3CLIPS`.
 - **Stonebridge, the town:** the Great Square in 3D with the owner's models, eight building lots, the
