@@ -44,6 +44,23 @@ const old = fn =>
   });
 
 module.exports = {
+  'a team out in an old save whose champions the town no longer has brings nothing home': () =>
+    old(async game => {
+      const [was, [a, b]] = await game.evaluate(() => {
+        /** @type {any} */
+        let was;
+        const got = opened(s => {
+          was = { ...s.res };
+          delete s.lastExp;
+          return { exp: { team: ['Nobody'], z: 'su1', start: s.wt - 72e5, end: s.wt + 36e5 } };
+        });
+        return [was, got];
+      });
+      eq([a.res.wood, a.res.herbs, a.mats.amber], [was.wood, was.herbs, undefined], 'the stores');
+      ok(a.told && !/came home|Nobody/.test(a.told), 'only that the gate is closed: ' + a.told);
+      eq([a.left, a.out, b.told], [[], 0, ''], 'told once, and nobody is still out');
+    }),
+
   'a team still out in an old save comes home once, with what it found until then': () =>
     old(async game => {
       const [was, [a, b]] = await game.evaluate(() => {
