@@ -125,10 +125,20 @@ func _build_town() -> void:
 	wait.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 10)
 	for i in 3:
 		await get_tree().process_frame
-	streets = Streets.new(self)
-	add_child(streets)
-	move_child(streets, 0)
+	var town := Streets.new(self)
+	add_child(town)
+	move_child(town, 0)
+	# (Nothing is tapped meanwhile: the start screen is only a picture over the town being drawn.)
+	var hold := Control.new()
+	stage.add_child(hold)
+	hold.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	await town.draw_once()
+	hold.queue_free()
 	wait.queue_free()
+	streets = town
+	if fights.on() or rooms.on():
+		streets.make_room(true)
+		get_viewport().disable_3d = false
 	draw()
 
 

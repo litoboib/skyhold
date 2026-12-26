@@ -26,6 +26,7 @@ const Wild := preload("res://rules/town/wildgate.gd")
 
 const VOICES := 2.5  # your champion hears people talk this near
 const SPEED := 4.5  # units a second
+const FIRST := {far = 60, step = 12}  # where draw_once() looks: metres from the middle, and from look to look
 const START := Vector2(0, 11)  # just south of the fountain
 const REACH := 2.6  # how near a place's front must be for its button to show
 const KEY_REACH := 4.0  # and for the keyboard's Enter
@@ -122,6 +123,25 @@ func show_town(on: bool) -> void:
 	else:
 		push = Vector2.ZERO
 		call = {}
+
+
+## Draws all of the town once, behind the start screen. A phone makes ready what it draws the first time it draws it,
+## and stood still a moment at every new corner (the owner's phone, 26 December 2026).
+func draw_once() -> void:
+	visible = true
+	get_viewport().disable_3d = false
+	town.camera.make_current()
+	town.zoom = Lens.ZOOM[1]
+	for x in range(-FIRST.far, FIRST.far + 1, FIRST.step):
+		for z in range(-FIRST.far, FIRST.far + 1, FIRST.step):
+			if g.fights.on() or g.rooms.on():
+				break
+			if town.ground.is_open(x, z):
+				town.follow(x, z, 0)
+				await get_tree().process_frame
+	town.zoom = Lens.ZOOM[2]
+	town.look = Vector3(at.x, town.ground.height(at.x, at.y), at.y)
+	show_town(false)
 
 
 ## A battle is on: nothing here is drawn, and the light (which every 3D view shares) is the battle's. Afterwards it
