@@ -1,6 +1,6 @@
 # The frame round every page of the game: the rail of tabs on the left, the guide's words along the
 # top. Pages with it are made on this, and say what is in it with inside().
-# state, besides the page's own: { tab, say, trip (what the Mist button says, if a party is out), dot }
+# state, besides the page's own: { tab (or rail, where tab is the page's own), say, trip (what the Mist button says, if a party is out), dot }
 # Asks "go" { tab: "lobby" | "town" | "units" | "store" }, "trip".
 extends "res://ui/page.gd"
 
@@ -28,7 +28,7 @@ func build() -> void:
 		var word := t(tab[1])
 		if tab[0] == "lobby" and Iron.ts < 1.1:
 			word = "‹ " + word
-		var b := K.button(word, asks("go", {tab = tab[0]}), {kind = "choice", on = state.get("tab", "") == tab[0], low = 56 if not state.get("trip") or size.y > 380 else 46, size = 16})
+		var b := K.button(word, asks("go", {tab = tab[0]}), {kind = "choice", on = state.get("rail", state.get("tab", "")) == tab[0], low = 56 if not state.get("trip") or size.y > 380 else 46, size = 16})
 		for s: String in ["normal", "hover", "disabled"]:
 			b.add_theme_stylebox_override(s, Iron.look("btn", [2, 6]))
 		for s: String in ["pressed", "hover_pressed"]:

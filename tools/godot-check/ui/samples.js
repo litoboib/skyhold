@@ -5,8 +5,10 @@
 const fs = require('fs'),
   path = require('path');
 const { open, newGame, closeBrowser } = require('../../../tests/lib');
-const { setup } = require('../../../scripts/lookscreens.js');
-const LIST = ['first', 'battle'].map(n => require('./samples/' + n + '.js'));
+const { setup, START } = require('../../../scripts/lookscreens.js');
+const LIST = ['opening', 'first', 'champions', 'town', 'map', 'battle'].map(n =>
+  require('./samples/' + n + '.js'),
+);
 
 (async () => {
   const page = await open({
@@ -38,10 +40,20 @@ const LIST = ['first', 'battle'].map(n => require('./samples/' + n + '.js'));
         el: c.el,
       });
   });
-  await newGame(page, 0);
-  await page.evaluate(setup);
+  await page.evaluate(require('./samples/onpage.js'));
+  await page.evaluate(
+    `window.starts = {${Object.entries(START)
+      .map(([k, [f]]) => JSON.stringify(k) + ':' + f)
+      .join(',')}}`,
+  );
   const out = [];
-  for (const list of LIST)
+  for (const [i, list] of LIST.entries()) {
+    if (i === 1) {
+      // The opening is over: a town past it, with something of everything.
+      await page.evaluate(() => (setS(fresh()), (UI.view = 'lobby'), draw()));
+      await newGame(page, 0);
+      await page.evaluate(setup);
+    }
     for (const [name, { page: to, bare, over, state }] of Object.entries(list)) {
       try {
         const got = await page.evaluate(state);
@@ -55,6 +67,7 @@ const LIST = ['first', 'battle'].map(n => require('./samples/' + n + '.js'));
         console.log(name, e.message.split('\n').slice(0, 2).join(' '));
       }
     }
+  }
   await page.done();
   await closeBrowser();
   fs.writeFileSync(path.join(__dirname, 'samples.json'), JSON.stringify(out, null, 1) + '\n');

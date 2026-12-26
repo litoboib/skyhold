@@ -12,11 +12,13 @@ const Words := preload("res://ui/words.gd")
 signal asked(what: String, with: Dictionary)
 
 var state := {}
+var built_for := Vector2.ZERO
 
 
 ## Shows this. Asked again with other facts it is drawn anew, where it was scrolled to.
 func show_state(to: Dictionary) -> void:
 	state = to
+	built_for = size
 	var at := {}
 	for s in find_children("*", "ScrollContainer", true, false):
 		at[str(s.name)] = Vector2i(s.scroll_horizontal, s.scroll_vertical)
@@ -87,6 +89,12 @@ func _notification(what: int) -> void:
 		resized_to()
 
 
-## (Those that lay themselves out by hand do it again here.)
+## (A phone that is unfolded, or a window pulled larger. Those that lay themselves out by hand do it here.)
 func resized_to() -> void:
-	pass
+	if size != built_for:
+		anew.call_deferred()
+
+
+func anew() -> void:
+	if size != built_for:
+		show_state(state)

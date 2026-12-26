@@ -90,7 +90,7 @@ const setUp = () => {
         ...bar('pack', 'rpack'),
         ...bar('camp', 'rcamp'),
         ...bar('auto', 'rauto'),
-        ...bar('rest', 'rrest'),
+        ...bar('rest', 'rrest', { mid: !R.mist }),
         ...bar('gather', 'rgather', { right: true }),
         ...bar('leave', 'rret', { right: true, ...(R.won ? { look: 'go' } : {}) }),
       ],
@@ -209,7 +209,7 @@ module.exports = {
         lesson: t('open.lesson.walk'),
         near: { icon: '🚪', verb: t('near.open'), name: '' },
         bar: [
-          { k: 'rest', t: t('raid.rest', { n: 24 }) },
+          { k: 'rest', t: t('raid.rest', { n: 24 }), mid: true },
           { k: 'leave', t: t('raid.leave'), look: 'go', right: true },
         ],
       };

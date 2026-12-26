@@ -276,6 +276,9 @@ func put_bar() -> void:
 			var made := K.button(b.t, tap, {kind = kind, on = b.get("on", false), fill = false, low = 40})
 			made.add_theme_font_size_override("font_size", int(minf(clampf(size.x * 0.021, 12, 16) * Iron.ts, (size.x - 16 - 226) / 24)))
 			bar.add_child(made)
+			if b.get("mid"):
+				# (Alone in the middle, away from the stick.)
+				made.size_flags_horizontal = SIZE_EXPAND | SIZE_SHRINK_CENTER
 			if b.get("right"):
 				bar.move_child(made, bar.get_child_count() - 2)
 			else:

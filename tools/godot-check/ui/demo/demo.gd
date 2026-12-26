@@ -52,7 +52,13 @@ func _ready() -> void:
 			var size := get_window().size
 			var dir := "%s/%dx%d-%s" % [args[1], size.x, size.y, args[2]]
 			DirAccess.make_dir_recursive_absolute(dir)
-			get_viewport().get_texture().get_image().save_png("%s/%s.png" % [dir, str(s.name).to_lower().replace(" ", "-").replace(",", "")])
+			var file := "%s/%s" % [dir, str(s.name).to_lower().replace(" ", "-").replace(",", "")]
+			get_viewport().get_texture().get_image().save_png(file + ".png")
+			# (What lies further down a long page: <name>+1.png and on.)
+			for part in range(1, 6):
+				if not await further(part):
+					break
+				get_viewport().get_texture().get_image().save_png("%s+%d.png" % [file, part])
 		else:
 			var wrong: Array = await Fit.look(self, stage)
 			if wrong.size():
@@ -61,6 +67,19 @@ func _ready() -> void:
 				for w: String in wrong:
 					print("    ", w)
 	get_tree().quit(1 if bad else 0)
+
+
+func further(part: int) -> bool:
+	for n: String in ["Pages", "Bag", "Body"]:
+		var s: ScrollContainer = (stage.over if stage.over else stage.page).find_child(n, true, false)
+		if s and s.get_v_scroll_bar().max_value > s.size.y * part + 6:
+			s.scroll_vertical = int(s.size.y * part)
+			RenderingServer.render_loop_enabled = true
+			for k in 3:
+				await RenderingServer.frame_post_draw
+			RenderingServer.render_loop_enabled = false
+			return true
+	return false
 
 
 # Does the check find what is wrong, when something is?

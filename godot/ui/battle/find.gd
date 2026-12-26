@@ -46,20 +46,17 @@ func build() -> void:
 	K.clear(self)
 	answers.clear()
 	var low := field and get_viewport_rect().size.y <= 480
-	add_theme_stylebox_override("panel", Iron.box({top = Color("1b2c31"), low = Color("101518"), edge = Color("8fb0ad"), round = 6.0, glow = Color(0, 0, 0, 0.4)}, 1))
+	add_theme_stylebox_override("panel", Iron.look("slab", 4))
 	mouse_filter = MOUSE_FILTER_STOP
 	var shut := K.button("✕", answer.bind("aside"), {kind = "bare", fill = false, size = px(17), name = Words.t("find.later")})
-	var title := K.bold(ask.title, {size = px(16 if narrow else 18), col = Color("ffdf9f")})
+	var title := K.title(ask.title, px(16 if narrow else 18))
 	var pic := K.pic("find:" + ask.kind, 34 if narrow else 100, 45 if narrow else 0.0)
 	var head := K.row([pic, title, shut] if narrow else [title, shut], 6)
 	var in_it := K.col([], 5 if low else 7)
-	in_it.add_child(K.words(ask.text, {size = px(12 if narrow else 14), col = Color("efe7d8")}))
+	in_it.add_child(K.words(ask.text, {size = px(12 if narrow else 14), col = Iron.INK}))
 	for a: Dictionary in ask.answers:
-		var sub := K.rich(("[color=#ffa98c][b]⚠ %s[/b][/color] " % Words.t("find.danger") if a.get("danger") else "") + K.plain(a.sub), {size = px(11 if narrow else 12.5), col = Color("e6d9bf")})
-		var b := K.card(K.col([K.bold(a.label, {size = px(14 if narrow else 16), col = Color("fff1d4")}), sub], 0), answer.bind(a.k), "btn", [10, 4])
-		var look := Iron.box({top = Color("4a3a26"), low = Color("2a2119"), edge = Color("d3a764"), round = 4.0})
-		for s: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
-			b.add_theme_stylebox_override(s, look)
+		var sub := K.rich(("[color=#ffa98c][b]⚠ %s[/b][/color] " % Words.t("find.danger") if a.get("danger") else "") + K.plain(a.sub), {size = px(11 if narrow else 12.5), col = Iron.MUTE})
+		var b := K.card(K.col([K.bold(a.label, {size = px(14 if narrow else 16), col = Iron.ON_INK}), sub], 0), answer.bind(a.k), "btn", [10, 4])
 		b.disabled = a.get("off", false)
 		b.modulate.a = 0.55 if b.disabled else 1.0
 		b.custom_minimum_size.y = maxf(b.custom_minimum_size.y, 46 if low else 54)
@@ -68,8 +65,8 @@ func build() -> void:
 	list = K.scroll(in_it)
 	list.name = "Answers"
 	list.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
-	bar = K.bar(0, Color("abede9"), "", 4)
-	say = K.words("", {size = px(12), col = Color("b9cfcb")})
+	bar = K.bar(0, Iron.TRIM, "", 4)
+	say = K.words("", {size = px(12), col = Iron.MUTE})
 	var foot := K.row([K.col([bar, say], 2)], 10)
 	if not ask.get("ownway"):
 		foot.add_child(K.button(Words.t("find.leave"), answer.bind("leave"), {size = px(13), fill = false, wide = 88}))

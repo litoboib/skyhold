@@ -3,6 +3,7 @@
 # A page that scrolls is looked at from its top to its end.
 #   meta "back": a picture words may lie on.   meta "double": the same words drawn twice.
 #   meta "tap": takes a touch, though no Button.   meta "small": a sign, not words (may be under 11 points)
+#   meta "map": a sheet that is dragged about under the panels
 #   meta "over": may lie over other words on purpose (a badge on a picture).
 
 const THUMB := 40.0
@@ -80,7 +81,7 @@ static func judge(root: Control, top: Control, wrong: Dictionary) -> void:
 		if tap:
 			if full.size.x < THUMB - 0.5 or full.size.y < THUMB - 0.5:
 				wrong["too small to tap (%d x %d): %s" % [full.size.x, full.size.y, named(c)]] = 1
-			if whole:
+			if whole and not on_map(c):
 				for p: Vector2 in [Vector2(0.5, 0.5), Vector2(0.25, 0.3), Vector2(0.75, 0.3), Vector2(0.25, 0.7), Vector2(0.75, 0.7)] if c.has_method("touches") else [Vector2(0.5, 0.5), Vector2(0.2, 0.25), Vector2(0.8, 0.25), Vector2(0.2, 0.75), Vector2(0.8, 0.75)]:
 					var at := full.position + full.size * p
 					var hit := under(top, at)
@@ -113,6 +114,9 @@ static func judge(root: Control, top: Control, wrong: Dictionary) -> void:
 		cut(c, text, f, fs, wrong)
 		if not in_scroll(c) and not screen.grow(1).encloses(full) and not c is Button:
 			wrong["words past the screen's edge: " + named(c)] = 1
+		var frame := framed(c)
+		if frame and c is Label and (inked(c, f, fs).position.x < frame.get_global_rect().position.x - 1 or inked(c, f, fs).end.x > frame.get_global_rect().end.x + 1):
+			wrong["cut by its frame: " + named(c)] = 1
 		if whole and c is Label and not c.has_meta("over"):
 			words.append([c, inked(c, f, fs)])
 	# Words over words (a dialog over its page is judged alone).
@@ -181,7 +185,27 @@ static func inked(l: Label, f: Font, fs: int) -> Rect2:
 static func in_scroll(c: Control) -> bool:
 	var p := c.get_parent()
 	while p is Control:
-		if p is ScrollContainer or p.has_meta("moves"):
+		if p is ScrollContainer or p.has_meta("moves") or p.clip_contents:
+			return true
+		p = p.get_parent()
+	return false
+
+
+## What cuts c off at its edges without being a page that scrolls.
+static func framed(c: Control) -> Control:
+	var p := c.get_parent()
+	while p is Control and not p is ScrollContainer:
+		if p.clip_contents:
+			return p
+		p = p.get_parent()
+	return null
+
+
+## On a map that is dragged about: what is under something now is pulled out from under it.
+static func on_map(c: Control) -> bool:
+	var p := c.get_parent()
+	while p is Control:
+		if p.has_meta("map"):
 			return true
 		p = p.get_parent()
 	return false

@@ -71,6 +71,9 @@ func show_page(name: String, state: Dictionary, bare := false) -> Control:
 		page.name = "Page"
 		page.asked.connect(func(what: String, with: Dictionary) -> void: asked.emit(what, with))
 		safe.add_child(page)
+		# (Pages lay themselves out by their size, which a new one would only know a moment later.)
+		var e := Screen.edges(get_window())
+		page.size = Vector2(get_window().size) / get_window().content_scale_factor - Vector2(e[0] + e[2], e[1] + e[3])
 	shown = [name, state]
 	page.show_state(state)
 	return page

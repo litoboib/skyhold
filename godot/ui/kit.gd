@@ -301,3 +301,15 @@ static func clear(c: Node) -> void:
 	for k in c.get_children():
 		c.remove_child(k)
 		k.queue_free()
+
+
+## Something that stands free, so wide and as high as that makes it, now and whenever its words change.
+## place(c) puts it where it belongs.
+static func settle(c: Control, wide: float, place: Callable) -> void:
+	var fit := func() -> void:
+		if is_instance_valid(c):
+			c.size = Vector2(wide, c.get_combined_minimum_size().y)
+			place.call(c)
+	c.minimum_size_changed.connect(fit, CONNECT_DEFERRED)
+	c.size.x = wide
+	fit.call_deferred()

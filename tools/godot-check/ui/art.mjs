@@ -11,7 +11,7 @@ registerHooks({
 });
 const from = f => import(new URL('js/' + f, root).href);
 const read = f => readFileSync(new URL(f, root), 'utf8');
-const { BASES, CONSUMABLE, SLOTS } = await from('gear.js');
+const { BASES, CONSUMABLE, GEAR, SLOTS } = await from('gear.js');
 const { itemPic, slotPic } = await from('itemart.js');
 const { skillSrc } = await from('skillart.js');
 const { findPic } = await from('findart.js');
@@ -20,7 +20,11 @@ const plain = src => decodeURIComponent(src.replace(/^data:image\/svg\+xml,/, ''
 const inImg = html => plain(html.match(/src="([^"]+)"/)[1]);
 const out = {};
 for (const [b, v] of Object.entries(BASES)) out['item:' + b] = inImg(itemPic({ ...v, b, k: v.k }));
-for (const k of new Set([...Object.keys(CONSUMABLE), ...Object.values(BASES).map(v => v.k)]))
+for (const k of new Set([
+  ...Object.keys(CONSUMABLE),
+  ...Object.keys(GEAR),
+  ...Object.values(BASES).map(v => v.k),
+]))
   if (k) out['kind:' + k] = inImg(itemPic({ k }));
 for (const [s] of SLOTS) out['slot:' + s] = inImg(slotPic(s));
 const drawn = [read('js/skillart.js'), read('js/classskillart.js')].join('\n');
