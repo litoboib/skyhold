@@ -273,7 +273,7 @@ func _dress() -> void:
 	hero = Figure.new()
 	add_child(hero)
 	hero.scale = Vector3.ONE * GROWN
-	hero.setup(you, town.data.rigs)
+	hero.setup(you, Models.rigs())
 	var ring := Shapes.new()
 	var p := PackedVector3Array()
 	var n := PackedVector3Array()

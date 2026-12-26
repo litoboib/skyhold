@@ -97,14 +97,10 @@ func enter(to: String) -> void:
 	for c in view.get_children():
 		if c is CanvasLayer:
 			c.layer = -1  # (under the page's buttons)
-	view.show_room(room, _rigs())
+	view.show_room(room, Models.rigs())
 	view.camera.make_current()
 	get_viewport().disable_3d = false
 	set_process(true)
-
-
-static func _rigs() -> Dictionary:
-	return JSON.parse_string(FileAccess.get_file_as_string(Models.MADE + "town/town.json")).rigs
 
 
 static func _man(c: Variant, r: String, x: float, y: float) -> Dictionary:
