@@ -211,7 +211,8 @@ const places = await page.evaluate(async R => {
   }
   // Houses, lamps and trees stand a little further out than the named buildings: the last row of
   // houses closes the edge of the drawn ground (58), so the town does not end in bare cobbles.
-  const EDGE = /^(house-|lamp|tree-|flower-box)/;
+  const EDGE =
+    /^(house-|lamp|tree-|flower-b|trough|pennants|crystal-lamp|wall-lamp|picket|barrel$)/;
   const keep = [0, 1, 2, 4, 5, 6, 8, 9, 10, 12, 13, 14],
     r4 = v => Math.round(v * 1e4) / 1e4,
     // A stair to a level the game does not draw is left out with it (stairThere).

@@ -59,17 +59,33 @@ export function bankHigh(/** @type {number} */ part, /** @type {number} */ w) {
 }
 
 /**
- * The hanging signs: on a post by the door of each house of business that has none on its own
- * front: [x, z, what is painted on it].
- * @type {[number, number, 'mug' | 'coin' | 'bed' | 'moon' | 'star'][]}
+ * The hanging signs: on a post by the door of a house of business: [x, z, what is painted on it]. A
+ * name that starts with sign- is a model of the owner's, with an iron arm of its own (signSpots).
+ * @type {[number, number, string][]}
  */
 export const SIGNPOSTS = [
-  [-22.5, -15, 'mug'], // the Tavern
+  [-22.5, -15, 'sign-tavern'],
+  [-36.09, 1.67, 'sign-smith'],
+  [18, 3.5, 'sign-apothecary'],
+  [2.31, -20.63, 'sign-bakery'], // the shop by the Keep road
   [25.24, 33.56, 'coin'], // the Bank
   [16.85, 53.32, 'bed'], // The Inn
   [-49.22, 1.2, 'moon'], // the Budget Inn
   [-33.04, 10.49, 'star'], // the Enchanter
 ];
+/** How high the post of a modelled sign stands, and the sign on it: its foot is over a grown head. */
+export const SIGN = { post: 3.45, size: 1.25, up: 2.1 };
+/** Where the owner's sign models hang: [name, x, z, how high], the arm out to the right of the post. */
+export const signSpots = () =>
+  SIGNPOSTS.filter(p => p[2].startsWith('sign-')).map(
+    ([x, z, name]) =>
+      /** @type {[string, number, number, number]} */ ([
+        name,
+        x + 0.06 + 0.48 * SIGN.size,
+        z,
+        SIGN.up,
+      ]),
+  );
 /**
  * The washing lines, over the side lanes: from one house's wall to the other's, [x, z, x, z].
  * High enough to walk under.
@@ -94,7 +110,7 @@ export const WASHING = [
 export const GARDENS = [
   [-36, -39, 0.785, 5, 3],
   [-24, -25, 0.785, 5, 3],
-  [-21, 30.5, 0.785, 5, 3],
+  [-20.75, 30.25, 0.785, 5, 3],
   [24.5, 41, 1.833, 5, 3],
   [28, 13.5, 2.618, 5, 3],
   [-33, 35.5, 0.262, 4, 2.6],
@@ -110,6 +126,25 @@ export const GARDENS = [
   [27, -37.5, 1.309, 3.2, 2.2],
   [45.5, -26, 0.524, 3.2, 2.2],
 ];
+/** The large gardens have a white picket fence (the owner's model), the others rails. */
+export const picketed = (/** @type {number[]} */ garden) => garden[3] === 5;
+/** The picket fences, a gap for the gate in one long side: [x, z, turn, how long]. */
+export const picketSpots = () =>
+  GARDENS.filter(picketed).flatMap(([x, z, turn, w, d]) =>
+    [
+      [-w / 4, -d / 2, 0, w / 2],
+      [w / 4, -d / 2, 0, w / 2],
+      [-w / 4 - 0.225, d / 2, 0, w / 2 - 0.45],
+      [w / 4 + 0.225, d / 2, 0, w / 2 - 0.45],
+      [-w / 2, 0, Math.PI / 2, d],
+      [w / 2, 0, Math.PI / 2, d],
+    ].map(([u, v, more, long]) => [
+      x + u * Math.cos(turn) + v * Math.sin(turn),
+      z - u * Math.sin(turn) + v * Math.cos(turn),
+      turn + more,
+      long,
+    ]),
+  );
 
 // The share of homes with a fire lit in each part of the day.
 const LIT = /** @type {Record<string, number>} */ ({ dawn: 0.8, day: 0.7, dusk: 0.9, night: 0.5 });

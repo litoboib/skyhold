@@ -6,7 +6,7 @@ import { PLACES } from './stonebridgeplaces.js';
 import { edgeLeft, heightAt, inWater } from './stonebridgeground.js';
 import { ROWS, CARTS } from './stonebridge.js';
 import { builtAt, solidAt, blocked, canStep, clear } from './stonebridgeblock.js';
-import { outline } from './stonebridgespots.js';
+import { HUNG, SMALL, outline } from './stonebridgespots.js';
 
 /**
  * One step of walking from (x, z) by (dx, dz): straight on if it can, else sliding along
@@ -49,8 +49,7 @@ const SLIP = {
  *   went?: [number, number] }} Slip
  */
 // The models one slips round. Every other one (houses, walls, stairs, the fountain) stops walkers.
-const LITTLE =
-  /^(bench|lamp|lantern-post|broken-fence|mossy-stone|flower-box|market-stall|notice-board|tree-cypress)/;
+const LITTLE = /^(market-stall|notice-board|tree-cypress)/;
 /** @typedef {(typeof import('./stonebridgeblock.js').BUILT)[number]} Box */
 /** @type {{ little: Box[], large: Box[] } | null} */
 let things = null;
@@ -59,9 +58,10 @@ function allThings() {
   if (things) return things;
   things = { little: [], large: [] };
   for (const [name, ...m] of PLACES.placed) {
+    if (HUNG.test(name)) continue;
     const { corners, mid } = outline(name, m),
       [[ax, az], [bx, bz], , [dx, dz]] = corners;
-    things[LITTLE.test(name) ? 'little' : 'large'].push({
+    things[LITTLE.test(name) || SMALL.test(name) ? 'little' : 'large'].push({
       x: mid[0],
       z: mid[1],
       turn: Math.atan2(az - bz, bx - ax),

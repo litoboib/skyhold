@@ -8,11 +8,6 @@ export const DRESS = {
   // Street lamps, each [x, z]: along the seven streets on alternate sides, round the ring road, and
   // beside the doors a new player is sent to.
   lamps: [
-    [2.05, -24.5],
-    [2.05, -32.2],
-    [-2.05, -36.4],
-    [2.05, -47.6],
-    [-2.05, -53],
     [16.48, -21.36],
     [23.07, -22.56],
     [22.83, -28.42],
@@ -56,8 +51,6 @@ export const DRESS = {
     [-48.29, 2.24],
     [-52.85, 2.8],
     [-39.48, 1.97],
-    [-33.34, 14.29],
-    [-34.19, 9.69],
     [17.41, 52.38],
     [23.9, 33.17],
     [27.47, 30.27],
@@ -137,44 +130,151 @@ export const DRESS = {
   // The mossy stone's model, once (the grey box measures it here).
   stones: [[2.61, 39.37, 5.49, 0.3, 0.22]],
 
-  // Flower boxes, each [x, z, turn]: on the ground against a house's front, beside its door.
-  flowerBoxes: [
-    [7.52, -18.54, -0.25],
-    [29.5, 4.1, -1.75],
-    [-33.51, -14.75, 1.08],
-    [-31.79, -17.91, 1.08],
-    [-31.2, 19.29, 2.11],
-    [-33.02, 16.22, 2.11],
-    [-26.98, -16.82, -0.26],
-    [-24.14, -16.06, -0.26],
-    [-8.33, -35.52, 0.19],
-    [-4.96, -36.14, 0.19],
-    [-7.19, 31.49, 0.12],
-    [-4.18, 31.14, 0.12],
-    [3.96, -36.31, -0.19],
-    [7.22, -35.67, -0.19],
-    [7.28, 35.73, -2.99],
-    [3.93, 36.25, -2.99],
-    [6.02, -29.27, -0.22],
-    [9.5, -28.47, -0.22],
-    [24.53, 17.41, -0.59],
-    [26.99, 19.07, -0.59],
-    [30.13, 20.53, -2.21],
-    [28.1, 23.2, -2.21],
-    [11.26, 52.35, 0.28],
-    [12.9, 51.9, 0.28],
-  ],
-
-  // Places kept for the cared-for things the owner is having drawn. Empty until each has a model (then
-  // the grey box's PROPS needs an entry for it, and this list its spots, each [x, z, turn]).
-  /** Picket fences round side yards and gardens. @type {number[][]} */
-  pickets: [],
-  /** Washing lines (those there now are drawn: WASHING in js/stonebridgetrim.js). @type {number[][]} */
-  washing: [],
-  /** Baskets by doors and stalls. @type {number[][]} */
-  baskets: [],
-  /** Crystal street lanterns. @type {number[][]} */
-  crystalLanterns: [],
-  /** Pennants strung over the streets. @type {number[][]} */
-  pennants: [],
+  // The cared-for things, each a model of the owner's named as here: how large it is (its height, or its
+  // longest side across) and its spots, each [x, z, turn, its own size, how high]. The fences
+  // (js/stonebridgetrim.js: PICKETS) and the shops' signs (SIGNPOSTS) are placed from there.
+  things: {
+    // On the ground against a house's front, beside its door.
+    'flower-box': {
+      wide: 1.1,
+      spots: [
+        [7.52, -18.54, -0.25],
+        [29.5, 4.1, -1.75],
+        [-33.51, -14.75, 1.08],
+        [-31.79, -17.91, 1.08],
+        [-31.2, 19.29, 2.11],
+        [-33.02, 16.22, 2.11],
+        [-26.98, -16.82, -0.26],
+        [-24.14, -16.06, -0.26],
+        [-8.33, -35.52, 0.19],
+        [-4.96, -36.14, 0.19],
+        [-7.19, 31.49, 0.12],
+        [-4.18, 31.14, 0.12],
+        [3.96, -36.31, -0.19],
+        [7.22, -35.67, -0.19],
+        [7.28, 35.73, -2.99],
+        [3.93, 36.25, -2.99],
+        [6.02, -29.27, -0.22],
+        [9.5, -28.47, -0.22],
+        [24.53, 17.41, -0.59],
+        [26.99, 19.07, -0.59],
+        [30.13, 20.53, -2.21],
+        [28.1, 23.2, -2.21],
+        [11.26, 52.35, 0.28],
+        [12.9, 51.9, 0.28],
+      ],
+    },
+    // Covered barrels, two by two against a wall: by the inns, the Tavern, the Blacksmith and the shops.
+    barrel: {
+      tall: 1.05,
+      spots: [
+        [-22.5, -3.19, -0.37],
+        [-23.34, -3.51, 1.83, 0.92],
+        [11.01, 46.85, -2.46],
+        [11.87, 46.59, -1.16, 0.92],
+        [-47.29, 9.28, 0.92],
+        [-48.19, 9.38, 1.32, 0.92],
+        [4.41, -24.52, 4.09],
+        [5.29, -24.3, 3.59, 0.92],
+        [4.09, 30.74, 0.2],
+        [3.93, 29.86, 0.8, 0.92],
+        [24.99, -21.23, 2.26],
+        [25.57, -20.53, 3.96, 0.92],
+        [-22.21, -21.02, -0.45],
+        [-22.81, -21.7, 0.35, 0.92],
+        [32.39, 8.14, 2.2],
+        [32.23, 9.02, 2.1, 0.92],
+        [-35.53, 13.14, 1.2],
+        [-36.43, 13.14, 2.2, 0.92],
+        [24.53, 23.26, 1.46],
+        [23.63, 23.14, 1.56, 0.92],
+      ],
+    },
+    // Stone troughs with a lion for a spout, long side to a wall.
+    trough: {
+      wide: 2.4,
+      spots: [
+        [-36.31, 9.82, 1.73],
+        [-50.01, -17.14, 1.47],
+        [18.8, 51.77, 1.85],
+        [27.92, -7.92, 0.31],
+      ],
+    },
+    // Bushes in white flower, at the foot of the house walls.
+    'flower-bush': {
+      wide: 1.25,
+      spots: [
+        [-28.7, 10.44, -0.07],
+        [35.97, 8.14, 1.18],
+        [-7.91, 32.64, 2.72],
+        [36.33, -3.76, 4.05],
+        [-15.95, 31.21, 5.37],
+        [-8.78, -34.24, 6.68],
+        [7.86, -34.42, 7.61],
+        [-4.26, 39.79, 8.87],
+        [45.23, -4.3, 10.64],
+        [-43.31, 14.59, 11.99],
+        [32.52, 17.47, 12.62],
+        [29.89, -37.64, 14.7],
+        [14.61, 37.04, 16.02],
+        [-18.21, -30.58, 17.35],
+        [-34.72, -12.47, 17.71],
+        [18.02, -30.78, 18.99],
+        [-32.6, 23.11, 21.34],
+        [-27.67, 40.9, 21.56],
+        [41.02, 19.04, 22.84],
+        [23.13, 17.68, 24.11],
+      ],
+    },
+    // Pennants strung over the streets from post to post, high enough to walk under.
+    pennants: {
+      wide: 5.2,
+      spots: [
+        [0, -29.5, 0],
+        [19.07, -21.18, -0.73],
+        [17.03, 20.3, 0.7],
+        [0, 29, 0],
+        [-20.06, 18.07, -0.84],
+      ],
+    },
+    // Crystal lamp posts, in place of the iron ones: up the Keep road and by the Enchanter's. The spot is
+    // the middle between the foot and the lantern, which hangs to the right of the foot.
+    'crystal-lamp': {
+      tall: 3.1,
+      spots: [
+        [1.82, -24.5, 3.14],
+        [1.82, -32.2, 3.14],
+        [-1.82, -36.4, 0],
+        [1.82, -47.6, 3.14],
+        [-1.82, -53, 0],
+        [-32.81, 14.29, 0],
+        [-33.66, 9.69, 0],
+      ],
+    },
+    // Crystal lanterns on the house fronts, a hand over head height: [x, z, turn, 0, how high].
+    'wall-lamp': {
+      tall: 0.8,
+      spots: [
+        [-34.1, -13.48, -0.49, 0, 2.15],
+        [-33.62, 15.09, 0.54, 0, 2.15],
+        [-28.1, -17.05, -1.83, 0, 2.15],
+        [-3.73, -36.31, -1.39, 0, 2.15],
+        [-8.36, 31.69, -1.45, 0, 2.15],
+        [8.56, 35.35, 1.73, 0, 2.15],
+        [10.74, -28.12, -1.79, 0, 2.15],
+        [23.54, 16.81, -2.16, 0, 2.15],
+        [27.22, 24.05, 2.5, 0, 2.15],
+        [-31.34, -6.93, 3.05, 0, 2.15],
+        [-25.04, 14.74, 0.84, 0, 2.15],
+        [-19.96, -21.04, -0.85, 0, 2.15],
+        [-14.98, 27.19, 1.75, 0, 2.15],
+        [-10.76, 34.32, 1.34, 0, 2.15],
+        [6.03, 31.94, -1.4, 0, 2.15],
+        [19, -30.85, -2.08, 0, 2.15],
+        [21.9, -19.35, -2.45, 0, 2.15],
+        [29.04, 5.93, 2.97, 0, 2.15],
+        [34.08, 11.21, 2.76, 0, 2.15],
+      ],
+    },
+  },
 };

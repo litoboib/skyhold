@@ -16,7 +16,7 @@ import { standing } from './stonebridgebuilt.js';
 import { route } from './stonebridgeroute.js';
 import { DRAWN } from './stonebridgeground.js';
 import { GARDENS } from './stonebridgetrim.js';
-import { WAITS, outline, placeSpots } from './stonebridgespots.js';
+import { HUNG, SMALL, WAITS, outline, placeSpots } from './stonebridgespots.js';
 
 // The part of town the map shows (x, z its north-west corner, w and h its size in the town's
 // units), and how many pixels each unit takes.
@@ -224,7 +224,7 @@ function groundSvg() {
   const houses = ['#a75e41', '#b58053', '#99634d', '#a86b4b', '#8c6654'];
   let house = 0;
   for (const [name, ...m] of PLACES.placed) {
-    if (/^(lamp|lantern-post|broken-fence|mossy-stone|flower-box|terrace-wall)$/.test(name))
+    if (name === 'terrace-wall' || HUNG.test(name) || (name !== 'bench' && SMALL.test(name)))
       continue;
     const o = outline(name, m);
     const [cx, cz] = o.mid.map(f1);

@@ -6,11 +6,13 @@ import { DRAWN, STAIRS, heightAt } from './stonebridgeground.js';
 import {
   BANKS,
   GARDENS,
+  SIGN,
   SIGNPOSTS,
   WASHING,
   bankAt,
   bankHigh,
   bankWide,
+  picketed,
 } from './stonebridgetrim.js';
 
 // Always the same scatter, so the town looks the same every time.
@@ -238,6 +240,7 @@ export function sqTrim() {
       }
     }
     // The fence, with a gap for the gate in one long side.
+    if (picketed([x, z, yaw, w, d])) return;
     for (const side of [-1, 1]) {
       for (const up of [0.24, 0.44]) {
         set(new THREE.BoxGeometry(0.05, 0.06, d), (side * w) / 2, up, 0, 0x6b5138);
@@ -273,8 +276,14 @@ export function sqTrim() {
         /** @type {number} */ up,
         c = 0,
       ) => put(new THREE.BoxGeometry(w, h, d).translate(x + a, y + up, z + c), hex);
-    box(0.15, 2.75, 0.15, OAK, 0, 1.375);
     box(0.3, 0.16, 0.3, IRON, 0, 0.08);
+    // (a sign that is a model brings its own arm)
+    if (sign.startsWith('sign-')) {
+      box(0.17, SIGN.post, 0.17, OAK, 0, SIGN.post / 2);
+      box(0.25, 0.1, 0.25, IRON, 0, SIGN.post);
+      return;
+    }
+    box(0.15, 2.75, 0.15, OAK, 0, 1.375);
     box(1.05, 0.1, 0.1, OAK, 0.42, 2.58);
     put(new THREE.BoxGeometry(0.07, 0.6, 0.07).rotateZ(-0.8).translate(x + 0.2, y + 2.36, z), OAK);
     for (const a of [0.28, 0.76]) box(0.025, 0.2, 0.025, IRON, a, 2.44);
@@ -288,13 +297,7 @@ export function sqTrim() {
         new THREE.CylinderGeometry(r, r, d, sides).rotateX(Math.PI / 2),
       slab = (/** @type {number} */ w, /** @type {number} */ h, d = 0.12) =>
         new THREE.BoxGeometry(w, h, d);
-    if (sign === 'mug') {
-      mark(slab(0.24, 0.28), gold, -0.03, -0.04);
-      mark(slab(0.28, 0.1, 0.13), 0xf6efdc, -0.03, 0.13);
-      mark(slab(0.1, 0.04), gold, 0.13, 0.03);
-      mark(slab(0.1, 0.04), gold, 0.13, -0.11);
-      mark(slab(0.04, 0.18), gold, 0.18, -0.04);
-    } else if (sign === 'coin') {
+    if (sign === 'coin') {
       mark(disc(0.2), gold);
       mark(disc(0.14, 0.13), 0xb98b45);
       mark(disc(0.08, 0.14, 4), 0x66d6e8);

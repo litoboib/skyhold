@@ -162,13 +162,35 @@ module.exports = {
               .filter(p => p[0] === 'lantern-post')
               .map(p => [p[10] + 0.165 * p[1], p[12] + 0.165 * p[3]]),
             fences = named('broken-fence'),
-            flowers = named('flower-box');
-          for (const [x, z] of [...posts, ...fences, ...flowers]) {
+            // The owner's small things (js/stonebridgedress.js), at what of each stands on the ground.
+            sides = (name, u) =>
+              PLACES.placed
+                .filter(p => p[0] === name)
+                .map(([, ...m]) => outline(name, m))
+                .map(({ mid, corners: [a, b] }) => [
+                  mid[0] + (u * (b[0] - a[0])) / 2,
+                  mid[1] + (u * (b[1] - a[1])) / 2,
+                ]),
+            things = [
+              ...['flower-box', 'barrel', 'trough', 'flower-bush', 'picket'].flatMap(named),
+              ...sides('crystal-lamp', -0.5),
+              ...sides('pennants', -0.95),
+              ...sides('pennants', 0.95),
+            ],
+            // The signs and wall lamps hang clear of a grown head (1.8), each sign from its post.
+            hung = PLACES.placed.filter(p => HUNG.test(p[0])),
+            foot = ([n, ...m]) =>
+              m[10] + m[4] * PLACES.models[n].box[1] - heightAt(...outline(n, m).mid);
+          for (const [x, z] of [...posts, ...fences, ...things]) {
             const is = why => bad.push(`at ${x.toFixed(2)}, ${z.toFixed(2)}: ${why}`);
             if (!blocked(x, z)) is('not solid');
             if (ways.some(w => off(x, z, w.line) < w.width / 2)) is('on a way');
             if (doors.some(d => Math.hypot(d[0] - x, d[1] - z) < 0.6)) is('at a door');
           }
+          for (const p of hung) if (foot(p) < 1.95) bad.push(`${p[0]} hangs at ${foot(p)}`);
+          for (const [name, x, z] of signSpots())
+            if (!SIGNPOSTS.some(p => p[2] === name && Math.hypot(p[0] + 0.66 - x, p[1] - z) < 0.1))
+              bad.push(name + ' hangs in the air');
           for (const [x, z] of posts)
             if (named('lamp').some(l => Math.hypot(l[0] - x, l[1] - z) < 4.5))
               bad.push(`a street lamp stands by the post at ${x.toFixed(2)}, ${z.toFixed(2)}`);
@@ -183,7 +205,7 @@ module.exports = {
             some: [grass.length > 2500, stones.length > 90, stones.length < 220],
             posts: posts.length >= 2 && posts.length <= 4,
             fences: fences.length >= 1 && fences.length <= 2,
-            flowers: flowers.length === 24,
+            things: [named('flower-box').length, hung.length, signSpots().length],
             same: JSON.stringify(weedSpots()) === JSON.stringify(grass),
           };
         });
@@ -197,7 +219,7 @@ module.exports = {
             some: [true, true, true],
             posts: true,
             fences: true,
-            flowers: true,
+            things: [24, 23, 4],
             same: true,
           },
           'the dressed town',

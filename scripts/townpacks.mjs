@@ -64,9 +64,11 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'),
             ? 'stair'
             : /^(tree-|terrace-wall|stair-small)/.test(n)
               ? 'baked'
-              : /^(bench|notice-board|flower-box)/.test(n)
+              : /^(bench|notice-board|flower-box|crystal-lamp|trough|sign-)/.test(n)
                 ? 'prop'
-                : /^(lantern-post|broken-fence)/.test(n)
+                : /^(lantern-post|broken-fence|picket|wall-lamp|barrel|pennants|flower-bush)/.test(
+                      n,
+                    )
                   ? 'sticks'
                   : n === 'mossy-stone'
                     ? 'stone'
