@@ -348,7 +348,13 @@ export function raidStep(dt) {
       !g.aggro &&
       (!R.mist || !g.returning) &&
       R.t >= g.spawnAt &&
-      alive.some(u => rdist(u, g) < RAID.aggroR && dClear(u, g) && guards(R, g, u))
+      alive.some(
+        u =>
+          Math.abs(u.x - g.x) < RAID.aggroR && // (most of the map is further off than this alone)
+          rdist(u, g) < RAID.aggroR &&
+          dClear(u, g) &&
+          guards(R, g, u),
+      )
     )
       raidWake(g);
   });

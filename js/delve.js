@@ -132,6 +132,21 @@ export function delveStep(dt) {
     delveSee();
   }
 }
+// What the last look around went by: the battle's fog, how far they see, how many doors stood open, how
+// much of the ground is free of walls and where each champion stood. While all of it is the same, so is
+// what they see.
+const looked = { fog: /** @type {any} */ (null), by: /** @type {number[]} */ ([]) };
+function sameSight(/** @type {any} */ fog, /** @type {number} */ rad, /** @type {any[]} */ alive) {
+  const by = [rad, 0, 0];
+  for (const d of R.map.doors || []) if (d.open) by[1]++;
+  for (const free of R.map.grid || []) if (free) by[2]++;
+  for (const u of alive) by.push(u.x, u.y);
+  const same =
+    looked.fog === fog && looked.by.length === by.length && by.every((v, i) => v === looked.by[i]);
+  looked.fog = fog;
+  looked.by = by;
+  return same;
+}
 // Mark what the party can see now, and remember it.
 function delveSee() {
   const F = R.fog,
@@ -139,15 +154,22 @@ function delveSee() {
     rad = (m.rooms ? DELVE.sight : DELVE.sight * 1.3) * sightMul(R),
     n = Math.ceil(rad / DCELL);
   if (m.lit) return void (F.vis.fill(1), F.seen.fill(1)); // (the street of js/openingstreet.js)
+  const alive = raidAlive();
+  if (sameSight(F, rad, alive)) return;
   F.vis.fill(0);
-  raidAlive().forEach(u => {
+  const p = { x: 0, y: 0 },
+    far = (rad + 1) ** 2;
+  alive.forEach(u => {
     const c0 = Math.floor(u.x / DCELL),
       r0 = Math.floor(u.y / DCELL);
     for (let r = Math.max(0, r0 - n); r <= Math.min(F.rows - 1, r0 + n); r++)
       for (let c = Math.max(0, c0 - n); c <= Math.min(F.cols - 1, c0 + n); c++) {
         const i = r * F.cols + c;
         if (F.vis[i]) continue;
-        const p = { x: (c + 0.5) * DCELL, y: (r + 0.5) * DCELL };
+        p.x = (c + 0.5) * DCELL;
+        p.y = (r + 0.5) * DCELL;
+        // (Plainly too far: no need to measure it to the last dot.)
+        if ((u.x - p.x) ** 2 + (u.y - p.y) ** 2 > far) continue;
         // The first layer of wall counts as seen, so rooms show their edges.
         if (rdist(u, p) <= rad && dClear(u, p, 20)) F.vis[i] = F.seen[i] = 1;
       }
