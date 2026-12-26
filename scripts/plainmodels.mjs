@@ -1,5 +1,5 @@
 // The game's own models as another engine can open them: the shrunk copies in assets/packs (and the
-// grey box's, tools/greybox) are squeezed in two ways that Godot is reported to refuse
+// grey box's, tools/greybox) are squeezed in two ways that Godot 4.8 refuses
 // (EXT_meshopt_compression and KHR_mesh_quantization, docs/proposals/GODOT_MOVE.md). This writes each
 // one with neither, the same shape, bones and animations, its pictures as PNG, to dist/models/
 // (never committed: some seven times as large). Only a trial in another engine needs it; the game

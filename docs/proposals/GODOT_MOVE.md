@@ -1,12 +1,13 @@
 # Moving Skyhold to Godot: how far, in what steps, and what you decide
 
 Status: **a proposal, 26 December 2026; the owner has answered most of it (section 7).** The small jobs of
-section 5 are done; the move itself is not started. No Godot trial has been run yet
-(section 6 says why, and what to run first). `docs/PORTING.md` is the technical note this grows out of.
+section 5 are done, trial A has been run and trial B waits for your phone (section 6); the move itself is
+not started. `docs/PORTING.md` is the technical note this grows out of.
 
 **How to read it.** Numbers about our game were counted in the code on 26 December 2026. Facts about
-Godot come from its documentation, read through a web search (its site cannot be opened from here), and
-the sources are at the end. What I could not check says **not verified**.
+Godot marked "tried" were tried in Godot 4.8 itself. The others come from its documentation, read through a
+web search (its site turns automatic readers away), and the sources are at the end. What I could not check
+says **not verified**.
 
 ## The short version
 
@@ -15,13 +16,15 @@ the sources are at the end. What I could not check says **not verified**.
   to be written again: about 51,000 lines, of which Godot replaces some by itself.
 - **About a third of that is rules, two thirds is what you see and touch.** The rules can be checked
   against numbers. The screens and the 3D can only be checked by looking, and by your phone.
-- **Our shrunk 3D models probably do not open in Godot as they are.** This is new, and corrects
-  `docs/PORTING.md`. It is mended: a tool now writes copies without the compression (section 5, job 3).
+- **The rules come across exactly.** Trial A: 200 goblin towns played in Godot came out the same as today's, step
+  for step (section 6).
+- **Our shrunk 3D models do not open in Godot, and copies without the compression do** (tried). A tool writes those
+  copies (section 5, job 3).
 - **No web version in Godot** (the owner, 26 December 2026): phone apps only. That leaves out a whole build
   and the crossing of saves. **Today's phone app is itself the web version**, so it stays until a Godot one
   replaces it.
-- **Recommended: do not decide on the move yet.** First two small trials: the Great Square on your phone, and
-  one battle by the rules alone. Until both are in, keep building today's game as now.
+- **Recommended: do not decide on the move yet.** The rules were the smaller worry. What is left to learn is how
+  the Great Square looks and runs on your phone. Until then, keep building today's game as now.
 
 ---
 
@@ -67,8 +70,8 @@ borderline, so read the two "showing" rows as one of about 35,800 lines.)
   shuffles, now mended), and JavaScript shorthand such as `...` (about 210 places) and `?.` (about 210).
 - **The rules still write sentences**: 401 places in 47 rules files take a wording from `text.js`.
 - **The models.** All 34 shrunk models in `assets/packs/` use two kinds of compression (named
-  `EXT_meshopt_compression` and `KHR_mesh_quantization`). Other projects report that Godot 4.7.2
-  refuses to open files with them; for 4.8 this is **not verified**. The older Kenney pieces in
+  `EXT_meshopt_compression` and `KHR_mesh_quantization`). Godot 4.8 refuses to open files with them (tried
+  with three, by both of its ways of opening a model). The older Kenney pieces in
   `art/kenney-fantasy` use neither. The untouched originals of our own models (`art/custom/*.glb`) are
   deliberately kept out of the repository, so **please make sure you still have them**.
 
@@ -77,15 +80,15 @@ borderline, so read the two "showing" rows as one of about 35,800 lines.)
 "Lines" is today's size of what the step replaces, not a promise about the new size. Each step ends with
 something that can be checked, and the browser game keeps working throughout.
 
-**Why we do not compare one battle blow by blow.** Two engines work out sines and powers with a different
-last digit. Over a whole battle that changes who hits whom. So small pieces are compared exactly (the same
-question must give the same answer, to a tiny margin), and whole battles are compared as averages over
-hundreds.
+**How battles are compared.** Two engines work out sines with a different last digit. Over a whole battle that
+changes who hits whom. Trial A found the way round it: cut those digits on both sides, for the check only, and
+the same battle comes out the same to the end. So a rewritten rule can be held to today's step by step, and the
+step where two part shows where the fault is. Averages over hundreds of battles are the second check.
 
 | #   | Step                                 | Replaces today                                                         | Done when                                                                                                                                                   |
 | --- | ------------------------------------ | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 0   | The small jobs in today's code       | Section 5                                                              | **Done** (26 December 2026)                                                                                                                                 |
-| 1   | Trial A: one battle, rules only      | Part of steps 4 to 6, about 5,550 lines run                            | Section 6                                                                                                                                                   |
+| 1   | Trial A: one battle, rules only      | Part of steps 4 to 6, about 5,550 lines run                            | **Done** (26 December 2026): section 6                                                                                                                      |
 | 2   | Trial B: the Great Square on a phone | Nothing kept; the 31 `town-*` models                                   | It opens on your phone, with one champion walking by thumb, and we have its frames per second                                                               |
 | –   | **You decide: go or stop**           |                                                                        |                                                                                                                                                             |
 | 3   | Project, tables, test runner         | 20 data files (loaded, not rewritten)                                  | Godot reads all 106 tables, with the same count of entries in each; one rule test runs on GitHub                                                            |
@@ -133,13 +136,15 @@ nothing to show for it, so we take small repair releases only.
 **B. Mobile or Compatibility.** _Mobile_ is the newer way of drawing, for newer phones, with more effects.
 _Compatibility_ runs on the most phones, old ones too, and is the only one that works in a browser. With no
 web version that last point no longer binds us, and you hope for better looks, so Mobile is worth trying first.
-Marks painted onto the ground (our red warning circles) work in both in 4.8, at most 8 on one surface; up to 4.7
-they did not in Compatibility, one more reason for 4.8. Trial B shows the Square both ways on your phone.
+Marks painted onto the ground (our red warning circles) work in Compatibility in 4.8 (tried), at most 8 on one surface; up to 4.7
+they did not in Compatibility, one more reason for 4.8. Trial B, as a web page, shows Compatibility; Mobile needs an
+Android app, which is the next thing to try if the page is promising.
 
 **C. GDScript or C#.** Godot's documentation says C# games cannot be exported to the web, which no longer
 matters, and calls C# on iPhone experimental, which does. GDScript has no such limit and reads much like our
 code. C# is generally faster at heavy sums, but our fight is small (three champions and a goblin town); trial A
-measures whether GDScript is fast enough.
+found GDScript about half as fast as today's rules and still quick: a quarter of a thousandth of a second a step, on
+the helpers' machine.
 
 **D. Rewrite or keep the rules in JavaScript.** Keeping them sounds cheaper: 15,000 lines saved. But Godot does
 not run JavaScript by itself. An outside project, GodotJS, adds it; most of its phone and web versions
@@ -182,17 +187,19 @@ you lean towards moving, let those wait. After "go", only repairs, until steps 6
   Our drawn icons are made by browser drawing code and must be turned into pictures or drawn again.
 - **Sound.** Phones and browsers hold sound back until the first tap. Our sounds are partly made in code
   (`js/audio.js`), which must be made again or recorded.
-- **Quiet differences in the rules.** Three known traps:
+- **Quiet differences in the rules.** Four known traps, all tried:
   - Godot's sort does not keep equal things in order; JavaScript's does. "The nearest monster" may differ.
   - Godot's ready-made positions (`Vector2`) are less exact than its plain numbers. Rules should use plain numbers.
   - The dice rely on 32-bit sums, while Godot counts in 64 bits. They need care, and an exact test.
+  - Godot misreads the last digit of about one long number in nine when it reads a JSON file. Short numbers, as in our
+    tables, came through right. Saves will hold long ones.
 - **Two games at once.** Until the swap there are two to look after. A move that stops halfway leaves nothing
   a player can use. That is why the two trials come before "go", and why this plan can stop there cheaply.
 - **It may not be worth it.** What Godot should bring (a better look, steadier speed, store apps) is a hope until
   trial B. If store apps are the main wish, ask first whether today's game can be wrapped as an app;
   that is **not looked into here**.
 
-I give no date: nothing yet tells how quickly a line of rules or a screen moves. Trial A will, for rules.
+I give no date. Trial A shows that rules move well with a check beside them; nothing yet tells how a screen moves.
 
 ## 5. Small jobs in today's code: what was done (26 December 2026)
 
@@ -214,7 +221,8 @@ I give no date: nothing yet tells how quickly a line of rules or a screen moves.
 3. **Models Godot can open: done.** `scripts/plainmodels.mjs` writes copies without the compression. Tried on all 34
    models of the game and the 43 of the grey box: the same triangles, and the 34 the same size to the last hair.
    They take 57 MB in place of under 8, so they are for building from, not for downloading as they are.
-   Whether Godot opens them is for the trial to show.
+   Godot opens them (tried with three): the same triangles, animations and pictures. With them the Great
+   Square's models take 31 MB once Godot has packed them.
 4. **Sorts that do not depend on luck: nothing to change.** JavaScript promises that equal things keep their order;
    Godot's sort does not. One sort written once in Godot that keeps the promise covers all 27 places, and
    `npm run answers` asks about it.
@@ -224,54 +232,45 @@ I give no date: nothing yet tells how quickly a line of rules or a screen moves.
 
 ## 6. The first trial
 
-### Why it has not been run
+### Trial A: one battle, rules only (run on 26 December 2026)
 
-It needs Godot's Linux program, from Godot's page on github.com. **That download was refused here**: this
-session may only reach our own repository there, and Godot's own website is closed to it as well. I did not
-look for a way around that. No Godot project was written either: code that has never run would look like a
-result and not be one.
+A 1★ tank, healer and Assassin take the goblin town by themselves, in Godot 4.8, by rules translated by hand
+(`tools/godot-trial/`, 1,900 lines; its README says what was left out). Today's game dealt each battle, and both played it.
 
-**What it needs:** someone puts Godot 4.8 for Linux within the helpers' reach (by allowing the download in the
-environment's settings), or runs the trial on a computer that has it.
+| Battles         | Played by    |   Won | Deaths a battle | Length | Cleared |
+| --------------- | ------------ | ----: | --------------: | -----: | ------: |
+| 200 matched     | Today's game |   80% |            0.66 |  433 s |     97% |
+| the same 200    | Godot        |   80% |            0.66 |  433 s |     97% |
+| 400 as they are | Today's game | 76.5% |            0.74 |  427 s |     96% |
+| the same 400    | Godot        | 78.8% |            0.66 |  426 s |     96% |
 
-### Trial A: one battle, rules only
+- **All 200 matched battles were identical at every step**, 40 lost ones among them. (Matched: the last digits of sines
+  cut on both sides, as section 2 says.)
+- The other 400 differ by 2 points, where luck alone allows 6. Earlier runs of today's game, 1,380 other battles, won 81%.
+- **Speed:** about 2 seconds for a battle of 7 minutes; today's rules take 0.9.
+- **What it does not show:** a player at the controls, the other classes, higher stars, the Mist and the town are not
+  translated. It says nothing about looks, touch or phones.
 
-1. Make `tools/godot-trial/`, marked as a trial, with a short README. Never commit Godot itself.
-2. Run `npm run export-data` and load the tables it needs in Godot, without a window (`--headless --script`).
-3. Translate only what the battle uses: at most the 5,550 lines counted above, and far fewer with a ready-made
-   party of three and a ready-made level read from a file. Leave out everything about showing.
-4. Check small pieces first: the first 10,000 dice exactly, then the other questions of `npm run answers`.
-5. Play 400 goblin towns with the computer's 1★ party (tank, healer, Assassin), in steps of 0.05 seconds as
-   today's report does, and compare with `npm run balance -- 400 rules=1 1:1`.
+### Trial B: the Great Square on your phone (ready, waiting for you)
 
-What to compare with. The computer's rows of the goblin town:
+The town's own models around the fountain, today's camera, and one champion walking by thumb, drawn by Godot as a web
+page. It starts, draws and walks in a phone-sized browser here; **whether it runs well is for your phone to say**.
 
-| Party        | Where it was played                             | Battles | Wins | Deaths a battle | Length | Cleared |
-| ------------ | ----------------------------------------------- | ------: | ---: | --------------: | -----: | ------: |
-| 1★, computer | Saved report (`balance.json`)                   |     180 |  82% |            0.56 |  425 s |     98% |
-| 1★, computer | `npm run balance`, today, in Chromium           |      60 |  82% |            0.52 |  460 s |     98% |
-| 1★, computer | The same rules in plain Node, today, other dice |      60 |  88% |            0.42 |  420 s |       – |
-| 2★, computer | Saved report                                    |     180 |  99% |            0.02 |  210 s |    100% |
-| 2★, computer | `npm run balance`, today, in Chromium           |      60 | 100% |               0 |  212 s |    100% |
+1. Open the private page the helper gives you, on your phone, signed in to Claude. It loads about 64 MB: use Wi-Fi.
+2. Hold the phone sideways. Drag a thumb anywhere to walk; go round the fountain and up the stairs in the north.
+3. After half a minute read the top left corner: **pictures a second** (60 is smooth, under 30 is not) and the slowest.
+4. Press _Shadows_, then _Sharpness_, and read it again. Tell us the numbers, the phone, and whether it felt right.
 
-The first three rows are the same game: the gap between them is luck, and shows why a Godot run of 60
-battles would prove little.
-
-**It would teach us:** whether the rules come across faithfully, how many battles a second GDScript plays, and
-how much work a thousand lines of rules are. **It would not teach us** anything about looks, touch or phones.
-
-### Trial B: the Great Square on your phone
-
-The town's models with a champion walking by thumb, the camera as now, drawn both ways (Mobile and
-Compatibility), as an Android app. It needs your phone, and the models of job 3. It answers the
-questions of section 4 that matter most, so if only one trial can be done, **do this one**.
+The people, night, water and the paving's pattern are missing and the light is a first guess, so **judge the speed and the feel, not the
+looks**. The page is a trial only: a Godot game would still be a phone app, not a web page, and an app is
+usually faster (**not verified** for ours).
 
 ## 7. What you answered, and what is still open
 
 | Asked                      | Your answer (26 December 2026)       | What follows                                                                      |
 | -------------------------- | ------------------------------------ | --------------------------------------------------------------------------------- |
 | May we do the small jobs?  | Sure                                 | Done, or left out with a reason (section 5)                                       |
-| Which trials?              | Not sure                             | Recommended: **B first** (your phone), then A. B tells you what you would gain    |
+| Which trials?              | Not sure                             | A is done; B is ready for your phone (section 6). B tells you what you would gain |
 | What should Godot bring?   | All: looks, speed, the app stores    | Trial B is the one that shows looks and speed                                     |
 | Must the web version stay? | Never used it; drop it if not needed | None in Godot. Today's phone app is the web version, so it stays until the swap   |
 | A new town in a store app? | "Yes?"                               | Taken as yes for the plan. To be asked again, plainly, before "go": yours too     |
@@ -281,12 +280,13 @@ questions of section 4 that matter most, so if only one trial can be done, **do 
 
 - **Should new champions' skills be an even draw?** Recommended: leave it. Even is more varied (more healers with
   Cleanse, fewer with Mend), but it costs a 1★ party about 5 wins in 100, and dead champions stay dead.
-- Godot 4.8 for Linux within the helpers' reach, for both trials.
-- For trial B: is your phone an Android one? (An iPhone needs a Mac to put a trial on it.)
+- Trial B's numbers from your phone, and which phone it is. (An iPhone needs a Mac to put an app on it.)
 
 ## Sources
 
-Read through a web search on 26 December 2026.
+Tried in Godot 4.8 (the official Linux program) on 26 December 2026: compressed models, ground marks in
+Compatibility, sorting, `Vector2`, reading JSON, a web page without threads. The program's published checksum could not
+be fetched, so it was not checked against it. The rest was read through a web search.
 
 - Godot 4.8, 10 December 2026: <https://godotengine.org/releases/4.8/>
 - Ways of drawing (renderers): <https://docs.godotengine.org/en/stable/tutorials/rendering/renderers.html>
@@ -298,8 +298,6 @@ Read through a web search on 26 December 2026.
 - How exact numbers are: <https://docs.godotengine.org/en/stable/classes/class_float.html>
 - Running without a window: <https://docs.godotengine.org/en/latest/tutorials/editor/command_line_tutorial.html>
 - GodotJS: <https://github.com/godotjs/GodotJS>
-- Godot 4.7.2 refusing compressed models (another project's report, not Godot's own word):
-  <https://github.com/NoizceEra/BellrootHD2D/pull/120>
 - Google's $25: <https://support.google.com/googleplay/android-developer/answer/6112435>; the 12 testers:
   <https://support.google.com/googleplay/android-developer/answer/14151465>
 - Apple's $99 a year: <https://developer.apple.com/programs/enroll/>

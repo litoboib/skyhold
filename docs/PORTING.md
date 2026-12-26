@@ -49,7 +49,8 @@ empty (a file that breaks a rule fails `npm run lint`).
    - **A seed does not carry a whole battle from one engine to another.** Sines, powers and the
      like differ in the last digit between Chromium and Node, and by the end of a battle that can
      change who hits whom. Expect the same between JavaScript and GDScript or C#: compare results
-     over many battles (as `npm run balance` does), not blow by blow.
+     over many battles (as `npm run balance` does), or cut those digits on both sides for the check:
+     then whole battles come out the same step by step (`tools/godot-trial/`).
    - ~~The rules shuffle by sorting with the dice~~ (done, 26 December 2026): `shuffle()` in
      `js/core.js` rolls the same dice on any engine, and a test keeps the old way out. It is
      not an even mix, and the game is balanced on it: carry it over as it is.
@@ -72,7 +73,7 @@ empty (a file that breaks a rule fails `npm run lint`).
 2. Rewrite `platform.js` and `hooks.js` for the engine (a day).
 3. Rewrite the rules files one by one, running the rule tests against each.
 4. Build the screens and 3D views with the engine's tools. The 3D art in `art/` is plain GLB. The
-   shrunk models in `assets/packs/` are squeezed in ways Godot is reported to refuse:
+   shrunk models in `assets/packs/` are squeezed in ways Godot 4.8 refuses (tried):
    `scripts/plainmodels.mjs` writes copies without that.
 5. Saves: the save is plain JSON (`types/save.d.ts`). A store app cannot see the browser's saves, though:
    there a new town begins (docs/proposals/GODOT_MOVE.md, section 3, F).
