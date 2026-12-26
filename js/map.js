@@ -1,45 +1,26 @@
 // The Map screen: the town from above with its stores and build bar, and what a tap on any of its
 // buttons does. A place's panel is js/mappanel.js, the Guild's trip offer js/mapmist.js, the
-// buildings' pictures js/mapart.js.
+// buildings' pictures js/mapart.js, building and mending js/mapbuild.js.
 import { t } from './text.js';
-import { board } from './contracts.js';
 import { BLD, BLD_CAT } from './buildings.js';
-import { TRIP } from './dungeons.js';
 import { RESI, RESN } from './life.js';
 import { S, afford, have } from './core.js';
 import { UI, tapRepeats, tapTime } from './dom.js';
 import { wxNow } from './weather.js';
 import { freeChampions } from './units.js';
-import { newTown } from './unitsview.js';
-import { openHomes } from './homesview.js';
-import {
-  bcost,
-  bldLocked,
-  buildOrRaise,
-  buildWatchtower,
-  lodgeMax,
-  maxHp,
-  repairLodge,
-  repairPlot,
-} from './town.js';
+import { bcost, bldLocked, lodgeMax, maxHp } from './town.js';
 import { hpMini } from './townview.js';
 import { stock } from './money.js';
-import { openTrip } from './tripview.js';
 import { left } from './defenses.js';
-import { fight, partyCap } from './combat.js';
 import { WALK, walkersHtml, wanderTalk } from './wanderview.js';
-import { askFound } from './ask.js';
-import { enterRoom } from './interior.js';
-import { openingCheck } from './openingview.js';
 import { potionsAll } from './potions.js';
 import { draw } from './ui.js';
-import { SET, saveSet } from './settings.js';
 import { placeSpots } from './stonebridgespots.js';
 import { sqLandmark } from './square3d.js';
 import { mapPct, sbMapBind, sbMapHtml, landmarkGuide } from './sbmap.js';
 import { t3Want } from './town3d.js';
 import { art, panelHtml } from './mappanel.js';
-import { packing, posting } from './mapmist.js';
+import { MAP_BUTTONS } from './buttons.js';
 
 export function barHtml() {
   if (typeof UI.msel === 'number' && !S.plots[UI.msel])
@@ -86,114 +67,21 @@ export function mapHtml() {
     );
   return town + ov + hudHtml() + panelHtml(side) + barHtml();
 }
+/**
+ * What a tap on one of the Map's buttons (data-act) does. Each button is answered by its own
+ * system's file, which put its name in MAP_BUTTONS (js/buttons.js); the Map is then drawn again,
+ * unless the answer was false.
+ * @param {string} [a]
+ */
 export function act(a) {
-  if (typeof a === 'string' && a.startsWith('pack-')) {
-    const key = a.slice(5);
-    if (key === 'frame') packing.frame = !packing.frame;
-    if (key.startsWith('far-')) packing.far = key.slice(4);
-    if (key === 'light') packing.lantern = !packing.lantern;
-    if (key === 'postings') posting.open = !posting.open;
-    if (key.startsWith('contract-')) {
-      const kind = key.slice('contract-'.length);
-      if (board(S, packing.region).some(o => o.kind === kind))
-        packing.contract = packing.contract === kind ? '' : kind;
-    }
-    if (key === 'woods' || key === 'frost') {
-      if (packing.region !== key) packing.contract = '';
-      packing.region = key;
-    }
-    if (key === 'fed-') packing.fed = Math.max(1, packing.fed - 1);
-    if (key === 'fed+') packing.fed = Math.min(TRIP.days, packing.fed + 1);
-    if (/^kits[0-3]$/.test(key)) packing.kits = Number(key.slice(-1));
-    return draw();
-  }
-  if (a === 'trip') return openTrip();
-  if (a === 'close') {
-    UI.msel = null;
-    UI.bk = null;
-  } else if (a === 'found') {
-    // (A battle may begin while the question is open: a town in a fight is not left.)
-    askFound(() => {
-      if (!UI.busy) newTown();
-    });
-    return;
-  } else if (a === 'summon5') {
-    openingCheck();
-    return;
-  } else if (a === 'leave') {
-    // Nothing is built here after all.
-    UI.msel = null;
-    UI.bk = null;
-  } else if (a === 'lvm') UI.sel = Math.max(1, UI.sel - 1);
-  else if (a === 'lvp') UI.sel = Math.min(partyCap(), UI.sel + 1);
-  else if (a === 'watchtower') {
-    if (UI.busy || !buildWatchtower()) return;
-  } else if (a === 'mist') {
-    fight(1, { ...packing });
-    if (UI.busy) {
-      packing.contract = '';
-      posting.open = false;
-      UI.tab = 'town'; // (where the player comes back to)
-    }
-    return;
-  } else if (a === 'enter') {
-    fight(UI.sel);
-    return;
-  } else if (a === 'repair') {
-    if (UI.busy) return;
-    const mended =
-      UI.msel === 'lodge' ? repairLodge() : repairPlot(/** @type {number} */ (UI.msel));
-    if (!mended) return;
-  } else if (a === 'openwk') {
-    UI.tab = 'work';
-    UI.wk = UI.msel;
-    UI.msel = null;
-    UI.wsel = null;
-    UI.esel = UI.erune = null;
-    UI.emsg = '';
-    UI.wmsg = '';
-  } else if (a === 'walk') {
-    UI.msel = null;
-    UI.bk = null;
-    UI.twBack = false;
-    SET.town = 'walk';
-    saveSet();
-  } else if (a === 'inside') {
-    const k = UI.msel;
-    UI.msel = null;
-    UI.bk = null;
-    draw();
-    enterRoom(k);
-    return;
-  } else if (a === 'opendef' || a === 'openjail') {
-    UI.tab = 'def';
-    UI.jail = a === 'openjail';
-    UI.msel = null;
-    UI.dsel = null;
-    UI.dmsg = '';
-  } else if (a === 'openwild' || a === 'contracts') {
-    if (a === 'contracts') posting.open = true;
-    UI.tab = 'wild';
-    UI.msel = null;
-  } else if (a === 'openlg') {
-    UI.tab = 'lodge';
-    UI.msel = null;
-    UI.lsel = null;
-    UI.lmsg = '';
-  } else if (a === 'openhm') {
-    openHomes();
-  } else if (a === 'opensy') {
-    UI.tab = 'synth';
-    UI.msel = null;
-    UI.sym = '';
-  } else if (a === 'build' || a === 'up') {
-    const p = S.plots[/** @type {number} */ (UI.msel)],
-      k = a === 'up' ? p && p.k : UI.bk;
-    if (!k || UI.busy || !buildOrRaise(/** @type {number} */ (UI.msel), k)) return;
-    if (!p) UI.bk = null;
-  }
+  if (MAP_BUTTONS.of(a)?.go() === false) return;
   draw();
 }
+// The Map's own: a place's panel is closed, or nothing is built here after all.
+MAP_BUTTONS.on('close leave', () => {
+  UI.msel = null;
+  UI.bk = null;
+});
 // A tap this soon (ms) after paying for the same building was the second of a double tap: under it
 // is by then a new button, with the next level and its price.
 const SOON = 500;

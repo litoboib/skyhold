@@ -78,8 +78,14 @@ module.exports = {
       ok(first[0] > 0, size + ': a shot has landed while they walk');
       await page.waitForFunction(([was, y]) => hurt() > was && A.y < y - 40, first);
       eq(
-        // (East, and a little south by now: they look back at the goblins as they go.)
-        await page.evaluate(() => [A.order, A.face >= 0 && A.face < 0.9]),
+        // (They look back at what the party fights as they go: how far south of east that is
+        // by now depends on how far they have walked, so it is measured, not assumed.)
+        await page.evaluate(() => {
+          const foe = partyFoe(A),
+            to = foe ? Math.atan2(foe.y - A.y, foe.x - A.x) : R.fire.a,
+            off = Math.abs(Math.atan2(Math.sin(A.face - to), Math.cos(A.face - to)));
+          return [A.order, A.face === R.fire.a && off < 0.5];
+        }),
         [null, true],
         size + ': no monster is theirs to chase, and they look down their aim',
       );

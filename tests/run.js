@@ -4,14 +4,17 @@
 // Usage: npm test                       all tests, the rules first
 //        npm test -- gear 3d            only files with "gear" or "3d" in their name, of both kinds
 //        npm run test:rules             only the rules (npm run test:rules -- gear: some of them)
+//        npm run test:pages             only the browser's (the rules have run by themselves)
 //        npm run test:dist              all of them on the built file, the rules in the browser too
+//        npm run test:dist -- --rules   (or --pages) one kind alone on the built file
 // Each test file exports { name: async () => {...} } cases; a case fails by throwing.
 // Several cases run at once, each in its own browser or its own Node thread (every case opens
 // a game of its own, so no case may rely on another having run). TEST_JOBS=1 runs one at a time.
 // Some files run alone at the end (see ALONE).
-// TEST_PART=2/7 runs the second of seven parts, for GitHub's machines side by side (check.yml):
+// TEST_PART=2/8 runs the second of eight parts, for GitHub's machines side by side (check.yml):
 // the cases are shared out by how long each takes (tests/times.js), and the parts together are
-// always every case, each once.
+// always every case, each once. There the two kinds have machines of their own (--rules, --pages):
+// a rules case beside cases that draw in 3D took ten times as long on the built file.
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -88,15 +91,16 @@ const since = t0 => Math.round((Date.now() - t0) / 100) / 10;
 
 (async () => {
   let want = process.argv.slice(2);
-  const rulesOnly = want[0] === '--rules';
-  if (rulesOnly) want = want.slice(1);
+  const rulesOnly = want[0] === '--rules',
+    pagesOnly = want[0] === '--pages';
+  if (rulesOnly || pagesOnly) want = want.slice(1);
   // An exact request must fail closed if the file or case is renamed.
   if (want[0] === '--exact') {
     const [, file, name] = want;
     if (want.length !== 3 || !/^[-\w]+\.test\.js$/.test(file))
       throw new Error('Expected --exact file.test.js "case name"');
-    const files = ['rules/' + file, ...(rulesOnly ? [] : [file])].filter(f =>
-      fs.existsSync(path.join(__dirname, f)),
+    const files = [...(pagesOnly ? [] : ['rules/' + file]), ...(rulesOnly ? [] : [file])].filter(
+      f => fs.existsSync(path.join(__dirname, f)),
     );
     const selected = files.flatMap(casesOf).find(c => c.name === name);
     if (!selected) throw new Error('No matching test in ' + file);
@@ -109,7 +113,7 @@ const since = t0 => Math.round((Date.now() - t0) / 100) / 10;
   // An option in the wrong place would be taken for part of a file's name.
   const odd = want.find(w => w.startsWith('--'));
   if (odd) throw new Error('Did not expect ' + odd + ' here');
-  const files = [...testsIn('rules/'), ...(rulesOnly ? [] : testsIn(''))].filter(
+  const files = [...(pagesOnly ? [] : testsIn('rules/')), ...(rulesOnly ? [] : testsIn(''))].filter(
     f => !want.length || want.some(w => path.basename(f).includes(w)),
   );
   // A name that fits no file is a slip: running nothing must not look like passing.
@@ -151,7 +155,7 @@ const since = t0 => Math.round((Date.now() - t0) / 100) / 10;
     await require('./lib').closeBrowser();
   }
   require('./coverage').report();
-  times.keep(took, !fail && pass === all.length && !want.length && !rulesOnly);
+  times.keep(took, !fail && pass === all.length && !want.length && !rulesOnly && !pagesOnly);
   console.log(`\n${pass} passed, ${fail} failed in ${Math.round((Date.now() - t0) / 1000)}s`);
   process.exit(fail ? 1 : 0);
 })();

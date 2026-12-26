@@ -6,7 +6,8 @@ const fs = require('fs'),
 
 /**
  * now: the new results, row by row; file: where the old ones are kept; save: the command that keeps
- * new ones; move: how far each number may go before it is called out (secs: as a share of itself);
+ * new ones; move: how far each number may go before it is called out (secs: as a share of itself;
+ * or a function of the old row and the new that gives the limit);
  * columns: [key, heading, how it is written]; brief: list only the rows that moved.
  */
 module.exports = function compare({ title, file, save, now, named, move, columns, brief }) {
@@ -19,7 +20,13 @@ module.exports = function compare({ title, file, save, now, named, move, columns
       big =
         a &&
         Object.keys(move).some(
-          f => Math.abs(b[f] - a[f]) > (f === 'secs' ? move.secs * a.secs : move[f]),
+          f =>
+            Math.abs(b[f] - a[f]) >
+            (typeof move[f] === 'function'
+              ? move[f](a, b)
+              : f === 'secs'
+                ? move.secs * a.secs
+                : move[f]),
         );
     if (big) moved.push(named(k));
     if (brief && a && !big) continue;

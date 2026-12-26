@@ -55,6 +55,17 @@ module.exports = {
           portal: [PORTAL.deg, PORTAL.r],
           moved: MOVED,
           own: OWN,
+          // How each way between the levels is made, and how steep it climbs.
+          ways: STAIRS.filter(s => Math.hypot(s.x, s.z) < 58).map(s => [
+            s.name,
+            s.kind,
+            Math.round((100 * (s.top - s.bottom)) / s.len) / 100,
+            PLACES.placed.some(
+              p =>
+                p[0] === 'stair-small' &&
+                Math.hypot(p[10] - s.x - (s.dx * s.len) / 2, p[12] - s.z - (s.dz * s.len) / 2) < 1,
+            ),
+          ]),
           // Which way the doors on the way from the portal face (north is -z), and whether a
           // champion can stand before each.
           doors: ['blacksmith', 'budget-inn', 'enchanter'].map(n => {
@@ -70,6 +81,20 @@ module.exports = {
         'the named buildings, one of each',
       );
       eq(got.homes, HOMES, 'the six homes');
+      // (owner, 25 December 2026: the levels looked unnatural; the ring road now slopes onto the
+      // terrace, and the Church stair is the Grand Stair's stone. Name, kind, climb, a plain stair
+      // model on it.)
+      eq(
+        got.ways,
+        [
+          ['Grand Stair', 'grand', 0.5, false],
+          ['Church Stair', 'grand', 0.5, false],
+          ['Ring Road West Steps', 'ramp', 0.29, false],
+          ['Ring Road East Steps', 'ramp', 0.29, false],
+          ['College Steps', 'stair', 0.8, true],
+        ],
+        'the ways between the levels',
+      );
       // (owner, 25 December 2026: turned where they stand, so a new player coming from the portal
       // meets their doors, not their backs)
       eq(

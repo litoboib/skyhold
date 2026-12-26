@@ -255,7 +255,11 @@ module.exports = {
           ]);
         };
         const line = (key, parts) => page.evaluate(([k, p]) => t(k, p), [key, parts]);
-        eq(await talk(), ['Innkeeper', await line('lodge.bowl.1', { fallen }), true], 'the bowl');
+        eq(
+          await talk(),
+          ['Pell [Innkeeper]', await line('lodge.bowl.1', { fallen }), true],
+          'the bowl',
+        );
         for (const i of [2, 3]) {
           await page.waitForTimeout(500);
           await page.tap('.tk-next');
@@ -291,7 +295,7 @@ module.exports = {
         });
         await page.waitForFunction(() => twTalking());
         const line = i => page.evaluate(i => t('sq.loaf.' + i), i);
-        eq(await page.locator('#tkname').textContent(), 'Baker');
+        eq(await page.locator('#tkname').textContent(), 'Orrin [Baker]');
         eq(await page.locator('.tk-roll p').first().textContent(), await line(1), 'line 1');
         for (const i of [2, 3]) {
           await page.waitForTimeout(500);

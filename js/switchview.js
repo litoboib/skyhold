@@ -7,7 +7,9 @@ import { byId } from './dom.js';
 import { portrait } from './hero.js';
 import { figSoon } from './fig3d.js';
 import { R } from './raid.js';
-import { raidSelect, raidWheelUnit } from './raidcontrol.js';
+import { raidToast } from './raidfight.js';
+import { raidHud } from './raidscreen.js';
+import { raidPickAlly, raidSelect, raidWheelUnit } from './raidcontrol.js';
 
 /** The row of portraits (part of raidHud). */
 export function switchHud() {
@@ -61,6 +63,13 @@ document.addEventListener('click', e => {
   const b = e.target instanceof Element ? e.target.closest('[data-rsw]') : null;
   if (!(b instanceof HTMLElement) || !R || R.over) return;
   const u = R.units[Number(b.dataset.rsw)];
-  if (!u || u.dead || u === raidWheelUnit()) return;
-  raidSelect(u);
+  if (!u || u.dead) return;
+  // Picking an ally for a Shield Bubble: their small portrait picks them, as the one at the top
+  // left does (js/raidscreen.js), the healer's own too.
+  if (R.pv?.pick) {
+    const m = raidPickAlly(u);
+    if (m) raidToast(m);
+    return raidHud();
+  }
+  if (u !== raidWheelUnit()) raidSelect(u);
 });
