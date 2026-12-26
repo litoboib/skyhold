@@ -47,7 +47,7 @@ module.exports = {
         const named = {};
         for (const [n, ...m] of PLACES.placed)
           if (
-            !/^(house|lamp|bench|tree|terrace|stair|market|lantern-post|broken-fence|mossy-stone)/.test(
+            !/^(house|lamp|bench|tree|terrace|stair|market|lantern-post|broken-fence|mossy-stone|flower-box)/.test(
               n,
             )
           )

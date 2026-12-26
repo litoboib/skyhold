@@ -1505,6 +1505,7 @@
         hay: { url: window.HAY_GLB || 'hay.glb', wide: 1.8 },
         post: { url: window.LANTERN_POST_GLB || 'lantern-post.glb', tall: 2.9 },
         fence: { url: window.BROKEN_FENCE_GLB || 'broken-fence.glb', wide: 2.12 },
+        flowers: { url: window.FLOWER_BOX_GLB || 'flower-box.glb', wide: 1.1 },
         stone: { url: window.MOSSY_STONE_GLB || 'mossy-stone.glb', wide: 0.4 },
       };
       for (const P of Object.values(PROPS)) Object.assign(P, { spots: [], standIns: [] });
@@ -1568,6 +1569,7 @@
       for (const [x, z, turn, lean] of DRESS.posts)
         prop('post', x, z, [turn, lean], undefined, -0.08);
       for (const [x, z, turn] of DRESS.fences) prop('fence', x, z, turn, undefined, -0.03);
+      for (const [x, z, turn] of DRESS.flowerBoxes) prop('flowers', x, z, turn);
       for (const [x, z, turn, lean, size] of DRESS.stones)
         prop('stone', x, z, [turn, lean], size, -size / 4);
       // Crates, hay and a cart waiting on the river quay by the bridge.

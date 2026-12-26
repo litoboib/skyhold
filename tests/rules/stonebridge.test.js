@@ -292,8 +292,15 @@ module.exports = {
             things.slice(i + 1).forEach(([m, b]) => {
               // (roofs may touch, and the Town Hall's wide eaves reach over the houses behind it)
               const over = deep(a, b);
-              const may =
-                n === 'town-hall' || m === 'town-hall' ? 0.9 : terrace(n, a, m, b) ? 0.65 : 0.25;
+              // (a flower box stands against a house's front, under its eaves)
+              const box = [n, m].includes('flower-box') && [n, m].some(q => /^(house|inn)/.test(q));
+              const may = box
+                ? 0.6
+                : n === 'town-hall' || m === 'town-hall'
+                  ? 0.9
+                  : terrace(n, a, m, b)
+                    ? 0.65
+                    : 0.25;
               if (over > may) out.push([n, m, +over.toFixed(2), a[0].map(Math.round)]);
             }),
           );

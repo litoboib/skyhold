@@ -106,7 +106,8 @@ function survey() {
         feet.push([mid[0] + s * box.ux * box.hw, mid[1] + s * box.uz * box.hw, 0.18]);
     else if (/^(market-stall|bench|notice-board|fountain|stair)/.test(name)) {
       keep.push({ ...box, hw: box.hw + 0.3, hd: box.hd + (name === 'bench' ? 0.5 : 1.2) });
-    } else if (!/^(terrace-wall|mossy-stone)/.test(name)) walls.push(box);
+    } else if (name === 'flower-box') keep.push({ ...box, hw: box.hw + 0.1, hd: box.hd + 0.25 });
+    else if (!/^(terrace-wall|mossy-stone)/.test(name)) walls.push(box);
   }
   for (const [x, z, turn, k] of ROWS) walls.push(plot('house-a', x, z, turn, 0.642 * k, 0.802 * k));
   for (const b of walls) {

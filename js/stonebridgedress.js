@@ -137,10 +137,36 @@ export const DRESS = {
   // The mossy stone's model, once (the grey box measures it here).
   stones: [[2.61, 39.37, 5.49, 0.3, 0.22]],
 
+  // Flower boxes, each [x, z, turn]: on the ground against a house's front, beside its door.
+  flowerBoxes: [
+    [7.52, -18.54, -0.25],
+    [29.5, 4.1, -1.75],
+    [-33.51, -14.75, 1.08],
+    [-31.79, -17.91, 1.08],
+    [-31.2, 19.29, 2.11],
+    [-33.02, 16.22, 2.11],
+    [-26.98, -16.82, -0.26],
+    [-24.14, -16.06, -0.26],
+    [-8.33, -35.52, 0.19],
+    [-4.96, -36.14, 0.19],
+    [-7.19, 31.49, 0.12],
+    [-4.18, 31.14, 0.12],
+    [3.96, -36.31, -0.19],
+    [7.22, -35.67, -0.19],
+    [7.28, 35.73, -2.99],
+    [3.93, 36.25, -2.99],
+    [6.02, -29.27, -0.22],
+    [9.5, -28.47, -0.22],
+    [24.53, 17.41, -0.59],
+    [26.99, 19.07, -0.59],
+    [30.13, 20.53, -2.21],
+    [28.1, 23.2, -2.21],
+    [11.26, 52.35, 0.28],
+    [12.9, 51.9, 0.28],
+  ],
+
   // Places kept for the cared-for things the owner is having drawn. Empty until each has a model (then
   // the grey box's PROPS needs an entry for it, and this list its spots, each [x, z, turn]).
-  /** Flower boxes under windows and by doors. @type {number[][]} */
-  flowerBoxes: [],
   /** Picket fences round side yards and gardens. @type {number[][]} */
   pickets: [],
   /** Washing lines (those there now are drawn: WASHING in js/stonebridgetrim.js). @type {number[][]} */
