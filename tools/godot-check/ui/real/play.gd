@@ -14,6 +14,7 @@ var done := 0
 var asked := {size = "844x390", shots = "", days = "5"}
 var now := 1798275600000.0  # (26 December 2026, 9 in the morning)
 var from := 0
+var frozen := false  # the clock stands still but for what a check adds to it
 var nth := 0
 var Device: GDScript = load("res://rules/town/device.gd")
 var Clock: GDScript = load("res://rules/core/clock.gd")
@@ -29,10 +30,11 @@ func _initialize() -> void:
 	RenderingServer.render_loop_enabled = false
 	Device.folder = "user://play%s" % asked.size
 	DirAccess.make_dir_recursive_absolute(Device.folder)
-	for f in DirAccess.get_files_at(Device.folder):
+	# (part=2: goes on from what another run of this left behind.)
+	for f in DirAccess.get_files_at(Device.folder) if asked.get("part", "1") == "1" else PackedStringArray():
 		DirAccess.remove_absolute(Device.folder + "/" + f)
 	from = Time.get_ticks_msec()
-	Device.clock = func() -> float: return now + Time.get_ticks_msec() - from
+	Device.clock = func() -> float: return now + (0 if frozen else Time.get_ticks_msec() - from)
 	Clock.real = Device.clock
 	Device.offset = func(_at: float) -> float: return 0.0
 	await open()

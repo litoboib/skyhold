@@ -3,6 +3,7 @@
 //   node tools/godot-check/ui/run.js check                         every screen at every size: what is wrong
 //   node tools/godot-check/ui/run.js play                          days of a real new town, by a finger's touches
 //   node tools/godot-check/ui/run.js play battles                  a defense, losses, trips into the Mist: the same way
+//   node tools/godot-check/ui/run.js play killed                   killed the moment someone falls, and opened again
 //   node tools/godot-check/ui/run.js town <folder>                 the real game as a web page, to try the town
 //   node tools/godot-check/ui/run.js faults                        does the check find planted faults?
 //   node tools/godot-check/ui/run.js touches                       fingers on the battle's controls
@@ -122,11 +123,11 @@ const useful = said =>
     )
     .join('\n');
 // Days of town, or the battles, in the real game (godot/ itself, with its models and data made: godot/README.md).
-const play = (size, called = 'play') =>
+const play = (size, called = 'play', more = []) =>
   new Promise(done => {
     const all = ['--headless', '--fixed-fps', '60', '--resolution', size, '--path', 'godot'],
       script = path.resolve(__dirname, `real/${called}.gd`);
-    const p = spawn(godot, [...all, '-s', script, '--', `size=${size}`, 'days=3'], {
+    const p = spawn(godot, [...all, '-s', script, '--', `size=${size}`, 'days=3', ...more], {
       cwd: path.resolve(__dirname, '../../..'),
       timeout: 200000,
     });
@@ -202,7 +203,10 @@ window.fetch = async (what, how) => {
 async function main() {
   const [what, folder, ...more] = process.argv.slice(2);
   if (what === 'play') {
-    const all = await Promise.all(SIZES.map(size => play(size, folder)));
+    // (killed: its first part ends by a kill, and its second looks at what is left.)
+    if (folder === 'killed') await Promise.all(SIZES.map(size => play(size, folder)));
+    const more = folder === 'killed' ? ['part=2'] : [];
+    const all = await Promise.all(SIZES.map(size => play(size, folder, more)));
     for (const [i, { code, said }] of all.entries())
       console.log(`${SIZES[i]}: ${code ? useful(said) : useful(said).split('\n').pop()}`);
     process.exit(all.some(a => a.code) ? 1 : 0);

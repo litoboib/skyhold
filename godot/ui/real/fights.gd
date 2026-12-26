@@ -27,6 +27,7 @@ const Raid := preload("res://rules/battle/raid.gd")
 const RaidCasts := preload("res://rules/battle/raidcasts.gd")
 const RaidFight := preload("res://rules/battle/raidfight.gd")
 const RaidMove := preload("res://rules/battle/raidmove.gd")
+const Aimed := preload("res://ui/real/aimed.gd")
 const Stick := preload("res://rules/battle/stick.gd")
 const RaidOrders := preload("res://rules/battle/raidorders.gd")
 const RaidRest := preload("res://rules/battle/raidrest.gd")
@@ -47,7 +48,8 @@ var mirror: Mirror
 var _pushed := 0.0  # seconds since the stick last sent a champion on whom nobody leads
 var pack: PackPage = null  # the pack of a party in the Mist, while it is open
 var main := 0  # who stands in the large place
-var pv := {}  # what is being aimed: { u, ring, id, pick, dir, off }
+var aimed: Aimed  # whom a held skill would strike, on the ground
+var pv := {}  # what is being aimed: { u, ring, id, pick, dir, off, out }
 var foe: F.Body = null  # the monster whose card is open
 var near := {}
 var map_open := false
@@ -97,6 +99,8 @@ func _open() -> void:
 	mirror = Mirror.new(_r)
 	view = BattleView.new()
 	add_child(view)
+	aimed = Aimed.new(view)
+	view.add_child(aimed)
 	view.show_battle(mirror.it)
 	view.over.layer = -1  # (under the page's buttons)
 	view.camera.make_current()
@@ -210,10 +214,12 @@ func _paint(dt: float) -> void:
 	mirror.it.pv = _aimed()
 	view.over.near = near
 	view.over.said = Rect2(g.stage.page.top.global_position, g.stage.page.top.size) if g.stage.shown[0] == "battle" and g.stage.page.top and g.stage.page.top.visible else Rect2()
+	aimed.pv = pv
+	aimed.step()
 	view.step(dt)
 
 
-# What the player is aiming, as the view draws it: how far it reaches, or the spot it would strike.
+# What the player is aiming, as the view draws it: how far it reaches. (Whom it would strike: aimed.gd.)
 func _aimed() -> Variant:
 	if not pv or pv.u.dead:
 		return null
@@ -223,8 +229,6 @@ func _aimed() -> Variant:
 		out.arc = ring.arc
 		out.dir = pv.get("dir", RaidOrders.raid_aim_dir(pv.u))
 		out.ring = ring.merged({arc = ring.arc})
-	elif pv.get("off") != null:
-		out.ring = {r = ring.area if ring.get("area") else 12.0, col = ring.col, heal = ring.get("heal"), at = Aim.aim_spot(pv.u, {x = pv.off.x * _far(ring), y = pv.off.y * _far(ring)}, _far(ring))}
 	return out
 
 
@@ -341,6 +345,7 @@ func asked(what: String, with: Dictionary) -> void:
 					pv.dir = with.dir
 				elif with.off != null:
 					pv.off = with.off
+					pv.out = true
 			return
 		"self":
 			var a: Variant = _ability(with.id)
