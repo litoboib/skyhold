@@ -2,7 +2,17 @@
 // it, and once opened it plays with no connection. The single file plays straight from disk.
 const fs = require('fs'),
   path = require('path');
-const { newContext, newGame, ok, eq, ROOT, started, reloadWith, buildOnce } = require('./lib');
+const {
+  newContext,
+  newGame,
+  ok,
+  eq,
+  ROOT,
+  started,
+  shows,
+  reloadWith,
+  buildOnce,
+} = require('./lib');
 
 // The app's website as GitHub Pages serves it: the browser may keep every file for 10 minutes.
 // `version` is the one it has now (each is a build of its own), and `cut` breaks the page off
@@ -484,8 +494,15 @@ module.exports = {
           await gate;
           await r.continue();
         });
-        await page.goto(site.url);
-        await started(page);
+        // (The game asks for the art as soon as it is idle. On a slow machine that is before the page
+        // has finished loading, and a file on its way holds a page's "load" back: so this waits for
+        // the game, not for the page to say it is complete.)
+        await page.goto(site.url, { waitUntil: 'domcontentloaded' });
+        await shows(
+          page,
+          () => typeof S === 'object' && typeof ART_AGAIN === 'object',
+          'the game started',
+        );
         await page.evaluate(() => (ART_AGAIN.wait = 1500));
         await newGame(page, 0);
         await page.waitForSelector('#island .sbmap');

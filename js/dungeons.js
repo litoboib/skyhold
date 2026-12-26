@@ -50,11 +50,12 @@ export const RAID = {
   wallTime: 5, // ...for this long
   wallCd: 20,
   // Tank's Sweeping Slash, aimed by hand: a half circle in front of them, hitting and drawing
-  // every monster inside (the tank's own fighting does not use it).
+  // every monster inside, and knocking them back a little (push; the tank's own fighting does
+  // not use it).
   // Healer's Shield Bubble: tap it, then an ally within r; they soak pow x their max health of
   // damage for time seconds.
   bubble: { r: 180, mp: 25, cd: 10, time: 5, pow: 0.3 },
-  sweep: { r: 70, arc: Math.PI, cd: 1.5, pow: 0.9, threat: 40 },
+  sweep: { r: 70, arc: Math.PI, cd: 1.5, pow: 0.9, threat: 40, push: 20 },
   tauntTime: 6,
   tankThreat: 4, // tanks draw this many times more attention per point of damage
   // Every skill of a tank angers monsters besides (the owner, 26 December 2026; Taunt and Sweeping

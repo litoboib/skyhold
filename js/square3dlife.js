@@ -11,10 +11,12 @@ import { inSight } from './shade3d.js';
 import { SQ } from './square3d.js';
 import { lambert, solid } from './square3dground.js';
 import { edgeMist } from './square3dmist.js';
+import { townFall } from './square3dfall.js';
 
 // The square's flower tubs, lamplight and fountain water share geometry or textures.
 export function squareLife(scene, hemi, sun) {
-  const mist = edgeMist(scene, DRAWN[0].r);
+  const mist = edgeMist(scene, DRAWN[0].r),
+    fall = townFall(scene);
   let seed = 4241,
     time = 0;
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -226,6 +228,7 @@ export function squareLife(scene, hemi, sun) {
     scene.fog.near = SQ.cam.position.distanceTo(SQ.look) + hazeStart;
     scene.fog.far = scene.fog.near + hazeDepth;
     mist(time);
+    fall(weather.k, SQ.look, time, moving);
     const distance = p => (p[0] - SQ.x) ** 2 + (p[2] - SQ.z) ** 2;
     lamps.sort((a, b) => distance(a) - distance(b));
     lights.forEach((l, i) => {

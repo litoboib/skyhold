@@ -65,6 +65,33 @@ module.exports = {
     },
   ),
 
+  'a Sweeping Slash knocks the monsters it hits back a little, a boss not at all': onField(
+    'knock',
+    async game => {
+      const r = await game.evaluate(() => {
+        const [a, b, far] = R.gobs;
+        // (They stand rooted, so that only the push moves them.)
+        R.gobs.forEach(g => Object.assign(g, { spawnAt: 0, spd: 0 }));
+        put(U, 200, 1200, { ccd: 0, order: { k: 'hold', x: 200, y: 1200 } });
+        put(a, 200, 1160);
+        put(b, 230, 1170, { boss: true });
+        put(far, 200, 1000);
+        const was = [a, b, far].map(g => Math.hypot(g.x - U.x, g.y - U.y));
+        raidCast(U, 'c:sweep', -Math.PI / 2);
+        step(0.5);
+        const now = [a, b, far].map(g => Math.hypot(g.x - U.x, g.y - U.y));
+        return [now.map((d, i) => Math.round(d - was[i])), RAID.sweep.push, lost()[0] > 0];
+      });
+      eq(
+        r[0],
+        [r[1], 0, 0],
+        'the one hit goes back by push; the boss and the one out of reach stay',
+      );
+      ok(r[1] > 0 && r[1] <= 25, 'a small push');
+      ok(r[2], 'and it was hurt');
+    },
+  ),
+
   'a Fire flask burns every monster close to the nearest one, three times the thrower’s attack':
     onField('flask', async game => {
       const r = await game.evaluate(() => {
