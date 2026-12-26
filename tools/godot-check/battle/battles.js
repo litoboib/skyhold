@@ -69,9 +69,16 @@ async function part(k) {
 }
 /** Without the numbers a phone gives each champion and town: never the same twice. */
 const noNumbers = o => JSON.parse(JSON.stringify(o, (k, v) => (k === 'id' ? undefined : v)));
+const CLOCKS = 1e-8;
+let apart = 0;
 /** Where the two battles part, or ''. */
 function differ(a, b) {
-  const at = a.steps.findIndex((s, i) => parted(s, b.steps[i] || [], NEAR));
+  // (The clocks are added up in another order: their sum may be off in its last digits, by CLOCKS at most.)
+  const at = a.steps.findIndex((s, i) => {
+    const o = b.steps[i] || [];
+    apart = Math.max(apart, Math.abs(s[2] - o[2]) || 0);
+    return parted(s.slice(0, 2), o.slice(0, 2), NEAR) || !(Math.abs(s[2] - o[2]) <= CLOCKS);
+  });
   const when = at < 0 ? Infinity : at;
   // (What was asked is answered before the step.)
   const ask = a.asked.findIndex((q, i) => (q[2] ?? '') !== (b.answers[i] ?? ''));
@@ -111,7 +118,7 @@ const NAME = {
     `${NAME[KIND]}: ${all.length - bad.length}/${all.length} battles the same at every one of ${sum(a => a.steps.length - 1)} steps`,
   );
   console.log(
-    `(${sum(a => +(KIND === 'defense' ? !a.end.breached : a.end.won))} won, ${sum(a => +(a.end.over && !(KIND === 'defense' ? !a.end.breached : a.end.won)))} lost, ${sum(a => +!a.end.over)} left unfinished; ` +
+    `(${sum(a => +(a.end.over && (KIND === 'defense' ? !a.end.breached : a.end.won)))} won, ${sum(a => +(a.end.over && !(KIND === 'defense' ? !a.end.breached : a.end.won)))} lost, ${sum(a => +!a.end.over)} left unfinished; ` +
       `${sum(a => a.end.killed)} monsters and ${sum(a => a.end.dead.length)} champions fell; orders: ${list(orders)}; skills used: ${list(casts)})`,
   );
   if (['mist', 'trip', 'home'].includes(KIND))
@@ -124,6 +131,7 @@ const NAME = {
       )})`,
     );
   for (const x of bad.slice(0, 12)) console.log(`battle ${x.a.seed}: ${x.why}`.slice(0, 900));
+  console.log(`(the sums of all clocks never further apart than ${apart.toExponential(1)})`);
   console.log(
     `(seconds a part: today's game ${took.map(t => Math.round(t / PARTS / 1000)).join(', with Godot ')})`,
   );

@@ -153,8 +153,7 @@ static func picture() -> Array:
 	for all: Dictionary in [R.buff, R.debuff]:
 		for k: String in all:
 			c += all[k]
-	# (Added up in another order, the last digit may be another.)
-	return [a, b, floorf(c * 1e7 + 0.5)]
+	return [a, b, c]
 
 
 ## What a trip has gathered and noted.

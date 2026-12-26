@@ -1,7 +1,6 @@
 ## What the whole game shares while it runs (js/core.js, js/settings.js, js/platform.js).
 extends RefCounted
 
-const Hooks := preload("res://rules/core/hooks.gd")
 
 ## The save: everything the player has. A Dictionary with exactly the names of types/save.d.ts, champions and items
 ## in it too. A field that may be missing there may be missing here: S.get("walker", "").
@@ -46,7 +45,7 @@ static func afford(c: Dictionary) -> bool:
 
 
 ## The save is written, or the settings are (whoever keeps files sets these; without them nothing is kept). A trip under
-## way puts itself into the save at "save:prepare".
+## way puts itself into the save at "save:prepare", which the saver says once it does save (never while a town is loaded).
 static var saver := Callable()
 static var set_saver := Callable()
 
@@ -54,7 +53,6 @@ static var set_saver := Callable()
 static func save() -> bool:
 	if not saver.is_valid():
 		return true
-	Hooks.emit("save:prepare")
 	return saver.call()
 
 

@@ -359,8 +359,7 @@ const picture = () => {
   }
   for (const k of R.clones) c += k.cd + k.hitT;
   for (const all of [R.buff, R.debuff]) for (const k in all) c += all[k];
-  // (Added up in another order, the last digit may be another.)
-  return [a, b, Math.floor(c * 1e7 + 0.5)];
+  return [a, b, c];
 };
 /** What a trip has gathered and noted. */
 const trail = m => {
