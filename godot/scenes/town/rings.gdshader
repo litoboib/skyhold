@@ -17,6 +17,6 @@ void vertex() {
 }
 
 void fragment() {
-	ALBEDO = finished(tint, far);
+	ALBEDO = on_screen(finished(tint, far));
 	ALPHA = left;
 }

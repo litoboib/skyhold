@@ -4,9 +4,12 @@ class_name Light
 extends Node3D
 
 const DEEP := 70.0  ## how far the sun's camera sees (as in shade.gdshader)
-const ACROSS := 36.0  ## how much ground the shadow picture covers
 const DOTS := 1024  ## how many dots wide it is
 
+var across := 36.0:  ## how much ground the shadow picture covers
+	set(much):
+		across = much
+		_cam.size = much
 var env := Environment.new()
 var shadows := true:
 	set(on):
@@ -32,7 +35,7 @@ func _init() -> void:
 	_view.gui_disable_input = true
 	add_child(_view)
 	_cam.projection = Camera3D.PROJECTION_ORTHOGONAL
-	_cam.size = ACROSS
+	_cam.size = across
 	_cam.near = 1.0
 	_cam.far = DEEP
 	_cam.cull_mask = Paint.SHADE
@@ -78,16 +81,46 @@ func sun(look: Vector3, from: Vector3) -> void:
 	if not shadows:
 		return
 	var turn := Basis.looking_at(-from)
-	var dot := ACROSS / DOTS
+	var dot := across / DOTS
 	var p := turn.inverse() * (look + from)
 	p.x = roundf(p.x / dot) * dot
 	p.y = roundf(p.y / dot) * dot
+	_cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 	_cam.global_transform = Transform3D(turn, turn * p)
 	_back = _cam.global_transform.affine_inverse()
 	var fit := Projection(
-		Vector4(1 / ACROSS, 0, 0, 0), Vector4(0, -1 / ACROSS, 0, 0), Vector4(0, 0, -1 / DEEP, 0), Vector4(0.5, 0.5, 0, 1)
+		Vector4(1 / across, 0, 0, 0), Vector4(0, -1 / across, 0, 0), Vector4(0, 0, -1 / DEEP, 0), Vector4(0.5, 0.5, 0, 1)
 	)
 	_tell("shade_at", fit * Projection(_back))
+
+
+## The light from above on a battle's party, which throws the shadows: from where, at what, how wide its cone is
+## (the angle from its middle to its edge), how much of that is soft, and how far it reaches.
+func spot(from: Vector3, to: Vector3, hue: Vector3, wide: float, soft: float, reach: float) -> void:
+	var way := (from - to).normalized()
+	_tell("spot_at", Vector4(from.x, from.y, from.z, reach))
+	_tell("spot_way", Vector4(way.x, way.y, way.z, cos(wide)))
+	_tell("spot_hue", Vector4(hue.x, hue.y, hue.z, cos(wide * (1 - soft))))
+	if not shadows or not hue:
+		return
+	_cam.projection = Camera3D.PROJECTION_PERSPECTIVE
+	_cam.fov = rad_to_deg(wide) * 2
+	_cam.global_transform = Transform3D(Basis.looking_at(-way), from)
+	_back = _cam.global_transform.affine_inverse()
+	var k := 0.5 / tan(wide)
+	var fit := Projection(Vector4(k, 0, 0, 0), Vector4(0, -k, 0, 0), Vector4(-0.5, -0.5, -1 / DEEP, -1), Vector4.ZERO)
+	_tell("shade_at", fit * Projection(_back))
+
+
+## A light without a shadow, from far away.
+func rim(way: Vector3, hue: Vector3) -> void:
+	_tell("sun_way", way.normalized())
+	_tell("sun_light", hue)
+
+
+## How many of the small lights burn, and whether the sun (or else the spot) throws the shadows.
+func burning(lamps: int, day: bool) -> void:
+	_tell("night", Vector4(lamps, 1 if day else 0, 0, 0))
 
 
 ## Whether a ball's shadow may be seen: it is in the shadow picture, and on its way down to the ground it does not
@@ -96,7 +129,7 @@ func shades(ball: Vector3, r: float, planes: Array[Plane]) -> bool:
 	if not shadows:
 		return false
 	var p := _back * ball
-	if absf(p.x) > ACROSS / 2 + r or absf(p.y) > ACROSS / 2 + r:
+	if absf(p.x) > across / 2 + r or absf(p.y) > across / 2 + r:
 		return false
 	var ends := ball - _way * maxf(0, (ball.y + r + 1) / _way.y)
 	for side in planes:

@@ -1,0 +1,299 @@
+## A battle in 3D (js/delve3d.js, js/delve3dframe.js): the level, its light, the fog over what nobody has seen,
+## the fighters and everything drawn over them. show_battle() takes the battle as the rules hold it (a Dictionary with
+## the names of today's game); step() draws how it stands; heard() takes the rules' signals ("fx" and "loot").
+class_name Battle
+extends Node3D
+
+# Its light, as in a dark action RPG: a dim, cool dark; a warm pool round the party (their lantern and a soft
+# light from above); warm torches; and a cool light from behind, so that everyone stands out.
+# By pairs: [underground, the goblin town].
+const HEMI := [0.3, 0.75]
+const RIM := [1.3, 0.9]
+const LAMP := 15.0
+const SPOT := 30.0
+const TORCH := [9.0, 11.0]
+const REACH := 7.5
+const LIGHT := 175.0  ## as far as a champion's lantern shows (DELVE.light)
+const DARK := [[1.0, 0.62], [0.72, 0.22]]  ## how dark: where nobody has been, where nobody is now (DELVE.dark, townDark)
+const EYE := 0.9075712  ## the camera looks 52 degrees down
+const FAR := 9.438  ## how far off it stands
+const FOV := 38.0
+
+var camera := Camera3D.new()
+var light: Light
+var town := true  ## open ground, with no halls
+var field := false  ## a town's defense, by day
+var time := 0.0
+var look := Vector3.INF
+var props: BattleProps
+var camp: Camp
+var fighters: Fighters
+var marks: FloorMarks
+var over: Overlay
+var fx: Fx
+var rim_way := Vector3.UP
+var sky_hue := Color.hex(0x5a6aa8ff)
+var rim_hue := Color.hex(0x86a4ffff)
+var planes: Array[Plane] = []
+var shown_lights: Array[Dictionary] = []  ## the fires that light the ground now
+var _parts: Array[Node] = []
+var _apart: Array[Dictionary] = []
+var _seen: ImageTexture
+var _seen_at := -1.0
+
+
+func _init() -> void:
+	light = Light.new()
+	add_child(light)
+	camera.near = 0.5
+	camera.far = 90
+	camera.cull_mask = Paint.MAIN
+	add_child(camera)
+
+
+## Builds the place for battle R and everyone in it. (Again for another battle.)
+func show_battle(battle: Dictionary) -> void:
+	for p in _parts:
+		p.free()
+	_parts.clear()
+	_apart.clear()
+	Fray.begin(battle)
+	Paint.night = true
+	var m: Dictionary = battle.map
+	field = battle.mode == "defense"
+	town = not m.get("rooms")
+	look = Vector3.INF
+	_seen = null
+	_seen_at = -1
+	fx = Fx.new()
+	_fog(true)
+	if town:
+		_part(RuinedTown.new(self))
+	props = _part(BattleProps.new(self))
+	camp = _part(Camp.new(self))
+	marks = _part(FloorMarks.new(self))
+	fighters = _part(Fighters.new(self))
+	over = _part(Overlay.new(self))
+	Paint.night = false
+	RenderingServer.global_shader_parameter_set("haze", Vector4(1000, 1, 0, 0))
+
+
+func _part(n: Node) -> Node:
+	add_child(n)
+	_parts.append(n)
+	return n
+
+
+## A thing of the place: seen and throwing a shadow. apart: left out while it is off the screen.
+func thing(mesh: Mesh, paint: Material, to: Node, at := Transform3D.IDENTITY, casts := true) -> MeshInstance3D:
+	var m := MeshInstance3D.new()
+	m.mesh = mesh
+	m.material_override = paint
+	m.layers = Paint.MAIN
+	m.transform = at
+	to.add_child(m)
+	if casts:
+		var s := MeshInstance3D.new()
+		s.mesh = mesh
+		s.material_override = Paint.shade()
+		s.layers = Paint.SHADE
+		s.transform = at
+		to.add_child(s)
+	return m
+
+
+## Paint with one of the stone or wood pictures, in a colour. more: as Paint.make.
+func stone(picture: String, hex: int, more := {}) -> ShaderMaterial:
+	var c := Shapes.hue(hex)
+	var what := {picture = load(Models.MADE + "battle/%s.png" % picture), crisp = true, tint = Vector4(c.r, c.g, c.b, 1)}
+	what.merge(more, true)
+	return Paint.make(what)
+
+
+func heard(kind: String, args: Array) -> void:
+	if kind == "loot":
+		over.loot.drop(args[0], args[1])
+	else:
+		fx.heard(kind, args)
+		over.heard(kind, args)
+
+
+# Who the camera stays on: the selected champion, else the leader, else the whole party.
+func _watched() -> Array:
+	var R := Fray.R
+	for who: Variant in [R.get("sel"), R.get("lead")]:
+		if who and not who.dead:
+			return [who]
+	var up: Array = R.units.filter(func(u: Dictionary) -> bool: return not u.dead)
+	return up if up else R.units
+
+
+## How far the ground at the bottom of the picture lies south of where the camera looks.
+static func _south(size: Vector2) -> float:
+	var half := tan(deg_to_rad(FOV / 2))
+	var down := atan(half * size.y / size.x) if size.y > size.x else atan(half)
+	return FAR * cos(EYE) - FAR * sin(EYE) / tan(EYE + down)
+
+
+## Draws the battle as it stands, dt seconds after the last time. still: the camera is there at once.
+func step(dt: float, still := false) -> void:
+	var R := Fray.R
+	var gone := dt * Fray.num(R, "speed", 1)
+	time += dt
+	fx.tick(dt)
+	var size := get_viewport().get_visible_rect().size
+	var al := _watched()
+	var mid := Vector2.ZERO
+	for u: Dictionary in al:
+		mid += Vector2(u.x, u.y) / al.size()
+	var m: Dictionary = R.map
+	var halls: bool = not town
+	var wide := (float(m.cols) * 30 if halls else float(m.w)) * Fray.S
+	var south := (float(m.rows) * 30 if halls else float(m.h)) * Fray.S - _south(size) + 1
+	var goal := Vector3(clampf(mid.x * Fray.S, 0, wide), 0, clampf(mid.y * Fray.S - 0.65 / tan(EYE), 0, south))
+	if look == Vector3.INF or still:
+		look = goal
+	look += (goal - look) * minf(1, dt * 4)
+	var jolt := fx.jolt() * Fray.S
+	var eyes := look + Vector3(jolt.x, FAR * sin(EYE), jolt.y + FAR * cos(EYE))
+	camera.keep_aspect = Camera3D.KEEP_WIDTH if size.y > size.x else Camera3D.KEEP_HEIGHT
+	camera.fov = FOV
+	camera.look_at_from_position(eyes, look + Vector3(jolt.x, 0, jolt.y))
+	planes = camera.get_frustum()
+	var lead: Dictionary = al[0]
+	var at := Vector3(lead.x * Fray.S, 0, lead.y * Fray.S)
+	RenderingServer.global_shader_parameter_set("leader", Vector4(at.x, 0, at.z, 0))
+	_fog()
+	for a in _apart:
+		a.node.visible = sees_box(a.box)
+	camp.step()
+	_light(at)
+	props.step(dt)
+	fighters.step(dt, gone)
+	marks.step()
+	over.step(dt)
+
+
+func sees(ball: Vector3, r: float) -> bool:
+	for p in planes:
+		if p.distance_to(ball) > r:
+			return false
+	return true
+
+
+func sees_box(box: AABB) -> bool:
+	for p in planes:
+		if p.is_point_over(box.get_support(-p.normal)):
+			return false
+	return true
+
+
+## A part of the place that is left out while it is off the screen, with its shadow.
+func apart(node: Node3D, box: AABB) -> void:
+	_apart.append({node = node, box = box.grow(2)})
+
+
+# The light of this moment: the party's lantern, the nearest fires they have found, and spells in flight.
+func _light(at: Vector3) -> void:
+	var R := Fray.R
+	var i := 1 if town else 0
+	var back := Color.hex(0x8aa0b8ff) if field else (Color.hex(0x0c0e16ff) if town else Color.hex(0x050406ff))
+	if field:
+		light.sky(back, Paint.light(Color.hex(0xdfe8ffff), 1.5), Paint.light(Color.hex(0x4a3c2cff), 1.5), Paint.light(Color.hex(0xffe6c0ff), 1.8))
+		light.spot(at + Vector3(0, 7, 0), at, Vector3.ZERO, 0.6, 0.5, 1)
+		light.sun(at, Vector3(-6, 14, 6))
+	else:
+		light.sky(back, Paint.light(sky_hue if town else Color.hex(0x3d4a7aff), HEMI[i]), Paint.light(Color.hex(0x1a0f08ff), HEMI[i]), Vector3.ZERO)
+		light.rim(Vector3(1.5, 6, -6), Paint.light(rim_hue, RIM[i]))
+		light.spot(at + Vector3(-2.5, 7, 3.5), at + Vector3(0, 0, -0.5), Paint.light(Color.hex(0xffd8a8ff), SPOT), 0.62, 0.85, 22)
+	var lamp_at := at + Vector3(0, 1.7, 0)
+	var bright: float = LAMP * (1 + sin(R.t * 7) * 0.04)
+	if camp.visible:
+		lamp_at = camp.lamp()
+		bright *= 1.12 + 0.12 * sin(19 * R.t)
+	light.lamp(0, lamp_at, LIGHT * Fray.S * 1.8 / (0.8 if town else 1.0), Paint.light(Color.hex(0xffb877ff), bright), 1.4)
+	var n := 1
+	shown_lights = props.lit(at)
+	for f in shown_lights:
+		var up := Vector3(f.x * Fray.S, 0.6 if town else 1.1, f.y * Fray.S + (0.0 if town else 0.35))
+		light.lamp(n, up, REACH, Paint.light(Color.hex(0xff8530ff), TORCH[i] * (1 + sin(R.t * 9 + f.p) * 0.08)), 1.5)
+		n += 1
+	var sparks := 0
+	for f: Dictionary in R.fx:
+		if sparks == 3 or f.k not in ["bolt", "beam", "heal"]:
+			continue
+		sparks += 1
+		var p := Vector2(f.x, f.y)
+		if f.k == "beam":
+			p = Vector2(f.x2, f.y2)
+		elif f.k == "bolt":
+			p = p.lerp(Vector2(f.x2, f.y2), 1 - f.t / 0.22)
+		var hue := Pen.hue(f.get("col") if f.get("col") else "#9ab8ff") if f.k == "bolt" else Pen.hue("#7dffa8")
+		var much: float = 5.0 if f.k == "bolt" else (minf(5, f.t * 10) if Fray.moves else 0.0)
+		light.lamp(n, Vector3(p.x * Fray.S, 0.8, p.y * Fray.S), 4, Paint.light(hue, much), 1.6)
+		n += 1
+	light.burning(n, field)
+
+
+# The picture every surface reads: red where the party has been, green where they see now.
+func _fog(anew := false) -> void:
+	var R := Fray.R
+	var F: Variant = R.get("fog")
+	if not F:
+		if anew:
+			var im := Image.create_empty(1, 1, false, Image.FORMAT_RG8)
+			im.fill(Color.WHITE)
+			_seen = ImageTexture.create_from_image(im)
+			_tell_fog(Vector2(1e6, 1e6), 1)
+		return
+	if not anew and _seen_at == F.t:
+		return
+	_seen_at = F.t
+	var dark: Array = DARK[1 if town else 0]
+	var never := roundi((1 - float(dark[0])) * 255)
+	var n: int = F.seen.size()
+	var bytes := PackedByteArray()
+	bytes.resize(n * 2)
+	var was: Variant = F.seen
+	var now: Variant = F.vis
+	for i in n:
+		bytes[i * 2] = 255 if was[i] else never
+		bytes[i * 2 + 1] = 255 if now[i] else 0
+	var pic := Image.create_from_data(int(F.cols), int(F.rows), false, Image.FORMAT_RG8, bytes)
+	if _seen:
+		_seen.update(pic)
+	else:
+		_seen = ImageTexture.create_from_image(pic)
+		_tell_fog(Vector2(F.cols, F.rows) * 30 * Fray.S, 1 - float(dark[1]))
+
+
+func _tell_fog(size: Vector2, kept: float) -> void:
+	RenderingServer.global_shader_parameter_set("seen_map", _seen)
+	RenderingServer.global_shader_parameter_set("seen_fit", Vector4(size.x, size.y, kept, 0))
+
+
+## Where a spot of the level, h up, is on the screen.
+func screen(x: float, h: float, y: float) -> Vector2:
+	return camera.unproject_position(Vector3(x * Fray.S, h, y * Fray.S))
+
+
+## The spot of the level under a finger: on a fighter close by, else on the ground. Nothing: Vector2.INF.
+func pick(finger: Vector2) -> Vector2:
+	var best := Vector2.INF
+	var how := 28.0
+	var low := -INF
+	for s in over.shown:
+		if s.o.dead or not (s.unit or Fray.in_sight(s.o)):
+			continue
+		var near := Geometry2D.get_closest_point_to_segment(finger, s.foot, s.p)
+		var d := near.distance_to(finger)
+		# (where two overlap, the one standing nearer is the one tapped)
+		if d < how - 8 or (d < 28 and absf(d - how) < 8 and s.foot.y > low):
+			best = Vector2(s.o.x, s.o.y)
+			how = d
+			low = s.foot.y
+	if best != Vector2.INF:
+		return best
+	var from := camera.project_ray_origin(finger)
+	var hit: Variant = Plane(Vector3.UP, 0).intersects_ray(from, camera.project_ray_normal(finger))
+	return Vector2(hit.x, hit.z) / Fray.S if hit != null else Vector2.INF

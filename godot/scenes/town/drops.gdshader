@@ -20,6 +20,6 @@ void vertex() {
 
 void fragment() {
 	vec4 p = texture(picture, POINT_COORD);
-	ALBEDO = finished(as_light(p.rgb) * tint, far);
+	ALBEDO = on_screen(finished(as_light(p.rgb) * tint, far));
 	ALPHA = p.a;
 }

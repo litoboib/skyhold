@@ -174,3 +174,31 @@ lamp_hue_11={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 2)
 }
+spot_at={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+spot_way={
+"type": "vec4",
+"value": Vector4(0, 1, 0, 2)
+}
+spot_hue={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 3)
+}
+night={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+seen_map={
+"type": "sampler2D",
+"value": ""
+}
+seen_fit={
+"type": "vec4",
+"value": Vector4(1, 1, 1, 0)
+}
+leader={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}

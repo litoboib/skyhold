@@ -17,6 +17,23 @@ The scenes draw what the rules say and hold no rules.
 `assets/bake/bake.js`, then `godot --headless --path godot --import`. Under a minute in all.
 `node tools/godot-check/scenes/townfolk.js` then records a minute of townspeople from today's game, for the
 walking trial (`scenes/trial/`) until the rules move them; run it again after each bake.
+`node tools/godot-check/scenes/battle.js` does the same with a fight on level 1, for the battle trial (start the
+game with `-- fight`), and beside it `mist.js` with a trip into the Mist (`-- fight file=mist`), `marks.js` with every mark and
+monster at once (`-- fight file=marks`).
+Give one a folder and it saves today's pictures too, to compare.
+
+`rooms.js` there writes down a few seconds in every room (`-- room=forge`).
+
+**The rooms** (`scenes/rooms/`): `Room.show_room(inside, rigs)` takes a room as the rules hold it (today's `IN`),
+`step(seconds)` draws it, `pick(finger)` says where in the room a finger points; `top`, `below` and `right` (what the
+bars cover), `hour` and `near` are for others to set. The furniture is today's, taken out by `assets/bake/rooms.js`; a
+piece that is new in the rules' tables is a plain block until the bake is run again.
+
+**The battle view** (`scenes/battle/`): `Battle.show_battle(battle)` builds the place for a battle as the rules hold
+it (a Dictionary with the names of today's `R`), `step(seconds)` draws it as it stands, `heard(kind, args)` takes
+the signals `fx` and `loot`, `pick(finger)` says where a finger points; `over.near` and `over.said` are for `ui/` to set. It reads `R` and changes only what
+`js/fx.js` also writes on fighters. How monsters look comes from `assets/made/battle/looks.json`, made from today's
+tables, until the rules' own tables are here.
 
 **How models are kept:** each picture once, as a PNG beside the GLBs (`assets/bake/split.mjs`), imported as the
 phone's own packed format (ETC2, `project.godot`, `importer_defaults`). Measured on 26 December 2026, the town, its

@@ -24,6 +24,6 @@ void vertex() {
 
 void fragment() {
 	float r = length(UV - 0.5) * 2.0;
-	ALBEDO = finished(tint, far);
+	ALBEDO = on_screen(finished(tint, far));
 	ALPHA = thick * (r < 0.45 ? mix(1.0, 0.6, r / 0.45) : mix(0.6, 0.0, min(1.0, (r - 0.45) / 0.55)));
 }

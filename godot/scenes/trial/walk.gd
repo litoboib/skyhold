@@ -13,7 +13,7 @@ var thumb_from := Vector2.ZERO
 var push := Vector2.ZERO
 var knob := Panel.new()
 var label := Label.new()
-var asked := {}
+var asked := Asked.all()
 var times: Array[float] = []
 var told := 0.5
 var record := {}  # a minute of townspeople from today's game (tools/godot-check/scenes/townfolk.js)
@@ -21,12 +21,6 @@ var began := Time.get_ticks_msec()
 
 
 func _ready() -> void:
-	for a in OS.get_cmdline_user_args() + _query():
-		var p := a.split("=")
-		if p.size() == 2:
-			asked[p[0]] = p[1]
-		elif p[0]:
-			asked[p[0]] = "1"
 	add_child(town)
 	add_child(hero)
 	var who: String = asked.get("who", "tank-meshy")
@@ -96,11 +90,6 @@ func ring_shape() -> Array:
 	return [p, n, t]
 
 
-func _query() -> PackedStringArray:
-	if not OS.has_feature("web"):
-		return []
-	return String(JavaScriptBridge.eval("location.search.slice(1)")).split("&")
-
 
 func shoot() -> void:
 	label.visible = asked.has("label") or (OS.has_feature("web") and not asked.has("shot"))
@@ -149,13 +138,7 @@ func screen() -> void:
 	box.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 10)
 	box.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	box.visible = not asked.has("shot")
-	for what: Array in [["Hour", next_hour], ["Shadows", flip_shadows], ["Sharpness", flip_sharp]]:
-		var b := Button.new()
-		b.text = what[0]
-		b.custom_minimum_size = Vector2(84, 44)
-		b.focus_mode = Control.FOCUS_NONE
-		b.pressed.connect(what[1])
-		box.add_child(b)
+	Asked.buttons(box, [["Battle", Fight.open.bind(self, "fight")], ["Mist", Fight.open.bind(self, "mist")], ["Rooms", Visit.open.bind(self)], ["Hour", next_hour], ["Shadows", flip_shadows], ["Sharpness", flip_sharp]])
 
 
 func next_hour() -> void:
