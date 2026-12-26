@@ -49,6 +49,8 @@ export const KEEPERS = [
     says: 'sq.call.smith',
     busy: 'sq.keeper.smith.busy',
     forge: { line: 'sq.keeper.smith.forge', says: 'sq.call.smith.forge' },
+    // (He stands under the forge's roof, in its shadow: without this he is a dark shape.)
+    brightness: 2.25,
     at: 'blacksmith',
     spot: [-0.35, 0.72],
     idle: 'idle',

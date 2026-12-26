@@ -439,4 +439,48 @@ module.exports = {
       await page.click('[data-act="mist"]');
       eq(await page.evaluate(() => R.mist.far), 'near', 'and they set out with it');
     }),
+  'with a thumb still on the stick, "Round it" tapped by the other hand is the way they take': () =>
+    withPage(phone('roundthumb'), async page => {
+      await newGame(page, 3);
+      await page.evaluate(() => {
+        SET.t3d = false;
+        S.res.food = 60;
+        fight(1, { fed: 7 });
+        for (const g of R.gobs) Object.assign(g, { dead: true, downAt: 1e9 });
+        R.mist.rollAt = 1e9;
+        raidHud(true);
+      });
+      const input = await page.context().newCDPSession(page),
+        touch = (type, ...touchPoints) =>
+          input.send('Input.dispatchTouchEvent', { type, touchPoints }),
+        mid = sel =>
+          page.evaluate(sel => {
+            const r = document.querySelector(sel).getBoundingClientRect();
+            return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+          }, sel);
+      // The left thumb leads them north, and they come upon the bank as they walk.
+      await page.waitForSelector('#raid .stick-home');
+      const thumb = { ...(await mid('#raid .stick-home')), id: 0 },
+        pushed = { ...thumb, y: thumb.y - 40 };
+      await touch('touchStart', thumb);
+      await touch('touchMove', pushed);
+      await page.waitForFunction(() => !R.mist.auto && !!R.dest);
+      await find(page, 'thick');
+      await page.waitForSelector('#finddlg.field [data-ans="round"]:not(:disabled)');
+      await page.waitForTimeout(700); // (a tap so soon after the card opened is for the ground)
+      const other = { ...(await mid('#finddlg [data-ans="round"]')), id: 1 };
+      await touch('touchStart', pushed, other);
+      await touch('touchEnd', other);
+      await page.waitForFunction(() => !trip().mist.ask);
+      // The thumb rests where it is: they go round, and the stick leads again once it is lifted and put down anew.
+      await page.waitForFunction(() => R.mist.round?.to && R.dest?.x === R.mist.round.to.x);
+      const from = await page.evaluate(() => R.t);
+      await page.waitForFunction(t => R.t > t + 3, from);
+      eq(
+        await page.evaluate(() => [!!R.mist.round, R.mist.log[0].text]),
+        [true, 'They go round the thick mist: 2 hours.'],
+        'still on the way round',
+      );
+      await touch('touchEnd', pushed);
+    }),
 };
