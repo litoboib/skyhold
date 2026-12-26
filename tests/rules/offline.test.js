@@ -27,7 +27,7 @@ const cut = () =>
 
 // The helper on the website `net` (an address in, an answer out: change it with h.net), whose waits
 // end when the test says.
-function helper(net) {
+function helper(net, packs = '[]') {
   /** Every store, by name: what is kept under each address. @type {Map<string, Map<string, any>>} */
   const stores = new Map(),
     on = {},
@@ -63,7 +63,7 @@ function helper(net) {
     fs
       .readFileSync(path.join(ROOT, 'scripts/sw.js'), 'utf8')
       .replace('@@VERSION@@', 'v1')
-      .replace('@@PACKS@@', '[]'),
+      .replace('@@PACKS@@', packs),
     {
       self: {
         registration: { scope: SITE },
@@ -81,15 +81,32 @@ function helper(net) {
             }
         },
         keys: async () => [...stores.keys()],
+        has: async name => stores.has(name),
       },
       fetch: get,
       setTimeout: (f, ms) => waits.push([f, ms]),
       URL,
       Request,
       Response,
+      Blob,
+      crypto: globalThis.crypto,
     },
   );
   return Object.assign(h, {
+    // What the game gets when it asks for one of its files, or 'broken'.
+    file: name =>
+      new Promise((yes, no) =>
+        on.fetch({
+          request: { method: 'GET', mode: 'cors', url: SITE + name },
+          respondWith: p =>
+            p
+              .then(
+                r => r.text(),
+                () => 'broken',
+              )
+              .then(yes, no),
+        }),
+      ),
     install: () => new Promise((yes, no) => on.install({ waitUntil: p => p.then(yes, no) })),
     // What opening the app shows: the page's text, or 'nothing'.
     open: () =>
@@ -170,6 +187,106 @@ module.exports = {
       eq(await h.open(), page('art.v1.js'), 'the connection dropped in the art');
       h.net = async url => (/art/.test(url) ? down() : good('art.v2.js')(url));
       eq(await h.open(), page('art.v1.js'), 'the website has the page and not its art');
+    },
+  'three.js, the other file a page names, is kept with it and asked for once': async () => {
+    const lib = SITE + 'three.aa11.js',
+      both = art =>
+        page(art).replace("';</script>", "'; window.SKYHOLD_LIB = 'three.aa11.js';</script>"),
+      site = art => async url => (url === SITE ? new Response(both(art)) : good(art)(url));
+    const h = helper(site('art.v1.js'));
+    await h.install();
+    const kept = h.all();
+    eq(kept[lib], 'the art three.aa11.js', 'kept');
+    eq(kept[SITE + 'art.v1.js'], 'the art art.v1.js', 'beside the art');
+    // An update with the same three.js: only what changed is asked for.
+    h.asked.length = 0;
+    h.net = site('art.v2.js');
+    eq(await h.open(), both('art.v2.js'), 'the update opens');
+    const asked = h.asked.map(([u]) => u);
+    ok(asked.includes(SITE + 'art.v2.js') && !asked.includes(lib), 'asked for: ' + asked);
+    // Without it a page is not whole: nothing is installed.
+    const bad = helper(async url => (url === lib ? down() : site('art.v1.js')(url)));
+    eq(await bad.install().catch(e => e.message), 'status 503', 'not installed');
+  },
+  'a file the phone lost, or that never was the right one, is put back on the next visit':
+    async () => {
+      // Names as the build gives them: with the fingerprint of what is in the file.
+      const named = (kind, text, ext) =>
+          `${kind}.${require('crypto').createHash('sha1').update(text).digest('hex').slice(0, 8)}.${ext}`,
+        art = named('art', 'the art', 'js'),
+        lib = named('three', 'the library', 'js'),
+        model = named('packs/tavern', 'a tavern', 'glb'),
+        html = page(art).replace("';</script>", `'; window.SKYHOLD_LIB = '${lib}';</script>`),
+        files = { '': html, [art]: 'the art', [lib]: 'the library', [model]: 'a tavern' },
+        site = async url => new Response(files[url.slice(SITE.length)] ?? 'a small file'),
+        signIn = async () => new Response('<html>Welcome to the inn. Sign in for Wi-Fi</html>');
+      const h = helper(site, JSON.stringify([model]));
+      await h.install();
+      eq([await h.file(art), await h.file(model)], ['the art', 'a tavern'], 'as they are');
+      for (const [name, text] of [
+        [art, 'the art'],
+        [lib, 'the library'],
+        [model, 'a tavern'],
+      ]) {
+        const store = [...h.stores.values()].find(m => m.has(SITE + name));
+        for (const harm of [
+          () => store.delete(SITE + name),
+          () => store.set(SITE + name, text.slice(0, 4)),
+        ]) {
+          harm();
+          // Offline without it: an answer at once, and never the broken file.
+          h.net = offline;
+          eq(await h.open(), html, 'the kept page opens');
+          eq(await h.file(name), 'broken', name);
+          // A sign-in page answers for every file: it is not taken for this one, nor kept.
+          h.net = signIn;
+          eq(await h.file(name), 'broken', name);
+          ok(!Object.values(h.all()).some(t => /Sign in/.test(t)), 'the sign-in page is not kept');
+          // The next visit with a signal puts it back; after that it is there offline.
+          h.net = site;
+          eq(await h.open(), html, 'the page');
+          eq(await h.file(name), text, 'back again');
+          h.net = offline;
+          eq(await h.file(name), text, 'and kept');
+        }
+      }
+      // The page itself, lost, comes back the same way.
+      for (const m of h.stores.values()) m.delete(SITE + 'index.html');
+      h.net = site;
+      await h.open();
+      h.net = offline;
+      eq(await h.open(), html, 'the page is kept again');
+      // Nothing is installed from a sign-in page.
+      const why = await helper(signIn)
+        .install()
+        .catch(e => e.message);
+      eq(why, 'not the game', 'a sign-in page is no game');
+    },
+  'a file that stalls on the way ends in an answer, and one that is only slow comes through':
+    async () => {
+      const h = await installed(good('art.v1.js'));
+      for (const m of h.stores.values()) m.delete(SITE + 'art.v1.js');
+      // Nothing more after the first part.
+      h.net = async () =>
+        new Response(new ReadableStream({ start: c => c.enqueue(new Uint8Array(9)) }));
+      h.waits.length = 0;
+      const stuck = h.file('art.v1.js');
+      await new Promise(r => setTimeout(r, 20));
+      h.waits.forEach(([f]) => f());
+      eq(await stuck, 'broken', 'given up on');
+      // Part after part, each within the time: the limits of the parts before it run out unheard.
+      let n = 0;
+      h.net = async () =>
+        new Response(
+          new ReadableStream({
+            pull: c => {
+              h.waits.splice(0, n ? h.waits.length - 1 : 0).forEach(([f]) => f());
+              if (n++ < 5) c.enqueue(new TextEncoder().encode('part '));
+              else c.close();
+            },
+          }),
+        );
+      eq(await h.file('art.v1.js'), 'part part part part part ', 'slow and whole');
     },
   'with no copy kept, a slow start waits for the website': async () => {
     let answer;

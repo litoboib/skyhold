@@ -21,6 +21,7 @@ import { castsStep } from './raidcasts.js';
 import { snaresStep } from './goblintricks.js';
 import { gatherStep } from './gather.js';
 import { mistMeals } from './mist.js';
+import { tell } from './raidnews.js';
 import { guards } from './mistfoes.js';
 import { toggleCamp, huntersAt } from './camping.js';
 import { buryFallen, tripAmbush } from './trip.js';
@@ -39,15 +40,8 @@ export function raidAlive() {
 export function raidAggro() {
   return R.gobs.filter(g => !g.dead && g.aggro);
 }
-// Whether the news that the leader fell is up (js/delve.js): it stays its whole time.
-export const fellUp = () => R.msgT > 0 && R.msg === R.fellMsg;
-export function raidToast(m) {
-  // (Other news waits until that has been read: the last of it, shown from raidStep.)
-  if (fellUp() && m !== R.fellMsg) return void (R.msgNext = m);
-  R.msg = m;
-  R.msgT = 3;
-  R.msgNext = '';
-}
+// (Not over the news that the leader fell: js/raidnews.js.)
+export const raidToast = m => tell(R, m);
 // Bodies are kept this far apart (the end of raidStep). A boss is wider than the others, so it is
 // reached, and reaches, from that much further off: with one reach for all, a boss and those who
 // fight it hand to hand were pushed out of each other's reach, and stood there for ever.
@@ -137,7 +131,13 @@ function wakeStep(alive) {
       !g.aggro &&
       (!R.mist || !g.returning) &&
       R.t >= g.spawnAt &&
-      alive.some(u => rdist(u, g) < RAID.aggroR && dClear(u, g) && guards(R, g, u))
+      alive.some(
+        u =>
+          Math.abs(u.x - g.x) < RAID.aggroR && // (most of the map is further off than this alone)
+          rdist(u, g) < RAID.aggroR &&
+          dClear(u, g) &&
+          guards(R, g, u),
+      )
     )
       raidWake(g);
   });

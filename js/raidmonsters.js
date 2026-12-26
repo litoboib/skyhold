@@ -14,11 +14,12 @@ import { inSnare } from './supportskills.js';
 import { trickStep } from './raidcasts.js';
 import { raidAfflict, raidHurtGob, raidHurtUnit } from './raidhits.js';
 import { raidMoveTo, raidNearestGob } from './raidmove.js';
-import { raidToast, reachOf, fellUp } from './raidfight.js';
+import { fellUp } from './raidnews.js';
+import { raidToast, reachOf } from './raidfight.js';
 
 // A warning locks onto a point. Moving out works even without a dash (js/dash.js).
 // (Not over the news of a death, nor after it: by then the circle has gone off.)
-const warnCircle = () => fellUp() || raidToast(t('raid.circle'));
+const warnCircle = () => fellUp(R) || raidToast(t('raid.circle'));
 function bleedOn(g, dt) {
   g.dots.forEach(d => {
     d.left -= dt;

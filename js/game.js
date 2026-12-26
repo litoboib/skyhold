@@ -85,6 +85,7 @@ import * as m_openingstreet from './openingstreet.js';
 import * as m_pack from './pack.js';
 import * as m_wear from './wear.js';
 import * as m_tripgear from './tripgear.js';
+import * as m_raidnews from './raidnews.js';
 import * as m_mist from './mist.js';
 import * as m_camping from './camping.js';
 import * as m_mistfoes from './mistfoes.js';
@@ -213,6 +214,9 @@ import * as m_square3dlife from './square3dlife.js';
 import * as m_square3dkeepers from './square3dkeepers.js';
 import * as m_square3dsight from './square3dsight.js';
 import * as m_square3dramp from './square3dramp.js';
+import * as m_stonebridgetrim from './stonebridgetrim.js';
+import * as m_square3dtrim from './square3dtrim.js';
+import * as m_square3dsmoke from './square3dsmoke.js';
 import * as m_square3dbridge from './square3dbridge.js';
 import * as m_square3dbuild from './square3dbuild.js';
 import * as m_square3dview from './square3dview.js';
@@ -368,6 +372,7 @@ for (const m of [
   m_pack,
   m_wear,
   m_tripgear,
+  m_raidnews,
   m_mist,
   m_camping,
   m_mistfoes,
@@ -496,6 +501,9 @@ for (const m of [
   m_square3dkeepers,
   m_square3dsight,
   m_square3dramp,
+  m_stonebridgetrim,
+  m_square3dtrim,
+  m_square3dsmoke,
   m_square3dbridge,
   m_square3dbuild,
   m_square3dview,

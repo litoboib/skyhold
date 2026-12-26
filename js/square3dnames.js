@@ -56,6 +56,11 @@ export function buildingTag(/** @type {any} */ q) {
   return tag(nameOf(q));
 }
 
+// What may lie over the view besides, wherever it is in the page. (Lists that keep themselves up to
+// date: looking through the page for them was nearly half the work of placing the names.)
+const OVER = ['sqLens', 'tk-box', 'tk-acts', 'callbox', 'nbub', 'stick-home'].map(k =>
+  document.getElementsByClassName(k),
+);
 // Share the space left by the controls, the champion and the roof signs with the door label.
 const occupied = /** @type {DOMRect[]} */ ([]);
 /** Keeps a spot on the view for something drawn this frame. */
@@ -78,13 +83,16 @@ export function placeNames(
   if (!view?.height) return;
   const { width: W, height: H } = view;
   occupied.length = 0;
-  for (const el of document.querySelectorAll(
-    '#fsay, #tbar, #townwalk .sqLens, #tpan:not(.tk), .tk-box, .tk-acts, .callbox:not(.off), #townwalk .nbub, #townwalk .stick-home',
-  )) {
-    const r = el.getBoundingClientRect();
-    if (r.width && r.height)
+  const keepOff = (/** @type {any} */ el) => {
+    const r = el?.getBoundingClientRect();
+    if (r?.width && r.height)
       occupied.push(new DOMRect(r.left - view.left, r.top - view.top, r.width, r.height));
-  }
+  };
+  keepOff(document.getElementById('fsay'));
+  keepOff(document.getElementById('tbar'));
+  const panel = document.getElementById('tpan');
+  if (!panel?.classList.contains('tk')) keepOff(panel);
+  for (const all of OVER) for (const el of all) if (!el.classList.contains('off')) keepOff(el);
   // (The stores: one row of small chips.)
   const chips = document.querySelector('#thud .hud'),
     first = chips?.firstElementChild?.getBoundingClientRect(),

@@ -102,7 +102,9 @@ export function raidHurtGob(g, d, u, kind) {
           R.mode === 'raid'
             ? 'raid.liberated'
             : R.mode === 'defense'
-              ? 'raid.stopped'
+              ? R.gobs.some(x => x.breach && x.camp === g.camp)
+                ? 'raid.waveOver'
+                : 'raid.stopped'
               : 'raid.campCleared',
           {
             name: k.name,

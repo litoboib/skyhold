@@ -277,6 +277,7 @@
 .pb {
   display: block;
   width: 100%;
+  min-height: 40px;
   margin-top: 8px;
   border: 1px solid var(--hudl);
   border-radius: 10px;
@@ -433,6 +434,7 @@
 }
 .stb button {
   flex: 1;
+  min-height: 40px;
   padding: 8px 6px;
   border-radius: 9px;
   border: 1px solid var(--line);

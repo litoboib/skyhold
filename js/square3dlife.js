@@ -5,6 +5,7 @@ import { tfxOn } from './townfx.js';
 import { PLACES } from './stonebridgeplaces.js';
 import { SB, at } from './stonebridge.js';
 import { DRAWN, heightAt } from './stonebridgeground.js';
+import { BANKS, bankAt, bankHigh, bankWide } from './stonebridgetrim.js';
 import { t3DrawnTex } from './town3dkit.js';
 import { inSight } from './shade3d.js';
 import { SQ } from './square3d.js';
@@ -103,6 +104,18 @@ export function squareLife(scene, hemi, sun) {
       }
     }
   }
+  // Leaves and a few flowers all over the grass banks (js/square3dtrim.js draws the ground of them).
+  for (const b of BANKS)
+    for (const run of b.runs)
+      for (let r = run[0]; r < run[run.length - 2]; r += 0.13) {
+        const w = bankWide(run, r),
+          part = 0.04 + rand() * 0.92;
+        if (rand() > w / 1.7) continue;
+        const [x, z] = bankAt(b, r, 0.2 + part * w),
+          y = bankHigh(part, w) + 0.1;
+        bushes.push(x, y, z);
+        if (rand() < 0.16) flowers.push(x, y + 0.17, z);
+      }
   for (const list of [pots, bands]) {
     const mesh = solid(THREE.mergeGeometries(list), lambert(list === pots ? 0x79442a : 0xc2995b));
     scene.add(mesh);

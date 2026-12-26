@@ -279,12 +279,20 @@ turn as the third champion: they rest between packs, leave red circles and lines
 it makes sense and break casts, all a little late. The `careless` rows are the same person not looking out for
 any of these, so the gap between the two shows what looking out is worth. `npm run balance -- 40 1:1 1:3`
 plays 40 battles each of level 1 at 1★ and at 3★, `npm run balance -- 200 1:1:Mage:person` 200 of one row.
-Run it after changing monsters or battle numbers; 20 battles leave about 10 points to luck, so judge
-a change by several hundred.
-Its dice are seeded, so a change in the numbers comes from a change in the game. GitHub runs
-`npm run balance -- --check` with the other checks: it puts a table of wins, deaths and battle length in
-the run's summary, comparing with `scripts/balance.json`, and warns (without failing) when a level
-moves a lot. (The report and the long play test stay in the browser: Node's sines and powers differ
+Run it after changing monsters or battle numbers. It plays 60 battles a row (`npm run balance -- 20`
+for a quick look) and each line says how far luck alone may take it.
+Its dice are seeded, so the same game plays the same battles; but nearly every change to the game
+makes it throw its dice in another order, which deals other battles, and the numbers then move by
+luck alone. For a row that wins 65% of the time (a careless player's), one sample is off by about
+11 points at 20 battles, 6 at 60, 3.6 at 180 and 2.4 at 400 (one standard deviation; rows near 100%
+far less). So judge a change by several hundred battles of that row, on the game before and after
+(`game=<dir>` plays another copy of the game, `seed=other` other dice). GitHub runs
+`npm run balance -- --check` with the other checks, on seven machines with a share of the rows each:
+it puts a table of wins, deaths and battle length in the run's summary, comparing 60 battles a row
+with the 180 a row saved in `scripts/balance.json`, and warns (without failing) when a row moves past
+its limit (15 points of wins, half a death a battle, 30% of the length) and also past three times
+what luck does to the gap between the two samples: 21 points of wins for a 65% row. A true move of
+15 points in such a row is caught only now and then. (The report and the long play test stay in the browser: Node's sines and powers differ
 from Chromium's in the last digit, which over a whole battle can change who hits whom, so the same
 seed would not give the same numbers; and Node plays the battles no faster.) After a balance change you meant, save the new numbers and commit them:
 
@@ -1342,6 +1350,9 @@ js/                 Game code, loaded in this order. Data and rules files never 
   stonebridgeplaces.js  Which model stands where in the Great Square district (made by scripts/stonebridgedata.mjs)
   square3d.js       Stonebridge, the town in 3D: the Great Square, walked in the Town's street view
   square3dramp.js    The streets that slope between levels (stairs of kind 'ramp'): the ring road onto the terrace
+  stonebridgetrim.js The terrace's grass banks, the hanging signs and the washing lines: where they are, what blocks walking
+  square3dtrim.js    Draws those, as one mesh
+  square3dsmoke.js   Smoke from the chimneys near your champion
   square3dbridge.js  Covered bridges between houses: House B's upper floor, cut off and hung over a lane
   square3dbuild.js  Building its scene once: terrace, stairs, grey shapes, and the models as they come
   squeeze3d.js      Packs pictures to a quarter of the graphics memory, on phones that can read them so
@@ -1416,6 +1427,7 @@ scripts/serve.js    Local preview server
 scripts/build.js    Bundles everything into dist/skyhold.html
 scripts/artpack.js  How the build writes the 3D art in fewer letters (and checks it unpacks the same)
 scripts/fonts.py    Trims the fonts in art/fonts into assets/fonts
+scripts/appdownloads.js  What the phone app downloads: first visit, opened again, an update (KB)
 scripts/balance.js  Balance sweep: plays levels headless many times (npm run balance)
 scripts/trips.js    Whole trips into the Mist, played by the rules alone (npm run trips)
 scripts/kits.js     What a party brings besides a healer, for those two reports

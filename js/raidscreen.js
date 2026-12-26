@@ -217,10 +217,10 @@ export function raidHud(full) {
   }
   // A dungeon and a town's defense are fought to the end: there is no retreat and no falling back
   // (the owner, 25 December 2026). The button comes with the win, to leave by.
-  raidHide(g('rret'), !m && !R.won && R.mode !== 'street');
+  // (Once it is over the panel's own button leads home.)
+  raidHide(g('rret'), R.over || (!m && !R.won && R.mode !== 'street'));
   restHud();
   gatherHud();
-  g('rret').disabled = R.over;
   raidSay(g('rret'), t(m ? 'trip.toTown' : R.mode === 'street' ? 'open.skipFight' : 'raid.leave'));
   raidMark(g('rret'), 'title', m ? t('trip.toTownTip') : '');
   g('rret').classList.toggle('on', !!R.won);

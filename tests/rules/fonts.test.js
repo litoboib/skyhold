@@ -17,10 +17,11 @@ const ALWAYS = [
   ...[0x2022, 0x2026, 0x2039, 0x203a, 0x2044, 0x20ac, 0x2122, 0x2212],
 ];
 
-// The characters a WOFF2 font can draw (its 'cmap' table; the file is a list of tables, then all
-// of them squeezed together with Brotli).
-/** @param {string} file @returns {Set<number>} */
-function charactersOf(file) {
+// A WOFF2 font's tables by name (the file is a list of tables, then all of them squeezed together
+// with Brotli). Only the names these cases read are spelled out.
+const NAMES = { 0: 'cmap', 27: 'GPOS', 28: 'GSUB' };
+/** @param {string} file @returns {Record<string, Buffer>} */
+function tablesOf(file) {
   const b = fs.readFileSync(file);
   eq(b.toString('latin1', 0, 4), 'wOF2', file + ' is a WOFF2 font');
   const tables = b.readUInt16BE(12),
@@ -35,8 +36,9 @@ function charactersOf(file) {
       if (!(c & 128)) return n;
     }
   };
-  let offset = 0,
-    cmapAt = -1;
+  let offset = 0;
+  /** @type {[string, number, number][]} */
+  const list = [];
   for (let i = 0; i < tables; i++) {
     const flags = b[at++],
       known = flags & 63,
@@ -45,12 +47,18 @@ function charactersOf(file) {
       rewritten = tag === 10 || tag === 11 ? flags >> 6 === 0 : flags >> 6 !== 0,
       length = number(),
       stored = rewritten ? number() : length;
-    if (tag === 0) cmapAt = offset; // 'cmap' is the first known name
+    list.push([typeof tag === 'string' ? tag : NAMES[tag] || '#' + tag, offset, stored]);
     offset += stored;
   }
-  ok(cmapAt >= 0, file + ' says which characters it draws');
-  const t = zlib.brotliDecompressSync(b.subarray(at, at + squeezed)).subarray(cmapAt),
+  const all = zlib.brotliDecompressSync(b.subarray(at, at + squeezed));
+  return Object.fromEntries(list.map(([name, from, n]) => [name, all.subarray(from, from + n)]));
+}
+// The characters a font can draw (its 'cmap' table).
+/** @param {string} file @returns {Set<number>} */
+function charactersOf(file) {
+  const t = tablesOf(file).cmap,
     found = new Set();
+  ok(t, file + ' says which characters it draws');
   for (let i = 0; i < t.readUInt16BE(2); i++) {
     const s = t.subarray(t.readUInt32BE(8 + i * 8)),
       format = s.readUInt16BE(0);
@@ -77,6 +85,19 @@ function charactersOf(file) {
           found.add(c);
   }
   return found;
+}
+// What a font can do to letters once they are set side by side ('kern', 'liga', 'tnum', 'smcp'...):
+// the names in its 'GSUB' (which shapes) and 'GPOS' (where) tables.
+/** @param {string} file @returns {string[]} */
+function featuresOf(file) {
+  const found = new Set();
+  for (const t of [tablesOf(file).GSUB, tablesOf(file).GPOS]) {
+    if (!t) continue;
+    const list = t.subarray(t.readUInt16BE(6));
+    for (let i = 0; i < list.readUInt16BE(0); i++)
+      found.add(list.toString('latin1', 2 + i * 6, 6 + i * 6));
+  }
+  return [...found].sort();
 }
 const hex = c =>
   'U+' + c.toString(16).toUpperCase().padStart(4, '0') + ' ' + String.fromCodePoint(c);
@@ -112,6 +133,47 @@ module.exports = {
       ok(has.size < full.size, name + ' is trimmed');
       const lost = [...shown].filter(c => c >= 32 && full.has(c) && !has.has(c));
       eq(lost.map(hex), [], name + ' lost (run python3 scripts/fonts.py)');
+    }
+  },
+  'what the styles ask of a font, the trimmed font does as the full one did': () => {
+    // A style may ask for digits of one width, small capitals and the like. Where the full font
+    // has no such shapes the browser makes do (as it always did here); where it has them, the
+    // trimmed font must keep them, or digits and capitals would change.
+    const ASKS = [
+      [/font-variant(?:-numeric)?:[^;]*tabular-nums/, 'tnum'],
+      [/font-variant(?:-numeric)?:[^;]*proportional-nums/, 'pnum'],
+      [/font-variant(?:-numeric)?:[^;]*oldstyle-nums/, 'onum'],
+      [/font-variant(?:-numeric)?:[^;]*lining-nums/, 'lnum'],
+      [/font-variant(?:-numeric)?:[^;]*slashed-zero/, 'zero'],
+      [/font-variant(?:-numeric)?:[^;]*diagonal-fractions/, 'frac'],
+      [/font(?:-variant(?:-caps)?)?:[^;]*\bsmall-caps/, 'smcp'],
+      [/font-variant(?:-caps)?:[^;]*all-small-caps/, 'c2sc'],
+    ];
+    const styles = fs
+      .readdirSync(path.join(ROOT, 'css'), { recursive: true })
+      .filter(f => String(f).endsWith('.css'))
+      .map(f => fs.readFileSync(path.join(ROOT, 'css', String(f)), 'utf8'))
+      .join('\n');
+    ok(/tabular-nums/.test(styles) && /small-caps/.test(styles), 'the styles were read');
+    const asked = ASKS.filter(([re]) => re.test(styles)).map(([, f]) => f);
+    // Asked for by name ('font-feature-settings: "ss01"').
+    for (const m of styles.matchAll(/font-feature-settings:([^;]*)/g))
+      for (const n of m[1].matchAll(/["'](\w{4})["']/g)) asked.push(n[1]);
+    for (const name of FONTS) {
+      const full = featuresOf(path.join(ROOT, 'art/fonts', name + '.woff2')),
+        has = featuresOf(path.join(ROOT, 'assets/fonts', name + '.woff2'));
+      eq(
+        asked.filter(f => full.includes(f) && !has.includes(f)),
+        [],
+        name + ' lost what a style asks for (add it to FEATURES in scripts/fonts.py)',
+      );
+      // What is on without asking stays: kerning, ligatures, shapes that depend on neighbours.
+      const always = ['kern', 'liga', 'calt', 'ccmp', 'locl'];
+      eq(
+        always.filter(f => full.includes(f) && !has.includes(f)),
+        [],
+        name + ' lost',
+      );
     }
   },
   'the Latin letters a player may type in a name stay in the three fonts': () => {
