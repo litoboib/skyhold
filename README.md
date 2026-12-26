@@ -279,12 +279,20 @@ turn as the third champion: they rest between packs, leave red circles and lines
 it makes sense and break casts, all a little late. The `careless` rows are the same person not looking out for
 any of these, so the gap between the two shows what looking out is worth. `npm run balance -- 40 1:1 1:3`
 plays 40 battles each of level 1 at 1★ and at 3★, `npm run balance -- 200 1:1:Mage:person` 200 of one row.
-Run it after changing monsters or battle numbers; 20 battles leave about 10 points to luck, so judge
-a change by several hundred.
-Its dice are seeded, so a change in the numbers comes from a change in the game. GitHub runs
-`npm run balance -- --check` with the other checks: it puts a table of wins, deaths and battle length in
-the run's summary, comparing with `scripts/balance.json`, and warns (without failing) when a level
-moves a lot. (The report and the long play test stay in the browser: Node's sines and powers differ
+Run it after changing monsters or battle numbers. It plays 60 battles a row (`npm run balance -- 20`
+for a quick look) and each line says how far luck alone may take it.
+Its dice are seeded, so the same game plays the same battles; but nearly every change to the game
+makes it throw its dice in another order, which deals other battles, and the numbers then move by
+luck alone. For a row that wins 65% of the time (a careless player's), one sample is off by about
+11 points at 20 battles, 6 at 60, 3.6 at 180 and 2.4 at 400 (one standard deviation; rows near 100%
+far less). So judge a change by several hundred battles of that row, on the game before and after
+(`game=<dir>` plays another copy of the game, `seed=other` other dice). GitHub runs
+`npm run balance -- --check` with the other checks, on seven machines with a share of the rows each:
+it puts a table of wins, deaths and battle length in the run's summary, comparing 60 battles a row
+with the 180 a row saved in `scripts/balance.json`, and warns (without failing) when a row moves past
+its limit (15 points of wins, half a death a battle, 30% of the length) and also past three times
+what luck does to the gap between the two samples: 21 points of wins for a 65% row. A true move of
+15 points in such a row is caught only now and then. (The report and the long play test stay in the browser: Node's sines and powers differ
 from Chromium's in the last digit, which over a whole battle can change who hits whom, so the same
 seed would not give the same numbers; and Node plays the battles no faster.) After a balance change you meant, save the new numbers and commit them:
 
