@@ -46,7 +46,11 @@ module.exports = {
         const r1 = v => Math.round(v * 10) / 10 || 0;
         const named = {};
         for (const [n, ...m] of PLACES.placed)
-          if (!/^(house|lamp|bench|tree|terrace|stair|market)/.test(n))
+          if (
+            !/^(house|lamp|bench|tree|terrace|stair|market|lantern-post|broken-fence|mossy-stone)/.test(
+              n,
+            )
+          )
             (named[n] ||= []).push(outline(n, m).mid.map(r1));
         return {
           lots: PLACES.lots.map(l => l.slice(0, 3).map(r2)),

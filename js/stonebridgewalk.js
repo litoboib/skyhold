@@ -49,7 +49,8 @@ const SLIP = {
  *   went?: [number, number] }} Slip
  */
 // The models one slips round. Every other one (houses, walls, stairs, the fountain) stops walkers.
-const LITTLE = /^(bench|lamp|market-stall|notice-board|tree-cypress)/;
+const LITTLE =
+  /^(bench|lamp|lantern-post|broken-fence|mossy-stone|market-stall|notice-board|tree-cypress)/;
 /** @typedef {(typeof import('./stonebridgeblock.js').BUILT)[number]} Box */
 /** @type {{ little: Box[], large: Box[] } | null} */
 let things = null;

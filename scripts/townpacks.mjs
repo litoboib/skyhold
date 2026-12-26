@@ -5,7 +5,7 @@
 // without (it draws grey shapes in their places). Run after changing a model or the layout:
 //   npm i --no-save sharp meshoptimizer @gltf-transform/core@4 @gltf-transform/functions@4 \
 //     @gltf-transform/extensions@4
-//   node scripts/townpacks.mjs
+//   node scripts/townpacks.mjs            (or only some: node scripts/townpacks.mjs bench lamp)
 // Each model keeps its own size and position (the places in js/stonebridgeplaces.js are for the
 // grey box's copy), its colour picture, and the picture of its windows lit up for the evening
 // (scripts/townwindows.mjs).
@@ -39,6 +39,10 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'),
     building: { tris: 8000, px: 1024, off: 0.014 },
     house: { tris: 3600, px: 1024, off: 0.01 },
     prop: { tris: 2000, px: 512, off: 0.03 },
+    // The wooden post and the fence: a dozen of each about the town, a few sticks of wood.
+    sticks: { tris: 1100, px: 512, off: 0.03 },
+    // Knee-high at most, and dozens of them in view at once.
+    stone: { tris: 120, px: 256, off: 0.1 },
     // Already as light as they should be (scripts/bake3d.py).
     // (Half the picture from 26 December 2026: at the town's camera nobody sees the difference, and
     // each takes a quarter of the graphics memory.)
@@ -62,7 +66,11 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'),
               ? 'baked'
               : /^(bench|notice-board)/.test(n)
                 ? 'prop'
-                : 'building';
+                : /^(lantern-post|broken-fence)/.test(n)
+                  ? 'sticks'
+                  : n === 'mossy-stone'
+                    ? 'stone'
+                    : 'building';
 
 // The largest a file may be: a little under the app's limit (tests/budget.test.js: 400 KB).
 const LIMIT = 390 * 1024;
@@ -149,8 +157,11 @@ await MeshoptDecoder.ready;
 // The grey box's models are already squeezed with meshopt: reading them needs its decoder.
 const io = (await glbIO()).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
 fs.mkdirSync(out, { recursive: true });
+const names = Object.keys(PLACES.models).filter(
+  n => process.argv.length < 3 || process.argv.includes(n),
+);
 let total = 0;
-for (const name of Object.keys(PLACES.models)) {
+for (const name of names) {
   const size = SIZE[kindOf(name)],
     file0 = path.join(src, name + '.glb');
   const doc = await io.read(file0);
@@ -219,6 +230,4 @@ for (const name of Object.keys(PLACES.models)) {
     `town-${name}: ${Math.round(before)} -> ${Math.round(after)} triangles, ${Math.round(glb.length / 1024)} KB, picture ${side}${glow ? `, windows ${(glow.share * 100).toFixed(2)}% (${Math.round(glow.image.length / 1024)} KB)` : ''}`,
   );
 }
-console.log(
-  `${Object.keys(PLACES.models).length} town models, ${Math.round(total / 1024)} KB in all`,
-);
+console.log(`${names.length} town models, ${Math.round(total / 1024)} KB in all`);

@@ -9,9 +9,10 @@ Path of Exile 2: 3D, seen from a high tilted camera. Phones come first, **held s
 screen must fit 640x360 (and 844x390) and work by touch, with keyboard play as an extra.
 
 **Decided by the owner (20 December 2026): phones will be played sideways (landscape), with the
-camera zoom, angle and scale of Diablo Immortal** (a champion about a sixth of the screen's
-height, looking down at about 52 degrees). The camera is set up in the grey box
-(`tools/greybox/`). **Sideways only (21 December 2026):** the screens are laid out for
+camera zoom, angle and scale of Diablo Immortal**, everywhere in the game (26 December 2026: "game
+wide including town perspective"). Measured from the owner's screenshots: a champion 15% of the
+screen's height, looking down at 45 degrees. Town, battles, the Mist and rooms share one camera,
+`CAM3` in `js/town3dcam.js`; in Stonebridge's streets people stand life-size (1.8, `GROWN`). **Sideways only (21 December 2026):** the screens are laid out for
 landscape (`css/last.css`, "Sideways screens": tabs as a rail on the left, the town and battles
 fill the screen); an upright touch phone is asked to turn, and the installed app opens sideways.
 Tests that size a phone use sideways sizes. The town

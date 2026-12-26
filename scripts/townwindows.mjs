@@ -252,6 +252,8 @@ export const WINDOWS = {
     ],
   },
   bank: { glass: c => c[2] > 130 && c[1] > 110 && c[2] > c[0] * 1.7 },
+  // Its amber panes.
+  'lantern-post': { glass: c => c[0] > 120 && c[0] - c[2] > 85 },
   enchanter: { glass: c => c[2] > 110 && c[2] > c[1] * 1.45 && c[0] > c[1] * 1.05 },
 };
 WINDOWS['house-a-far'] = WINDOWS['house-a'];

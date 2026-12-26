@@ -1,3 +1,4 @@
+import { GROWN } from './stonebridge.js';
 import { regalia, outfitKey } from './regalia.js';
 import { lookBody, fitLook, lookKey } from './atelier.js';
 // Champions as animated figures, for every 3D view (js/town3d.js has what they share); those with
@@ -27,6 +28,11 @@ export const t3Size = c => (c.role === 'tank' ? 1.12 : c.role === 'sabotager' ? 
 // Quaternius' figures ('q-' bodies, scripts/chars3d.mjs) are about 1.8 m tall: this makes one
 // stand 1.3 units tall (a little taller than the old figures, which had big heads).
 export const T3Q = 1.3 / 1.8;
+/** (GROWN: js/stonebridge.js.) Stands figure f (t3Man) as tall as people are in Stonebridge. Before shadeBody. */
+export function townTall(/** @type {{ g: any }} */ f) {
+  f.g.scale.setScalar(GROWN);
+  return f;
+}
 /**
  * A figure from Quaternius' set: a copy of body with its own materials, lit like the rest of the
  * game. The shirt (the part named MI_Shirt, scripts/chars3d.mjs) takes colour cloth and the hair colour hair; mul tints the whole

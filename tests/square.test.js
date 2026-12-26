@@ -370,7 +370,7 @@ module.exports = {
       else
         eq(
           [got.loading, got.loaded, got.standIns],
-          [30, 30, 0],
+          [33, 33, 0],
           'town models, portal, Barracks and both keepers loaded',
         );
       if (!process.env.TEST_DIST)
