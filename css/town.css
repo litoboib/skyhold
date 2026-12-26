@@ -300,6 +300,39 @@
     font-size: calc(12.5px * var(--ts, 1));
     vertical-align: top;
   }
+  /* What a building costs stands side by side over its one button, so the price is read without
+     scrolling. (With several buttons, those stand side by side instead, above.) */
+  .ip:not(:has(.portalFill, .pb ~ .pb)):has(.mr) {
+    width: min(49% + (var(--ts, 1) - 1) * 40%, 380px + (var(--ts, 1) - 1) * 200px);
+    padding-block: 6px;
+    line-height: 1;
+  }
+  .ip:not(:has(.portalFill, .pb ~ .pb)):has(.mr) :is(h3, .pd, .pn, .pb) {
+    line-height: 1.25;
+  }
+  .ip:not(:has(.portalFill, .pb ~ .pb)):has(.mr) :is(h3, .pd) {
+    margin-bottom: 3px;
+  }
+  .ip:not(:has(.portalFill, .pb ~ .pb)):has(.mr) .mh {
+    display: inline-block;
+    margin: 0 6px 3px 0;
+    padding: 0;
+    border: 0;
+    line-height: 20px;
+  }
+  .ip:not(:has(.portalFill, .pb ~ .pb)):has(.mr) .mr {
+    display: inline-flex;
+    gap: 2px;
+    margin: 0 4px 3px 0;
+    vertical-align: top;
+  }
+  .ip:not(:has(.portalFill, .pb ~ .pb)):has(.mr) .mb {
+    flex: none;
+    padding: 0 4px;
+  }
+  .ip:not(:has(.portalFill, .pb ~ .pb)):has(.mr) .pb {
+    margin-top: 4px;
+  }
   /* What a place is for stays in sight, over what it says about itself. */
   .ip > .pb:not(.ip > .pb ~ .pb),
   .ip > .pb:not(.ip > .pb ~ .pb) + .pb {
