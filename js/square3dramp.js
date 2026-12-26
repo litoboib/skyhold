@@ -64,7 +64,7 @@ export function sqRamps(scene, r, stones) {
     new THREE.Float32BufferAttribute(new Float32Array((wall.length / 3) * 2), 2),
   );
   sides.computeVertexNormals();
-  const street = cobbles(6, 0xfff0d2, stones);
+  const street = cobbles(6, 0xdcc9a6, stones);
   street.side = THREE.DoubleSide;
   scene.add(solid(paved, street, false));
   return [sides];

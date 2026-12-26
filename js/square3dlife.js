@@ -201,10 +201,11 @@ export function squareLife(scene, hemi, sun) {
         misty = weather.k === 'fog';
       // The sky and the paving bounce much cooler light than the fires at night.
       hemi.color.set(night ? 0xa5c5ff : twilight ? 0xb2c7ef : 0xcbdfff);
-      hemi.groundColor.set(night ? 0x435277 : twilight ? 0x664c43 : 0x665544);
+      // (by day the shade is lifted: roofs and lanes at noon were nearly black)
+      hemi.groundColor.set(night ? 0x435277 : twilight ? 0x6e5248 : 0x8c7a66);
       sun.color.set(night ? 0xa1bcff : twilight ? 0xffa463 : 0xffe0b3);
       sun.intensity = night ? 0.95 : twilight ? 1.8 : 2.15;
-      hemi.intensity = night ? 1.24 : twilight ? 1.28 : 1.65;
+      hemi.intensity = night ? 1.24 : twilight ? 1.4 : 2.25;
       for (const u of unlit) {
         u.color.copy(u.day).multiplyScalar(night ? 0.2 : twilight ? 0.7 : 1);
         if (night) u.color.b *= 1.35;

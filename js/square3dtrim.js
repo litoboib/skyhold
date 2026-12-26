@@ -2,7 +2,7 @@
 // hanging signs and the washing lines. All of it is one mesh, coloured without a picture, so it is
 // one thing to draw.
 
-import { heightAt } from './stonebridgeground.js';
+import { DRAWN, STAIRS, heightAt } from './stonebridgeground.js';
 import { BANKS, SIGNPOSTS, WASHING, bankAt, bankHigh, bankWide } from './stonebridgetrim.js';
 
 // Always the same scatter, so the town looks the same every time.
@@ -53,6 +53,8 @@ export function sqTrim() {
   for (const b of BANKS) for (const run of b.runs) bank(b, run);
   for (const [x, z, sign] of SIGNPOSTS) post(x, z, sign);
   WASHING.forEach(line);
+  for (const s of STAIRS) if (s.kind === 'ramp' && Math.hypot(s.x, s.z) < DRAWN[0].r) slope(s);
+  meadow();
 
   /** One stretch of bank: a smooth mound against the wall, with stones on it. (Its leaves are
    * planted by js/square3dlife.js, with the flower tubs'.) */
@@ -107,6 +109,76 @@ export function sqTrim() {
       rgb.push(shade[v * 3], shade[v * 3 + 1], shade[v * 3 + 2]);
     }
     g.dispose();
+  }
+
+  /** The stonework of a sloping street: kerbs along both edges, and rough courses down its sides. */
+  function slope(/** @type {import('./stonebridgeground.js').Stair} */ s) {
+    const yaw = Math.atan2(s.dx, s.dz),
+      tilt = Math.atan2(s.top - s.bottom, s.len),
+      long = s.len / Math.cos(tilt),
+      STONE = [0x77716a, 0x69645d, 0x857d70, 0x5f5b56],
+      stone = () => STONE[Math.floor(rand() * STONE.length)],
+      high = (/** @type {number} */ along) => s.bottom + (s.top - s.bottom) * (1 - along / s.len),
+      set = (
+        /** @type {any} */ g,
+        /** @type {number} */ along,
+        /** @type {number} */ across,
+        /** @type {number} */ y,
+      ) =>
+        put(
+          g
+            .rotateY(yaw)
+            .translate(s.x + s.dx * along - s.dz * across, y, s.z + s.dz * along + s.dx * across),
+          stone(),
+          0.9 + rand() * 0.2,
+        );
+    for (const side of [-1, 1]) {
+      const across = (side * s.width) / 2,
+        kerbs = Math.round(long / 0.62);
+      for (let i = 0; i < kerbs; i++) {
+        const along = ((i + 0.5) * s.len) / kerbs;
+        set(
+          new THREE.BoxGeometry(0.24, 0.2, long / kerbs - 0.05).rotateX(tilt),
+          along,
+          across,
+          high(along) + 0.05 + rand() * 0.03,
+        );
+      }
+      for (let row = 0, y = s.bottom; y < s.top - 0.2; row++, y += 0.34)
+        for (let along = row % 2 ? 0.3 : 0; along < s.len; along += 0.68) {
+          // (cut off where the road comes down to it)
+          const top = Math.min(y + 0.3, high(along + 0.62) - 0.05);
+          if (top - y < 0.08) continue;
+          set(
+            new THREE.BoxGeometry(0.16 + rand() * 0.07, top - y, 0.62),
+            along + 0.31,
+            across,
+            (top + y) / 2,
+          );
+        }
+    }
+  }
+
+  /** Open country round the town, so that it does not stand in the empty sky; haze takes it. */
+  function meadow() {
+    const from = DRAWN[0].r - 0.5,
+      AROUND = 72,
+      RINGS = [from, from + 4, from + 10, from + 20, from + 36],
+      spots = RINGS.map((r, i) =>
+        Array.from({ length: AROUND }, (_, k) => {
+          const a = (k / AROUND) * 2 * Math.PI,
+            out = r + (i ? (rand() - 0.5) * 3 : 0);
+          return [Math.cos(a) * out, i ? -0.35 - rand() * 0.5 : -0.12, Math.sin(a) * out];
+        }),
+      );
+    for (let i = 0; i + 1 < RINGS.length; i++)
+      for (let k = 0; k < AROUND; k++) {
+        const n = (k + 1) % AROUND,
+          [p, q, r, t] = [spots[i][k], spots[i][n], spots[i + 1][n], spots[i + 1][k]],
+          hex = GRASS[Math.floor(rand() * GRASS.length)];
+        tri(p, q, r, hex, 1.25);
+        tri(p, r, t, hex, 1.15);
+      }
   }
 
   /** A sign on its post: an arm out over the street with a painted board hanging from it. */

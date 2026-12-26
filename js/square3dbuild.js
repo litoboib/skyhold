@@ -8,7 +8,7 @@ import { shopShutters } from './square3dshutters.js';
 import { t } from './text.js';
 import { S, have } from './core.js';
 import { PLACES } from './stonebridgeplaces.js';
-import { ROWS, CARTS, TERRACE } from './stonebridge.js';
+import { ROWS, CARTS, SB, TERRACE } from './stonebridge.js';
 import { DRAWN, STAIRS, heightAt, stairThere } from './stonebridgeground.js';
 import { T3 } from './town3d.js';
 import { GFX_VIEWS, gfxLight, paceRest } from './town3dgfx.js';
@@ -209,16 +209,20 @@ export function sqBuild() {
   scene.add(ground, square, top);
   // The terrace's front and side walls and the walls under the sloping streets: one shape.
   const walls = [front, ...sqRamps(scene, R, stones)];
-  for (const b of [T.from, T.to]) {
-    const len = R - T.edge,
-      mid = T.edge + len / 2;
-    walls.push(
-      new THREE.BoxGeometry(0.3, T.height, len)
-        .toNonIndexed()
-        .rotateY(-b * deg)
-        .translate(Math.sin(b * deg) * mid, T.height / 2, -Math.cos(b * deg) * mid),
-    );
-  }
+  for (const b of [T.from, T.to])
+    // (open where the ring road slopes through)
+    for (const [r0, r1] of [
+      [T.edge, SB.ring - SB.street / 2 - 0.7],
+      [SB.ring + SB.street / 2 + 0.7, R],
+    ]) {
+      const mid = (r0 + r1) / 2;
+      walls.push(
+        new THREE.BoxGeometry(0.3, T.height, r1 - r0)
+          .toNonIndexed()
+          .rotateY(-b * deg)
+          .translate(Math.sin(b * deg) * mid, T.height / 2, -Math.cos(b * deg) * mid),
+      );
+    }
   scene.add(solid(THREE.mergeGeometries(walls), stone), sqTrim());
   // The stairs, as plain steps (hidden once the stair models have come).
   const steps = [];
