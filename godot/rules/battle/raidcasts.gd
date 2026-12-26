@@ -99,8 +99,8 @@ static func casts_step(fighting: bool) -> void:
 ## there until the blow has landed. Returns true while that is all they do.
 static func step_out(u: F.Body, dt: float) -> bool:
 	var R := F.R
-	var zones := Kit.danger_spots()
-	if not zones or by_hand(u) or (u.order and u.order.k == "move"):
+	var zones := [] if by_hand(u) or (u.order and u.order.k == "move") else Kit.danger_spots()
+	if not zones:
 		u.wary = null
 		u.out = null
 		return false

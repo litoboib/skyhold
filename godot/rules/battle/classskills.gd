@@ -456,7 +456,7 @@ static func cleanse(o: F.Body) -> void:
 static func class_step(dt: float) -> void:
 	var R := F.R
 	for g in R.gobs:
-		if g.dead:
+		if g.dead or not (g.pin or g.mire or g.feeble or g.shove):
 			continue
 		if g.pin:
 			g.pin = maxf(0, g.pin - dt)

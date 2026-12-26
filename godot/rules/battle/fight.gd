@@ -273,6 +273,9 @@ class Battle:
 	var trail: Variant = null
 	var formed := 0
 	var fightWas := false
+	## False: no monster is awake, as the step found it, and none has woken since (whoever wakes one says so here). Then nobody
+	## need look through them all.
+	var noisy := true
 	var reached := -1
 	var rest := false
 	var close := false
@@ -329,6 +332,8 @@ class Battle:
 
 	## Whether any monster is awake.
 	func awake() -> bool:
+		if not noisy:
+			return false
 		for g in gobs:
 			if g.aggro and not g.dead:
 				return true
