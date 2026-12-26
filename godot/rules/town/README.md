@@ -50,10 +50,6 @@ its old file, whose place it takes in one step (`rename`).
 - *The web page (a trial only):* the browser stores files a moment later. Tried in Chromium: a tab closed or killed within
   50 ms of a write came back with the old file; after a second the new one was there. So there a quick hand can undo a death.
 
-**For now, forwards.** `aftermath.gd`, `contracts.gd`, `mist.gd`, `party.gd`, `trip.gd` and `wear.gd` here, and `is_potion`,
-`g_bonus` and `dmul` in `potions.gd` and `defenses.gd`, only hand on calls of the screens (`godot/ui/real/`), each marked
-"moved: call X". They go when the screens call X themselves.
-
 Not translated: old web saves and fallen towns (`climbFix`, `foundTown`), which a new
 town never has.
 
