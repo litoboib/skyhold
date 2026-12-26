@@ -5,7 +5,7 @@ extends "res://rules/core/units.gd"
 const D = preload("data.gd")
 const J = preload("js.gd")
 const St = preload("state.gd")
-const Burial = preload("burial.gd")
+const Burial = preload("res://rules/battle/burial.gd")
 const Clock = preload("clock.gd")
 const Device = preload("device.gd")
 const Hold = preload("hold.gd")

@@ -15,8 +15,6 @@ const F := preload("res://rules/battle/fight.gd")
 const JoinTown := preload("res://rules/battle/jointown.gd")
 const Trip := preload("res://rules/battle/trip.gd")
 
-# (Where a rule stands on both sides, the first of these is the one that is played.)
-const FIRST := ["burial", "trip", "mist", "contracts", "wear", "pack", "combat", "tripodds", "tactics", "potions", "defenses"]
 const DIRS := ["res://rules/town/", "res://rules/core/", "res://rules/battle/"]
 
 var _fns := {}
@@ -39,7 +37,7 @@ func _init() -> void:
 	Clock.real = Device.clock
 	Clock.clock_held(func() -> bool: return true)
 	JoinTown.join()
-	var files := FIRST.map(func(f: String) -> String: return "res://rules/battle/" + f + ".gd")
+	var files := []
 	for dir: String in DIRS:
 		for f in DirAccess.get_files_at(dir):
 			if f.ends_with(".gd") and not files.has(dir + f):

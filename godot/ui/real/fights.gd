@@ -46,6 +46,7 @@ var g: Node  # game.gd
 var view: BattleView
 var mirror: Mirror
 var _pushed := 0.0  # seconds since the stick last sent a champion on whom nobody leads
+var _sent: Variant = null  # the order of its last step
 var pack: PackPage = null  # the pack of a party in the Mist, while it is open
 var main := 0  # who stands in the large place
 var aimed: Aimed  # whom a held skill would strike, on the ground
@@ -169,7 +170,8 @@ func _process(dt: float) -> void:
 		R.msgT -= dt
 	if not R.over and not Trip.catching_up():
 		_steer(dt)
-	if on() and R == F.R and not R.over:
+	# (While a party in the Mist catches up with the clock, a town's defense waits.)
+	if on() and R == F.R and not R.over and (R.mist or not Trip.catching_up()):
 		_run(R, dt)
 	if not on():
 		return
@@ -186,21 +188,52 @@ func _process(dt: float) -> void:
 	_paint(dt)
 
 
-# The held stick: the rules lead the party with it. Where nobody leads (the town's defense) it sends the champion
-# who is picked, over and over.
+# The held stick: the rules lead the party with it. Where nobody leads (the town's defense) it sends the champion who is
+# picked a short step that way, again and again, until another order comes. Before the defense starts only a moving thumb
+# moves their mark: each step there goes on from the last.
 func _steer(dt: float) -> void:
 	Stick.picture()
 	_pushed += dt
-	if Stick.dir != null and (not _r.ex or _r.auto) and _pushed >= Stick.EVERY:
-		_pushed = 0.0
-		Stick.nudge(Stick.dir[0], Stick.dir[1])
+	if Stick.dir == null or _led() or _r.brief:
+		return
+	var order: Variant = _r.sel.order if _r.sel else null
+	if not order or is_same(order, _sent):
+		_send()
+
+
+func _led() -> bool:
+	return _r.ex and not _r.auto
+
+
+func _send() -> void:
+	if _pushed < Stick.EVERY:
+		return
+	_pushed = 0.0
+	Stick.nudge(Stick.dir[0], Stick.dir[1])
+	_sent = _r.sel.order if _r.sel else null
+
+
+func _push(way: Vector2) -> void:
+	if Stick.dir == null:
+		_pushed = Stick.EVERY
+	Stick.steer([way.x, way.y])
+	if not _led():
+		_send()
+
+
+## The thumb lifted from the stick, or from the great button.
+func let_go(what: String) -> void:
+	if what == "steer":
+		Stick.steer(null)
+	else:
+		_attack(false)
 
 
 func _run(R: F.Battle, dt: float) -> void:
 	if R.mist:
 		if Trip.trip():
 			TripSave.picture.on = true
-			Trip.trip_run(true, g.CATCH)
+			Trip.trip_run(true, g.catch())
 			if TripSave.save_owed():
 				(func() -> void: St.save()).call_deferred()
 		return
@@ -326,13 +359,10 @@ func asked(what: String, with: Dictionary) -> void:
 		g._show_over()
 		return look()
 	match what:
-		"steer":
-			if Stick.dir == null:
-				_pushed = Stick.EVERY
-			Stick.steer([with.dir.x, with.dir.y] if with.dir else null)
+		"steer": _push(with.dir)
 		"tap": _tap(with.at)
 		"hold": _hold(with.at)
-		"pick": _pick(int(with.i))
+		"pick": _pick(int(with.i), with.get("row", false))
 		"escape":
 			if R.sel:
 				RaidOrders.raid_select(null)
@@ -537,13 +567,14 @@ func _dash() -> void:
 		RaidFight.raid_toast(C.t("raid.noRoom"))
 
 
-func _pick(i: int) -> void:
+# row: from the row of faces, where the one who is played already is no choice.
+func _pick(i: int, row: bool) -> void:
 	if i < 0 or i >= _r.units.size():
 		return
 	var u := _r.units[i]
 	if pv.get("pick"):
 		return _pick_ally(u)
-	if not u.dead:
+	if not u.dead and not (row and u == Hud.played()):
 		RaidOrders.raid_select(u)
 
 
@@ -561,12 +592,21 @@ func _pick_ally(o: F.Body) -> void:
 		_r.msgT = 0
 
 
-## A tap on the battlefield: picks a champion, or sends the one who is picked, or the party.
+## A tap on the battlefield gives an order, and a monster tapped also shows what it is.
 func _tap(at: Vector2) -> void:
-	var R := _r
 	var p := view.pick(at)
 	if p == Vector2.INF or map_open:
 		return
+	var sel := _r.sel
+	_order(p)
+	var o := _foe_at(p)
+	if o and on() and _r.sel == sel:
+		foe = o
+
+
+# It picks a champion, or sends the one who is picked, or the party.
+func _order(p: Vector2) -> void:
+	var R := _r
 	var spot := {x = p.x, y = p.y}
 	var u: F.Body = null
 	for x: F.Body in RaidFight.raid_alive():
@@ -601,9 +641,13 @@ func _tap(at: Vector2) -> void:
 func _hold(at: Vector2) -> void:
 	var p := view.pick(at)
 	if p != Vector2.INF and not map_open:
-		var o := RaidMove.raid_nearest_gob({x = p.x, y = p.y}, _foes(), 30)
+		var o := _foe_at(p)
 		if o:
 			foe = o
+
+
+func _foe_at(p: Vector2) -> F.Body:
+	return RaidMove.raid_nearest_gob({x = p.x, y = p.y}, _foes(), 30)
 
 
 func _foes() -> Array:

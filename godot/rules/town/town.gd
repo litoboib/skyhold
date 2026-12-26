@@ -9,18 +9,19 @@ const St = preload("state.gd")
 const Clock = preload("clock.gd")
 const CoreUnits = preload("res://rules/core/units.gd")
 const Defenses = preload("defenses.gd")
+const Guards = preload("res://rules/battle/defenses.gd")
 const Hold = preload("hold.gd")
 const Homes = preload("homes.gd")
 const Inv = preload("res://rules/core/inventory.gd")
 const Jail = preload("jail.gd")
 const Lodge = preload("lodge.gd")
-const Mist = preload("mist.gd")
+const Mist = preload("res://rules/battle/mist.gd")
 const Money = preload("money.gd")
 const Portal = preload("portal.gd")
 const Posts = preload("posts.gd")
 const Potions = preload("potions.gd")
 const Rel = preload("res://rules/core/relationships.gd")
-const Trip = preload("trip.gd")
+const Trip = preload("res://rules/battle/trip.gd")
 const Wander = preload("wander.gd")
 const Weather = preload("weather.gd")
 const Wild = preload("wildgate.gd")
@@ -55,11 +56,6 @@ static func bld_locked(k: String) -> String:
 	return ""
 
 
-## How much stronger an apprentice's study makes a mage's spells.
-static func arc_mul(c: Dictionary) -> float:
-	return 1 + D.TOWER.spellPow * (j_lv(c, "arcane") - 1)
-
-
 ## A champion's level in a job's skill, 1 to 10: one more for each 24 hours of it.
 static func j_lv(c: Dictionary, k: String) -> float:
 	return CoreUnits.j_lv(c, k)
@@ -79,7 +75,7 @@ static func job_fix() -> void:
 			if (
 				St.champion(n) != null
 				and not St.S.lodge.chefs.has(n)
-				and not Defenses.is_guard(n)
+				and not Guards.is_guard(n)
 				and not Wild.is_out(n)
 				and not seen.has(n)
 			):
@@ -99,7 +95,7 @@ static func job_note(c: Dictionary) -> String:
 
 ## What champion c does all day, in words.
 static func job_txt(c: Dictionary) -> String:
-	var gd: Variant = Defenses.guard(c.name)
+	var gd: Variant = Guards.guard_of(c.name)
 	if gd != null:
 		return Words.t("work.guardPatrol" if gd.get("pat") else "work.guardWatch")
 	if St.S.has("lodge") and St.S.lodge.chefs.has(c.name):
@@ -338,7 +334,7 @@ static func build_or_raise(i: float, k: String) -> bool:
 static func build_watchtower() -> bool:
 	if not Mist.can_build_tower(St.S):
 		return false
-	St.S.res.wood -= Mist.TOWER_WOOD
+	St.S.res.wood -= Mist.tower_cost().wood
 	Money.town_pay(D.COST.watchtower)
 	St.S.watchtower = true
 	St.save()

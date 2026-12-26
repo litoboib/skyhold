@@ -7,7 +7,7 @@ const J = preload("js.gd")
 const Dice = preload("res://rules/core/dice.gd")
 const St = preload("state.gd")
 const Clock = preload("clock.gd")
-const Defenses = preload("defenses.gd")
+const Guards = preload("res://rules/battle/defenses.gd")
 const Jail = preload("jail.gd")
 const Rel = preload("res://rules/core/relationships.gd")
 const Units = preload("units.gd")
@@ -95,7 +95,7 @@ static func no_party(c: Dictionary, out: Variant = null) -> String:
 ## Whether someone has a job: a guard, a worker or a cook.
 static func has_job(n: String) -> bool:
 	return (
-		Defenses.is_guard(n) or is_worker(n) or (St.S.has("lodge") and St.S.lodge.chefs.has(n)))
+		Guards.is_guard(n) or is_worker(n) or (St.S.has("lodge") and St.S.lodge.chefs.has(n)))
 
 
 ## Who of the reserve is in town with nothing to do.
