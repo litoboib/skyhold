@@ -5,8 +5,6 @@ class_name Town
 extends Node3D
 
 const FADES_NOT := ["bench", "lamp", "stair-grand", "stair-small"]
-const EYE := 0.9075712  ## the camera looks 52 degrees down
-const FAR := 9.438  ## how far off the camera stands (CAM3 in js/town3dcam.js), times how far it is pulled back
 const SUN := Vector3(-9, 22, 12)
 # (js/square3dlife.js: the sky, the light from it, the ground's, the sun's, how bright the lamps' halos are)
 const HOURS := {
@@ -20,7 +18,7 @@ const WET := ["rain", "storm", "snow", "fog"]
 
 var camera := Camera3D.new()
 var light := Light.new()
-var zoom := 1.62
+var zoom: float = Lens.ZOOM[2]
 var turn := 0.0
 var look := Vector3.ZERO
 var data: Dictionary
@@ -254,11 +252,8 @@ func follow(x: float, z: float, dt: float) -> void:
 	look = look.lerp(stands, minf(1, dt * 5)) if look.distance_to(stands) < 12 else stands
 	hero = stands
 	var size := get_viewport().get_visible_rect().size
-	var half := tan(deg_to_rad(19))
-	camera.fov = 38.0 if size.x >= size.y else rad_to_deg(2 * atan(half / (size.x / size.y)))
-	var far := FAR * zoom
-	var flat := cos(EYE) * far
-	camera.look_at_from_position(look + Vector3(sin(turn) * flat, sin(EYE) * far, cos(turn) * flat), look)
+	var far := Lens.FAR * zoom
+	Lens.aim(camera, size, look - Vector3(sin(turn), 0, cos(turn)) * Lens.north(Lens.TALL * Folk.GROWN), zoom, turn)
 	if weather == "fog":
 		light.haze(far - 2.8, 12)
 	elif weather in WET:

@@ -14,9 +14,6 @@ const SPOT := 30.0
 const TORCH := [9.0, 11.0]
 const REACH := 7.5
 const Tables := preload("res://rules/core/tables.gd")
-const EYE := 0.9075712  ## the camera looks 52 degrees down
-const FAR := 9.438  ## how far off it stands
-const FOV := 38.0
 
 var camera := Camera3D.new()
 var light: Light
@@ -145,13 +142,6 @@ func _watched() -> Array:
 	return up if up else R.units
 
 
-## How far the ground at the bottom of the picture lies south of where the camera looks.
-static func _south(size: Vector2) -> float:
-	var half := tan(deg_to_rad(FOV / 2))
-	var down := atan(half * size.y / size.x) if size.y > size.x else atan(half)
-	return FAR * cos(EYE) - FAR * sin(EYE) / tan(EYE + down)
-
-
 ## Draws the battle as it stands, dt seconds after the last time. still: the camera is there at once.
 func step(dt: float, still := false) -> void:
 	var R := Fray.R
@@ -167,16 +157,13 @@ func step(dt: float, still := false) -> void:
 	var m: Dictionary = R.map
 	var halls: bool = not town
 	var wide := (float(m.cols) * 30 if halls else float(m.w)) * Fray.S
-	var south := (float(m.rows) * 30 if halls else float(m.h)) * Fray.S - _south(size) + 1
-	var goal := Vector3(clampf(mid.x * Fray.S, 0, wide), 0, clampf(mid.y * Fray.S - 0.65 / tan(EYE), 0, south))
+	var south := (float(m.rows) * 30 if halls else float(m.h)) * Fray.S - Lens.south(Lens.half(size)) + 0.2
+	var goal := Vector3(clampf(mid.x * Fray.S, 0, wide), 0, clampf(mid.y * Fray.S - Lens.north(), 0, south))
 	if look == Vector3.INF or still:
 		look = goal
 	look += (goal - look) * minf(1, dt * 4)
 	var jolt := fx.jolt() * Fray.S
-	var eyes := look + Vector3(jolt.x, FAR * sin(EYE), jolt.y + FAR * cos(EYE))
-	camera.keep_aspect = Camera3D.KEEP_WIDTH if size.y > size.x else Camera3D.KEEP_HEIGHT
-	camera.fov = FOV
-	camera.look_at_from_position(eyes, look + Vector3(jolt.x, 0, jolt.y))
+	Lens.aim(camera, size, look + Vector3(jolt.x, 0, jolt.y))
 	planes = camera.get_frustum()
 	var lead: Dictionary = al[0]
 	var at := Vector3(lead.x * Fray.S, 0, lead.y * Fray.S)

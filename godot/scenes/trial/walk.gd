@@ -1,5 +1,5 @@
 ## TRIAL: walk Stonebridge by thumb, with a count of what it costs. The real screens and stick are ui/'s; this
-## goes when they are here. For the helpers: --  at=x,z hour=night turn=0.5 zoom=1.27 shot=file.png
+## goes when they are here. For the helpers: --  at=x,z hour=night turn=0.5 zoom=1.38 shot=file.png
 extends Node3D
 
 const SPEED := 4.5
@@ -46,7 +46,7 @@ func _ready() -> void:
 		at = Vector2(p[0], p[1])
 	town.look = Vector3(at.x, town.ground.height(at.x, at.y), at.y)
 	town.turn = float(asked.get("turn", "0"))
-	town.zoom = float(asked.get("zoom", "1.27"))
+	town.zoom = float(asked.get("zoom", str(Lens.ZOOM[2])))
 	town.hour(asked.get("hour", "day"), asked.get("weather", "clear"), asked.has("late"))
 	town.show_works(asked.works.split(",") if asked.has("works") else [], asked.get("fronts", ""), asked.dark.split(",") if asked.has("dark") else [])
 	town.light.shadows = asked.get("shadows", "1") == "1"
