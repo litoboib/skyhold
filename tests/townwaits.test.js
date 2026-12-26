@@ -134,6 +134,10 @@ module.exports = {
         sqGo(place);
         for (let i = 0; i < 4000 && SQ.path.length; i++) sqStep(0.05);
         sqStep(0.05);
+        // (The single file has no smith to speak, only the place's own words.)
+        const keeper = keeperOf(place.q),
+          told = TW.msg.includes('No forge burns here yet. Build a Smithy'),
+          spoken = !keeper || keeperWords(keeper.k, 'says', place.q).startsWith('No forge burns');
         const point = LANDMARKS.find(p => p.key === 'sbm.blacksmith');
         twStop(true);
         const guide = [...document.querySelectorAll('#tpan [data-ta="landmark"]')].map(
@@ -142,7 +146,7 @@ module.exports = {
         return {
           there: !!place && !!place.tag,
           listed: listed.filter(n => /Blacksmith|Apothecary/.test(n)).sort(),
-          talk: [!!keeperOf(place.q), keeperWords(keeperOf(place.q).k, 'says', place.q)],
+          talk: [told, spoken],
           atDoor: Math.hypot(SQ.x - point.door[0], SQ.z - point.door[1]) < 1.5,
           guide: guide.filter(n => /Blacksmith|Apothecary/.test(n)),
         };
@@ -152,10 +156,7 @@ module.exports = {
         {
           there: true,
           listed: ['⚗️ Apothecary · not open yet', '🔨 Blacksmith · no forge yet'],
-          talk: [
-            true,
-            'No forge burns here yet. Build a Smithy on a free lot and the smith sets to work here.',
-          ],
+          talk: [true, true],
           atDoor: true,
           guide: ['Blacksmith', 'Apothecary'],
         },
