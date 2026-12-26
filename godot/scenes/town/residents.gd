@@ -11,6 +11,7 @@ const ROUTES := {
 	ale2 = ["ale", -21.6, -13.4, 2.25, 1.3],
 }
 const GAMES := [[-18.65, 46.26], [-42.24, -21.94]]
+const GROWN := 1.8 / 1.43  ## they are made 1.43 tall, and stand as tall as everyone in the streets (Folk.GROWN)
 const BOOT := 0x372425
 const LINEN := 0xffdb9d
 
@@ -60,7 +61,7 @@ func _lane(which: String, coat: int, offset: float) -> void:
 		atan2(way.x, way.y) + PI * (1 - clampf(sin(phase) * 4, -1, 1)) / 2,
 		coat,
 		r[0],
-		sin(phase) * sin(_time * 6 + offset),
+		sin(phase) * sin(_time * 6 / GROWN + offset),
 		sway * 0.83,
 		0.12 * sin(_time * 2 + offset) if ale else 0.0
 	)
@@ -75,20 +76,20 @@ func _play(x: float, z: float) -> void:
 	var rise := 0.205 * pow(cos(u * PI), 6)
 	for s: int in [-1, 1]:
 		_person(x + s * 1.89, z, -s * PI / 2, 0x436675 if s > 0 else 0xae4726, "child", 0.32 * sin(_time * 4), s * 0.055, rise)
-	var up := town.ground.height(x, z) + 0.64 + 4 * u * (1 - u) * 1.27
+	var up := town.ground.height(x, z) + 0.64 * GROWN + 4 * u * (1 - u) * 1.27
 	stand(Transform3D(Basis(Vector3.BACK, _time * 4), Vector3(x + side * 1.68 * (2 * u - 1), up, z)))
 	piece(0x894223, Vector3.ZERO, Vector3(0.2, 0.17, 0.2))
 	piece(LINEN, Vector3.ZERO, Vector3(0.207, 0.021, 0.207))
 
 
 func _person(x: float, z: float, yaw: float, coat: int, kind: String, stride: float, lean: float, lift: float) -> void:
-	if not _seen(x, z, 1.6) or not town.ground.is_open(x, z):
+	if not _seen(x, z, 2) or not town.ground.is_open(x, z):
 		return
 	var child := kind == "child"
 	var ale := kind == "ale"
 	var skin := 0xb87853 if kind == "wood" or coat == 0x436675 else 0xecac7c
 	var at := Vector3(x, town.ground.height(x, z), z)
-	var size := Basis.from_scale(Vector3.ONE * (0.67 if child else 1.0))
+	var size := Basis.from_scale(Vector3.ONE * (0.67 if child else 1.0) * GROWN)
 	stand(Transform3D(Basis(Vector3.UP, yaw) * size, at))
 	piece(0x403336, Vector3(0, 0.025, 0), Vector3(0.61, 0.014, 0.41))
 	var bob := 0.025 * absf(stride)

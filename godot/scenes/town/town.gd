@@ -95,7 +95,7 @@ func sees(ball: Vector3, r: float) -> bool:
 
 ## Whether a champion standing there, or their shadow, may be.
 func sees_body(at: Vector3) -> bool:
-	return sees(at + Vector3.UP * 0.8, 1.4)
+	return sees(at + Vector3.UP * 1.1, 1.9)
 
 
 ## Puts something still in the town. casts: whether it throws a shadow. into: null for nowhere yet.

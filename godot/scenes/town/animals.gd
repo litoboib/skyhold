@@ -5,6 +5,7 @@ extends Pieces
 
 const CARTS := [[2.45, 12.6, -2.806, -0.43, 0xcb6835], [-16.0, 3.0, 1.926, 0.43, 0x302830]]
 const BIRDS := [[0.0, 7.0], [0.65, 7.46], [-0.58, 7.6], [-1.0, 6.76], [-6.0, -2.0], [-6.4, -2.48], [6.0, 2.0], [6.57, 1.6]]
+const PIGEON := 0.6  ## how large they are next to how they are made: a third of a metre from beak to tail
 const CREAM := 0xffe2af
 const DARK := 0x302830
 
@@ -29,8 +30,8 @@ func _init(of: Town) -> void:
 		_birds.append({at = Vector2(BIRDS[i][0], BIRDS[i][1]), yaw = i * 2.4, flight = 0.0, way = Vector2.ZERO})
 
 
-func _stand(at: Vector3, yaw: float) -> bool:
-	stand(Transform3D(Basis(Vector3.UP, yaw), at))
+func _stand(at: Vector3, yaw: float, size := 1.0) -> bool:
+	stand(Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3.ONE * size), at))
 	return town.sees(at + Vector3.UP * 0.3, 1)
 
 
@@ -124,7 +125,7 @@ func _flock(dt: float) -> void:
 				b.flight = 0.0
 		var f: float = b.flight
 		var here: Vector2 = b.at + b.way * f
-		if _stand(Vector3(here.x, town.ground.height(here.x, here.y) + sin(f * PI) * 1.55, here.y), b.yaw):
+		if _stand(Vector3(here.x, town.ground.height(here.x, here.y) + sin(f * PI) * 1.55, here.y), b.yaw, PIGEON):
 			_bird(f > 0, 0.0 if f else pow(maxf(0, sin(_time * 3 + b.yaw)), 6))
 
 

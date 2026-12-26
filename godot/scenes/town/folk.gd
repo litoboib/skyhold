@@ -4,6 +4,10 @@ class_name Folk
 extends Node3D
 
 const FAR := 20.0  ## people this near your champion have a figure on screen
+## How much larger people stand in the streets than in battles and rooms: the town is built in metres, and they are
+## made 1.3 tall (the owner, 26 December 2026: a champion in proportion to the bench). Their steps keep their
+## timing: at 1.65 m a second a foot still slid at the old size, and slides less at this one.
+const GROWN := 1.8 / 1.3
 const MOST := 6  ## the nearest this many: each is an animated figure, the dearest thing to draw
 
 var town: Town
@@ -45,9 +49,15 @@ func _init(of: Town) -> void:
 	add_child(shade)
 
 
-func _keep(k: Dictionary) -> void:
+func _grown() -> Figure:
 	var f := Figure.new()
+	f.scale = Vector3.ONE * GROWN
 	add_child(f)
+	return f
+
+
+func _keep(k: Dictionary) -> void:
+	var f := _grown()
 	if k.model:
 		f.setup_model("models/town-%s.glb" % k.model, {idle = k.clips[0], hello = k.clips[1]}, k.size, k.up, k.bright)
 	else:
@@ -116,8 +126,7 @@ func step(dt: float) -> void:
 			if made:
 				continue
 			made = true
-			var f := Figure.new()
-			add_child(f)
+			var f := _grown()
 			f.setup(m.c, town.data.rigs)
 			f.position = Vector3(m.x, 0, m.z)
 			_figures[m.id] = {f = f, late = 0.0, who = m}
@@ -187,4 +196,4 @@ func _shade() -> void:
 		var x := (town.ground.height(p.x + 0.2, p.z) - town.ground.height(p.x - 0.2, p.z)) / 0.4
 		var z := (town.ground.height(p.x, p.z + 0.2) - town.ground.height(p.x, p.z - 0.2)) / 0.4
 		var up := 0.028 + minf(0.09, (absf(x) + absf(z)) * 0.15)
-		_feet.set_instance_transform(i, Transform3D(Vector3(0.43, x * 0.43, 0), Vector3.UP, Vector3(0, z * 0.35, 0.35), p + Vector3.UP * up))
+		_feet.set_instance_transform(i, Transform3D(Vector3(0.43, x * 0.43, 0) * GROWN, Vector3.UP, Vector3(0, z * 0.35, 0.35) * GROWN, p + Vector3.UP * up))
