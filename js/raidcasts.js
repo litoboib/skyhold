@@ -4,6 +4,7 @@
 // Bash, and the goblins with a trick of their own (`trick` in js/monsters.js). Numbers: RAID.circle,
 // bash, chant and fuse in js/dungeons.js.
 import { RAID } from './dungeons.js';
+import { drawOn } from './aggro.js';
 import { rand } from './core.js';
 import { SET, saveSet } from './settings.js';
 import { t } from './text.js';
@@ -140,6 +141,7 @@ export function raidBash(u, force) {
   breakCast(g);
   daze(g, B.daze);
   skillBlow(u, g, B.pow);
+  drawOn(u, RAID.tankDraw.bash, [g]);
   R.fx.push({ k: 'ring', x: g.x, y: g.y, r: 20, t: 0.4, col: '#ffe9a8' });
   u.tag = t('raid.ab.bash');
   u.tagT = 0.8;
