@@ -1,0 +1,63 @@
+// Writes what each screen of godot/ui is given to show, taken from today's game as it plays
+// (samples.json beside this). Until the rules are in Godot these are what the screens are tried
+// with; afterwards they stay as the list of what a screen must be able to show.
+//   node tools/godot-check/ui/samples.js
+const fs = require('fs'),
+  path = require('path');
+const { open, newGame, closeBrowser } = require('../../../tests/lib');
+const { setup } = require('../../../scripts/lookscreens.js');
+const LIST = [require('./samples/first.js')];
+
+(async () => {
+  const page = await open({
+    seed: 'pictos',
+    calm: true,
+    viewport: { width: 844, height: 390 },
+    touch: true,
+    init: () => localStorage.setItem('skyhold-settings', JSON.stringify({ t3d: false })),
+  });
+  // What the samples share, on the page.
+  await page.evaluate(() => {
+    window.words = (/** @type {string} */ html) => {
+      const box = document.createElement('div');
+      box.innerHTML = html;
+      return (box.textContent || '').replace(/\s+/g, ' ').trim();
+    };
+    window.plain = v => JSON.parse(JSON.stringify(v ?? null));
+    window.who = c =>
+      plain({
+        name: c.name,
+        role: c.role,
+        cls: c.cls,
+        hero: c.hero,
+        col: c.col,
+        crest: c.crest,
+        look: c.look,
+        star: c.star,
+        lv: c.lv || 1,
+        el: c.el,
+      });
+  });
+  await newGame(page, 0);
+  await page.evaluate(setup);
+  const out = [];
+  for (const list of LIST)
+    for (const [name, { page: to, bare, over, state }] of Object.entries(list)) {
+      try {
+        const got = await page.evaluate(state);
+        out.push({
+          name,
+          page: to,
+          bare,
+          ...(over ? { state: got[0], over: [over, got[1]] } : { state: got }),
+        });
+      } catch (e) {
+        console.log(name, e.message.split('\n').slice(0, 2).join(' '));
+      }
+    }
+  await page.done();
+  await closeBrowser();
+  fs.writeFileSync(path.join(__dirname, 'samples.json'), JSON.stringify(out, null, 1) + '\n');
+  console.log(out.length + ' samples');
+  process.exit(0);
+})();

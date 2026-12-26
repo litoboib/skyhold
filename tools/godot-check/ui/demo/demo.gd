@@ -1,0 +1,111 @@
+# Shows the screens of godot/ui with facts written out by today's game (samples.json): one after the
+# other to photograph or to check (run.js), or to try by hand.
+#   sample: { name, page, state, over: [page, state], bare }
+extends Control
+
+const Stage := preload("res://ui/stage.gd")
+const Iron := preload("res://ui/look/iron.gd")
+const Fit := preload("res://demo/fit.gd")
+
+var stage := Stage.new()
+var samples: Array = []
+var at := 0
+
+
+func _ready() -> void:
+	samples = JSON.parse_string(FileAccess.get_file_as_string("res://samples.json"))
+	add_child(stage)
+	stage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var args := OS.get_cmdline_user_args()
+	if args.is_empty():
+		stage.asked.connect(asked)
+		show_sample(0)
+		return
+	var some := Array(args.slice(3))
+	Iron.set_size(float(args[2]))
+	stage.theme = Iron.theme()
+	# (Drawing is the slow part without a graphics card: only what is photographed is drawn. It needs
+	# --fixed-fps, which run.js gives.)
+	RenderingServer.render_loop_enabled = false
+	if args[0] == "faults":
+		await faults()
+		return
+	var bad := 0
+	for i in samples.size():
+		var s: Dictionary = samples[i]
+		if some.size() and not some.any(func(w: String) -> bool: return str(s.name).contains(w)):
+			continue
+		show_sample(i)
+		for k in 5:
+			await get_tree().process_frame
+		if args[0] == "shots":
+			RenderingServer.render_loop_enabled = true
+			for k in 3:
+				await RenderingServer.frame_post_draw
+			RenderingServer.render_loop_enabled = false
+			var size := get_window().size
+			var dir := "%s/%dx%d-%s" % [args[1], size.x, size.y, args[2]]
+			DirAccess.make_dir_recursive_absolute(dir)
+			get_viewport().get_texture().get_image().save_png("%s/%s.png" % [dir, str(s.name).to_lower().replace(" ", "-").replace(",", "")])
+		else:
+			var wrong: Array = await Fit.look(self, stage)
+			if wrong.size():
+				bad += 1
+				print("%dx%d text %s, %s:" % [get_window().size.x, get_window().size.y, args[2], s.name])
+				for w: String in wrong:
+					print("    ", w)
+	get_tree().quit(1 if bad else 0)
+
+
+# Does the check find what is wrong, when something is?
+func faults() -> void:
+	var page: Control = load("res://demo/faults.gd").new()
+	stage.add_child(page)
+	page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	await get_tree().process_frame
+	page.show_state({})
+	stage.over = page
+	for k in 5:
+		await get_tree().process_frame
+	var got: Array = await Fit.look(self, stage)
+	var missed: Array = page.WANTED.filter(func(w: String) -> bool: return not got.any(func(g: String) -> bool: return g.contains(w)))
+	print("The check missed: ", missed, "\n", "\n".join(got)) if missed.size() else print("The check finds every kind of fault.")
+	get_tree().quit(1 if missed.size() else 0)
+
+
+func show_sample(i: int) -> void:
+	at = i
+	var s: Dictionary = samples[i]
+	stage.show_over()
+	stage.show_page(s.page, s.state, s.get("bare", false))
+	if s.get("over"):
+		stage.show_over(s.over[0], s.over[1])
+
+
+func named(n: String) -> bool:
+	for i in samples.size():
+		if samples[i].name == n:
+			show_sample(i)
+			return true
+	return false
+
+
+# By hand: what a tap asks for leads to the sample that shows it.
+func asked(what: String, with: Dictionary) -> void:
+	print(what, " ", with)
+	match what:
+		"go":
+			named({units = "units", party = "party", inv = "inventory", recruit = "chamber", store = "store", town = "town", lobby = "lobby"}.get(with.tab, ""))
+		"town":
+			named("town")
+		"settings", "journal":
+			named(what)
+		"close", "yes", "no":
+			stage.show_over()
+		"set":
+			if stage.over:
+				stage.shown_over[1].set[with.key] = with.value
+				if with.key == "ts":
+					stage.set_text_size(with.value)
+				elif not with.value is float:
+					stage.over.show_state(stage.shown_over[1])

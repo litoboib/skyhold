@@ -1,0 +1,170 @@
+// Runs the screens of godot/ui by themselves, before (and beside) the whole game: in a project made for
+// it outside the repository, so that nothing Godot writes lands here.
+//   node tools/godot-check/ui/run.js check                         every screen at every size: what is wrong
+//   node tools/godot-check/ui/run.js faults                        does the check find planted faults?
+//   node tools/godot-check/ui/run.js shots <folder> [size] [names]  pictures of them
+//   node tools/godot-check/ui/run.js web <folder>                  a web page to try them on a phone
+// Godot 4.8 for Linux is found by GODOT, or at ~/godot/godot.
+const fs = require('fs'),
+  os = require('os'),
+  path = require('path'),
+  { spawn, spawnSync } = require('child_process');
+const root = path.resolve(__dirname, '../../..'),
+  godot = process.env.GODOT || path.join(os.homedir(), 'godot/godot'),
+  work = process.env.SKYHOLD_UI_WORK || path.join(os.tmpdir(), 'skyhold-ui');
+const SIZES = ['640x360', '844x390', '840x640'],
+  TEXT = [1, 1.3];
+
+// Copies what changed; drops what is gone.
+function copy(from, to) {
+  fs.mkdirSync(to, { recursive: true });
+  const names = new Set(fs.readdirSync(from));
+  for (const n of fs.readdirSync(to))
+    if (!names.has(n.replace(/\.(import|uid)$/, '')))
+      fs.rmSync(path.join(to, n), { recursive: true });
+  for (const n of names) {
+    const a = path.join(from, n),
+      b = path.join(to, n);
+    if (fs.statSync(a).isDirectory()) copy(a, b);
+    else if (!fs.existsSync(b) || !fs.readFileSync(a).equals(fs.readFileSync(b)))
+      fs.copyFileSync(a, b);
+  }
+}
+function prepare() {
+  copy(path.join(root, 'godot/ui'), path.join(work, 'ui'));
+  copy(path.join(__dirname, 'demo'), path.join(work, 'demo'));
+  fs.copyFileSync(path.join(__dirname, 'samples.json'), path.join(work, 'samples.json'));
+  fs.writeFileSync(
+    path.join(work, 'project.godot'),
+    `config_version=5
+[application]
+config/name="Skyhold screens"
+run/main_scene="res://demo/demo.tscn"
+config/features=PackedStringArray("4.8", "GL Compatibility")
+[display]
+window/size/viewport_width=844
+window/size/viewport_height=390
+window/handheld/orientation=4
+[input_devices]
+pointing/emulate_touch_from_mouse=true
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+`,
+  );
+  fs.writeFileSync(
+    path.join(work, 'export_presets.cfg'),
+    `[preset.0]
+name="Web"
+platform="Web"
+runnable=true
+export_filter="all_resources"
+include_filter="samples.json"
+export_path=""
+exclude_filter=""
+[preset.0.options]
+variant/thread_support=false
+html/canvas_resize_policy=2
+html/head_include="<meta name=\\"viewport\\" content=\\"width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no\\">"
+`,
+  );
+  const r = spawnSync(godot, ['--headless', '--path', work, '--import'], { encoding: 'utf8' }),
+    bad = (r.stdout + r.stderr).split('\n').filter(l => /ERROR|Parse Error|at: /.test(l));
+  if (bad.length) console.log(bad.join('\n'));
+}
+let next = 90;
+const running = new Set();
+for (const end of ['SIGTERM', 'SIGINT'])
+  process.on(end, () => {
+    for (const stop of [...running]) stop();
+    process.exit(1);
+  });
+// One run of the screens in a window of that size.
+const show = (size, args) =>
+  new Promise(done => {
+    const all = [
+        '--path',
+        work,
+        '--resolution',
+        size,
+        '--audio-driver',
+        'Dummy',
+        '--fixed-fps',
+        '60',
+        '--rendering-driver',
+        'opengl3',
+        '--',
+        ...args,
+      ],
+      p = spawn('xvfb-run', ['-n', String(next++), '-s', `-screen 0 ${size}x24`, godot, ...all], {
+        env: { ...process.env, LIBGL_ALWAYS_SOFTWARE: '1' },
+        detached: true, // (so that its screen can be stopped with it)
+      });
+    let said = '';
+    const stop = () => {
+      if (running.delete(stop)) process.kill(-Number(p.pid));
+    };
+    running.add(stop);
+    for (const s of [p.stdout, p.stderr])
+      s.on('data', d => {
+        said += d;
+        // A script that does not load would leave an empty window open for ever.
+        if (/Parse Error|Compile Error|Failed to load script/.test(said)) setTimeout(stop, 1500);
+      });
+    p.on('close', code => {
+      running.delete(stop);
+      done({ code, said });
+    });
+  });
+const useful = said =>
+  said
+    .split('\n')
+    .filter(
+      l =>
+        l.trim() &&
+        !/^Godot Engine|^OpenGL API|^\s*$|leaked at exit|ObjectDB|still in use|Dummy|GDScript backtrace/.test(
+          l,
+        ),
+    )
+    .join('\n');
+async function main() {
+  const [what, folder, ...more] = process.argv.slice(2);
+  prepare();
+  if (what === 'web') {
+    fs.mkdirSync(folder, { recursive: true });
+    const r = spawnSync(
+      godot,
+      ['--headless', '--path', work, '--export-release', 'Web', path.resolve(folder, 'index.html')],
+      { encoding: 'utf8' },
+    );
+    console.log(useful(r.stdout + r.stderr), fs.readdirSync(folder).join(' '));
+    return;
+  }
+  const jobs = [];
+  if (what === 'shots') {
+    const sizes = /^\d+x\d+/.test(more[0] || '') ? [more.shift()] : SIZES;
+    for (const s of sizes) {
+      const [size, ts = '1'] = s.split('@');
+      jobs.push(() => show(size, ['shots', path.resolve(folder), ts, ...more]));
+    }
+  } else if (what === 'faults') jobs.push(() => show('844x390', ['faults', '', '1']));
+  else
+    for (const s of SIZES)
+      for (const ts of TEXT)
+        jobs.push(() => show(s, ['check', '', String(ts), ...[folder, ...more].filter(Boolean)]));
+  let bad = 0;
+  const run = async () => {
+    for (let j; (j = jobs.shift());) {
+      const { code, said } = await j();
+      if (code) bad++;
+      console.log(useful(said));
+    }
+  };
+  await Promise.all([run(), run(), run()]);
+  if (what === 'check')
+    console.log(
+      bad ? `${bad} of ${SIZES.length * TEXT.length} have something wrong` : 'Every screen fits.',
+    );
+  process.exit(bad ? 1 : 0);
+}
+main();

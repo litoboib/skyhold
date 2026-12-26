@@ -1,0 +1,112 @@
+[
+ {
+  "name": "lobby first",
+  "page": "lobby",
+  "state": {
+   "res": {
+    "wood": 0,
+    "stone": 0,
+    "crystals": 0,
+    "people": 10
+   },
+   "weather": "☀️ Clear",
+   "break": "A new town",
+   "say": "Welcome to Skyhold! Tap Town to begin."
+  }
+ },
+ {
+  "name": "lobby",
+  "page": "lobby",
+  "state": {
+   "res": {
+    "wood": 120,
+    "stone": 80,
+    "crystals": 2000,
+    "people": 10
+   },
+   "weather": "☀️ Clear",
+   "break": "Dungeon break in 5d 0h 0m",
+   "say": "The goblins are still in their town. In yours, tap the Dungeon portal on the map, then “Enter the goblin town”.",
+   "journal": true,
+   "dot": true
+  }
+ },
+ {
+  "name": "lobby, a new version",
+  "page": "lobby",
+  "state": {
+   "res": {
+    "wood": 120,
+    "stone": 80,
+    "crystals": 2000,
+    "people": 10
+   },
+   "weather": "☀️ Clear",
+   "break": "Dungeon break in 5d 0h 0m",
+   "say": "The goblins are still in their town. In yours, tap the Dungeon portal on the map, then “Enter the goblin town”.",
+   "journal": true,
+   "dot": true,
+   "update": true
+  }
+ },
+ {
+  "name": "settings",
+  "page": "lobby",
+  "state": {
+   "res": {
+    "wood": 120,
+    "stone": 80,
+    "crystals": 2000,
+    "people": 10
+   },
+   "weather": "☀️ Clear",
+   "break": "Dungeon break in 5d 0h 0m",
+   "say": "The goblins are still in their town. In yours, tap the Dungeon portal on the map, then “Enter the goblin town”.",
+   "journal": true,
+   "dot": true
+  },
+  "over": [
+   "settings",
+   {
+    "set": {
+     "master": 80,
+     "music": 60,
+     "sfx": 80,
+     "muted": false,
+     "t3d": false,
+     "anim": false,
+     "ts": 1
+    },
+    "gfxHere": "Medium",
+    "version": "dev",
+    "errors": 2
+   }
+  ]
+ },
+ {
+  "name": "question",
+  "page": "lobby",
+  "state": {
+   "res": {
+    "wood": 120,
+    "stone": 80,
+    "crystals": 2000,
+    "people": 10
+   },
+   "weather": "☀️ Clear",
+   "break": "Dungeon break in 5d 0h 0m",
+   "say": "The goblins are still in their town. In yours, tap the Dungeon portal on the map, then “Enter the goblin town”.",
+   "journal": true,
+   "dot": true
+  },
+  "over": [
+   "ask",
+   {
+    "title": "Dissolve Yarar?",
+    "text": "Dissolved champions are gone for good. Their gear moves to your stash.",
+    "yes": "Yes, dissolve",
+    "no": "No, keep them"
+   }
+  ]
+ }
+]
