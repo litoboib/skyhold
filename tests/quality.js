@@ -38,6 +38,7 @@ const FLAT = [
   'inn.test.js',
   'many.test.js',
   'mapguide.test.js',
+  'onlyone.test.js',
   'memories.test.js',
   'mistcamp.test.js',
   'mistreturn.test.js',

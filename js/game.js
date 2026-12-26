@@ -85,6 +85,7 @@ import * as m_openingstreet from './openingstreet.js';
 import * as m_pack from './pack.js';
 import * as m_wear from './wear.js';
 import * as m_tripgear from './tripgear.js';
+import * as m_raidnews from './raidnews.js';
 import * as m_mist from './mist.js';
 import * as m_camping from './camping.js';
 import * as m_mistfoes from './mistfoes.js';
@@ -360,6 +361,7 @@ for (const m of [
   m_pack,
   m_wear,
   m_tripgear,
+  m_raidnews,
   m_mist,
   m_camping,
   m_mistfoes,

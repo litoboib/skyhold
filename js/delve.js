@@ -175,7 +175,12 @@ import { DCELL, dClear, dPath, dSnap, dWalk } from './delvewalk.js';
 function delveChest(c) {
   c.open = true;
   if (R.mist) {
-    raidToast(gatherMist(R, c));
+    const said = gatherMist(R, c);
+    // (A full pack is told of once at each site: a party that walks round it hears no more of it.)
+    if (said !== t('field.full')) c.fullTold = false;
+    else if (c.fullTold) return;
+    else c.fullTold = true;
+    raidToast(said);
     if (!c.open) return;
     R.fx.push({ k: 'ring', x: c.x, y: c.y, r: 28, t: 0.7, col: '#b4ffd6' });
     emit('sound', 'win');
