@@ -13,7 +13,7 @@ import { SQ } from './square3d.js';
 import { squeeze } from './squeeze3d.js';
 import { placedAt } from './stonebridgespots.js';
 import { T3 } from './town3d.js';
-import { t3Man } from './town3dfig.js';
+import { t3Man, townTall } from './town3dfig.js';
 import { championFace } from './hero.js';
 import { figFaceOf } from './fig3d.js';
 
@@ -114,6 +114,7 @@ export function keeperStand(k, x, z, yaw) {
   f.ring.visible = false;
   f.g.position.set(x, heightAt(x, z), z);
   f.o.rotation.y = yaw;
+  townTall(f);
   shadeBody(f.g);
   const p = {
     ...{ k, holder: f.g, mixer: f.mixer, near: false, seen: true, late: 0 },

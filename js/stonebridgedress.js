@@ -1,4 +1,4 @@
-// Stonebridge's street dressing: the lamps, trees, benches and stalls that stand along the streets
+// Stonebridge's street dressing: the lamps, trees, benches, stalls and stones that stand along the streets
 // and at the doors, beyond those of the Great Square itself. Plain data, as js/stonebridge.js: the
 // grey box (tools/greybox/) places a model at each spot, and scripts/stonebridgedata.mjs carries them
 // into the game. Every spot is on free ground, clear of the doors, the lots and the lanes, and not
@@ -119,4 +119,36 @@ export const DRESS = {
     [28.56, 1.35, 178],
     [32.78, 1.61, 178],
   ],
+  // The town is lived in and looked after, not ruined (the owner, 26 December 2026: "switch the town
+  // dressing to the cared-for direction"). The grass, wildflowers and nearly all the stones go by
+  // rule: js/stonebridgeclutter.js.
+  // Old wooden lantern posts, each [x, z, turn, how far it leans towards its lantern] (its lantern
+  // hangs towards its own left): only in back lanes and by the town wall, where no lamp stands near.
+  posts: [
+    [-29.3, -17.1, 0.3, 0.08], // behind the Tavern
+    [50.6, 10.2, 0.1, 0.1], // the quay's loading yard
+    [-48.4, 13.4, -0.2, 0.1], // behind the Budget Inn
+  ],
+  // Broken fences, each [x, z, turn]: only out by the town wall, where nobody has got round to them.
+  fences: [
+    [-46.5, 20.8, 0.3],
+    [-31.5, -37.2, 0.7],
+  ],
+  // The mossy stone's model, once (the grey box measures it here).
+  stones: [[2.61, 39.37, 5.49, 0.3, 0.22]],
+
+  // Places kept for the cared-for things the owner is having drawn. Empty until each has a model (then
+  // the grey box's PROPS needs an entry for it, and this list its spots, each [x, z, turn]).
+  /** Flower boxes under windows and by doors. @type {number[][]} */
+  flowerBoxes: [],
+  /** Picket fences round side yards and gardens. @type {number[][]} */
+  pickets: [],
+  /** Washing lines (those there now are drawn: WASHING in js/stonebridgetrim.js). @type {number[][]} */
+  washing: [],
+  /** Baskets by doors and stalls. @type {number[][]} */
+  baskets: [],
+  /** Crystal street lanterns. @type {number[][]} */
+  crystalLanterns: [],
+  /** Pennants strung over the streets. @type {number[][]} */
+  pennants: [],
 };

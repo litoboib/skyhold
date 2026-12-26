@@ -1,7 +1,7 @@
 // Small things the game adds to Stonebridge on top of the grey box's layout: the grass banks along
 // the north terrace's two sides, the hanging signs on their posts and the washing lines between
-// houses. Where they are, and what of them blocks walking (js/stonebridgeblock.js); no pictures
-// here (js/square3dtrim.js draws them).
+// houses. Where they are, and what of them blocks walking (js/stonebridgeblock.js); no pictures here
+// (js/square3dtrim.js draws them). The grass and stones: js/stonebridgeclutter.js.
 
 import { SB, TERRACE, at } from './stonebridge.js';
 
