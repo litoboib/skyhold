@@ -223,7 +223,7 @@ async function main() {
   const [what, folder, ...more] = process.argv.slice(2);
   if (what === 'play') {
     // (killed: its first part ends by a kill, and its second looks at what is left.)
-    if (folder === 'killed') await Promise.all(SIZES.map(size => play(size, folder)));
+    if (folder === 'killed') await Promise.all(SIZES.map(size => play(size, folder, ['part=1'])));
     const more = folder === 'killed' ? ['part=2'] : [];
     const all = await Promise.all(SIZES.map(size => play(size, folder, more)));
     for (const [i, { code, said }] of all.entries())

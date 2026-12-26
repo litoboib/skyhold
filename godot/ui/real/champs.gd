@@ -18,11 +18,10 @@ const Clock := preload("res://rules/core/clock.gd")
 const Town := preload("res://rules/town/town.gd")
 const Lodge := preload("res://rules/town/lodge.gd")
 const Wild := preload("res://rules/town/wildgate.gd")
-const Trip := preload("res://rules/town/trip.gd")
+const Trip := preload("res://rules/battle/trip.gd")
 const Jail := preload("res://rules/town/jail.gd")
 const Tax := preload("res://rules/town/tax.gd")
 const Money := preload("res://rules/town/money.gd")
-const Party := preload("res://rules/town/party.gd")
 
 static var DESC: Dictionary = Tables.of("skills").DESC
 static var SUPPORT_USE: Dictionary = Tables.of("skills").SUPPORT_USE
@@ -385,7 +384,7 @@ static func skins(c: Dictionary) -> Array:
 
 static func party() -> Dictionary:
 	var all := Units.all_units()
-	var plan := Party.party_plan(St.S)
+	var plan := Tactics.party_plan(St.S)
 	var team: Array = St.S.champs
 	var slots := places(team, plan.formation)
 	var deep := 0.0
@@ -411,8 +410,8 @@ static func party() -> Dictionary:
 	var out := {
 		count = t("lobby.partyCount", {n = float(team.size()), max = D.PARTY_MAX}),
 		plans = [
-			{t = t("lobby.formation"), note = t("lobby.frontLine", {names = " · ".join(front)}), list = choices.call("formation", Party.FORMATIONS)},
-			{t = t("lobby.targeting"), note = t("lobby.aim." + plan.priority), list = choices.call("priority", Party.PRIORITIES)},
+			{t = t("lobby.formation"), note = t("lobby.frontLine", {names = " · ".join(front)}), list = choices.call("formation", Tactics.FORMATIONS)},
+			{t = t("lobby.targeting"), note = t("lobby.aim." + plan.priority), list = choices.call("priority", Tactics.PRIORITIES)},
 		],
 		party = cards,
 		free = maxi(0, int(D.PARTY_MAX) - team.size()),

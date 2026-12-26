@@ -339,25 +339,6 @@ func _look_round() -> void:
 
 # ---------- picking something ----------
 
-# The spot of the room under a finger: a person, else what Room.pick() finds. (Godot's rays do not know that this
-# camera's picture is moved aside, scenes/rooms/room.gd _shift: the finger is moved as far, or a tap lands beside it.)
-func _pick(finger: Vector2) -> Vector2:
-	var best := Vector2.INF
-	var how := 24.0
-	for s: Dictionary in view.shown if not room.build else ([] as Array[Dictionary]):
-		var d := Geometry2D.get_closest_point_to_segment(finger, s.foot, s.head).distance_to(finger)
-		if d < how and not is_same(s.m, room.you):
-			best = Vector2(s.m.x, s.m.y)
-			how = d
-	if best != Vector2.INF:
-		return best
-	var people := view.shown
-	view.shown = []
-	best = view.pick(finger + view._shift)
-	view.shown = people
-	return best
-
-
 func _tap(x: float, y: float) -> void:
 	if room.build:
 		return _place(x, y)
@@ -543,7 +524,7 @@ func asked(what: String, with: Dictionary) -> void:
 			if not _dir:
 				room.you.path = []
 		"tap":
-			var at := _pick(with.at)
+			var at := view.pick(with.at)
 			if at != Vector2.INF:
 				_tap(at.x, at.y)
 		"near":

@@ -50,7 +50,10 @@ func build() -> void:
 	say.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var fairy := K.words("🧚", {size = 30, wrap = false})
 	fairy.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	left.add_child(K.row([fairy, say], 10))
+	var guide := K.row([fairy, say], 10)
+	# (A warning above takes its room on a low screen.)
+	guide.visible = not (small and get_parent() and get_parent().get_parent().get("above"))
+	left.add_child(guide)
 	# The menu along the bottom.
 	var bar := PanelContainer.new()
 	bar.add_theme_stylebox_override("panel", Iron.box({top = Color("2d2322"), low = Color("120d10"), round = 0.0}, [0, 2, 0, 0]))

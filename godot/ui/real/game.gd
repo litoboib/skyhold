@@ -30,7 +30,7 @@ const St := preload("res://rules/town/state.gd")
 const Hooks := preload("res://rules/core/hooks.gd")
 const Clock := preload("res://rules/core/clock.gd")
 const Acts := preload("res://rules/town/acts.gd")
-const After := preload("res://rules/town/aftermath.gd")
+const Combat := preload("res://rules/battle/combat.gd")
 const Defenses := preload("res://rules/town/defenses.gd")
 const Homes := preload("res://rules/town/homes.gd")
 const Lodge := preload("res://rules/town/lodge.gd")
@@ -78,7 +78,6 @@ var _press := Vector2(-999, -999)
 var _press_at := -SOON
 var _twice := false
 var _down := {}
-var _warn: Control = null
 var _reason := ""
 var _names := ""
 var _chip := ""
@@ -91,6 +90,7 @@ func _ready() -> void:
 	add_child(fights)
 	add_child(rooms)
 	add_child(sound)
+	add_child(Ear.new(self))
 	Prefs.bring()
 	CoreState.SET = Prefs.SET
 	CoreState.set_saver = Prefs.keep
@@ -152,7 +152,7 @@ func begin() -> void:
 	Defenses.check_break()
 	Town.tidy()
 	Lodge.hap_tick()
-	Ui.sel = After.party_cap()
+	Ui.sel = Combat.party_cap()
 	Trip.recover_mist()
 	_weather = weather()
 	draw()
@@ -378,7 +378,11 @@ func twice() -> bool:
 	return _twice
 
 
-func _input(e: InputEvent) -> void:
+func touched(e: InputEvent) -> void:
+	# (Godot tells one tap as a finger's and as the mouse's. Only the one that happened counts: on a slow phone the
+	# other can come so late that it would look like a second tap.)
+	if e.device == InputEvent.DEVICE_ID_EMULATION:
+		return
 	var at := Vector2.INF
 	if e is InputEventScreenTouch:
 		_down[e.index] = e.pressed
@@ -393,11 +397,23 @@ func _input(e: InputEvent) -> void:
 		at = e.position if e.pressed else at
 	if at != Vector2.INF:
 		var now := Time.get_ticks_msec()
-		# (One tap is told as a finger's and as the mouse's: the same one.)
-		if now - _press_at > 5 or at.distance_to(_press) > 1:
-			_twice = now - _press_at < SOON and at.distance_to(_press) < NEAR * stage.get_window().content_scale_factor
-			_press = at
-			_press_at = now
+		_twice = now - _press_at < SOON and at.distance_to(_press) < NEAR * stage.get_window().content_scale_factor
+		_press = at
+		_press_at = now
+
+
+# Hears every finger before the pages do: the last in the tree is asked first, and the views of a world
+# (touch/fingers.gd) keep what they hear to themselves.
+class Ear:
+	extends Node
+	var g: Node
+
+	func _init(of: Node) -> void:
+		g = of
+		name = "Ear"
+
+	func _input(e: InputEvent) -> void:
+		g.touched(e)
 
 
 # ---------- the town's clock ----------
@@ -459,8 +475,8 @@ func tick() -> void:
 	if St.busy:
 		return
 	if hours() or Ui.tab == "wild" or weather() != _weather or Ui.view == "lobby" or stage.shown[0] == "town":
-		# (Never from under a finger: it waits until that lifts.)
-		if _down.is_empty():
+		# (Never from under a finger: it waits until that lifts, or for the next half minute.)
+		if _down.is_empty() or _owed:
 			anew()
 		else:
 			_owed = true
@@ -554,16 +570,10 @@ func _unwritten(names: Variant) -> void:
 
 
 func _warn_show() -> void:
-	if _warn:
-		_warn.queue_free()
-		_warn = null
 	var why := "death" if _names else _reason
 	if not why:
-		return
+		return stage.put_notice(null)
 	var parts: Array = [K.words(C.bare(C.t("save.warning." + why, {name = _names})), {size = 13})]
 	if why in ["write", "backup", "none", "death"]:
 		parts.append(K.button(C.t("save.again" if _names else "save.retry"), func() -> void: St.save(), {kind = "btn", wide = 110, wrap = false}))
-	_warn = K.panel("glass", K.row(parts, 8), 8)
-	stage.add_child(_warn)
-	_warn.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	_warn.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	stage.put_notice(K.panel("glass", K.row(parts, 8), 8))

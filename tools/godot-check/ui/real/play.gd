@@ -28,7 +28,8 @@ func _initialize() -> void:
 	root.size = Vector2i(int(s[0]), int(s[1]))
 	seed(7)
 	RenderingServer.render_loop_enabled = false
-	Device.folder = "user://play%s" % asked.size
+	# (A town of its own for each run, or two at once would find each other's saves.)
+	Device.folder = "user://play%s" % asked.size + ("" if asked.has("part") else "-%d" % OS.get_process_id())
 	DirAccess.make_dir_recursive_absolute(Device.folder)
 	# (part=2: goes on from what another run of this left behind.)
 	for f in DirAccess.get_files_at(Device.folder) if asked.get("part", "1") == "1" else PackedStringArray():
@@ -45,6 +46,10 @@ func _initialize() -> void:
 		return quit(1)
 	await play()
 	print("\n%d checks, %d wrong" % [done, bad])
+	if not asked.has("part"):
+		for f in DirAccess.get_files_at(Device.folder):
+			DirAccess.remove_absolute(Device.folder + "/" + f)
+		DirAccess.remove_absolute(Device.folder)
 	quit(1 if bad else 0)
 
 

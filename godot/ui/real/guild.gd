@@ -11,13 +11,13 @@ const St := preload("res://rules/town/state.gd")
 const Tables := preload("res://rules/core/tables.gd")
 const Clock := preload("res://rules/core/clock.gd")
 const Clocks := preload("res://rules/town/clock.gd")
-const Contracts := preload("res://rules/town/contracts.gd")
+const Contracts := preload("res://rules/battle/contracts.gd")
 const Defenses := preload("res://rules/town/defenses.gd")
-const Mist := preload("res://rules/town/mist.gd")
+const Pack := preload("res://rules/battle/pack.gd")
+const Mist := preload("res://rules/battle/mist.gd")
 const Moments := preload("res://rules/town/moments.gd")
 const Money := preload("res://rules/town/money.gd")
-const Party := preload("res://rules/town/party.gd")
-const Trip := preload("res://rules/town/trip.gd")
+const Trip := preload("res://rules/battle/trip.gd")
 const TripOdds := preload("res://rules/battle/tripodds.gd")
 
 const ODDS := {safe = "9fe0b4", risky = "ffcf7a", doomed = "ff9d86"}  # the colour of each warning
@@ -50,7 +50,7 @@ static func reset() -> void:
 
 
 static func packing() -> Dictionary:
-	return {region = region, far = said if said else Party.far_start(St.S).far, fed = fed if fed else int(D.TRIP.days), kits = kits, lantern = lantern, frame = frame, contract = contract}
+	return {region = region, far = said if said else TripOdds.far_start(St.S).far, fed = fed if fed else int(D.TRIP.days), kits = kits, lantern = lantern, frame = frame, contract = contract}
 
 
 ## A button of the page that packs: "kits2", "far-half" and so on (js/mapmist.js).
@@ -112,7 +112,7 @@ static func under_way() -> Array:
 static func offer() -> Dictionary:
 	var tower := [C.words(t("map.mist.towerOn"))]
 	if not St.S.get("watchtower"):
-		var line := t("map.mist.tower", {crystals = D.COST.watchtower, wood = Mist.TOWER_WOOD})
+		var line := t("map.mist.tower", {crystals = D.COST.watchtower, wood = Mist.tower_cost().wood})
 		tower = [C.go([C.tap(line, "act", {k = "watchtower"}, St.busy or not Mist.can_build_tower(St.S))]), C.words(t("map.mist.towerTip"))]
 	var head := [C.words("<b>%s</b>" % t("map.mist.title", {n = Money.town_money()}))]
 	var now := under_way()
@@ -120,13 +120,13 @@ static func offer() -> Dictionary:
 		return C.box(head + now + tower)
 	var p := packing()
 	var plan: Dictionary = Mist.expedition_plan(St.S.champs.size(), p)
-	var load_: Dictionary = Mist.preview_load(St.S, plan)
+	var load_: Dictionary = Pack.measure(St.S.champs, plan)
 	var burden := "over" if load_.weight > load_.capacity else "heavy" if load_.heavy else "light"
 	var days: float = D.TRIP.days
 	var pick := func(key: String, line: String, on: bool) -> Dictionary: return C.tap(line, "act", {k = "pack-" + key}, false, on)
 	var out := head + [C.words("<b>%s</b> · %s" % [t("far.label"), t("far.tip")])]
 	out.append(C.chips(D.HOWFAR.keys().map(func(k: String) -> Dictionary: return C.tap(t("far." + k), "far", {k = k}, false, plan.far == k))))
-	var why := "" if said else str(Party.far_start(St.S).why)
+	var why := "" if said else str(TripOdds.far_start(St.S).why)
 	if why:
 		out.append(C.words(t("far.why." + why)))
 	if contract and plan.far == "near":

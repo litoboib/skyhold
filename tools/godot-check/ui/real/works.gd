@@ -9,7 +9,7 @@ const H := 3600000.0
 
 
 # On to the next hour that is as asked for, and the streets drawn anew.
-func until(is_so: Callable) -> bool:
+func hour_when(is_so: Callable) -> bool:
 	for i in 24 * 60:
 		if is_so.call(Weather.wx_now()):
 			await look()
@@ -31,18 +31,18 @@ func play() -> void:
 	S().clearedAt = 1e15  # (no goblins meanwhile)
 	st.stand(st.START)
 	st.make_room(false)
-	ok("a clear day", await until(func(w: Dictionary) -> bool: return w.k == "clear" and w.phase == "day") and town.weather == "clear" and town.phase == "day")
+	ok("a clear day", await hour_when(func(w: Dictionary) -> bool: return w.k == "clear" and w.phase == "day") and town.weather == "clear" and town.phase == "day")
 	await shot("clear")
 	for k: String in ["rain", "snow", "storm", "fog"]:
 		if Weather.D.WX.has(k):
-			var found := await until(func(w: Dictionary) -> bool: return w.k == k and w.phase == "day")
+			var found := await hour_when(func(w: Dictionary) -> bool: return w.k == k and w.phase == "day")
 			if found:
 				ok("%s shows in the streets" % k, town.weather == k)
 				await shot(k)
-	ok("at 21 most windows are lit", await until(func(w: Dictionary) -> bool: return w.h >= 21 and w.h < 22) and town.phase == "night" and not town.late)
-	ok("at 23 they sleep", await until(func(w: Dictionary) -> bool: return w.h >= 23) and town.late)
+	ok("at 21 most windows are lit", await hour_when(func(w: Dictionary) -> bool: return w.h >= 21 and w.h < 22) and town.phase == "night" and not town.late)
+	ok("at 23 they sleep", await hour_when(func(w: Dictionary) -> bool: return w.h >= 23) and town.late)
 	# The journal: what was built, and a festival on its day.
-	await until(func(w: Dictionary) -> bool: return w.phase == "day" and w.h < 10 and w.k == "clear")
+	await hour_when(func(w: Dictionary) -> bool: return w.phase == "day" and w.h < 10 and w.k == "clear")
 	var bare: int = corners(works._square)
 	S().journal = {rep = 0.0, news = [], decor = ["garden", "banner"], honors = []}
 	await look()
@@ -61,7 +61,7 @@ func play() -> void:
 	await look()
 	ok("one and two at home in the quarter (%s)" % works.fronts, works.fronts == "102000")
 	# Ruins.
-	await until(func(w: Dictionary) -> bool: return w.h >= 21 and w.h < 22)
+	await hour_when(func(w: Dictionary) -> bool: return w.h >= 21 and w.h < 22)
 	var inn: String = Places.place_spots(S().plots).lodge.model
 	ok("a light at the inn by night", works.lit_place(inn, 0.0) and "door-" + inn in works._shown[2])
 	S().lodge.hp = 0.0

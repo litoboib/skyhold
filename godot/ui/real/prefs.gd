@@ -16,14 +16,20 @@ static func bring() -> void:
 		var had: Variant = JSON.parse_string(raw.get_string_from_utf8())
 		if had is Dictionary:
 			SET.merge(had, true)
+	_moving()
+
+
+# Animations on or off: of the screens, and of the battles' 3D view.
+static func _moving() -> void:
 	Drift.moves = SET.get("anim", true)
+	Fray.moves = Drift.moves
 
 
 static func put(key: String, value: Variant) -> void:
 	SET[key] = value
 	if key == "gfx" and str(value) == "auto" or key == "lead" and str(value) == "tap":
 		SET.erase(key)
-	Drift.moves = SET.get("anim", true)
+	_moving()
 	keep()
 
 
