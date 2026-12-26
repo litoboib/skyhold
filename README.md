@@ -593,7 +593,8 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
   harmful. The frame and the bars are pictures that can be replaced: `docs/looks/PORTRAIT_FRAME.md`.
   Tap a champion (on the map or their portrait) and they lead the party at once, with the camera on
   them. The button wheel at the bottom right is theirs, as in Diablo Immortal: a big button attacks
-  the nearest monster the party can see, four ability circles sit round it (a dark sweep shows one
+  the nearest monster the party can see (with none near, a champion who fights hand to hand swings in front
+  of them: `js/freeshot.js`), four ability circles sit round it (a dark sweep shows one
   coming back; a black circle has no skill learned for it yet) and the potion to drink above, with its size and how many are
   left; ⇄ beside it opens the other potions to choose from. A fifth
   ability and other bag items go in a row beside the wheel (RAID.wheel): for a tank with Second Wind

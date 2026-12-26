@@ -969,6 +969,8 @@ export const TEXT = {
   'raid.fireTip':
     'Hold to shoot at what the party is fighting (the way they face, if nothing is), and walk with the stick meanwhile. Slide down to dash.',
   'raid.hitTip': 'Attack the nearest monster. Slide down to dash the way you push the stick.',
+  'raid.swingTip':
+    'Attack the nearest monster. With none near, swing the way you push the stick, or the way they face: hold to go on swinging. Slide down to dash.',
   'raid.dash': 'Dash',
   'raid.circle': 'Red circle! Slide down on the attack button.',
   'raid.noRoom': 'No room to dash',

@@ -34,7 +34,7 @@ import { aimRing, castAt, inArea } from './aim.js';
 import { classRing, classWhy } from './classskills.js';
 import { delveShown } from './delve.js';
 import { dSnap } from './delvewalk.js';
-import { raidFire } from './freeshot.js';
+import { aimsOwn, buttonFoe, raidFire } from './freeshot.js';
 // A healer's long heal: keeps casting, or is interrupted by a monster in reach.
 export function raidCastTick(u, nd, dt) {
   if (!u.cast) return false;
@@ -366,14 +366,12 @@ export function raidCantCast(u, a) {
 }
 
 // The big attack button: the champion goes for the nearest monster the party can see.
-export function raidHitNearest(u) {
-  // Whoever aims for themselves shoots once, the way they face (js/freeshot.js).
-  if (raidFire(true)) return (raidFire(false), '');
-  const g = raidNearestGob(
-    u,
-    R.gobs.filter(o => !o.dead && delveShown(o)),
-    RAID.hitReach,
-  );
+// way: the angle the player steers, if they do (who shoots keeps to the way they face).
+export function raidHitNearest(u, /** @type {number | undefined} */ way = undefined) {
+  // Whoever aims for themselves shoots once, the way they face, and whoever fights hand to hand with
+  // nothing to go for swings once (js/freeshot.js).
+  if (u === R.lead && raidFire(true, aimsOwn(u) ? undefined : way)) return (raidFire(false), '');
+  const g = buttonFoe(u);
   if (!g) return t('raid.noMonster');
   u.retreat = false;
   u.cast = null;

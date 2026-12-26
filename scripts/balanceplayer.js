@@ -187,7 +187,8 @@ const person = () => {
           raidFire(false);
           delveTap(g.x + ((u.x - g.x) / far) * 60, g.y + ((u.y - g.y) / far) * 60);
         }
-      } else if (!u.order && !R.dest) raidHitNearest(u);
+        // (With nothing in the button's reach they do not press: it would only swing at the air.)
+      } else if (!u.order && !R.dest && (!globalThis.buttonFoe || buttonFoe(u))) raidHitNearest(u);
     };
   };
 };

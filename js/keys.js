@@ -74,6 +74,11 @@ export const steerDir = () => {
   const l = Math.hypot(dx, dy);
   return l ? [dx / l, dy / l] : null;
 };
+/** The same as an angle, or undefined. */
+export const steerAngle = () => {
+  const d = steerDir();
+  return d ? Math.atan2(d[1], d[0]) : undefined;
+};
 
 // Walking with held keys: each frame your champion heads a short step that way, if it is clear.
 function keyWalk() {

@@ -18,6 +18,7 @@ import { teach } from './raidcasts.js';
 import { POTION } from './gear.js';
 import { potionGone, potionTap } from './potionwheel.js';
 import { raidHud } from './raidscreen.js';
+import { steerAngle } from './keys.js';
 
 // The wheel of a champion's abilities and belt: a tap casts or uses, a press held (or a mouse over
 // it) shows the range on the ground, and sliding on from there aims (js/aimview.js).
@@ -86,7 +87,7 @@ export function raidWheelBind(o) {
       if (d.pot) raidToast(t('potion.chosen', { what: POTION[d.pot].n }));
       return raidHud();
     }
-    if (d.rx === 'hit') m = raidHitNearest(u);
+    if (d.rx === 'hit') m = raidHitNearest(u, steerAngle());
     else if (d.ra) {
       // Cast on an ally (Shield Bubble): the ring stays up until one is tapped; a second tap
       // on the button gives up.
