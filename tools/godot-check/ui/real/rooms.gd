@@ -40,6 +40,16 @@ func up_to(x: float, y: float) -> void:
 		await game(0.8)
 
 
+# Taps someone: nearer first if they are out of the picture, and again if they walked on from under the finger.
+func pick_out(m: Dictionary) -> void:
+	var R: Dictionary = g.rooms.room
+	for i in 5:
+		await up_to(m.x, m.y)
+		await tap_at(m.x, m.y, 0.6)
+		if R.sel and is_same(R.sel.get("m"), m):
+			return
+
+
 func says() -> String:
 	return " ".join(g.rooms.parts.filter(func(p: Dictionary) -> bool: return p.k == "words").map(func(p: Dictionary) -> String: return p.t))
 
@@ -126,10 +136,7 @@ func people() -> void:
 		R.men.append(g.rooms._man(g.St.all_c().filter(func(c: Dictionary) -> bool: return not is_same(c, R.you.c))[0], "rest", 180.0, 300.0))
 		await game(0.3)
 	var m: Dictionary = R.men.filter(func(o: Dictionary) -> bool: return not is_same(o, R.you))[0]
-	for i in 3:
-		await tap_at(m.x, m.y, 0.6)
-		if R.sel and is_same(R.sel.get("m"), m):
-			break
+	await pick_out(m)
 	await walk_until(func() -> bool: return find(T.t("walk.chat")) != null, 10)
 	ok("up to %s, who says how they are: “%s”" % [m.c.name, says().left(90)], find(T.t("walk.chat")) != null)
 	await shot("someone")
@@ -145,7 +152,7 @@ func people() -> void:
 		await press(T.t(w))
 	await press(T.t("walk.bye"))
 	ok("and goodbye", g.rooms.parts.is_empty() and R.sel == null)
-	await tap_at(m.x, m.y, 0.6)
+	await pick_out(m)
 	var control := T.t("in.control", {name = m.c.name}).get_slice(" ", 1)
 	await walk_until(func() -> bool: return find(control) != null, 10)
 	await press(control)
