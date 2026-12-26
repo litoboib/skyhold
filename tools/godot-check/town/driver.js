@@ -1182,6 +1182,53 @@ module.exports = ({ seed, days, start, whole }) => {
       const i = c.inv.findIndex(isPotion);
       if (i >= 0 && may(0.5)) deed('return_potion', [C(c), i], returnPotion);
     },
+    // What the journal's buttons ask, with just enough and just too little of it.
+    edges() {
+      const all = home();
+      if (all.length < 2) return;
+      const a = any(all),
+        b = any(all.filter(c => c !== a)),
+        near = n => (may(0.5) ? n : n - 0.5),
+        fond = n => rule('relAdd', a.name, b.name, n - relV(a.name, b.name)),
+        single = () => {
+          for (const c of [a, b]) for (const k of ['partner', 'married']) put(c, 'life.' + k, null);
+        };
+      put(null, 'res.wood', near(3));
+      put(a, 'life.room', null);
+      act('room', a);
+      put(null, 'res.herbs', near(2));
+      put(a, 'life.illUntil', S.wt + 9 * HOUR_);
+      act('treat', a);
+      put(null, 'res.food', near(6));
+      put(null, 'journal.festival', 0);
+      act('festival', a);
+      fond(-20);
+      put(null, 'res.food', near(2));
+      for (const c of [a, b]) put(c, 'life.peace', 0);
+      act('peace', a, b);
+      for (const n of [59.5, 60]) {
+        single();
+        fond(n);
+        act('court', a, b);
+      }
+      single();
+      fond(80);
+      act('court', a, b);
+      for (const [n, days] of [
+        [74.5, 2],
+        [75, 1],
+        [75, 2],
+      ]) {
+        fond(n);
+        put(a, 'life.since', dayId() - days);
+        act('vows', a, b);
+      }
+      // (And an hour of work in a workshop above its first level.)
+      const p = S.plots.findIndex(p => p?.k === 'farm' && p.hp > 0 && p.w?.length);
+      if (p < 0) return;
+      step('deeds.level', [p, 2 + rnd_(4)], (p, l) => ((S.plots[p].l = l), null));
+      step('prod_hour', [], () => void prodHour(), { tidy: true });
+    },
     market() {
       const g = any(goods);
       if (may(0.6)) deed('sell', [g, 1 + rnd_(80)], sell);

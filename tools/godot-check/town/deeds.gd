@@ -156,6 +156,10 @@ static func preview_load(plan: Dictionary) -> Dictionary:
 	return Pack.measure(St.S.champs, plan)
 
 
+static func level(plot: float, l: float) -> void:
+	St.S.plots[int(plot)].l = l
+
+
 static func lane(c: Dictionary) -> float:
 	return Townsfolk._lane(c)
 

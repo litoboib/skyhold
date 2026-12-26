@@ -31,6 +31,11 @@ const WANTS := {
 const GUESTS := ["herbs", "stone", "wood", "food"]
 ## What the town can build for everyone: [wood, stone].
 const IMPROVEMENTS := {"garden": [4, 2], "banner": [4, 0], "road": [2, 6], "fountain": [2, 8]}
+## What the journal's buttons cost the town: [what, how much].
+const COSTS := {"room": ["wood", 3.0], "treat": ["herbs", 2.0], "festival": ["food", 6.0], "peace": ["food", 2.0]}
+const COURT := 60.0  ## how fond two must be of each other to start courting...
+const VOWS := 75.0  ## ...and to marry,
+const VOWS_DAYS := 2.0  ## so many days after that at the soonest
 const ILL_EVERY := 6  # days from one chill in town to the next
 
 
@@ -372,8 +377,7 @@ static func town_action(action: String, c: Variant, b: Variant, key := "", n := 
 		p.training = minf(100, p.training + 1)
 		progress(c, "train")
 		return report_town(Words.t("hold.news.bout", {"name": c.name}))
-	if action == "room" and not p.has("room") and r.wood >= 3:
-		r.wood -= 3
+	if action == "room" and not p.has("room") and _pays("room"):
 		_furnish(p, ["lamp", "plant", "rug", "chair"][J.length(c.name) % 4])
 		progress(c, "room")
 		return report_town(Words.t("hold.news.picked", {"name": c.name, "thing": p.room.to_lower()}))
@@ -381,15 +385,13 @@ static func town_action(action: String, c: Variant, b: Variant, key := "", n := 
 	if (
 		action == "treat"
 		and (c.get("recoveringUntil", 0.0) > now or p.get("illUntil", 0.0) > now)
-		and r.get("herbs", 0.0) >= 2
+		and _pays("treat")
 	):
-		r.herbs -= 2
 		c.erase("recoveringUntil")
 		p.erase("illUntil")
 		return report_town(Words.t("hold.news.treated", {"name": c.name}))
-	if action == "festival" and j.get("festival") != d and r.get("food", 0.0) >= 6:
+	if action == "festival" and j.get("festival") != d and _pays("festival"):
 		j.festival = d
-		r.food -= 6
 		for member in people:
 			if not Wild.is_out(member.name):
 				member.hap = minf(100, member.get("hap", 50.0) + 4)
@@ -397,6 +399,19 @@ static func town_action(action: String, c: Variant, b: Variant, key := "", n := 
 		_favor(c, 1)
 		return report_town(Words.t("hold.news.feast", {"name": c.name, "season": Wild.season_now()}))
 	return _pair_action(action, c, b, d)
+
+
+## Whether the town has what such a button costs.
+static func can_pay(action: String) -> bool:
+	return St.S.res.get(COSTS[action][0], 0.0) >= COSTS[action][1]
+
+
+# Pays for it, if the town can (asked last: everything else must allow it).
+static func _pays(action: String) -> bool:
+	if not can_pay(action):
+		return false
+	St.S.res[COSTS[action][0]] -= COSTS[action][1]
+	return true
 
 
 static func _honor(key: String) -> String:
@@ -437,7 +452,7 @@ static func _pair_action(action: String, c: Dictionary, b: Variant, d: float) ->
 	var other := resident(b)
 	var v: float = Rel.rel_v(c.name, b.name)
 	var names := {"a": c.name, "b": b.name}
-	if action == "court" and not p.has("partner") and not other.has("partner") and v >= 60:
+	if action == "court" and not p.has("partner") and not other.has("partner") and v >= COURT:
 		p.partner = b.name
 		other.partner = c.name
 		p.since = d
@@ -448,8 +463,8 @@ static func _pair_action(action: String, c: Dictionary, b: Variant, d: float) ->
 		and p.get("partner") == b.name
 		and other.get("partner") == c.name
 		and not p.get("married", false)
-		and v >= 75
-		and d - p.since >= 2
+		and v >= VOWS
+		and d - p.since >= VOWS_DAYS
 	):
 		p.married = true
 		other.married = true
@@ -457,11 +472,10 @@ static func _pair_action(action: String, c: Dictionary, b: Variant, d: float) ->
 	if (
 		action == "peace"
 		and v < 0
-		and St.S.res.get("food", 0.0) >= 2
 		and p.get("peace") != d
 		and other.get("peace") != d
+		and _pays("peace")
 	):
-		St.S.res.food -= 2
 		p.peace = d
 		other.peace = d
 		Rel.rel_add(c.name, b.name, 10)

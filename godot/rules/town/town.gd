@@ -27,6 +27,8 @@ const Weather = preload("weather.gd")
 const Wild = preload("wildgate.gd")
 const Words = preload("res://rules/core/text.gd")
 
+const LEVEL_WORK := 0.15  ## how much more each level of a workshop, after the first, makes of the same work
+
 
 ## What building k costs from level l to the next.
 static func bcost(k: String, l: float) -> Dictionary:
@@ -176,7 +178,7 @@ static func _work_hour(p: Dictionary, time: float) -> void:
 			S.res[job.res] = S.res.get(job.res, 0.0) + job.steady / 24.0
 			p.made = p.get("made", 0.0) + job.steady / 24.0
 		return
-	r *= (1 + 0.15 * (p.l - 1)) * Weather.wx_mul(p.k)
+	r *= (1 + LEVEL_WORK * (p.l - 1)) * Weather.wx_mul(p.k)
 	if not r:
 		return
 	match p.k:
