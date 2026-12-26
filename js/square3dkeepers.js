@@ -1,6 +1,7 @@
 // The shopkeepers of Stonebridge: who stands in which building, and how they greet your champion.
 
 import { t } from './text.js';
+import { BLD } from './buildings.js';
 import { WORKS } from './works.js';
 import { S } from './core.js';
 import { SET } from './settings.js';
@@ -182,6 +183,8 @@ export function sqKeeper(
  * @param {typeof KEEPERS[number]} k @param {'line' | 'says'} what @param {any} q
  */
 export function keeperWords(k, what, q) {
+  // Nothing is built for this workshop yet (WAITS in js/stonebridgespots.js): they say so.
+  if (q?.wait) return t('sbm.wait.' + q.key, { name: BLD[q.wait].n });
   const p = q?.p,
     busy = what === 'line' && p?.w?.length ? k.busy : '',
     key = (p?.k === 'forge' && k.forge?.[what]) || busy || k[what];

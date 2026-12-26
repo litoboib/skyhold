@@ -246,7 +246,7 @@ module.exports = {
             const [x, z, turn, w, d] = PLACES.lots[i];
             BUILT.push({ x, z, turn, hw: (w - 1.4) / 2 + 0.35, hd: (d - 1.4) / 2 + 0.35 });
           });
-          if (new Set(LANDMARKS.map(l => l.key)).size !== 14) bad.push('missing landmarks');
+          if (new Set(LANDMARKS.map(l => l.key)).size !== 16) bad.push('missing landmarks');
           for (const { key, door } of LANDMARKS) {
             let x = 0,
               z = 11;

@@ -47,7 +47,7 @@ module.exports = {
         }
         return [LANDMARKS.length, bad];
       });
-      eq(result, [14, []], 'all map stops visible and reachable');
+      eq(result, [16, []], 'all map stops visible and reachable');
       await page.selectOption('.sbFinder select', 'sbm.court.orchard');
       ok(
         await page.evaluate(
