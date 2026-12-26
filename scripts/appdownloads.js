@@ -18,6 +18,7 @@ const TYPES = {
   '.js': 'text/javascript; charset=utf-8',
   '.webmanifest': 'application/manifest+json',
   '.png': 'image/png',
+  '.webp': 'image/webp',
   '.glb': 'model/gltf-binary',
 };
 // What GitHub Pages squeezes on the way: text, and models too (their kind is on its list).
@@ -85,6 +86,7 @@ function report(site, title) {
       'the page': 0,
       'three.js': 0,
       '3D art': 0,
+      portrait: 0,
       models: 0,
       'small files': 0,
       helper: 0,
@@ -100,15 +102,17 @@ function report(site, title) {
     const kind =
       name === 'index.html'
         ? 'the page'
-        : /^three\./.test(name)
-          ? 'three.js'
-          : /^art\./.test(name)
-            ? '3D art'
-            : name.startsWith('packs/')
-              ? 'models'
-              : name === 'sw.js'
-                ? 'helper'
-                : 'small files';
+        : /^emberlyn\./.test(name)
+          ? 'portrait'
+          : /^three\./.test(name)
+            ? 'three.js'
+            : /^art\./.test(name)
+              ? '3D art'
+              : name.startsWith('packs/')
+                ? 'models'
+                : name === 'sw.js'
+                  ? 'helper'
+                  : 'small files';
     kinds[kind] += bytes;
     count[kind]++;
     again.set(name, (again.get(name) || 0) + 1);
