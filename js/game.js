@@ -45,6 +45,7 @@ import * as m_core from './core.js';
 import * as m_clock from './clock.js';
 import * as m_dom from './dom.js';
 import * as m_buttons from './buttons.js';
+import * as m_pages from './pages.js';
 import * as m_settings from './settings.js';
 import * as m_anim from './anim.js';
 import * as m_weather from './weather.js';
@@ -130,6 +131,7 @@ import * as m_raidparty from './raidparty.js';
 import * as m_fingers from './fingers.js';
 import * as m_ahead from './ahead.js';
 import * as m_raidscreen from './raidscreen.js';
+import * as m_raidloop from './raidloop.js';
 import * as m_raidhudmist from './raidhudmist.js';
 import * as m_raidwheel from './raidwheel.js';
 import * as m_raidtaps from './raidtaps.js';
@@ -232,6 +234,7 @@ import * as m_delve3dtown from './delve3dtown.js';
 import * as m_delve3dfield from './delve3dfield.js';
 import * as m_delve3dprops from './delve3dprops.js';
 import * as m_delve3dpaint from './delve3dpaint.js';
+import * as m_beast3dshape from './beast3dshape.js';
 import * as m_beast3d from './beast3d.js';
 import * as m_delve3dready from './delve3dready.js';
 import * as m_delve3dfig from './delve3dfig.js';
@@ -254,6 +257,7 @@ import * as m_taxview from './taxview.js';
 import * as m_jailview from './jailview.js';
 import * as m_ask from './ask.js';
 import * as m_ui from './ui.js';
+import * as m_unitspage from './unitspage.js';
 import * as m_audio from './audio.js';
 import * as m_keys from './keys.js';
 import * as m_stick from './stick.js';
@@ -316,6 +320,7 @@ for (const m of [
   m_clock,
   m_dom,
   m_buttons,
+  m_pages,
   m_settings,
   m_anim,
   m_weather,
@@ -401,6 +406,7 @@ for (const m of [
   m_fingers,
   m_ahead,
   m_raidscreen,
+  m_raidloop,
   m_raidhudmist,
   m_raidwheel,
   m_raidtaps,
@@ -503,6 +509,7 @@ for (const m of [
   m_delve3dfield,
   m_delve3dprops,
   m_delve3dpaint,
+  m_beast3dshape,
   m_beast3d,
   m_delve3dready,
   m_delve3dfig,
@@ -525,6 +532,7 @@ for (const m of [
   m_jailview,
   m_ask,
   m_ui,
+  m_unitspage,
   m_audio,
   m_keys,
   m_stick,

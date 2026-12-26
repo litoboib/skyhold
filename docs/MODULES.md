@@ -26,10 +26,10 @@ Not guarded: `tests/` and `scripts/` (a test file may be long), and `js/assets3d
 | **Monsters' tricks**     | `raidcasts`, `goblintricks`, `mistfoes`                                                                                                                                                                                                                                                                              | rules   | battle rules, skills, data                                                            |
 | **A battle in 2D**       | `raiddraw`, `delvedraw`, `hitfx`, `castmarks`, `trickmarks`, `supportmarks`, `classskillsfx`, `classskillsover`, `classskillskit`, `classskillsound`, `fx`, `minimap`                                                                                                                                                | showing | battle rules (to read, never to change), data                                         |
 | **A battle in 3D**       | `delve3d*`, `fig3d`, `beast3d`, `regalia`, `shade3d`, `squeeze3d`                                                                                                                                                                                                                                                    | showing | the 2D marks (drawn onto it), battle rules to read, `town3d` for the shared 3D set-up |
-| **A battle's screen**    | `raidscreen`, `raidtaps`, `raidwheel`, `raidhudmist`, `raidcontrol`, `raidparty`, `stick`, `slidedash`, `aimview`, `classpick`, `gatherview`, `restview`, `potionwheel`, `moninfo`, `healcast`, `keys`                                                                                                               | showing | battle rules and skills (they give the orders), both views                            |
+| **A battle's screen**    | `raidscreen`, `raidtaps`, `raidwheel`, `raidhudmist`, `raidloop`, `raidcontrol`, `raidparty`, `stick`, `slidedash`, `aimview`, `classpick`, `gatherview`, `restview`, `potionwheel`, `moninfo`, `healcast`, `keys`                                                                                                   | showing | battle rules and skills (they give the orders), both views                            |
 | **The town**             | rules: `town`, `homes`, `hold`, `lodge`, `market`, `tax`, `posts`, `jail`, `burial`, `money`, `clock`, `weather`, `wander`, `units`, `inventory`, `wear`, `relationships`, `stonebridge*`; showing: `square3d*`, `town3d*`, `inside3d*`, `interior*`, `townsfolk`, `townwalk*`, `townview`, `sbmap`, `map*`, `*view` | both    | rules: data and saves only; showing: the town's rules                                 |
 | **The Mist**             | rules: `mist`, `mistpack`, `trip`, `tripmind`, `tripgear`, `camping`, `pack`, `contracts`; showing: `tripview`, `packview`, `contractmarker`                                                                                                                                                                         | both    | rules: battle rules, the town's rules for what comes home                             |
-| **Screens and the rest** | `ui`, `dom`, `buttons`, `main`, `game`, `audio`, `crash`, `opening*`, `hero`, `journal`, `dev*`                                                                                                                                                                                                                      | showing | anything                                                                              |
+| **Screens and the rest** | `ui`, `dom`, `buttons`, `pages`, `unitspage`, `main`, `game`, `audio`, `crash`, `opening*`, `hero`, `journal`, `dev*`                                                                                                                                                                                                | showing | anything                                                                              |
 
 Two rules of thumb that the checks do not hold yet, to keep while cutting:
 
@@ -229,16 +229,29 @@ Cut by moving code only:
   hook in there. The dice are thrown in the same order only if the loops and what they call stay in
   the same order: reorder nothing, and run `scripts/balanceprint.js` after.
 
+## Four more, from the list above (26 December 2026; code moved only)
+
+- **The pages** (`js/pages.js`, imports nothing): `tabs()` in `js/ui.js` was 240 lines, one `if` for
+  each page. Each page's own file now says which part of the page it fills, which top button lights
+  and how: `page('lodge', 'lodge', 'tt', el => ...)`; `tabs()` (18 lines) looks up the open one. In
+  `lobbymenu.js` (party, recruit), `invview.js` (inv), `store.js`, `unitsview.js` (synth),
+  `lodgeview.js`, `homesview.js`, `townview.js` (work), `defensesview.js` (def), `guildview.js` (wild).
+  The Champions page's buttons, 190 lines of it, are **`unitspage.js`** (`showUnits`). `ui.js` 520 → 278.
+- **A room's buttons**: `ROOM_BUTTONS` in `js/buttons.js`, filled in by `js/interior.js` (`pose...`,
+  `swap`, `openwk`, `openlg`, `opendef`); `inAct` looks the name up. A pose on the furniture picked
+  comes first, then anything said to the person picked, then the rest, as before.
+- **`raidloop.js`** (70): the battle's every frame (`raidLoopStart`), out of `raidOpen`, which is now
+  88 lines. `raidscreen.js` 323 → 272.
+- **`beast3dshape.js`** (398): the beasts' bones and shape (`BONES`, `sculpt`, `beastGeo`).
+  `beast3d.js` 580 → 201: one beast made of that shape, and how it moves.
+
 ## Close to the limit, to watch
 
-Counted without imports: `beast3d.js` 575, `inside3dpieces.js` 560, `raidfight.js` 547,
-`pictothings.js` 527, `ui.js` and `game.js` about 500. How each would be cut:
+Counted without imports: `inside3dpieces.js` 560, `raidfight.js` 547, `pictothings.js` 527,
+`game.js` about 500. How each would be cut:
 
-- `beast3d.js`: the shape of a wolf (`sculpt`, `beastGeo`, the bones) to a `beast3dshape.js`; how it
-  moves (`d3BeastMove`, `pose`) stays.
 - `inside3dpieces.js` is nearly all one list (`I3PIECES`): either it is named a table in
   `scripts/sizes.js`, or cut by room.
 - `raidfight.js`: `raidStep` (section 10).
-- `ui.js`: `tabs()` is 240 lines, one `if` for each page; each page could put itself in a table as the
-  buttons now do (`js/buttons.js`).
-- A room's buttons (`inAct` in `js/interior.js`) are still one chain, short for now (three answers).
+- `beast3dshape.js` (398) is two functions, `sculpt` and `beastGeo` (200 lines): the head, the legs
+  and the tail could each be a function, made in place first.

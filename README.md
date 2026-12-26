@@ -1162,7 +1162,8 @@ js/                 Game code, loaded in this order. Data and rules files never 
   savecheck.js      Checks a save is sound before migration and writing
   mistpack.js       The trip into the Mist as it lies in the save, and whether it fits the town
   dom.js            Screen state (UI), page helpers (byId, qs, ctx2d), filling in the page's wording
-  buttons.js        Which function answers which button: the Map's and the town walk's tables, filled in by each system's own file
+  buttons.js        Which function answers which button: the Map's, the town walk's and a room's tables, filled in by each system's own file
+  pages.js          Which file fills which page beside the Town: each page's own file says so
   settings.js       The player's settings (SET), kept between visits
   anim.js           Character animation: mood-based idle motion, legend glow
   weather.js        Daily forecast and current weather
@@ -1229,6 +1230,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   raidscreen.js     The battle screen: opening it, its bar's buttons, each frame, and the HUD
   raidtaps.js       A finger on the battle's picture: tap to select and order, hold for a monster's card
   raidwheel.js      The fingers on the wheel of abilities and the belt: tap, hold to see the range, slide to aim
+  raidloop.js       The battle's every frame: the fight moves on, the picture is drawn, the HUD written
   raidhudmist.js    The HUD's parts in the Mist: the top line, the job's note, the pack's button
   raidparty.js      The party on it: the champion you play large at the top left with their bars, the
                     others small below, badges, changing places (css/raidparty.css)
@@ -1376,6 +1378,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   delve3dflow.js    Dungeons in 3D: the green flow of a heal over time around a champion
   delve3dpaint.js   Dungeons in 3D, what is drawn as one: champions' clothes, the party's rings, one palette for all
   beast3d.js        Dungeons in 3D, four-legged beasts: the shape of wolves, hounds and the hart, and how it moves
+  beast3dshape.js   The beasts' bones and shape, made from numbers
   battleshaders.js  Every shader a battle can need, asked for in one place: on the page before it, or as it opens
   delve3dready.js   The figures of monsters not yet in sight, made ahead one a picture, so that none is built as it appears
   delve3dframe.js   Dungeons in 3D, part 3: camera, each frame, taps
@@ -1386,6 +1389,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   inside3dpieces.js Building interiors in 3D, what each piece of furniture looks like
   inside3dframe.js  Building interiors in 3D, part 2: camera, each frame, taps
   ui.js             Screen switching, lobby, fairy tips, draw()
+  unitspage.js      The Champions page's buttons: swap into the party, promote, retrain, skins
   text.js           The game's wording (tips, Settings, building panels, Units, trips): t('key') looks a line up
   crash.js          The crash screen: an unexpected error shows a message and a report to copy
   audio.js          Settings dialog and sound effects (the rules ask for sounds with a signal)

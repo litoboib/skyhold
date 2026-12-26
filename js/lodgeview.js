@@ -28,6 +28,7 @@ import { purseTxt } from './taxview.js';
 import { pickNote, waitNote, waitTxt } from './townview.js';
 import { waiting } from './posts.js';
 import { MAP_BUTTONS } from './buttons.js';
+import { page } from './pages.js';
 
 // A champion under the inn's roof or in its stable: their mood and what is in their purse, of what
 // the tax will ask and when.
@@ -169,4 +170,10 @@ MAP_BUTTONS.on('openlg', () => {
   UI.msel = null;
   UI.lsel = null;
   UI.lmsg = '';
+});
+
+// The inn's page (js/pages.js).
+page('lodge', 'lodge', 'tt', el => {
+  el.innerHTML = lodgeHtml();
+  bindLodge(el);
 });

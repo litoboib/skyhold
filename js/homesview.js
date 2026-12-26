@@ -10,6 +10,7 @@ import { mood } from './lodge.js';
 import { HOMES, giveHome, homeCost, homeNames, homeSeekers } from './homes.js';
 import { draw } from './ui.js';
 import { MAP_BUTTONS } from './buttons.js';
+import { page } from './pages.js';
 
 const names = (/** @type {Champion[]} */ who) => homeNames(who.map(c => c.name));
 
@@ -96,3 +97,9 @@ function askHome(/** @type {Champion[] | undefined} */ who) {
 
 // The way to this page from the Map (js/buttons.js).
 MAP_BUTTONS.on('openhm', openHomes);
+
+// The homes' page (js/pages.js).
+page('homes', 'homes', 'tt', el => {
+  el.innerHTML = homesHtml();
+  bindHomes(el);
+});

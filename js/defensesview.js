@@ -15,6 +15,7 @@ import { draw } from './ui.js';
 import { bindHall, hallTabs, jailHtml } from './jailview.js';
 import { dmul, gBonus, gSlots, guardEligible, wallCost } from './defenses.js';
 import { MAP_BUTTONS } from './buttons.js';
+import { page } from './pages.js';
 
 export function defHtml() {
   if (UI.jail) return jailHtml();
@@ -128,4 +129,10 @@ MAP_BUTTONS.on('opendef openjail', (_, a) => {
   UI.msel = null;
   UI.dsel = null;
   UI.dmsg = '';
+});
+
+// The defenses' page (js/pages.js).
+page('def', 'def', 'tt', el => {
+  el.innerHTML = defHtml();
+  bindDef(el);
 });
