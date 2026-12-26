@@ -1,6 +1,7 @@
 ## What the whole game shares while it runs (js/core.js, js/settings.js, js/platform.js).
 extends RefCounted
 
+
 ## The save: everything the player has. A Dictionary with exactly the names of types/save.d.ts, champions and items
 ## in it too. A field that may be missing there may be missing here: S.get("walker", "").
 static var S := fresh()
@@ -43,13 +44,16 @@ static func afford(c: Dictionary) -> bool:
 	return true
 
 
-## The save is written, or the settings are (whoever keeps files sets these; without them nothing is kept).
+## The save is written, or the settings are (whoever keeps files sets these; without them nothing is kept). A trip under
+## way puts itself into the save at "save:prepare", which the saver says once it does save (never while a town is loaded).
 static var saver := Callable()
 static var set_saver := Callable()
 
 
 static func save() -> bool:
-	return saver.call() if saver.is_valid() else true
+	if not saver.is_valid():
+		return true
+	return saver.call()
 
 
 static func save_set() -> void:

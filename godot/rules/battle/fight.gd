@@ -1,0 +1,370 @@
+## The battle in progress and what it is made of (R in js/raid.js, there an object with no fixed shape). This file
+## needs nothing of the others, so every rule can hold it.
+##   const F := preload("res://rules/battle/fight.gd")          var R := F.R          for u: F.Body in R.units: ...
+## The names are those of js/. A spot is a Dictionary {x, y}; a number that is not known yet is NAN or -INF.
+extends RefCounted
+
+## What the elements look like.
+const RELEM := {fire = "#ff7b22", water = "#4fb3ff", earth = "#b08a5a", wind = "#bfe8d0", lightning = "#ffe14d"}
+
+## The battle in progress, or null.
+static var R: Battle = null
+
+
+## A champion, a monster, a shadow or one of the risen. Which of these fields mean something depends on which it is.
+class Body:
+	extends RefCounted
+	# everyone
+	var c := {}  # the champion of the save (also of the shadows and the dead who serve them); {}: a monster
+	var name := ""
+	var x := 0.0
+	var y := 0.0
+	var face := 0.0  # the way they look (radians)
+	var hp := 0.0
+	var max := 0.0
+	var atk := 0.0
+	var def := 0.0
+	var spd := 0.0
+	var cd := 0.0  # seconds until the next blow
+	var dead := false
+	var hitT := 0.0  # just hit: for the flash
+	var pth: Variant = null  # the way round corners under way: {tx, ty, t, pts}
+	var pin := 0.0
+	var mire := 0.0
+	var mirePace := 1.0
+	var snared := 0.0
+	var dots := []  # what bleeds: {id, amt, left, next, from}
+	var ails := []  # ailments: {id, amt, left, next, from}
+	var cast: Variant = null  # a healer's {tgt, amt, left, n, full}; a shaman's {from, end}
+
+	# champions (and shadows)
+	var beh := ""  # tank, melee, ranged, healer
+	var clone := false
+	var minion := false  # one of a necromancer's dead
+	var watch := false  # the guard of the opening's street (guard there)
+	var life := 0.0
+	var sh := 0.0  # Vigor's shield
+	var bub := 0.0  # Shield Bubble
+	var bubT := 0.0
+	var mp := 0.0
+	var mmax := 0.0
+	var mpWas := NAN
+	var rune := {}  # {spd, crit, els}
+	var rw := {}  # the bow or crossbow; {}: none
+	var scd := 0.0  # seconds until the next skill
+	var sup := 0.0
+	var tag := ""  # the word over their head
+	var tagT := 0.0
+	var retreat := false
+	var hcd := {}  # seconds until each skill
+	var hgcd := 0.0
+	var bagCd := 0.0
+	var wcd := 0.0
+	var ccd := 0.0
+	var bcd := 0.0
+	var kcd := 0.0
+	var rcd := 0.0
+	var wall := 0.0
+	var hid := 0.0
+	var calm := 0.0
+	var ambush := 0.0
+	var manual := false
+	var order: Variant = null  # {k: attack | move | hold, g, x, y, idle, placed, gather, bash}
+	var hots := []
+	var leech: Variant = null
+	var wind: Variant = null
+	var regenIn := NAN
+	var grit := 0.0
+	var gritBy := 0.0
+	var spin: Variant = null
+	var rush: Variant = null
+	var dash: Variant = null  # {x, y, end}
+	var aimAt: Variant = null  # the spot the player aims at while a skill is cast
+	var held := 0.0
+	var evadeUntil := 0.0
+	var readyStep := 0.0
+	var steady := 0.0
+	var saved := false
+	var hits := 0.0
+	var foe := ""  # what felled them
+	var diedAt := -1
+	var told := false  # their fall is written in the save
+	var buried := false
+	var posted := false  # a guard of the town, at a dungeon break (guard there)
+	var state := ""
+	var kites := 0.0
+	# where they stand and walk
+	var slot := {side = 0.0, depth = 0.0}
+	var stance := ""
+	var home: Variant = null
+	var post: Variant = null
+	var from: Variant = null
+	var tether: Variant = null
+	var fights: Body = null
+	var foughtAt := -9.0
+	var notice := 0.0
+	var pressed := false
+	var round := false
+	var moving := false
+	var way := NAN
+	var flank: Variant = null
+	var wary: Variant = null
+	var out: Variant = null
+	var go := 0.0
+	var side := NAN
+	var heads := NAN
+	var knows := NAN
+	var cut := 0.0
+	var drop := false
+	var shared: Variant = null
+	var starts := 0
+	var missed := 0.0
+	var restAt: Variant = null
+	var react := 0.0
+	var amble := ""
+	var best := INF
+	var vain := 0.0
+	var strolled := -9.0
+	var tried: Variant = null
+	# in the Mist
+	var hunger := 100.0
+	var unfed := false
+
+	# monsters
+	var k := ""  # its kind (Tables.MONSTER)
+	var family := ""  # in the Mist, where two meet; else R.mon
+	var boss := false
+	var captain := false
+	var camp := 0
+	var pack := -1
+	var wing := 0
+	var hx := 0.0
+	var hy := 0.0
+	var agi := 0.0
+	var mcd := 0.0
+	var rng := 0.0
+	var spawnAt := 0.0
+	var aggro := false
+	var tgt: Body = null
+	var taunt := 0.0
+	var threat := {}  # who has angered it, how much: {Body: float}
+	var slow := 0.0
+	var wob := 0.0
+	var windup: Variant = null  # the red circle: {target, x, y, radius, from, end}
+	var warned := false
+	var lastHit: Variant = null
+	var comboAt := 0.0
+	var gash: Body = null
+	var shove: Variant = null
+	var daze := 0.0
+	var fury := 0.0
+	var feeble := 0.0
+	var feebleBy := 0.0
+	var chantAt := NAN
+	var fuse: Variant = null
+	var guard := NAN  # where its shield points
+	var rangAt := -INF
+	var lay: Variant = null
+	var layAt := 0.0
+	var lurk := 0.0
+	var aim: Variant = null  # the line it aims along
+	var aimNext := NAN  # when it aims next (aimAt there)
+	var gateT := 0.0
+	var breach := false
+	var risen := false
+	var crystals := 0.0
+	var returning := false
+	var hunting := false
+	var elite := ""  # what a job calls it, if it is one (js/contracts.js)
+	var asleep := false
+	var downAt := NAN
+	var more := {}  # what only one place knows of it (a find in the Mist, the opening's street)
+
+	## Lets go of everybody it knows (Godot frees a thing only when nothing points at it).
+	func clear() -> void:
+		order = null
+		cast = null
+		rush = null
+		dash = null
+		flank = null
+		out = null
+		wary = null
+		fights = null
+		tgt = null
+		threat = {}
+		lastHit = null
+		gash = null
+		windup = null
+		aim = null
+		dots = []
+		ails = []
+		hots = []
+		more = {}
+		spin = null
+		leech = null
+		wind = null
+		shove = null
+		lay = null
+		shared = null
+		fuse = null
+		gash = null
+
+
+class Battle:
+	extends RefCounted
+	var mode := ""  # raid (the goblin town), dungeon, defense, street
+	var plan: Variant = null  # {formation, priority}
+	var info: Variant = null
+	var LS := 1.0  # the dungeon level
+	var bn := false
+	var mon := ""  # the family that holds it
+	var mcd := 1.0
+	var map := {}
+	var units: Array[Body] = []
+	var gobs: Array[Body] = []
+	var clones: Array[Body] = []
+	var fx := []  # what is to be seen for a moment: {k, x, y, t, ...}
+	var txt := []  # the numbers and words that rise: {x, y, s, col, big, t}
+	var t := 0.0  # seconds since it began
+	var speed := 1.0
+	var buff := {}
+	var debuff := {}
+	var laid := []
+	var zones := []
+	var snares := []
+	var landing := []
+	var mute := 0.0
+	var used := {}
+	var casts := {}
+	var sel: Body = null
+	var saves := []
+	var over := false
+	var won := false
+	var endT := 0.0
+	var msg := ""
+	var msgT := 0.0
+	var msgNext := ""
+	var fellMsg: Variant = null
+	var lesson: Variant = null
+	var telling: Variant = null
+	var killed := 0
+	var healed := 0.0
+	var regained := 0.0
+	var missed := 0
+	var broken := 0
+	var result := ""
+	var brief := ""
+	var packing := false
+	var breached := 0
+	var hot := {}  # what a screen keeps of a battle
+	var street: Variant = null  # how far the opening's street is (openingstreet.gd)
+	var beyond := []  # who fights on beyond its barricade
+	# exploring
+	var ex := false
+	var auto := false
+	var lead: Body = null
+	var dest: Variant = null
+	var came: Variant = null
+	var pace := 0.0
+	var dir := {x = 0.0, y = -1.0}
+	var fog: Fog = null
+	var chests := []
+	var haul := 0.0
+	var trail: Variant = null
+	var formed := 0
+	var fightWas := false
+	var reached := -1
+	var rest := false
+	var close := false
+	var closing := false
+	var closeAt := 0.0
+	var closeRest := 0.0
+	var fire: Variant = null
+	var swing: Variant = null
+	var mist: Variant = null  # what is a trip's own (js/mist.js)
+	# the walkable ground, out of map (ground() keeps the two together)
+	var grid := PackedByteArray()
+	var dcell := PackedInt32Array()
+	var cols := 0
+	var rows := 0
+	var walled := false
+	var w := 0.0
+	var h := 0.0
+	var halls := false  # rooms and corridors, not open land
+
+	func ground(m: Dictionary) -> void:
+		map = m
+		w = m.w
+		h = m.h
+		walled = m.has("grid")
+		halls = m.has("rooms")
+		if walled:
+			grid = m.grid
+			dcell = m.dcell
+			cols = m.cols
+			rows = m.rows
+
+	## The battle is over and nobody looks at it any more. Without this its bodies, who know each other, stay in memory.
+	func clear() -> void:
+		for list: Array in [units, gobs, clones, beyond]:
+			for o: Body in list:
+				o.clear()
+		lead = null
+		sel = null
+		laid = []
+		zones = []
+		landing = []
+		snares = []
+		hot = {}
+		street = null
+		beyond = []
+		mist = null
+
+
+## What the party sees (vis) and has seen (seen), a byte for each cell of the ground.
+class Fog:
+	extends RefCounted
+	var cols := 0
+	var rows := 0
+	var seen := PackedByteArray()
+	var vis := PackedByteArray()
+	var t := 0.0
+
+
+## How far a is from b: bodies or spots.
+static func rdist(a: Variant, b: Variant) -> float:
+	var dx: float = a.x - b.x
+	var dy: float = a.y - b.y
+	return sqrt(dx * dx + dy * dy)
+
+
+static func spot(x: float, y: float) -> Dictionary:
+	return {x = x, y = y}
+
+
+## Runs fn with battle r as the battle in progress, then puts back whatever was.
+static func with_battle(r: Battle, fn: Callable) -> void:
+	var was := R
+	R = r
+	fn.call()
+	R = was
+
+
+## The first of a list with the smallest key(one) (JavaScript's sort by key, then [0]), or null.
+static func least(list: Array, key: Callable) -> Variant:
+	var got: Variant = null
+	var low := INF
+	for one: Variant in list:
+		var v: float = key.call(one)
+		if v < low or got == null:
+			got = one
+			low = v
+	return got
+
+
+## The first of a list for which ok(one) holds, or null.
+static func first(list: Array, ok: Callable) -> Variant:
+	for one: Variant in list:
+		if ok.call(one):
+			return one
+	return null
