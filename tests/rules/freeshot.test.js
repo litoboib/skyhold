@@ -251,7 +251,7 @@ module.exports = {
         put(G[2], 2000, 2100);
         const pressed = raidFire(true);
         run(1);
-        return [pressed, aimsOwn(A), lost()[0]];
+        return [pressed && R.fire.who === A.name, aimsOwn(A), lost()[0]];
       });
       eq(r, [false, false, 1], 'no button for them; they found the goblin themselves');
     },
