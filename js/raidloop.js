@@ -15,6 +15,7 @@ import { trip, tripRun } from './trip.js';
 import { picture, saveOwed } from './mistrecovery.js';
 import { worldNow } from './clock.js';
 import { raidHud } from './raidscreen.js';
+import { fxHeld } from './fx.js';
 
 // The battle's every frame: the fight (or the trip) moves on, the picture is drawn in 3D when it can
 // be, else flat, and ten times a second the HUD is written anew.
@@ -37,8 +38,10 @@ export function raidLoopStart(o) {
     // (The first frame's time can be from before the battle opened, on a slow phone.)
     const dt = Math.min(0.05, Math.max(0, now - R.last) / 1000);
     R.last = now;
-    if (!R.mist) for (let i = 0; i < R.speed; i++) raidStep(dt);
-    else if (trip()) {
+    // (A heavy blow's freeze frame: nothing moves on for a moment. A trip's clock makes it up.)
+    const still = fxHeld(dt);
+    if (!still && !R.mist) for (let i = 0; i < R.speed; i++) raidStep(dt);
+    else if (!still && trip()) {
       picture.on = true;
       try {
         tripRun(true);
