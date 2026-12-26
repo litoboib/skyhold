@@ -85,7 +85,8 @@ static func back(g: Node, with: Dictionary) -> void:
 					return g.get_tree().quit()
 				"champion": Ui.ugrid = true
 				"sheet", "party", "store": Ui.tab = "town"
-				"town", "street" when Ui.msel: Ui.msel = ""
+				"street" when g.streets.close(): return
+				"town" when Ui.msel: Ui.msel = ""
 				_: Ui.view = "lobby"
 	g.draw()
 
@@ -268,6 +269,11 @@ static func opening(g: Node, what: String, with: Dictionary) -> void:
 				"guild", "done":
 					Opening.opening_end()
 					if with.k == "guild":
+						# (To the Guild Master, who has something to say; or to the guild's page.)
+						if g.streets and Ui.town == "walk":
+							Ui.tab = "town"
+							g.draw()
+							return g.streets.see("wild")
 						Ui.tab = "wild"
 	g.draw()
 

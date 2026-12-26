@@ -30,8 +30,9 @@ func show_state(to: Dictionary) -> void:
 
 
 func put_back(s: ScrollContainer, at: Vector2i) -> void:
-	if is_instance_valid(s):
+	if is_instance_valid(s) and is_inside_tree():
 		await get_tree().process_frame
+	if is_instance_valid(s):
 		s.scroll_horizontal = at.x
 		s.scroll_vertical = at.y
 

@@ -4,7 +4,8 @@
 #   panel: { parts } what is near says, guide: { near: nearest first, open: the landmarks shown, marks: [taps],
 #   places: [taps] }, talk: look/talk.gd, call: { c, name, words } someone speaks unasked, names: look/names.gd }
 # Asks "steer", "tap" and the rest of touch/fingers.gd; "bar" { k: "places" | "pick" | "map" }, "near",
-# "nearest", "marks", "next", and what the panels ask.
+# "nearest", "marks", "next", "lens" { k: "left" | "out" | "reset" | "in" | "right" }, and what the panels ask.
+# put_names() moves the names without drawing the rest again: the view calls it for every picture.
 extends "res://ui/page.gd"
 
 const Parts := preload("res://ui/look/parts.gd")
@@ -13,17 +14,34 @@ const Talk := preload("res://ui/look/talk.gd")
 const Names := preload("res://ui/look/names.gd")
 var hands: Fingers
 var names: Names
+var _lens := 212.0  # how wide the view's own buttons turn out
+
+
+## The fingers stay when something else is shown: a thumb on the stick walks on.
+func show_state(to: Dictionary) -> void:
+	state = to
+	built_for = size
+	if not hands:
+		names = Names.new()
+		whole(names)
+		hands = Fingers.new()
+		hands.name = "Fingers"
+		hands.asked.connect(ask)
+		whole(hands)
+	var at := {}
+	for s in find_children("*", "ScrollContainer", true, false):
+		at[str(s.name)] = Vector2i(s.scroll_horizontal, s.scroll_vertical)
+	for c in hands.get_children():
+		if c != hands.stick:
+			hands.remove_child(c)
+			c.queue_free()
+	build()
+	for s in find_children("*", "ScrollContainer", true, false):
+		if at.get(str(s.name), Vector2i.ZERO) != Vector2i.ZERO:
+			put_back.call_deferred(s, at[str(s.name)])
 
 
 func build() -> void:
-	names = Names.new()
-	add_child(names)
-	names.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	hands = Fingers.new()
-	hands.name = "Fingers"
-	hands.asked.connect(ask)
-	add_child(hands)
-	hands.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var talking: bool = state.get("talk", {}) != {}
 	hands.sticks = not talking and not state.has("guide")
 	hands.stick.visible = hands.sticks
@@ -44,11 +62,31 @@ func build() -> void:
 			beside()
 		if state.get("call"):
 			called()
-	names.put(state.get("names", []), [Rect2(0, 0, size.x, 8 + 26 * Iron.ts), Rect2(0, size.y - (170 if talking else 52), size.x, 200)])
+	if size.y > 460 or not (talking or state.get("guide")):
+		lens()
+	names.put(state.get("names", []), [Rect2(0, 0, size.x, 8 + 26 * Iron.ts), Rect2(0, size.y - (170 if talking else 52), size.x, 200), lens_box()] + ([Rect2(size.x - 80, size.y * 0.48 - 4, 80, 72)] if state.get("near") and not talking else []))
 
 
-func put_names(list: Array) -> void:
-	names.put(list, names.keep)
+## names: look/names.gd's list; marks: the way on the ground and the ring round what is near, as there.
+func put_names(list: Array, marks := {}) -> void:
+	names.put(list, names.keep, marks)
+
+
+# The view's own buttons: turn, zoom, and back to how it was (js/square3dview.js). Under the stores where there
+# is no room beside them.
+func lens_box() -> Rect2:
+	return Rect2(size.x - 8 - _lens, 8 if size.x > 720 else 14 + 26 * Iron.ts, 212, 40)
+
+
+func lens() -> void:
+	var row := K.row([], 3)
+	for b: Array in [["↶", "left", "sq.turnLeft"], ["−", "out", "sq.zoomOut"], ["⌂", "reset", "sq.resetView"], ["+", "in", "sq.zoomIn"], ["↷", "right", "sq.turnRight"]]:
+		row.add_child(K.button(b[0], asks("lens", {k = b[1]}), {kind = "btn", fill = false, wide = 40, low = 40, size = 18, wrap = false, name = t(b[2])}))
+	hands.add_child(row)
+	_lens = row.get_combined_minimum_size().x
+	var at := lens_box()
+	row.position = at.position
+	row.size = at.size
 
 
 func stores() -> void:

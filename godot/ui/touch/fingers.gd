@@ -73,7 +73,9 @@ func _input(e: InputEvent) -> void:
 				return
 	else:
 		return
-	get_viewport().set_input_as_handled()
+	# (What was tapped may have closed this very view.)
+	if is_inside_tree():
+		get_viewport().set_input_as_handled()
 
 
 func landed(id: int, at: Vector2) -> void:
@@ -113,6 +115,10 @@ func moved(id: int, at: Vector2) -> void:
 	elif f.kind == "stick":
 		push(at - f.from)
 	elif f.kind == "world":
+		# (Two on the world: they pinch it.)
+		for o: Dictionary in down.values():
+			if o.kind == "world" and not is_same(o, f):
+				asked.emit("pinch", {by = maxf(10, at.distance_to(o.at)) / maxf(10, (at - by).distance_to(o.at))})
 		if f.left and far >= START and not stick.held:
 			f.kind = "stick"
 			stick.held = true
@@ -252,7 +258,8 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		asked.emit("key", {key = {KEY_ESCAPE: "Escape", KEY_SHIFT: "Shift", KEY_G: "g"}.get(k, "Enter")})
 	else:
 		return
-	get_viewport().set_input_as_handled()
+	if is_inside_tree():
+		get_viewport().set_input_as_handled()
 
 
 # ---------- what lies under a finger ----------

@@ -1,6 +1,7 @@
 # The game with its real rules behind the screens: starts the town, shows the page that is open, keeps the
 # town's clock going, and hands what the player taps to taps.gd (js/ui.js draw(), js/main.js).
-# Add it to a scene and it runs. Over the streets it needs a 3D town (streets.gd); without one it shows the map.
+# Add it to a scene and it runs. solid: whether it makes the 3D town to walk in (streets.gd); without it the
+# Town tab shows the map.
 extends Node
 
 const C := preload("res://ui/real/tell.gd")
@@ -15,6 +16,7 @@ const Map := preload("res://ui/real/map.gd")
 const Journal := preload("res://ui/real/journal.gd")
 const Start := preload("res://ui/real/start.gd")
 const Taps := preload("res://ui/real/taps.gd")
+const Streets := preload("res://ui/real/streets.gd")
 const Stage := preload("res://ui/stage.gd")
 const K := preload("res://ui/kit.gd")
 const Iron := preload("res://ui/look/iron.gd")
@@ -39,8 +41,9 @@ const TICK := 30.0  # seconds from one look at the town's hours to the next
 const SOON := 500  # ms: a tap this soon after a question or a payment was meant for what was there before
 const NEAR := 30.0  # ... and so is a second tap this close to the first
 
+@export var solid := false
 var stage := Stage.new()
-var streets: Node = null  # the 3D town, once it is there (streets.gd)
+var streets: Streets = null  # the 3D town, once it is there
 var over := ""  # "settings", "journal", or ""
 var journal_said := ""
 var told := {}  # words over the page, with a button
@@ -73,8 +76,26 @@ func _ready() -> void:
 	Hooks.on("redraw", draw)
 	Hooks.on("save:warning", _warning)
 	Hooks.on("death:unsaved", _unwritten)
-	Clock.clock_held(func() -> bool: return stage.turn != null or stage.shown_over[0] == "notice")
+	# (The clock keeps what it is told for good, so it must not hold on to this game itself.)
+	var me: WeakRef = weakref(self)
+	Clock.clock_held(func() -> bool: return me.get_ref() != null and me.get_ref().holds())
 	begin()
+	if solid:
+		_build_town()
+
+
+# The 3D town takes a moment to put up: the start screen is seen first, and says so.
+func _build_town() -> void:
+	var wait := K.panel("glass", K.words(C.t("sq.loading"), {size = 13, wrap = false}), [14, 6])
+	stage.add_child(wait)
+	wait.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 10)
+	for i in 3:
+		await get_tree().process_frame
+	streets = Streets.new(self)
+	add_child(streets)
+	move_child(streets, 0)
+	wait.queue_free()
+	draw()
 
 
 func _exit_tree() -> void:
@@ -309,6 +330,11 @@ func _input(e: InputEvent) -> void:
 
 
 # ---------- the town's clock ----------
+
+## Time stands still: the phone is held upright, or the tax question is open.
+func holds() -> bool:
+	return stage.turn != null or stage.shown_over[0] == "notice"
+
 
 func weather() -> String:
 	var x := Weather.wx_now()

@@ -1,6 +1,7 @@
 // Runs the screens of godot/ui by themselves, before (and beside) the whole game: in a project made for
 // it outside the repository, so that nothing Godot writes lands here.
 //   node tools/godot-check/ui/run.js check                         every screen at every size: what is wrong
+//   node tools/godot-check/ui/run.js play                          days of a real new town, by a finger's touches
 //   node tools/godot-check/ui/run.js faults                        does the check find planted faults?
 //   node tools/godot-check/ui/run.js touches                       fingers on the battle's controls
 //   node tools/godot-check/ui/run.js shots <folder> [size] [names]  pictures of them
@@ -117,8 +118,27 @@ const useful = said =>
         ),
     )
     .join('\n');
+// Days of town in the real game (godot/ itself, with its models and data made: godot/README.md).
+const play = size =>
+  new Promise(done => {
+    const all = ['--headless', '--fixed-fps', '60', '--resolution', size, '--path', 'godot'],
+      script = path.resolve(__dirname, 'real/play.gd');
+    const p = spawn(godot, [...all, '-s', script, '--', `size=${size}`, 'days=3'], {
+      cwd: path.resolve(__dirname, '../../..'),
+      timeout: 200000,
+    });
+    let said = '';
+    for (const s of [p.stdout, p.stderr]) s.on('data', d => (said += d));
+    p.on('close', code => done({ code: code || /SCRIPT ERROR/.test(said) ? 1 : 0, said }));
+  });
 async function main() {
   const [what, folder, ...more] = process.argv.slice(2);
+  if (what === 'play') {
+    const all = await Promise.all(SIZES.map(play));
+    for (const [i, { code, said }] of all.entries())
+      console.log(`${SIZES[i]}: ${code ? useful(said) : useful(said).split('\n').pop()}`);
+    process.exit(all.some(a => a.code) ? 1 : 0);
+  }
   prepare();
   if (what === 'web') {
     fs.mkdirSync(folder, { recursive: true });
