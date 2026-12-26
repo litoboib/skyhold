@@ -83,6 +83,7 @@ func _ready() -> void:
 	_chip.visible = false
 	_chip.pressed.connect(func() -> void: _open("Back to the game"))
 	facts = _facts()
+	facts += "Limits: " + _limits()
 	var last := _last()
 	if last:
 		steps = ["LAST TIME the game closed by itself at: " + last, "Please take a photo of this page, then tap Try again."]
@@ -96,24 +97,24 @@ func _facts() -> String:
 	var out := "SKYHOLD TRIAL %s\n" % ProjectSettings.get_setting("application/config/version", "(no number)")
 	out += "%s, %s %s, screen %s\n" % [OS.get_model_name(), OS.get_name(), OS.get_version(), get_window().size]
 	out += "Graphics: %s, %s, %s\n" % [RenderingServer.get_video_adapter_name(), RenderingServer.get_video_adapter_vendor(), RenderingServer.get_video_adapter_api_version()]
-	return out + "Limits: " + _limits()
+	return out
 
 
 # Godot does not tell these: Android itself is asked. (Its game runs on the thread that draws.)
 func _limits() -> String:
 	if not OS.has_feature("android"):
 		return "only told on a phone"
-	var gl: JavaClass = JavaClassWrapper.wrap("android.opengl.GLES30")
+	var gl: JavaClass = JavaClassWrapper.wrap("android.opengl.GLES20")  # (GLES30 does not list what it has from this one)
 	var buffer: JavaClass = JavaClassWrapper.wrap("java.nio.IntBuffer")
 	if not gl or not buffer:
 		return "the phone would not say"
 	var out := PackedStringArray()
 	for what: String in LIMITS:
-		var into: Variant = buffer.call("allocate", 1)
+		var into: Variant = buffer.allocate(1)
 		if into == null:
 			return "the phone would not say"
-		gl.call("glGetIntegerv", LIMITS[what], into)
-		out.append("%s %s" % [what, into.call("get", 0)])
+		gl.glGetIntegerv(LIMITS[what], into)
+		out.append("%s %s" % [what, into.get(0)])
 	return ", ".join(out)
 
 

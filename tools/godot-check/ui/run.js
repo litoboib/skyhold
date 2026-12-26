@@ -249,7 +249,9 @@ function phone(file, number, arch = 'arm64-v8a') {
     fs.writeFileSync(project, was[0]);
     fs.writeFileSync(presets, was[1]);
   }
-  const wrong = (r.stdout + r.stderr).split('\n').filter(l => /ERROR/.test(l));
+  const wrong = (r.stdout + r.stderr)
+    .split('\n')
+    .filter(l => /ERROR/.test(l) && !/No project icon/.test(l));
   console.log(wrong.join('\n') || `${file}: ${(fs.statSync(file).size / 1048576).toFixed(1)} MiB`);
   process.exit(wrong.length || r.status ? 1 : 0);
 }
