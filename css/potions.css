@@ -165,6 +165,10 @@
     0 0 3px #000;
   pointer-events: none;
 }
+/* (laid out, they are what is being tapped: over a monster's open card, which reaches there on a low screen) */
+.rwheel:has(.rpots) {
+  z-index: 4;
+}
 .rpots {
   position: absolute;
   right: calc(100% + 48px);
