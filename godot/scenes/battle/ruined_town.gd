@@ -6,12 +6,12 @@ extends Node3D
 const STEP := 0.2  ## how fine the ground's grid is
 const GRID := Vector2(28, 16)  ## and how large: more than the camera sees
 
-var _battle: Battle
+var _battle: BattleView
 var _grid: MeshInstance3D
 var _m: Dictionary
 
 
-func _init(of: Battle) -> void:
+func _init(of: BattleView) -> void:
 	_battle = of
 	_m = Fray.R.map
 	var mist: Variant = Fray.R.get("mist")

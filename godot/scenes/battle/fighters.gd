@@ -6,7 +6,7 @@ extends Node3D
 const READY := 400.0  ## monsters this near are built before they can be seen, one in each picture
 
 static var _rigs := {}
-var _battle: Battle
+var _battle: BattleView
 var _all := {}  # by Fray.id
 var _rings := MultiMesh.new()
 var _circle := MultiMeshInstance3D.new()
@@ -19,7 +19,7 @@ static func rigs() -> Dictionary:
 	return _rigs
 
 
-func _init(of: Battle) -> void:
+func _init(of: BattleView) -> void:
 	_battle = of
 	_rings.transform_format = MultiMesh.TRANSFORM_3D
 	_rings.use_colors = true

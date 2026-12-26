@@ -6,7 +6,7 @@ extends Node3D
 
 static var record := "fight"  ## which one is shown: the goblin town, or "mist"
 
-var battle := Battle.new()
+var battle := BattleView.new()
 var asked := Asked.all()
 var tape: Tape
 var _every := 1.0 / 15
