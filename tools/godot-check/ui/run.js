@@ -2,6 +2,7 @@
 // it outside the repository, so that nothing Godot writes lands here.
 //   node tools/godot-check/ui/run.js check                         every screen at every size: what is wrong
 //   node tools/godot-check/ui/run.js play                          days of a real new town, by a finger's touches
+//   node tools/godot-check/ui/run.js town <folder>                 the real game as a web page, to try the town
 //   node tools/godot-check/ui/run.js faults                        does the check find planted faults?
 //   node tools/godot-check/ui/run.js touches                       fingers on the battle's controls
 //   node tools/godot-check/ui/run.js shots <folder> [size] [names]  pictures of them
@@ -131,6 +132,54 @@ const play = size =>
     for (const s of [p.stdout, p.stderr]) s.on('data', d => (said += d));
     p.on('close', code => done({ code: code || /SCRIPT ERROR/.test(said) ? 1 : 0, said }));
   });
+// The real game as a web page. The game file goes packed (half as large), and the page unpacks it as it comes.
+function town(folder) {
+  fs.mkdirSync(folder, { recursive: true });
+  const page = path.join(folder, 'index.html'),
+    pack = path.join(folder, 'index.pck');
+  const r = spawnSync(
+    godot,
+    [
+      '--headless',
+      '--path',
+      path.resolve(__dirname, '../../../godot'),
+      '--export-release',
+      'Web',
+      page,
+    ],
+    { encoding: 'utf8' },
+  );
+  const wrong = (r.stdout + r.stderr).split('\n').filter(l => /ERROR/.test(l));
+  if (wrong.length) console.log(wrong.join('\n'));
+  fs.writeFileSync(pack + '.gz', require('zlib').gzipSync(fs.readFileSync(pack), { level: 9 }));
+  fs.rmSync(pack);
+  const about =
+    'A trial of the Skyhold town in its new engine, for a phone held sideways: begin a new town, choose a ' +
+    'champion, walk through Stonebridge in 3D, talk with people, build, hire, and look at champions, inventory, ' +
+    'store, journal and map. Battles and trips are not in it yet. Dark iron and gold look.';
+  const unpack = `<script>{
+const plain = window.fetch;
+window.fetch = async (what, how) => {
+  if (!String(what?.url ?? what).endsWith('.pck')) return plain(what, how);
+  const came = await plain('index.pck.gz', how);
+  if (!came.ok) return came;
+  // (A host may have unpacked it on the way already.)
+  const [peek, all] = came.body.tee(), look = peek.getReader(), { value } = await look.read();
+  look.cancel();
+  return new Response(value[0] === 0x1f && value[1] === 0x8b ? all.pipeThrough(new DecompressionStream('gzip')) : all);
+};
+}</script>`;
+  fs.writeFileSync(
+    page,
+    fs
+      .readFileSync(page, 'utf8')
+      .replace(
+        /<title>[^<]*<\/title>/,
+        `<title>Skyhold town trial</title><meta name="claude:search" content="${about}">${unpack}`,
+      ),
+  );
+  console.log(fs.readdirSync(folder).join(' '));
+}
 async function main() {
   const [what, folder, ...more] = process.argv.slice(2);
   if (what === 'play') {
@@ -139,6 +188,7 @@ async function main() {
       console.log(`${SIZES[i]}: ${code ? useful(said) : useful(said).split('\n').pop()}`);
     process.exit(all.some(a => a.code) ? 1 : 0);
   }
+  if (what === 'town') return town(path.resolve(folder));
   prepare();
   if (what === 'web') {
     fs.mkdirSync(folder, { recursive: true });
