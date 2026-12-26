@@ -17,11 +17,11 @@ const Jail = preload("jail.gd")
 const Lodge = preload("lodge.gd")
 const Money = preload("money.gd")
 const Opening = preload("opening.gd")
-const Party = preload("party.gd")
+const Tactics = preload("res://rules/battle/tactics.gd")
 const Posts = preload("posts.gd")
 const Rel = preload("res://rules/core/relationships.gd")
 const Town = preload("town.gd")
-const Trip = preload("trip.gd")
+const Trip = preload("res://rules/battle/trip.gd")
 const Units = preload("units.gd")
 const Weather = preload("weather.gd")
 const Wild = preload("wildgate.gd")
@@ -142,12 +142,12 @@ static func swap_party(out: Dictionary, c: Dictionary) -> String:
 
 ## plan: "formation" or "priority" (their choices: party.gd).
 static func set_plan(plan: String, choice: String) -> bool:
-	var options: Array = Party.FORMATIONS if plan == "formation" else Party.PRIORITIES
+	var options: Array = Tactics.FORMATIONS if plan == "formation" else Tactics.PRIORITIES
 	if (
 		St.busy
 		or not options.has(choice)
 		or not plan in ["formation", "priority"]
-		or Party.party_plan(St.S)[plan] == choice
+		or Tactics.party_plan(St.S)[plan] == choice
 	):
 		return false
 	St.S[plan] = choice

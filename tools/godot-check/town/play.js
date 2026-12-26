@@ -56,8 +56,15 @@ const after = (town, { delta = {}, gone = [] }) => {
 };
 
 /** How the battles and trips went, for the last line but one. */
-const count = (all, { op, args: [kind], ret }) => {
+const count = (all, { op, args: [kind, , names], ret }) => {
   if (!ret || op === 'deeds.set_out') return;
+  // (Who may go through the portal: how often each was tried, and how often they went.)
+  if (op === 'deeds.portal') {
+    const n = (all.portal ||= {}),
+      [went, tried] = n[names] || [0, 0];
+    n[names] = [went + +ret[0], tried + 1];
+    return;
+  }
   const what = op === 'deeds.battle' ? kind : 'trip';
   if (what === 'trip' && !ret.over) return;
   const n = (all[what] ||= { over: 0, won: 0, dead: 0 });
@@ -88,7 +95,9 @@ const count = (all, { op, args: [kind], ret }) => {
           start: startOf(seed),
           talk: 'file://' + path.join(ROOT, 'js/interiortalk.js'),
           lifted: lifted(),
-          fights: `${FIGHTS}
+          // (Nobody holds the stick here: there is no march to go on with.)
+          fights: `const marchOn = () => {};
+            ${FIGHTS}
             const cut = fn => {
               const { sin, cos, atan2, pow, hypot } = Math;
               (${cutMath})();
@@ -136,7 +145,7 @@ const count = (all, { op, args: [kind], ret }) => {
         if (way === 'sync') {
           total.steps++;
           const r = ran.get(s.op) || [0, 0];
-          if (BATTLES.has(s.op)) count(fought, s);
+          if (BATTLES.has(s.op) || s.op === 'deeds.portal') count(fought, s);
           ran.set(s.op, [r[0] + 1, r[1] + (Object.keys(s.delta).length ? 1 : 0)]);
         }
         const look = { near: BATTLES.has(s.op) ? FOUGHT : NEAR, skip: SKIP },
@@ -183,7 +192,13 @@ const count = (all, { op, args: [kind], ret }) => {
   console.log(`${total.steps} steps of ${ran.size} kinds judged alone; ${total.bad} parted`);
   console.log(
     `real battles: ${Object.entries(fought)
+      .filter(([k]) => k !== 'portal')
       .map(([k, n]) => `${k} ${n.over} (${n.won} won, ${n.dead} fell)`)
+      .join(', ')}`,
+  );
+  console.log(
+    `through the portal: ${Object.entries(fought.portal || {})
+      .map(([k, [went, tried]]) => `${k} ${went} of ${tried}`)
       .join(', ')}`,
   );
   if (process.env.KINDS)

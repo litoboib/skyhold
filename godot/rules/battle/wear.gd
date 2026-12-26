@@ -1,11 +1,14 @@
-## Equipment condition on a trip (js/wear.js): it belongs to the item and follows it into bags and the stash. (Mending in
-## town is the town's.)
+## The condition of gear (js/wear.js): it belongs to the item and follows it into bags and the stash. It wears on a trip,
+## and is mended out there or in town.
 extends RefCounted
 
 const F := preload("res://rules/battle/fight.gd")
 const Num := preload("res://rules/core/num.gd")
 const Inventory := preload("res://rules/core/inventory.gd")
 const Rel := preload("res://rules/core/relationships.gd")
+const State := preload("res://rules/core/state.gd")
+const Tables := preload("res://rules/core/tables.gd")
+const Link := preload("res://rules/battle/townlink.gd")
 
 
 static func _equipped(u: F.Body) -> Array:
@@ -78,4 +81,25 @@ static func repair_field(r: F.Battle) -> bool:
 		u.atk += (next.atk - old.atk) * bond
 		u.def += next.def - old.def
 	r.mist.lastRepairAt = r.t
+	return true
+
+
+# ---------- in town ----------
+static func _gear(items: Array) -> Array:
+	return items.filter(func(it: Variant) -> bool: return it != null and not Inventory.is_con(it))
+
+
+static func repair_cost(items: Array) -> float:
+	var n := 0.0
+	for it: Dictionary in _gear(items):
+		n += 100 - Inventory.durability(it)
+	return Tables.of("economy").COST.repair * ceilf(n / 25)
+
+
+static func town_repair(items: Array) -> bool:
+	var cost := repair_cost(items)
+	if State.RUN.busy or not cost or not Link.town_pay.call(cost):
+		return false
+	for it: Dictionary in _gear(items):
+		it.durability = 100.0
 	return true

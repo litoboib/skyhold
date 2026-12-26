@@ -28,12 +28,15 @@ the top of `jointown.gd`.
 
 **Start** (a party stands in `S.champs`; each ends with the signal `raid:open`, and the battle is `F.R`):
 
-| What                  | Call                                                                                                                                                         |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| The goblin town       | `Raid.start_dungeon(1)`                                                                                                                                      |
-| A trip into the Mist  | `Raid.start_dungeon(1, {region, fed, far, kits, lantern, frame, contract})`; nothing happens if it cannot be paid (`Trip.trip_why`, `Mist.shortage` say why) |
-| A break into the town | `RaidDefense.maybe_defend()`: starts one if one waits. No time passes until the player is ready: then `R.brief = ""; R.speed = 1.0`                          |
-| The opening's street  | `OpeningStreet.start_street()`                                                                                                                               |
+| What                  | Call                                                                                                                                                 |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The goblin town       | `Raid.fight(1)`                                                                                                                                      |
+| A trip into the Mist  | `Raid.fight(1, {region, fed, far, kits, lantern, frame, contract})`; nothing happens if it cannot be paid (`Trip.trip_why`, `Mist.shortage` say why) |
+| A break into the town | `RaidDefense.maybe_defend()`: starts one if one waits. No time passes until the player is ready: then `R.brief = ""; R.speed = 1.0`                  |
+| The opening's street  | `OpeningStreet.start_street()`                                                                                                                       |
+
+`Raid.fight()` is the map's button: it refuses a party that may not go (`Raid.can_fight`) and puts the work of those who go on
+hold. Only the opening's first journey calls `Raid.start_dungeon(1)` itself, as today's game does.
 
 **In every picture**, `dt` being the seconds since the last one, 0.05 at most:
 
