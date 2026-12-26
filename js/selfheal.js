@@ -3,6 +3,8 @@
 // all of it in the tables. Three ways: the tank's Second Wind (TANK_SKILLS), a skill of type
 // `leech` (DPS_SKILLS in js/skills.js), and gear with `regen` among its stats (js/gear.js).
 import { DPS_SKILLS, TANK_SKILLS } from './skills.js';
+import { RAID } from './dungeons.js';
+import { drawOn, inEarshot } from './aggro.js';
 import { GEAR_REGEN } from './gear.js';
 import { eqBonus } from './inventory.js';
 import { emit } from './hooks.js';
@@ -68,6 +70,7 @@ export function raidWind(u, aggro, force) {
   u.rcd = K.cd;
   u.calm = 0;
   u.wind = { left: K.dur, next: 1, pow: K.pow };
+  drawOn(u, RAID.tankDraw.wind, inEarshot(u, aggro));
   R.fx.push({ k: 'ring', x: u.x, y: u.y, r: 24, t: 0.6, col: '#7dffa8' });
   if (!R.auto) emit('sound', 'wind');
   u.tag = K.n;
