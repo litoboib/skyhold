@@ -2,6 +2,7 @@
 // (samples.json beside this). Until the rules are in Godot these are what the screens are tried
 // with; afterwards they stay as the list of what a screen must be able to show.
 //   node tools/godot-check/ui/samples.js
+//   node tools/godot-check/ui/samples.js --town <file>   and the save each was shown from (for same.js)
 const fs = require('fs'),
   path = require('path');
 const { open, newGame, closeBrowser } = require('../../../tests/lib');
@@ -46,7 +47,9 @@ const LIST = ['opening', 'first', 'champions', 'town', 'map', 'battle', 'last'].
       .map(([k, [f]]) => JSON.stringify(k) + ':' + f)
       .join(',')}}`,
   );
-  const out = [];
+  const out = [],
+    towns = [],
+    file = process.argv[2] === '--town' ? process.argv[3] : '';
   for (const [i, list] of LIST.entries()) {
     if (i === 1) {
       // The opening is over: a town past it, with something of everything.
@@ -57,6 +60,17 @@ const LIST = ['opening', 'first', 'champions', 'town', 'map', 'battle', 'last'].
     for (const [name, { page: to, bare, over, state }] of Object.entries(list)) {
       try {
         const got = await page.evaluate(state);
+        if (file)
+          towns.push({
+            name,
+            ...(await page.evaluate(() => ({
+              S: plain(S),
+              ui: plain(UI),
+              now: worldNow(),
+              real: Date.now(),
+              zone: -new Date(worldNow()).getTimezoneOffset() * 60000,
+            }))),
+          });
         out.push({
           name,
           page: to,
@@ -70,7 +84,8 @@ const LIST = ['opening', 'first', 'champions', 'town', 'map', 'battle', 'last'].
   }
   await page.done();
   await closeBrowser();
-  fs.writeFileSync(path.join(__dirname, 'samples.json'), JSON.stringify(out, null, 1) + '\n');
+  if (file) fs.writeFileSync(file, JSON.stringify(towns.map((x, i) => ({ ...out[i], ...x }))));
+  else fs.writeFileSync(path.join(__dirname, 'samples.json'), JSON.stringify(out, null, 1) + '\n');
   console.log(out.length + ' samples');
   process.exit(0);
 })();

@@ -17,9 +17,18 @@ const HOME := Vector2(552, 552)
 
 static var from := Vector2(-1, -1)  # where it was dragged to, for the next time
 var view: ScrollContainer
+var strolling := {}  # who walks about on the map: [their button, how large the map is drawn]
+
+
+## Those who stroll have gone on: { k: { x, y } }.
+func folk_at(where: Dictionary) -> void:
+	for k: String in where:
+		if strolling.has(k) and is_instance_valid(strolling[k][0]):
+			strolling[k][0].position = Vector2(where[k].x, where[k].y) * strolling[k][1] - Vector2(22, 30)
 
 
 func inside(room: Control) -> void:
+	strolling = {}
 	var foot := bar()
 	view = K.scroll(sheet(), true)
 	view.name = "Map"
@@ -93,6 +102,7 @@ func sheet() -> Control:
 		s.add_child(b)
 		b.size = Vector2(44, 44)
 		b.position = Vector2(f.x, f.y) * k - Vector2(22, 30)
+		strolling[f.k] = [b, k]
 		var r := preload("res://ui/look/round.gd").make(f.c, 26)
 		r.chosen = f.get("on", false)
 		b.add_child(r)

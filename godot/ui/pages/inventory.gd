@@ -24,7 +24,7 @@ func build() -> void:
 
 func hall() -> Control:
 	var c: Dictionary = state.who[state.at]
-	var name := K.title(("☀️ " if c.get("hero") else "") + c.name, 19)
+	var name := K.title((str(c.get("crest", "☀️")) + " " if c.get("hero") else "") + c.name, 19)
 	var head := K.col([name, K.words(state.sub, {size = 12, col = Iron.MUTE})], 0)
 	var row := K.row([], 5)
 	for i: int in state.who.size():

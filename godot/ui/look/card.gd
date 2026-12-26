@@ -68,7 +68,7 @@ func build() -> void:
 	var lv := K.bold(str(int(c.get("lv", 1))), {size = 20, wrap = false, col = Iron.NUM, shade = true})
 	var small := K.bold("LV.", {size = 11, wrap = false, col = Iron.NUM, shade = true})
 	var stars := K.words("★".repeat(int(c.star)), {size = 11, wrap = false, col = Iron.NUM, shade = true})
-	var name := K.bold(("☀️ " if c.get("hero") else "") + c.name, {size = 12.5, wrap = false, shade = true})
+	var name := K.bold((str(c.get("crest", "☀️")) + " " if c.get("hero") else "") + c.name, {size = 12.5, wrap = false, shade = true})
 	for l: Label in [lv, small, stars, name]:
 		l.set_meta("over", true)
 		over.add_child(l)

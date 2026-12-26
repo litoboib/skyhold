@@ -1,0 +1,402 @@
+# The game with its real rules behind the screens: starts the town, shows the page that is open, keeps the
+# town's clock going, and hands what the player taps to taps.gd (js/ui.js draw(), js/main.js).
+# Add it to a scene and it runs. Over the streets it needs a 3D town (streets.gd); without one it shows the map.
+extends Node
+
+const C := preload("res://ui/real/tell.gd")
+const Ui := preload("res://ui/real/ui.gd")
+const Prefs := preload("res://ui/real/prefs.gd")
+const Front := preload("res://ui/real/front.gd")
+const Champs := preload("res://ui/real/champs.gd")
+const Packs := preload("res://ui/real/packs.gd")
+const Work := preload("res://ui/real/work.gd")
+const Guild := preload("res://ui/real/guild.gd")
+const Map := preload("res://ui/real/map.gd")
+const Journal := preload("res://ui/real/journal.gd")
+const Start := preload("res://ui/real/start.gd")
+const Taps := preload("res://ui/real/taps.gd")
+const Stage := preload("res://ui/stage.gd")
+const K := preload("res://ui/kit.gd")
+const Iron := preload("res://ui/look/iron.gd")
+
+const St := preload("res://rules/town/state.gd")
+const Hooks := preload("res://rules/core/hooks.gd")
+const Clock := preload("res://rules/core/clock.gd")
+const Acts := preload("res://rules/town/acts.gd")
+const After := preload("res://rules/town/aftermath.gd")
+const Burial := preload("res://rules/town/burial.gd")
+const Defenses := preload("res://rules/town/defenses.gd")
+const Homes := preload("res://rules/town/homes.gd")
+const Lodge := preload("res://rules/town/lodge.gd")
+const Opening := preload("res://rules/town/opening.gd")
+const Portal := preload("res://rules/town/portal.gd")
+const Tax := preload("res://rules/town/tax.gd")
+const Town := preload("res://rules/town/town.gd")
+const Units := preload("res://rules/town/units.gd")
+const Weather := preload("res://rules/town/weather.gd")
+
+const TICK := 30.0  # seconds from one look at the town's hours to the next
+const SOON := 500  # ms: a tap this soon after a question or a payment was meant for what was there before
+const NEAR := 30.0  # ... and so is a second tap this close to the first
+
+var stage := Stage.new()
+var streets: Node = null  # the 3D town, once it is there (streets.gd)
+var over := ""  # "settings", "journal", or ""
+var journal_said := ""
+var told := {}  # words over the page, with a button
+var question := {}  # { title, text, yes, no, then }
+var hero := false  # the page that makes a hero is open
+var skipped := {}  # the town whose player said "Not now" to that
+var since := -SOON  # when the question came up, or the tax question last changed
+var _screen := ""
+var _shown := {}
+var _next := TICK
+var _second := 1.0
+var _walk := 0.0
+var _weather := ""
+var _owed := false
+var _press := Vector2(-999, -999)
+var _press_at := -SOON
+var _twice := false
+var _down := {}
+var _warn: Control = null
+var _reason := ""
+var _names := ""
+
+
+func _ready() -> void:
+	add_child(stage)
+	Prefs.bring()
+	Ui.town = Prefs.SET.get("town", "walk")
+	stage.asked.connect(_asked)
+	stage.set_text_size(Prefs.text_size())
+	Hooks.on("redraw", draw)
+	Hooks.on("save:warning", _warning)
+	Hooks.on("death:unsaved", _unwritten)
+	Clock.clock_held(func() -> bool: return stage.turn != null or stage.shown_over[0] == "notice")
+	begin()
+
+
+func _exit_tree() -> void:
+	Hooks.off("redraw", draw)
+	Hooks.off("save:warning", _warning)
+	Hooks.off("death:unsaved", _unwritten)
+
+
+# ---------- the start ----------
+
+## The town as it was left, or a new one. Nothing is saved before finish_load().
+func begin() -> void:
+	var had: Variant = St.load_town()
+	St.set_s(had if had is Dictionary else St.fresh())
+	if St.problem:
+		note(C.t("save." + St.problem))
+	var fell: Array = Burial.bury_left()
+	if fell:
+		note(C.t("save.fell", {names = ", ".join(fell)}))
+	Defenses.check_break()
+	Town.tidy()
+	Lodge.hap_tick()
+	Ui.sel = After.party_cap()
+	_weather = weather()
+	draw()
+	St.finish_load()
+
+
+## A word to the player on the start screen.
+func note(line: String) -> void:
+	Ui.lobby_note = (Ui.lobby_note + " " + line).strip_edges()
+
+
+# ---------- what shows ----------
+
+func opening_now() -> String:
+	if Ui.view != "game" or St.busy:
+		return ""
+	if St.S.get("started") and not St.S.has("opening"):
+		Opening.mark_played()
+		return ""
+	return Opening.opening_step()
+
+
+func draw() -> void:
+	if not is_inside_tree():
+		return
+	if St.problem == "newer":
+		Ui.view = "lobby"
+	_leave()
+	_follow()
+	if Ui.view == "game" and Ui.tab == "town":
+		Acts.hero_news()
+	Town.tidy()
+	_show_page()
+	_show_over()
+
+
+## A question, and what the last tap did, are not taken along to another screen.
+func _leave() -> void:
+	var now := ",".join([Ui.view, Ui.tab, str(Ui.tab == "units" and (Ui.ugrid or Ui.usw))])
+	if now == _screen:
+		return
+	_screen = now
+	question = {}
+	Ui.forget()
+
+
+## The picked champion is kept by their place in the list: when someone above them leaves it, the page stays
+## with the same champion.
+func _follow() -> void:
+	var all := Units.all_units()
+	if _shown and Ui.usel == _shown.i and (Ui.usel >= all.size() or not is_same(all[Ui.usel].c, _shown.c)):
+		var at := -1
+		for i in all.size():
+			if is_same(all[i].c, _shown.c):
+				at = i
+		if at >= 0:
+			Ui.usel = at
+		else:
+			question = {}
+	if Ui.usel >= all.size():
+		Ui.usel = 0
+	_shown = {c = all[Ui.usel].c, i = Ui.usel} if all else {}
+
+
+## The frame round a page: which tab is lit, and the guide's words.
+func framed(tab: String, state: Dictionary, own := "tab") -> Dictionary:
+	state[own] = tab
+	state.say = C.bare(Front.tip())
+	return state
+
+
+func _show_page() -> void:
+	var step := opening_now()
+	var walks := false
+	if Ui.view == "lobby":
+		stage.show_page("lobby", Front.lobby())
+	elif Portal.town_empty() and not St.busy:
+		stage.show_page("fallen", Start.empty())
+	elif step:
+		var state := Start.opening(step)
+		walks = state.look == "town" and streets != null
+		stage.show_page("opening", state, walks)
+	else:
+		if Ui.tab == "homes" and not Homes.quarter_open():
+			Ui.tab = "town"
+		match Ui.tab:
+			"units":
+				if Ui.ugrid or Ui.usw or St.all_c().is_empty():
+					stage.show_page("units", framed("units", Champs.units()))
+				else:
+					stage.show_page("champion", framed("units", Champs.champion(), "rail"))
+			"party": stage.show_page("party", framed("units", Champs.party()))
+			"inv": stage.show_page("inventory", Packs.inventory())
+			"store": stage.show_page("store", framed("store", Champs.store()))
+			"work": stage.show_page("sheet", framed("town", Work.work()))
+			"lodge": stage.show_page("sheet", framed("town", Work.lodge()))
+			"homes": stage.show_page("sheet", framed("town", Work.homes()))
+			"def": stage.show_page("sheet", framed("town", Work.hall()))
+			"wild": stage.show_page("sheet", framed("town", Guild.guild()))
+			"synth": stage.show_page("sheet", framed("town", Champs.synth()))
+			"recruit": stage.show_page("sheet", framed("town", Work.recruit()))
+			_:
+				# (Sent to the map from the streets: once nothing is picked there, back to the streets.)
+				if Ui.tw_back and not Ui.msel:
+					Ui.tw_back = false
+					Ui.town = "walk"
+				walks = Ui.town == "walk" and streets != null and St.S.get("started", false)
+				if walks:
+					stage.show_page("street", streets.state(), true)
+				else:
+					stage.show_page("town", framed("town", Map.town()))
+	if streets:
+		streets.show_town(walks)
+
+
+func _show_over() -> void:
+	var list := tax_due()
+	if question:
+		stage.show_over("ask", {title = question.title, text = question.text, yes = question.yes, no = question.no})
+	elif told:
+		stage.show_over("told", told)
+	elif list:
+		if stage.shown_over[0] != "notice":
+			since = Time.get_ticks_msec()
+		stage.show_over("notice", Front.tax(list))
+	elif over == "settings":
+		stage.show_over("settings", Prefs.page())
+	elif Start.tailor:
+		stage.show_over("looks", Start.looks())
+	elif over == "journal" and St.S.get("started") and not St.busy:
+		stage.show_over("journal", Journal.now(journal_said))
+	elif hero or hero_wanted():
+		if not hero:
+			hero = true
+			Start.new_hero()
+		stage.show_over("creator", Start.creator())
+	else:
+		stage.show_over()
+
+
+## Those the tax question is about, once the player is free to answer it.
+func tax_due() -> Array:
+	if St.busy or Ui.view == "lobby" or St.S.get("tripReport") or stage.turn or opening_now():
+		return []
+	return Tax.tax_ask()
+
+
+## A town without a hero is offered one, once.
+func hero_wanted() -> bool:
+	return (
+		Ui.view == "game" and not St.busy and not is_same(skipped, St.S) and St.S.get("started", false) and not St.S.has("opening")
+		and not St.S.get("heroAsked") and not St.S.get("heroName") and not St.all_c().is_empty()
+	)
+
+
+## Asks before something that cannot be undone, and runs `then` only at a yes.
+func ask(words: Dictionary, then: Callable) -> void:
+	question = {title = C.bare(words.title), text = C.bare(words.text), yes = C.bare(words.yes), no = C.bare(words.no), then = then}
+	since = Time.get_ticks_msec()
+	_show_over()
+
+
+# ---------- taps ----------
+
+func _asked(what: String, with: Dictionary) -> void:
+	if stage.shown_over[0] == "ask":
+		if not what in ["yes", "no", "phone_back", "away"] or late():
+			return
+		var then: Callable = question.then
+		question = {}
+		_show_over()
+		if what == "yes":
+			then.call()
+		return
+	if stage.shown_over[0] == "notice" and Time.get_ticks_msec() - since < SOON + 200:
+		return
+	Taps.go(self, what, with)
+
+
+## Whether this tap came too soon after what is on the screen now, and was meant for what was there before.
+func late() -> bool:
+	return Time.get_ticks_msec() - since < SOON or _twice
+
+
+## The second of a double tap: it never pays, or answers.
+func twice() -> bool:
+	return _twice
+
+
+func _input(e: InputEvent) -> void:
+	var at := Vector2.INF
+	if e is InputEventScreenTouch:
+		_down[e.index] = e.pressed
+		if not e.pressed:
+			_down.erase(e.index)
+		at = e.position if e.pressed else at
+	elif e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+		if e.pressed:
+			_down.mouse = true
+		else:
+			_down.erase("mouse")
+		at = e.position if e.pressed else at
+	if at != Vector2.INF:
+		var now := Time.get_ticks_msec()
+		# (One tap is told as a finger's and as the mouse's: the same one.)
+		if now - _press_at > 5 or at.distance_to(_press) > 1:
+			_twice = now - _press_at < SOON and at.distance_to(_press) < NEAR * stage.get_window().content_scale_factor
+			_press = at
+			_press_at = now
+
+
+# ---------- the town's clock ----------
+
+func weather() -> String:
+	var x := Weather.wx_now()
+	return x.k + x.phase
+
+
+func hours() -> bool:
+	var broke := Defenses.check_break()
+	return Lodge.hap_tick() or broke
+
+
+func _process(dt: float) -> void:
+	if St.closed:
+		return
+	if _owed and _down.is_empty():
+		anew()
+	if not streets and Ui.view == "game" and Ui.tab == "town" and stage.shown[0] == "town" and Prefs.SET.get("anim", true):
+		_walk += dt
+		if _walk > 1.0 / 30:
+			var where: Dictionary = Map.stroll(_walk)
+			_walk = 0
+			if stage.page.has_method("folk_at"):
+				stage.page.folk_at(where)
+	_second -= dt
+	if _second <= 0:
+		_second = 1.0
+		Clock.world_now()
+		if not St.busy and not stage.turn and Ui.view == "game" and Portal.skip_days():
+			hours()
+			draw()
+		elif stage.shown_over[0] != "notice" and tax_due():
+			_show_over()
+	_next -= dt
+	if _next <= 0:
+		_next = TICK
+		tick()
+
+
+## Every half minute: the hours that have gone by, and the page again if anything on it changed.
+func tick() -> void:
+	Clock.world_now()
+	if St.busy:
+		return
+	if hours() or Ui.tab == "wild" or weather() != _weather or Ui.view == "lobby" or stage.shown[0] == "town":
+		# (Never from under a finger: it waits until that lifts.)
+		if _down.is_empty():
+			anew()
+		else:
+			_owed = true
+
+
+func anew() -> void:
+	_owed = false
+	_weather = weather()
+	draw()
+
+
+func _notification(what: int) -> void:
+	# (The world only moves while the game is in view: put away, it stops, and the save keeps when.)
+	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_CLOSE_REQUEST] and St.S:
+		Clock.clock_pause()
+		if St.S.get("started") and not St.busy:
+			St.save()
+
+
+# ---------- a phone that will not save ----------
+
+func _warning(reason: Variant) -> void:
+	_reason = reason if reason else ""
+	_warn_show.call_deferred()
+
+
+func _unwritten(names: Variant) -> void:
+	_names = names if names else ""
+	_warn_show.call_deferred()
+
+
+func _warn_show() -> void:
+	if _warn:
+		_warn.queue_free()
+		_warn = null
+	var why := "death" if _names else _reason
+	if not why:
+		return
+	var parts: Array = [K.words(C.bare(C.t("save.warning." + why, {name = _names})), {size = 13})]
+	if why in ["write", "backup", "none", "death"]:
+		parts.append(K.button(C.t("save.again" if _names else "save.retry"), func() -> void: St.save(), {kind = "btn", wide = 110, wrap = false}))
+	_warn = K.panel("glass", K.row(parts, 8), 8)
+	stage.add_child(_warn)
+	_warn.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	_warn.grow_vertical = Control.GROW_DIRECTION_BEGIN

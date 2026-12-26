@@ -59,7 +59,7 @@ static func turn_page() -> Control:
 	var p := Panel.new()
 	p.set_anchors_preset(Control.PRESET_FULL_RECT)
 	p.add_theme_stylebox_override("panel", Iron.box({top = Color("15110e"), low = Color("15110e"), round = 0.0}))
-	var say := K.col([K.words("📱", {size = 48, mid = true, wrap = false}), K.bold(Words.t("turn.phone"), {size = 18, mid = true, col = Color("f3e7d3")})], 14)
+	var say := K.col([K.words("📱↻", {size = 48, mid = true, wrap = false}), K.bold(Words.t("turn.phone"), {size = 18, mid = true, col = Color("f3e7d3")})], 14)
 	var m := K.inset(K.mid(say), 24)
 	say.custom_minimum_size.x = 250
 	m.set_anchors_preset(Control.PRESET_FULL_RECT)

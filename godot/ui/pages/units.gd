@@ -6,6 +6,7 @@
 # Asks "card" { i }, "hero", "swap_off", "legends".
 extends "res://ui/pages/frame.gd"
 
+const Drift := preload("res://ui/look/drift.gd")
 const Card := preload("res://ui/look/card.gd")
 
 
@@ -43,10 +44,6 @@ func legend(l: Dictionary) -> Control:
 		said.append(K.words("•  " + x))
 	if l.get("note"):
 		said.append(K.mute(l.note))
-	var pic := TextureRect.new()
-	pic.texture = load("res://ui/made/legends/" + l.pic)
-	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var pic := Drift.new(load("res://ui/made/legends/" + l.pic))
 	pic.custom_minimum_size.y = minf(size.y * 0.8, 420)
 	return K.panel("slab", K.col([pic] + said, 6), 12)
