@@ -50,7 +50,7 @@ times are **not** a phone's: this computer draws 3D without a graphics chip, and
 running beside it. The game's own thinking took only 2 to 4 thousandths of a second. Smoothness,
 heat and whether an older phone runs short of memory need a real phone.
 
-**Also looked at:** the packed Kenney and Quaternius art is free to use (CC0, licence files beside
+**Also looked at:** the packed Kenney (CC0) and Quaternius (its own licence) art is free to use in the game (licence files beside
 it). I found no licence note for the Meshy and Tripo models. The game can read compressed shapes
 but not compressed pictures (KTX2), which would be the real cure for the memory; that is a separate
 job. The single-file game has no town models, so there a bridge would be a plain grey shape.

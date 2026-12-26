@@ -965,7 +965,9 @@ Town defenses (dungeon breaks) are in 3D as well, in daylight: the broken portal
 shattered columns round a pulsing violet pool, at the top of the field; the road winding down to
 the town wall, with braziers at the gate; the town's houses behind it. There is no fog of war.
 
-The art is in `art/` (CC0, licences included). `js/assets3d.js` holds it packed for the game,
+Kenney's art is in `art/` (CC0, licence included). Quaternius' art is used under the Quaternius
+Asset License (`art/quaternius-chars/License.txt`): a game may use it freely, but the art files
+themselves may not be handed on, so they are not in this repository (see below). `js/assets3d.js` holds it packed for the game,
 squeezed to keep the download small: models quantized and compressed (meshopt; the bundled
 three.js unpacks them as they load), character skins as WebP, animation clips
 as 16-bit numbers, and kit pieces the game never builds with left out (`KIT_SKIP` in the script).
@@ -981,10 +983,12 @@ To rebuild everything from the Quaternius packs (unzipped into one folder), in o
 not there), then `pack3d`. The art scripts share their model and texture helpers in
 `scripts/glb.mjs`.
 
-The full Quaternius packs are too big for the repository; they are kept as files on its
-`art-quaternius` release (Dungeon Monsters Bestiary, Universal Base
+The Quaternius packs are downloaded from quaternius.com (Dungeon Monsters Bestiary, Universal Base
 Characters, Modular Character Outfits, Universal Animation Library 1 and 2, Fantasy Props
-MegaKit). `art/quaternius-chars`
+MegaKit). Neither the packs nor what the scripts make of them (`art/quaternius-chars`,
+`art/quaternius-props`) are kept in the repository: their licence lets a game use them, not hand
+the files on. Only `js/assets3d.js`, the game's own packed file, holds them. To change that art,
+download the packs and run `npm run art -- <folder>` first. `art/quaternius-chars`
 holds the figures and clips, made by `scripts/chars3d.mjs` from the character packs: heads, hair
 and outfits joined on one skeleton (only the base body's head and hands are kept), finger bones folded into the hands, simplified to about 2,200
 triangles; in the game they are `q-<name>` (figures) and `q-<clip>` (animations).
@@ -1436,7 +1440,7 @@ scripts/potionworth.js  What potions are worth, with and without a healer (npm r
 scripts/balancemist.js  The same for single fights in the Mist (npm run balance:mist)
 tests/              The test suite (npm test): run.js, lib.js helpers, *.test.js cases in a browser
 tests/rules/        The rules' own cases, in plain Node (npm run test:rules): lib.js, world.js
-art/                3D art (CC0): Kenney's Retro Fantasy Kit and Animated Characters Retro,
+art/                3D art: Kenney's Retro Fantasy Kit and Animated Characters Retro (CC0),
                     Quaternius' figures and clips (quaternius-chars);
                     art/fonts holds the fonts as downloaded (scripts/fonts.py trims them);
                     art/custom holds champions' own models; art/scenery, art/dungeon,
