@@ -38,7 +38,7 @@ import { streetGrass } from './square3dclutter.js';
 import { UI } from './dom.js';
 import { squeeze, SQUEEZE } from './squeeze3d.js';
 import { standsStill } from './shade3d.js';
-import { CROWD, SLIGHT, crowds, crowdAdd, obstacles, registerPlace } from './square3dsight.js';
+import { crowded, slight, crowds, crowdAdd, obstacles, registerPlace } from './square3dsight.js';
 
 // Where a town model is downloaded from: the installable app lists its copies (with the
 // champions' models), the game run from source reads them from assets/packs/, the single file
@@ -259,7 +259,7 @@ export function sqBuild() {
   // arrives (one shape a kind, so each can go when its model comes).
   SQ.standIns = {};
   const byKind = townKinds(),
-    slight = /** @type {any[]} */ ([]);
+    small = /** @type {any[]} */ ([]);
   streetCargo(scene, CARTS);
   homeDetails(scene, ROWS);
   for (const [name, list] of Object.entries(byKind)) {
@@ -272,8 +272,8 @@ export function sqBuild() {
         return g.applyMatrix4(placeMatrix(m));
       });
     // (benches, lamps, posts and fences whose models never come, in the single file, are one shape)
-    if (SLIGHT.test(name) && !townUrl(name)) {
-      slight.push(...geos);
+    if (slight(name) && !townUrl(name)) {
+      small.push(...geos);
       continue;
     }
     const o = solid(THREE.mergeGeometries(geos), lambert(0x9a9890));
@@ -281,7 +281,7 @@ export function sqBuild() {
     scene.add(o);
     // The grey shapes of a kind fade together when any of them stands between the camera and
     // your champion (the single file has only these, so they must not hide you).
-    if (!SLIGHT.test(name))
+    if (!slight(name))
       obstacles.push({
         boxes: geos.map(g => {
           g.computeBoundingBox();
@@ -294,8 +294,8 @@ export function sqBuild() {
         root: o,
       });
   }
-  if (slight.length) {
-    SQ.standIns.slight = solid(THREE.mergeGeometries(slight), lambert(0x9a9890));
+  if (small.length) {
+    SQ.standIns.slight = solid(THREE.mergeGeometries(small), lambert(0x9a9890));
     scene.add(SQ.standIns.slight);
   }
   bridgeShapes(scene);
@@ -431,7 +431,7 @@ function sqModels(/** @type {Record<string, number[][]>} */ byKind) {
         nightAdd(o, name);
         placed.push(o);
       }
-      if (CROWD.test(name))
+      if (crowded(name))
         // (Its pictures go to the graphics chip now, one model a frame: sent on the first step into a
         // street, those of every kind of house would hold up the same picture.)
         for (const { material: paint } of crowdAdd(scene, g.scene, placed, name))

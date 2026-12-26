@@ -1362,7 +1362,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   packs.js          The models kept as files of their own (assets/packs), listed by scripts/packs.mjs
   stonebridge.js    Stonebridge, the new town: its layout as numbers (streets, levels, rows of houses)
   stonebridgelanes.js  Its courtyards, back lanes, ring road and the places a walk can be sent to, as numbers
-  stonebridgedress.js  The streets' dressing as numbers: lamps, trees, benches, a fence and stones along the streets and at the doors
+  stonebridgedress.js  The streets' dressing as numbers: lamps, trees, benches, barrels, signs, pennants, a fence and stones along the streets and at the doors
   stonebridgeground.js  Its ground: how far the game draws it, heights, stairs and the canal
   stonebridgespots.js   Where each building, lot and the portal stands, and the spot before its door
   stonebridgeblock.js   What blocks walking there: buildings, stakes and what the player has built

@@ -577,8 +577,14 @@ module.exports = {
         startDungeon(1);
         R.speed = 0;
         const u = R.units.find(u => u.c.role === 'tank');
-        // Stand the tank next to a monster the party can see.
-        const g = R.gobs.find(o => !o.dead);
+        // Stand the tank next to a monster the party can see, on open ground with nobody else there:
+        // two in one place are pushed apart, and that is no step of theirs.
+        const g = R.gobs.find(
+          o =>
+            !o.dead &&
+            dClear({ x: o.x - 60, y: o.y }, o) &&
+            R.gobs.every(q => q === o || Math.hypot(q.x - o.x + 30, q.y - o.y) > 45),
+        );
         u.x = g.x - 30;
         u.y = g.y;
         u.scd = 0;

@@ -97,6 +97,7 @@
       import { STAIRS, inArc, groundY, heightAt, WHOLE } from '../../js/stonebridgeground.js';
       import { walk } from '../../js/stonebridgewalk.js';
       import { DRESS } from '../../js/stonebridgedress.js';
+      import { SIGN, gateSpots, picketSpots, signSpots } from '../../js/stonebridgetrim.js';
       // The whole town stands here, out to its wall; the game draws and walks only a part of it.
       WHOLE.on = true;
       const GREY = { ground: 0x6f7066, stone: 0x9a9890, plaza: 0xb3ada0, road: 0x8f8a7e };
@@ -1507,6 +1508,12 @@
         fence: { url: window.BROKEN_FENCE_GLB || 'broken-fence.glb', wide: 2.12 },
         stone: { url: window.MOSSY_STONE_GLB || 'mossy-stone.glb', wide: 0.4 },
       };
+      // (the cared-for things, by the names of their models)
+      for (const [name, { wide, tall }] of Object.entries(DRESS.things))
+        PROPS[name] = { url: name + '.glb', wide, tall };
+      PROPS.picket = { url: 'picket.glb' };
+      PROPS['rose-gate'] = { url: 'rose-gate.glb', tall: 2.1 };
+      for (const [name] of signSpots()) PROPS[name] = { url: name + '.glb', tall: SIGN.size };
       for (const P of Object.values(PROPS)) Object.assign(P, { spots: [], standIns: [] });
       const prop = (kind, x, z, turn = 0, size, y = 0) =>
         PROPS[kind].spots.push([x, z, turn, size, y]);
@@ -1568,6 +1575,12 @@
       for (const [x, z, turn, lean] of DRESS.posts)
         prop('post', x, z, [turn, lean], undefined, -0.08);
       for (const [x, z, turn] of DRESS.fences) prop('fence', x, z, turn, undefined, -0.03);
+      for (const [name, { spots }] of Object.entries(DRESS.things))
+        for (const s of spots) prop(name, ...s);
+      // (a picket fence is as long as its side of the garden, and always 1 high)
+      for (const [x, z, turn, long] of picketSpots()) prop('picket', x, z, turn, [long, 1]);
+      for (const [x, z, turn] of gateSpots()) prop('rose-gate', x, z, turn);
+      for (const [name, x, z, up] of signSpots()) prop(name, x, z, 0, undefined, up);
       for (const [x, z, turn, lean, size] of DRESS.stones)
         prop('stone', x, z, [turn, lean], size, -size / 4);
       // Crates, hay and a cart waiting on the river quay by the bridge.
@@ -2402,7 +2415,12 @@
             if (P.tint) m.traverse(o => o.isMesh && o.material.color.setScalar(P.tint));
             const box = new THREE.Box3().setFromObject(m),
               size = box.getSize(new THREE.Vector3()),
-              k = s => (P.tall ? (s || P.tall) / size.y : (s || P.wide) / Math.max(size.x, size.z));
+              k = s =>
+                Array.isArray(s)
+                  ? [s[0] / size.x, s[1] / size.y, s[1] / size.y]
+                  : P.tall
+                    ? (s || P.tall) / size.y
+                    : (s || P.wide) / Math.max(size.x, size.z);
             placeMany(
               m,
               P.spots.map(([x, z, turn, s, y]) => [x, z, turn, k(s), y]),

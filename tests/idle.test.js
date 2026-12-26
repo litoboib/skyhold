@@ -109,12 +109,13 @@ module.exports = {
       ok(await page.evaluate(() => window.card.isConnected), 'the card under a finger stays');
     }),
   'a big town opens its champions at once, and their pictures fill in where they are': () =>
-    withPage({ seed: 'many' }, async page => {
+    withPage({ seed: 'many', clock: true }, async page => {
       await newGame(page, 1);
       await page.evaluate(() => {
         // (The town's clock stands still. An hour of the game lasts 150 seconds, and when one has
         // passed the page is drawn anew, as it should be: a slow machine takes long enough over
-        // these pictures to meet one, and the cards the test holds would be gone.)
+        // these pictures to meet one, and the cards the test holds would be gone. It begins in the
+        // morning: an evening that fell before this would still be answered, half a minute in.)
         clockHeld(() => true);
         SET.town = 'map';
         const c = S.bench[0] || S.champs[1];
