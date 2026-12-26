@@ -6,25 +6,27 @@ const fs = require('fs'),
   path = require('path'),
   { execFileSync, spawn } = require('child_process');
 const ROOT = path.join(__dirname, '../../..'),
-  DIR = path.join(ROOT, 'dist/godot-check/battle'),
-  PARTS = Math.max(1, Math.min(4, os.availableParallelism()));
+  // (FAULT: the rules with a mistake put in on purpose, in a folder of their own: faults.js.)
+  FAULT = process.env.FAULT || '',
+  DIR = FAULT ? FAULT + '-check' : path.join(ROOT, 'dist/godot-check/battle'),
+  PARTS = process.env.ONE ? 1 : Math.max(1, Math.min(4, os.availableParallelism()));
 
 /** Makes the project Godot runs in: links to the rules, to these checks and to fresh tables. */
 function project() {
   if (!process.env.GODOT) throw new Error('Say where Godot 4.8 is: GODOT=/path/to/godot node ...');
   fs.mkdirSync(DIR, { recursive: true });
-  execFileSync('node', [path.join(ROOT, 'scripts/exportdata.mjs')], { cwd: ROOT });
+  if (!FAULT) execFileSync('node', [path.join(ROOT, 'scripts/exportdata.mjs')], { cwd: ROOT });
   fs.writeFileSync(
     path.join(DIR, 'project.godot'),
     'config_version=5\n[application]\nconfig/name="Skyhold checks"\n',
   );
   for (const [name, to] of [
-    ['rules', 'godot/rules'],
+    ['rules', FAULT || 'godot/rules'],
     ['data', 'dist/data'],
     ['checks', 'tools/godot-check/battle'],
   ]) {
     fs.rmSync(path.join(DIR, name), { force: true });
-    fs.symlinkSync(path.join(ROOT, to), path.join(DIR, name));
+    fs.symlinkSync(path.resolve(ROOT, to), path.join(DIR, name));
   }
 }
 /** Runs checks/<script>.gd with these words; stops at any error Godot reports. Gives what it printed. */
