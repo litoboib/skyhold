@@ -20,4 +20,10 @@ export const PACKS = {
     rigged: true,
     clips: ['Running', 'Walking', 'Dead', 'Idle_9', 'Right_Hand_Sword_Slash', 'Shield_Push_Left'],
   },
+  'healer-meshy': {
+    kb: 301,
+    tris: 4884,
+    rigged: true,
+    clips: ['Running', 'Walking', 'Charged_Spell_Cast_1', 'Dead', 'Idle_9'],
+  },
 };
