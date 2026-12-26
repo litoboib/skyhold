@@ -4,7 +4,8 @@ module.exports = () => {
   const b64 = a => {
     const u = new Uint8Array(a.buffer, a.byteOffset, a.byteLength);
     let s = '';
-    for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000));
+    for (let i = 0; i < u.length; i += 0x8000)
+      s += String.fromCharCode(...u.subarray(i, i + 0x8000));
     return btoa(s);
   };
   const pictures = new Map(),
@@ -21,10 +22,12 @@ module.exports = () => {
     }
     return pictures.get(im).id;
   };
+  // Things that look the same share one paint, however many copies of it the game keeps (each wall has its
+  // own, to fade by itself): Godot stores a picture once for every paint.
+  const same = new Map();
   const paint = m => {
-    if (!paints.has(m))
-      paints.set(m, {
-        id: paints.size,
+    if (!paints.has(m)) {
+      const p = {
         kind: m.type.replace(/^Mesh|Material$/g, ''),
         color: m.color?.toArray() || [1, 1, 1],
         map: m.map ? picture(m.map) : null,
@@ -38,7 +41,14 @@ module.exports = () => {
         depthWrite: m.depthWrite,
         add: m.blending === THREE.AdditiveBlending,
         size: m.size,
-      });
+        crisp: m.map?.magFilter === THREE.NearestFilter,
+        raw: m.toneMapped === false, // (as it is: neither the film curve nor the haze)
+        glow: m.emissive?.clone().multiplyScalar(m.emissiveIntensity).toArray() || null,
+      };
+      const key = JSON.stringify(p);
+      if (!same.has(key)) same.set(key, { id: same.size, ...p });
+      paints.set(m, same.get(key));
+    }
     return paints.get(m).id;
   };
   const floats = (a, n = a.itemSize, to = v => v) => {
@@ -84,8 +94,39 @@ module.exports = () => {
     });
     return out;
   };
+  /** A figure of rigid parts, each fixed to one bone: a mesh for each bone, from where that bone is. */
+  const limbs = o => {
+    const g = o.geometry.toNonIndexed(),
+      bones = o.skeleton.bones,
+      out = new THREE.Group();
+    bones.forEach((b, i) => {
+      const at = new THREE.Vector3().setFromMatrixPosition(o.skeleton.boneInverses[i]).negate(),
+        part = new THREE.BufferGeometry(),
+        keep = [];
+      for (let k = 0; k < g.attributes.position.count; k++)
+        if (g.attributes.skinIndex.getX(k) === i) keep.push(k);
+      for (const [key, n] of [
+        ['position', 3],
+        ['normal', 3],
+        ['color', g.attributes.color.itemSize],
+      ]) {
+        const a = new Float32Array(keep.length * n);
+        keep.forEach((k, j) => {
+          for (let c = 0; c < n; c++)
+            a[j * n + c] =
+              g.attributes[key].getComponent(k, c) - (key === 'position' ? at.getComponent(c) : 0);
+        });
+        part.setAttribute(key, new THREE.BufferAttribute(a, n));
+      }
+      const m = new THREE.Mesh(part, o.material);
+      m.name = o.name + '_' + ['root', 'body', 'left', 'right'][i];
+      out.add(m);
+    });
+    return out;
+  };
   window.BAKE = {
     things,
-    take: () => ({ paints: [...paints.values()], pictures: [...pictures.values()] }),
+    limbs,
+    take: () => ({ paints: [...same.values()], pictures: [...pictures.values()] }),
   };
 };

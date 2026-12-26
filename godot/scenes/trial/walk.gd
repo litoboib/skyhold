@@ -16,6 +16,7 @@ var label := Label.new()
 var asked := {}
 var times: Array[float] = []
 var told := 0.5
+var record := {}  # a minute of townspeople from today's game (tools/godot-check/scenes/townfolk.js)
 var began := Time.get_ticks_msec()
 
 
@@ -24,9 +25,23 @@ func _ready() -> void:
 		var p := a.split("=")
 		if p.size() == 2:
 			asked[p[0]] = p[1]
+		elif p[0]:
+			asked[p[0]] = "1"
 	add_child(town)
-	hero.setup(asked.get("who", "tank-meshy"), town.data.rigs[asked.get("who", "tank-meshy")])
 	add_child(hero)
+	var who: String = asked.get("who", "tank-meshy")
+	var c := {name = "Trial", role = "tank", hero = true, col = "#8a5a3a", eq = {main = {k = "sword", b = "sword"}, off = {k = "shield"}}}
+	if town.data.rigs.has(who):
+		c.model = who
+	elif who.contains(":"):  # role:class:weapon
+		var w := who.split(":")
+		c = {name = who, role = w[0], cls = w[1], eq = {main = {b = w[2]}}}
+	hero.setup(c, town.data.rigs)
+	var ring := Shapes.new()
+	ring.add(ring_shape(), Color.WHITE)
+	var gold := Paint.light(Color("ffd34d"))
+	var circle := town.thing(ring.mesh(), Paint.make({plain = true, through = true, both = true, tint = Vector4(gold.x, gold.y, gold.z, 0.8)}), Transform3D.IDENTITY, false, hero)
+	circle.position.y = 0.02
 	if asked.has("at"):
 		var p: PackedFloat64Array = (asked.at as String).split_floats(",")
 		at = Vector2(p[0], p[1])
@@ -35,10 +50,50 @@ func _ready() -> void:
 	town.zoom = float(asked.get("zoom", "1.62"))
 	town.hour(asked.get("hour", "day"))
 	town.light.shadows = asked.get("shadows", "1") == "1"
+	var file := Models.MADE + "town/folk.json"
+	if FileAccess.file_exists(file) and asked.get("folk", "1") == "1":
+		record = JSON.parse_string(FileAccess.get_file_as_string(file))
+	get_viewport().scaling_3d_scale = float(asked.get("sharp", "1"))
+	get_viewport().msaa_3d = int(asked.get("smooth", "1")) as Viewport.MSAA
+	if asked.has("lots"):
+		town.lots.show_lots(asked.lots.split(","))
 	screen()
 	print("built in %d ms" % (Time.get_ticks_msec() - began))
 	if asked.has("shot"):
 		shoot()
+	if asked.has("time"):
+		clock_parts()
+
+
+# How long each part of the town takes for one picture, while walking: --  time
+func clock_parts() -> void:
+	var sums := {}
+	for i in 400:
+		people()
+		at = town.ground.walk(at, Vector2.from_angle(i / 60.0) * SPEED / 60)
+		var t := Time.get_ticks_usec()
+		town.follow(at.x, at.y, 1.0 / 60)
+		sums.all = sums.get("all", 0) + Time.get_ticks_usec() - t
+		for part: String in ["air", "lots", "folk", "animals", "residents", "trades"]:
+			t = Time.get_ticks_usec()
+			town.get(part).step(1.0 / 60)
+			sums[part] = sums.get(part, 0) + Time.get_ticks_usec() - t
+	for part: String in sums:
+		print("%s %.2f ms" % [part, sums[part] / 400000.0])
+	get_tree().quit()
+
+
+func ring_shape() -> Array:
+	var p := PackedVector3Array()
+	var n := PackedVector3Array()
+	var t := PackedInt32Array()
+	for i in 25:
+		var v := Vector3(cos(TAU * i / 24), 0, sin(TAU * i / 24))
+		p.append_array([v * 0.26, v * 0.33])
+		n.append_array([Vector3.UP, Vector3.UP])
+		if i:
+			t.append_array([i * 2, i * 2 - 1, i * 2 - 2, i * 2, i * 2 + 1, i * 2 - 1])
+	return [p, n, t]
 
 
 func _query() -> PackedStringArray:
@@ -49,7 +104,13 @@ func _query() -> PackedStringArray:
 
 func shoot() -> void:
 	label.visible = asked.has("label")
-	for i in 12:
+	# Only the last pictures are drawn, which is much quicker on a computer without a graphics chip. This needs
+	# --fixed-fps 60, and must go if the scene ever gets GPU particles.
+	RenderingServer.render_loop_enabled = false
+	for i in int(asked.get("wait", "12")):
+		await get_tree().process_frame
+	RenderingServer.render_loop_enabled = true
+	for i in 5:
 		await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(asked.shot)
 	print(numbers())
@@ -128,6 +189,34 @@ func _unhandled_input(e: InputEvent) -> void:
 		push = ((e.position - thumb_from) / STICK).limit_length(1)
 
 
+# Where the townspeople of the record are now. It runs to its end and back again.
+func people() -> void:
+	if asked.has("line"):  # some people side by side, to compare with today's game: line=<file>,<which row>
+		var row: Array = JSON.parse_string(FileAccess.get_file_as_string(asked.line.split(",")[0]))[int(asked.line.split(",")[1])]
+		var all := []
+		for i in row.size():
+			var x := at.x - 2 + i * 0.8
+			all.append({id = i, c = row[i], x = x, z = at.y + 0.35, moves = false, face = [x, 30]})
+		town.folk.show_people(all)
+		return
+	if not record:
+		return
+	var steps: int = record.people[0].steps.size()
+	var t := fposmod(town.time / float(record.every), steps * 2 - 2)
+	if t > steps - 1:
+		t = steps * 2 - 2 - t
+	var i := mini(int(t), steps - 2)
+	var out := []
+	for p: Dictionary in record.people:
+		var a: Array = p.steps[i]
+		var b: Array = p.steps[i + 1]
+		out.append({
+			id = p.id, c = p.c, x = lerpf(a[0], b[0], t - i), z = lerpf(a[1], b[1], t - i), moves = a[2] == 1, pose = a[3],
+			face = a[4] if a[4] is Array else null, duty = a[5]
+		})
+	town.folk.show_people(out)
+
+
 func _process(dt: float) -> void:
 	var way := push
 	var keys := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
@@ -141,7 +230,9 @@ func _process(dt: float) -> void:
 		at = town.ground.walk(at, way * SPEED * minf(dt, 0.1))
 		hero.face(atan2(way.x, way.y), dt)
 	hero.pace("run" if moving else "idle")
+	hero.move(dt)
 	hero.position = Vector3(at.x, town.ground.height(at.x, at.y), at.y)
+	people()
 	town.follow(at.x, at.y, dt)
 	count(dt)
 
@@ -159,9 +250,10 @@ func count(dt: float) -> void:
 	var sum := 0.0
 	for t in times:
 		sum += t
-	label.text = "%d pictures a second, slowest 1 in 20: %d ms\n%s\nshadows %s, sharpness %d%%, %s" % [
+	label.text = "%d pictures a second, slowest 1 in 20: %d ms, sums %.1f ms\n%s\nshadows %s, sharpness %d%%, %s" % [
 		roundi(times.size() / sum),
 		roundi(sorted[int(sorted.size() * 0.95)] * 1000),
+		Performance.get_monitor(Performance.TIME_PROCESS) * 1000,
 		numbers(),
 		"on" if town.light.shadows else "off",
 		roundi(get_viewport().scaling_3d_scale * 100),

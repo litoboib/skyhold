@@ -13,13 +13,16 @@ var _lit := PackedFloat32Array()  # how bright each copy's windows are
 var _boxes: Array[AABB] = []
 var _hidden := {}  # copy -> its see-through things
 var _fades := false
+var _shadeless := false  # its shadow goes too while it is seen through
+var _nodes := {}  # each crowd's node
 var _now := PackedInt32Array()
 var _thrown := PackedInt32Array()
 
 
 ## parts: what the model is made of ([mesh, where, paint, see-through paint]); spots: where its copies stand.
-func setup(parts: Array, spots: Array[Transform3D], fades: bool) -> void:
+func setup(parts: Array, spots: Array[Transform3D], fades: bool, shadeless := false) -> void:
 	_spots = spots
+	_shadeless = shadeless
 	_fades = fades
 	_lit.resize(spots.size())
 	var whole := AABB()
@@ -49,7 +52,9 @@ func _many(mesh: Mesh, paint: Material, layer: int) -> MultiMesh:
 	node.multimesh = many
 	node.material_override = paint
 	node.layers = layer
+	node.visible = false
 	add_child(node)
+	_nodes[many] = node
 	return many
 
 
@@ -66,7 +71,7 @@ func windows(copy: int, how: float) -> void:
 		_lit[copy] = how
 		_now.clear()
 		for i in _hidden.get(copy, []):
-			(i as GeometryInstance3D).set_instance_shader_parameter("lit", how)
+			((i as GeometryInstance3D).material_override as ShaderMaterial).set_shader_parameter("alone", how)
 
 
 func size() -> int:
@@ -84,7 +89,7 @@ func draw(planes: Array[Plane], light: Light) -> void:
 	for i in _spots.size():
 		var at := _balls[i]
 		var r := _reach[i]
-		if light.shades(at, r, planes):
+		if not (_shadeless and _hidden.has(i)) and light.shades(at, r, planes):
 			thrown.append(i)
 		if _hidden.has(i):
 			continue
@@ -107,6 +112,7 @@ func draw(planes: Array[Plane], light: Light) -> void:
 
 func _fill(many: MultiMesh, which: PackedInt32Array, at: Transform3D, lit: bool) -> void:
 	many.visible_instance_count = which.size()
+	(_nodes[many] as Node3D).visible = which.size() > 0
 	for k in which.size():
 		many.set_instance_transform(k, _spots[which[k]] * at)
 		if lit:
@@ -126,7 +132,8 @@ func clear_sight(eye: Vector3, from: Vector3) -> void:
 			for part in _parts:
 				var m := MeshInstance3D.new()
 				m.mesh = part.mesh
-				m.material_override = part.through
+				m.material_override = (part.through as Material).duplicate()
+				(m.material_override as ShaderMaterial).set_shader_parameter("alone", _lit[i])
 				m.transform = _spots[i] * (part.at as Transform3D)
 				m.layers = Paint.MAIN
 				add_child(m)

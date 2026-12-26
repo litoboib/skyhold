@@ -1,12 +1,24 @@
 // Anything solid or see-through (paint.gd says which of the pieces it has).
 #include "res://scenes/paint/light.gdshaderinc"
 uniform vec4 tint = vec4(1.0);
+uniform vec4 over = vec4(1.0); // laid over all of a figure: struck, burning, fading
 #ifdef PICTURE
+#ifdef CRISP
+uniform sampler2D picture : filter_nearest_mipmap, repeat_enable;
+#else
 uniform sampler2D picture : filter_linear_mipmap_anisotropic, repeat_enable;
+#endif
+#ifdef DRIFTS
+uniform vec2 drift; // how far the picture has moved
+#endif
 #endif
 #ifdef PANES
 uniform sampler2D panes : filter_linear_mipmap, repeat_enable;
+uniform float alone = 0.0; // how bright the windows are of one that is not part of a crowd
 varying flat float lit;
+#endif
+#ifdef GLOWS
+uniform vec3 glow;
 #endif
 #ifdef ROOFS
 varying flat float house;
@@ -21,7 +33,7 @@ void vertex() {
 	up = mat3(MODEL_MATRIX) * NORMAL;
 	far = -(VIEW_MATRIX * w).z;
 #ifdef PANES
-	lit = INSTANCE_CUSTOM.x;
+	lit = INSTANCE_CUSTOM.x + alone;
 #endif
 #ifdef ROOFS
 	vec2 stands = floor(MODEL_MATRIX[3].xz * 4.0 + 0.5);
@@ -32,7 +44,11 @@ void vertex() {
 void fragment() {
 	vec4 c = tint;
 #ifdef PICTURE
+#ifdef DRIFTS
+	vec4 p = texture(picture, UV + drift);
+#else
 	vec4 p = texture(picture, UV);
+#endif
 #ifdef CUT
 	if (p.a < CUT) {
 		discard;
@@ -43,6 +59,7 @@ void fragment() {
 #ifdef CORNERS
 	c *= COLOR;
 #endif
+	c *= over;
 #ifdef PLAIN
 	vec3 light = c.rgb;
 #else
@@ -62,8 +79,15 @@ void fragment() {
 #ifdef PANES
 	light += as_light(texture(panes, UV).rgb) * lit;
 #endif
+#ifdef GLOWS
+	light += glow;
 #endif
+#endif
+#ifdef RAW
+	ALBEDO = on_screen(as_shown(clamp(light, 0.0, 1.0)));
+#else
 	ALBEDO = finished(light, far);
+#endif
 #ifdef SEE_THROUGH
 	ALPHA = c.a;
 #endif

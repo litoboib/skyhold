@@ -38,7 +38,9 @@ export function document(things, kit) {
     const n = index.length / 3,
       out = new Float32Array(n * 9);
     for (let i = 0; i < n; i++) {
-      const [a, b, c] = [0, 1, 2].map(k => pos.subarray(index[i * 3 + k] * 3, index[i * 3 + k] * 3 + 3)),
+      const [a, b, c] = [0, 1, 2].map(k =>
+          pos.subarray(index[i * 3 + k] * 3, index[i * 3 + k] * 3 + 3),
+        ),
         u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]],
         v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]],
         f = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]],
@@ -69,9 +71,15 @@ export function document(things, kit) {
     const name = `${t.name.replace(/[^\w-]+/g, '-') || 'thing'}-${i}`,
       pos = bytes(t.pos, Float32Array),
       nor = t.nor && bytes(t.nor, Float32Array),
-      prim = doc.createPrimitive().setMaterial(material(t.paint)).setMode(t.points ? 0 : 4),
+      prim = doc
+        .createPrimitive()
+        .setMaterial(material(t.paint))
+        .setMode(t.points ? 0 : 4),
       put = (key, type, array) =>
-        prim.setAttribute(key, doc.createAccessor().setType(type).setArray(array).setBuffer(buffer));
+        prim.setAttribute(
+          key,
+          doc.createAccessor().setType(type).setArray(array).setBuffer(buffer),
+        );
     mat4.place(t.matrix, pos, nor);
     put('POSITION', 'VEC3', pos);
     if (nor) put('NORMAL', 'VEC3', nor);

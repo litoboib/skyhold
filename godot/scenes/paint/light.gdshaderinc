@@ -79,7 +79,11 @@ vec3 light_on(vec3 at, vec3 n) {
 	vec3 l = mix(floor_light, sky_light, 0.5 + 0.5 * n.y);
 	float facing = dot(n, sun_way);
 	if (facing > 0.0) {
+#ifdef OPEN
+		l += sun_light * facing;
+#else
 		l += sun_light * facing * sunlit(at, n);
+#endif
 	}
 	return l + lamp(lamp_at_0, lamp_hue_0, at, n) + lamp(lamp_at_1, lamp_hue_1, at, n);
 }

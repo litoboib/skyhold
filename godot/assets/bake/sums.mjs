@@ -4,9 +4,14 @@ export const mat4 = {
   place(m, pos, nor) {
     // (normals go by the cofactors, right also for things stretched unevenly)
     const [a, b, c, , d, e, f, , g, h, i] = m,
-      n = [e * i - f * h, f * g - d * i, d * h - e * g, c * h - b * i, a * i - c * g, b * g - a * h].concat(
-        [b * f - c * e, c * d - a * f, a * e - b * d],
-      ),
+      n = [
+        e * i - f * h,
+        f * g - d * i,
+        d * h - e * g,
+        c * h - b * i,
+        a * i - c * g,
+        b * g - a * h,
+      ].concat([b * f - c * e, c * d - a * f, a * e - b * d]),
       sign = a * n[0] + b * n[1] + c * n[2] < 0 ? -1 : 1;
     for (let k = 0; k < pos.length; k += 3) {
       const [x, y, z] = [pos[k], pos[k + 1], pos[k + 2]];

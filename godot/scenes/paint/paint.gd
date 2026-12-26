@@ -10,7 +10,9 @@ static var _shade: ShaderMaterial
 
 ## what: which pieces it has. picture, panes: textures. corners: colours at the corners. plain: takes no light.
 ## through: see-through; add: laid over as light. both: seen from both sides. cut: where a picture is cut off.
-## roofs: a house's roof colours. dots: points. boned: whether bones move it.
+## roofs: a house's roof colours. dots: points. crisp: the dots of its picture stay sharp. glow: light of its own.
+## drifts: its picture moves. raw: shown as it is, without the film curve and the haze.
+## open: no shadow falls on it.
 static func make(what: Dictionary) -> ShaderMaterial:
 	var lines: Array[String] = ["shader_type spatial;"]
 	var modes: Array[String] = ["unshaded", "fog_disabled"]
@@ -23,7 +25,17 @@ static func make(what: Dictionary) -> ShaderMaterial:
 		lines.append("#define SEE_THROUGH")
 	lines.insert(1, "render_mode %s;" % ", ".join(modes))
 	for piece: Array in [
-		["picture", "PICTURE"], ["panes", "PANES"], ["corners", "CORNERS"], ["plain", "PLAIN"], ["both", "BOTH_SIDES"], ["roofs", "ROOFS"]
+		["picture", "PICTURE"],
+		["panes", "PANES"],
+		["corners", "CORNERS"],
+		["plain", "PLAIN"],
+		["both", "BOTH_SIDES"],
+		["roofs", "ROOFS"],
+		["crisp", "CRISP"],
+		["glow", "GLOWS"],
+		["drifts", "DRIFTS"],
+		["raw", "RAW"],
+		["open", "OPEN"],
 	]:
 		if what.get(piece[0]):
 			lines.append("#define " + piece[1])
@@ -38,7 +50,7 @@ static func make(what: Dictionary) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = _shaders[code]
 	m.set_shader_parameter("tint", what.get("tint", Vector4.ONE))
-	for key: String in ["picture", "panes", "size"]:
+	for key: String in ["picture", "panes", "size", "glow"]:
 		if what.get(key):
 			m.set_shader_parameter(key, what[key])
 	m.render_priority = what.get("order", 0)

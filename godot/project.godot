@@ -20,11 +20,16 @@ window/handheld/orientation=4
 [importer_defaults]
 
 scene={
-"gltf/embedded_image_handling": 2,
+"gltf/embedded_image_handling": 1,
 "meshes/create_shadow_meshes": false,
 "meshes/ensure_tangents": false,
 "meshes/generate_lods": false,
 "meshes/light_baking": 0
+}
+texture={
+"compress/mode": 2,
+"detect_3d/compress_to": 0,
+"mipmaps/generate": true
 }
 
 [input_devices]

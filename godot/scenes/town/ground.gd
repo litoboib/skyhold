@@ -52,3 +52,12 @@ func walk(from: Vector2, by: Vector2) -> Vector2:
 		else:
 			break
 	return from
+
+
+## Whether one can go straight from one spot to another.
+func clear(from: Vector2, to: Vector2) -> bool:
+	var n := maxi(1, ceili(from.distance_to(to) / 0.2))
+	for i in range(1, n + 1):
+		if not can_step(from.lerp(to, float(i - 1) / n), from.lerp(to, float(i) / n)):
+			return false
+	return true

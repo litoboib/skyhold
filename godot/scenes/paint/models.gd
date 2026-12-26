@@ -39,7 +39,13 @@ static func paint(part: Array, note: Dictionary, more := {}) -> ShaderMaterial:
 		add = p.add,
 		dots = p.kind == "Points",
 		size = p.get("size", 0.0),
+		crisp = p.get("crisp", false),
+		raw = p.get("raw", false),
+		open = not note.take and p.kind == "Lambert",
 		order = clampi(roundi(note.order), -100, 100) if p.transparent else 0,
 	}
+	var glow: Variant = p.get("glow")
+	if glow and (glow[0] or glow[1] or glow[2]):
+		what.glow = Vector3(glow[0], glow[1], glow[2])
 	what.merge(more, true)
 	return Paint.make(what)
