@@ -112,6 +112,7 @@ module.exports = Object.fromEntries(
         await page.keyboard.press('Escape');
         eq(await now(page), [false, 2000, none], 'Escape');
         await page.tap('[data-hw="0"]');
+        await page.waitForSelector('#ask[open]');
         await page.waitForTimeout(600);
         await page.tap('#ask [data-ask=yes]');
         eq(await now(page), [false, 500, [null, 2, null, null, 0, null]], 'bought');
@@ -130,6 +131,7 @@ module.exports = Object.fromEntries(
         eq(await page.locator('[data-hw]').count(), 0, 'the town cannot pay for house 1');
         await page.tap('[data-hm="4"]');
         await page.tap('[data-hw="1"]');
+        await page.waitForSelector('#ask[open]');
         await page.waitForTimeout(600);
         await page.tap('#ask [data-ask=yes]');
         eq(await now(page), [false, 500, [null, 2, null, null, 1, null]], 'given');

@@ -383,6 +383,7 @@ module.exports = {
         const look = setInterval(() => {
           if (!window.trip?.()) return;
           window.carried = window.trip().mist.crystals;
+          window.began = window.trip().t;
           clearInterval(look);
         }, 0);
       });
@@ -391,7 +392,12 @@ module.exports = {
       const r = await page.evaluate(() => {
         const run = trip(),
           m = run.mist,
-          before = [m.duration, run.t >= 39.9 && run.t < 80, S.trip.team.length, window.carried];
+          before = [
+            m.duration,
+            window.began >= 39.9 && window.began < 80 && run.t >= window.began,
+            S.trip.team.length,
+            window.carried,
+          ];
         tripLook();
         raidHud(true);
         const clock = document.getElementById('rtop').textContent;

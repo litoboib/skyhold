@@ -43,6 +43,7 @@ module.exports = {
         SQ.x = p.door[0];
         SQ.z = p.door[1] - 3; // (on the West Gate street, which its door faces)
         SQ.path = [];
+        SQ.look.set(SQ.x, 0, SQ.z); // (looked at from the start, not over forty pictures)
         TW.men = [TW.you]; // (nobody strolls in front of it: a tap would pick them)
       });
       await page.evaluate(
