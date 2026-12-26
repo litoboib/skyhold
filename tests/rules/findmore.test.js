@@ -48,7 +48,8 @@ module.exports = {
           const paid = m.crystals - n,
             left = m.rations;
           let hungry = 0,
-            died = 0;
+            died = 0,
+            lived = 0;
           // (Only the days and their meals, with nothing else going on.)
           while (r.t < m.duration - 5) {
             r.t += 5;
@@ -56,9 +57,10 @@ module.exports = {
             const day = Math.floor((r.t - 0.1) / m.hour / 24) + 1;
             if (!hungry && r.units.some(u => u.unfed)) hungry = day;
             if (!died && r.units.some(u => u.dead)) died = day;
+            lived = r.units.filter(u => !u.dead).length;
           }
           const want = died
-            ? t('find.traveler.starve', { day: died })
+            ? t(lived ? 'find.traveler.starve' : 'find.traveler.starveAll', { day: died })
             : hungry
               ? t('find.traveler.hungry', { day: hungry })
               : t('find.traveler.enough');

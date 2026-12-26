@@ -36,15 +36,8 @@ export function raidAlive() {
 export function raidAggro() {
   return R.gobs.filter(g => !g.dead && g.aggro);
 }
-// Whether the news that the leader fell is up (js/delve.js): it stays its whole time.
-const fellUp = () => R.msgT > 0 && R.msg === R.fellMsg;
-export function raidToast(m) {
-  // (Other news waits until that has been read: the last of it, shown from raidStep.)
-  if (fellUp() && m !== R.fellMsg) return void (R.msgNext = m);
-  R.msg = m;
-  R.msgT = 3;
-  R.msgNext = '';
-}
+// (Not over the news that the leader fell: js/raidnews.js.)
+export const raidToast = m => tell(R, m);
 // Bodies are kept this far apart (the end of raidStep). A boss is wider than the others, so it is
 // reached, and reaches, from that much further off: with one reach for all, a boss and those who
 // fight it hand to hand were pushed out of each other's reach, and stood there for ever.
@@ -60,6 +53,7 @@ export const reachOf = g => g.rng || 22 + wider(g);
 // Who the party marches behind: the tank, else the first still standing.
 const tank0 = alive => alive.find(u => u.beh === 'tank') || alive[0];
 import { mistMeals } from './mist.js';
+import { fellUp, tell } from './raidnews.js';
 import { tankFoe } from './aggro.js';
 import { closeIn, standBack } from './fightstand.js';
 import { guards } from './mistfoes.js';
@@ -76,7 +70,7 @@ import { raidMoveTo, raidNearestGob, raidPriorityTarget, raidWake } from './raid
 const kept = u => (u.fights && !u.fights.dead && !shielded(u.fights, u) ? u.fights : null);
 // A warning locks onto a point. Moving out works even without a dash (js/dash.js).
 // (Not over the news of a death, nor after it: by then the circle has gone off.)
-const warnCircle = () => fellUp() || raidToast(t('raid.circle'));
+const warnCircle = () => fellUp(R) || raidToast(t('raid.circle'));
 // The player's Camp button. Waking the party puts the player in charge: left to itself it would
 // go straight back to bed.
 export function raidCamp() {
@@ -348,7 +342,13 @@ export function raidStep(dt) {
       !g.aggro &&
       (!R.mist || !g.returning) &&
       R.t >= g.spawnAt &&
-      alive.some(u => rdist(u, g) < RAID.aggroR && dClear(u, g) && guards(R, g, u))
+      alive.some(
+        u =>
+          Math.abs(u.x - g.x) < RAID.aggroR && // (most of the map is further off than this alone)
+          rdist(u, g) < RAID.aggroR &&
+          dClear(u, g) &&
+          guards(R, g, u),
+      )
     )
       raidWake(g);
   });

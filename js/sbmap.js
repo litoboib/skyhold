@@ -462,11 +462,14 @@ export function sbMapBind(root) {
       // The part of the view the panel leaves free.
       free0 = onRight ? 0 : pw,
       free1 = v.clientWidth - (onRight ? pw : 0),
+      // What the bar or the building cards at the foot leave free.
+      foot = root.querySelector('.bb')?.getBoundingClientRect().top ?? Infinity,
+      free2 = Math.min(v.clientHeight, foot - v.getBoundingClientRect().top),
       sx = x - UI.mscroll.l,
       sy = y - UI.mscroll.t;
     const { l, t } = UI.mscroll;
     if (sx < free0 + 30 || sx > free1 - 30) UI.mscroll.l = x - (free0 + free1) / 2;
-    if (sy < 60 || sy > v.clientHeight - 70) UI.mscroll.t = y - v.clientHeight / 2;
+    if (sy < 60 || sy > free2 - 30) UI.mscroll.t = y - (30 + free2) / 2;
     if (UI.mscroll.l !== l || UI.mscroll.t !== t) UI.mscroll.home = false;
   }
   shownSel = UI.msel;

@@ -2,7 +2,7 @@
 // Map's data-act, the town walk's data-ta) keeps a table here, and each system's own file puts its
 // answers in as it loads: `MAP_BUTTONS.on('trip', openTrip)`. So a new button is its picture and its
 // answer in one file, its system's; the screen only looks the name up (act in js/map.js, twAct in
-// js/townwalk.js). This file imports nothing, so any file may fill a table while it loads.
+// js/townwalk.js, inAct in js/interior.js). This file imports nothing, so any file may fill a table while it loads.
 
 /**
  * What answers a button: given what follows the name (the rest of a name that only starts as
@@ -57,6 +57,10 @@ function table() {
 export const MAP_BUTTONS = table();
 /** The buttons of the town you walk (data-ta, with data-tv as their value). */
 export const WALK_BUTTONS = table();
+/** The buttons of a room you are in (data-ia; those of its furniture, starting with b, are
+ * js/interiorbuild.js's). One noted 'thing' is for a piece of furniture picked, and comes before
+ * anything said to a person; the others after. */
+export const ROOM_BUTTONS = table();
 
 /** The place a button's value names: a lot by its number, anything else by its word.
  * @param {string | undefined} value */

@@ -289,6 +289,11 @@ body:has(#raid:not([hidden])) #save-warning:not([hidden]) {
 .fairy .fi {
   font-size: calc(22px * var(--ts, 1));
 }
+/* Behind a battle or a room, which fill the screen, she keeps still: a movement nobody sees still
+   had the phone go over the page's styles for every picture. */
+body:has(:is(#raid, #inside):not([hidden])) .fairy .fi {
+  animation-play-state: paused;
+}
 #fsay {
   margin: 0;
   background: var(--panel);

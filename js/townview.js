@@ -19,6 +19,7 @@ import { dropPost, waiting } from './posts.js';
 import { draw } from './ui.js';
 import { an, enchant, enchChance, enchCost, jLv, jobNote, slots, wRank, wSpeed } from './town.js';
 import { MAP_BUTTONS } from './buttons.js';
+import { page } from './pages.js';
 
 // A job's output per hour and its total so far, worded from the plain numbers in JOB.
 /** @param {{ x?: number, dec?: number, unit?: string, text?: string }} f @param {number} r */
@@ -213,4 +214,10 @@ MAP_BUTTONS.on('openwk', () => {
   UI.esel = UI.erune = null;
   UI.emsg = '';
   UI.wmsg = '';
+});
+
+// The workers' page (js/pages.js).
+page('work', 'work', 'tt', el => {
+  el.innerHTML = workHtml();
+  bindWork(el);
 });
