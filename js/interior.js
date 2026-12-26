@@ -22,7 +22,7 @@ import { conversation } from './interiortalk.js';
 import { roomSay } from './roomsay.js';
 import { inDraw } from './interiordraw.js';
 import { buildToggle, buildHtml, buildTap, buildAct } from './interiorbuild.js';
-import { MAP_BUTTONS, WALK_BUTTONS, placeKey } from './buttons.js';
+import { MAP_BUTTONS, ROOM_BUTTONS, WALK_BUTTONS, placeKey } from './buttons.js';
 /** @type {any} */ // the room being walked, or null (its fields are not typed yet)
 export let IN = null;
 
@@ -197,32 +197,46 @@ function inReach() {
   }
   inPanel();
 }
+// A tap on one of the panel's buttons (data-ia), each answered by whoever put its name in
+// ROOM_BUTTONS (js/buttons.js): a pose on the furniture picked first, then anything said to the
+// person picked, then the rest.
 function inAct(a) {
-  if (a.startsWith('pose') && IN.sel?.q) {
-    IN.you.pose = a.slice(4);
+  const button = ROOM_BUTTONS.of(a);
+  if (button?.note === 'thing' && IN.sel?.q) return button.go();
+  const s = IN && IN.sel;
+  if (s && s.m && IN.you.c && conversation(IN, a, 'ia')) inPanel();
+  else if (button && button.note !== 'thing') button.go();
+}
+ROOM_BUTTONS.starting(
+  'pose',
+  pose => {
+    IN.you.pose = pose;
     IN.msg = t('in.posing');
     return inPanel();
-  }
+  },
+  'thing',
+);
+// You are now the person picked.
+ROOM_BUTTONS.on('swap', () => {
   const s = IN && IN.sel;
-  if (s && s.m && IN.you.c && conversation(IN, a, 'ia')) {
-    inPanel();
-  } else if (a === 'swap' && s && s.m) {
-    IN.you.mine = false;
-    if (!IN.you.c) IN.men = IN.men.filter(m => m !== IN.you);
-    IN.you = s.m;
-    s.m.mine = true;
-    s.m.path = [];
-    IN.sel = null;
-    IN.msg = t('walk.youAre', { name: s.m.c.name });
-    inPanel();
-  } else if (a === 'openwk' || a === 'openlg' || a === 'opendef') {
-    const key = IN.key;
-    inClose();
-    UI.msel = key;
-    act(a);
-    draw();
-  }
-}
+  if (!s || !s.m) return;
+  IN.you.mine = false;
+  if (!IN.you.c) IN.men = IN.men.filter(m => m !== IN.you);
+  IN.you = s.m;
+  s.m.mine = true;
+  s.m.path = [];
+  IN.sel = null;
+  IN.msg = t('walk.youAre', { name: s.m.c.name });
+  inPanel();
+});
+// Out of the room to the page of the building it is in.
+ROOM_BUTTONS.on('openwk openlg opendef', (_, a) => {
+  const key = IN.key;
+  inClose();
+  UI.msel = key;
+  act(a);
+  draw();
+});
 export function inPanel() {
   const el = document.getElementById('ipan');
   if (!el) return;

@@ -22,9 +22,9 @@ function lesson() {
   if (k === 'strike' && aimsOwn(R.units[0])) return t('open.lesson.shoot');
   return t('open.lesson.' + k, { name: R.units[0].name });
 }
-/** What the top bar says of it. */
+/** What the top bar says of it: the goblins left, as in every other battle. */
 export const streetTop = () =>
-  `<b>${t('open.streetName')}</b><span>👺 ${R.killed}/${R.gobs.length}</span>`;
+  `<b>${t('open.streetName')}</b><span>👺 ${R.gobs.length - R.killed}/${R.gobs.length}</span>`;
 
 /** Shows the lesson, or puts it away when another battle is on (from raidHud, js/raidscreen.js). */
 export function streetHud(/** @type {boolean} */ full) {

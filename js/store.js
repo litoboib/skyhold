@@ -5,6 +5,7 @@ import { S, save } from './core.js';
 import { UI, tapRepeats } from './dom.js';
 import { townMoney, townPay } from './money.js';
 import { draw } from './ui.js';
+import { page } from './pages.js';
 
 export function storeHtml() {
   S.skins = S.skins || [];
@@ -56,3 +57,9 @@ export function bindStore(el) {
       }),
   );
 }
+
+// The Store page (js/pages.js).
+page('store', 'store', 'ts', el => {
+  el.innerHTML = storeHtml();
+  bindStore(el);
+});

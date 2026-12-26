@@ -72,7 +72,7 @@ function journalPage(message = '') {
     body =
       card(
         t('journal.dispatch'),
-        `<p>${loose.length ? t('journal.ready', { names: esc(loose.map(x => x.name).join(', ')) }) : t('journal.count', { n: people.length })} · ${j.rep >= 8 ? t('journal.trusted') : j.rep < 0 ? t('journal.distrusted') : t('journal.new')}</p>${button('tab', t('journal.review'), 'Quests')}`,
+        `<p>${loose.length ? t('journal.ready', { names: esc(loose.map(x => x.name).join(', ')) }) : t(people.length === 1 ? 'journal.countOne' : 'journal.count', { n: people.length })} · ${j.rep >= 8 ? t('journal.trusted') : j.rep < 0 ? t('journal.distrusted') : t('journal.new')}</p>${button('tab', t('journal.review'), 'Quests')}`,
       ) +
       visitorCard() +
       card(
@@ -152,7 +152,7 @@ function journalPage(message = '') {
     if (until > worldNow())
       body += card(
         t('journal.infirmary'),
-        `<p>${t('journal.recovering', { n: playMinLeft(until) })}</p>${button('treat', t('journal.treat'), '', S.res.herbs < 2)}`,
+        `<p>${t(playMinLeft(until) === 1 ? 'journal.recoveringOne' : 'journal.recovering', { n: playMinLeft(until) })}</p>${button('treat', t('journal.treat'), '', S.res.herbs < 2)}`,
       );
   } else if (tab === 'Bonds') {
     if (!b) body = t('journal.noBonds');
@@ -176,7 +176,7 @@ function journalPage(message = '') {
         .map(([key, [name, w, s]]) =>
           card(
             name,
-            `<small>${t('journal.cost', { wood: w, stone: s })}</small> ${button('build', j.decor.includes(key) ? t('journal.built') : t('journal.build'), key, j.decor.includes(key) || S.res.wood < Number(w) || S.res.stone < Number(s))}`,
+            `<small>${t(s ? 'journal.cost' : 'journal.costWood', { wood: w, stone: s })}</small> ${button('build', j.decor.includes(key) ? t('journal.built') : t('journal.build'), key, j.decor.includes(key) || S.res.wood < Number(w) || S.res.stone < Number(s))}`,
           ),
         )
         .join('');

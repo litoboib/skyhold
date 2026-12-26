@@ -69,6 +69,12 @@
 #inside .stick-home {
   bottom: 60px;
 }
+/* (On a low screen a room's words take two lines in larger letters: it stands over them.) */
+@media (max-height: 480px) {
+  #inside .stick-home {
+    bottom: calc(60px + (var(--ts, 1) - 1) * 120px);
+  }
+}
 /* The stick's outline makes room for the furniture, below or at the side. */
 #inside:has(#ibuild.on) .stick-home {
   display: none;
@@ -282,6 +288,11 @@ body:has(#raid:not([hidden])) #save-warning:not([hidden]) {
 }
 .fairy .fi {
   font-size: calc(22px * var(--ts, 1));
+}
+/* Behind a battle or a room, which fill the screen, she keeps still: a movement nobody sees still
+   had the phone go over the page's styles for every picture. */
+body:has(:is(#raid, #inside):not([hidden])) .fairy .fi {
+  animation-play-state: paused;
 }
 #fsay {
   margin: 0;

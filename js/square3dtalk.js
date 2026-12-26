@@ -346,6 +346,9 @@ const called = new WeakMap();
 // As you come up to a shopkeeper or a champion they greet you, in the small box low in the middle
 // (js/callbox.js): one at a time, not the same one over and over, and never over a panel.
 function callsYou() {
+  // (Whoever you are talking with has no need to call you over again as you turn away.)
+  const mate = TW.msg && TW.talk?.msg === TW.msg ? TW.talk.keeper || TW.sel?.m : null;
+  if (mate) called.set(mate, TW.t + CALLS.again);
   if (
     TW.msg ||
     TW.guide ||

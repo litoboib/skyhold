@@ -5,6 +5,7 @@ import { loadInfo } from './pack.js';
 import { save, rnd } from './core.js';
 import { dispatchHunt } from './mistfoes.js';
 import { t } from './text.js';
+import { tell } from './raidnews.js';
 
 const pool = ['hunt', 'relic', 'trade', 'defend'];
 export function board(s, region) {
@@ -125,8 +126,7 @@ export function chooseEvent(r, index) {
     c = m.contract;
   const action = choices[c.kind][index];
   if (q.why) {
-    r.msg = q.why;
-    r.msgT = 3;
+    tell(r, q.why);
     return false;
   }
   c.action = action;

@@ -63,6 +63,7 @@ module.exports = {
     'raiddefense.js',
     'raidresults.js',
     'raidmap.js',
+    'raidnews.js',
     'thirty.js',
     'mist.js',
     'money.js',
