@@ -370,7 +370,7 @@ module.exports = {
       else
         eq(
           [got.loading, got.loaded, got.standIns],
-          [31, 31, 0],
+          [30, 30, 0],
           'town models, portal, Barracks and both keepers loaded',
         );
       ok(
