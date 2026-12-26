@@ -134,6 +134,7 @@
 }
 /* The button for what is near waits while a panel or the furniture row needs its spot. */
 #townwalk:has(#tpan:not([hidden]) button) > .nbub,
+#inside:has(#ipan:not([hidden]) button) > .nbub,
 #inside:has(#ibuild.on) > .nbub {
   display: none;
 }

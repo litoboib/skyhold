@@ -37,6 +37,63 @@ const over = (page, a, b) =>
     },
     [a, b],
   );
+/** Which of the boxes a lie over which of the boxes b (none of a in sight: said so). */
+const clash = (page, a, b) =>
+  page.evaluate(
+    ([a, b]) => {
+      const seen = q =>
+          [...document.querySelectorAll(q)]
+            .filter(e => e.checkVisibility({ visibilityProperty: true }))
+            .map(e => ({ e, r: e.getBoundingClientRect() })),
+        name = e => e.id || e.dataset.ra || e.className || e.textContent.trim();
+      const all = seen(a);
+      if (!all.length) return ['none of ' + a];
+      return all.flatMap(({ e, r }) =>
+        seen(b)
+          .filter(
+            ({ e: o, r: q }) =>
+              o !== e &&
+              Math.min(r.right, q.right) - Math.max(r.left, q.left) > 1 &&
+              Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top) > 1,
+          )
+          .map(({ e: o }) => name(e) + ' over ' + name(o)),
+      );
+    },
+    [a, b],
+  );
+/** Those whose words stand on more than one line. */
+const twoLines = (page, sel) =>
+  page.evaluate(
+    sel =>
+      [...document.querySelectorAll(sel)]
+        .filter(e => e.checkVisibility())
+        .filter(e => {
+          const words = document.createRange(),
+            walk = document.createTreeWalker(e, NodeFilter.SHOW_TEXT),
+            rows = [];
+          for (let n; (n = walk.nextNode());) {
+            words.selectNodeContents(n);
+            rows.push(...[...words.getClientRects()].filter(r => r.width));
+          }
+          // (On one line, every piece reaches below the top of every other.)
+          return Math.max(...rows.map(r => r.top)) >= Math.min(...rows.map(r => r.bottom)) - 1;
+        })
+        .map(e => e.textContent.trim()),
+    sel,
+  );
+/** A party of three out in the Mist, watched, led by hand, with the clock stopped and nobody about. */
+const inMist = async page => {
+  await newGame(page, 3);
+  await page.evaluate(() => {
+    S.res.food = 60;
+    fight(1, { fed: 7, region: 'woods' });
+    for (const g of R.gobs) Object.assign(g, { dead: true, downAt: 1e9 });
+    R.mist.rollAt = 1e9;
+    byItself(R, false);
+    R.speed = 0;
+    raidHud(true);
+  });
+};
 
 module.exports = {
   'Settings, the hero creator, the party, a champion and a place: every button is as high as a thumb':
@@ -231,4 +288,204 @@ module.exports = {
     });
     eq(gap >= -2, true, `${size}: ${gap} pixels between them`);
   }),
+  'on a trip the buttons along the bottom stand on one line, clear of the stick, the skills and the arrow':
+    each(async (page, size) => {
+      await inMist(page);
+      for (const ts of [1, 1.15, LARGEST])
+        for (const awake of [false, true]) {
+          await text(page, ts);
+          const shown = await page.evaluate(awake => {
+            // Hurt, with nothing awake: Rest. Something awake: Stay close, with its tick.
+            Object.assign(R.gobs[0], { dead: false, aggro: awake, x: 5, y: 5 });
+            R.lead.hp = R.lead.max / 4;
+            R.close = awake;
+            R.mist.kits = 10;
+            raidHud(true);
+            return [...document.querySelectorAll('.rbar > button')].filter(e => e.checkVisibility())
+              .length;
+          }, awake);
+          const at = `${size}, letters x ${ts}, ${awake ? 'Stay close' : 'Rest'}`;
+          eq(shown, 5, at + ': pack, camp, by hand, rest or stay close, to town');
+          eq(await low(page, '.rbar > button'), [], at);
+          eq(await twoLines(page, '.rbar > button'), [], at + ': one line each');
+          eq(
+            await clash(
+              page,
+              '.rbar > button, #rswitch button',
+              '.stick-home, #rwheel .rwb, #rdash',
+            ),
+            [],
+            at,
+          );
+        }
+    }),
+  'a find put aside: its button lies on no portrait, job or news, and the open card cuts neither':
+    each(async (page, size) => {
+      await inMist(page);
+      await page.evaluate(() => {
+        Object.assign(R.mist, { ask: null, askIn: 0, last: null, finds: [] });
+        R.mist.contract = {
+          ...board(S, 'woods').find(q => q.kind === 'rescue'),
+          x: R.lead.x,
+          y: R.lead.y,
+        };
+        tickFinds(R, 0.05);
+      });
+      const say = () =>
+        page.evaluate(async () => {
+          raidToast(t('find.traveler.shared', { n: 75 })); // (the longest news of a trip)
+          R.msgT = 60;
+          raidHud(true);
+          // (What stands above it is measured a picture later.)
+          for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
+        });
+      const lines = '#rcontract .contractNote, #rmsg.on';
+      await page.waitForSelector('#finddlg.field[open]');
+      for (const ts of [1, 1.15, LARGEST]) {
+        await text(page, ts);
+        await say();
+        eq(await clash(page, '#finddlg', lines), [], `${size}, letters x ${ts}: the card`);
+      }
+      await page.tap('#finddlg [data-ans="aside"]');
+      await page.waitForSelector('#findagain', { state: 'visible' });
+      for (const ts of [1, 1.15, LARGEST]) {
+        await text(page, ts);
+        await say();
+        const at = `${size}, letters x ${ts}: the way back`;
+        eq(await low(page, '#findagain'), [], at);
+        await page.waitForSelector('#rmsg.on', { state: 'visible' });
+        eq(
+          await clash(page, '#findagain', lines + ', #rparty .rpm, #rtop, .stick-home, #rmapb'),
+          [],
+          at,
+        );
+      }
+    }),
+  'the potions laid out can be tapped with a monster’s card open': each(async (page, size) => {
+    await newGame(page, 3);
+    await page.evaluate(() => {
+      startDungeon(1);
+      R.speed = 0;
+      const inv = (R.lead.c.inv = Array(10).fill(null));
+      ['potionS', 'tonicS', 'potionM', 'tonicM'].forEach((k, i) => (inv[i] = { k, q: 3 }));
+      raidHud(true);
+    });
+    await page.tap('.rwb.potx');
+    await page.waitForSelector('.rpots .rpk');
+    for (const ts of [1, LARGEST]) {
+      await text(page, ts);
+      const under = await page.evaluate(() => {
+        infoShow(R.gobs[0]);
+        raidHud(true);
+        return [...document.querySelectorAll('.rpots .rpk')]
+          .filter(e => {
+            const r = e.getBoundingClientRect();
+            return !e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+          })
+          .map(e => e.textContent);
+      });
+      eq(under, [], `${size}, letters x ${ts}`);
+    }
+  }),
+  'with ten defenders a monster’s card leaves every skill and portrait free': each(
+    async (page, size) => {
+      await newGame(page, 7);
+      await page.evaluate(() => {
+        S.breakQ = 1;
+        startDefense();
+        byId('rgo').click();
+        R.speed = 0;
+        raidSelect(R.units[1]);
+      });
+      for (const ts of [1, 1.15, LARGEST]) {
+        await text(page, ts);
+        await page.evaluate(async () => {
+          infoShow(R.gobs[0]);
+          raidHud(true);
+          for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
+        });
+        eq(
+          await clash(page, '#rinfo', '#rwheel .rwb, #rparty .rpm, #rtop'),
+          [],
+          `${size}, letters x ${ts}`,
+        );
+      }
+    },
+  ),
+  'Find a landmark follows the text size and lies on no name as the map opens': each(
+    async (page, size) => {
+      await newGame(page, 3);
+      const letters = [];
+      for (const ts of [1, 1.15, LARGEST]) {
+        await text(page, ts);
+        await page.evaluate(() => {
+          Object.assign(UI, { tab: 'town', msel: null, mscroll: null });
+          SET.town = 'map';
+          draw();
+        });
+        const at = `${size}, letters x ${ts}`;
+        eq(await low(page, '.sbFinder select'), [], at);
+        eq(await clash(page, '.sbFinder', '.sbp .sbb, .hud > *, .bb, #fsay'), [], at);
+        letters.push(
+          await page.evaluate(() =>
+            parseFloat(getComputedStyle(qs(document, '.sbFinder select')).fontSize),
+          ),
+        );
+      }
+      eq(letters[2] > letters[0] * 1.2, true, `${size}: larger (${letters})`);
+      // With a place chosen, its Walk button too.
+      await page.selectOption('.sbFinder select', { index: 1 });
+      eq(await low(page, '.sbFinder :is(select, button:not([hidden]))'), [], size);
+      const inside = await page.evaluate(() => {
+        const a = qs(document, '.sbFinder').getBoundingClientRect(),
+          b = qs(document, '.sbmv').getBoundingClientRect();
+        return a.left >= b.left && a.right <= b.right;
+      });
+      eq(inside, true, size + ': within the map');
+    },
+  ),
+  'what a workshop needs is read whole, clear of the button, as its panel opens': async () => {
+    for (const viewport of [...PHONES, { width: 844, height: 390 }])
+      await withPage({ viewport, touch: true, seed: 'phonefit' }, async page => {
+        await newGame(page, 3);
+        // (Stores as they are after a while: the longer the numbers, the more room they take.)
+        await page.evaluate(() => {
+          Object.assign(S.res, { wood: 2400, stone: 1800 });
+          S.manaCrystals = 3600;
+        });
+        for (const ts of [1, 1.15, LARGEST])
+          for (const place of ['blacksmith', 'apothecary', 'smithy', 'apoth']) {
+            await text(page, ts);
+            const at = `${place}, ${viewport.width}x${viewport.height}, letters x ${ts}`;
+            const hid = await page.evaluate(place => {
+              const waits = place in WAITS;
+              Object.assign(UI, {
+                tab: 'town',
+                mscroll: null,
+                msel: waits ? place : S.plots.findIndex(p => !p),
+                bk: waits ? null : place,
+              });
+              SET.town = 'map';
+              draw();
+              const panel = qs(document, '.ip'),
+                box = panel.getBoundingClientRect(),
+                go = qs(panel, '.pb').getBoundingClientRect(),
+                rows = [...panel.querySelectorAll('.pd, .mh, .mb em')];
+              return [
+                ...(rows.length < 4 ? ['only ' + rows.length + ' rows'] : []),
+                ...(go.height < 39.5 || go.bottom > box.bottom + 1 ? ['the button'] : []),
+                ...rows
+                  .filter(e => {
+                    const words = document.createRange();
+                    words.selectNodeContents(e);
+                    const r = words.getBoundingClientRect();
+                    return r.bottom > go.top + 1 || r.top < box.top || r.right > box.right;
+                  })
+                  .map(e => e.textContent),
+              ];
+            }, place);
+            eq(hid, [], at);
+          }
+      });
+  },
 };

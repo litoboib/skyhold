@@ -182,6 +182,17 @@ async function build() {
   if (html.split(threeAt).length !== 2) throw new Error('three.js was not found in the built file');
   const threeFile = `three.${sha(three).slice(0, 8)}.js`;
   fs.writeFileSync(path.join(app, threeFile), three);
+  // Emberlyn's portrait too, the one large picture in the page: it hardly ever changes, and every
+  // update brought it along. (The other pictures and the fonts stay in the page: they are small, and
+  // on screen at once.) It is in the page once, as a text of its own; spaces fill the room it had, so
+  // that crash reports still point at the right column.
+  const picture = fs.readFileSync(path.join(root, 'assets/emberlyn.webp')),
+    pictureFile = `emberlyn.${sha(picture).slice(0, 8)}.webp`,
+    pictureAt = `"data:image/webp;base64,${picture.toString('base64')}"`;
+  if (html.split(pictureAt).length !== 2)
+    throw new Error("Emberlyn's portrait was not found once in the built file");
+  for (const f of fs.readdirSync(app)) if (/^emberlyn\./.test(f)) fs.rmSync(path.join(app, f));
+  fs.writeFileSync(path.join(app, pictureFile), picture);
   const ver = sha(html + JSON.stringify(packs)).slice(0, 10);
   // Optional offline Great Square edition. Keep the regular compact build and app unchanged.
   if (process.env.STONEBRIDGE === '1') {
@@ -203,6 +214,7 @@ async function build() {
     // (An empty line stays in its place, so that crash reports still point at the right line. The name
     // comes first in the page: the offline helper looks for it there.)
     .replace(art, '')
+    .replace(pictureAt, () => `"${pictureFile}"`.padEnd(pictureAt.length))
     // (As many empty lines as three.js had, for the same reason. On a weak signal it is asked for
     // twice more before the game starts: without it the town is a flat map until the next visit.)
     .replace(
@@ -214,11 +226,11 @@ async function build() {
         '<script>\n' +
         '\n'.repeat(three.split('\n').length),
     )
-    // (The offline helper keeps both files with the page: it reads their names here.)
+    // (The offline helper keeps these files with the page: it reads their names here.)
     .replace(
       '<head>',
       () =>
-        `<head><script>window.SKYHOLD_ART = '${artFile}'; window.SKYHOLD_LIB = '${threeFile}';</script>`,
+        `<head><script>window.SKYHOLD_ART = '${artFile}'; window.SKYHOLD_LIB = '${threeFile}'; window.SKYHOLD_PIC = '${pictureFile}';</script>`,
     )
     .replace(
       '</head>',

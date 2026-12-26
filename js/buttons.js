@@ -57,7 +57,7 @@ function table() {
 export const MAP_BUTTONS = table();
 /** The buttons of the town you walk (data-ta, with data-tv as their value). */
 export const WALK_BUTTONS = table();
-/** The buttons of a room you are in (data-ia; those of its furniture, starting with b, are
+/** The buttons of a room you are in (data-ia; while you furnish it, they are
  * js/interiorbuild.js's). One noted 'thing' is for a piece of furniture picked, and comes before
  * anything said to a person; the others after. */
 export const ROOM_BUTTONS = table();

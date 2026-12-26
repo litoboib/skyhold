@@ -32,7 +32,7 @@ function devPanel() {
     'Win this battle': () => {
       if (!R || R.over) return 'No battle is running.';
       R.gobs.forEach(g => (g.dead = true));
-      raidFinish(R.mode !== 'defense', false);
+      raidFinish(R.mode !== 'defense');
       return 'Battle won.';
     },
     'Unlock next level': () => {

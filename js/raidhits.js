@@ -228,8 +228,8 @@ export function raidShotLands(u, g) {
   R.txt.push({ x: g.x, y: g.y - 14, s: t('raid.miss'), col: '#b8c0cc', t: 0.8 });
   return false;
 }
-// One attack from champion u against monster g.
-export function raidStrike(u, g) {
+// One attack from champion u against monster g. swung: it is under way already (js/freeshot.js).
+export function raidStrike(u, g, swung = false) {
   const B = R.buff,
     crit =
       openWound(u, g) ||
@@ -248,7 +248,7 @@ export function raidStrike(u, g) {
       B.Pierce > 0 || u.c.cls === 'Mage' || u.c.cls === 'Necromancer' || (u.rw && u.rw.pierce);
   const hit = s => Math.max(1, u.atk * s * cm * rm * RAID.heroDmg - (pierce ? 0 : g.def));
   u.ambush = 0;
-  emit('fx', 'lunge', u, g);
+  if (!swung) emit('fx', 'lunge', u, g);
   if (u.rw) {
     for (let i = 0; i < u.rw.shots; i++)
       if (raidShotLands(u, g)) raidHurtGob(g, hit(u.rw.hit), u, crit ? 'crit' : '');

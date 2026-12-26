@@ -46,7 +46,7 @@ module.exports = {
         raidHurtGob(g, 10, a, '');
         const linked = cd > R.t && cd === g.comboAt;
         a.hp = 1;
-        raidFinish(false, true);
+        raidFinish(false);
         const injured = a.c.recoveringUntil > worldNow();
         townAction('treat', a.c);
         return [locked, dodged, linked, injured, !a.c.recoveringUntil];

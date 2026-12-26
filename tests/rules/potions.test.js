@@ -126,6 +126,89 @@ module.exports = {
       eq([r.two, r.four], [true, true], 'a better Apothecary can');
     }),
 
+  'every size is paid whole as it is ordered, at its own price for each, and one short buys none':
+    () =>
+      withGame({ seed: 'brew' }, async game => {
+        await game.found(4);
+        await brewer(game, 4);
+        const r = await game.evaluate(() => {
+          const p = S.plots[0],
+            bad = [],
+            have = cost => {
+              S.manaCrystals = cost.crystals;
+              Object.assign(S.res, { herbs: cost.herbs, food: cost.food });
+            },
+            left = () => [S.manaCrystals, S.res.herbs, S.res.food];
+          for (const k of POTIONS)
+            for (let n = 1; n <= BREW.most; n++) {
+              const price = POTION[k].cost,
+                all = Object.fromEntries(Object.entries(price).map(([g, v]) => [g, v * n]));
+              // Exactly enough, and then one short of each thing in turn.
+              have(all);
+              const stock = S.res[k] || 0,
+                yes = brewStart(p, k, n);
+              if (!yes || left().join() !== '0,0,0') bad.push([k, n, left()]);
+              if ((S.res[k] || 0) !== stock) bad.push([k, n, 'there before it was brewed']);
+              delete p.brew;
+              for (const g in all) {
+                have({ ...all, [g]: all[g] - 1 });
+                const was = left().join();
+                if (brewStart(p, k, n) || p.brew || left().join() !== was) bad.push([k, n, g]);
+              }
+            }
+          return bad;
+        });
+        eq(r, [], 'orders that took the wrong price');
+      }),
+
+  'only the living drink, in a battle that is going on, and a potion gives no shield or other help':
+    () =>
+      withGame({ seed: 'whodrinks' }, async game => {
+        await game.found(1);
+        const r = await game.evaluate(() => {
+          window.skyAuto = true;
+          startDungeon(1);
+          if (R.raf) cancelAnimationFrame(R.raf);
+          const u = R.units[0],
+            // What drinking k changes about them, their health and mana aside.
+            drink = k => {
+              u.c.inv = [{ k, q: 1 }, ...Array(9).fill(null)];
+              Object.assign(u, { hp: 1, mp: 0, bagCd: 0 });
+              const mark = () => [
+                  u.wall || 0,
+                  u.bub || 0,
+                  (u.hots || []).length,
+                  u.calm,
+                  u.atk,
+                  u.def,
+                ],
+                was = mark().join();
+              raidUseItem(u, 0);
+              return [u.c.inv[0], mark().join() === was];
+            },
+            alive = POTIONS.map(drink);
+          const refused = set => {
+            u.c.inv[0] = { k: 'potionL', q: 1 };
+            Object.assign(u, { hp: 0, mp: 0, bagCd: 0 });
+            set();
+            raidUseItem(u, 0);
+            return [u.hp, u.c.inv[0].q];
+          };
+          const dead = refused(() => (u.dead = true)),
+            over = refused(() => ((u.dead = false), (R.over = true)));
+          return { alive, dead, over };
+        });
+        eq(r.alive, Array(6).fill([null, true]), 'drunk, and nothing but health or mana changed');
+        eq(
+          [r.dead, r.over],
+          [
+            [0, 1],
+            [0, 1],
+          ],
+          'the dead, and after the end: nothing, and it is kept',
+        );
+      }),
+
   'stopping gives back what the unfinished ones cost, never more': () =>
     withGame({ seed: 'brew' }, async game => {
       await game.found(4);

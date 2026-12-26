@@ -303,23 +303,23 @@ module.exports = {
       ok(r.inn > 55 && r.inn < 57, 'The Inn’s front door is the furthest: ' + r.inn);
     }),
 
-  'the College stair can be climbed, and leads no further while the College is not drawn': () =>
+  'the College stair is not there while the College is not drawn: flat ground to walk over': () =>
     town(async game => {
       const r = await game.evaluate(() => {
-        const s = STAIRS.find(s => s.name === 'College Steps');
-        let [x, z] = [s.x + s.dx * (s.len + 1), s.z + s.dz * (s.len + 1)];
-        const foot = heightAt(x, z);
-        for (let i = 0; i < 200; i++) ({ x, z } = walk(x, z, -s.dx * 0.1, -s.dz * 0.1));
+        const s = STAIRS.find(s => s.name === 'College Steps'),
+          mid = [s.x + (s.dx * s.len) / 2, s.z + (s.dz * s.len) / 2];
         return [
-          foot,
-          +heightAt(x, z).toFixed(2),
-          Math.hypot(x - s.x, z - s.z) < 0.7,
-          // The ground beyond is drawn flat, so that is where a champion stands on it.
+          stairThere(s),
+          heightAt(...mid),
+          blocked(...mid),
+          // Straight across where its high sides stood.
+          clear(mid[0] - s.dz * 3, mid[1] + s.dx * 3, mid[0] + s.dz * 3, mid[1] - s.dx * 3),
+          PLACES.placed.some(p => p[0] === 'stair-small'),
           heightAt(...at(COLLEGE.deg, 54)),
           heightAt(...at(10, 40)),
         ];
       });
-      eq(r, [0, 3.6, true, 0, 2.4], 'foot, top, at its top step, beyond it, the terrace');
+      eq(r, [false, 0, false, true, false, 0, 2.4], 'gone, flat, open, not drawn; the terrace');
     }),
 
   'the people working and playing in the streets keep clear of every house, on empty and built lots':

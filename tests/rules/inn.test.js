@@ -316,7 +316,7 @@ module.exports = {
         work();
         fight(1);
         out.push(jobs());
-        raidFinish(false, true);
+        raidFinish(false);
         raidClose();
         work();
         fight(1, {});

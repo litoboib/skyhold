@@ -397,11 +397,17 @@ body:has(#lobby:not([hidden])) #tripchip {
 .rwrap:has(.rinfo:not([hidden])) #rcontract {
   visibility: hidden;
 }
-/* The bar's buttons between the two touch controls. */
+/* The bar's buttons between the two touch controls. All five stand beside the portraits on one line,
+   whatever the text size (a second line would lie on the stick and the skills): beside the portraits,
+   gaps and edges (226px) the row holds about 24 letters' worth of words. */
+#raid.mistRun .rbar {
+  container-type: inline-size;
+  gap: 5px;
+}
 #raid.mistRun .rbar button {
   min-width: 40px;
-  padding-inline: clamp(6px, 1.45vw, 14px);
-  font-size: calc(clamp(12px, 2.1vw, 16px) * var(--ts, 1));
+  padding-inline: clamp(6px, 1.3cqw, 14px);
+  font-size: min(calc(clamp(12px, 2.1vw, 16px) * var(--ts, 1)), (100cqw - 226px) / 24);
 }
 #raid #rpack.heavy {
   border-color: #e79c65;

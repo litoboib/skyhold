@@ -177,20 +177,20 @@ module.exports = {
       );
       eq(r[2], 50, 'the prize, once it is back');
     }),
-  'only a dungeon win pays crystals; turning back at once does not': () =>
+  'only a dungeon win pays crystals; a party beaten at once is paid none': () =>
     withGame({ seed: 'pay' }, async game => {
       await game.found(0);
       const r = await game.evaluate(() => {
         const all = () => townMoney() + portal().held,
-          play = (win, back) => {
+          play = win => {
             const before = all();
             fight(1);
-            raidFinish(win, back);
+            raidFinish(win);
             raidForget();
             RUN.busy = false;
             return all() - before;
           };
-        return [play(false, true), play(true, false)];
+        return [play(false), play(true)];
       });
       eq(r, [0, 60], 'crystals');
     }),
@@ -210,7 +210,7 @@ module.exports = {
               delveStep(0);
             });
             const found = R.haul;
-            raidFinish(win, !win);
+            raidFinish(win);
             const told = R.result.match(/next win today would pay ◆(\d+)|no more crystals/);
             raidForget();
             RUN.busy = false;
@@ -226,7 +226,7 @@ module.exports = {
       eq(
         r[0],
         [
-          [0, 10, null, true], // the chest's crystals stay behind with a retreat
+          [0, 10, null, true], // the chest's crystals stay behind with a loss
           [60, 0, '30', true],
           [30, 0, '15', true],
           [15, 0, '7', true],

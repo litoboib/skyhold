@@ -51,14 +51,17 @@ export const groundY = (/** @type {number} */ x, /** @type {number} */ z) =>
  * downhill (dx, dz) for len, width wide, from height top to bottom in steps of rise.
  * kind: the stone model it is drawn with (the grey box's TERRACE_STONE), or 'ramp': no steps, the
  * street itself slopes (js/square3dramp.js draws it). Walking is the same on both: an even climb.
+ * to: the level it leads to, for one the game leaves out until that level is drawn (stairThere).
  * @typedef {{ name: string, x: number, z: number, dx: number, dz: number, width: number,
- *   len: number, top: number, bottom: number, rise: number, kind: 'grand' | 'stair' | 'ramp' }} Stair
+ *   len: number, top: number, bottom: number, rise: number, kind: 'grand' | 'stair' | 'ramp',
+ *   to?: import('./stonebridge.js').Level }} Stair
  */
 /**
  * @param {string} name @param {number} x @param {number} z
  * @param {number} dir the way down, as facing() gives it (along its -z)
  * @param {number} width @param {'grand' | 'stair' | 'ramp'} kind
- * @param {{ top?: number, bottom?: number, rise?: number, run?: number }} [o]
+ * @param {{ top?: number, bottom?: number, rise?: number, run?: number,
+ *   to?: import('./stonebridge.js').Level }} [o]
  * @returns {Stair}
  */
 function stair(name, x, z, dir, width, kind, o = {}) {
@@ -76,6 +79,7 @@ function stair(name, x, z, dir, width, kind, o = {}) {
     bottom,
     rise: Math.abs(top - bottom) / n,
     kind,
+    ...(o.to && { to: o.to }),
   };
 }
 const collegeGate = (() => {
@@ -107,11 +111,13 @@ export const STAIRS = [
     'ramp',
     { run: 0.7 },
   ),
-  // The College's gate stair, down to the ring road.
+  // The College's gate stair, down to the ring road. The game has none until it draws the College:
+  // it led nowhere (hidden by the owner's word, 26 December 2026).
   stair('College Steps', collegeGate[0], collegeGate[1], RISE.turn + Math.PI, 3.6, 'stair', {
     top: RISE.height,
     rise: RISE.rise,
     run: RISE.run,
+    to: LEVELS.find(l => l.rect),
   }),
   // The River Gate street steps down onto the quay.
   stair('Quay Steps', ...at(88, QUAY.edge), inward(88), SB.street + 0.4, 'stair', {
@@ -120,12 +126,16 @@ export const STAIRS = [
   }),
 ];
 
+/** Whether a stair is there: in the game, not one to a level that is not drawn. @param {Stair} s */
+export const stairThere = s => WHOLE.on || !s.to || !!s.to.drawn;
+
 // Behind a stair's top step, a landing this deep at its top height joins it to the level above
 // (the grand stair's top stands a little short of the terrace's edge).
 const LANDING = 0.5;
 /** The stair a point stands on, with how far down it is (0 at the top, 1 at the foot). */
 export function stairAt(/** @type {number} */ x, /** @type {number} */ z) {
   for (const s of STAIRS) {
+    if (!stairThere(s)) continue;
     const px = x - s.x,
       pz = z - s.z,
       along = px * s.dx + pz * s.dz,

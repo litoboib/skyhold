@@ -1,9 +1,11 @@
 // The big attack button under the thumb of a player who leads an Archer, a Mage or a Necromancer:
 // held, they shoot the way they faced as the thumb came down, and go on shooting until it lifts, while
 // the other thumb walks them with the stick (the rules: js/freeshot.js). Sliding down is still the
-// dash (js/slidedash.js). A press is not also a tap: the click it sends is dropped here.
+// dash (js/slidedash.js). Who fights hand to hand swings the same way while there is nothing to go for:
+// where the stick is pushed, or else the way they face. A press is not also a tap: the click it sends is dropped here.
 import { R } from './raid.js';
-import { raidFire } from './freeshot.js';
+import { aimsOwn, raidFire } from './freeshot.js';
+import { steerAngle } from './keys.js';
 import { raidWheelUnit } from './raidcontrol.js';
 
 const BIG = '#rwheel .rwb.big';
@@ -17,7 +19,8 @@ document.addEventListener(
     if (e.button || finger !== null) return;
     if (!(e.target instanceof Element) || !e.target.closest(BIG)) return;
     pressed = false;
-    if (!R || raidWheelUnit() !== R.lead || !raidFire(true)) return;
+    if (!R || raidWheelUnit() !== R.lead) return;
+    if (!raidFire(true, aimsOwn(R.lead) ? undefined : steerAngle())) return;
     finger = e.pointerId;
     pressed = true;
   },

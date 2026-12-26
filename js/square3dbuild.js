@@ -9,7 +9,7 @@ import { t } from './text.js';
 import { S, have } from './core.js';
 import { PLACES } from './stonebridgeplaces.js';
 import { ROWS, CARTS, TERRACE } from './stonebridge.js';
-import { DRAWN, STAIRS, heightAt } from './stonebridgeground.js';
+import { DRAWN, STAIRS, heightAt, stairThere } from './stonebridgeground.js';
 import { T3 } from './town3d.js';
 import { GFX_VIEWS, gfxLight, paceRest } from './town3dgfx.js';
 import { t3Free } from './town3dfree.js';
@@ -223,7 +223,7 @@ export function sqBuild() {
   // The stairs, as plain steps (hidden once the stair models have come).
   const steps = [];
   for (const s of STAIRS) {
-    if (Math.hypot(s.x, s.z) > R || s.kind === 'ramp') continue;
+    if (Math.hypot(s.x, s.z) > R || s.kind === 'ramp' || !stairThere(s)) continue;
     const h = s.top - s.bottom,
       n = Math.round(Math.abs(h) / s.rise),
       run = s.len / n;
@@ -326,7 +326,8 @@ function sqModels(/** @type {Record<string, number[][]>} */ byKind) {
     return { name: 'skyhold_image_textures' };
   });
   const scene = SQ.scene,
-    stairs = { 'stair-grand': false, 'stair-small': false },
+    // The stair models still to come (a kind with no copy in the drawn town is not waited for).
+    stairs = new Set(Object.keys(PLACES.models).filter(n => /^stair-/.test(n))),
     done = (/** @type {boolean} */ near) => {
       SQ.loaded++;
       if (near) SQ.nearLoaded++;
@@ -422,10 +423,7 @@ function sqModels(/** @type {Record<string, number[][]>} */ byKind) {
         t3Free(s);
         delete SQ.standIns[name];
       }
-      if (name in stairs) {
-        stairs[name] = true;
-        if (stairs['stair-grand'] && stairs['stair-small']) SQ.steps.visible = false;
-      }
+      if (stairs.delete(name) && !stairs.size) SQ.steps.visible = false;
     });
   for (const k of keepers)
     fetchIn(/** @type {string} */ (k.model), g => sqKeeper(k, g, byKind[k.at][0]));

@@ -132,7 +132,14 @@ export const RAID = {
   // (js/manner.js). Nobody is held in a formation: the one the player chose says who walks in front
   // and who behind, and which side each of them likes.
   follow: {
-    react: [0.08, 0.2], // a champion sets off this long after the leader has...
+    // The leader sets off: each lets them get `slack` away from where they stood, and then takes
+    // `react` to follow ([least, more]: each follower has a part of it to themselves)...
+    slack: [16, 10],
+    react: [0.08, 0.3],
+    ahead: [0.08, 0.2], // (one whose place is in front of the leader: sooner, and with no slack)
+    notice: [0.15, 0.5], // the leader turns sharply: each walks straight on this long before they see it
+    turn: [2.6, 1.6], // ...and comes round to a turn of the leader's this fast (radians a second)
+    sees: [0, 36], // ...which they see coming from this far up the leader's trail
     ease: [0.36, 0.3], // ...trails this long behind where they mean to be, so nobody is rigid...
     near: [3, 4], // ...and stands still once this close to it
     accel: 320, // speed gained or lost each second
