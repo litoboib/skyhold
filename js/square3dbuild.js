@@ -27,6 +27,7 @@ import {
   squareInlay,
 } from './square3dground.js';
 import { castleWall } from './square3dwall.js';
+import { sqRamps } from './square3dramp.js';
 import { bridgeShapes, bridgesHang } from './square3dbridge.js';
 import { squareLife } from './square3dlife.js';
 import { UI } from './dom.js';
@@ -205,18 +206,23 @@ export function sqBuild() {
   // the chip then never paints the dots behind (before the line round whom you talk to, at 1).
   [top, square, ground].forEach((o, i) => (o.renderOrder = 0.5 + i / 10));
   scene.add(ground, square, top, front);
+  // The terrace's two side walls and the walls under the sloping streets: one shape.
+  const walls = sqRamps(scene, R, stones);
   for (const b of [T.from, T.to]) {
     const len = R - T.edge,
-      side = solid(new THREE.BoxGeometry(0.3, T.height, len), stone),
       mid = T.edge + len / 2;
-    side.position.set(Math.sin(b * deg) * mid, T.height / 2, -Math.cos(b * deg) * mid);
-    side.rotation.y = -b * deg;
-    scene.add(side);
+    walls.push(
+      new THREE.BoxGeometry(0.3, T.height, len)
+        .toNonIndexed()
+        .rotateY(-b * deg)
+        .translate(Math.sin(b * deg) * mid, T.height / 2, -Math.cos(b * deg) * mid),
+    );
   }
+  scene.add(solid(THREE.mergeGeometries(walls), stone));
   // The stairs, as plain steps (hidden once the stair models have come).
   const steps = [];
   for (const s of STAIRS) {
-    if (Math.hypot(s.x, s.z) > R) continue;
+    if (Math.hypot(s.x, s.z) > R || s.kind === 'ramp') continue;
     const h = s.top - s.bottom,
       n = Math.round(Math.abs(h) / s.rise),
       run = s.len / n;
