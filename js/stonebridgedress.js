@@ -1,4 +1,4 @@
-// Stonebridge's street dressing: the lamps, trees, benches and stalls that stand along the streets
+// Stonebridge's street dressing: the lamps, trees, benches, stalls and stones that stand along the streets
 // and at the doors, beyond those of the Great Square itself. Plain data, as js/stonebridge.js: the
 // grey box (tools/greybox/) places a model at each spot, and scripts/stonebridgedata.mjs carries them
 // into the game. Every spot is on free ground, clear of the doors, the lots and the lanes, and not
@@ -118,5 +118,50 @@ export const DRESS = {
     [33.8, -3.53, -2],
     [28.56, 1.35, 178],
     [32.78, 1.61, 178],
+  ],
+  // One street dressed as a sample (the owner, 26 December 2026: "dress one street and show me"): the
+  // South Gate street, round where the ring road crosses it. Its dry grass is WEEDS in
+  // js/stonebridgetrim.js.
+  // A wooden lantern post, [x, z, turn, how far it leans towards its lantern]: at the corner.
+  posts: [[3.05, 44.3, 0.1, 0.1]],
+  // A broken fence, [x, z, turn], before the back wall of the houses by the lane to the mill.
+  fences: [[-5.45, 48, 0.06]],
+  // Mossy stones at the foot of the walls, each [x, z, turn, lean, size]: low enough to step over.
+  stones: [
+    [-8.2, 31.52, 4.94, 0.18, 0.36],
+    [-7.83, 31.39, 3.62, -0.35, 0.3],
+    [-2.92, 30.83, 1.52, 0.15, 0.43],
+    [-2.52, 30.7, 5.01, 0.15, 0.18],
+    [-3.12, 30.81, 6, -0.32, 0.25],
+    [-2.74, 29.2, 4.68, 0.32, 0.46],
+    [-2.87, 28.78, 0.8, 0.01, 0.22],
+    [4.48, 31.37, 2.71, 0.06, 0.47],
+    [4.62, 31.79, 1.4, -0.02, 0.31],
+    [-2.65, 38.18, 2.26, -0.23, 0.38],
+    [-2.6, 37.8, 5.26, -0.11, 0.31],
+    [-4.44, 38.65, 5.12, 0.16, 0.45],
+    [-4.01, 38.68, 5.01, 0.25, 0.3],
+    [-8.42, 38.98, 0.56, 0.1, 0.41],
+    [-8.02, 39.05, 4.72, -0.15, 0.31],
+    [-6.08, 39.56, 2.37, -0.32, 0.47],
+    [-5.65, 39.6, 0.88, -0.31, 0.3],
+    [2.48, 38.98, 5.26, -0.1, 0.4],
+    [2.61, 39.37, 5.49, 0.3, 0.22],
+    [4.04, 39.74, 2.06, -0.3, 0.49],
+    [5.86, 39.44, 2.98, 0.16, 0.45],
+    [6.27, 39.3, 4.36, 0.31, 0.22],
+    [5.62, 39.37, 1.1, -0.35, 0.21],
+    [8.98, 38.97, 5.1, 0.11, 0.49],
+    [9.41, 38.84, 3.97, 0.15, 0.29],
+    [-3.34, 47.01, 5.1, 0.16, 0.5],
+    [-3.38, 46.55, 3.49, -0.13, 0.23],
+    [-7.36, 47.38, 2.37, 0.07, 0.43],
+    [-6.94, 47.34, 2.37, 0.09, 0.18],
+    [-4.67, 47.31, 3.43, -0.12, 0.42],
+    [-4.26, 47.29, 5.78, -0.3, 0.31],
+    [3.78, 46, 3.93, -0.08, 0.5],
+    [3.98, 46.43, 1.75, -0.1, 0.21],
+    [-2.23, 53.87, 5.58, -0.2, 0.39],
+    [3.51, 52.74, 5.19, -0.13, 0.46],
   ],
 };

@@ -13,6 +13,9 @@ import { lambert, solid } from './square3dground.js';
 import { edgeMist } from './square3dmist.js';
 import { townFall } from './square3dfall.js';
 
+// Where the lantern is on the wooden post's model: across and up (its middle is 0, 0).
+export const LANTERN = [-0.135, 0.095];
+
 // The square's flower tubs, lamplight and fountain water share geometry or textures.
 export function squareLife(scene, hemi, sun) {
   const mist = edgeMist(scene, DRAWN[0].r),
@@ -86,6 +89,15 @@ export function squareLife(scene, hemi, sun) {
       const bounds = PLACES.models.lamp.box;
       const h = bounds[4] - bounds[1];
       lamps.push([x - m[0] * 0.07 * h, m[10] + m[4] * (bounds[1] + 0.72 * h), z - m[2] * 0.07 * h]);
+    }
+    // (the wooden post hangs its lantern from an arm, in the model's own space)
+    if (name === 'lantern-post') {
+      const [lx, ly] = LANTERN;
+      lamps.push([
+        m[0] * lx + m[3] * ly + x,
+        m[1] * lx + m[4] * ly + m[10],
+        m[2] * lx + m[5] * ly + z,
+      ]);
     }
     if (name === 'bench') {
       for (const side of [-0.68, 0.68]) {

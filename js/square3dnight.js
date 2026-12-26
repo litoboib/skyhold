@@ -5,6 +5,7 @@ import { S } from './core.js';
 import { wxNow } from './weather.js';
 import { t3DrawnTex } from './town3dkit.js';
 import { PLACES } from './stonebridgeplaces.js';
+import { LANTERN } from './square3dlife.js';
 import { heightAt } from './stonebridgeground.js';
 import { placeDoor, placeSpots } from './stonebridgespots.js';
 import { ROWS } from './stonebridge.js';
@@ -246,6 +247,8 @@ function pools(/** @type {any} */ scene) {
   }
   for (const [name, ...m] of PLACES.placed) {
     if (name === 'lamp') add(m[9], m[11], 3.1, 0xffa04a);
+    if (name === 'lantern-post')
+      add(m[9] + m[0] * LANTERN[0], m[11] + m[2] * LANTERN[0], 2.6, 0xffa04a);
     if (name.startsWith('market-stall')) {
       const d = placeDoor({ model: name, m, at: [m[9], m[11]] });
       add(d.x - d.fx * 0.55, d.z - d.fz * 0.55, 2.35, name.endsWith('herbs') ? 0xffd892 : 0xff993e);

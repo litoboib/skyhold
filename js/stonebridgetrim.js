@@ -1,7 +1,8 @@
 // Small things the game adds to Stonebridge on top of the grey box's layout: the grass banks along
-// the north terrace's two sides, the hanging signs on their posts and the washing lines between
-// houses. Where they are, and what of them blocks walking (js/stonebridgeblock.js); no pictures
-// here (js/square3dtrim.js draws them).
+// the north terrace's two sides, the hanging signs on their posts, the washing lines between
+// houses and the dry grass at the foot of walls. Where they are, and what of them blocks walking
+// (js/stonebridgeblock.js; the grass never does); no pictures here (js/square3dtrim.js and, for the
+// grass, js/square3dclutter.js draw them).
 
 import { SB, TERRACE, at } from './stonebridge.js';
 
@@ -110,6 +111,75 @@ export const GARDENS = [
   [27, -37.5, 1.309, 3.2, 2.2],
   [45.5, -26, 0.524, 3.2, 2.2],
 ];
+
+/**
+ * Dry grass at the foot of the walls, on one street as a sample (the owner, 26 December 2026: "dress
+ * one street and show me"): the South Gate street, from the houses north of the ring road down to the
+ * Inn's lane. foot: stretches of wall, each [x, z, x, z] with the open ground on its right hand seen
+ * from above; round: small things it grows round, each [x, z, how far out, how many].
+ */
+export const WEEDS = {
+  seed: 5209,
+  /** @type {[number, number, number, number][]} */
+  foot: [
+    [-8.6, 31.35, -7.1, 31.17], // beside its door
+    [-4.7, 30.87, -2.85, 30.64],
+    [-2.77, 30.6, -3.05, 28.3],
+    [4.35, 29.1, 4.75, 31.45],
+    [-2.97, 38.7, -2.58, 37.1],
+    [-4.95, 38.32, -3.1, 38.74],
+    [-9.8, 38.48, -5.75, 39.41],
+    [2.4, 37, 2.8, 39.6],
+    [2.9, 39.67, 9.4, 38.67],
+    [-3.6, 47.15, -3.37, 45.7],
+    [-7.2, 47.18, -5.75, 47.38],
+    [-5.15, 47.03, -3.7, 47.24],
+    [3.87, 44.85, 4.05, 46.25],
+    [-2.85, 55.4, -2.2, 53.15],
+    [3.65, 52.15, 3.9, 53.5],
+  ],
+  /** @type {[number, number, number, number][]} */
+  round: [
+    [3.55, 44.3, 0.2, 3], // the lantern post
+    [-6.55, 47.84, 0.2, 2], // the broken fence's first post
+    [2.05, 35.2, 0.36, 3], // street lamps
+    [-2.05, 32.2, 0.36, 3],
+    [-2.05, 47.6, 0.36, 3],
+    [2.05, 53, 0.36, 3],
+  ],
+};
+/**
+ * Every clump of that grass: [x, z, size, turn, a number of its own from 0 to 1], in an order in
+ * which the first half alone is spread as evenly as the whole (fewer are drawn on the Low picture).
+ * @returns {[number, number, number, number, number][]}
+ */
+export function weedSpots() {
+  let seed = WEEDS.seed;
+  const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647,
+    out = /** @type {[number, number, number, number, number][]} */ ([]),
+    grow = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ size) =>
+      out.push([x, z, size, rand() * 2 * Math.PI, rand()]);
+  for (const [x0, z0, x1, z1] of WEEDS.foot) {
+    const len = Math.hypot(x1 - x0, z1 - z0),
+      ux = (x1 - x0) / len,
+      uz = (z1 - z0) / len,
+      from = rand() * 7;
+    // In patches: thick here, bare there.
+    for (let s = 0.08; s < len; s += 0.13 + rand() * 0.16) {
+      const thick = 0.5 + 0.5 * Math.sin(s * 2.1 + from);
+      if (rand() > 0.3 + 0.7 * thick) continue;
+      const off = 0.05 + 0.3 * rand() ** 2;
+      grow(x0 + ux * s - uz * off, z0 + uz * s + ux * off, 0.5 + 0.35 * thick + 0.3 * rand());
+    }
+  }
+  for (const [x, z, r, n] of WEEDS.round)
+    for (let i = 0; i < n; i++) {
+      const a = ((i + rand() * 0.7) / n) * 2 * Math.PI;
+      grow(x + Math.sin(a) * r, z + Math.cos(a) * r, 0.5 + 0.3 * rand());
+    }
+  // Every other one first.
+  return [...out.filter((_, i) => i % 2 === 0), ...out.filter((_, i) => i % 2)];
+}
 
 // The share of homes with a fire lit in each part of the day.
 const LIT = /** @type {Record<string, number>} */ ({ dawn: 0.8, day: 0.7, dusk: 0.9, night: 0.5 });

@@ -255,7 +255,8 @@ export function streetWash(scene, radius) {
       g.restore();
     }
     for (const [name, ...m] of PLACES.placed) {
-      if (Math.hypot(m[9], m[11]) < SB.square - 3 || /^(stair|terrace)/.test(name)) continue;
+      if (Math.hypot(m[9], m[11]) < SB.square - 3 || /^(stair|terrace|mossy-stone)/.test(name))
+        continue;
       const { mid, corners } = outline(name, m);
       const side = (i, j) =>
         Math.hypot(corners[i][0] - corners[j][0], corners[i][1] - corners[j][1]);

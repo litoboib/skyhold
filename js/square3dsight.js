@@ -9,7 +9,9 @@ import { SQ } from './square3d.js';
 // (the number of separate things to draw is the main cost on phones); a copy that must fade is
 // drawn on its own meanwhile. So are the houses: those with lit windows (js/square3dnight.js) in one
 // go and those that are dark in another.
-export const CROWD = /^(bench|lamp|tree-|market-stall|terrace-wall|house-|stair-small)/;
+export const CROWD = /^(bench|lamp|tree-|market-stall|terrace-wall|house-|stair-small|mossy-stone)/;
+// What is too low or too thin to hide anyone: it never fades.
+export const SLIGHT = /^(bench|lamp|lantern-post|broken-fence|mossy-stone)$/;
 /** seen: how many of the copies drawn (now, by number) are in view; the rest only cast shadows.
  * lit: only the copies whose windows are lit, or only the dark ones (null: they have none).
  * @type {{ meshes: any[], copies: { o: any, at: any, ball: any, panes: any }[], now: number[],
@@ -103,7 +105,7 @@ export const obstacles = [];
 // 2026: the forge only).
 const SHADELESS = ['blacksmith'];
 export function registerPlace(o, name, wall = false) {
-  if (name.startsWith('stair') || name === 'bench' || name === 'lamp') return;
+  if (name.startsWith('stair') || SLIGHT.test(name)) return;
   const mats = [],
     shades = /** @type {any[]} */ ([]); // (what throws the shadow that goes)
   o.traverse(p => {

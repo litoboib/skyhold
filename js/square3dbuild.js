@@ -33,10 +33,11 @@ import { squareSmoke } from './square3dsmoke.js';
 import { ROOFED, roofPaint } from './square3droofs.js';
 import { bridgeShapes, bridgesHang } from './square3dbridge.js';
 import { squareLife } from './square3dlife.js';
+import { streetGrass } from './square3dclutter.js';
 import { UI } from './dom.js';
 import { squeeze, SQUEEZE } from './squeeze3d.js';
 import { standsStill } from './shade3d.js';
-import { CROWD, crowds, crowdAdd, obstacles, registerPlace } from './square3dsight.js';
+import { CROWD, SLIGHT, crowds, crowdAdd, obstacles, registerPlace } from './square3dsight.js';
 
 // Where a town model is downloaded from: the installable app lists its copies (with the
 // champions' models), the game run from source reads them from assets/packs/, the single file
@@ -178,7 +179,8 @@ export function sqBuild() {
   streetWash(scene, R);
   squareInlay(scene);
   const life = squareLife(scene, hemi, sun),
-    smoke = squareSmoke(scene);
+    smoke = squareSmoke(scene),
+    grass = streetGrass(scene);
   const T = TERRACE,
     span = (((T.to - T.from) % 360) + 360) % 360,
     deg = Math.PI / 180,
@@ -270,7 +272,7 @@ export function sqBuild() {
     scene.add(o);
     // The grey shapes of a kind fade together when any of them stands between the camera and
     // your champion (the single file has only these, so they must not hide you).
-    if (!/^(bench|lamp)$/.test(name))
+    if (!SLIGHT.test(name))
       obstacles.push({
         boxes: geos.map(g => {
           g.computeBoundingBox();
@@ -293,6 +295,7 @@ export function sqBuild() {
   ];
   animateSquare = dt => {
     smoke(dt);
+    grass();
     // Even at full zoom out the central streets cannot see the walls.
     // Very wide displays may see further out to the sides.
     const { look, cam } = SQ;

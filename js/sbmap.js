@@ -224,7 +224,7 @@ function groundSvg() {
   const houses = ['#a75e41', '#b58053', '#99634d', '#a86b4b', '#8c6654'];
   let house = 0;
   for (const [name, ...m] of PLACES.placed) {
-    if (/^(lamp|terrace-wall)$/.test(name)) continue;
+    if (/^(lamp|lantern-post|broken-fence|mossy-stone|terrace-wall)$/.test(name)) continue;
     const o = outline(name, m);
     const [cx, cz] = o.mid.map(f1);
     if (/^tree/.test(name)) {

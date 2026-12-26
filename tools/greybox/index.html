@@ -1503,6 +1503,9 @@
         cart: { url: window.HANDCART_GLB || 'handcart.glb', wide: 2.3 },
         crates: { url: window.CRATES_GLB || 'crates.glb', tall: 1.5 },
         hay: { url: window.HAY_GLB || 'hay.glb', wide: 1.8 },
+        post: { url: window.LANTERN_POST_GLB || 'lantern-post.glb', tall: 2.9 },
+        fence: { url: window.BROKEN_FENCE_GLB || 'broken-fence.glb', wide: 2.12 },
+        stone: { url: window.MOSSY_STONE_GLB || 'mossy-stone.glb', wide: 0.4 },
       };
       for (const P of Object.values(PROPS)) Object.assign(P, { spots: [], standIns: [] });
       const prop = (kind, x, z, turn = 0, size, y = 0) =>
@@ -1560,6 +1563,13 @@
       for (const c of DRESS.cypress) prop('cypress', ...c);
       for (const b of DRESS.benches) prop('bench', ...b);
       for (const [x, z, turn] of DRESS.trees) prop('treeSquare', x, z, turn, undefined, 0.45);
+      // The street dressed as a sample: its lantern post, broken fence and stones, each sunk a
+      // little into the ground (a stone by a quarter of its size).
+      for (const [x, z, turn, lean] of DRESS.posts)
+        prop('post', x, z, [turn, lean], undefined, -0.08);
+      for (const [x, z, turn] of DRESS.fences) prop('fence', x, z, turn, undefined, -0.03);
+      for (const [x, z, turn, lean, size] of DRESS.stones)
+        prop('stone', x, z, [turn, lean], size, -size / 4);
       // Crates, hay and a cart waiting on the river quay by the bridge.
       prop('crates', ...at(83, QUAY.quay + 3.5), 0.4);
       prop('crates', ...at(84.3, QUAY.quay + 4.8), 1.3, 1.1);
@@ -2349,11 +2359,19 @@
           centre = new THREE.Matrix4().makeTranslation(-c.x, -box.min.y, -c.z),
           mx = new THREE.Matrix4(),
           q = new THREE.Quaternion(),
-          up = new THREE.Vector3(0, 1, 0);
+          tip = new THREE.Quaternion(),
+          up = new THREE.Vector3(0, 1, 0),
+          front = new THREE.Vector3(0, 0, 1),
+          // A turn, or [turn, lean]: tipped over towards its own -x, then turned.
+          turned = t => {
+            const [turn, lean = 0] = [t].flat();
+            q.setFromAxisAngle(up, turn);
+            return lean ? q.multiply(tip.setFromAxisAngle(front, lean)) : q;
+          };
         for (const [x, z, turn, k, y = 0, level = false] of spots) {
           mx.compose(
             new THREE.Vector3(x, y + (level ? 0 : groundY(x, z)), z),
-            q.setFromAxisAngle(up, turn),
+            turned(turn),
             Array.isArray(k) ? new THREE.Vector3(...k) : new THREE.Vector3(k, k, k),
           );
           placed.push([m.userData.model, mx.multiply(centre).multiply(m.matrixWorld).toArray()]);
@@ -2365,7 +2383,7 @@
               spots.map(([x, z, turn, k, y = 0, level = false]) => {
                 mx.compose(
                   new THREE.Vector3(x, y + (level ? 0 : groundY(x, z)), z),
-                  q.setFromAxisAngle(up, turn),
+                  turned(turn),
                   Array.isArray(k) ? new THREE.Vector3(...k) : new THREE.Vector3(k, k, k),
                 );
                 return plain(o.geometry).applyMatrix4(mx.multiply(centre).multiply(o.matrixWorld));
