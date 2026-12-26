@@ -1,0 +1,4 @@
+# What Godot writes for itself, and the models made from the game's own (README.md)
+.godot/
+android/
+assets/made/
