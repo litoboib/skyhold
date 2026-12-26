@@ -103,7 +103,7 @@ func _query() -> PackedStringArray:
 
 
 func shoot() -> void:
-	label.visible = asked.has("label")
+	label.visible = asked.has("label") or (OS.has_feature("web") and not asked.has("shot"))
 	# Only the last pictures are drawn, which is much quicker on a computer without a graphics chip. This needs
 	# --fixed-fps 60, and must go if the scene ever gets GPU particles.
 	RenderingServer.render_loop_enabled = false
