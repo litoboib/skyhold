@@ -10,12 +10,12 @@ import { BANNER, SUPPORT } from './skills.js';
 import { skillSrc } from './skillart.js';
 import { bannerBy } from './supportskills.js';
 import { fxOn } from './fx.js';
+import { clock } from './drawkit.js';
 import { crowded } from './castmarks.js';
 import { ctx2d } from './dom.js';
 
 /** @typedef {CanvasRenderingContext2D} Ctx */
 /** @typedef {(x: number, h: number, y: number) => {x: number, y: number}} Scr */
-const clock = () => (fxOn() ? R.t : 0);
 
 // ---------- who is helped or hindered ----------
 const DOT = 48; // a picture's size, drawn once and then only copied

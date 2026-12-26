@@ -1,8 +1,13 @@
 // What every drawing file needs, once: a number held between 0 and 1, a scatter that is the same every
-// time, a circle and a line. Imports nothing, so any file may use it, even while it loads.
+// time, the battle's clock, a circle and a line. It imports only the battle and whether marks move
+// (js/fx.js), neither of which imports a drawing file, so any of those may use it, even while it loads.
+import { R } from './raid.js';
+import { fxOn } from './fx.js';
 
 /** @typedef {CanvasRenderingContext2D} Ctx */
 export const TAU = Math.PI * 2;
+/** The battle's clock, which stands still with Animations off. */
+export const clock = () => (fxOn() ? R.t : 0);
 export const clamp = (/** @type {number} */ v) => Math.max(0, Math.min(1, v));
 /**
  * A scatter: for each number n always the same number from 0 to 1, so that nothing jumps about

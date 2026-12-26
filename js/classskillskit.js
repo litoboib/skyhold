@@ -1,13 +1,11 @@
 // The pen that draws each class's own skills (js/classskillsfx.js on the floor and on the body,
-// js/classskillsover.js over the floor): the battle's clock, how far a mark is through its time, and
-// spokes, streaks and inked lines. (Circles and lines: js/drawkit.js, which all drawing files share.)
-import { R } from './raid.js';
+// js/classskillsover.js over the floor): how far a mark is through its time, and
+// spokes, streaks and inked lines. (The battle's clock, circles and lines: js/drawkit.js, which all drawing files share.)
 import { fxOn } from './fx.js';
 import { TAU, clamp, scatterBy } from './drawkit.js';
 
 /** @typedef {CanvasRenderingContext2D} Ctx */
 export const scatter = scatterBy(53.3, 7.9, 31415.93);
-export const clock = () => (fxOn() ? R.t : 0);
 // How far a mark is through its time, 0 to 1 (Animations off: as it looks in the middle).
 export const through = (/** @type {any} */ f) => (fxOn() ? 1 - clamp(f.t / f.full) : 0.4);
 // Strong at once, and gone softly in its last quarter second.
