@@ -76,7 +76,7 @@ const choices = {
 const calls = ['stand', 'recover'],
   room = { salvage: 4, barter: 3, guide: 2 };
 /**
- * The job's own question, for the card (js/finds.js), wherever the party is: [] once it is
+ * The job's own question, for the card (js/findask.js), wherever the party is: [] once it is
  * answered. why: what is missing for that answer, or ''.
  */
 export function jobChoices(r) {
@@ -118,7 +118,7 @@ export function contractView(r) {
     done: c.done,
   };
 }
-/** The player's choice on the card (js/finds.js); false when it cannot be made. */
+/** The player's choice on the card (js/findask.js); false when it cannot be made. */
 export function chooseEvent(r, index) {
   const q = jobChoices(r)[index];
   if (!q) return false;

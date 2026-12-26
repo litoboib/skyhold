@@ -9,23 +9,13 @@ import { BLD } from './buildings.js';
 import { S } from './core.js';
 import { UI } from './dom.js';
 import { PLACES } from './stonebridgeplaces.js';
-import {
-  RING_ROAD,
-  COURTS,
-  LANDMARKS,
-  CARTS,
-  LANES,
-  ROWS,
-  SB,
-  TERRACE,
-  at,
-  curtain,
-  laneLine,
-} from './stonebridge.js';
+import { CARTS, ROWS, SB, TERRACE, at, curtain } from './stonebridge.js';
+import { RING_ROAD, COURTS, LANDMARKS, LANES, laneLine } from './stonebridgelanes.js';
 import { SQ, walkSeconds } from './square3d.js';
 import { standing } from './stonebridgebuilt.js';
 import { route } from './stonebridgeroute.js';
 import { DRAWN } from './stonebridgeground.js';
+import { GARDENS } from './stonebridgetrim.js';
 import { WAITS, outline, placeSpots } from './stonebridgespots.js';
 
 // The part of town the map shows (x, z its north-west corner, w and h its size in the town's
@@ -202,6 +192,11 @@ function groundSvg() {
       `<polygon points="${pts(corners)}" fill="${color}" stroke="#736345" stroke-width=".19"/>`,
     );
   }
+  // The gardens behind the houses (js/stonebridgetrim.js).
+  for (const [x, z, turn, w, d] of GARDENS)
+    out.push(
+      `<rect x="${-w / 2}" y="${-d / 2}" width="${w}" height="${d}" transform="translate(${x} ${z}) rotate(${f1((-turn * 180) / Math.PI)})" fill="#95a369" stroke="#736345" stroke-width=".19"/>`,
+    );
   // The back lanes, under the streets they open onto.
   for (const [wider, color] of /** @type {[number, string][]} */ ([
     [0.35, '#a98a5c'],

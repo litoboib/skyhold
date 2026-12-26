@@ -1,5 +1,4 @@
-// Builds the game's figures from Quaternius' character packs (CC0; the full packs are on the
-// repository's art-quaternius release) into art/quaternius-chars:
+// Builds the game's figures from Quaternius' character packs (Quaternius Asset License: free to use in a game, not to hand on; the packs are at quaternius.com) into art/quaternius-chars:
 // - champions: a base body's head, hands, eyes and hair joined to an outfit, all on one skeleton;
 // - monsters from the Bestiary;
 // - animations from the Universal Animation Library, one small GLB per clip.

@@ -38,7 +38,7 @@ const field = `(${party})(1, 1, [0, 1, 3]);
   globalThis.swing = way => {
     T.cd = 0;
     R.swing = R.fire = null;
-    const said = raidHitNearest(T, way);
+    const said = raidAttack(T, way);
     raidStep(0.05);
     return said;
   };
@@ -194,46 +194,145 @@ module.exports = {
       eq(r, [true, true, true, 1], 'the empty swing, then the hit');
     }),
 
-  'with a monster in the button’s reach it goes for that one as before, and wakes a sitting party only to swing':
+  'the button never sends them at a monster: awake or asleep, near or far, they swing where they stand':
     onField(async game => {
       const r = await game.evaluate(() => {
+        const press = (x, aggro) => {
+          G.forEach(g => put(g, 1500, 300, { hp: g.max, aggro: false, tgt: null }));
+          put(T, 300, 900, { face: 0, order: null, steady: 0, cd: 0 });
+          put(G[0], x, 900, { aggro });
+          raidAttack(T);
+          run(SWING.stay - 0.2);
+          return [Math.round(T.x), T.order, lost()[0], T.cd !== 0];
+        };
+        return [press(345, true), press(560, false), press(320, true), press(320, false)];
+      });
+      eq(r[0], [300, null, 0, true], 'awake, two steps away');
+      eq(r[1], [300, null, 0, true], 'asleep in sight, where the button used to send them');
+      eq(r[2], [300, null, 1, true], 'awake in reach: hit');
+      eq(r[3], [300, null, 1, true], 'asleep in reach: hit');
+    }),
+
+  'a press takes them off a monster they were sent at, unless the stick is steering them; Shield Bash runs on':
+    onField(async game => {
+      const r = await game.evaluate(() => {
+        put(G[0], 500, 900);
+        const sent = (way, more) => {
+          put(T, 300, 900, { cd: 0, order: { k: 'attack', g: G[0], ...more } });
+          raidAttack(T, way);
+          return !!T.order;
+        };
+        return [sent(), sent(0), sent(undefined, { bash: true })];
+      });
+      eq(r, [false, true, true], 'pressed alone, pressed while steering, on the way to a bash');
+    }),
+
+  'after a press they strike who comes within reach and go to nobody; left alone, their own sense returns':
+    onField(async game => {
+      const r = await game.evaluate(() => {
+        put(G[0], 350, 900, { aggro: true });
+        swing();
+        run(1);
+        const stood = [Math.round(T.x), lost()[0]];
+        // It comes to them, and nobody presses again.
+        put(G[0], 322, 900);
+        run(0.5);
+        const struck = [Math.round(T.x), lost()[0]];
+        put(G[0], 350, 900, { hp: G[0].max });
+        run(4);
+        return [stood, struck, T.x > 305, lost()[0]];
+      });
+      eq(r[0], [300, 0], 'they wait for it');
+      eq(r[1], [300, 1], 'and strike it as it arrives');
+      eq(r.slice(2), [true, 1], 'seconds later they step up to it, as a leader left alone does');
+    }),
+
+  'pressing in a fight does not walk them back to where they last stood': onField(async game => {
+    const r = await game.evaluate(() => {
+      put(T, 300, 900, { cd: 0, order: null });
+      T.home = { x: 300 + DELVE.leash * 2, y: 900 };
+      put(G[0], 322, 900, { aggro: true });
+      for (let i = 0; i < 10; i++) {
+        raidAttack(T);
+        run(0.4);
+      }
+      return [Math.round(T.x), lost()[0]];
+    });
+    eq(r, [300, 1], 'they stand and fight');
+  }),
+
+  'a healer’s button shoots from where they stand; the party sits no longer once somebody swings':
+    onField(async game => {
+      const r = await game.evaluate(() => {
+        const H = R.units.find(u => u.beh === 'healer');
         T.hp = T.max / 2;
         raidRest();
         const sat = R.rest;
         swing();
         const up = R.rest;
-        put(G[0], 600, 900);
-        T.cd = 0;
-        R.fire = R.swing = null;
-        return [sat, up, raidFire(true), raidHitNearest(T), T.order?.g === G[0], R.fire];
+        R.lead = H;
+        const shot = x => {
+          put(H, 300, 900, { cd: 0, face: 0, order: null, steady: 0 });
+          put(G[0], x, 900, { hp: G[0].max, aggro: false });
+          R.fx = [];
+          raidAttack(H);
+          raidStep(0.05);
+          return [lost()[0], R.fx.some(f => f.k === 'bolt'), Math.round(H.x), H.order];
+        };
+        return [sat, up, shot(450), shot(900)];
       });
-      eq(
-        r,
-        [true, false, false, '', true, null],
-        'sat, stood up to swing; then sent at the goblin',
-      );
+      eq(r.slice(0, 2), [true, false], 'sat, then stood up to swing');
+      eq(r[2], [1, true, 300, null], 'a goblin in line');
+      eq(r[3], [0, true, 300, null], 'nobody in range: the bolt flies out');
     }),
 
-  'nobody else swings at nothing: a healer in the lead, a companion, a party on its own, a trip that walks by itself':
-    onField(async game => {
+  'only whoever has the button swings: no companion, no party on its own, nobody asleep': onField(
+    async game => {
       const r = await game.evaluate(() => {
         const H = R.units.find(u => u.beh === 'healer'),
-          no = t('raid.noMonster'),
           out = [];
-        out.push(raidHitNearest(H) === no); // a companion: the leader does not swing for them
-        out.push(R.fire ?? null);
-        R.lead = H;
-        out.push(raidHitNearest(H) === no, swingsOwn(T));
-        R.lead = T;
+        raidAttack(H);
+        out.push(R.fire ?? null); // (a companion: the leader does not swing for them)
         R.auto = true;
         out.push(raidFire(true));
         R.auto = false;
-        R.mist = { auto: true };
+        R.mist = { sleepUntil: 1e9 };
         out.push(raidFire(true));
-        delete R.mist;
-        out.push(raidFire(true));
+        R.mist = null;
+        out.push(raidFire(true), R.fire.who === T.name);
+        // Another leads while the thumb is still down: the swings were not theirs.
+        R.lead = H;
+        run(0.1);
+        out.push(R.fire);
         return out;
       });
-      eq(r, [true, null, true, false, false, false, true], 'who the button swings for');
+      eq(r, [null, false, false, true, true, null], 'who the button swings for');
+    },
+  ),
+
+  'in a town’s defense the picked champion swings where they stand too, and nobody else does': () =>
+    withGame({ seed: 'wall' }, async game => {
+      const r = await game.evaluate(
+        `() => { (${party})(1, 1, [0, 1, 2]);
+          S.breakQ = 1;
+          startDefense();
+          if (R.raf) cancelAnimationFrame(R.raf);
+          R.brief = '';
+          const [a, b] = R.units, g = R.gobs[0];
+          R.gobs.forEach(o => Object.assign(o, { x: 60, y: 60, hp: 1e6, max: 1e6, atk: 0, spd: 0, cd: 1e6, rng: 0, trick: null }));
+          R.units.forEach((u, i) => Object.assign(u, { x: 300 + i * 90, y: 1200, face: 0, cd: 0 }));
+          Object.assign(g, { x: 300, y: 1090, spawnAt: 0 });
+          const none = raidFire(true);
+          R.sel = a;
+          raidAttack(a);
+          raidAttack(b);
+          raidStep(0.05);
+          const swung = R.swing?.who === a.name;
+          for (let i = 0; i < 40; i++) raidStep(0.05);
+          // (Friends standing close push each other a hair aside.)
+          return [none, swung, a.order, Math.hypot(a.x - 300, a.y - 1200) < 8];
+        }`,
+      );
+      eq(r, [false, true, null, true], 'nobody picked; then a swing, and no run at the goblin');
     }),
 };

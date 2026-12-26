@@ -29,7 +29,10 @@ const play = ({ i, how, n, base }) => {
       );
       if (R.street.k === 'walk') s % 8 || delveTap(R.gobs[0].x, R.gobs[0].y + 20);
       else if (near && how !== 'idle' && s % (how === 'slow' ? 80 : 16) === 0) {
-        raidHitNearest(you);
+        // (Near enough they strike, or shoot; else they steer to it.)
+        const at = Math.atan2(near.y - you.y, near.x - you.x);
+        if (rdist(you, near) < (shoots(you) ? RAID.shootRange * 0.9 : 26)) raidAttack(you, at);
+        else delveTap(near.x, near.y);
         if (how === 'good')
           for (const a of raidAbilities(you)) if (!a.ring?.pick) raidCast(you, a.id);
       }

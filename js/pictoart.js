@@ -10,6 +10,7 @@
 //   w:          a thin light line: where the edge catches the light
 import { o, HEART, SHIELD, FLAME, CLOUD, DROP, FLASK, FACE, EYES, SKULL } from './pictoshapes.js';
 import { pictoThings } from './pictothings.js';
+import { pictoBeasts } from './pictobeasts.js';
 
 /** @typedef {string[]} Picto */
 
@@ -468,4 +469,5 @@ export const pictoArt = () => ({
     'k1.600:M15 8L11.500 14C14 16 16 14.500 17.500 12.500L24 19M20 23L16.500 19.500',
   ],
   ...pictoThings(),
+  ...pictoBeasts(),
 });

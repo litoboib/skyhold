@@ -99,13 +99,15 @@ export function edgeMist(scene, radius) {
   ribbon.name = 'District mist';
   ribbon.renderOrder = -1;
   const { bank, drift } = mistBank(radius);
+  const haze = new THREE.Color(0.74, 0.8, 0.6);
   bank.name = 'Drifting mist';
   scene.add(ribbon, bank);
   return time => {
     ribbon.visible = bank.visible = edgeLeft(SQ.x, SQ.z) < 24;
     if (!ribbon.visible) return;
-    ribbon.material.color.copy(scene.background);
-    bank.material.color.copy(scene.background).multiplyScalar(2.4);
+    // (toward the meadow's green, square3dtrim.js: sky blue lay round the wall like a moat)
+    ribbon.material.color.copy(scene.background).multiply(haze);
+    bank.material.color.copy(scene.background).multiplyScalar(2.4).multiply(haze);
     drift.x = time * 0.004;
     map.offset.x = time * 0.007;
   };

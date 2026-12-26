@@ -25,7 +25,7 @@ it out completely (`js/dev.js`, `tests/dev.test.js`).
 **How the menus look:** iron and gold, in `css/looks/` (`frame.css` says which parts are a plate, a
 slab or a button, `fight.css` does the same for a fight, `iron.css` holds the colours). The wording in
 `js/text.js` has emoji; `js/pictos.js` covers each with our own drawing from `js/pictoart.js` and
-`js/pictothings.js` (`js/pictomap.js` says which stands for which), and
+`js/pictothings.js` and `js/pictobeasts.js` (`js/pictomap.js` says which stands for which), and
 `css/looks/pictos.css` says where the ground is pale. An emoji new to the game needs a drawing:
 `tests/pictos.test.js` names those without one. See `docs/proposals/MENU_LOOKS.md`.
 
@@ -214,7 +214,10 @@ dice have rolled further on a slow machine. It makes the monsters, heals and nam
 Lint also stops a file of `js/` that grows too long (600 lines, tables apart; `scripts/sizes.js`).
 The game's systems, which files own each, and how the ten files that were already longer are to be
 cut: `docs/MODULES.md`. `node --no-warnings scripts/balanceprint.js` proves a change to the fight's
-code changed no fight (99 seeded battles compared at every step).
+code changed no fight (99 seeded battles compared at every step), and
+`node --no-warnings scripts/soakprint.js` that it changed nothing in a long game (120 days that repeat
+to the last digit, each day with a fingerprint of the save, in about three minutes): keep what they
+print before the change and compare it with what they print after.
 `node scripts/movecode.js` moves whole functions into a new file and mends every import.
 
 Drawing 3D without a graphics chip takes most of a run's time, so `tests/quality.js` says how each
@@ -264,7 +267,8 @@ npm run soak
 ```
 
 `SOAK_DAYS=300` plays longer and `SOAK_SEED=anything` plays a different game; a failure names the
-day, and the same seed repeats it exactly. GitHub plays 300 days with a new seed every Monday
+day, and the same seed plays the same days again (to compare two versions of the code digit by digit, use
+`scripts/soakprint.js`: there the clock stands still too). GitHub plays 300 days with a new seed every Monday
 (`.github/workflows/soak.yml`, once it is on the main branch) and can be started by hand from the
 Actions tab.
 
@@ -299,6 +303,12 @@ seed would not give the same numbers; and Node plays the battles no faster.) Aft
 ```bash
 npm run balance -- --save
 ```
+
+`npm run balance -- rules=1` plays the same rows by the rules alone, with no browser, and about twice as
+fast: other battles than the browser's, the same on average, so never compare one with the saved numbers
+battle for battle. `npm run answers` writes small questions to the rules with their exact answers
+(`dist/answers.json`). Both are for a rewrite in another engine (`docs/PORTING.md`), as is
+`scripts/plainmodels.mjs`, which writes the shrunk models without their compression.
 
 `npm run trips` does the same for trips into the Mist: whole seven-day trips of a few set parties, played
 by the rules alone, telling who came home, with how much, where the time went and what they found
@@ -593,8 +603,8 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
   harmful. The frame and the bars are pictures that can be replaced: `docs/looks/PORTRAIT_FRAME.md`.
   Tap a champion (on the map or their portrait) and they lead the party at once, with the camera on
   them. The button wheel at the bottom right is theirs, as in Diablo Immortal: a big button attacks
-  the nearest monster the party can see (with none near, a champion who fights hand to hand swings in front
-  of them: `js/freeshot.js`), four ability circles sit round it (a dark sweep shows one
+  from where they stand: a swing in front of whoever fights hand to hand, a shot from the others, with a
+  monster near or none, and never a run at one (`js/freeshot.js`); four ability circles sit round it (a dark sweep shows one
   coming back; a black circle has no skill learned for it yet) and the potion to drink above, with its size and how many are
   left; ⇄ beside it opens the other potions to choose from. A fifth
   ability and other bag items go in a row beside the wheel (RAID.wheel): for a tank with Second Wind
@@ -714,7 +724,7 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
   there until told otherwise; a second tap lets them act on their own).
 - **They found something**: about three times a day a party in the Mist comes upon a crystal vein, a
   strongbox, a cold camp, a sleeping pack, a hungry traveler, a standing stone or a bank of thick mist,
-  stops, and asks (`js/finds.js`; the last three: `js/findmore.js`). In the field the card
+  stops, and asks (`js/finds.js`, the answers `js/findask.js`; the last three: `js/findmore.js`). In the field the card
   opens by itself; in town the Mist button lights up and opens it. They wait 2 minutes
   of play, then take the careful answer by themselves (`OWNWAY` in `js/findkinds.js`: never a
   dangerous one, nor one that gives something away), or walk on where there is none. The job is asked
@@ -965,7 +975,9 @@ Town defenses (dungeon breaks) are in 3D as well, in daylight: the broken portal
 shattered columns round a pulsing violet pool, at the top of the field; the road winding down to
 the town wall, with braziers at the gate; the town's houses behind it. There is no fog of war.
 
-The art is in `art/` (CC0, licences included). `js/assets3d.js` holds it packed for the game,
+Kenney's art is in `art/` (CC0, licence included). Quaternius' art is used under the Quaternius
+Asset License (`art/quaternius-chars/License.txt`): a game may use it freely, but the art files
+themselves may not be handed on, so they are not in this repository (see below). `js/assets3d.js` holds it packed for the game,
 squeezed to keep the download small: models quantized and compressed (meshopt; the bundled
 three.js unpacks them as they load), character skins as WebP, animation clips
 as 16-bit numbers, and kit pieces the game never builds with left out (`KIT_SKIP` in the script).
@@ -981,10 +993,12 @@ To rebuild everything from the Quaternius packs (unzipped into one folder), in o
 not there), then `pack3d`. The art scripts share their model and texture helpers in
 `scripts/glb.mjs`.
 
-The full Quaternius packs are too big for the repository; they are kept as files on its
-`art-quaternius` release (Dungeon Monsters Bestiary, Universal Base
+The Quaternius packs are downloaded from quaternius.com (Dungeon Monsters Bestiary, Universal Base
 Characters, Modular Character Outfits, Universal Animation Library 1 and 2, Fantasy Props
-MegaKit). `art/quaternius-chars`
+MegaKit). Neither the packs nor what the scripts make of them (`art/quaternius-chars`,
+`art/quaternius-props`) are kept in the repository: their licence lets a game use them, not hand
+the files on. Only `js/assets3d.js`, the game's own packed file, holds them. To change that art,
+download the packs and run `npm run art -- <folder>` first. `art/quaternius-chars`
 holds the figures and clips, made by `scripts/chars3d.mjs` from the character packs: heads, hair
 and outfits joined on one skeleton (only the base body's head and hands are kept), finger bones folded into the hands, simplified to about 2,200
 triangles; in the game they are `q-<name>` (figures) and `q-<clip>` (animations).
@@ -1190,7 +1204,8 @@ js/                 Game code, loaded in this order. Data and rules files never 
   units.js          Champions: summoning and odds, stats, dungeon climb levels,
                     synthesizer (star essence), legends
   unitsview.js      The Units screen: a tall card per champion, a champion's page (figure left,
-                    status right, tabs below), skins, synthesizer, fallen, codex
+                    status right, tabs below), skins, fallen, codex
+  synthview.js      The Synthesis page: whom to dissolve, and what it gives
   packview.js       The pack on a trip into the Mist: the same page as the Inventory screen
   tripgear.js       Its rules: changing gear between fights, taking what was found
   invview.js        The Inventory screen, over the whole screen: the figure with jewellery to its
@@ -1209,7 +1224,8 @@ js/                 Game code, loaded in this order. Data and rules files never 
   homesview.js      The homes page: the six houses, and giving someone one
   farstart.js       How far out a party starts when the player has not said: halfway for a first trip and for 1★
   findkinds.js      Data: what a party finds in the Mist, what it pays, how often they ask, how far out
-  finds.js          Rules: "They found something": the finds, the question, what each answer does
+  finds.js          Rules: "They found something": the finds, when the party asks, how far out it goes
+  findask.js        Rules: that question: what the card can answer, and what each answer does
   findmore.js       Rules: the traveler, the stone and the thick mist: when they ask, what each answer does
   findlast.js       Rules: what a find leaves for some hours (harder hits, less sight, more hunters)
   findwait.js       Rules: a question put aside by a fight, and what they choose when nobody answers
@@ -1252,7 +1268,9 @@ js/                 Game code, loaded in this order. Data and rules files never 
   fingers.js        The fingers (and mouse buttons) on the screen now, for what must wait until they lift:
                     the half-minute timer's drawing of the whole page anew (main.js), the work ahead
   tactics.js        Saved party choices, roles and shared formation positions
-  raidfight.js      The fight itself: each step: the clocks, each champion's and each monster's turn, how it ends
+  raidfight.js      The fight itself: each step: the clocks, whose turn it is, bodies kept apart, how it ends
+  raidchampions.js  Rules: one champion's turn: their clocks, their orders, the march, how each kind fights
+  raidmonsters.js   Rules: one monster's turn: its wounds, whom it goes for, its red circle, its hit
   raidhits.js       Rules: who is hurt and by how much: blows, ailments, armour, whether a shot lands, falling
   raidmove.js       Rules: waking a pack, walking to a spot, the nearest monster and the one to go for first
   dash.js           Rules: dashing out of harm's way, how far and where to
@@ -1263,14 +1281,15 @@ js/                 Game code, loaded in this order. Data and rules files never 
   supportmarks.js   How those look: the pictures beside health bars, the banner, the snare
   castmarks.js      How casts, dazes, a chant's fury and the powder goblin's keg look
   restview.js       The Rest button, and champions sitting down
-  raidskills.js     What champions do in a fight: skills, spells, wall and taunt, heals
+  raidskills.js     What champions do in a fight: skills, spells, wall and taunt
+  raidheals.js      Healers' heals: the bubble, whom a heal reaches and what it gives
   classskills.js    Rules: each class's own skills, what one element alone does, the necromancer's dead, Cleanse
   townwalls.js      Rules: the goblin town's houses as closed ground; where one of a pack may stand
   classpick.js      Rules: whom such a skill would take now, asked by the skill and by its held button
   classtables.js    Data: the numbers of those skills
   classskillsfx.js  How they look, in both views: the marks on the ground and the signs on a body
   classskillsover.js What stands or flies over those marks
-  classskillskit.js The pen both draw with: circles, spokes, streaks, inked lines
+  classskillskit.js The pen both draw with: spokes, streaks, inked lines
   classskillsound.js How they sound
   classskillart.js  Their pictures
   relearn.js        Rules: which skills a class can learn; an old save's champions trade, once, a skill that
@@ -1295,6 +1314,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   openingtown.js    The crowd that cheers at the portal in the town, and the smith with the weapon
   openingstreetview.js  The street's lessons and last words over the battle, and the street on the flat map
   openingstreet3d.js    The street in 3D: the town's own houses, evening light, the barricade
+  drawkit.js        What every drawing file shares: the battle's clock, a number kept from 0 to 1, a scatter, a circle, a line
   fx.js             Battle polish: lunges, knockback, sparks, screen shake, dust and floor details (visual only)
   hitfx.js          How a blow reads: glints, slashes, claws, bolts and dust (visual only)
   groundmarks.js    What a blow leaves on the ground: warnings, cracks, each skill's own mark and what falls on it
@@ -1340,7 +1360,8 @@ js/                 Game code, loaded in this order. Data and rules files never 
   ../vendor/three.min.js  three.js (MIT), bundled by scripts/vendor3d.js
   assets3d.js       The 3D models, textures and animations, packed from art/ by scripts/pack3d.mjs
   packs.js          The models kept as files of their own (assets/packs), listed by scripts/packs.mjs
-  stonebridge.js    Stonebridge, the new town: its layout as numbers (streets, levels, rows of houses, lanes)
+  stonebridge.js    Stonebridge, the new town: its layout as numbers (streets, levels, rows of houses)
+  stonebridgelanes.js  Its courtyards, back lanes, ring road and the places a walk can be sent to, as numbers
   stonebridgedress.js  The streets' dressing as numbers: lamps, trees and benches along the streets and at the doors
   stonebridgeground.js  Its ground: how far the game draws it, heights, stairs and the canal
   stonebridgespots.js   Where each building, lot and the portal stands, and the spot before its door
@@ -1354,6 +1375,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   square3dramp.js    The streets that slope between levels (stairs of kind 'ramp'): the ring road onto the terrace
   stonebridgetrim.js The terrace's grass banks, the hanging signs and the washing lines: where they are, what blocks walking
   square3dtrim.js    Draws those, as one mesh
+  square3droofs.js   The houses' roofs in different colours, by where each stands
   square3dsmoke.js   Smoke from the chimneys near your champion
   square3dbridge.js  Covered bridges between houses: House B's upper floor, cut off and hung over a lane
   square3dbuild.js  Building its scene once: terrace, stairs, grey shapes, and the models as they come
@@ -1394,7 +1416,8 @@ js/                 Game code, loaded in this order. Data and rules files never 
   delve3dflow.js    Dungeons in 3D: the green flow of a heal over time around a champion
   delve3dpaint.js   Dungeons in 3D, what is drawn as one: champions' clothes, the party's rings, one palette for all
   beast3d.js        Dungeons in 3D, four-legged beasts: the shape of wolves, hounds and the hart, and how it moves
-  beast3dshape.js   The beasts' bones and shape, made from numbers
+  beast3dshape.js   The beasts' bones and shape, made from numbers, part by part
+  beast3dclay.js    What a shape is made with: skins round rings, tufts, single faces
   battleshaders.js  Every shader a battle can need, asked for in one place: on the page before it, or as it opens
   delve3dready.js   The figures of monsters not yet in sight, made ahead one a picture, so that none is built as it appears
   delve3dframe.js   Dungeons in 3D, part 3: camera, each frame, taps
@@ -1402,13 +1425,18 @@ js/                 Game code, loaded in this order. Data and rules files never 
   delve3dlight.js   Dungeons in 3D: who casts a shadow, the fires' flicker, the glow and dark corners
   inside3d.js       Building interiors in 3D, part 1: the room, its furniture and Build mode's grid
   inside3dparts.js  Building interiors in 3D, what they are made from: shapes, flames, light, fitted furniture
-  inside3dpieces.js Building interiors in 3D, what each piece of furniture looks like
+  inside3dpieces.js Building interiors in 3D, one piece of furniture: finds in the four lists below what it looks like
+  inside3dcommon.js  Rugs, hearths, beds, couches, benches, chairs
+  inside3dworkroom.js Anvils, tables, racks, shelves, armor stands, dummies
+  inside3dstores.js  Cauldrons, barrels, coal, crates, hay, sacks, the stall, the ladder
+  inside3dsmall.js   Candles, plants, statues, the orb and the rune circle, the kitchen, lamps
   inside3dframe.js  Building interiors in 3D, part 2: camera, each frame, taps
   ui.js             Screen switching, lobby, fairy tips, draw()
   unitspage.js      The Champions page's buttons: swap into the party, promote, retrain, skins
   text.js           The game's wording (tips, Settings, building panels, Units, trips): t('key') looks a line up
   crash.js          The crash screen: an unexpected error shows a message and a report to copy
-  audio.js          Settings dialog and sound effects (the rules ask for sounds with a signal)
+  audio.js          Sound effects (the rules ask for sounds with a signal)
+  settingsview.js   The settings dialog, and the text's size
   goblintricks.js   Three goblins' tricks: the knight's shield, the kobold's snare, the archer's red line
   trickmarks.js     How those look, on the flat map and in 3D
   fightkit.js       Rules: what every part of a fight asks: lines and angles, red marks, how hard a blow is
@@ -1435,7 +1463,7 @@ scripts/potionworth.js  What potions are worth, with and without a healer (npm r
 scripts/balancemist.js  The same for single fights in the Mist (npm run balance:mist)
 tests/              The test suite (npm test): run.js, lib.js helpers, *.test.js cases in a browser
 tests/rules/        The rules' own cases, in plain Node (npm run test:rules): lib.js, world.js
-art/                3D art (CC0): Kenney's Retro Fantasy Kit and Animated Characters Retro,
+art/                3D art: Kenney's Retro Fantasy Kit and Animated Characters Retro (CC0),
                     Quaternius' figures and clips (quaternius-chars);
                     art/fonts holds the fonts as downloaded (scripts/fonts.py trims them);
                     art/custom holds champions' own models; art/scenery, art/dungeon,

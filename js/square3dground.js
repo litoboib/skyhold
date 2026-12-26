@@ -2,7 +2,8 @@
 // the Great Square.
 
 import { PLACES } from './stonebridgeplaces.js';
-import { RING_ROAD, COURTS, LANES, laneLine, at, SB, ROWS, CARTS, TERRACE } from './stonebridge.js';
+import { at, SB, ROWS, CARTS, TERRACE } from './stonebridge.js';
+import { RING_ROAD, COURTS, LANES, laneLine } from './stonebridgelanes.js';
 import { outline } from './stonebridgespots.js';
 import { t3DrawnTex } from './town3dkit.js';
 import { squeeze } from './squeeze3d.js';

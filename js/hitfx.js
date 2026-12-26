@@ -7,16 +7,12 @@ import { on } from './hooks.js';
 import { R } from './raid.js';
 import { fxOn } from './fx.js';
 import { ctx2d } from './dom.js';
+import { clamp, scatterBy } from './drawkit.js';
 
 /** @typedef {CanvasRenderingContext2D} Ctx */
 /** @typedef {(x: number, h: number, y: number) => {x: number, y: number}} Scr */
 
-// The same scatter every time for the same number, so nothing jumps about between frames.
-export const scatter = (/** @type {number} */ n) => {
-  const v = Math.sin(n * 127.1 + 11.7) * 43758.5453;
-  return v - Math.floor(v);
-};
-export const clamp = (/** @type {number} */ v) => Math.max(0, Math.min(1, v));
+export const scatter = scatterBy(127.1, 11.7, 43758.5453);
 
 // ---------- where a blow lands ----------
 const GLINT = { time: 0.13, most: 16 };

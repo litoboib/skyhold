@@ -1,5 +1,5 @@
-// Takes the furniture the rooms are furnished with, and the weapons champions hold, from Quaternius' Fantasy Props MegaKit (CC0;
-// the full pack is on the repository's art-quaternius release) into art/quaternius-props: each
+// Takes the furniture the rooms are furnished with, and the weapons champions hold, from Quaternius' Fantasy Props MegaKit (Quaternius Asset License: free to use in a game, not to hand on;
+// the pack is at quaternius.com) into art/quaternius-props: each
 // piece as one GLB with only its colour texture (the game lights with simple materials),
 // simplified to at most TRIS triangles, and the pack's four shared "trim" textures as WebP.
 //   npm i --no-save sharp meshoptimizer @gltf-transform/core@4 @gltf-transform/functions@4 @gltf-transform/extensions@4

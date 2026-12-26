@@ -7,7 +7,7 @@
 //                     the saved town (a battle the app was closed in, a save that was refused)
 // Whoever calls die() or bury() saves the town afterwards.
 import { ROLE } from './champions.js';
-import { S, allC, rand, rnd, save } from './core.js';
+import { S, allC, rand, rnd, save, shuffle } from './core.js';
 import { laterNotes, named, noteDeath, readNotes } from './deathnote.js';
 import { recordLoss } from './hold.js';
 import { stashAdd } from './inventory.js';
@@ -84,7 +84,7 @@ export function gearHome(c) {
 export function gearFound(c) {
   const all = worn(c);
   if (!all.length || rand() >= 0.25) return [];
-  const got = all.sort(() => rand() - 0.5).slice(0, 1 + rnd(all.length));
+  const got = shuffle(all).slice(0, 1 + rnd(all.length));
   for (const it of got) if (it.saga) it.saga.heir = c.name;
   got.forEach(stashAdd);
   return got;

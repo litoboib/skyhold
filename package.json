@@ -29,7 +29,8 @@
     "coverage": "COVERAGE=1 node tests/run.js",
     "times": "SAVE_TIMES=1 node tests/run.js",
     "art": "node scripts/art.mjs",
-    "export-data": "node --no-warnings scripts/exportdata.mjs"
+    "export-data": "node --no-warnings scripts/exportdata.mjs",
+    "answers": "node --no-warnings scripts/answers.js"
   },
   "devDependencies": {
     "@types/three": "^0.187.0",

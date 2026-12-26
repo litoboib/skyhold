@@ -1,6 +1,6 @@
 // Sliding down on the big attack button: the champion you play dashes the way your other thumb pushes
 // the stick (the rules are in js/dash.js; Shift does the same on a keyboard). The dash starts while the
-// thumb is still down, once for each press, and that press is then neither a tap nor an attack. Also
+// thumb is still down, once for each press (which began with a swing or a shot, as the thumb landed). Also
 // the button's looks: a ring round it fills up until the next dash, and a small arrow under it, which
 // glows while they stand in a red circle. The arrow is a button too, for whoever cannot slide: a screen
 // reader or the Tab key finds it.

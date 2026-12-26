@@ -1,9 +1,17 @@
 // Draws the small things of js/stonebridgetrim.js: the grass banks at the terrace's sides, the
-// hanging signs and the washing lines. All of it is one mesh, coloured without a picture, so it is
+// gardens, the hanging signs and the washing lines. All of it is one mesh, coloured without a picture, so it is
 // one thing to draw.
 
-import { heightAt } from './stonebridgeground.js';
-import { BANKS, SIGNPOSTS, WASHING, bankAt, bankHigh, bankWide } from './stonebridgetrim.js';
+import { DRAWN, STAIRS, heightAt } from './stonebridgeground.js';
+import {
+  BANKS,
+  GARDENS,
+  SIGNPOSTS,
+  WASHING,
+  bankAt,
+  bankHigh,
+  bankWide,
+} from './stonebridgetrim.js';
 
 // Always the same scatter, so the town looks the same every time.
 function dice(/** @type {number} */ seed) {
@@ -53,6 +61,9 @@ export function sqTrim() {
   for (const b of BANKS) for (const run of b.runs) bank(b, run);
   for (const [x, z, sign] of SIGNPOSTS) post(x, z, sign);
   WASHING.forEach(line);
+  for (const s of STAIRS) if (s.kind === 'ramp' && Math.hypot(s.x, s.z) < DRAWN[0].r) slope(s);
+  meadow();
+  GARDENS.forEach(garden);
 
   /** One stretch of bank: a smooth mound against the wall, with stones on it. (Its leaves are
    * planted by js/square3dlife.js, with the flower tubs'.) */
@@ -107,6 +118,147 @@ export function sqTrim() {
       rgb.push(shade[v * 3], shade[v * 3 + 1], shade[v * 3 + 2]);
     }
     g.dispose();
+  }
+
+  /** The stonework of a sloping street: kerbs along both edges, and rough courses down its sides. */
+  function slope(/** @type {import('./stonebridgeground.js').Stair} */ s) {
+    const yaw = Math.atan2(s.dx, s.dz),
+      tilt = Math.atan2(s.top - s.bottom, s.len),
+      long = s.len / Math.cos(tilt),
+      STONE = [0x77716a, 0x69645d, 0x857d70, 0x5f5b56],
+      stone = () => STONE[Math.floor(rand() * STONE.length)],
+      high = (/** @type {number} */ along) => s.bottom + (s.top - s.bottom) * (1 - along / s.len),
+      set = (
+        /** @type {any} */ g,
+        /** @type {number} */ along,
+        /** @type {number} */ across,
+        /** @type {number} */ y,
+      ) =>
+        put(
+          g
+            .rotateY(yaw)
+            .translate(s.x + s.dx * along - s.dz * across, y, s.z + s.dz * along + s.dx * across),
+          stone(),
+          0.9 + rand() * 0.2,
+        );
+    for (const side of [-1, 1]) {
+      const across = (side * s.width) / 2,
+        kerbs = Math.round(long / 0.62);
+      for (let i = 0; i < kerbs; i++) {
+        const along = ((i + 0.5) * s.len) / kerbs;
+        set(
+          new THREE.BoxGeometry(0.24, 0.2, long / kerbs - 0.05).rotateX(tilt),
+          along,
+          across,
+          high(along) + 0.05 + rand() * 0.03,
+        );
+      }
+      for (let row = 0, y = s.bottom; y < s.top - 0.2; row++, y += 0.34)
+        for (let along = row % 2 ? 0.3 : 0; along < s.len; along += 0.68) {
+          // (cut off where the road comes down to it)
+          const top = Math.min(y + 0.3, high(along + 0.62) - 0.05);
+          if (top - y < 0.08) continue;
+          set(
+            new THREE.BoxGeometry(0.16 + rand() * 0.07, top - y, 0.62),
+            along + 0.31,
+            across,
+            (top + y) / 2,
+          );
+        }
+    }
+  }
+
+  /** Open country round the town, so that it does not stand in the empty sky; haze takes it. */
+  function meadow() {
+    const from = DRAWN[0].r - 0.5,
+      AROUND = 72,
+      RINGS = [from, from + 4, from + 10, from + 20, from + 36],
+      spots = RINGS.map((r, i) =>
+        Array.from({ length: AROUND }, (_, k) => {
+          const a = (k / AROUND) * 2 * Math.PI,
+            out = r + (i ? (rand() - 0.5) * 3 : 0);
+          return [Math.cos(a) * out, i ? -0.35 - rand() * 0.25 : -0.12, Math.sin(a) * out];
+        }),
+      ),
+      // Each spot has one shade for all the ground that meets there, so it runs softly.
+      shades = RINGS.map(() =>
+        Array.from({ length: AROUND }, () =>
+          tint.set(GRASS[Math.floor(rand() * GRASS.length)]).toArray(),
+        ),
+      ),
+      spot = (/** @type {number} */ i, /** @type {number} */ k) => {
+        pos.push(...spots[i][k]);
+        nor.push(0, 1, 0);
+        rgb.push(...shades[i][k].map((/** @type {number} */ v) => v * 1.2));
+      };
+    for (let i = 0; i + 1 < RINGS.length; i++)
+      for (let k = 0; k < AROUND; k++) {
+        const n = (k + 1) % AROUND;
+        (spot(i, k), spot(i, n), spot(i + 1, n));
+        (spot(i, k), spot(i + 1, n), spot(i + 1, k));
+      }
+  }
+
+  /** A garden behind a house: beds of dark earth with rows growing in them, in a low fence. */
+  function garden(/** @type {number[]} */ [x, z, yaw, w, d], /** @type {number} */ nth) {
+    const y = heightAt(x, z),
+      set = (
+        /** @type {any} */ g,
+        /** @type {number} */ u,
+        /** @type {number} */ up,
+        /** @type {number} */ v,
+        /** @type {number} */ hex,
+        k = 1,
+      ) =>
+        put(
+          g
+            .translate(u, y + up, v)
+            .rotateY(yaw)
+            .translate(x, 0, z),
+          hex,
+          k,
+        );
+    set(new THREE.BoxGeometry(w, 0.06, d), 0, 0.02, 0, 0x4a5230);
+    const beds = Math.round((d - 0.5) / 0.75),
+      GROWS = [0x4a5f30, 0x66783f, 0x6b4c62, 0x8c7238, 0x41562f, 0x7d3f33];
+    for (let b = 0; b < beds; b++) {
+      const v = ((b + 0.5) / beds - 0.5) * (d - 0.4);
+      set(new THREE.BoxGeometry(w - 0.6, 0.14, 0.44), 0, 0.09, v, 0x3b2a1e, 0.9 + rand() * 0.3);
+      const hex = GROWS[(nth + b * (1 + (nth % 2))) % GROWS.length];
+      for (let u = -w / 2 + 0.55; u < w / 2 - 0.4; u += 0.42) {
+        const size = 0.13 + rand() * 0.07;
+        set(
+          new THREE.SphereGeometry(size, 5, 3).scale(1, 0.95, 1),
+          u + rand() * 0.08,
+          0.2,
+          v + (rand() - 0.5) * 0.08,
+          hex,
+          0.8 + rand() * 0.45,
+        );
+      }
+    }
+    // The fence, with a gap for the gate in one long side.
+    for (const side of [-1, 1]) {
+      for (const up of [0.24, 0.44]) {
+        set(new THREE.BoxGeometry(0.05, 0.06, d), (side * w) / 2, up, 0, 0x6b5138);
+        if (side < 0) set(new THREE.BoxGeometry(w, 0.06, 0.05), 0, up, -d / 2, 0x6b5138);
+        else
+          for (const half of [-1, 1])
+            set(
+              new THREE.BoxGeometry(w / 2 - 0.45, 0.06, 0.05),
+              half * (w / 4 + 0.225),
+              up,
+              d / 2,
+              0x6b5138,
+            );
+      }
+      const posts = Math.round(w);
+      for (let i = 0; i <= posts; i++) {
+        const u = (i / posts - 0.5) * w;
+        if (side > 0 && Math.abs(u) < 0.4) continue;
+        set(new THREE.BoxGeometry(0.09, 0.62, 0.09), u, 0.31, (side * d) / 2, 0x574029);
+      }
+    }
   }
 
   /** A sign on its post: an arm out over the street with a painted board hanging from it. */

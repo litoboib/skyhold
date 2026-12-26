@@ -39,7 +39,7 @@ module.exports = {
         const size = width + 'x' + height;
         await newGame(page, 2);
         await page.evaluate(`{ ${field} }`);
-        ok(await page.evaluate(() => R.lead === T && swingsOwn(T)), 'the tank leads');
+        ok(await page.evaluate(() => presser() === T && !shoots(T)), 'the tank leads');
         const input = await page.context().newCDPSession(page),
           touch = (type, ...touchPoints) =>
             input.send('Input.dispatchTouchEvent', { type, touchPoints }),

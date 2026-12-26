@@ -25,6 +25,7 @@ import * as m_ingredients from './ingredients.js';
 import * as m_packs from './packs.js';
 import * as m_stonebridgesolids from './stonebridgesolids.js';
 import * as m_stonebridge from './stonebridge.js';
+import * as m_stonebridgelanes from './stonebridgelanes.js';
 import * as m_stonebridgeground from './stonebridgeground.js';
 import * as m_stonebridgespots from './stonebridgespots.js';
 import * as m_stonebridgeblock from './stonebridgeblock.js';
@@ -51,6 +52,7 @@ import * as m_anim from './anim.js';
 import * as m_weather from './weather.js';
 import * as m_units from './units.js';
 import * as m_unitsview from './unitsview.js';
+import * as m_synthview from './synthview.js';
 import * as m_inventory from './inventory.js';
 import * as m_potions from './potions.js';
 import * as m_relationships from './relationships.js';
@@ -95,10 +97,13 @@ import * as m_trip from './trip.js';
 import * as m_tripmind from './tripmind.js';
 import * as m_triptick from './triptick.js';
 import * as m_raidfight from './raidfight.js';
+import * as m_raidchampions from './raidchampions.js';
+import * as m_raidmonsters from './raidmonsters.js';
 import * as m_raidmove from './raidmove.js';
 import * as m_raidhits from './raidhits.js';
 import * as m_dash from './dash.js';
 import * as m_raidskills from './raidskills.js';
+import * as m_raidheals from './raidheals.js';
 import * as m_relearn from './relearn.js';
 import * as m_classskillart from './classskillart.js';
 import * as m_classskillskit from './classskillskit.js';
@@ -143,6 +148,7 @@ import * as m_findlast from './findlast.js';
 import * as m_findmore from './findmore.js';
 import * as m_findwait from './findwait.js';
 import * as m_finds from './finds.js';
+import * as m_findask from './findask.js';
 import * as m_tripodds from './tripodds.js';
 import * as m_follow from './follow.js';
 import * as m_manner from './manner.js';
@@ -153,6 +159,7 @@ import * as m_minimap from './minimap.js';
 import * as m_loot from './loot.js';
 import * as m_moninfo from './moninfo.js';
 import * as m_fx from './fx.js';
+import * as m_drawkit from './drawkit.js';
 import * as m_hitfx from './hitfx.js';
 import * as m_woundmarks from './woundmarks.js';
 import * as m_groundmarks from './groundmarks.js';
@@ -214,6 +221,7 @@ import * as m_square3dsight from './square3dsight.js';
 import * as m_square3dramp from './square3dramp.js';
 import * as m_stonebridgetrim from './stonebridgetrim.js';
 import * as m_square3dtrim from './square3dtrim.js';
+import * as m_square3droofs from './square3droofs.js';
 import * as m_square3dsmoke from './square3dsmoke.js';
 import * as m_square3dbridge from './square3dbridge.js';
 import * as m_square3dbuild from './square3dbuild.js';
@@ -239,6 +247,7 @@ import * as m_delve3dtown from './delve3dtown.js';
 import * as m_delve3dfield from './delve3dfield.js';
 import * as m_delve3dprops from './delve3dprops.js';
 import * as m_delve3dpaint from './delve3dpaint.js';
+import * as m_beast3dclay from './beast3dclay.js';
 import * as m_beast3dshape from './beast3dshape.js';
 import * as m_beast3d from './beast3d.js';
 import * as m_delve3dready from './delve3dready.js';
@@ -251,6 +260,10 @@ import * as m_delve3dlight from './delve3dlight.js';
 import * as m_delve3doverlay from './delve3doverlay.js';
 import * as m_inside3dparts from './inside3dparts.js';
 import * as m_inside3dpieces from './inside3dpieces.js';
+import * as m_inside3dcommon from './inside3dcommon.js';
+import * as m_inside3dworkroom from './inside3dworkroom.js';
+import * as m_inside3dstores from './inside3dstores.js';
+import * as m_inside3dsmall from './inside3dsmall.js';
 import * as m_inside3d from './inside3d.js';
 import * as m_inside3dframe from './inside3dframe.js';
 import * as m_hero from './hero.js';
@@ -264,6 +277,7 @@ import * as m_ask from './ask.js';
 import * as m_ui from './ui.js';
 import * as m_unitspage from './unitspage.js';
 import * as m_audio from './audio.js';
+import * as m_settingsview from './settingsview.js';
 import * as m_keys from './keys.js';
 import * as m_stick from './stick.js';
 import * as m_slidedash from './slidedash.js';
@@ -305,6 +319,7 @@ for (const m of [
   m_packs,
   m_stonebridgesolids,
   m_stonebridge,
+  m_stonebridgelanes,
   m_stonebridgeground,
   m_stonebridgespots,
   m_stonebridgeblock,
@@ -331,6 +346,7 @@ for (const m of [
   m_weather,
   m_units,
   m_unitsview,
+  m_synthview,
   m_inventory,
   m_potions,
   m_relationships,
@@ -375,10 +391,13 @@ for (const m of [
   m_tripmind,
   m_triptick,
   m_raidfight,
+  m_raidchampions,
+  m_raidmonsters,
   m_raidmove,
   m_raidhits,
   m_dash,
   m_raidskills,
+  m_raidheals,
   m_relearn,
   m_classskillart,
   m_classskillskit,
@@ -423,6 +442,7 @@ for (const m of [
   m_findmore,
   m_findwait,
   m_finds,
+  m_findask,
   m_tripodds,
   m_follow,
   m_manner,
@@ -433,6 +453,7 @@ for (const m of [
   m_loot,
   m_moninfo,
   m_fx,
+  m_drawkit,
   m_hitfx,
   m_woundmarks,
   m_groundmarks,
@@ -494,6 +515,7 @@ for (const m of [
   m_square3dramp,
   m_stonebridgetrim,
   m_square3dtrim,
+  m_square3droofs,
   m_square3dsmoke,
   m_square3dbridge,
   m_square3dbuild,
@@ -519,6 +541,7 @@ for (const m of [
   m_delve3dfield,
   m_delve3dprops,
   m_delve3dpaint,
+  m_beast3dclay,
   m_beast3dshape,
   m_beast3d,
   m_delve3dready,
@@ -531,6 +554,10 @@ for (const m of [
   m_delve3doverlay,
   m_inside3dparts,
   m_inside3dpieces,
+  m_inside3dcommon,
+  m_inside3dworkroom,
+  m_inside3dstores,
+  m_inside3dsmall,
   m_inside3d,
   m_inside3dframe,
   m_hero,
@@ -544,6 +571,7 @@ for (const m of [
   m_ui,
   m_unitspage,
   m_audio,
+  m_settingsview,
   m_keys,
   m_stick,
   m_slidedash,

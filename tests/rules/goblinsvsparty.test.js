@@ -37,7 +37,14 @@ const FIGHT = `([mode, who, third]) => {
       if (steps % 8 === 0) {
         if (who === 'runner') away(r.units[0], 80, delveTap);
         else if (r.street.k === 'walk') delveTap(r.gobs[0].x, r.gobs[0].y + 20);
-        else raidHitNearest(r.units[0]);
+        else {
+          // (To the nearest, then the button: it walks nobody there.)
+          const you = r.units[0],
+            g = raidNearestGob(you, r.gobs.filter(o => R.t >= o.spawnAt)),
+            far = shoots(you) ? RAID.shootRange * 0.9 : 26;
+          if (g && rdist(you, g) < far) raidFire(true, Math.atan2(g.y - you.y, g.x - you.x));
+          else if (g) delveTap(g.x, g.y);
+        }
       }
     } else if (who === 'runner') {
       if (steps % 5 === 0) r.units.forEach(u => u.dead || away(u, 48, (x, y) => raidOrderMove(u, x, y)));

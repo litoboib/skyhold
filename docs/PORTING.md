@@ -49,10 +49,19 @@ empty (a file that breaks a rule fails `npm run lint`).
    - **A seed does not carry a whole battle from one engine to another.** Sines, powers and the
      like differ in the last digit between Chromium and Node, and by the end of a battle that can
      change who hits whom. Expect the same between JavaScript and GDScript or C#: compare results
-     over many battles (as `npm run balance` does), not blow by blow.
-   - The rules shuffle with `sort(() => rand() - 0.5)`, whose number of dice rolls is up to each
-     engine's own sort (`tests/rules/sort.js`). Worth replacing with a plain seeded shuffle before
-     a move; it changes seeded games, so `scripts/balance.json` must then be saved again.
+     over many battles (as `npm run balance` does), or cut those digits on both sides for the check:
+     then whole battles come out the same step by step (`tools/godot-trial/`).
+   - ~~The rules shuffle by sorting with the dice~~ (done, 26 December 2026): `shuffle()` in
+     `js/core.js` rolls the same dice on any engine, and a test keeps the old way out. It is
+     not an even mix, and the game is balanced on it: carry it over as it is. (It is what Chrome's
+     sort did on a page just opened, for lists under 16. Do not check it against Node's own sort,
+     which mixes another way.)
+   - The rules' other sorts count on equal things keeping their order, as JavaScript promises. Godot's
+     own sort does not: write one sort there that does, and use only that.
+   - `npm run answers` writes small questions with their exact answers (the dice, a champion's
+     numbers, prices, the goblin town's paths, a blow) to `dist/answers.json`, to hold a rewritten rule to
+     long before a whole battle runs. `npm run balance -- rules=1` plays the balance report without
+     a browser, for comparing whole battles.
 3. ~~`npm run export-data`~~ (done): writes every data table to JSON in `dist/data/` (one file
    per data file). It fails if a table holds something JSON cannot carry (a function, a Map,
    NaN), and GitHub runs it on every check, so data files stay plain data. Wording that depends
@@ -65,9 +74,11 @@ empty (a file that breaks a rule fails `npm run lint`).
 1. Export the data to JSON.
 2. Rewrite `platform.js` and `hooks.js` for the engine (a day).
 3. Rewrite the rules files one by one, running the rule tests against each.
-4. Build the screens and 3D views with the engine's tools. The 3D art (`art/`, GLB files) loads
-   directly in both engines.
-5. Saves: the save is plain JSON (`types/save.d.ts`), so players' saves can carry over.
+4. Build the screens and 3D views with the engine's tools. The 3D art in `art/` is plain GLB. The
+   shrunk models in `assets/packs/` are squeezed in ways Godot 4.8 refuses (tried):
+   `scripts/plainmodels.mjs` writes copies without that.
+5. Saves: the save is plain JSON (`types/save.d.ts`). A store app cannot see the browser's saves, though:
+   there a new town begins (docs/proposals/GODOT_MOVE.md, section 3, F).
 
 Godot is the closer fit: free, light on phones, and GDScript reads much like this code.
 Unity is the most common choice for big mobile games and uses C#.

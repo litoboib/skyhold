@@ -3,7 +3,7 @@
 const { withGame, eq } = require('./lib');
 
 module.exports = {
-  'banks and signposts stand clear of lots, doors, lamps and roads, and cannot be walked through':
+  'banks, gardens and signposts stand clear of lots, doors and roads, and cannot be walked through':
     () =>
       withGame({}, async game => {
         const r = await game.evaluate(() => {
@@ -35,7 +35,32 @@ module.exports = {
                 if (w > 0.8 && !blocked(...bankAt(b, r, w / 2))) bad.push('bank walked on at ' + r);
                 if (stairAt(...bankAt(b, r, w / 2))) bad.push('bank on the road at ' + r);
               }
-          return bad;
+          const doors = [
+            ...LANDMARKS.map(l => l.door),
+            ...PLACES.placed
+              .filter(p => /^(house|market|tavern|inn|bank)/.test(p[0]))
+              .map(([model, ...m]) => placeDoor({ model, m, at: [0, 0] }))
+              .map(d => [d.x, d.z]),
+            // (a building on any lot, its door towards the street)
+            ...Object.values(placeSpots(PLACES.lots.map(() => ({ k: 'farm', l: 1, hp: 1, w: [] }))))
+              .map(s => placeDoor(s))
+              .map(d => [d.x, d.z]),
+          ];
+          for (const [x, z, turn, w, d] of GARDENS) {
+            const c = Math.cos(turn),
+              s = Math.sin(turn),
+              level = heightAt(x, z);
+            for (let u = -w / 2; u <= w / 2; u += 0.2)
+              for (let v = -d / 2; v <= d / 2; v += 0.2) {
+                const p = [x + u * c + v * s, z - u * s + v * c],
+                  is = what => bad.push(`the garden at ${x}, ${z} ${what}`);
+                if (onLot(...p, 1)) is('is on a lot');
+                if (!blocked(...p)) is('can be walked through');
+                if (heightAt(...p) !== level) is('is not level');
+                if (doors.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < 0.7)) is('is at a door');
+              }
+          }
+          return [...new Set(bad)];
         });
         eq(r, [], 'what is wrong');
       }),

@@ -116,7 +116,7 @@ async function one([th, i, mode]) {
                 for (const ch of String(why)) mix(ch.charCodeAt(0));
               } else if (r < 0.7) steerDash(u, [Math.cos(r * 90), Math.sin(r * 90)]);
               else if (r < 0.73) raidGather();
-              else if (r < 0.85) raidHitNearest(u);
+              else if (r < 0.85) raidAttack(u);
               else if (r < 0.9) raidOrderMove(u, u.x + rnd() * 160 - 80, u.y + rnd() * 160 - 80);
             }
           }

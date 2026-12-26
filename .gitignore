@@ -9,3 +9,8 @@ skyhold-codex.zip
 # Helpers of the coding assistant work in copies of the project here.
 .claude/worktrees/
 __pycache__/
+# Quaternius' art is made here from the packs (npm run art), and not handed on: its licence.
+art/quaternius-chars/*
+art/quaternius-props/*
+!art/quaternius-chars/License.txt
+!art/quaternius-props/License.txt

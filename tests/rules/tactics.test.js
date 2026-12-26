@@ -159,6 +159,8 @@ module.exports = {
             rw: null,
           }),
         );
+        // (Only these four: another of the town's, near by, would be a target too.)
+        R.gobs.slice(4).forEach(g => (g.dead = true));
         const [weak, ordered, other] = R.gobs;
         [weak, ordered, other].forEach((g, i) =>
           Object.assign(g, {

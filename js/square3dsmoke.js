@@ -29,7 +29,7 @@ const FIRES = 10,
   PUFFS = 6,
   LIFE = 5.5,
   CLIMB = 1.5,
-  THICK = 0.8;
+  THICK = 0.55;
 const TINT = /** @type {Record<string, number>} */ ({
   dawn: 0xd6c3bb,
   day: 0xd9d6cf,
@@ -129,9 +129,9 @@ export function squareSmoke(/** @type {any} */ scene) {
         // It hangs low and drifts south-east over the roofs: the camera is just above them, and
         // smoke that rose would be out of the picture.
         p.set(
-          c.at.x + life * 1.7 + sway,
+          c.at.x + life * 1.1 + sway,
           c.at.y + Math.sqrt(life) * CLIMB,
-          c.at.z + life * 1.5 + sway,
+          c.at.z + life * 0.9 + sway,
         );
         const clear = Math.min(1, Math.max(0, (ray.distanceToPoint(p) - 1.6) / 1.6)),
           alpha = THICK * Math.min(1, life * 7) * (1 - life) ** 1.2 * clear;

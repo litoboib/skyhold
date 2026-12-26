@@ -6,7 +6,7 @@ import { SBP } from './square3dplaces.js';
 import { SQ, sqGo, sqLandmark } from './square3d.js';
 import { TW } from './townwalk.js';
 import { TPROPS } from './townplaces.js';
-import { LANDMARKS } from './stonebridge.js';
+import { LANDMARKS } from './stonebridgelanes.js';
 import { WALK_BUTTONS } from './buttons.js';
 import { twPanel } from './townwalkpanel.js';
 

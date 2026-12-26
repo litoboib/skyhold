@@ -42,7 +42,7 @@ module.exports = {
             next.forEach((g, i) => put(g, 200 + i * 10, 1160));
             put(U, 200, 1200, { ccd: 0, bagCd: 0, order: null });
             U.c.inv[0] = { k: 'firebomb', q: 2 };
-            const said = [raidUseItem(U, 0), raidHitNearest(U)];
+            const said = raidUseItem(U, 0);
             raidCast(U, 'c:sweep', -Math.PI / 2);
             const hit = lost().filter((x, i) => x > was[i]).length;
             return [
@@ -60,8 +60,8 @@ module.exports = {
       });
       const none = r[3];
       eq(r[0], 2, 'goblins in the next wave');
-      eq(r[1], [[none, none], 2, 0, false, false, false], 'before they come: the flask is kept');
-      eq(r[2], [['', ''], 1, 2, true, true, true], 'once they are there');
+      eq(r[1], [none, 2, 0, false, false, false], 'before they come: the flask is kept');
+      eq(r[2], ['', 1, 2, false, true, true], 'once they are there');
     },
   ),
 

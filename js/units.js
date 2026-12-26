@@ -1,7 +1,7 @@
 import { die } from './burial.js';
 import { partWays } from './hold.js';
 import { jailed } from './jail.js';
-// Champions: summoning, stats, classes, XP, synthesizer, resolve, fallen, legends. The Units screen is in unitsview.js.
+// Champions: summoning, stats, classes, XP, synthesizer, resolve, fallen, legends. The Units screen is in unitsview.js, the synthesizer's in synthview.js.
 import { t } from './text.js';
 import { WORKS } from './works.js';
 import { emit } from './hooks.js';
@@ -35,7 +35,7 @@ import {
   SUPPORT_LEARN,
 } from './skills.js';
 import { PERS } from './life.js';
-import { RUN, S, afford, allC, fresh, pick, rand, rnd, save, setS } from './core.js';
+import { RUN, S, afford, allC, fresh, pick, rand, rnd, save, setS, shuffle } from './core.js';
 import { ensureInv, eqBonus, stashAdd } from './inventory.js';
 import { griefFor } from './relationships.js';
 import { skillsOf } from './relearn.js';
@@ -82,7 +82,7 @@ export function summon(hero) {
     roles.splice(i >= 0 ? i : roles.length - 1, 1);
   }
   roles.length = Math.min(roles.length, PARTY_MAX - (hero ? 1 : 0));
-  roles.sort(() => rand() - 0.5);
+  shuffle(roles);
   const big = rnd(roles.length);
   S.champs = roles.map((role, i) =>
     i === big
@@ -130,7 +130,7 @@ export function stats(c) {
 // Picks a healer's own set of spells: always at least one that heals a single ally quickly.
 /** @param {Champion} c */
 function pickHeals(c) {
-  const ids = Object.keys(HEAL_SKILLS).sort(() => rand() - 0.5),
+  const ids = shuffle(Object.keys(HEAL_SKILLS)),
     n = Math.min(ids.length, HEAL_LEARN[c.star] || 2),
     out = ids.slice(0, n);
   if (!out.some(id => ['instant', 'cast'].includes(HEAL_SKILLS[id].type))) {
@@ -173,7 +173,7 @@ export function addCls(c) {
 /** @param {Champion} c */
 function learnSupport(c, most = Infinity) {
   const has = (c.sskills = c.sskills || (c.skill ? [c.skill] : [])),
-    more = SKILLS[c.role].filter(k => !has.includes(k)).sort(() => rand() - 0.5);
+    more = shuffle(SKILLS[c.role].filter(k => !has.includes(k)));
   delete c.skill;
   has.push(...more.slice(0, Math.max(0, Math.min(most, SUPPORT_LEARN[c.star] - has.length))));
 }
@@ -196,7 +196,7 @@ function learnTank(c) {
 // Picks a damage dealer's own random skills, from those of their class.
 /** @param {Champion} c */
 function pickDps(c) {
-  const ids = skillsOf(c.cls).sort(() => rand() - 0.5);
+  const ids = shuffle(skillsOf(c.cls));
   return ids.slice(0, Math.min(ids.length, DPS_LEARN[c.star] || 1));
 }
 /** A champion comes through the portal and waits in the reserve; saved at once. Nobody pays here:

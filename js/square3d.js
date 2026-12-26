@@ -139,7 +139,7 @@ export function sqGo(place, guided = false) {
   followDoor(place.door, place.q?.n || place.pr?.n, guided);
 }
 export function sqLandmark(
-  /** @type {typeof import('./stonebridge.js').LANDMARKS[number]} */ point,
+  /** @type {typeof import('./stonebridgelanes.js').LANDMARKS[number]} */ point,
 ) {
   if (!TW || !SQ.open) return;
   TW.sel = { landmark: point.key, door: point.door };

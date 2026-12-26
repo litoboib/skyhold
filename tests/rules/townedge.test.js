@@ -48,6 +48,18 @@ const town = fn =>
                 ].map(p => bankAt(b, ...p)),
               );
           }
+      for (const [x, z, turn, w, d] of GARDENS) {
+        const c = Math.cos(turn),
+          s = Math.sin(turn);
+        boxes.push(
+          [
+            [-w, -d],
+            [w, -d],
+            [w, d],
+            [-w, d],
+          ].map(([u, v]) => [x + (u * c + v * s) / 2, z + (v * c - u * s) / 2]),
+        );
+      }
       for (const [x, z] of SIGNPOSTS)
         boxes.push(
           [

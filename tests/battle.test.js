@@ -567,7 +567,7 @@ module.exports = {
       });
       ok(!(await state()).shown, 'the card closes when the monster falls');
     }),
-  'the button wheel: the big button attacks the nearest monster, a bubble casts': () =>
+  'the button wheel: the big button swings from where they stand, a bubble casts': () =>
     withPage(async page => {
       await newGame(page);
       await page.evaluate(() => {
@@ -586,8 +586,14 @@ module.exports = {
       await page.waitForSelector('#rwheel:not([hidden]) .rwb.big');
       await page.click('#rwheel .rwb.big');
       ok(
-        await page.evaluate(() => R.lead.order && R.lead.order.k === 'attack' && !!R.lead.order.g),
-        'the big button orders an attack',
+        await page.evaluate(() => {
+          const u = R.lead,
+            x = u.x;
+          u.cd = 0;
+          raidStep(0.02);
+          return u.cd > 0 && !u.order && Math.abs(u.x - x) < 1;
+        }),
+        'the big button is a swing, and no order to go anywhere',
       );
       eq(
         await page.locator('#rwheel > [data-ra]').count(),

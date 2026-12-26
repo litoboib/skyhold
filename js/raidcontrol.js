@@ -1,7 +1,7 @@
 // The player's control of a battle, on screen: picking a champion, the button wheel,
 // range rings and aiming, and tapping champions and monsters. What the orders do is in
 // js/raidorders.js (the rules).
-import { aimsOwn, swingsOwn } from './freeshot.js';
+import { shoots } from './freeshot.js';
 import { t } from './text.js';
 import { CONSUMABLE } from './gear.js';
 import { skillPic } from './skillart.js';
@@ -208,8 +208,7 @@ export function raidSelHud() {
       ab.map(a => a.id).join(),
       inv.map(it => (it ? it.k + (it.q || '') : '')).join(),
       potionSig(u),
-      aimsOwn(u), // (what the big button says)
-      swingsOwn(u),
+      shoots(u), // (what the big button says)
       u.c.eq?.main?.b, // (gear can be put on between fights)
     ].join('|');
   if (wh.dataset.sig !== sig) {
@@ -237,7 +236,7 @@ export function raidSelHud() {
           .slice(RAID.wheel)
           .map(a => skill(a, ''))
           .join('') + inv.map((it, i) => (i === pot ? '' : item(it, i))).join('');
-    wh.innerHTML = `<button class="rwb big" data-rx="hit" aria-label="${t(aimsOwn(u) ? 'raid.fire' : 'raid.hitNearest')}" title="${t(aimsOwn(u) ? 'raid.fireTip' : swingsOwn(u) ? 'raid.swingTip' : 'raid.hitTip')}"><span>${main ? itemPic(main) : '⚔️'}</span></button>${circles}${drinks || item(inv[pot], pot)}${more ? `<div class="rmore">${more}</div>` : ''}`;
+    wh.innerHTML = `<button class="rwb big" data-rx="hit" aria-label="${t(shoots(u) ? 'raid.fire' : 'raid.swing')}" title="${t(shoots(u) ? 'raid.fireTip' : 'raid.swingTip')}"><span>${main ? itemPic(main) : '⚔️'}</span></button>${circles}${drinks || item(inv[pot], pot)}${more ? `<div class="rmore">${more}</div>` : ''}`;
   }
   heldMark(wh);
   seeThrough(wh);
