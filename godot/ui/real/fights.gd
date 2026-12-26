@@ -94,6 +94,7 @@ func _open() -> void:
 	_drop()
 	_r = F.R
 	main = maxi(0, _r.units.find(_r.lead)) if _r.lead else 0
+	g.rooms.leave(true)
 	if g.streets:
 		g.streets.make_room(true)
 	mirror = Mirror.new(_r)
