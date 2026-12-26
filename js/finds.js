@@ -1,31 +1,26 @@
 // "They found something": what lies out in the Mist for the party to find, the question it stops
-// to ask (r.mist.ask), and what each answer does. The job from the notice board asks its one
+// to ask (r.mist.ask). What each answer does: js/findask.js. The job from the notice board asks its one
 // question the same way (js/contracts.js). Numbers are in js/findkinds.js; the card, in the field
 // and in town, is js/findsview.js.
 //
 // Everything a find can bring is settled by its own seed, dealt as the party sets out and kept in
 // the save: closing the game over an open card brings back the same card with the same outcome.
 import { t } from './text.js';
-import { emit } from './hooks.js';
 import { RAID, TRIP } from './dungeons.js';
 import { ASK, FINDS, HOWFAR } from './findkinds.js';
 import { QUALITY } from './gear.js';
 import { rnd, save, seededRng, withDice } from './core.js';
 import { newItem } from './inventory.js';
 import { loadInfo } from './pack.js';
-import { disturbed } from './camping.js';
-import { chooseEvent, jobChoices } from './contracts.js';
-import { dispatchHunt } from './mistfoes.js';
+import { jobChoices } from './contracts.js';
 import { hoursOut, note } from './mist.js';
-import { risk } from './tripmind.js';
 import { goingRound } from './findlast.js';
-import { answer, MORE_ANSWERS, MORE_DO, READY } from './findmore.js';
+import { READY } from './findmore.js';
 
 /** @typedef {{ kind: string, x: number, y: number, day: number, seed: number, camp?: number }} Find */
-/** @typedef {import('./findmore.js').Answer} Answer */
 
-const gap = (/** @type {any} */ a, /** @type {any} */ b) => Math.hypot(a.x - b.x, a.y - b.y);
-const living = (/** @type {any} */ r) => r.units.filter((/** @type {any} */ u) => !u.dead);
+const apart = (/** @type {any} */ a, /** @type {any} */ b) => Math.hypot(a.x - b.x, a.y - b.y);
+export const living = (/** @type {any} */ r) => r.units.filter((/** @type {any} */ u) => !u.dead);
 const between = (/** @type {number[]} */ [a, b], /** @type {number} */ k) => (a + (b - a) * k) * 60;
 
 // ---------- how far out ----------
@@ -66,7 +61,7 @@ export function dealFinds(/** @type {any} */ r) {
         if (camp) Object.assign(p, { x: camp.x, y: camp.y });
         else {
           const free = (/** @type {{x: number, y: number}} */ q) =>
-            Math.min(...r.gobs.map((/** @type {any} */ g) => gap({ x: g.hx, y: g.hy }, q)));
+            Math.min(...r.gobs.map((/** @type {any} */ g) => apart({ x: g.hx, y: g.hy }, q)));
           let best = -1;
           const tryAt = (/** @type {number} */ x, /** @type {number} */ y) => {
             const q = { x: Math.round(x), y: Math.round(y) },
@@ -110,8 +105,8 @@ const middle = (/** @type {any[]} */ list) => ({
 // Where the party stands to ask about pack p: on its own side of it, just out of its sight.
 function standOff(/** @type {any} */ r, /** @type {any[]} */ p) {
   const c = middle(p),
-    d = Math.max(1, gap(r.lead, c)),
-    far = Math.max(...p.map(g => gap(g, c))) + FINDS.pack.stand;
+    d = Math.max(1, apart(r.lead, c)),
+    far = Math.max(...p.map(g => apart(g, c))) + FINDS.pack.stand;
   return { x: c.x + ((r.lead.x - c.x) / d) * far, y: c.y + ((r.lead.y - c.y) / d) * far };
 }
 // Where the party goes to ask about find f now, or null while it cannot be found.
@@ -156,7 +151,7 @@ export const jobWaits = (/** @type {any} */ r) => {
 };
 
 // ---------- asking ----------
-const pack = (/** @type {any} */ r, /** @type {any} */ a) =>
+export const askedPack = (/** @type {any} */ r, /** @type {any} */ a) =>
   r.gobs.filter((/** @type {any} */ g) => !g.dead && g.camp === a.camp && g.pack === a.pack);
 function open(/** @type {any} */ r, /** @type {any} */ a) {
   const m = r.mist;
@@ -169,7 +164,7 @@ function open(/** @type {any} */ r, /** @type {any} */ a) {
   save();
 }
 // They walk on. (Of the job: they will ask again, if there is still time to and they go that far.)
-function passBy(/** @type {any} */ r) {
+export function passBy(/** @type {any} */ r) {
   const m = r.mist,
     c = m.contract,
     kind = m.ask.kind,
@@ -178,10 +173,10 @@ function passBy(/** @type {any} */ r) {
   note(r, t(ends ? 'find.passed.last' : 'find.passed.' + kind, { title: c?.title || '' }));
   shut(r);
 }
-function shut(/** @type {any} */ r) {
+export function shut(/** @type {any} */ r) {
   const m = r.mist,
     a = m.ask;
-  if (a.kind === 'pack') for (const g of pack(r, a)) delete g.asleep;
+  if (a.kind === 'pack') for (const g of askedPack(r, a)) delete g.asleep;
   if (a.kind === 'job') m.contract.again = r.t + ASK.jobAgain * m.hour;
   m.ask = null;
   m.goal = null;
@@ -199,8 +194,8 @@ export function tickFinds(/** @type {any} */ r, /** @type {number} */ dt) {
   if (a) {
     // (Woken by something else, or killed: there is nobody left to creep past.)
     const gone =
-      a.kind === 'pack' && !pack(r, a).some((/** @type {any} */ g) => g.asleep && !g.aggro);
-    if (gone || r.t >= a.until || (!fight && !m.auto && gap(L, a.from) > ASK.leave)) {
+      a.kind === 'pack' && !askedPack(r, a).some((/** @type {any} */ g) => g.asleep && !g.aggro);
+    if (gone || r.t >= a.until || (!fight && !m.auto && apart(L, a.from) > ASK.leave)) {
       passBy(r);
       save();
     }
@@ -210,13 +205,13 @@ export function tickFinds(/** @type {any} */ r, /** @type {number} */ dt) {
   const c = m.contract,
     from = { x: L.x, y: L.y };
   // The player may lead them to the job's place at any time: then they ask at once.
-  if (c && gap(L, c) > 160) c.asked = false;
+  if (c && apart(L, c) > 160) c.asked = false;
   if (
     c &&
     !c.asked &&
     !c.hold &&
     jobChoices(r).length &&
-    gap(L, c) <= 80 &&
+    apart(L, c) <= 80 &&
     (jobWaits(r) || !m.auto)
   ) {
     c.asked = c.seen = true;
@@ -225,12 +220,12 @@ export function tickFinds(/** @type {any} */ r, /** @type {number} */ dt) {
   if (!free(r)) return;
   for (const f of m.finds || []) {
     // (Cheap first: this runs at every step.)
-    if (gap(L, f) > (f.kind === 'pack' ? 700 : ASK.see)) continue;
+    if (apart(L, f) > (f.kind === 'pack' ? 700 : ASK.see)) continue;
     const p = spot(r, f);
-    if (!p || gap(L, p) > ASK.see) continue;
+    if (!p || apart(L, p) > ASK.see) continue;
     const foes = f.kind === 'pack' ? packOf(r, f.camp ?? -1) || [] : [];
     // (Never with anyone so near that the pack wakes as they ask.)
-    if (living(r).some((/** @type {any} */ u) => foes.some(g => gap(u, g) <= RAID.aggroR)))
+    if (living(r).some((/** @type {any} */ u) => foes.some(g => apart(u, g) <= RAID.aggroR)))
       continue;
     for (const g of foes) g.asleep = true;
     m.finds.splice(m.finds.indexOf(f), 1);
@@ -239,253 +234,15 @@ export function tickFinds(/** @type {any} */ r, /** @type {number} */ dt) {
   }
 }
 
-// ---------- the answers ----------
+// ---------- room in the pack ----------
 // Makes room in the pack for w, leaving stone behind, then wood, ore and herbs. Without `now` it only
 // says how much room there could be.
-const LEAVE = ['stone', 'wood', 'ore', 'herbs'];
-function room(/** @type {any} */ r, /** @type {number} */ w, kinds = LEAVE, now = false) {
+export const LEAVE = ['stone', 'wood', 'ore', 'herbs'];
+export function room(/** @type {any} */ r, /** @type {number} */ w, kinds = LEAVE, now = false) {
   const m = now ? r.mist : { ...r.mist },
     q = now ? r : { ...r, mist: m };
   for (const k of kinds) while (loadInfo(q).free < w && m[k] > 0) m[k]--;
   return Math.min(w, loadInfo(q).free);
-}
-// What the card says of it: "12 wood and 3 stone stay behind", or `none` when nothing has to.
-function behind(/** @type {any} */ r, /** @type {number} */ w, kinds = LEAVE, none = '') {
-  const q = { ...r, mist: { ...r.mist } };
-  room(q, w, kinds, true);
-  const what = kinds
-    .filter(k => q.mist[k] < r.mist[k])
-    .map(k => t('find.left.' + k, { n: r.mist[k] - q.mist[k] }));
-  return what.length ? t('find.left', { what: what.join(', ') }) : none;
-}
-// Who creeps best, and how likely it goes well.
-function creeper(/** @type {any} */ r) {
-  const C = /** @type {Record<string, number>} */ (FINDS.pack.creep),
-    odds = (/** @type {any} */ u) => C[u.c.cls] ?? C[u.beh] ?? 0.5,
-    who = living(r).reduce((/** @type {any} */ a, /** @type {any} */ u) =>
-      odds(u) > odds(a) ? u : a,
-    );
-  return { who, odds: odds(who) };
-}
-const oneIn = (/** @type {number} */ p) => t('find.odds', { n: Math.round(p * 10) }); // "3 times in 10"
-/** What the card can answer, by kind of find: the big buttons, in order. An answer that can bring
- * a fight says so (danger); no other may. */
-/** @type {Record<string, (r: any, a: any) => Answer[]>} */
-const ANSWERS = {
-  vein(r, a) {
-    const V = FINDS.vein,
-      heard = V.heard[a.step];
-    return [
-      answer(
-        'strike',
-        t(a.step ? 'find.vein.again' : 'find.vein.strike', { n: V.pays }),
-        heard ? t('find.vein.heard', { odds: oneIn(heard) }) : t('find.vein.quiet'),
-        { danger: heard > 0, odds: 1 - heard },
-      ),
-      answer('stop', t(a.step ? 'find.vein.stop' : 'find.vein.leave'), t('find.safe')),
-    ];
-  },
-  box(r) {
-    const B = FINDS.box,
-      fits = room(r, B.weighs) >= B.weighs;
-    return [
-      answer(
-        'carry',
-        t('find.box.carry'),
-        fits
-          ? t('find.box.weighs', { n: B.weighs }) + behind(r, B.weighs)
-          : t('find.box.full', { n: B.weighs }),
-        {
-          off: !fits,
-        },
-      ),
-      answer('break', t('find.box.break', { n: B.breaks }), t('find.box.now')),
-    ];
-  },
-  camp(r) {
-    const C = FINDS.camp,
-      m = r.mist,
-      wood = room(r, C.wood, ['stone']);
-    return [
-      // (C.found comes on top of any night's own ambushes: together they came on 47 nights of 48.)
-      answer('sleep', t('find.camp.sleep'), t('find.camp.found'), {
-        danger: true,
-        odds: 0,
-        off: m.duration - r.t < m.nap || disturbed(r),
-      }),
-      answer(
-        'strip',
-        t('find.camp.strip', { n: wood }),
-        wood ? t('find.safe') + behind(r, C.wood, ['stone']) : t('field.full'),
-        {
-          off: !wood,
-        },
-      ),
-    ];
-  },
-  pack(r, a) {
-    const { who, odds } = creeper(r),
-      n = FINDS.pack.pays,
-      loss = risk(r, pack(r, a));
-    return [
-      answer(
-        'creep',
-        t('find.pack.creep', { name: who.name, n }),
-        t('find.pack.well', { odds: oneIn(odds) }),
-        {
-          danger: true,
-          odds,
-        },
-      ),
-      answer(
-        'strike',
-        t('find.pack.strike', { n }),
-        t(loss < 0.3 ? 'find.pack.win' : loss < 0.6 ? 'find.pack.hard' : 'find.pack.lose'),
-        { danger: true, odds: Math.max(0, 1 - loss) },
-      ),
-    ];
-  },
-  job: r =>
-    jobChoices(r).map((/** @type {any} */ c) =>
-      answer(c.k, c.label, c.why || c.sub, {
-        danger: c.danger,
-        off: !!c.why,
-      }),
-    ),
-};
-/** The question that is open, as the card shows it, or null. */
-export function askView(/** @type {any} */ r) {
-  const a = r?.mist?.ask;
-  if (!a || r.over || !living(r).length) return null;
-  const c = r.mist.contract,
-    job = a.kind === 'job',
-    n = a.kind === 'pack' ? pack(r, a).length : a.step * FINDS.vein.pays;
-  return {
-    kind: job ? 'job_' + c.kind : a.kind,
-    title: job ? c.title : t('find.title.' + a.kind),
-    text: job
-      ? t('job.ask.' + c.kind)
-      : t(a.kind === 'vein' && a.step ? 'find.more.vein' : 'find.text.' + a.kind, { n }),
-    /** @type {Answer[]} */
-    answers: (ANSWERS[a.kind] || MORE_ANSWERS[a.kind])(r, a),
-    left: Math.max(0, a.until - r.t), // seconds of play they still wait
-    wait: ASK.wait * r.mist.hour,
-    step: a.step,
-  };
-}
-
-/** @type {Record<string, (r: any, a: any, roll: number) => void>} */
-const DO = {
-  strike(r, a, roll) {
-    if (a.kind === 'pack') return strikeFirst(r, a);
-    const V = FINDS.vein,
-      m = r.mist;
-    m.crystals += V.pays;
-    emit('loot', a, V.pays);
-    const heard = roll < V.heard[a.step] && dispatchHunt(r, living(r), V.hunters).length > 0;
-    a.step++;
-    if (!heard && a.step < V.heard.length) {
-      a.until = r.t + ASK.wait * m.hour;
-      return;
-    }
-    note(r, t(heard ? 'find.vein.drew' : 'find.vein.empty', { n: a.step * V.pays }));
-    shut(r);
-  },
-  stop(r, a) {
-    note(r, a.step ? t('find.vein.took', { n: a.step * FINDS.vein.pays }) : t('find.passed.vein'));
-    shut(r);
-  },
-  carry(r, a) {
-    room(r, FINDS.box.weighs, LEAVE, true);
-    r.mist.boxes = (r.mist.boxes || []).concat(a.seed);
-    note(r, t('find.box.took'));
-    shut(r);
-  },
-  break(r, a) {
-    r.mist.crystals += FINDS.box.breaks;
-    emit('loot', a, FINDS.box.breaks);
-    note(r, t('find.box.broke', { n: FINDS.box.breaks }));
-    shut(r);
-  },
-  sleep(r, a, roll) {
-    const m = r.mist;
-    note(r, t('find.camp.slept'));
-    shut(r);
-    m.camp = { x: r.lead.x, y: r.lead.y, wake: r.t + m.nap };
-    m.sleepUntil = m.camp.wake;
-    r.dest = null;
-    // They come some time in the night: when, is the same dice.
-    if (roll < FINDS.camp.found)
-      m.hunt = Math.min(m.hunt, r.t + m.nap * (0.2 + (0.6 * roll) / FINDS.camp.found));
-  },
-  strip(r) {
-    const n = room(r, FINDS.camp.wood, ['stone'], true);
-    r.mist.wood += n;
-    note(r, t('find.camp.took', { n }));
-    shut(r);
-  },
-  creep(r, a, roll) {
-    const { who, odds } = creeper(r),
-      n = FINDS.pack.pays;
-    if (roll < odds) {
-      r.mist.crystals += n;
-      emit('loot', a, n);
-      note(r, t('find.pack.crept', { name: who.name, n }));
-    } else {
-      note(r, t('find.pack.woke', { name: who.name }));
-      rouse(r, pack(r, a), who);
-    }
-    shut(r);
-  },
-};
-function rouse(/** @type {any} */ r, /** @type {any[]} */ foes, /** @type {any} */ at) {
-  for (const g of foes) {
-    Object.assign(g, { aggro: true, returning: false });
-    delete g.asleep;
-    g.threat.set(at, 5);
-  }
-}
-// Everyone's first blow, then the fight; the toughest of them lies on the cache.
-function strikeFirst(/** @type {any} */ r, /** @type {any} */ a) {
-  const foes = pack(r, a);
-  for (const g of foes) g.hp = Math.max(1, g.hp - g.max * FINDS.pack.blow);
-  rouse(r, foes, r.lead);
-  const on = foes.reduce((/** @type {any} */ x, /** @type {any} */ g) => (g.hp > x.hp ? g : x));
-  on.crystals = (on.crystals || 0) + FINDS.pack.pays;
-  note(r, t('find.pack.struck'));
-  shut(r);
-}
-/**
- * The player's answer: the key of one of the card's answers, or 'leave' to walk on at once. From
- * the field or from town, it does the same. False when it cannot be done now.
- */
-export function askChoose(/** @type {any} */ r, /** @type {string} */ k) {
-  const v = askView(r),
-    a = r?.mist?.ask,
-    q = v?.answers.find(x => x.k === k);
-  if (!v || !a || (k !== 'leave' && (!q || q.off))) return false;
-  // (Nobody strikes a vein or a camp's tent while monsters are at them.)
-  if (r.gobs.some((/** @type {any} */ g) => g.aggro && !g.dead)) return false;
-  if (k === 'leave') passBy(r);
-  else {
-    if (!a.step) r.mist.answered = (r.mist.answered || 0) + 1;
-    if (a.kind === 'job') {
-      if (
-        !chooseEvent(
-          r,
-          v.answers.findIndex(x => x.k === k),
-        )
-      )
-        return false;
-      note(r, t('find.job.chose', { title: v.title, what: q?.label || '' }));
-      shut(r);
-    } else if (MORE_DO[k]) {
-      note(r, MORE_DO[k](r, a));
-      shut(r);
-    } else DO[k](r, a, seededRng(a.seed + 7919 * (a.step + 1))());
-  }
-  save();
-  return true;
 }
 
 // ---------- at home ----------

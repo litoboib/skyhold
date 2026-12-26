@@ -1,11 +1,13 @@
 // Static Stonebridge scene reference for other engines, independent of save files.
 // Run node --no-warnings scripts/stonebridgelayout.mjs > stonebridge-layout.json
 // After editing the grey box, run scripts/stonebridgedata.mjs first, as for the game.
-import * as town from '../js/stonebridge.js';
+import * as streets from '../js/stonebridgelanes.js';
+import * as walls from '../js/stonebridge.js';
 import { DRAWN, edgeLeft, heightAt, STAIRS } from '../js/stonebridgeground.js';
 import { PLACES } from '../js/stonebridgeplaces.js';
 import { placeDoor, placeSpots, PORTAL } from '../js/stonebridgespots.js';
 
+const town = { ...walls, ...streets };
 const { SB, at, inward, curtain, TERRACE, ROWS, LANES, CARTS, laneLine } = town;
 const radius = DRAWN[0].r;
 

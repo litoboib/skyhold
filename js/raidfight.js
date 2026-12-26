@@ -1,7 +1,7 @@
 // The battle simulation: each step of a fight (raidStep): the clocks, each champion's turn
 // (js/raidchampions.js), each monster's turn (js/raidmonsters.js), bodies kept apart, how it ends.
 // Started by js/raid.js. Hits and damage are js/raidhits.js; waking, walking and who is near
-// js/raidmove.js. Beside it: skills, spells and heals (js/raidskills.js, js/classskills.js,
+// js/raidmove.js. Beside it: skills, spells and heals (js/raidskills.js, js/raidheals.js, js/classskills.js,
 // js/supportskills.js, js/selfheal.js), the monsters' casts and tricks (js/raidcasts.js,
 // js/goblintricks.js), and what all of them ask (js/fightkit.js).
 import { tickContract } from './contracts.js';

@@ -1,6 +1,6 @@
 // Three finds whose best answer hangs on how the party stands: the hungry traveler, the standing
 // stone and the bank of thick mist (docs/proposals/TRIPS_NEXT.md, section 9). When they can be asked
-// about, what their cards say and what each answer does; the question itself is js/finds.js, the
+// about, what their cards say and what each answer does; the question itself is js/findask.js, the
 // amounts are in js/findkinds.js, and what lasts a while is felt through js/findlast.js.
 import { t } from './text.js';
 import { emit } from './hooks.js';

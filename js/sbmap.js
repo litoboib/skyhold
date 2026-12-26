@@ -9,19 +9,8 @@ import { BLD } from './buildings.js';
 import { S } from './core.js';
 import { UI } from './dom.js';
 import { PLACES } from './stonebridgeplaces.js';
-import {
-  RING_ROAD,
-  COURTS,
-  LANDMARKS,
-  CARTS,
-  LANES,
-  ROWS,
-  SB,
-  TERRACE,
-  at,
-  curtain,
-  laneLine,
-} from './stonebridge.js';
+import { CARTS, ROWS, SB, TERRACE, at, curtain } from './stonebridge.js';
+import { RING_ROAD, COURTS, LANDMARKS, LANES, laneLine } from './stonebridgelanes.js';
 import { SQ, walkSeconds } from './square3d.js';
 import { standing } from './stonebridgebuilt.js';
 import { route } from './stonebridgeroute.js';

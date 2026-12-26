@@ -25,6 +25,7 @@ import * as m_ingredients from './ingredients.js';
 import * as m_packs from './packs.js';
 import * as m_stonebridgesolids from './stonebridgesolids.js';
 import * as m_stonebridge from './stonebridge.js';
+import * as m_stonebridgelanes from './stonebridgelanes.js';
 import * as m_stonebridgeground from './stonebridgeground.js';
 import * as m_stonebridgespots from './stonebridgespots.js';
 import * as m_stonebridgeblock from './stonebridgeblock.js';
@@ -51,6 +52,7 @@ import * as m_anim from './anim.js';
 import * as m_weather from './weather.js';
 import * as m_units from './units.js';
 import * as m_unitsview from './unitsview.js';
+import * as m_synthview from './synthview.js';
 import * as m_inventory from './inventory.js';
 import * as m_potions from './potions.js';
 import * as m_relationships from './relationships.js';
@@ -101,6 +103,7 @@ import * as m_raidmove from './raidmove.js';
 import * as m_raidhits from './raidhits.js';
 import * as m_dash from './dash.js';
 import * as m_raidskills from './raidskills.js';
+import * as m_raidheals from './raidheals.js';
 import * as m_relearn from './relearn.js';
 import * as m_classskillart from './classskillart.js';
 import * as m_classskillskit from './classskillskit.js';
@@ -144,6 +147,7 @@ import * as m_delvewalk from './delvewalk.js';
 import * as m_findlast from './findlast.js';
 import * as m_findmore from './findmore.js';
 import * as m_finds from './finds.js';
+import * as m_findask from './findask.js';
 import * as m_tripodds from './tripodds.js';
 import * as m_follow from './follow.js';
 import * as m_manner from './manner.js';
@@ -271,6 +275,7 @@ import * as m_ask from './ask.js';
 import * as m_ui from './ui.js';
 import * as m_unitspage from './unitspage.js';
 import * as m_audio from './audio.js';
+import * as m_settingsview from './settingsview.js';
 import * as m_keys from './keys.js';
 import * as m_stick from './stick.js';
 import * as m_slidedash from './slidedash.js';
@@ -312,6 +317,7 @@ for (const m of [
   m_packs,
   m_stonebridgesolids,
   m_stonebridge,
+  m_stonebridgelanes,
   m_stonebridgeground,
   m_stonebridgespots,
   m_stonebridgeblock,
@@ -338,6 +344,7 @@ for (const m of [
   m_weather,
   m_units,
   m_unitsview,
+  m_synthview,
   m_inventory,
   m_potions,
   m_relationships,
@@ -388,6 +395,7 @@ for (const m of [
   m_raidhits,
   m_dash,
   m_raidskills,
+  m_raidheals,
   m_relearn,
   m_classskillart,
   m_classskillskit,
@@ -431,6 +439,7 @@ for (const m of [
   m_findlast,
   m_findmore,
   m_finds,
+  m_findask,
   m_tripodds,
   m_follow,
   m_manner,
@@ -558,6 +567,7 @@ for (const m of [
   m_ui,
   m_unitspage,
   m_audio,
+  m_settingsview,
   m_keys,
   m_stick,
   m_slidedash,

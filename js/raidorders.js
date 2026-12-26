@@ -13,18 +13,8 @@ import { R, RELEM, rdist } from './raid.js';
 import { raidAggro, raidAlive, wider, raidToast } from './raidfight.js';
 import { raidMoveTo, raidNearestGob } from './raidmove.js';
 import { raidHurtGob, raidStrike } from './raidhits.js';
-import {
-  healReach,
-  raidBubble,
-  raidDps,
-  raidHeal,
-  raidHealUnit,
-  raidMage,
-  raidSkill,
-  raidSweep,
-  raidTaunt,
-  raidWall,
-} from './raidskills.js';
+import { raidDps, raidMage, raidSkill, raidSweep, raidTaunt, raidWall } from './raidskills.js';
+import { healReach, raidBubble, raidHeal, raidHealUnit } from './raidheals.js';
 import { raidSupportCast, supportOf } from './supportskills.js';
 import { raidWind, windOf } from './selfheal.js';
 import { bashOnArrival, castsAlone, raidBash, runToBash } from './raidcasts.js';

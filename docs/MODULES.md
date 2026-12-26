@@ -22,14 +22,14 @@ Not guarded: `tests/` and `scripts/` (a test file may be long), and `js/assets3d
 | **Data tables**          | `text`, `monsters`, `gear`, `skills`, `classtables`, `buildings`, `dungeons`, `ingredients`, `economy`, `champions`, `life`, `icons`, `packs`, `stonebridgeplaces`, `stonebridgesolids`                                                                                                                              | data    | nothing but each other                                                                |
 | **Saves**                | `core` (the save `S`, the dice), `savecheck`, `platform`, `settings`, `deathnote`, `mistrecovery`                                                                                                                                                                                                                    | rules   | data; only `platform` touches the device                                              |
 | **Battle rules**         | `raid` (start and end), `raidfight` (each step), `raidchampions`, `raidmonsters` (one's turn), `raidorders`, `raidrest`, `dash`, `follow`, `tactics`, `combat`, `fightkit`, `potions`, `delve` (halls, walking, sight)                                                                                               | rules   | data, saves, the town's rules for what a win pays; never a screen                     |
-| **Skills**               | `raidskills`, `classskills`, `supportskills`, `selfheal`, `aim`, `gather`, `relearn`                                                                                                                                                                                                                                 | rules   | battle rules, data                                                                    |
+| **Skills**               | `raidskills`, `raidheals`, `classskills`, `supportskills`, `selfheal`, `aim`, `gather`, `relearn`                                                                                                                                                                                                                    | rules   | battle rules, data                                                                    |
 | **Monsters' tricks**     | `raidcasts`, `goblintricks`, `mistfoes`                                                                                                                                                                                                                                                                              | rules   | battle rules, skills, data                                                            |
 | **A battle in 2D**       | `raiddraw`, `delvedraw`, `hitfx`, `castmarks`, `trickmarks`, `supportmarks`, `classskillsfx`, `classskillsover`, `classskillskit`, `classskillsound`, `drawkit`, `fx`, `minimap`                                                                                                                                     | showing | battle rules (to read, never to change), data                                         |
 | **A battle in 3D**       | `delve3d*`, `fig3d`, `beast3d*`, `regalia`, `shade3d`, `squeeze3d`                                                                                                                                                                                                                                                   | showing | the 2D marks (drawn onto it), battle rules to read, `town3d` for the shared 3D set-up |
 | **A battle's screen**    | `raidscreen`, `raidtaps`, `raidwheel`, `raidhudmist`, `raidloop`, `raidcontrol`, `raidparty`, `stick`, `slidedash`, `aimview`, `classpick`, `gatherview`, `restview`, `potionwheel`, `moninfo`, `healcast`, `keys`                                                                                                   | showing | battle rules and skills (they give the orders), both views                            |
 | **The town**             | rules: `town`, `homes`, `hold`, `lodge`, `market`, `tax`, `posts`, `jail`, `burial`, `money`, `clock`, `weather`, `wander`, `units`, `inventory`, `wear`, `relationships`, `stonebridge*`; showing: `square3d*`, `town3d*`, `inside3d*`, `interior*`, `townsfolk`, `townwalk*`, `townview`, `sbmap`, `map*`, `*view` | both    | rules: data and saves only; showing: the town's rules                                 |
-| **The Mist**             | rules: `mist`, `mistpack`, `trip`, `tripmind`, `tripgear`, `camping`, `pack`, `contracts`; showing: `tripview`, `packview`, `contractmarker`                                                                                                                                                                         | both    | rules: battle rules, the town's rules for what comes home                             |
-| **Screens and the rest** | `ui`, `dom`, `buttons`, `pages`, `unitspage`, `main`, `game`, `audio`, `crash`, `opening*`, `hero`, `journal`, `dev*`                                                                                                                                                                                                | showing | anything                                                                              |
+| **The Mist**             | rules: `mist`, `mistpack`, `trip`, `tripmind`, `tripgear`, `camping`, `pack`, `contracts`, `find*`; showing: `findsview`, `tripview`, `packview`, `contractmarker`                                                                                                                                                   | both    | rules: battle rules, the town's rules for what comes home                             |
+| **Screens and the rest** | `ui`, `dom`, `buttons`, `pages`, `unitspage`, `main`, `game`, `audio`, `settingsview`, `picto*`, `crash`, `opening*`, `hero`, `journal`, `dev*`                                                                                                                                                                      | showing | anything                                                                              |
 
 Two rules of thumb that the checks do not hold yet, to keep while cutting:
 
@@ -52,6 +52,8 @@ For every cut, in this order:
 5. Proofs: `npm run lint && npm run types && npm run format:check`, `npm run test:rules`. For anything
    under "Battle rules", `node --no-warnings scripts/balanceprint.js` must print the same lines as
    before (99 fights compared at every step), and so must `npm run balance` and `npm run balance:mist`.
+   For any rules file, also `node --no-warnings scripts/soakprint.js` (120 days of the game, a fingerprint of
+   the save each day) and `npm run trips` (alone: it has a time limit).
    For a drawing file, its picture tests (`npm test -- pictures hitfx battle 3d`).
 6. One file's cut is one commit. A module cannot assign another module's `let`: `R` is set only in
    `raid.js`, so `raidForget` and `raidClose` stay there.
@@ -70,22 +72,23 @@ was 60). **A new button is its picture and its answer in its own system's file; 
 `townwalk.js` is touched.** `buttons.js` imports nothing, so any file may fill a table while it loads
 (the rule of `tests/rules/modules.test.js`); a name given twice stops the game as it loads.
 
-| Button (the Map, `data-act`)     | Answered in                                     |
-| -------------------------------- | ----------------------------------------------- |
-| `close`, `leave`                 | `map.js` (its own panel and build bar)          |
-| `build`, `up`, `repair`          | `mapbuild.js` (new)                             |
-| `pack-...`, `mist`, `watchtower` | `mapmist.js` (the Mist's offer)                 |
-| `openwild`, `contracts`          | `guildview.js`                                  |
-| `trip`                           | `tripview.js`                                   |
-| `lvm`, `lvp`, `enter`            | `mappanel.js` (the Portal's panel)              |
-| `openwk`                         | `townview.js` (the workers' page)               |
-| `opendef`, `openjail`            | `defensesview.js`                               |
-| `openlg`                         | `lodgeview.js`                                  |
-| `openhm`                         | `homesview.js`                                  |
-| `opensy`, `found`                | `unitsview.js` (Synthesis; founding a new town) |
-| `summon5`                        | `openingview.js`                                |
-| `inside`                         | `interior.js`                                   |
-| `walk`                           | `townwalk.js`                                   |
+| Button (the Map, `data-act`)     | Answered in                            |
+| -------------------------------- | -------------------------------------- |
+| `close`, `leave`                 | `map.js` (its own panel and build bar) |
+| `build`, `up`, `repair`          | `mapbuild.js` (new)                    |
+| `pack-...`, `mist`, `watchtower` | `mapmist.js` (the Mist's offer)        |
+| `openwild`, `contracts`          | `guildview.js`                         |
+| `trip`                           | `tripview.js`                          |
+| `lvm`, `lvp`, `enter`            | `mappanel.js` (the Portal's panel)     |
+| `openwk`                         | `townview.js` (the workers' page)      |
+| `opendef`, `openjail`            | `defensesview.js`                      |
+| `openlg`                         | `lodgeview.js`                         |
+| `openhm`                         | `homesview.js`                         |
+| `opensy`                         | `synthview.js`                         |
+| `found`                          | `unitsview.js` (founding a new town)   |
+| `summon5`                        | `openingview.js`                       |
+| `inside`                         | `interior.js`                          |
+| `walk`                           | `townwalk.js`                          |
 
 | Button (the town walk, `data-ta`)                | Answered in                                       |
 | ------------------------------------------------ | ------------------------------------------------- |
@@ -230,7 +233,8 @@ Cut by moving code only:
   other parts (`tickBattle`, `towerWarns`, `formUp`, `wakeStep`, `cloneStep`, `wavesEarly`, `spreadBodies`,
   `fadeMarks`, `endStep`).
 - **Reorder nothing in it:** the order of the calls is the order the dice are thrown in. After any change,
-  run `scripts/balanceprint.js`, `npm run balance`, `npm run balance:mist` and `npm run trips` before and after.
+  run `scripts/balanceprint.js`, `scripts/soakprint.js`, `npm run balance`, `npm run balance:mist` and
+  `npm run trips` before and after.
 
 ## Four more, from the list above (26 December 2026; code moved only)
 
@@ -251,12 +255,12 @@ Cut by moving code only:
 ## Four more again (26 December 2026; code moved only)
 
 - **`inside3dpieces.js`** (565 → 74): its one list, cut where it stood into four, by the kind of room:
-  **`inside3dcommon.js`** (108), **`inside3dworkroom.js`** (150), **`inside3dstores.js`** (160),
+  **`inside3dcommon.js`** (107), **`inside3dworkroom.js`** (150), **`inside3dstores.js`** (160),
   **`inside3dsmall.js`** (113). Not one file for each building: a table stands in nine of them, a barrel
   or a bed in several. `i3Piece` goes through the four in that order, and the first entry that fits
   builds the piece, so an entry's place matters. **A new piece of furniture** goes in the list of its
   room, before any entry whose test would also fit its name.
-- **`drawkit.js`** (31, imports nothing): `clamp`, `TAU`, `circle`, `line` and the scatter, which were
+- **`drawkit.js`** (31, now 36 with `clock`, below): `clamp`, `TAU`, `circle`, `line` and the scatter, which were
   written out again in `hitfx.js`, `classskillskit.js`, `trickmarks.js`, `castmarks.js` and
   `beast3dshape.js`. The scatters were never one and the same: each file has three numbers of its own
   (`scatterBy(127.1, 11.7, 43758.5453)`), and with others its marks would lie elsewhere.
@@ -266,7 +270,24 @@ Cut by moving code only:
   `antlers`. Their order is the order of the corners and of the colours on the palette.
 - **`raidStep`** is open (section 10).
 
+## Six that held two systems (26 December 2026; code moved only)
+
+- **`stonebridgelanes.js`** (388): the courtyards, the back lanes, the ring road and the places a walk can
+  be sent to. `stonebridge.js` 543 → 161: the streets, levels and rows of houses. The lanes are worked out
+  from the layout as they load, so `stonebridge.js` must never import them back.
+- **`raidheals.js`** (138): `raidBubble`, `raidHealUnit`, `healReach`, `neediest`, `raidHeal`.
+  `raidskills.js` 423 → 295.
+- **`findask.js`** (254): the card's question: what can be answered (`askView`) and what it does
+  (`askChoose`). `finds.js` 501 → 258: the finds, when the party asks, how far out it goes.
+- **`settingsview.js`** (122): the settings dialog and the text's size. `audio.js` 423 → 306: sounds only.
+- **`pictobeasts.js`** (308): the drawings of beasts, what waits below and what cooks gather.
+  `pictothings.js` 528 → 227: rooms, things to do, clothes, people.
+- **`synthview.js`** (72): the Synthesis page. `unitsview.js` 489 → 429.
+- **`clock`** (the battle's clock for things that sway and flicker) is in `drawkit.js` once; it was written
+  out in `classskillskit.js`, `castmarks.js` and `supportmarks.js`. `drawkit.js` therefore imports `raid.js`
+  and `fx.js`; neither may import a drawing file.
+
 ## Close to the limit, to watch
 
-Counted without imports: `stonebridge.js` 543 (the town's layout, one of the rules files), `pictothings.js`
-527 (small drawings, one for each thing). Every other file is under 500.
+Counted without imports, no file that is not a table is over 500 lines. The longest: `fig3d.js` 478,
+`sbmap.js` 474, `pictoart.js` 470, `square3dground.js` 437, `squeeze3d.js` 435.
