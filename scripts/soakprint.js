@@ -9,6 +9,9 @@
 //                                                               where two games part
 // Each day's line ends in a fingerprint of the whole save as that day's page was left. The same lines:
 // the same game. If they differ, first run it twice on the old code: it must agree with itself.
+// It sees what a day left behind, not each blow: a rule changed so little that no day ends otherwise
+// goes unseen (health resting back 3% faster did, over 20 days). For the fight's own steps:
+// scripts/balanceprint.js.
 // SOAK_SEED=anything plays another game. (Only for changes that should change nothing: a new number in a
 // table, or dice thrown in another order, deals another game.)
 /* global S */

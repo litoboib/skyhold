@@ -53,7 +53,7 @@ For every cut, in this order:
    under "Battle rules", `node --no-warnings scripts/balanceprint.js` must print the same lines as
    before (99 fights compared at every step), and so must `npm run balance` and `npm run balance:mist`.
    For any rules file, also `node --no-warnings scripts/soakprint.js` (120 days of the game, a fingerprint of
-   the save each day) and `npm run trips` (alone: it has a time limit).
+   the save each day: it sees how days end, not each blow) and `npm run trips` (alone: it has a time limit).
    For a drawing file, its picture tests (`npm test -- pictures hitfx battle 3d`).
 6. One file's cut is one commit. A module cannot assign another module's `let`: `R` is set only in
    `raid.js`, so `raidForget` and `raidClose` stay there.
