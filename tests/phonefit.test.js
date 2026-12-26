@@ -444,4 +444,48 @@ module.exports = {
       eq(inside, true, size + ': within the map');
     },
   ),
+  'what a workshop needs is read whole, clear of the button, as its panel opens': async () => {
+    for (const viewport of [...PHONES, { width: 844, height: 390 }])
+      await withPage({ viewport, touch: true, seed: 'phonefit' }, async page => {
+        await newGame(page, 3);
+        // (Stores as they are after a while: the longer the numbers, the more room they take.)
+        await page.evaluate(() => {
+          Object.assign(S.res, { wood: 2400, stone: 1800 });
+          S.manaCrystals = 3600;
+        });
+        for (const ts of [1, 1.15, LARGEST])
+          for (const place of ['blacksmith', 'apothecary', 'smithy', 'apoth']) {
+            await text(page, ts);
+            const at = `${place}, ${viewport.width}x${viewport.height}, letters x ${ts}`;
+            const hid = await page.evaluate(place => {
+              const waits = place in WAITS;
+              Object.assign(UI, {
+                tab: 'town',
+                mscroll: null,
+                msel: waits ? place : S.plots.findIndex(p => !p),
+                bk: waits ? null : place,
+              });
+              SET.town = 'map';
+              draw();
+              const panel = qs(document, '.ip'),
+                box = panel.getBoundingClientRect(),
+                go = qs(panel, '.pb').getBoundingClientRect(),
+                rows = [...panel.querySelectorAll('.pd, .mh, .mb em')];
+              return [
+                ...(rows.length < 4 ? ['only ' + rows.length + ' rows'] : []),
+                ...(go.height < 39.5 || go.bottom > box.bottom + 1 ? ['the button'] : []),
+                ...rows
+                  .filter(e => {
+                    const words = document.createRange();
+                    words.selectNodeContents(e);
+                    const r = words.getBoundingClientRect();
+                    return r.bottom > go.top + 1 || r.top < box.top || r.right > box.right;
+                  })
+                  .map(e => e.textContent),
+              ];
+            }, place);
+            eq(hid, [], at);
+          }
+      });
+  },
 };
