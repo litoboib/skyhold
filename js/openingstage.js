@@ -22,6 +22,7 @@ const STAGE = {
   tall: 1.62, // what the free part of the screen's height shows, from the feet up
   room: 0.74, // the least width for each figure
   step: 0.55, // how far the picked one comes forward
+  ring: 0.43, // from the middle of the circle round their feet to its edge
 };
 /** @type {any} */
 let on = null;
@@ -108,7 +109,7 @@ function build() {
   floor.rotation.x = -Math.PI / 2;
   scene.add(floor);
   const ring = new THREE.Mesh(
-    new THREE.RingGeometry(0.36, 0.43, 40),
+    new THREE.RingGeometry(0.36, STAGE.ring, 40),
     new THREE.MeshBasicMaterial({ color: 0xffd98a, transparent: true, depthWrite: false }),
   );
   ring.rotation.x = -Math.PI / 2;
@@ -207,8 +208,14 @@ function drawStage(/** @type {number} */ dt) {
     [top, bottom] = s.room,
     free = Math.max(80, H - top - bottom),
     // Pixels to a unit where they stand: as tall as there is room for, and never too wide.
-    px = Math.min(free / STAGE.tall, W / n / STAGE.room),
-    far = H / px / (2 * Math.tan((STAGE.fov * Math.PI) / 360)),
+    most = Math.min(free / STAGE.tall, W / n / STAGE.room),
+    away = (/** @type {number} */ px) => H / px / (2 * Math.tan((STAGE.fov * Math.PI) / 360)),
+    // The picked one comes forward, and so lower on the screen, with the circle round their feet:
+    // that needs room too, or it lies over their name.
+    ahead = STAGE.step + STAGE.ring,
+    circle = 2 + (STAGE.eye * most * ahead) / (away(most) - ahead),
+    px = Math.min(most, (free - circle) / STAGE.tall),
+    far = away(px),
     calm = SET.anim === false;
   s.cam.aspect = W / H;
   s.cam.position.set(0, STAGE.eye, far);
@@ -217,7 +224,7 @@ function drawStage(/** @type {number} */ dt) {
   s.cam.lookAt(0, STAGE.eye, 0);
   // Their feet stand just over the words at the bottom.
   const feet = H / 2 + STAGE.eye * px,
-    want = H - bottom - (free - Math.min(free, STAGE.tall * px)) * 0.35 - 6;
+    want = H - bottom - Math.max(circle, (free - STAGE.tall * px) * 0.35 + 6);
   s.cam.setViewOffset(W, H, 0, feet - want, W, H);
   s.ring.visible = false;
   s.figs.forEach((/** @type {any} */ f, /** @type {number} */ i) => {

@@ -281,5 +281,5 @@ function raidBadge(b, list) {
     img = /** @type {HTMLImageElement} */ (qs(b, 'img')),
     src = last ? last.icon : '';
   if (src && img.getAttribute('src') !== src) img.src = src;
-  qs(b, 'b').textContent = list.length > 1 ? String(list.length) : '';
+  raidSay(qs(b, 'b'), list.length > 1 ? String(list.length) : '');
 }

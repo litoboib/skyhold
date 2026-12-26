@@ -10,6 +10,7 @@ import { askChoose, askView, howFar, setFar } from './finds.js';
 import { findPic } from './findart.js';
 import { miniIsOpen } from './minimap.js';
 import { packIsOpen } from './packview.js';
+import { raidHide } from './raidcontrol.js';
 import { hunted } from './tripgear.js';
 import { trip, watching } from './trip.js';
 
@@ -101,7 +102,7 @@ function show(/** @type {boolean} */ field) {
 function hide() {
   if (dlg.open) dlg.close();
   told = '';
-  dlg.innerHTML = dlg.dataset.html = '';
+  if (dlg.dataset.html) dlg.innerHTML = dlg.dataset.html = '';
 }
 /** The card, in town (the Mist button, or the trip's page). */
 export function openFind() {
@@ -140,7 +141,7 @@ export function findsDraw() {
     ask = r?.mist.ask,
     field = !!r && watching();
   if (!field) {
-    again.hidden = true;
+    raidHide(again, true);
     aside = null;
     if (dlg.open && dlg.classList.contains('field')) return hide();
     if (dlg.open && r) draw(r);
@@ -149,7 +150,7 @@ export function findsDraw() {
   }
   const clear = !!ask && !hunted(r) && !packIsOpen() && !miniIsOpen() && !potsOpen();
   if (aside !== ask) aside = null;
-  again.hidden = !clear || !aside;
+  raidHide(again, !clear || !aside);
   if (!again.hidden && !again.innerHTML) again.innerHTML = `<b>?</b> ${t('find.again')}`;
   draw(r, clear && !aside);
 }
