@@ -13,8 +13,9 @@ Dungeon battles, town defense, the fight in the street that opens a new town, an
   a shadow) and `F.Fog`. Places are `{x, y}`.
 - A few names had to change: `u.guard` of a defender is `u.posted`; the street's guards have `k.watch`; an archer's `aimAt`
   is `aimNext`; a mark's `as` is `look`; `R.map` is set with `R.ground(map)`.
-- `townlink.gd` is all a battle asks of the town (the Gazette, the memorial, jobs, pay, the quarter that opens). The
-  town's rules set those functions; what they do until then is written beside each. A battle never loads a file of the town.
+- `townlink.gd` is all a battle asks of the town (the Gazette, the memorial, jobs, pay, the quarter that opens). A battle
+  never loads a file of the town. `jointown.gd` is the one file that knows both: `JoinTown.join()`, once, before the town
+  is loaded.
 - `tripsave.gd` puts a trip into the save. Write the save with `JSON.stringify(State.S, "", false, true)`: names in
   the order they have (gear is added up in that order), numbers in full.
 
@@ -27,14 +28,19 @@ Dungeon battles, town defense, the fight in the street that opens a new town, an
    than every five, so that a phone does a little at a time.
 3. The player's orders: `raidorders.gd`, `aim.gd`, `dash.gd`, `freeshot.gd` (the attack button), `gather.gd`,
    `raidrest.gd`, `camping.gd`, `findask.gd` (questions on a trip), `tripgear.gd` (the pack). Each says why not as text, or ''.
-4. When `F.R.over`, `Raid.raid_close()`. As the game opens: `Burial.bury_left()`, then `Trip.recover_mist()`.
+4. When `F.R.over`, `Raid.raid_close()`. As the game opens: `Burial.bury_left()` (this folder's: it knows the trip), then
+   `Trip.recover_mist()`.
+
+`F.R` has the field names of today's `R`, but for the few above, and is not a Dictionary: `u.hp` works as before, `u.get("cast")`
+too, but not `u.get("cast", null)` or `u.has("cast")` (use `"cast" in u`). A screen that wants to keep something of its own on a
+fighter puts it in `u.more`, and on the battle in `R.hot`.
 
 ## What is checked, and how
 
 `tools/godot-check/battle/battles.js` lets today's game play a battle with a player who tries everything (seeded), then has
 Godot play the same battle with the same orders and dice. After **every step** the places, health, mana, clocks and
 marks of everybody must be the same; also every answer to an order, every message, the number of sounds and effects, what
-the screens ask, the whole town afterwards and the next throw of the dice. Sines, cosines and powers are cut to ten digits
+the screens ask, the whole save of the town afterwards (with the town's own rules joined) and the next throw of the dice. Sines, cosines and powers are cut to ten digits
 on both sides for this (`Num.matched`): the two engines differ in the last one. Nothing else is allowed to differ.
 
 | What | Files | Checked by |
@@ -44,7 +50,7 @@ on both sides for this (`Num.matched`): the two engines differ in the last one. 
 | A break into the town: waves, guards, the gate, what the monsters ruin | `raiddefense`, `defenses` | `battles.js defense` |
 | The street of the opening | `openingstreet` | `battles.js street` |
 | A trip into the Mist: walking, foes, hunger, weather, finds and their questions, camps, jobs, the pack, making things, changing gear, the party's own mind | `mist*`, `find*`, `camping`, `contracts`, `pack`, `wear`, `trip*` | `battles.js mist` |
-| The same on the world's clock: from town, looked in on, the game closed and opened, the save written as text and read | `trip`, `tripsave` | `battles.js trip` |
+| The same on the world's clock: from town, looked in on, the game closed and opened, the save written as text and read, a trip that no longer fits its town | `trip`, `tripsave` | `battles.js trip` |
 | Whole trips of seven days, and coming home | `trip`, `raidresults`, `afterbattle` | `battles.js home` |
 | Deaths: graves, grief, gear, who fell in a battle the game was closed in | `burial` | the end of every battle above |
 
@@ -63,9 +69,8 @@ minutes). The numbers of the last run are in the commit that brought it.
 
 ## Not here
 
-- The death notes beside the save (`js/deathnote.js`) and whether a damaged save's trip still fits its town
-  (`tripFits`, `mendTrip`, `keepDead` in `js/mistpack.js`): they belong with the files of the save. `Link.note_death` and
-  `Link.left_notes` are their places. Until they are there, only the save itself remembers a death.
+- The save's files and the death notes beside them: `rules/town/` (`state.gd`, `deathnote.gd`), joined by `jointown.gd`. Those
+  files and these battles have not yet been tried together with a real file on a disk.
 - Trips from before trips lasted days, and saves of today's game with a trip under way: Godot writes a trip its own way.
 - Mending gear in town, posts, the notice board's other pages: the town's.
 - Battles that play themselves (`R.auto`) are only for the checks, as in `js/`.

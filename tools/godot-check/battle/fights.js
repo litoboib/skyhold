@@ -51,9 +51,13 @@ const doIt = c => {
       return String(tripLook());
     case 'back':
       return tripLeave();
-    case 'reopen': // the game is closed and opened again
+    case 'reopen': {
+      // The game is closed and opened again; and what if somebody were missing from the town, or the trip damaged?
       emit('save:prepare');
-      return recoverMist();
+      const said = fitting();
+      recoverMist();
+      return said;
+    }
     case 'answer':
       return String(askChoose(R || trip(), c.to));
     case 'alone':
@@ -77,6 +81,21 @@ const doIt = c => {
       R.speed = 1;
       return '';
   }
+};
+const fitting = () => {
+  const s = JSON.parse(JSON.stringify(S)),
+    names = () => s.champs.concat(s.bench || []).map(c => c.name),
+    said = [tripFits(s)],
+    gone = s.trip.team[0];
+  s.champs = s.champs.filter(c => c.name !== gone);
+  said.push(tripFits(s));
+  mendTrip(s);
+  said.push(names().join(), tripFits(s));
+  s.mistRun = { id: 0, list: [] };
+  said.push(tripFits(s));
+  mendTrip(s);
+  said.push(!s.trip && !s.mistRun, names().join());
+  return said.join(' ');
 };
 /** A town with a party (and a few at home) made by the dice of the moment. */
 const aTown = (seed, kind) => {
@@ -127,6 +146,7 @@ const aTown = (seed, kind) => {
   S.manaCrystals = 500;
   lodgeFix();
   defFix();
+  calcB();
   if (kind === 'defense') {
     for (let i = 0; i < 4; i++) {
       const k = pick(['farm', 'forge', 'watch', 'smithy', 'workshop']);
@@ -151,7 +171,7 @@ const aTown = (seed, kind) => {
     S.opening = { step: 'street' };
   }
   if (['mist', 'trip', 'home'].includes(kind)) {
-    Object.assign(S.res, { food: 40, wood: 40 });
+    Object.assign(S.res, { food: 400, wood: 40 });
     S.watchtower = rnd(2);
     S.noticeRoll = rnd(4);
     S.scoutsSaved = rnd(3);
@@ -171,12 +191,12 @@ const KINDS = {
   // (A strong party that goes no further than it must: most of them live to come home.)
   home: seed => {
     const how = KINDS.mist(seed);
-    return { ...how, most: 110000, pack: { ...how.pack, fed: 7, far: 'near' } };
+    return { ...how, most: 110000, pack: { ...how.pack, far: 'near' } };
   },
   // (Longer steps: a trip lasts seven hours of play.)
   mist: seed => {
     const region = pick(['woods', 'frost']);
-    return {
+    const how = {
       most: seed % 4 === 1 ? 26000 : 16000 + rnd(14000),
       dt: 0.25,
       every: 8,
@@ -190,6 +210,12 @@ const KINDS = {
         contract: rnd(8) ? pick(board(S, region)).kind : undefined,
       },
     };
+    // (Less of everything until they can carry it.)
+    while (how.pack.fed > 1 && shortage(S, expeditionPlan(S.champs.length, how.pack))) {
+      how.pack.fed--;
+      Object.assign(how.pack, { kits: 0, lantern: false, frame: true });
+    }
+    return how;
   },
 };
 const begin = (kind, how) =>
@@ -393,28 +419,8 @@ const everybody = () =>
   ]);
 /** What is left of the town that a battle may change (the Gazette and the like are the town's own check). */
 const town = () => {
-  const strip = c => {
-      const { life, id, ...rest } = c;
-      return { ...rest, coin: life?.coin || 0 };
-    },
-    keep = {};
-  for (const k of 'res stash rel relics firstDone seen dayWins gear pop unlocked clearedAt last liberated slain breakQ brokeIn report trip tripReport tripsHome noticeRoll contractsDone scoutsSaved mistRelics'.split(
-    ' ',
-  ))
-    keep[k] = S[k];
-  return {
-    ...keep,
-    champs: S.champs.map(strip),
-    bench: (S.bench || []).map(strip),
-    fallen: (S.fallen || []).map(({ who, ...f }) => ({
-      ...f,
-      friends: who.friends,
-      foes: who.rivals,
-    })),
-    money: (S.manaCrystals || 0) + (S.portal?.held || 0),
-    home: S.lodge && S.lodge.hp,
-    plots: S.plots.map(p => p && p.hp),
-  };
+  const { mistRun, ...all } = S;
+  return JSON.parse(JSON.stringify(all));
 };
 /** Plays the battle that `begin` starts, and tells of it. */
 /** The same for a trip that runs on the world's clock, as in the game: the player is mostly in town, looks in now and
@@ -549,6 +555,7 @@ module.exports = {
     ...{
       doIt,
       aTown,
+      fitting,
       begin,
       player,
       traveler,

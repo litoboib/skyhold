@@ -67,6 +67,8 @@ async function part(k) {
   const gd = get(`fights-gd-${name}.json`);
   return js.map((a, i) => ({ a, b: gd[i], why: differ(a, gd[i]) }));
 }
+/** Without the numbers a phone gives each champion and town: never the same twice. */
+const noNumbers = o => JSON.parse(JSON.stringify(o, (k, v) => (k === 'id' ? undefined : v)));
 /** Where the two battles part, or ''. */
 function differ(a, b) {
   const at = a.steps.findIndex((s, i) => parted(s, b.steps[i] || [], NEAR));
@@ -78,7 +80,7 @@ function differ(a, b) {
   if (at >= 0) return `step ${at} of ${a.steps.length - 1}: ${a.steps[at]} is ${b.steps[at]}`;
   return (
     parted(a.said, b.said, 0, 'said') ||
-    parted(a.end, b.end, 1e-7, 'end') ||
+    parted(noNumbers(a.end), noNumbers(b.end), 1e-7, 'end') ||
     parted(a.heard, b.heard, 0, 'heard')
   );
 }

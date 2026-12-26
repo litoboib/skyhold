@@ -11,6 +11,14 @@ const ask = seeds => {
     seeds: [],
   };
   out.shuffled = withDice(3, () => [1, 2, 3, 7, 12, 40].map(n => shuffle([...Array(n).keys()])));
+  // (A name may hold what looks like a mark.)
+  out.words = [
+    t('raid.linked'),
+    t('no.such.key', { n: 1 }),
+    t('trip.dh', { d: '{h}', h: 2.5 }),
+    t('trip.dh', { h: '{d}' }),
+    t('raid.fell', { name: '{name} {' }),
+  ];
   const { relFix, relHour, bfEvents, griefHour } = globalThis;
   for (let seed = 0; seed < seeds; seed++) {
     setS(fresh());
@@ -85,9 +93,12 @@ const ask = seeds => {
   await godot('core');
   const gd = get('core-gd.json');
   const other = js.seeds.map((s, i) => parted(s, gd.seeds[i])).filter(Boolean);
-  const bad = [parted(js.dice, gd.dice, 0), parted([js.v, js.shuffled], [gd.v, gd.shuffled])];
+  const bad = [
+    parted(js.dice, gd.dice, 0),
+    parted([js.v, js.shuffled, js.words], [gd.v, gd.shuffled, gd.words]),
+  ];
   console.log(
-    `10,000 dice, mixed lists, the save's version: ${bad.filter(Boolean)[0] || 'the same'}`,
+    `10,000 dice, mixed lists, filled wording, the save's version: ${bad.filter(Boolean)[0] || 'the same'}`,
   );
   console.log(
     `Champions, gear, bags, bonds and grief: ${SEEDS - other.length}/${SEEDS} small towns the same`,

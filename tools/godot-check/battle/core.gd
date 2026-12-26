@@ -1,6 +1,7 @@
 ## What core.js asks of today's game, asked of godot/rules/core/.
 extends SceneTree
 
+const Text := preload("res://rules/core/text.gd")
 const Num := preload("res://rules/core/num.gd")
 const Dice := preload("res://rules/core/dice.gd")
 const Tables := preload("res://rules/core/tables.gd")
@@ -19,6 +20,11 @@ func _init() -> void:
 	out.shuffled = Dice.with_dice(
 		3, func() -> Array: return [1, 2, 3, 7, 12, 40].map(func(n: int) -> Array: return Dice.shuffle(range(n)))
 	)
+	# (A name may hold what looks like a mark.)
+	out.words = [
+		Text.t("raid.linked"), Text.t("no.such.key", {n = 1}), Text.t("trip.dh", {d = "{h}", h = 2.5}),
+		Text.t("trip.dh", {h = "{d}"}), Text.t("raid.fell", {name = "{name} {"})
+	]
 	for one in seeds:
 		out.seeds.append(town(one))
 	var file := FileAccess.open(DIR + "core-gd.json", FileAccess.WRITE)

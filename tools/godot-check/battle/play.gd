@@ -13,6 +13,7 @@ const FreeShot := preload("res://rules/battle/freeshot.gd")
 const Gather := preload("res://rules/battle/gather.gd")
 const Burial := preload("res://rules/battle/burial.gd")
 const Contracts := preload("res://rules/battle/contracts.gd")
+const JoinTown := preload("res://rules/battle/jointown.gd")
 const Mist := preload("res://rules/battle/mist.gd")
 const MistFoes := preload("res://rules/battle/mistfoes.gd")
 const Text := preload("res://rules/core/text.gd")
@@ -89,8 +90,9 @@ static func do_it(c: Dictionary) -> Variant:
 		"reopen":
 			Hooks.emit("save:prepare")
 			_through_text()
+			var said := _fitting()
 			Trip.recover_mist()
-			return null
+			return said
 		"answer":
 			return str(FindAsk.ask_choose(R if R else Trip.trip(), c.to))
 		"alone":
@@ -188,33 +190,9 @@ static func everybody() -> Array:
 
 
 static func town() -> Dictionary:
-	var S := State.S
-	var strip := func(c: Dictionary) -> Dictionary:
-		var o := c.duplicate()
-		o.coin = c.life.get("coin", 0.0) if c.get("life") else 0.0
-		o.erase("life")
-		o.erase("id")
-		return o
-	var keep := {}
-	for k: String in [
-		"res", "stash", "rel", "relics", "firstDone", "seen", "dayWins", "gear", "pop", "unlocked", "clearedAt", "last",
-		"liberated", "slain", "breakQ", "brokeIn", "report", "trip", "tripReport",
-		"tripsHome", "noticeRoll", "contractsDone", "scoutsSaved", "mistRelics"
-	]:
-		keep[k] = S.get(k)
-	keep.champs = S.champs.map(strip)
-	keep.bench = S.get("bench", []).map(strip)
-	keep.fallen = S.get("fallen", []).map(func(f: Dictionary) -> Dictionary:
-		var o := f.duplicate()
-		o.erase("who")
-		o.friends = f.who.get("friends")
-		o.foes = f.who.get("rivals")
-		return o
-	)
-	keep.money = S.get("manaCrystals", 0.0) + (S.portal.held if S.get("portal") else 0.0)
-	keep.home = S.lodge.hp if S.get("lodge") else null
-	keep.plots = S.plots.map(func(p: Variant) -> Variant: return p.hp if p else null)
-	return keep
+	var all := State.S.duplicate(true)
+	all.erase("mistRun")
+	return all
 
 
 ## What the screens ask of a battle now and then, and of a trip before it begins.
@@ -243,6 +221,25 @@ static func glance() -> Array:
 		R.units.map(func(u: F.Body) -> String: return TripGear.change_why(R, u)), Mist.can_build_tower(S)
 	])
 	return out
+
+
+## Whether the trip fits its town, also if somebody were missing from the town, or the trip damaged.
+static func _fitting() -> String:
+	var s: Dictionary = State.S.duplicate(true)
+	var names := func() -> String:
+		var all: Array = s.champs + s.get("bench", [])
+		return ",".join(all.map(func(c: Dictionary) -> String: return c.name))
+	var said := [TripSave.trip_fits(s)]
+	var gone: String = s.trip.team[0]
+	s.champs = s.champs.filter(func(c: Dictionary) -> bool: return c.name != gone)
+	said.append(TripSave.trip_fits(s))
+	TripSave.mend_trip(s)
+	said.append_array([names.call(), TripSave.trip_fits(s)])
+	s.mistRun = {id = 0, list = []}
+	said.append(TripSave.trip_fits(s))
+	TripSave.mend_trip(s)
+	said.append_array([not s.has("trip") and not s.has("mistRun"), names.call()])
+	return " ".join(said.map(str))
 
 
 ## The trip comes back whole from the text of a save.
@@ -297,6 +294,8 @@ static func _on_the_clock() -> void:
 
 static func played(tale: Dictionary) -> Dictionary:
 	Num.matched = true
+	JoinTown.join()
+	State.saver = Callable()  # (nothing here is ever loaded again)
 	State.S = tale.before
 	State.SET = tale.set
 	State.flags = {skyAuto = 1} if tale.get("auto") else {}

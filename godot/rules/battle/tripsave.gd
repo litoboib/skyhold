@@ -1,7 +1,7 @@
 ## The trip into the Mist as it lies in the save (js/mistpack.js and js/mistrecovery.js): written in the same go as the
 ## town's own things. Everybody and everything that is known from several sides (a target, whoever angered a monster) is
 ## written once and comes back as one. (Godot's own form: a trip saved by today's game cannot be read here, nor the other
-## way round.) js/mistpack.js also judges whether a damaged trip can go on; that is not here yet.
+## way round.) trip_fits and mend_trip say whether the trip in a save can go on.
 extends RefCounted
 
 const F := preload("res://rules/battle/fight.gd")
@@ -69,6 +69,111 @@ class Shape:
 					got[p.name] = one.get(p.name)
 			_fields[kind] = got
 		return _fields[kind]
+
+
+# ---------- does the trip fit the town? ----------
+static func _number(v: Variant) -> bool:
+	return (v is float or v is int) and is_finite(v)
+
+
+static func _at(o: Variant) -> bool:
+	return o is F.Body and _number(o.x) and _number(o.y) and _number(o.hp)
+
+
+## The trip in a save, or null when it cannot carry on: missing or damaged. Whoever gets it clears it.
+static func _whole(s: Dictionary) -> F.Battle:
+	if not _sound(s.get("mistRun"), {}):
+		return null
+	var got: Variant = unpack(s.mistRun)
+	var r: F.Battle = got if got is F.Battle else null
+	if not r:
+		return null
+	var sound: bool = (
+		_number(r.t) and r.mist is Dictionary and r.map and r.gobs.all(_at) and r.units and r.units.all(_at)
+		and r.units.all(func(u: F.Body) -> bool: return champion_ok.call(u.c) and u.name == u.c.get("name"))
+	)
+	if not sound:
+		r.clear()
+		return null
+	return r
+
+
+## Whether data v has the form that pack() gives it; seen: the numbers given so far.
+static func _sound(v: Variant, seen: Dictionary) -> bool:
+	if not v is Dictionary:
+		return v == null or v is bool or v is String or _number(v)
+	if v.has("ref"):
+		return _number(v.ref) and seen.has(int(v.ref))
+	if v.has("num"):
+		return v.num is String
+	if v.has("bytes"):
+		return v.bytes is String
+	if not _number(v.get("id")):
+		return false
+	seen[int(v.id)] = true
+	var pair := func(p: Variant) -> bool:
+		return p is Array and p.size() == 2 and _sound(p[0], seen) and _sound(p[1], seen)
+	if v.get("list") is Array:
+		return v.list.all(func(x: Variant) -> bool: return _sound(x, seen))
+	if v.get("pairs") is Array:
+		return v.pairs.all(pair)
+	if not ["Battle", "Body", "Fog"].has(v.get("of")) or not v.get("has") is Array or not v.has.all(pair):
+		return false
+	var fields := Shape.fresh(v.of)
+	return v.has.all(func(p: Array) -> bool: return fields.has(p[0]))
+
+
+## Whether a champion is one the game can go on with (the town's own judgment: jointown.gd).
+static var champion_ok := func(c: Variant) -> bool: return c is Dictionary and c.get("name") is String
+
+
+## Who is alive on the trip but nowhere in the town, neither living nor among its dead.
+static func _lost(s: Dictionary, r: F.Battle) -> Array:
+	var home: Array = s.champs + s.get("bench", [])
+	return r.units.filter(func(u: F.Body) -> bool:
+		if u.dead or home.any(func(c: Dictionary) -> bool: return c.name == u.name):
+			return false
+		if s.get("slain", []).any(func(d: Dictionary) -> bool: return d.n == u.name):
+			return false
+		# (A name may come back: the number tells who is meant, where both have one.)
+		return not s.get("fallen", []).any(func(f: Dictionary) -> bool:
+			var id: Variant = f.who.get("id") if f.get("who") else null
+			return f.n == u.name and (not id or not u.c.get("id") or id == u.c.id)
+		)
+	)
+
+
+## Whether a save's trip, if there is one, is whole and its party is this town's.
+static func trip_fits(s: Dictionary) -> bool:
+	if not s.get("trip") and not s.get("mistRun"):
+		return true
+	var r := _whole(s)
+	if not r:
+		return false
+	var out := r.units.map(func(u: F.Body) -> String: return u.name)
+	var fits: bool = not _lost(s, r) and (
+		not s.get("trip") or s.trip.team.all(func(n: String) -> bool: return out.has(n))
+	)
+	r.clear()
+	return fits
+
+
+## The same for a town with no better copy. Whoever is missing from it alone comes back as they are on the trip (before
+## the death notes are read: those still count). A trip that cannot carry on is over, with nothing for it, and nobody
+## dies of that.
+static func mend_trip(s: Dictionary) -> void:
+	var r := _whole(s)
+	if not r:
+		s.erase("trip")
+		s.erase("mistRun")
+		return
+	for u: F.Body in _lost(s, r):
+		var c := u.c.duplicate(true)
+		if s.champs.size() < Tables.PARTY_MAX:
+			s.champs.append(c)
+		else:
+			s.bench = s.get("bench", []) + [c]
+	r.clear()
 
 
 ## The battle as plain data.
