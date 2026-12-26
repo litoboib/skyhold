@@ -1,7 +1,7 @@
 # The step after fights: trips into the Mist
 
 Status: **the first step (section 5) is built, 24 December 2026**, on the branch `claude/trip-finds`:
-what came of it is in section 8. Sections 1 to 4 tell how trips were before it, and everything under
+what came of it is in section 8, and three more finds in section 9. Sections 1 to 4 tell how trips were before it, and everything under
 "After that" is still a proposal.
 
 **How to read it.** "Today" facts were checked in the code, and the file and line are given (like
@@ -477,39 +477,36 @@ find twice running. What is left:
   (section 3) would help more than any change of numbers.
 - **From town it is light:** one tap to open and one to answer, about every quarter of an hour.
 
-## 9. Three more finds to choose from (drawn, not built)
+## 9. Three more finds (built 25 December 2026, the owner's choice: all three)
 
-![Three more finds, in town and in the field](../looks/morefinds.jpg)
+![Three more finds, in the field](../looks/morefinds.jpg)
 
-Today two of every three questions of a new town's party are a crystal vein or a strongbox, and the
-answer is nearly always the same. These three are from section 3, fitted to the game as it is now. The best
-answer to each **changes with the state of the party**. All three use the card that is there, and none
-needs new 3D art. The amounts are first guesses, to be measured before you see them in the game.
+The vein and the strongbox were two of every three questions, with nearly always the same answer. The best
+answer to each of these **changes with the state of the party**. They use the card that is there and no new
+3D art. The rules are in `js/findmore.js`, what lasts some hours in `js/findlast.js`, every amount in
+`js/findkinds.js`.
 
-**1. The hungry traveler.** _Share a day's food, or keep it?_ Sharing pays 75 crystals. The first time costs
-little: with 7 days of food they go hungry for the last half day, and live. A second time, or for a
-party that packed less, someone may starve. The card must then say "Dangerous", and to which day the food
-lasts. Size: small.
+| Find                   | One answer                                                                                                                                                        | The other                                                                                 |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| **Hungry traveler**    | Share one day's meals for everyone: 75 crystals. The card says whether enough is left, on which day they go hungry, or ("Dangerous") on which day someone starves | Keep the food                                                                             |
+| **Standing stone**     | Leave 50 crystals: everyone hits 10% harder until dawn. It never heals. Asked only with 50 crystals in the pack and 8 hours or more until dawn                    | Keep the crystals                                                                         |
+| **Bank of thick mist** | Straight through ("Dangerous"): 60 crystals at once, then for 6 hours they see half as far and hunters come twice as often                                        | Round it: the same 60 after 2 hours. Their time runs 4 times faster on the way, as asleep |
 
-**2. The standing stone.** _Leave 50 crystals, or keep them?_ Everyone hits 10% harder until dawn. It never
-heals. A strong party has no need of it. A weak one far out, with the night ahead, does. It is the only
-find where you spend something to be safer. Size: small.
+- **A party may starve** because its food was shared. The card works out the very meals to come, so what it
+  says is what happens (a test follows the days).
+- **Going round** they lead themselves. The player who steers them elsewhere gives it up, unpaid.
+- With 7 days of food for three, one sharing is free but for a hungry last half day. A second starves someone.
 
-**3. The bank of thick mist.** _Straight through, or round it?_ 60 crystals lie behind it. Through is quick, but
-they see little and hunters come twice as often. Round is safe and takes 2 hours of the trip. Hurt or tired,
-go round. Fresh, go through. Size: medium, as what the party sees must shrink while they are in it.
+### What they did to the trips (`npm run trips -- 16 --answer=wise`, the same fights with and without them)
 
-**What stays the same:** they ask as often as today. The new kinds take the place of some veins and
-strongboxes. What they pay is taken off what monsters carry, so a trip brings about what it does now.
+Each cell: trips where all / some / nobody came home, and the crystals of those that did.
 
-**My advice:** all three, the traveler and the stone first. The broken bridge of section 3 is left out, as it
-needs a ravine and a bridge modelled: before that comes the art and speed check you asked to be reminded of.
+| Party, to the far edge    | Without these three | With them         |
+| ------------------------- | ------------------- | ----------------- |
+| A new town's own three    | 16 / 0 / 0, 4,274   | 15 / 1 / 0, 4,389 |
+| Three 2★ with an Assassin | 15 / 1 / 0, 4,215   | 14 / 2 / 0, 4,002 |
+| Three 1★ with a fire Mage | 11 / 1 / 4, 3,488   | 11 / 1 / 4, 2,932 |
+| Three 1★ with an Assassin | 8 / 1 / 7, 3,949    | 8 / 0 / 8, 4,234  |
 
-### Decisions for you
-
-1. Which ones? **All three** / 1 and 2 only / other
-2. May a party starve because you shared its food? **Yes, with "Dangerous" on the card** / no: they only
-   ask while there is enough
-3. The stone's gift: **hits harder until dawn** / takes less damage until dawn
-
-The pictures are in `docs/looks/morefinds/`, ready to go into `js/findart.js`.
+These gaps are no larger than luck gives, so what monsters carry was left as it is. They ask as often as before
+(18 to 21 times a trip). **The vein and the strongbox are now one question in three, and were two in three.**

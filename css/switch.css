@@ -1,0 +1,50 @@
+/* The champions' small portraits at the right end of a battle's bottom row, under the big attack
+   button: a tap plays that one (js/switchview.js). */
+.rswitch {
+  display: flex;
+  gap: 4px;
+}
+.rswitch[hidden] {
+  display: none;
+}
+.rbar .rswitch button {
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  box-shadow: none;
+  opacity: 0.8;
+}
+.rswitch > i {
+  width: 40px;
+}
+.rswitch .pwrap {
+  pointer-events: none;
+}
+.rswitch .por {
+  width: 36px;
+  height: 36px;
+}
+.rswitch .pst {
+  display: none;
+}
+/* The one you play. */
+.rbar .rswitch button[aria-pressed='true'] {
+  opacity: 1;
+}
+.rswitch button[aria-pressed='true'] .por {
+  box-shadow:
+    0 0 0 2px #ffd98a,
+    0 2px 6px rgba(0, 0, 0, 0.55);
+}
+/* What stood at the right end of the row stays there, beside the portraits. */
+.rbar:has(> .rswitch:not([hidden])) > :is(#rgather, #rret) {
+  margin-left: auto;
+}
+.rbar:has(> .rswitch:not([hidden])) > #rgather:not([hidden]) ~ #rret {
+  margin-left: 0;
+}

@@ -30,6 +30,44 @@ const find = (page, kind) =>
   }, kind);
 
 module.exports = {
+  'the traveler, the stone and the thick mist are answered in the field, and it shows after': () =>
+    withPage(phone('three'), async page => {
+      await newGame(page, 3);
+      await page.evaluate(() => {
+        S.res.food = 60;
+        fight(1, { fed: 7 });
+        for (const g of R.gobs) Object.assign(g, { dead: true, downAt: 1e9 });
+        R.mist.rollAt = 1e9;
+      });
+      const say = async (kind, k) => {
+        await page.evaluate(() => (trip().mist.crystals = 100));
+        await find(page, kind);
+        await page.waitForSelector(`#finddlg.field [data-ans="${k}"]:not(:disabled)`);
+        eq(
+          await page.locator('#finddlg [data-ans="leave"]').count(),
+          kind === 'thick' ? 1 : 0,
+          'one way to walk on: ' + kind,
+        );
+        await page.tap(`#finddlg [data-ans="${k}"]`);
+        await page.waitForFunction(() => !trip().mist.ask);
+        await page.waitForTimeout(700); // (two taps so close would be one: tapRepeats)
+        return page.evaluate(() => trip().mist.crystals);
+      };
+      const bar = words =>
+        page.waitForFunction(w => qs(document, '#raid .rtop').textContent.includes(w), words);
+      eq(await say('traveler', 'share'), 175, 'the cache');
+      eq(await say('stone', 'give'), 50, 'left at the stone');
+      await bar('+10%');
+      eq(await say('thick', 'round'), 100, 'nothing before they are round it');
+      await bar('Round the mist');
+      // Led elsewhere, they give it up.
+      await page.evaluate(() => delveTap(R.lead.x, R.lead.y - 120));
+      await page.waitForFunction(() => !trip().mist.round);
+      eq(await say('thick', 'through'), 160, 'behind the mist');
+      await bar('Thick mist');
+      ok(await page.locator('#raid.mistThick').count(), 'pale all round them');
+    }),
+
   'in town the Mist button lights up; the card answers there, and says what came of it': () =>
     withPage(phone('light'), async page => {
       await newGame(page, 0);

@@ -12,8 +12,10 @@ const KB = 1024,
   LIMIT = {
     // The whole game in one file (dist/skyhold.html); raised from 2500 KB for Quaternius' art, and
     // from 2900 KB on 24 December 2026 for the opening, every class's skills and the potions (some
-    // 9,500 lines of code; nothing in it twice).
-    file: 3100 * KB,
+    // 9,500 lines of code; nothing in it twice), and from 3100 KB on 25 December 2026 for the
+    // portraits under the attack button and three more finds (600 lines; the file was 3104 KB,
+    // and nothing in it was found to spare).
+    file: 3150 * KB,
     // three.js, cut down to the parts the game uses (scripts/vendor3d.js).
     three: 650 * KB,
     // The packed 3D art (js/assets3d.js); raised from 1000 KB for the village houses and

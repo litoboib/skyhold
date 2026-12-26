@@ -18,9 +18,10 @@ import { chooseEvent, jobChoices } from './contracts.js';
 import { dispatchHunt } from './mistfoes.js';
 import { hoursOut, note } from './mist.js';
 import { risk } from './tripmind.js';
+import { answer, MORE_ANSWERS, MORE_DO, READY } from './findmore.js';
 
 /** @typedef {{ kind: string, x: number, y: number, day: number, seed: number, camp?: number }} Find */
-/** @typedef {{ k: string, label: string, sub: string, danger: boolean, odds: number, off: boolean }} Answer */
+/** @typedef {import('./findmore.js').Answer} Answer */
 
 const gap = (/** @type {any} */ a, /** @type {any} */ b) => Math.hypot(a.x - b.x, a.y - b.y);
 const living = (/** @type {any} */ r) => r.units.filter((/** @type {any} */ u) => !u.dead);
@@ -120,6 +121,7 @@ function spot(/** @type {any} */ r, /** @type {Find} */ f) {
   // Only where both answers mean something: tired enough to sleep, and room for the wood; room for
   // the strongbox.
   if (f.kind === 'box' && room(r, FINDS.box.weighs) < FINDS.box.weighs) return null;
+  if (READY[f.kind] && !READY[f.kind](r)) return null;
   const C = FINDS.camp;
   if (
     f.kind === 'camp' &&
@@ -191,7 +193,7 @@ export function tickFinds(/** @type {any} */ r, /** @type {number} */ dt) {
     a = m.ask,
     L = r.lead;
   // (Below nothing it goes on: how long they have looked for something.)
-  m.askIn = (m.askIn || 0) - (m.sleepUntil ? dt / TRIP.sleepSpeed : dt);
+  m.askIn = (m.askIn || 0) - (m.sleepUntil || m.round ? dt / TRIP.sleepSpeed : dt);
   const fight = r.gobs.some((/** @type {any} */ g) => g.aggro && !g.dead);
   if (a) {
     // (Woken by something else, or killed: there is nobody left to creep past.)
@@ -203,7 +205,7 @@ export function tickFinds(/** @type {any} */ r, /** @type {number} */ dt) {
     }
     return;
   }
-  if (fight || m.sleepUntil || r.t + ASK.wait * m.hour > m.duration) return;
+  if (fight || m.sleepUntil || m.round || r.t + ASK.wait * m.hour > m.duration) return;
   const c = m.contract,
     from = { x: L.x, y: L.y };
   // The player may lead them to the job's place at any time: then they ask at once.
@@ -265,21 +267,6 @@ function creeper(/** @type {any} */ r) {
   return { who, odds: odds(who) };
 }
 const oneIn = (/** @type {number} */ p) => t('find.odds', { n: Math.round(p * 10) }); // "3 times in 10"
-/** @returns {Answer} */
-const answer = (
-  /** @type {string} */ k,
-  /** @type {string} */ label,
-  /** @type {string} */ sub,
-  more = {},
-) => ({
-  k,
-  label,
-  sub,
-  danger: false,
-  odds: 1,
-  off: false,
-  ...more,
-});
 /** What the card can answer, by kind of find: the big buttons, in order. An answer that can bring
  * a fight says so (danger); no other may. */
 /** @type {Record<string, (r: any, a: any) => Answer[]>} */
@@ -379,7 +366,7 @@ export function askView(/** @type {any} */ r) {
       ? t('job.ask.' + c.kind)
       : t(a.kind === 'vein' && a.step ? 'find.more.vein' : 'find.text.' + a.kind, { n }),
     /** @type {Answer[]} */
-    answers: ANSWERS[a.kind](r, a),
+    answers: (ANSWERS[a.kind] || MORE_ANSWERS[a.kind])(r, a),
     left: Math.max(0, a.until - r.t), // seconds of play they still wait
     wait: ASK.wait * r.mist.hour,
     step: a.step,
@@ -490,6 +477,9 @@ export function askChoose(/** @type {any} */ r, /** @type {string} */ k) {
       )
         return false;
       note(r, t('find.job.chose', { title: v.title, what: q?.label || '' }));
+      shut(r);
+    } else if (MORE_DO[k]) {
+      note(r, MORE_DO[k](r, a));
       shut(r);
     } else DO[k](r, a, seededRng(a.seed + 7919 * (a.step + 1))());
   }

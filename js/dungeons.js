@@ -37,7 +37,9 @@ export const RAID = {
   calm: 8,
   calmReach: 30,
   hpRest: 0.03,
-  skill: { tank: { mp: 30, cd: 8 } }, // the tank's Taunt (the others' skills: js/skills.js)
+  // The tank's Taunt (the others' skills: js/skills.js). Cheap (the owner, 26 December 2026): a
+  // tank's mana comes back only at rest, and holding the monsters is what they are for.
+  skill: { tank: { mp: 15, cd: 8 } },
   tauntR: 200, // taunt radius
   // Enhancers and sabotagers who act by themselves keep their mana for a fight with this many
   // monsters awake, or a captain or a boss.
@@ -56,6 +58,10 @@ export const RAID = {
   sweep: { r: 70, arc: Math.PI, cd: 1.5, pow: 0.9, threat: 40 },
   tauntTime: 6,
   tankThreat: 4, // tanks draw this many times more attention per point of damage
+  // Every skill of a tank angers monsters besides (the owner, 26 December 2026; Taunt and Sweeping
+  // Slash have theirs above): Shield Wall and Second Wind every awake monster within tauntR, Shield
+  // Bash the one struck. (drawOn in js/aggro.js)
+  tankDraw: { wall: 30, wind: 30, bash: 40 },
   healThreat: 0.3,
   retreatAt: 0.45, // melee fall back to the healer below this share of health...
   returnAt: 0.7, // ...and rejoin the fight above this
@@ -201,7 +207,7 @@ export const RAID = {
     home: 0.5,
     flee: 60,
     clear: 20,
-    run: 1.15,
+    run: 1.15, // (the owner's choice, 25 December 2026: docs/proposals/PARTY_AI_MEASURED.md)
     // Where their leash or a wall ends the straight way they look at `ways` ways all round, past no
     // monster closer than `pass`, and keep to the one they took unless another leaves the monsters
     // `same` further off.

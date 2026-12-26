@@ -204,6 +204,10 @@ fight (`R.speed = 0`) or the town's clock (`clockHeld(() => true)`, `stopClock(p
 monsters and weather where it needs them, has a seed, and gives its touches their own times
 (`tapsAt` in `tests/lib.js`: a finger down for 0.4 s is a long press, however quick the test meant
 it). A failed tap or wait prints what the browser saw (what was in the way, what was made anew).
+Nor may a case pass by its seed's luck: on the built file the rules cases run in a page, where the
+dice have rolled further on a slow machine. It makes the monsters, heals and names it counts on
+(the dice deal archers, powder goblins and legends too), or takes dice of its own
+(`withDice(n, () => ...)`), and reads in one look what belongs to one moment.
 
 Lint also stops a file of `js/` that grows too long (600 lines, tables apart; `scripts/sizes.js`).
 The game's systems, which files own each, and how the ten files that were already longer are to be
@@ -698,12 +702,14 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
   can tap a champion and slide the stick to mark where they go first (they walk once it starts, and stay
   there until told otherwise; a second tap lets them act on their own).
 - **They found something**: about three times a day a party in the Mist comes upon a crystal vein, a
-  strongbox, a cold camp or a sleeping pack, stops, and asks (`js/finds.js`). In the field the card
+  strongbox, a cold camp, a sleeping pack, a hungry traveler, a standing stone or a bank of thick mist,
+  stops, and asks (`js/finds.js`; the last three: `js/findmore.js`). In the field the card
   opens by itself; in town the Mist button lights up and opens it. They wait 2 hours of the trip (5
   minutes of play), then walk on: not answering costs only the find. An answer that can bring a
   fight says "Dangerous"; no other can. The job from the notice board asks on the same card.
   What each find pays and how often they ask is a table in `js/findkinds.js`. A new kind of find
-  is a row there, its answers in `finds.js`, its words in `text.js` and its picture in `findart.js`.
+  is a row there, its answers in `findmore.js`, its words in `text.js` and its picture in `findart.js`.
+  Sharing a day's food may starve someone later: the card then says so, and on which day.
 - **How far out**: near the wall, halfway or to the far edge, chosen at the guild and changed on the
   trip's page or on the map in the field. The party keeps to it when it leads itself. The guild
   says how such a trip looks for these champions: "Safe", "Dangerous" or "They will likely die".
@@ -1185,6 +1191,8 @@ js/                 Game code, loaded in this order. Data and rules files never 
   farstart.js       How far out a party starts when the player has not said: halfway for a first trip and for 1★
   findkinds.js      Data: what a party finds in the Mist, what it pays, how often they ask, how far out
   finds.js          Rules: "They found something": the finds, the question, what each answer does
+  findmore.js       Rules: the traveler, the stone and the thick mist: when they ask, what each answer does
+  findlast.js       Rules: what a find leaves for some hours (harder hits, less sight, more hunters)
   findsview.js      The card with their question, in town and in the field; the how far out buttons
   findart.js        The card's pictures, drawn as small SVGs
   tripodds.js       Rules: the guild's warning, fitted to measured trips (scripts/tripodds.js)

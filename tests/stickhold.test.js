@@ -21,6 +21,7 @@ function start() {
         t: R.t,
         y: u.y,
         cast: !!u.cast,
+        mp: u.mp,
         evade: u.evadeUntil || 0,
         dest: !!R.dest,
       });
@@ -77,54 +78,55 @@ module.exports = {
         'release stops the march',
       );
     }),
-  'held movement yields to another command or an ambush, and waits for a cast or a dodge': () =>
-    withPage(phone, async page => {
-      await page.evaluate(start);
-      // Advance just the battle clock so normal AI cannot complete an order during the check.
-      await page.evaluate(() => cancelAnimationFrame(R.raf));
-      for (const action of ['order', 'cast', 'dodge', 'ambush', 'destination', 'blur', 'scene']) {
-        await hold(page);
-        const result = await page.evaluate(async action => {
-          const u = R.units.find(u => u !== R.lead);
-          const token = { x: 300, y: 1500 };
-          if (action === 'order') u.order = token;
-          if (action === 'cast') u.cast = token;
-          if (action === 'dodge') u.dash = token;
-          if (action === 'ambush') {
-            R.gobs[0].aggro = true;
-            delveStep(0.02);
-            R.gobs[0].aggro = false;
-          }
-          if (action === 'destination') R.dest = token;
-          if (action === 'blur') window.dispatchEvent(new Event('blur'));
-          if (action === 'scene') byId('raid').hidden = true;
-          R.t += 0.3;
-          await new Promise(requestAnimationFrame);
-          const waits = action === 'cast' || action === 'dodge',
-            order = u.order,
-            stopped = action === 'destination' ? R.dest === token : !R.dest,
-            kept =
-              action === 'order'
-                ? order === token
-                : action === 'cast'
-                  ? u.cast === token
-                  : action === 'dodge'
-                    ? u.dash === token
-                    : true;
-          byId('raid').hidden = false;
-          u.cast = u.order = u.dash = null;
-          R.dest = null;
-          // Once it is over the thumb, still down, walks again after a cast or a dodge only.
-          R.t += 0.3;
-          await new Promise(requestAnimationFrame);
-          const again = !!R.dest === waits;
-          R.dest = null;
-          return kept && stopped && again;
-        }, action);
-        await page.mouse.up();
-        ok(result, action);
-      }
-    }),
+  'held movement yields to another command, and waits out a cast, a dodge or the start of a fight':
+    () =>
+      withPage(phone, async page => {
+        await page.evaluate(start);
+        // Advance just the battle clock so normal AI cannot complete an order during the check.
+        await page.evaluate(() => cancelAnimationFrame(R.raf));
+        for (const action of ['order', 'cast', 'dodge', 'ambush', 'destination', 'blur', 'scene']) {
+          await hold(page);
+          const result = await page.evaluate(async action => {
+            const u = R.units.find(u => u !== R.lead);
+            const token = { x: 300, y: 1500 };
+            if (action === 'order') u.order = token;
+            if (action === 'cast') u.cast = token;
+            if (action === 'dodge') u.dash = token;
+            if (action === 'ambush') {
+              R.gobs[0].aggro = true;
+              delveStep(0.02);
+              R.gobs[0].aggro = false;
+            }
+            if (action === 'destination') R.dest = token;
+            if (action === 'blur') window.dispatchEvent(new Event('blur'));
+            if (action === 'scene') byId('raid').hidden = true;
+            R.t += 0.3;
+            await new Promise(requestAnimationFrame);
+            const waits = ['cast', 'dodge', 'ambush'].includes(action),
+              order = u.order,
+              stopped = action === 'destination' ? R.dest === token : !R.dest,
+              kept =
+                action === 'order'
+                  ? order === token
+                  : action === 'cast'
+                    ? u.cast === token
+                    : action === 'dodge'
+                      ? u.dash === token
+                      : true;
+            byId('raid').hidden = false;
+            u.cast = u.order = u.dash = null;
+            R.dest = null;
+            // Once it is over the thumb, still down, walks again after a cast, a dodge or a fight's start only.
+            R.t += 0.3;
+            await new Promise(requestAnimationFrame);
+            const again = !!R.dest === waits;
+            R.dest = null;
+            return kept && stopped && again;
+          }, action);
+          await page.mouse.up();
+          ok(result, action);
+        }
+      }),
   'in a fight the thumb steps the leader aside while a friend casts or gathers': () =>
     withPage(phone, async page => {
       await page.evaluate(start);
@@ -210,11 +212,13 @@ module.exports = {
       await touch('touchEnd', thumb);
       const r = await page.evaluate(() => {
         const c = window.seen.filter(s => s.cast),
-          k = HEAL_SKILLS.grace;
+          k = HEAL_SKILLS.grace,
+          // (The mana as the cast ended: walking on in peace, it slowly comes back.)
+          done = window.seen[window.seen.indexOf(c[c.length - 1]) + 1];
         return {
           full: c[c.length - 1].t - c[0].t > k.cast - 0.3,
           stood: c.slice(1).every(s => s.y === c[1].y && !s.dest),
-          mana: Math.round(200 - R.lead.mp) === k.mp,
+          mana: Math.round(200 - done.mp) === k.mp,
           once: R.casts.cast,
         };
       });
@@ -516,6 +520,9 @@ module.exports = {
         byItself(R, false);
         const c = R.lead;
         R.mist.contract = { kind: 'rescue', title: 'x', reward: 1, x: c.x, y: c.y, done: false };
+        // (They walk at a crawl under the held thumb: whoever walks away from the party's
+        // question passes it by, and on a slow machine the taps below come seconds apart.)
+        for (const u of R.units) u.spd = 1;
         R.mist.kits = 0;
         raidHud();
         window.camps = 0;
