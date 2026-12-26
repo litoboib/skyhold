@@ -3,6 +3,7 @@
 //   node tools/godot-check/ui/run.js check                         every screen at every size: what is wrong
 //   node tools/godot-check/ui/run.js play                          days of a real new town, by a finger's touches
 //   node tools/godot-check/ui/run.js play battles                  a defense, losses, trips into the Mist: the same way
+//   node tools/godot-check/ui/run.js play rooms                    the rooms inside the buildings
 //   node tools/godot-check/ui/run.js play killed                   killed the moment someone falls, and opened again
 //   node tools/godot-check/ui/run.js town <folder>                 the real game as a web page, to try the town
 //   node tools/godot-check/ui/run.js faults                        does the check find planted faults?
@@ -68,18 +69,22 @@ html/head_include="<meta name=\\"viewport\\" content=\\"width=device-width, init
   if (bad.length) console.log(bad.join('\n'));
 }
 let next = 90;
+// A screen of its own for each run. (One that was stopped hard leaves its lock behind.)
+const free = () => {
+  while (fs.existsSync(`/tmp/.X${next}-lock`)) next++;
+  return String(next++);
+};
 const running = new Set();
 for (const end of ['SIGTERM', 'SIGINT'])
   process.on(end, () => {
     for (const stop of [...running]) stop();
     process.exit(1);
   });
-// One run of the screens in a window of that size.
-const show = (size, args) =>
+// One run of the screens in a window of that size. (Never --headless: there every window is 64x64.)
+const show = (size, args, of = ['--path', work]) =>
   new Promise(done => {
     const all = [
-        '--path',
-        work,
+        ...of,
         '--resolution',
         size,
         '--audio-driver',
@@ -91,7 +96,7 @@ const show = (size, args) =>
         '--',
         ...args,
       ],
-      p = spawn('xvfb-run', ['-n', String(next++), '-s', `-screen 0 ${size}x24`, godot, ...all], {
+      p = spawn('xvfb-run', ['-n', free(), '-s', `-screen 0 ${size}x24`, godot, ...all], {
         env: { ...process.env, LIBGL_ALWAYS_SOFTWARE: '1' },
         detached: true, // (so that its screen can be stopped with it)
       });
@@ -123,18 +128,12 @@ const useful = said =>
     )
     .join('\n');
 // Days of town, or the battles, in the real game (godot/ itself, with its models and data made: godot/README.md).
-const play = (size, called = 'play', more = []) =>
-  new Promise(done => {
-    const all = ['--headless', '--fixed-fps', '60', '--resolution', size, '--path', 'godot'],
-      script = path.resolve(__dirname, `real/${called}.gd`);
-    const p = spawn(godot, [...all, '-s', script, '--', `size=${size}`, 'days=3', ...more], {
-      cwd: path.resolve(__dirname, '../../..'),
-      timeout: 200000,
-    });
-    let said = '';
-    for (const s of [p.stdout, p.stderr]) s.on('data', d => (said += d));
-    p.on('close', code => done({ code: code || /SCRIPT ERROR/.test(said) ? 1 : 0, said }));
-  });
+const play = async (size, called = 'play', more = []) => {
+  const script = path.resolve(__dirname, `real/${called}.gd`),
+    game = ['--path', path.join(root, 'godot'), '-s', script];
+  const { code, said } = await show(size, [`size=${size}`, 'days=3', ...more], game);
+  return { code: code || /SCRIPT ERROR/.test(said) ? 1 : 0, said };
+};
 // The real game as a web page. The game file goes packed (half as large), and the page unpacks it as it comes.
 function town(folder) {
   fs.mkdirSync(folder, { recursive: true });
