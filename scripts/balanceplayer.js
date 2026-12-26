@@ -233,9 +233,10 @@ const battle = ([L, who]) => {
     cleared: R.killed / R.gobs.length,
     hurt,
   };
-  byId('raid').hidden = true;
+  // (Played by the rules alone there is no screen to put away: npm run balance -- rules=1.)
+  if (typeof byId === 'function') byId('raid').hidden = true;
   raidForget();
-  UI.busy = false;
+  RUN.busy = false;
   return out;
 };
 

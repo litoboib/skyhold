@@ -300,6 +300,12 @@ seed would not give the same numbers; and Node plays the battles no faster.) Aft
 npm run balance -- --save
 ```
 
+`npm run balance -- rules=1` plays the same rows by the rules alone, with no browser, and about twice as
+fast: other battles than the browser's, the same on average, so never compare one with the saved numbers
+battle for battle. `npm run answers` writes small questions to the rules with their exact answers
+(`dist/answers.json`). Both are for a rewrite in another engine (`docs/PORTING.md`), as is
+`scripts/plainmodels.mjs`, which writes the shrunk models without their compression.
+
 `npm run trips` does the same for trips into the Mist: whole seven-day trips of a few set parties, played
 by the rules alone, telling who came home, with how much, where the time went and what they found
 (`npm run trips -- 12 own --answer=wise --far=near`; every option is at the top of `scripts/trips.js`).

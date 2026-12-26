@@ -255,7 +255,11 @@ module.exports = {
             }
             return [Math.round((trip / ours) * 10) / 10, ours > 5];
           };
+        // (Nobody to meet on the walk, wherever the dice put them; then they are all back.)
+        const living = r.gobs.filter(g => !g.dead);
+        for (const g of living) g.dead = true;
         const walk = pace(20, false);
+        for (const g of living) g.dead = false;
         m.hunt = r.t + 1;
         return { walk, fight: pace(60, true), still: !!m.round };
       });

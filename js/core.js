@@ -49,6 +49,27 @@ export function withDice(seed, fn) {
 }
 export const rnd = n => Math.floor(rand() * n);
 export const pick = a => a[rnd(a.length)];
+/**
+ * Mixes a list by the dice, in place, the same way on any engine: each piece goes in among those
+ * before it, its place found by halving. Not an even mix: the first of a list come out first more
+ * often (a healer's Mend 31 times in 100, where even would be 22). It is what sorting by the dice
+ * gave in Chrome, roll for roll, and the game is balanced on it: an even mix costs a 1★ party about
+ * 5 wins in 100 (docs/proposals/GODOT_MOVE.md, section 5).
+ * @template T @param {T[]} list @returns {T[]}
+ */
+export function shuffle(list) {
+  for (let i = 1; i < list.length; i++) {
+    let lo = 0,
+      hi = i;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (rand() < 0.5) hi = mid;
+      else lo = mid + 1;
+    }
+    list.splice(lo, 0, list.splice(i, 1)[0]);
+  }
+  return list;
+}
 // For looks only (who walks where, idle chatter): never the game's dice, so animations running
 // at a different speed cannot change what the dice roll.
 export const vpick = a => a[Math.floor(Math.random() * a.length)];

@@ -5,7 +5,7 @@ import { FURNITURE, ROOMS } from './roomtables.js';
 import { isGuard } from './defenses.js';
 import { WISH } from './life.js';
 import { COST } from './economy.js';
-import { S, afford, allC, have, rand, save } from './core.js';
+import { S, afford, allC, have, save, shuffle } from './core.js';
 import { wxNow } from './weather.js';
 import { jLv, lodgeMax, prodHour } from './town.js';
 import { worldNow } from './clock.js';
@@ -272,7 +272,7 @@ function homeRoom(c) {
 export function wishes(c) {
   if (!c.wish) {
     const pool = (WISH.likes[c.pers] || Object.keys(FURNITURE)).filter(f => FURNITURE[f]);
-    c.wish = pool.sort(() => rand() - 0.5).slice(0, WISH.count);
+    c.wish = shuffle(pool).slice(0, WISH.count);
   }
   const k = homeRoom(c),
     here = ((S.decor || {})[k] || []).map(d => d.f);
