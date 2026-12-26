@@ -189,6 +189,28 @@ const street = what => {
         ],
       },
     };
+  if (what === 'who')
+    return {
+      ...h,
+      names: [],
+      panel: {
+        parts: [
+          { k: 'words', t: `[b]${t('walk.pick')}[/b]` },
+          {
+            k: 'cards',
+            least: 84,
+            list: allC().map((x, i) => ({
+              c: who(x),
+              t: x.name,
+              stars: x.star,
+              what: 'who',
+              with: { k: x.name },
+              ...(i === 0 ? { on: true } : {}),
+            })),
+          },
+        ],
+      },
+    };
   if (what === 'places')
     return {
       ...h,
@@ -241,5 +263,6 @@ module.exports = {
   'street, a champion talks': walk('talk'),
   'street, a shopkeeper talks': walk('keeper'),
   'street, places': walk('places'),
+  'street, who to walk as': walk('who'),
   'street, the portal': walk('portal'),
 };

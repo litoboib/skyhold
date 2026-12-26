@@ -253,6 +253,34 @@ module.exports = {
   'trip report': over('units', 'notice', MORE['trip report'][0], tripPage),
   'the thirty names': { page: 'sheet', state: run(MORE['the thirty names'][0], sheet, 'wild') },
   'the bowl': { page: 'sheet', state: run(MORE['the bowl'][0], sheet, 'lodge') },
+  'champions, the fallen': {
+    page: 'units',
+    state: () => (
+      (S.fallen = [{ n: 'Garen', r: ROLE.tank, L: 1 }]),
+      {
+        ...behind(),
+        cards: behind().cards.slice(0, 3),
+        fallen: S.fallen.map(
+          f =>
+            words(`<i>${fallenHtml()}</i>`)
+              .split('🪦')
+              .slice(1)
+              .map(x => '🪦' + x)[S.fallen.indexOf(f)] || f.n,
+        ),
+        open: true,
+        legends: Object.values(LEG).map(L => ({
+          name: L.name,
+          sub: `${'★'.repeat(6)} · ${ROLE[L.role]} · ${L.title}`,
+          now: t('units.notYet'),
+          text: L.bio,
+          kit: L.kit.map(k => [k[0], k[1]]),
+          lines: L.lines,
+          note: t('units.legendChance'),
+          pic: L.img.split('/').pop(),
+        })),
+      }
+    ),
+  },
   homes: {
     page: 'sheet',
     state: run(

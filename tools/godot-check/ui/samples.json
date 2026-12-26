@@ -11878,6 +11878,186 @@
   }
  },
  {
+  "name": "street, who to walk as",
+  "page": "street",
+  "bare": true,
+  "state": {
+   "hud": [
+    [
+     "🪵",
+     120,
+     "Wood"
+    ],
+    [
+     "🪨",
+     80,
+     "Stone"
+    ],
+    [
+     "◆",
+     1620,
+     "Crystals"
+    ],
+    [
+     "🌾",
+     54,
+     "Food"
+    ],
+    [
+     "🌿",
+     14,
+     "Herbs"
+    ],
+    [
+     "⛏️",
+     12,
+     "Ore"
+    ],
+    [
+     "🧪",
+     3,
+     "Potions"
+    ]
+   ],
+   "bar": {
+    "weather": "☀️ Clear"
+   },
+   "names": [],
+   "panel": {
+    "parts": [
+     {
+      "k": "words",
+      "t": "[b]Walk as[/b]"
+     },
+     {
+      "k": "cards",
+      "least": 84,
+      "list": [
+       {
+        "c": {
+         "name": "Aria",
+         "role": "tank",
+         "hero": true,
+         "col": "#8a5bb8",
+         "crest": "🔥",
+         "star": 2,
+         "lv": 1
+        },
+        "t": "Aria",
+        "stars": 2,
+        "what": "who",
+        "with": {
+         "k": "Aria"
+        },
+        "on": true
+       },
+       {
+        "c": {
+         "name": "Garel",
+         "role": "healer",
+         "star": 2,
+         "lv": 1
+        },
+        "t": "Garel",
+        "stars": 2,
+        "what": "who",
+        "with": {
+         "k": "Garel"
+        }
+       },
+       {
+        "c": {
+         "name": "Gara",
+         "role": "damage",
+         "cls": "Brawler",
+         "star": 3,
+         "lv": 1
+        },
+        "t": "Gara",
+        "stars": 3,
+        "what": "who",
+        "with": {
+         "k": "Gara"
+        }
+       },
+       {
+        "c": {
+         "name": "Sora",
+         "role": "healer",
+         "star": 1,
+         "lv": 1
+        },
+        "t": "Sora",
+        "stars": 1,
+        "what": "who",
+        "with": {
+         "k": "Sora"
+        }
+       },
+       {
+        "c": {
+         "name": "Kestar",
+         "role": "damage",
+         "cls": "Archer",
+         "star": 1,
+         "lv": 1
+        },
+        "t": "Kestar",
+        "stars": 1,
+        "what": "who",
+        "with": {
+         "k": "Kestar"
+        }
+       },
+       {
+        "c": {
+         "name": "Brynor",
+         "role": "sabotager",
+         "star": 1,
+         "lv": 1
+        },
+        "t": "Brynor",
+        "stars": 1,
+        "what": "who",
+        "with": {
+         "k": "Brynor"
+        }
+       },
+       {
+        "c": {
+         "name": "Vexis",
+         "role": "healer",
+         "star": 1,
+         "lv": 1
+        },
+        "t": "Vexis",
+        "stars": 1,
+        "what": "who",
+        "with": {
+         "k": "Vexis"
+        }
+       },
+       {
+        "c": {
+         "name": "Halor",
+         "role": "healer",
+         "star": 1,
+         "lv": 1
+        },
+        "t": "Halor",
+        "stars": 1,
+        "what": "who",
+        "with": {
+         "k": "Halor"
+        }
+       }
+      ]
+     }
+    ]
+   }
+  }
+ },
+ {
   "name": "street, the portal",
   "page": "street",
   "bare": true,
@@ -18427,6 +18607,88 @@
        ]
       }
      ]
+    }
+   ]
+  }
+ },
+ {
+  "name": "champions, the fallen",
+  "page": "units",
+  "state": {
+   "tab": "units",
+   "say": "You have enough loot to build or upgrade a Forge. Tap an empty lot or a building in town.",
+   "count": "",
+   "cards": [
+    {
+     "c": {
+      "name": "Aria",
+      "role": "tank",
+      "hero": true,
+      "col": "#8a5bb8",
+      "crest": "🔥",
+      "star": 2,
+      "lv": 2
+     },
+     "signs": [
+      "🛡️"
+     ]
+    },
+    {
+     "c": {
+      "name": "Garel",
+      "role": "healer",
+      "star": 2,
+      "lv": 2
+     },
+     "signs": [
+      "💚"
+     ]
+    },
+    {
+     "c": {
+      "name": "Gara",
+      "role": "damage",
+      "cls": "Brawler",
+      "star": 3,
+      "lv": 2
+     },
+     "signs": [
+      "⚔️"
+     ]
+    }
+   ],
+   "fallen": [
+    "🪦 Garen, Tank, fell on level 1"
+   ],
+   "open": true,
+   "legends": [
+    {
+     "name": "Emberlyn",
+     "sub": "★★★★★★ · Tank · The Cinder Bastion",
+     "now": "Not yet summoned",
+     "text": "A 23-year-old knight-mage and the shortest champion in Skyhold, standing behind a tower shield forged from a fallen phoenix’s wing. Hot-headed, loud and fiercely protective. People underestimate her exactly once.",
+     "kit": [
+      [
+       "Phoenix Bulwark",
+       "Draws most enemy attacks and takes 25% less damage from them."
+      ],
+      [
+       "Small but Unbreakable",
+       "Hits harder the lower her health drops."
+      ],
+      [
+       "Unshakable",
+       "Her resolve never falls below Steady, so she never becomes fearful."
+      ]
+     ],
+     "lines": [
+      "“You needed a wall? You got a fortress. Don’t you dare call me short.”",
+      "“Is that all?!”",
+      "“I’ve had worse… probably!”",
+      "“…I’ll carry their share. Every step of it.”"
+     ],
+     "note": "Has a small chance to come each time the portal calls a champion.",
+     "pic": "emberlyn.webp"
     }
    ]
   }
