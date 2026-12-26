@@ -15,7 +15,7 @@ const HOURS := {
 	dawn = ["9e7670", "b2c7ef", "6e5248", 1.4, "ffa463", 1.8, 18.0, 0.7, 0.5, 0.8, 12.0],
 	night = ["213251", "a5c5ff", "435277", 1.24, "a1bcff", 0.95, 18.0, 0.2, 1.0, 1.0, 18.0],
 }
-## Bad weather: a grey sky, a weaker sun, and the far roofs fade sooner. (Nothing falls: so it is in today's game.)
+## Bad weather: a grey sky, a weaker sun, and the far roofs fade sooner. (What falls: fall.gd.)
 const WET := ["rain", "storm", "snow", "fog"]
 
 var camera := Camera3D.new()
@@ -38,6 +38,7 @@ var animals: Animals
 var residents: Residents
 var trades: Trades
 var works: Works
+var fall := Fall.new()
 var _planes: Array[Plane] = []
 var _caps: ShaderMaterial  # the lanterns on the market's posts
 var _crowds := {}
@@ -69,6 +70,7 @@ func _ready() -> void:
 	air = Air.new(self, _halos.get_shader_parameter("picture"))
 	works = Works.new(self)
 	add_child(works)
+	add_child(fall)
 	lots = Lots.new(self)
 	folk = Folk.new(self)
 	animals = Animals.new(self)
@@ -195,6 +197,7 @@ func hour(now: String, sky := weather, sleeping := late) -> void:
 		shine *= 0.55
 		back = back.srgb_to_linear().lerp(Color("7a8088").srgb_to_linear(), 0.15 if now == "night" else 0.55).linear_to_srgb()
 	light.sky(back, Paint.light(Color(h[1]), h[3]), Paint.light(Color(h[2]), h[3]), Paint.light(Color(h[4]), shine))
+	fall.hour(h[7], 1.35 if now == "night" else 1.0)
 	for u: Array in _unlit:
 		var c: Vector4 = u[1]
 		var k: float = h[7]
@@ -263,6 +266,7 @@ func follow(x: float, z: float, dt: float) -> void:
 	else:
 		light.haze(far - 0.35, HOURS[phase][6])
 	light.sun(look, SUN)
+	fall.step(dt, weather, look)
 	_flames(stands)
 	if _drawn_at.distance_to(camera.position) >= 0.2:
 		_drawn_at = camera.position

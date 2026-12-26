@@ -11,6 +11,7 @@ var at := Vector2(0, 11)
 var thumb := -1
 var thumb_from := Vector2.ZERO
 var push := Vector2.ZERO
+var sky := "clear"
 var knob := Panel.new()
 var label := Label.new()
 var asked := Asked.all()
@@ -46,6 +47,8 @@ func _ready() -> void:
 	town.turn = float(asked.get("turn", "0"))
 	town.zoom = float(asked.get("zoom", "0.92"))
 	town.hour(asked.get("hour", "day"), asked.get("weather", "clear"), asked.has("late"))
+	if asked.has("thick"):
+		town.fall.thick = int(asked.thick)
 	town.show_works(asked.works.split(",") if asked.has("works") else [], asked.get("fronts", ""), asked.dark.split(",") if asked.has("dark") else [])
 	town.light.shadows = asked.get("shadows", "1") == "1"
 	var file := Models.MADE + "town/folk.json"
@@ -160,8 +163,10 @@ func next_hour() -> void:
 
 
 func next_weather() -> void:
-	var all := ["clear", "rain", "fog"]
-	town.hour(town.phase, all[(all.find(town.weather) + 1) % 3])
+	var all := ["clear", "rain", "more rain", "snow", "more snow", "fog"]
+	sky = all[(all.find(sky) + 1) % all.size()]
+	town.fall.thick = Fall.MOST if sky.begins_with("more") else 1
+	town.hour(town.phase, sky.trim_prefix("more "))
 
 
 # Nothing, all that can be built with a festival on, a vigil.
@@ -264,7 +269,7 @@ func count() -> void:
 	var sum := 0.0
 	for t in times:
 		sum += t
-	label.text = "%d pictures a second, slowest 1 in 20: %d ms, sums %.1f ms\n%s\nshadows %s, sharpness %d%%, %d x %d dots, %s" % [
+	label.text = "%d pictures a second, slowest 1 in 20: %d ms, sums %.1f ms\n%s\nshadows %s, sharpness %d%%, %d x %d dots, %s, %s" % [
 		roundi(times.size() / sum),
 		roundi(sorted[int(sorted.size() * 0.95)] * 1000),
 		sums / summed,
@@ -274,6 +279,7 @@ func count() -> void:
 		get_window().size.x,
 		get_window().size.y,
 		town.phase,
+		sky,
 	]
 	sums = 0
 	summed = 0
