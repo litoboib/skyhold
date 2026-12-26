@@ -313,6 +313,8 @@ module.exports = {
         for (let k = 0; k < slow.length; k += 5)
           for (const i of [0, 1, 2]) {
             const d = gap(slow[k][i], fast[k * 3][i]);
+            // (At a turn a follower chooses a side, at one moment or another: for a second or so
+            // the two walks are then a side's width apart, and close again.)
             ok(d < 40, `${i} behind a ${lead} is ${d.toFixed(1)} apart after ${k / 20}s`);
           }
       }

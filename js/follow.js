@@ -95,13 +95,14 @@ const free = (from, p) => dWalk(p.x, p.y, true) && dClear(from, p);
 
 // ---------- which side ----------
 // u.side: how far to the right of the leader's way champion u walks now (to the left: less than 0).
-// u.way: the way champion u takes the leader to be going (radians). One who walks behind reads it
+// u.heads: the way champion u takes the leader to be going (radians). One who walks behind reads it
 // off the trail where they are, so a turn reaches them when they get to it; one who walks in front
 // has to look round. Either comes round to it at their own pace, not with the leader's thumb.
 // Where the trail is for champion u (their place along it), and which way it runs there.
 // (Each looks their own little way up the trail for it: one sees a turn coming sooner than another.)
 function along(u, alive) {
   const far = place(u).f - (u.drop ? F.stagger : 0);
+  u.cut = 0;
   if (far > 0) return { x: R.lead.x, y: R.lead.y, way: R.trail.turn };
   const sees = between(F.sees, share(u, alive)),
     own = back(-far),
@@ -126,8 +127,8 @@ function lean(u, alive, dt) {
     { f, s } = place(u),
     on = along(u, alive),
     rate = between(F.turn, manner(u)[2]) * dt;
-  u.way = (u.way ?? on.way) + rclamp(turned(u.way ?? on.way, on.way), -rate, rate);
-  takeSide(u, on, u.way);
+  u.heads = (u.heads ?? on.way) + rclamp(turned(u.heads ?? on.way, on.way), -rate, rate);
+  takeSide(u, on, u.heads);
   const own = T.straight >= F.own || !u.side,
     want = Math.abs(s) * (Math.sign(own ? s : u.side) || 1);
   u.side += rclamp(want - u.side, -F.shift * dt, F.shift * dt);
@@ -156,7 +157,7 @@ function lane(u, past = 0) {
     wander = R.t * (0.5 + 0.4 * b) + a * 6,
     side = (u.side ?? place(u).s) + F.sway * Math.sin(wander),
     far = place(u).f - (u.drop ? F.stagger : 0) + past + F.drift * Math.sin(wander * 0.63 + 2),
-    way = u.way ?? T.turn,
+    way = u.heads ?? T.turn,
     on =
       far > 0
         ? { x: R.lead.x + Math.cos(way) * far, y: R.lead.y + Math.sin(way) * far }
@@ -400,7 +401,7 @@ function walk(u, alive, dt, leading) {
     u.react = (u.react || 0) + dt;
     if (gate < 1 || (!way && u.react < between(f > 0 ? F.ahead : F.react, mine))) return false;
     u.starts = (u.starts || 0) + 1;
-    u.way = undefined;
+    u.heads = undefined;
   }
   u.amble = '';
   lean(u, alive, dt);
