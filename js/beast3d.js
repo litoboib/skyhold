@@ -7,21 +7,10 @@
 import { have } from './core.js';
 import { R } from './raid.js';
 import { hitFlash } from './hitfx.js';
+import { clamp } from './drawkit.js';
 import { T3 } from './town3d.js';
 import { d3Paint } from './delve3dpaint.js';
-import {
-  BODY,
-  BONES,
-  HEAD,
-  JAW,
-  LEG,
-  LEGS,
-  NECK,
-  SHIN,
-  TAIL,
-  beastGeo,
-  clamp,
-} from './beast3dshape.js';
+import { BODY, BONES, HEAD, JAW, LEG, LEGS, NECK, SHIN, TAIL, beastGeo } from './beast3dshape.js';
 
 /** @typedef {[number, number, number]} Spot3 */
 

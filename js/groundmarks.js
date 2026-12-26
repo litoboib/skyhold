@@ -9,7 +9,8 @@ import { R } from './raid.js';
 import { classMark } from './classskillsfx.js';
 import { classFall } from './classskillsover.js';
 import { fxOn } from './fx.js';
-import { clamp, clawMark, mine, scatter } from './hitfx.js';
+import { clamp } from './drawkit.js';
+import { clawMark, mine, scatter } from './hitfx.js';
 
 const SLAM = 0.9;
 

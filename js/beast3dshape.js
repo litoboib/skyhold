@@ -2,11 +2,10 @@
 // packs have no animals): one skin over the whole spine from the tail to the nose, four legs, a ruff,
 // ears and eyes. js/beast3d.js makes each beast from it and moves it.
 import { d3Dot, d3Shades } from './delve3dpaint.js';
+import { clamp } from './drawkit.js';
 
 /** @typedef {[number, number, number]} Spot3 */
 /** @typedef {[bone: number, second?: number, share?: number]} Held which bone moves a corner; a second one takes a share */
-
-export const clamp = (/** @type {number} */ v) => Math.max(0, Math.min(1, v));
 
 // ---------- bones ----------
 // Few enough that the picture they are sent in stays the smallest there is (16 at most).

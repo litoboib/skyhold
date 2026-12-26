@@ -150,6 +150,7 @@ import * as m_delvedraw from './delvedraw.js';
 import * as m_minimap from './minimap.js';
 import * as m_loot from './loot.js';
 import * as m_moninfo from './moninfo.js';
+import * as m_drawkit from './drawkit.js';
 import * as m_fx from './fx.js';
 import * as m_hitfx from './hitfx.js';
 import * as m_woundmarks from './woundmarks.js';
@@ -429,6 +430,7 @@ for (const m of [
   m_minimap,
   m_loot,
   m_moninfo,
+  m_drawkit,
   m_fx,
   m_hitfx,
   m_woundmarks,

@@ -3,18 +3,8 @@
 // Only to be seen: nothing here changes a fight.
 import { fxOn } from './fx.js';
 import { FLOOR } from './classskillsfx.js';
-import {
-  TAU,
-  circle,
-  clamp,
-  clock,
-  fade,
-  inked,
-  line,
-  place,
-  scatter,
-  through,
-} from './classskillskit.js';
+import { TAU, circle, clamp, line } from './drawkit.js';
+import { clock, fade, inked, place, scatter, through } from './classskillskit.js';
 
 /** @typedef {CanvasRenderingContext2D} Ctx */
 /** @typedef {(x: number, h: number, y: number) => {x: number, y: number}} Scr */

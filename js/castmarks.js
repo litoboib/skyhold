@@ -6,13 +6,11 @@ import { R } from './raid.js';
 import { RAID } from './dungeons.js';
 import { kindOf } from './combat.js';
 import { fxOn } from './fx.js';
+import { scatterBy } from './drawkit.js';
 
 /** @typedef {CanvasRenderingContext2D} Ctx */
 const clock = () => (fxOn() ? R.t : 0);
-const scatter = (/** @type {number} */ n) => {
-  const v = Math.sin(n * 91.7 + 3.1) * 24634.63;
-  return v - Math.floor(v);
-};
+const scatter = scatterBy(91.7, 3.1, 24634.63);
 /** So many monsters awake that what matters less steps back: their health bars and the numbers on
  * them (js/hitfx.js), so that a cast, a lit fuse and the boss are seen at once. */
 export function crowded() {
