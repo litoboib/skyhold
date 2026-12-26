@@ -70,6 +70,19 @@ module.exports = {
   ),
   'two quick taps that overlap both count': inMist(async (page, { both }) => {
     await page.evaluate(() => {
+      // (Somebody for the big button to go for: with nobody near it swings, as the thumb lands.)
+      const g = R.gobs[0];
+      Object.assign(g, {
+        x: R.lead.x + 120,
+        y: R.lead.y,
+        spawnAt: 0,
+        spd: 0,
+        atk: 0,
+        hp: 1e6,
+        max: 1e6,
+      });
+      R.fog.vis.fill(1);
+      if (!buttonFoe(R.lead)) throw new Error('nobody in reach');
       window.taps = [];
       byId('rwheel').addEventListener('click', e =>
         window.taps.push(e.target.closest('button').className.split(' ')[1]),
@@ -79,6 +92,22 @@ module.exports = {
     await page.waitForFunction(() => window.taps.length === 2, null, { timeout: 60000 });
     eq(await page.evaluate(() => window.taps), ['s0', 'big']);
   }),
+  'with nobody near, a quick tap on the big button is one swing, and one that overlaps it counts too':
+    inMist(async (page, { both }) => {
+      await page.evaluate(() => {
+        window.taps = [];
+        window.swings = 0;
+        byId('rwheel').addEventListener('click', e =>
+          window.taps.push(e.target.closest('button').className.split(' ')[1]),
+        );
+        on('sound', k => k === 'swing' && window.swings++);
+      });
+      await both('.rwb.big', '.rwb.s0');
+      await page.waitForFunction(() => window.taps.length && window.swings && !R.fire);
+      const t = await page.evaluate(() => R.t);
+      await page.waitForFunction(t => R.t > t + 2 * RAID.atkCd.tank, t);
+      eq(await page.evaluate(() => [window.taps, window.swings]), [['s0'], 1]);
+    }),
   'a skill tapped before the finger that drinks a potion has lifted is still cast': inMist(
     async (page, { timed, at }) => {
       await page.evaluate(() => {

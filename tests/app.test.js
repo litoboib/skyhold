@@ -378,6 +378,41 @@ module.exports = {
         site.close();
       }
     },
+  "Emberlyn's portrait is a file of its own in the app, shown offline too, and in the page of the single file":
+    async () => {
+      const site = website(),
+        ctx = await newContext({ viewport: { width: 844, height: 390 } });
+      try {
+        const page = await ctx.newPage(),
+          // How wide the portrait's own picture is where a champion's card shows it (0: not there).
+          shown = () =>
+            page.evaluate(async () => {
+              const c = { ...LEG.emberlyn, legend: 'emberlyn', star: 5 },
+                box = document.createElement('div');
+              box.innerHTML = portrait(c);
+              document.body.append(box);
+              const img = /** @type {HTMLImageElement} */ (box.querySelector('img'));
+              await img.decode().catch(() => {});
+              const at = [img.naturalWidth, img.getAttribute('src')?.slice(0, 9)];
+              box.remove();
+              return at;
+            });
+        await page.goto(site.url);
+        await started(page);
+        eq(await shown(), [640, 'emberlyn.'], 'from the website');
+        await page.evaluate(() => navigator.serviceWorker.ready);
+        site.down = true;
+        await page.reload();
+        await started(page);
+        eq(await shown(), [640, 'emberlyn.'], 'with no website');
+        await page.goto('file://' + path.join(ROOT, 'dist/skyhold.html'));
+        await started(page);
+        eq(await shown(), [640, 'data:imag'], 'in the single file');
+      } finally {
+        await ctx.close();
+        site.close();
+      }
+    },
   'offline with files lost from the phone the game still opens, and the next visit puts them back':
     async () => {
       const site = website(),
@@ -410,6 +445,7 @@ module.exports = {
           ['/three.', true],
           ['/art.', true],
           ['/packs/', false],
+          ['/emberlyn.', false],
         ])) {
           ok(await kept(lost), lost + ' is kept');
           await kept(lost, true);

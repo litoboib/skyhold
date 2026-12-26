@@ -58,7 +58,9 @@ module.exports = Object.fromEntries(
             eq(await page.locator('.bpot:disabled').count(), 2, 'the large ones wait for level 4');
             await page.locator('[data-brew=tonic]').tap();
             await page.locator('[data-many]').nth(2).tap();
-            await page.locator('#brewGo').scrollIntoViewIfNeeded();
+            // (In one go: the page is drawn anew as the clock moves, and a button found before that
+            // is gone by the time it is scrolled to.)
+            await page.evaluate(() => byId('brewGo').scrollIntoView({ block: 'nearest' }));
             eq(await wrong(page, '#brewGo, [data-many]', 40), [], 'the buttons');
             ok(
               /2 × Regular mana potion: ◆ 580/.test(await page.locator('#brewSum').innerText()),

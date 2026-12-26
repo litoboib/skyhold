@@ -4,6 +4,51 @@
 const { withGame, eq, ok } = require('./lib'),
   { setOut } = require('./findstage');
 
+// One trip nobody answers: how many new questions a day, having checked how far apart they come.
+const aloneTrip = async seed => {
+  let rate = 0;
+  await withGame({ seed }, async game => {
+    await setOut(game);
+    const r = await game.evaluate(() => {
+      // (Nobody can fall: this is about the questions.)
+      const run = trip(),
+        m = run.mist,
+        asked = [];
+      let play = 0,
+        was = null,
+        met = 0;
+      for (const u of run.units) u.max = u.hp = 1e6;
+      while (play < 1.2 * 3600 && trip()) {
+        S.wt += 5000 * CLOCK.speed;
+        play += 5;
+        do tripTick();
+        while (trip() && m.owed > 0.1);
+        // (One that comes back after a fight is no new question, but its wait starts anew.)
+        if (m.ask && m.ask !== was) {
+          asked.push({ from: play, to: play, again: m.met === met });
+          met = m.met;
+        }
+        if (m.ask) asked.at(-1).to = play;
+        was = m.ask;
+      }
+      return { asked, days: hoursOut(run) / 24, answered: m.answered || 0, over: !trip() };
+    });
+    const fresh = r.asked.filter(a => !a.again),
+      apart = fresh.slice(1).map((a, i) => a.from - fresh[i].from),
+      a_day = fresh.length / r.days,
+      waits = r.asked.slice(0, -1).map(a => a.to - a.from);
+    ok(!r.over && r.answered === 0, 'they are out, and nobody answered');
+    ok(a_day > 1.5 && a_day < 5, 'times a day: ' + a_day);
+    ok(Math.min(...apart) >= 300, 'seconds apart: ' + apart);
+    ok(
+      waits.every(w => w <= 130),
+      'they wait two minutes at most: ' + waits,
+    );
+    rate = a_day;
+  });
+  return rate;
+};
+
 module.exports = {
   'a sleeping pack is asked about only from out of its sight, and never from off the land': () =>
     withGame({ seed: 'edge' }, async game => {
@@ -82,45 +127,14 @@ module.exports = {
       eq(near, [], 'dealt 400 times over, none within sight of a post');
     }),
 
-  'a party left alone asks a few times a day, never twice within five minutes, and walks on': () =>
-    withGame({ seed: 'alone' }, async game => {
-      await setOut(game);
-      const r = await game.evaluate(() => {
-        // (Nobody can fall: this is about the questions.)
-        const run = trip(),
-          m = run.mist,
-          asked = [];
-        let play = 0,
-          was = null,
-          met = 0;
-        for (const u of run.units) u.max = u.hp = 1e6;
-        while (play < 1.2 * 3600 && trip()) {
-          S.wt += 5000 * CLOCK.speed;
-          play += 5;
-          do tripTick();
-          while (trip() && m.owed > 0.1);
-          // (One that comes back after a fight is no new question, but its wait starts anew.)
-          if (m.ask && m.ask !== was) {
-            asked.push({ from: play, to: play, again: m.met === met });
-            met = m.met;
-          }
-          if (m.ask) asked.at(-1).to = play;
-          was = m.ask;
-        }
-        return { asked, days: hoursOut(run) / 24, answered: m.answered || 0, over: !trip() };
-      });
-      const fresh = r.asked.filter(a => !a.again),
-        apart = fresh.slice(1).map((a, i) => a.from - fresh[i].from),
-        a_day = fresh.length / r.days,
-        waits = r.asked.slice(0, -1).map(a => a.to - a.from);
-      ok(!r.over && r.answered === 0, 'they are out, and nobody answered');
-      ok(a_day > 2 && a_day < 5, 'times a day: ' + a_day);
-      ok(Math.min(...apart) >= 300, 'seconds apart: ' + apart);
-      ok(
-        waits.every(w => w <= 130),
-        'they wait two minutes at most: ' + waits,
-      );
-    }),
+  // (Four trips: one holds four or five questions, too few to tell "a few a day" by.)
+  'a party left alone asks a few times a day, never twice within five minutes, and walks on':
+    async () => {
+      const rates = [];
+      for (const seed of ['alone', 'b', 'c', 'd']) rates.push(await aloneTrip(seed));
+      const mean = rates.reduce((a, b) => a + b) / rates.length;
+      ok(mean > 2 && mean < 5, 'times a day, over four trips: ' + rates);
+    },
 
   'what the card and the guild promise is what happens': () =>
     withGame({ seed: 'promise' }, async game => {

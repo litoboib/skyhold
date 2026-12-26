@@ -131,6 +131,8 @@ const BLOWS = {
     [1300, 200, 0.08, 0.1, 0.16, 'square'],
     [140, 60, 0.18, 0.14, 0.18, 'triangle'],
   ],
+  // A blade through empty air.
+  swing: [[520, 170, 0.14, 0.045, 0, 'triangle']],
   clash: [
     [300, 90, 0.13, 0.095, 0, 'triangle'],
     [1620, 1260, 0.09, 0.04],
