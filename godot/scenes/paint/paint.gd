@@ -17,6 +17,7 @@ static var _shade: ShaderMaterial
 ## drifts: its picture moves. raw: shown as it is, without the film curve and the haze.
 ## open: no shadow falls on it. fogged: dark where the party has not been. hole: opens before the leader.
 ## ground: a battle's flat ground, `whole` its size (with fogged).
+## joined: several things in one mesh, each with its picture. casts: it throws its own shadow (also on SHADE).
 ## ghost: see-through, but hides what is behind its own front. skin: a monster's, which takes bone and dye.
 static func make(what: Dictionary) -> ShaderMaterial:
 	var lines: Array[String] = ["shader_type spatial;"]
@@ -47,6 +48,8 @@ static func make(what: Dictionary) -> ShaderMaterial:
 		["hole", "HOLE"],
 		["skin", "SKIN"],
 		["ground", "GROUND"],
+		["joined", "JOINED"],
+		["casts", "CASTS"],
 	]:
 		if what.get(piece[0]):
 			lines.append("#define " + piece[1])
@@ -64,6 +67,8 @@ static func make(what: Dictionary) -> ShaderMaterial:
 	for key: String in ["picture", "panes", "size", "glow", "dye", "bone", "whole"]:
 		if what.get(key):
 			m.set_shader_parameter(key, what[key])
+	for i: int in what.get("joined", []).size():
+		m.set_shader_parameter("picture_%d" % (i + 1), what.joined[i])
 	m.render_priority = what.get("order", 0)
 	return m
 

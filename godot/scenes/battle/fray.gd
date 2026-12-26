@@ -9,6 +9,8 @@ const S := 0.025  ## what one unit of the level is in 3D (T3S in js/dom.js)
 static var R := {}
 static var moves := true  ## Animations are on (Settings)
 static var writing := 1.0  ## the size of writing (Settings)
+static var lit: Array[Dictionary] = []  ## all monsters where the party can see now, the fallen too (watch())
+static var up: Array[Dictionary] = []  ## the living monsters the party can see now (watch())
 static var _next := 1
 static var _looks := {}
 
@@ -125,6 +127,28 @@ static func yes(v: Variant) -> bool:
 ## Whether monster g is drawn: only where the party can see right now, and not before it has come.
 static func shown(g: Dictionary) -> bool:
 	return R.t >= num(g, "spawnAt") and (not R.get("ex") or in_sight(g))
+
+
+## Says anew who is up: once for every picture, before anything is drawn.
+static func watch() -> void:
+	up.clear()
+	lit.clear()
+	var fog: Variant = R.get("fog")
+	var vis: Variant = fog.vis if fog else null
+	var cols := int(fog.cols) if fog else 0
+	var size: int = vis.size() if fog else 0
+	var now: float = R.t
+	for g: Dictionary in R.gobs:
+		if fog:
+			var c := floori(g.x / 30.0)
+			var i := floori(g.y / 30.0) * cols + c
+			if c < 0 or c >= cols or i < 0 or i >= size or not vis[i]:
+				continue
+		if g.get("breach") or now < num(g, "spawnAt"):
+			continue
+		lit.append(g)
+		if not g.dead:
+			up.append(g)
 
 
 ## So many monsters awake that what matters less steps back.

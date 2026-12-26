@@ -10,6 +10,7 @@ var _doors: Array[Dictionary] = []
 var _chests: Array[Dictionary] = []
 var _fires: Array = []
 var _burning: Array[Dictionary] = []
+var _found_at := 0  # so many pictures until it is asked again which have been found
 var _sticks := MultiMesh.new()
 var _flames := MultiMesh.new()
 
@@ -141,6 +142,10 @@ static func _flame() -> ImageTexture:
 
 ## The fires that light the ground now: the nearest of those that burn and that the party has found.
 func lit(at: Vector3) -> Array[Dictionary]:
+	if _found_at > 0:
+		_found_at -= 1
+		return _near(at)
+	_found_at = 6
 	_burning.clear()
 	var camps: Array = Fray.list(Fray.R.map, "camps")
 	for f: Dictionary in _fires:
@@ -148,6 +153,10 @@ func lit(at: Vector3) -> Array[Dictionary]:
 			continue
 		if Fray.seen(f) or Fray.seen({x = f.x, y = f.y + 20}):
 			_burning.append(f)
+	return _near(at)
+
+
+func _near(at: Vector3) -> Array[Dictionary]:
 	var here := Vector2(at.x, at.z) / Fray.S
 	var near: Array[Dictionary] = _burning.duplicate()
 	near.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:

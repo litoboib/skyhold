@@ -10,7 +10,9 @@ global uniform vec3 floor_light;
 global uniform vec4 haze; // where it begins, how deep it is, nothing, nothing
 global uniform vec3 haze_color; // as shown on screen
 global uniform mat4 shade_at; // from the world to the shadow picture
+#ifndef OPEN
 global uniform highp sampler2D shade_map : filter_nearest, repeat_disable;
+#endif
 global uniform vec4 lamp_at_0; // where, and how far it reaches
 global uniform vec4 lamp_hue_0; // its light, and how fast it falls off
 global uniform vec4 lamp_at_1;
@@ -68,6 +70,7 @@ vec3 film(vec3 c) {
 vec3 on_screen(vec3 y) {
 	return y + 0.02687215 / (y + 0.28) - 0.06915386 + y * (0.08668741 - 0.03842644 * y);
 }
+#ifndef OPEN
 float shade_read(ivec2 at) {
 	vec3 c = floor(texelFetch(shade_map, at, 0).rgb * 255.0 + 0.5);
 	return dot(c, vec3(65536.0, 256.0, 1.0)) / 16777216.0;
@@ -99,6 +102,7 @@ float sunlit(vec3 at, vec3 n) {
 	}
 	return sum / 9.0;
 }
+#endif
 vec3 lamp(vec4 where, vec4 hue, vec3 at, vec3 n) {
 	vec3 way = where.xyz - at;
 	float d2 = dot(way, way);

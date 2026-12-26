@@ -158,6 +158,7 @@ func step(dt: float, still := false) -> void:
 	var R := Fray.R
 	var gone := dt * Fray.num(R, "speed", 1)
 	time += dt
+	Fray.watch()
 	fx.tick(dt)
 	var size := get_viewport().get_visible_rect().size
 	var al := _watched()
