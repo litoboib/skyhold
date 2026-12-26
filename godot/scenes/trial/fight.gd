@@ -76,6 +76,7 @@ func _ready() -> void:
 	get_viewport().scaling_3d_scale = float(asked.get("sharp", "1"))
 	get_viewport().msaa_3d = int(asked.get("smooth", "1")) as Viewport.MSAA
 	battle.light.shadows = asked.get("shadows", "1") == "1"
+	Fray.moves = asked.get("moves", "1") == "1"  # (Animations off in the settings)
 	_restart()
 	if asked.has("shot"):
 		_shoot()

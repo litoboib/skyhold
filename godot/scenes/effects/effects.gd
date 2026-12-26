@@ -127,6 +127,8 @@ func _sow(l: Dictionary, at: Vector2, to: Vector2, reach: float, who: Variant, h
 
 # ---------- what the rules tell ----------
 func heard(kind: String, a: Array) -> void:
+	if not Fray.moves:  # (nothing of this shows with Animations off, and fx.gd says no kbA)
+		return
 	if kind == "hit":
 		var o: Dictionary = a[0]
 		var at := Vector2(o.x, o.y)

@@ -44,8 +44,8 @@ battle quick: its flat ground takes its light at the corners of a grid (`GROUND`
 program's own sums are kept few (a value is handed to the shaders only when it changed, `Light.tell`). Most of the
 "MB of pictures" on a phone is its own screen: about 25 bytes for each of its dots, 100 MB and more on a large one.
 
-**Owed: the phone's clock on another date.** The town's rules need how far the phone's clock is from UTC on a given
-date (`Device.offset` in `rules/town/`); Godot only tells today's.
+**The phone's clock on another date** (summer time) is asked of the device by the town's rules themselves
+(`Device.zone` in `rules/town/`): no scene sets anything for it.
 
 **What changes in the town** is told to `Town`: `hour(phase, weather, late)` (late: from 11 at night until 5) and
 `show_works(built, fronts, dark)`: what the journal has built or celebrates, how many live in each home of the
