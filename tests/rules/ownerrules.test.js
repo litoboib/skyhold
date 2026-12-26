@@ -232,7 +232,14 @@ module.exports = {
           res.living = allC().length;
           begin();
           res.fell = play(() => {
-            R.gobs.forEach(g => !g.dead && (g.hp = g.max = 1e7));
+            // (The defenders stand at the invaders' side, and nobody slips past to the gate meanwhile:
+            // whether all the invaders got in first, which ends it too, would be up to the dice.)
+            const line = R.map.gate.y - 60;
+            for (const g of R.gobs)
+              if (!g.dead)
+                Object.assign(g, { hp: 1e7, max: 1e7, gateT: 0, y: Math.min(g.y, line) });
+            const near = R.gobs.find(g => !g.dead);
+            for (const u of R.units) if (!u.dead) Object.assign(u, { x: near.x + 15, y: near.y });
             R.units.forEach(u => !u.dead && (u.hp = Math.min(u.hp, 1)));
           });
           res.after = [allC().length, (S.fallen || []).length];
