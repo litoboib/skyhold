@@ -267,11 +267,15 @@ const behind = (u, alive) =>
 // of it to themselves, in the order of their manner, so that no two set off in the same moment;
 // where in their part they fall is their whim (js/manner.js), another every time they set off.
 function share(u, alive) {
+  // (Worked out once a step.)
+  if (u.shared?.t === R.t && u.shared.n === alive.length) return u.shared.is;
   const rest = alive
       .filter(o => o !== R.lead)
       .sort((p, q) => manner(p)[0] - manner(q)[0] || (p.name < q.name ? -1 : 1)),
-    i = Math.max(0, rest.indexOf(u));
-  return (i + whim(u, u.starts || 0)) / (rest.length || 1);
+    i = Math.max(0, rest.indexOf(u)),
+    is = (i + whim(u, u.starts || 0)) / (rest.length || 1);
+  u.shared = { t: R.t, n: alive.length, is };
+  return is;
 }
 // They have stopped: here they stay.
 function stood(u) {

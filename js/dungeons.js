@@ -128,8 +128,8 @@ export const RAID = {
   follow: {
     // The leader sets off: each lets them get `slack` away from where they stood, and then takes
     // `react` to follow ([least, more]: each follower has a part of it to themselves)...
-    slack: [18, 10],
-    react: [0.18, 0.22],
+    slack: [16, 10],
+    react: [0.08, 0.3],
     ahead: [0.08, 0.2], // (one whose place is in front of the leader: sooner, and with no slack)
     turn: [2.6, 1.6], // ...and comes round to a turn of the leader's this fast (radians a second)
     sees: [0, 36], // ...which they see coming from this far up the leader's trail
