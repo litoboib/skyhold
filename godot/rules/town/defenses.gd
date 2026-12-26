@@ -9,7 +9,6 @@ const Clock = preload("clock.gd")
 const Lodge = preload("lodge.gd")
 const Town = preload("town.gd")
 const Wild = preload("wildgate.gd")
-const Fight = preload("res://rules/battle/defenses.gd")
 
 const LIMIT := 5 * Clock.DAY  ## the dungeon breaks open this long after the last clear
 
@@ -69,16 +68,3 @@ static func check_break() -> bool:
 	S.breakQ = minf(6, S.get("breakQ", 0.0) + n)
 	St.save()
 	return true
-
-
-# ---------- moved ----------
-# (Who defends the town and what the invaders do: rules/battle/defenses.gd.)
-
-## moved: call rules/battle/defenses.gd
-static func g_bonus(c: Dictionary, g: Dictionary) -> float:
-	return Fight.g_bonus(c, g)
-
-
-## moved: call rules/battle/defenses.gd
-static func dmul() -> float:
-	return Fight.dmul()

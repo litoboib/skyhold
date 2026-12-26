@@ -448,4 +448,20 @@ func test_time_zones() -> void:
 	zone[0] = 3 * 3.6e6
 	reopen()
 	check("travel: the town follows the phone", Clock.hour_of(St.S.wt) == fposmod(here + 8, 24))
+	# Summer time: the device is asked about the moment itself, once for each quarter of an hour.
+	Device.offset = Callable()
+	var was := Device.ask_zone
+	var asked := []
+	var turn := 1793512800000.0
+	Device.ask_zone = func(at: float) -> Variant:
+		asked.append(at)
+		return -4 * 3.6e6 if at < turn else -5 * 3.6e6
+	var hours := [-3.6e6, -1.0, 0.0, 1.0, 3.6e6].map(func(d: float) -> float: return Clock.hour_of(turn + d))
+	check("the night the clocks go back has one hour twice: %s" % [hours], hours == [1.0, 1.0, 1.0, 1.0, 2.0])
+	check("asked %d times for 5 moments" % asked.size(), asked.size() == 4)
+	Device.ask_zone = func(_at: float) -> Variant: return null
+	Device._zones.clear()
+	check("a device that cannot say: what it is now", Device.zone(turn) == Time.get_time_zone_from_system().bias * 60000.0)
+	Device._zones.clear()
+	Device.ask_zone = was
 	Device.offset = func(_at: float) -> float: return 0.0

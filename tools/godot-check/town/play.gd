@@ -49,8 +49,10 @@ func _init() -> void:
 				_most[m.name] = maxi(m.args.size(), _most.get(m.name, 0))
 				if not _fns.has(m.name):
 					_fns[m.name] = Callable(s, m.name)
-				if not _fns.has(f.get_file().get_basename() + "." + m.name):
-					_fns[f.get_file().get_basename() + "." + m.name] = Callable(s, m.name)
+				var whole: String = f.get_file().get_basename() + "." + m.name
+				if not _fns.has(whole):
+					_fns[whole] = Callable(s, m.name)
+					_most[whole] = m.args.size()
 	for m in (Deeds as GDScript).get_script_method_list():
 		_fns["deeds." + m.name] = Callable(Deeds, m.name)
 		_most["deeds." + m.name] = m.args.size()
@@ -119,7 +121,7 @@ func play(step: Dictionary) -> Dictionary:
 		var args := []
 		for a: Variant in step.args:
 			args.append(real(a))
-		out.ret = fn.callv(args.slice(0, _most[name.get_slice("townplaces.", 1) if name.begins_with("townplaces.") else name]))
+		out.ret = fn.callv(args.slice(0, _most[name]))
 		if step.get("tidy"):
 			Town.tidy()
 		out.last = Dice.rand())

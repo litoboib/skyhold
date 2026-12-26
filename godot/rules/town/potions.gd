@@ -10,7 +10,6 @@ const Hold = preload("hold.gd")
 const Inv = preload("res://rules/core/inventory.gd")
 const Money = preload("money.gd")
 const Words = preload("res://rules/core/text.gd")
-const Fight = preload("res://rules/battle/potions.gd")
 
 
 static func kinds() -> Array:
@@ -115,11 +114,3 @@ static func return_potion(c: Dictionary, i: float) -> bool:
 		return true
 	c.inv[i] = null
 	return false
-
-
-# ---------- moved ----------
-# (Which potion is drunk in a fight: rules/battle/potions.gd.)
-
-## moved: call rules/battle/potions.gd
-static func is_potion(it: Variant) -> bool:
-	return Fight.is_potion(it)

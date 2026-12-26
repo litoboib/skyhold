@@ -287,6 +287,7 @@ module.exports = ({ seed, days, start, whole }) => {
     t: r.t,
     dead: r.units.filter(u => u.dead).map(u => [u.name, u.foe || '']),
   });
+  let went = false; // (WHOLE=1: every town sets out as soon as it can, once.)
   function setOut() {
     if (whole) {
       // (A party that can live through all of it.)
@@ -321,7 +322,7 @@ module.exports = ({ seed, days, start, whole }) => {
           R.mist.duration = days * 24 * R.mist.hour;
           tripLeave();
           putAway();
-          return true;
+          return (went = true);
         }),
       { tidy: true },
     );
@@ -446,7 +447,36 @@ module.exports = ({ seed, days, start, whole }) => {
     n === 'wishes'
       ? step(n, [c], c => wishes(c).map(w => ('k' in w ? { ...w, k: String(w.k) } : w)))
       : rule(n, c);
+  // What shows on Stonebridge itself, as it is and with some places in ruins.
+  function looks() {
+    step('townlooks.built', [], lifted.looks.built);
+    step('townlooks.fronts', [], lifted.looks.fronts);
+    // (A journal by itself: what was built in any order, a festival some days ago, a vigil by the hour.)
+    const works = ['road', 'garden', 'fountain', 'banner'].filter(() => may(0.5));
+    step('deeds.built_if', [works, rnd_(2), rnd_(3) - 1], (decor, ago, left) => {
+      const was = S.journal;
+      S.journal = { decor, festival: dayId() - ago, vigilUntil: worldNow() + left * HOUR_ };
+      const out = lifted.looks.built();
+      if (was) S.journal = was;
+      else delete S.journal;
+      return out;
+    });
+    const down = S.plots.map((p, i) => (p && may(0.5) ? i : -1)).filter(i => i >= 0);
+    for (const [plots, inn] of [
+      [[], false],
+      [down, may(0.5)],
+    ])
+      step('deeds.dark_if', [plots, inn], (plots, inn) => {
+        const all = [...plots.map(i => S.plots[i]), ...(inn && S.lodge ? [S.lodge] : [])],
+          hp = all.map(o => o.hp);
+        all.forEach(o => (o.hp = 0));
+        const out = lifted.looks.dark();
+        all.forEach((o, i) => (o.hp = hp[i]));
+        return out;
+      });
+  }
   function ask() {
+    looks();
     for (let i = 0; i < 4; i++) {
       const n = any(NONE);
       step(n === 'twPlaces' ? 'townplaces.places' : snake(n), [], () => {
@@ -1387,7 +1417,7 @@ module.exports = ({ seed, days, start, whole }) => {
       if (may(0.08)) {
         if (battle(may(0.8) ? 'dungeon' : 'cut') && S.slain)
           step('bury_left', [], buryLeft, { tidy: true });
-      } else if (may(0.08)) setOut();
+      } else if (whole ? !went : may(0.08)) setOut();
     }
     changesOnly();
   }
