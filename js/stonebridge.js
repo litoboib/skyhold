@@ -235,6 +235,10 @@ const STOPS = {
 export const LANDMARKS = [
   { key: 'sbm.square', door: /** @type {[number,number]} */ ([0, 11]) },
   ...COURTS.map(c => ({ key: 'sbm.court.' + c.name, door: STOPS[c.name] })),
+  // The two workshops that stand in town before the player builds them (WAITS in
+  // js/stonebridgespots.js), at their doors (tests/rules/townwaits.test.js holds them there).
+  { key: 'sbm.blacksmith', door: /** @type {[number,number]} */ ([-37.29, 1.07]) },
+  { key: 'sbm.apothecary', door: /** @type {[number,number]} */ ([20.03, 1.21]) },
   ...SB.streets.map(s => ({ key: 'sbm.gate.' + s.deg, door: at(s.deg, 56) })),
 ];
 /** Where the people working in the streets walk to and fro (js/square3dresidents.js): who,

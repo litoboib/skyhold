@@ -27,6 +27,7 @@ import { atSpot } from './wander.js';
 import { wanderPanel } from './wanderview.js';
 
 import { ART, PATCH } from './mapart.js';
+import { WAITS } from './stonebridgespots.js';
 import { tripNow } from './mapmist.js';
 
 export const art = k =>
@@ -311,27 +312,44 @@ function plotPanel(/** @type {any} */ i) {
   } else return null;
   return { title, d, body, btn, after };
 }
+/** A workshop that waits to be built (WAITS): what to build, its price, and the way to a free lot. */
+function waitPanel(/** @type {string} */ model) {
+  const k = WAITS[model],
+    lot = S.plots.findIndex(p => !p);
+  return {
+    title: t('sbm.' + model),
+    d: t('sbm.wait.' + model, { name: BLD[k].n }),
+    body: matsHtml(bcost(k, 0)),
+    btn:
+      lot < 0
+        ? `<p class="pn">${t('sbm.wait.nolot')}</p>`
+        : `<button class="pb" data-sel="${lot}">${t('sbm.wait.lot')}</button>`,
+    after: '',
+  };
+}
 /** The panel of the place chosen on the map (UI.msel), or '' when there is none to show. */
 export function panelHtml(side) {
   if (UI.msel === null) return '';
   const panel =
-    UI.msel === 'chamber'
-      ? chamberPanel()
-      : UI.msel === 'weather'
-        ? weatherPanel()
-        : typeof UI.msel === 'string' && UI.msel.startsWith('w:')
-          ? walkerPanel(UI.msel.slice(2))
-          : UI.msel === 'guard'
-            ? guardPanel()
-            : UI.msel === 'wild'
-              ? wildPanel()
-              : UI.msel === 'lodge'
-                ? lodgePanel()
-                : UI.msel === 'synth'
-                  ? synthPanel()
-                  : UI.msel === 'portal'
-                    ? portalPanel()
-                    : plotPanel(UI.msel);
+    typeof UI.msel === 'string' && UI.msel in WAITS
+      ? waitPanel(UI.msel)
+      : UI.msel === 'chamber'
+        ? chamberPanel()
+        : UI.msel === 'weather'
+          ? weatherPanel()
+          : typeof UI.msel === 'string' && UI.msel.startsWith('w:')
+            ? walkerPanel(UI.msel.slice(2))
+            : UI.msel === 'guard'
+              ? guardPanel()
+              : UI.msel === 'wild'
+                ? wildPanel()
+                : UI.msel === 'lodge'
+                  ? lodgePanel()
+                  : UI.msel === 'synth'
+                    ? synthPanel()
+                    : UI.msel === 'portal'
+                      ? portalPanel()
+                      : plotPanel(UI.msel);
   if (!panel) return '';
   const { title, d, body, btn, after } = panel;
   return `<div class="ip ${side}" role="region" aria-label="${t('panel.details')}"><button class="x" data-act="close" aria-label="${t('panel.close')}">✕</button><h3>${title}</h3><p class="pd">${d}</p>${body}${btn}${after}</div>`;

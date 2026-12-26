@@ -26,7 +26,7 @@ import { SQ, walkSeconds } from './square3d.js';
 import { standing } from './stonebridgebuilt.js';
 import { route } from './stonebridgeroute.js';
 import { DRAWN } from './stonebridgeground.js';
-import { outline, placeSpots } from './stonebridgespots.js';
+import { WAITS, outline, placeSpots } from './stonebridgespots.js';
 
 // The part of town the map shows (x, z its north-west corner, w and h its size in the town's
 // units), and how many pixels each unit takes.
@@ -308,6 +308,11 @@ function pinsHtml(how) {
     if (!s) continue;
     const cls = how.wrecked(k) ? 'wreck' : '';
     out.push(pin(k, s.at, SIGN[k], t('map.' + k), t('map.' + k), how.bar(k), 'fx ' + cls));
+  }
+  // A workshop nothing is built for yet: its name from the start, and what it waits for.
+  for (const k in WAITS) {
+    const s = spots[k];
+    if (s) out.push(pin(k, s.at, BLD[WAITS[k]].e, t('sbm.' + k), t('sbm.' + k), '', 'fx wait'));
   }
   S.plots.forEach((p, i) => {
     const s = spots[i];

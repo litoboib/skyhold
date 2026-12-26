@@ -53,7 +53,14 @@ export function twReach() {
       TW.msg = `${t('walk.portal', { level: S.unlocked, left: left() })}<div class="irow">${b('to', t('walk.chooseLevel'), 'portal')}</div>`;
     else if ((p && p.hp <= 0) || (q.key === 'lodge' && !!S.lodge && S.lodge.hp <= 0))
       TW.msg = `${t('walk.wrecked', { name: (p ? BLD[p.k].e + ' ' : '') + q.n })}<div class="irow">${b('to', t('walk.repair'), q.key)}</div>`;
-    else {
+    else if (q.wait) {
+      // A workshop nothing is built for yet: what to build; its keeper, if one stands there, says it.
+      const says = t('sbm.wait.' + q.key, { name: BLD[q.wait].n }),
+        acts = b('to', t('walk.details'), q.key),
+        keeper = keeperOf(q);
+      TW.msg = `<b>${q.n}</b><br>${says}<div class="irow">${acts}</div>`;
+      if (keeper) TW.talk = { msg: TW.msg, keeper, line: says, note: q.n, acts };
+    } else {
       const room = q.room != null && ROOMS[p ? p.k : q.room],
         extra =
           p && JOB[p.k]
