@@ -181,7 +181,7 @@ static func _do(r: F.Battle, k: String, a: Dictionary, roll: float) -> void:
 				Mist.note(r, Text.t("find.pack.crept", {name = who.name, n = FINDS.pack.pays}))
 			else:
 				Mist.note(r, Text.t("find.pack.woke", {name = who.name}))
-				_rouse(Finds.asked_pack(r, a), who)
+				_rouse(r, Finds.asked_pack(r, a), who)
 	Finds.shut(r)
 
 
@@ -201,7 +201,8 @@ static func _strike_vein(r: F.Battle, a: Dictionary, roll: float) -> void:
 	Finds.shut(r)
 
 
-static func _rouse(foes: Array, at: F.Body) -> void:
+static func _rouse(r: F.Battle, foes: Array, at: F.Body) -> void:
+	r.noisy = true
 	for g: F.Body in foes:
 		g.aggro = true
 		g.returning = false
@@ -214,7 +215,7 @@ static func _strike_first(r: F.Battle, a: Dictionary) -> void:
 	var foes := Finds.asked_pack(r, a)
 	for g: F.Body in foes:
 		g.hp = maxf(1, g.hp - g.max * FINDS.pack.blow)
-	_rouse(foes, r.lead)
+	_rouse(r, foes, r.lead)
 	var on: F.Body = foes[0]
 	for g: F.Body in foes:
 		if g.hp > on.hp:

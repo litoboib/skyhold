@@ -128,7 +128,8 @@ minutes). The numbers of the last run are in the commit that brought it.
 **Speed.** Most of a step goes over some fifty monsters, nearly all asleep: keep loops over `R.gobs` plain (no lambda) and
 leave early. `Battle.count_shut()` adds up the walls so that a clear line of sight costs next to nothing: call it when a
 door opens or a wall changes. `Pack.repack(r)` must be called by whatever changes the bags or gear of a trip during a step
-(the checks stop if it was forgotten).
+(the checks stop if it was forgotten). Whatever wakes a monster (`g.aggro = true`) must also set `R.noisy = true`: while it is
+false, nobody looks for one that is awake.
 
 ## Not checked
 

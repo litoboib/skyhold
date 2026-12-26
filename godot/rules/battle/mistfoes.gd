@@ -78,6 +78,7 @@ static func dispatch_hunt(r: F.Battle, alive: Array, count: int) -> Array:
 		)
 		g.hunting = true
 		g.aggro = true
+		r.noisy = true
 		g.returning = false
 		if target:
 			g.threat[target] = 5.0
@@ -115,7 +116,8 @@ static func _patrol(r: F.Battle, g: F.Body, dt: float) -> void:
 	var x := hx
 	var y := hy
 	if not roams:
-		var site: Dictionary = r.map.chests[g.camp]
+		var chests: Array = r.map.chests
+		var site: Dictionary = chests[g.camp]
 		if not site.open:
 			x = hx + (site.x - hx) * 0.52
 			y = hy + (site.y - hy) * 0.52
@@ -145,7 +147,8 @@ static func tick_foes(r: F.Battle, dt := 0.0) -> void:
 		if g.dead:
 			continue
 		if not g.boss:
-			_patrol(r, g, dt)
+			if g.aggro or not g.asleep:
+				_patrol(r, g, dt)
 			continue
 		if g.aggro:
 			continue

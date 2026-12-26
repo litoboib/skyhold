@@ -22,6 +22,7 @@ static func _wake(g: F.Body, woke: Array[F.Body]) -> void:
 	if R.mist:
 		g.returning = false
 	g.aggro = true
+	R.noisy = true
 	woke.append(g)
 	var near: F.Body = null
 	for u in RaidFight.raid_alive():
@@ -136,12 +137,11 @@ static func danger_zones() -> Array:
 	var got := []
 	var lines := []
 	for g in F.R.gobs:
-		if g.dead:
-			continue
-		if g.windup:
-			got.append(g)
-		if g.aim:
-			lines.append_array(g.aim.zones)  # (as line_zones() in goblintricks.gd)
+		if (g.windup or g.aim) and not g.dead:
+			if g.windup:
+				got.append(g)
+			if g.aim:
+				lines.append_array(g.aim.zones)  # (as line_zones() in goblintricks.gd)
 	got.append_array(lines)
 	return got
 

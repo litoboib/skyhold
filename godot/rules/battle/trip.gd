@@ -171,29 +171,31 @@ static func trip_run(smooth := false, ms := 0.0) -> void:
 		m.owed = m.get("owed", 0.0) + maxf(0, now - m.at) / 1000 / SPEED
 		m.at = now
 		late = {left = int(TRIP.burst), smooth = smooth, dt = 0.0, more = 0}
+	var did := false
 	while true:
-		if late.more:
-			# Asleep, or on a long way round (findmore.gd), several steps go by in the time of one, until the moment something
-			# wakes them or comes after them.
-			if (m.get("sleepUntil") or FindLast.going_round(r)) and not r.over:
-				RaidFight.raid_step(late.dt)
-				late.more -= 1
-			else:
-				late.more = 0
-		elif (
+		# Asleep, or on a long way round (findmore.gd), several steps go by in the time of one, until the moment something
+		# wakes them or comes after them.
+		if late.more and ((not m.get("sleepUntil") and not FindLast.going_round(r)) or r.over):
+			late.more = 0
+		if not late.more and (
 			not late.left or r.over or State.RUN.hold or not m.owed > 1e-6
 			or (not late.smooth and m.owed < TRIP.step - 1e-6)
 		):
 			break
+		# (Asked only while there is a step to do: a slow phone that has done them all is not behind the clock.)
+		if ms and did and Time.get_ticks_usec() - from >= ms * 1000:
+			_late = late
+			return
+		did = true
+		if late.more:
+			RaidFight.raid_step(late.dt)
+			late.more -= 1
 		else:
 			late.left -= 1
 			late.dt = minf(TRIP.step, m.owed)
 			m.owed -= late.dt
 			RaidFight.raid_step(late.dt)
 			late.more = int(TRIP.sleepSpeed) - 1
-		if ms and not r.over and Time.get_ticks_usec() - from >= ms * 1000:
-			_late = late
-			return
 	if _late:
 		Clock.world_now()  # (what went by meanwhile does not count: the world stood still)
 		_late = {}
