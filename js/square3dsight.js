@@ -98,13 +98,19 @@ export function crowdDraw() {
 
 // Each placement needs its own materials so a single obstructing roof can fade.
 export const obstacles = [];
+// The forge's shadow goes with it while it fades: its door faces away from the camera, and the smith
+// under its roof was a dark shape in the shade of a see-through house (the owner's choice, 26 December
+// 2026: the forge only).
+const SHADELESS = ['blacksmith'];
 export function registerPlace(o, name, wall = false) {
   if (name.startsWith('stair') || name === 'bench' || name === 'lamp') return;
-  const mats = [];
+  const mats = [],
+    shades = /** @type {any[]} */ ([]); // (what throws the shadow that goes)
   o.traverse(p => {
     if (p.isMesh) {
       p.material = p.material.clone();
       mats.push(p.material);
+      if (SHADELESS.includes(name) && p.castShadow) shades.push(p);
     }
   });
   const box = new THREE.Box3().setFromObject(o);
@@ -116,7 +122,7 @@ export function registerPlace(o, name, wall = false) {
     o.geometry.computeBoundingBox();
     local = { inverse: o.matrixWorld.clone().invert(), box: o.geometry.boundingBox };
   }
-  obstacles.push({ box, mats, hidden: false, root: o, local });
+  obstacles.push({ box, mats, shades, hidden: false, root: o, local });
 }
 export function clearSight(cam, y) {
   const eye = new THREE.Vector3(SQ.x, y + 1, SQ.z),
@@ -136,6 +142,7 @@ export function clearSight(cam, y) {
     }
     if (obj.hidden === hide) continue;
     obj.hidden = hide;
+    for (const p of obj.shades) p.castShadow = !hide;
     for (const mat of obj.mats) {
       mat.transparent = hide;
       mat.opacity = hide ? (obj.root?.userData?.fadeOpacity ?? 0.18) : 1;

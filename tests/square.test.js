@@ -3,7 +3,7 @@
 // assets/packs/town-*.glb, or grey shapes in the single file); every place of the old town stands
 // in it, the plots on their lots or in their own buildings, and your champion walks it by the
 // town's rules.
-const { withPage, newGame, started, drawn, ok, eq, noErrors } = require('./lib');
+const { withPage, newGame, started, inStreets, drawn, ok, eq, noErrors } = require('./lib');
 
 // (A new game is made upright, as the other tests do, then the phone turns sideways.)
 const SIDEWAYS = { width: 844, height: 390 };
@@ -917,4 +917,43 @@ module.exports = {
         await page.waitForFunction(() => byId('sqload').hidden, null, { timeout: 60000 });
       },
     ),
+  'the see-through forge throws no shadow on the smith; solid again it does, and the inn always':
+    () =>
+      withPage({ viewport: { width: 640, height: 360 }, touch: true }, async page => {
+        await newGame(page, 1);
+        await page.evaluate(() => {
+          UI.tab = 'town';
+          SET.town = 'walk';
+          draw();
+        });
+        await inStreets(page);
+        const r = await page.evaluate(() => {
+          // Whether the building fades, and whether any of it throws a shadow, with you at (x, z).
+          const at = (model, x, z) => {
+            sqStand(x, z);
+            SQ.path = [];
+            for (let i = 0; i < 60; i++) sqFrame(0.05); // (the camera comes along)
+            const [mx, mz] = outline(model, placedAt(model)).mid,
+            o = obstacles.find(o => o.box.containsPoint(new THREE.Vector3(mx, o.box.min.y + 0.1, mz))); // prettier-ignore
+            let casts = false;
+            o.root.traverse(p => (casts ||= !!p.isMesh && p.castShadow));
+            return [o.hidden, casts];
+          };
+          const door = n => {
+            const d = placeDoor({ model: n, m: placedAt(n), at: [0, 0] });
+            return [d.x, d.z];
+          };
+          return {
+            away: at('blacksmith', 0, 11),
+            forge: at('blacksmith', ...door('blacksmith')),
+            inn: at('budget-inn', ...door('budget-inn')),
+            back: at('blacksmith', 0, 11),
+          };
+        });
+        eq(
+          r,
+          { away: [false, true], forge: [true, false], inn: [true, true], back: [false, true] },
+          '[see-through, throws a shadow]',
+        );
+      }),
 };
