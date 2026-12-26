@@ -258,7 +258,8 @@ export function sqBuild() {
   // Every building, stall, tree and lamp: a grey shape the size of its model until the model
   // arrives (one shape a kind, so each can go when its model comes).
   SQ.standIns = {};
-  const byKind = townKinds();
+  const byKind = townKinds(),
+    slight = /** @type {any[]} */ ([]);
   streetCargo(scene, CARTS);
   homeDetails(scene, ROWS);
   for (const [name, list] of Object.entries(byKind)) {
@@ -270,6 +271,11 @@ export function sqBuild() {
         g.translate((b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2);
         return g.applyMatrix4(placeMatrix(m));
       });
+    // (benches, lamps, posts and fences whose models never come, in the single file, are one shape)
+    if (SLIGHT.test(name) && !townUrl(name)) {
+      slight.push(...geos);
+      continue;
+    }
     const o = solid(THREE.mergeGeometries(geos), lambert(0x9a9890));
     SQ.standIns[name] = o;
     scene.add(o);
@@ -287,6 +293,10 @@ export function sqBuild() {
         hidden: false,
         root: o,
       });
+  }
+  if (slight.length) {
+    SQ.standIns.slight = solid(THREE.mergeGeometries(slight), lambert(0x9a9890));
+    scene.add(SQ.standIns.slight);
   }
   bridgeShapes(scene);
   const ramparts = castleWall(scene, R);

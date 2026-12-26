@@ -14,9 +14,9 @@ import { edgeLeft, heightAt } from './stonebridgeground.js';
 import { route } from './stonebridgeroute.js';
 import { steer, walk } from './stonebridgewalk.js';
 import { T3, t3Ensure, t3Verify } from './town3d.js';
-import { camAim, t3Fit } from './town3dcam.js';
+import { CAM3, camAim, t3Fit } from './town3dcam.js';
 import { t3Free } from './town3dfree.js';
-import { t3Man, t3Pace, t3Stale } from './town3dfig.js';
+import { GROWN, t3Man, t3Pace, t3Stale, townTall } from './town3dfig.js';
 import { shadeBody, shadeFor } from './shade3d.js';
 import { TW, twStop } from './townwalk.js';
 import { twPanel, twReach } from './townwalkpanel.js';
@@ -82,6 +82,7 @@ export function sqFig() {
     t3Free(SQ.fig.g);
   }
   const f = t3Man({ c, x: 0, y: 0 }, SQ.scene);
+  townTall(f);
   shadeBody(f.g);
   f.ring.material.color.set('#ffd34d');
   SQ.fig = f;
@@ -296,13 +297,16 @@ function sqDraw(/** @type {number} */ dt) {
   look.x += (SQ.x - look.x) * k;
   look.y += (y - look.y) * k;
   look.z += (SQ.z - look.z) * k;
-  camAim(SQ.cam, W, H, look);
-  // Pull back only in Stonebridge. Tap rays use this same camera.
-  const offset = SQ.cam.position.sub(look).multiplyScalar(lens.distance);
+  // At the same part of your champion's body as in a battle, however the view is turned.
+  const aim = look.clone();
+  aim.y += CAM3.body * 1.3 * GROWN;
+  camAim(SQ.cam, W, H, aim);
+  // As far back as the zoom says. Tap rays use this same camera.
+  const offset = SQ.cam.position.sub(aim).multiplyScalar(lens.distance);
   offset.x = offset.z * Math.sin(lens.angle);
   offset.z *= Math.cos(lens.angle);
-  offset.add(look);
-  SQ.cam.lookAt(look);
+  offset.add(aim);
+  SQ.cam.lookAt(aim);
   talkView(SQ.cam, W, H, dt);
   SQ.cam.updateMatrixWorld();
   SQ.sun.position.set(look.x - 9, look.y + 22, look.z + 12);

@@ -154,7 +154,9 @@ interface Inside3D {
   outlines?: import('three').Line<Geo3, import('three').LineDashedMaterial>[];
   /** how far the camera stands, and where it looks (eased) */
   dist?: number;
-  look?: { x: number; z: number; d: number };
+  look?: { x: number; z: number; d: number; rise: number };
+  /** how many pixels the picture moves down to have the whole room in the free part of the screen */
+  rise?: number;
   /** figures' places on the screen this frame, for names and taps */
   scr?: any[];
 }

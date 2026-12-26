@@ -11,7 +11,7 @@ import { EMOJI_FONT } from './interiordraw.js';
 import { IH, IW, propUse } from './interiorroom.js';
 import { IN, inFree } from './interior.js';
 import { T3, t3Verify } from './town3d.js';
-import { t3Fit } from './town3dcam.js';
+import { CAM3, camAim, camBody, camDist, camSouth, t3Fit } from './town3dcam.js';
 import { t3Free } from './town3dfree.js';
 import { townMotion, t3Man } from './town3dfig.js';
 import { tfxOn } from './townfx.js';
@@ -34,7 +34,7 @@ export function i3Draw() {
   // Fit the whole room between the title bar and the panel below.
   const { bot, right } = inFree(W);
   i3Fit(W, H, 56, bot, right);
-  i3Follow(dt);
+  i3Follow(dt, W, H, 56, bot, right);
   // Fires flicker, the orb and rune circle pulse, windows follow the time of day.
   const t = now;
   I3.flames.forEach((f, i) => {
@@ -89,7 +89,6 @@ function i3Fit(W, H, top, bot, right) {
   if (I3.fit === key) return;
   I3.fit = key;
   const cam = I3.cam,
-    portrait = H > W,
     cx = (IW / 2) * T3S,
     cz = ((IH + 40) / 2) * T3S,
     pts = [
@@ -101,11 +100,10 @@ function i3Fit(W, H, top, bot, right) {
       [IW * T3S, 0, IH * T3S + 0.3],
     ].map(p => new THREE.Vector3(...p)),
     room = H - top - bot;
-  cam.aspect = W / H;
-  cam.fov = portrait ? 34 : 30;
+  camAim(cam, W, H, { x: 0, y: 0, z: 0 }); // (how wide the game's camera sees)
   cam.clearViewOffset();
   const place = dist => {
-    cam.position.set(cx, dist * 0.8, cz + dist * 0.6);
+    cam.position.set(cx, dist * Math.sin(CAM3.pitch), cz + dist * Math.cos(CAM3.pitch));
     cam.lookAt(cx, 0, cz);
     cam.updateProjectionMatrix();
     cam.updateMatrixWorld();
@@ -135,30 +133,43 @@ function i3Fit(W, H, top, bot, right) {
   // Centre it in the free band between the bars.
   const mid = ((1 - (b.y0 + b.y1) / 2) / 2) * H,
     want = top + room / 2;
-  cam.setViewOffset(W, H, right / 2, mid - want, W, H);
-  cam.updateProjectionMatrix();
+  I3.rise = mid - want;
   I3.dist = dist;
 }
-// Each frame: closer in, following you around the room; the whole room while building.
-function i3Follow(dt) {
+// Each frame: the game's own camera on you as you walk about the room (js/town3dcam.js), in the
+// middle of the part of the screen that is free; the whole room while building.
+function i3Follow(dt, W, H, top, bot, right) {
   have(I3);
   have(I3.dist); // set by i3Fit, just before
   const cam = I3.cam,
-    cx = (IW / 2) * T3S,
-    cz = ((IH + 40) / 2) * T3S,
-    z = IN.build ? 1 : 0.72,
     you = IN.you,
-    tx =
-      cx +
-      Math.max(-1, Math.min(1, ((you ? you.x : IW / 2) * T3S - cx) / (cx || 1))) * cx * (1 - z),
-    tz = cz + Math.max(-1, Math.min(1, ((you ? you.y : IH / 2) * T3S - cz) / 4)) * 4 * (1 - z),
-    k = I3.look ? Math.min(1, dt * 4) : 1;
-  I3.look = I3.look || { x: tx, z: tz, d: I3.dist * z };
-  I3.look.x += (tx - I3.look.x) * k;
-  I3.look.z += (tz - I3.look.z) * k;
-  I3.look.d += (I3.dist * z - I3.look.d) * k;
-  cam.position.set(I3.look.x, I3.look.d * 0.8, I3.look.z + I3.look.d * 0.6);
-  cam.lookAt(I3.look.x, 0, I3.look.z);
+    wide = IW * T3S,
+    deep = IH * T3S,
+    // Not so far to a side or to the front that much of what lies outside the room shows.
+    side = Math.max(0, wide / 2 + 0.6 - ((CAM3.span / 2) * (W - right)) / Math.min(W, H)),
+    clamp = (/** @type {number} */ v, /** @type {number} */ lo, /** @type {number} */ hi) =>
+      Math.max(lo, Math.min(hi, v)),
+    to = IN.build
+      ? { x: wide / 2, z: ((IH + 40) / 2) * T3S, d: I3.dist, rise: I3.rise || 0 }
+      : {
+          x: wide / 2 + clamp((you ? you.x * T3S : wide / 2) - wide / 2, -side, side),
+          z: clamp(
+            (you ? you.y * T3S : deep / 2) - camBody(),
+            I3BACK + 1.5,
+            Math.max(I3BACK + 1.5, deep + 0.6 - camSouth(W, H)),
+          ),
+          d: camDist(),
+          rise: (bot - top) / 2,
+        },
+    k = I3.look ? Math.min(1, dt * 4) : 1,
+    look = (I3.look ||= { ...to });
+  look.x += (to.x - look.x) * k;
+  look.z += (to.z - look.z) * k;
+  look.d += (to.d - look.d) * k;
+  look.rise += (to.rise - look.rise) * k;
+  cam.position.set(look.x, look.d * Math.sin(CAM3.pitch), look.z + look.d * Math.cos(CAM3.pitch));
+  cam.lookAt(look.x, 0, look.z);
+  cam.setViewOffset(W, H, right / 2, look.rise, W, H);
   cam.updateMatrixWorld();
 }
 // Everyone in the room, animated, facing the way they walk; rings under you and whoever you
