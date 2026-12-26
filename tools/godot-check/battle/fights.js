@@ -445,7 +445,9 @@ const traveling = (own, careful) => {
   return own() < 0.002 ? { k: 'far', to: ['near', 'half', 'far'][Math.floor(own() * 3)] } : null;
 };
 /** Some time goes by: a few pictures in the field, five seconds in town. */
-const onTheClock = () => {
+const onTheClock = i => {
+  // (Now and then the phone was away for a while: hundreds of steps are owed at once.)
+  if (i % 25 === 24) S.wt += 30000 * CLOCK.speed;
   if (R) {
     S.wt += 300 * CLOCK.speed;
     return tripRun(true);
@@ -491,7 +493,7 @@ const played = (seed, kind, how, look = -9) => {
         const c = traveling(own, careful);
         if (c) order(i, c);
         r = trip() || r;
-        if (!r.over) onTheClock();
+        if (!r.over) onTheClock(i);
       } else {
         // (In some of them somebody is nearly down all the time, so that they fall.)
         if (how.frail && i % 9 === 8)

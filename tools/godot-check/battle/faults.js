@@ -7,6 +7,7 @@ const ROOT = path.join(__dirname, '../../..');
 // [which battles, which of them (as in battles.js), file, what stands there, what is put in its place]
 const FAULTS = [
   ['town', 8, 'raidfight', 'const PUSH := 0.05', 'const PUSH := 0.051'],
+  ['trip', 2, 'trip', 'late.more -= 1', 'late.more = 0'],
   ['stick', 4, 'stick', 'const EVERY := 0.2', 'const EVERY := 0.3'],
   ['town', 8, 'dash', 'const WAIT := 4.0', 'const WAIT := 4.2'],
   ['town', 8, 'raidhits', 'g.hitT = 0.15', 'g.hitT = 0.16'],

@@ -40,6 +40,7 @@ static var _run: F.Battle = null
 static var _owner := {}
 static var _unseen := false  # true while its steps run with the player elsewhere
 static var _wired := false
+static var _late := {}  # a run of steps that is not done yet: {left, smooth, dt, more} (trip_run)
 
 
 ## The trip under way, or null.
@@ -58,7 +59,7 @@ static func _wire() -> void:
 	if _wired:
 		return
 	_wired = true
-	Clock.clock_held(func() -> bool: return watching() and not _run.over and not _run.speed)
+	Clock.clock_held(func() -> bool: return catching_up() or (watching() and not _run.over and not _run.speed))
 	Hooks.on("save:prepare", func() -> void: TripSave.prepare(trip()))
 	Hooks.on("mist:step", func() -> void: TripSave.step(trip()))
 
@@ -90,6 +91,7 @@ static func trip_why(team: Array) -> String:
 # ---------- setting out, looking in, going back to the town ----------
 static func _own(r: F.Battle) -> void:
 	_wire()
+	_late = {}
 	_run = r
 	_owner = State.S
 	r.mist.at = Clock.world_now()
@@ -128,7 +130,7 @@ static func recover_mist() -> void:
 
 ## Shows the party in the field; false when a battle is on or nobody is out.
 static func trip_look() -> bool:
-	if not trip() or State.RUN.busy or F.R:
+	if not trip() or State.RUN.busy or F.R or _late:
 		return false
 	Raid.show_battle(_run)
 	return true
@@ -136,7 +138,7 @@ static func trip_look() -> bool:
 
 ## Back to the town, while the party carries on by itself.
 static func trip_leave() -> void:
-	if not watching() or _run.over:
+	if not watching() or _run.over or _late:
 		return
 	_run.speed = 1.0
 	_run.sel = null
@@ -150,38 +152,66 @@ static func trip_leave() -> void:
 # ---------- the clock ----------
 ## Runs the steps the party is owed since the last time. smooth: in the field, where a step is as short as the picture;
 ## elsewhere they are all TRIP.step long, and what is left waits.
-static func trip_run(smooth := false) -> void:
+##
+## ms: about how long this may take. After a jump in time there are hundreds of steps to do, which would freeze a phone.
+## With ms given it stops in between, and the next call goes on with the very next step: the same steps and dice in the
+## same order as in one go. Until then catching_up() is true, the world's clock stands still, and nothing else may be done
+## to the game: no orders, nothing in town. (0: all in one go.)
+static func trip_run(smooth := false, ms := 0.0) -> void:
 	var r := _run
 	var m: Dictionary = r.mist
 	var TRIP := Tables.TRIP
-	# Paused in the field, or until a death is written down: what is owed waits too.
-	if (watching() and not r.speed) or State.RUN.hold:
-		return
-	var now := Clock.world_now()
-	m.owed = m.get("owed", 0.0) + maxf(0, now - m.at) / 1000 / SPEED
-	m.at = now
-	for n in int(TRIP.burst):
-		if r.over or State.RUN.hold or not m.owed > 1e-6 or (not smooth and m.owed < TRIP.step - 1e-6):
+	var from := Time.get_ticks_usec()
+	var late := _late
+	if not late:
+		# Paused in the field, or until a death is written down: what is owed waits too.
+		if (watching() and not r.speed) or State.RUN.hold:
+			return
+		var now := Clock.world_now()
+		m.owed = m.get("owed", 0.0) + maxf(0, now - m.at) / 1000 / SPEED
+		m.at = now
+		late = {left = int(TRIP.burst), smooth = smooth, dt = 0.0, more = 0}
+	while true:
+		if late.more:
+			# Asleep, or on a long way round (findmore.gd), several steps go by in the time of one, until the moment something
+			# wakes them or comes after them.
+			if (m.get("sleepUntil") or FindLast.going_round(r)) and not r.over:
+				RaidFight.raid_step(late.dt)
+				late.more -= 1
+			else:
+				late.more = 0
+		elif (
+			not late.left or r.over or State.RUN.hold or not m.owed > 1e-6
+			or (not late.smooth and m.owed < TRIP.step - 1e-6)
+		):
 			break
-		var dt := minf(TRIP.step, m.owed)
-		m.owed -= dt
-		RaidFight.raid_step(dt)
-		# Asleep, or on a long way round (findmore.gd), several steps go by in the time of one, until the moment something wakes
-		# them or comes after them.
-		var k := 1
-		while k < TRIP.sleepSpeed and (m.get("sleepUntil") or FindLast.going_round(r)) and not r.over:
-			RaidFight.raid_step(dt)
-			k += 1
+		else:
+			late.left -= 1
+			late.dt = minf(TRIP.step, m.owed)
+			m.owed -= late.dt
+			RaidFight.raid_step(late.dt)
+			late.more = int(TRIP.sleepSpeed) - 1
+		if ms and not r.over and Time.get_ticks_usec() - from >= ms * 1000:
+			_late = late
+			return
+	if _late:
+		Clock.world_now()  # (what went by meanwhile does not count: the world stood still)
+		_late = {}
+
+
+## Whether the party is still catching up with the clock (trip_run).
+static func catching_up() -> bool:
+	return not _late.is_empty() and trip() != null
 
 
 ## The trip's timer, for while the player is not in the field.
-static func trip_tick() -> void:
+static func trip_tick(ms := 0.0) -> void:
 	if not trip() or watching():
 		return
 	_unseen = true
-	F.with_battle(_run, func() -> void: Hooks.hush(func() -> void: trip_run()))
+	F.with_battle(_run, func() -> void: Hooks.hush(func() -> void: trip_run(false, ms)))
 	_unseen = false
-	if _run.over:
+	if _run.over and not _late:
 		Hooks.emit("trip:home")
 
 
