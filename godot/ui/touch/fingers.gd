@@ -85,6 +85,7 @@ func landed(id: int, at: Vector2) -> void:
 		f.kind = "own"
 	elif on is BaseButton:
 		f.kind = "button"
+		f.face = face(on)
 		on.modulate = Color(0.8, 0.8, 0.8) if not on.disabled else on.modulate
 	elif on and not on.has_meta("slides"):
 		f.kind = "box"
@@ -131,7 +132,9 @@ func moved(id: int, at: Vector2) -> void:
 			f.list.scroll_vertical -= int(by.y)
 			f.list.scroll_horizontal -= int(by.x)
 	elif far >= START:
-		var s := list_of(f.on)
+		if f.kind == "button":
+			_again(f, at)
+		var s := list_of(f.on) if is_instance_valid(f.on) else null
 		if s:
 			let_up(f)
 			f.kind = "list"
@@ -153,6 +156,7 @@ func lifted(id: int, at: Vector2) -> void:
 			let_go()
 		"button":
 			let_up(f)
+			_again(f, at)
 			if is_instance_valid(f.on) and not f.on.disabled and f.on.is_visible_in_tree() and f.on.get_global_rect().has_point(at):
 				if f.on.toggle_mode:
 					f.on.button_pressed = not f.on.button_pressed
@@ -163,6 +167,19 @@ func lifted(id: int, at: Vector2) -> void:
 					f.on.tapped.emit()
 				else:
 					asked.emit("tap", {at = at})
+
+
+# The page was drawn anew while the finger was down: the same button is there again, and is the one meant.
+func _again(f: Dictionary, at: Vector2) -> void:
+	if is_instance_valid(f.on) and f.on.is_inside_tree() and not f.on.is_queued_for_deletion():
+		return
+	var now := under(self, at)
+	f.on = now if now is BaseButton and f.face and face(now) == f.face else null
+
+
+## What a button is known by: a name it was given, else its words ("": nothing).
+static func face(b: Control) -> String:
+	return b.name if not b.name.begins_with("@") else str(b.get("text"))
 
 
 func lost(id: int) -> void:

@@ -806,7 +806,7 @@ const TEXT := {
 	"raid.tooFar": "Too far: pick an ally inside the ring",
 	"raid.bubbleLeft": "Shield Bubble: soaks {n} more damage for {s}s",
 	"raid.ab.sweep": "Sweeping Slash",
-	"raid.ab.sweepNote": "Hold to aim, let go to slash every monster in front. They turn on the tank.",
+	"raid.ab.sweepNote": "Hold to aim, let go to slash every monster in front and knock them back a little. They turn on the tank.",
 	"raid.ab.bash": "Shield Bash",
 	"raid.ab.bashNote": "Strikes one monster, breaks its cast, dazes it for a moment and angers it. Bosses are not dazed.",
 	"raid.broken": "Broken!",
