@@ -2,8 +2,10 @@
 extends Control
 
 const REACH := 50.0
-## Where the outline's corner waits: from the left, and from the bottom.
+## Where the outline's corner waits: from the left, from the bottom, and higher by this part of the screen's height (today's
+## game has it at the bottom; the owner asked for it a little higher, 26 December 2026).
 var home := Vector2(64, 60)
+const HIGHER := 0.07
 var held := false
 var from := Vector2.ZERO
 var knob := Vector2.ZERO
@@ -17,7 +19,7 @@ func _init() -> void:
 
 ## The place of the outline, for what must keep clear of it.
 func home_rect() -> Rect2:
-	return Rect2(home.x, size.y - home.y - 100, 100, 100)
+	return Rect2(home.x, size.y * (1 - HIGHER) - home.y - 100, 100, 100)
 
 
 func _draw() -> void:
