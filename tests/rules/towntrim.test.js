@@ -172,7 +172,11 @@ module.exports = {
                   mid[1] + (u * (b[1] - a[1])) / 2,
                 ]),
             things = [
-              ...['flower-box', 'barrel', 'trough', 'flower-bush', 'picket'].flatMap(named),
+              ...['flower-box', 'barrel', 'trough', 'flower-bush', 'picket', 'rose-gate'].flatMap(
+                named,
+              ),
+              ...['cat-bench', 'baskets', 'potted-shrub', 'wood-shed'].flatMap(named),
+              ...['goods-cart', 'rowing-boat'].flatMap(named),
               ...sides('crystal-lamp', -0.5),
               ...sides('pennants', -0.95),
               ...sides('pennants', 0.95),

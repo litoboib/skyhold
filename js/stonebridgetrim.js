@@ -134,8 +134,8 @@ export const picketSpots = () =>
     [
       [-w / 4, -d / 2, 0, w / 2],
       [w / 4, -d / 2, 0, w / 2],
-      [-w / 4 - 0.225, d / 2, 0, w / 2 - 0.45],
-      [w / 4 + 0.225, d / 2, 0, w / 2 - 0.45],
+      [-w / 4 - 0.35, d / 2, 0, w / 2 - 0.7],
+      [w / 4 + 0.35, d / 2, 0, w / 2 - 0.7],
       [-w / 2, 0, Math.PI / 2, d],
       [w / 2, 0, Math.PI / 2, d],
     ].map(([u, v, more, long]) => [
@@ -145,6 +145,14 @@ export const picketSpots = () =>
       long,
     ]),
   );
+
+/** The rose gates in those gaps, facing out: [x, z, turn]. */
+export const gateSpots = () =>
+  GARDENS.filter(picketed).map(([x, z, turn, , d]) => [
+    x + (d / 2) * Math.sin(turn),
+    z + (d / 2) * Math.cos(turn),
+    turn,
+  ]);
 
 // The share of homes with a fire lit in each part of the day.
 const LIT = /** @type {Record<string, number>} */ ({ dawn: 0.8, day: 0.7, dusk: 0.9, night: 0.5 });

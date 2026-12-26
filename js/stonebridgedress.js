@@ -88,19 +88,15 @@ export const DRESS = {
   benches: [
     [-2.25, -28, 1.57],
     [18.4, -17.07, -2.3],
+    [2.25, 45, -1.57],
+    [-25.38, -3.79, -0.03],
     [21.08, -26.77, 0.84],
     [28.44, -34.95, 0.84],
-    [49.37, -4.63, 0.03],
     [29.45, 38.6, 2.27],
-    [2.25, 45, -1.57],
-    [-20.08, 15.06, 0.73],
     [-31.94, 31.78, -2.41],
-    [-25.38, -3.79, -0.03],
     [16.91, -41.46, -0.55],
     [36.09, -26.81, -1.75],
     [38.84, 22.48, -2.13],
-    [11.45, 38.16, 0.3],
-    [-17.57, 35.85, -0.47],
     [-43.66, -7.03, 1.41],
     [-40.62, -17.74, 1.32],
   ],
@@ -225,6 +221,70 @@ export const DRESS = {
         [41.02, 19.04, 22.84],
         [23.13, 17.68, 24.11],
       ],
+    },
+    // Benches somebody shares with a sleeping cat and a red blanket.
+    'cat-bench': {
+      wide: 1.7,
+      spots: [
+        [11.45, 38.16, 0.3],
+        [-17.57, 35.85, -0.47],
+        [-20.08, 15.06, 0.73],
+        [49.37, -4.63, 0.03],
+      ],
+    },
+    // Bread, apples and turnips by the shops and stalls.
+    baskets: {
+      wide: 1,
+      spots: [
+        [5.3, -28.27, -0.22],
+        [11.16, 35.05, -1.15],
+        [17.84, -23.72, 1.02],
+        [-23.47, -14.92, -0.26],
+        [37.64, 8.27, -0.12],
+        [7.1, 53.96, 0.18],
+        [37.98, -4.08, 0.15],
+      ],
+    },
+    // Round shrubs in blue pots, by the inns, the Town Hall, the guild and the shops: never close to a lamp, or
+    // a walker is held between the two.
+    'potted-shrub': {
+      tall: 1.3,
+      spots: [
+        [-6.51, -17.38, 0],
+        [20.59, 47.62, -0.37],
+        [28.12, 25.97, -0.64],
+        [20.24, 5, -0.79],
+        [-51.17, 9.75, 0.12],
+        [-39.37, -3.85, -0.2],
+        [-13.62, -22.87, -1.27],
+        [-16.83, -9.43, 1.2],
+        [24.59, -16.8, 0.69],
+        [-21.55, -18.06, 1.31],
+      ],
+    },
+    // Firewood under a roof, in the yards behind the houses.
+    'wood-shed': {
+      wide: 2.4,
+      spots: [
+        [-25.04, -12.02, -1.94],
+        [-12.1, 30.29, 0.17],
+        [26.3, 47.99, -0.99],
+        [29.51, -24.12, 0.74],
+      ],
+    },
+    // Carts of sacks and milk cans, drawn up along a wall.
+    'goods-cart': {
+      tall: 1.55,
+      spots: [
+        [31.52, -19.39, 2.17],
+        [36.08, 17.3, 2.76],
+        [-46.2, -24.31, 0.47],
+      ],
+    },
+    // A rowing boat, carried up from the river and set down by the River Gate.
+    'rowing-boat': {
+      tall: 1.05,
+      spots: [[48.29, -11.06, 3.38]],
     },
     // Pennants strung over the streets from post to post, high enough to walk under.
     pennants: {

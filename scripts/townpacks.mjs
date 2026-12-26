@@ -41,6 +41,10 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'),
     prop: { tris: 2000, px: 512, off: 0.03 },
     // The wooden post and the fence: a dozen of each about the town, a few sticks of wood.
     sticks: { tris: 1100, px: 512, off: 0.03 },
+    // Thin or small, and never more than a finger wide on the screen: a quarter of the picture will do.
+    small: { tris: 1100, px: 256, off: 0.03 },
+    // The same, with loaves and apples to keep round.
+    baskets: { tris: 2000, px: 256, off: 0.03 },
     // Knee-high at most, and dozens of them in view at once.
     stone: { tris: 120, px: 256, off: 0.1 },
     // Already as light as they should be (scripts/bake3d.py).
@@ -64,15 +68,21 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'),
             ? 'stair'
             : /^(tree-|terrace-wall|stair-small)/.test(n)
               ? 'baked'
-              : /^(bench|notice-board|flower-box|crystal-lamp|trough|sign-)/.test(n)
+              : /^(bench|notice-board|flower-box|crystal-lamp|trough|cat-bench|wood-shed|goods-cart|rowing-boat|rose-gate)/.test(
+                    n,
+                  )
                 ? 'prop'
-                : /^(lantern-post|broken-fence|picket|wall-lamp|barrel|pennants|flower-bush)/.test(
-                      n,
-                    )
+                : /^(pennants|flower-bush)/.test(n)
                   ? 'sticks'
-                  : n === 'mossy-stone'
-                    ? 'stone'
-                    : 'building';
+                  : /^(broken-fence|picket|wall-lamp|lantern-post|barrel|potted-shrub|sign-)/.test(
+                        n,
+                      )
+                    ? 'small'
+                    : n === 'mossy-stone'
+                      ? 'stone'
+                      : n === 'baskets'
+                        ? n
+                        : 'building';
 
 // The largest a file may be: a little under the app's limit (tests/budget.test.js: 400 KB).
 const LIMIT = 390 * 1024;

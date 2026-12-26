@@ -112,7 +112,7 @@ function survey() {
     // (a crystal lamp's foot is at the left of its model, its lantern at the right)
     else if (name === 'crystal-lamp')
       feet.push([mid[0] - 0.5 * box.ux * box.hw, mid[1] - 0.5 * box.uz * box.hw, 0.5]);
-    else if (HUNG.test(name) || name === 'picket') continue;
+    else if (HUNG.test(name) || /^(picket|rose-gate)$/.test(name)) continue;
     else if (SMALL.test(name)) keep.push({ ...box, hw: box.hw + 0.1, hd: box.hd + 0.25 });
     else if (name !== 'terrace-wall') walls.push(box);
   }

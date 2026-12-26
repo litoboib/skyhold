@@ -258,7 +258,7 @@ export function streetWash(scene, radius) {
     for (const [name, ...m] of PLACES.placed) {
       if (
         Math.hypot(m[9], m[11]) < SB.square - 3 ||
-        /^(stair|terrace|mossy-stone|pennants|picket|sign-|wall-lamp)/.test(name)
+        /^(stair|terrace|mossy-stone|pennants|picket|rose-gate|sign-|wall-lamp)/.test(name)
       )
         continue;
       const { mid, corners } = outline(name, m);
