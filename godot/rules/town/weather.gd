@@ -15,9 +15,8 @@ static func _roll(k: float, i: float) -> float:
 
 
 static func _forecast(time: float) -> Array:
-	var d := Time.get_date_dict_from_unix_time(J.down(time / 1000.0))
-	var k: float = d.year * 10000 + d.month * 100 + d.day
-	var pool: Array = D.WXS[Wild.season_at(J.down(Clock.day_id(time) * 24.0))]
+	var k := Clock.date_of(time)
+	var pool: Array = D.WXS[Wild.season_at(J.down(Clock.midnight(time) / Clock.HOUR))]
 	return range(6).map(func(i): return pool[J.down(_roll(k, i) * pool.size())])
 
 

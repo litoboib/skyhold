@@ -21,8 +21,15 @@ var _was := {}
 func _init() -> void:
 	var words := OS.get_cmdline_user_args()
 	Device.folder = "res://user-" + words[0] + "-" + words[1]
-	Device.offset = func() -> float: return 0.0
-	Device.clock = func() -> float: return 1780304400000.0
+	# The time zone the web game plays in: { start, zone: [[from this moment, ms from UTC], ...] }.
+	var world: Dictionary = plain(JSON.parse_string(FileAccess.get_file_as_string("res://" + words[0] + ".world")))
+	Device.offset = func(at: float) -> float:
+		var ms := 0.0
+		for z: Array in world.zone:
+			if at >= z[0]:
+				ms = z[1]
+		return ms
+	Device.clock = func() -> float: return world.start
 	Clock.real = Device.clock
 	Clock.clock_held(func() -> bool: return true)
 	for dir: String in DIRS:

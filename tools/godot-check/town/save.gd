@@ -32,7 +32,7 @@ func check(what: String, ok: bool) -> void:
 
 func _init() -> void:
 	Device.folder = "res://user-save"
-	Device.offset = func() -> float: return 0.0
+	Device.offset = func(_at: float) -> float: return 0.0
 	Device.clock = func() -> float: return time
 	Clock.real = Device.clock
 	Clock.clock_held(func() -> bool: return true)
@@ -345,3 +345,24 @@ func test_cut_while_writing() -> void:
 	reopen()
 	check("half a new file harms nothing", names() == all and St.problem == "")
 	check("and the next save works", St.save())
+
+
+func test_time_zones() -> void:
+	# Founded where it is 3 in the afternoon, then taken where it is 8 hours later.
+	var zone := [-5 * 3.6e6]
+	Device.offset = func(_at: float) -> float: return zone[0]
+	for follow: bool in [true, false]:
+		wipe()
+		Clock.follow_phone = follow
+		zone[0] = -5 * 3.6e6
+		found()
+		var here := Clock.hour_of(St.S.wt)
+		var phone := fposmod(floorf((time + zone[0]) / 3.6e6), 24)
+		check("a new town has the phone's time of day", here == phone)
+		zone[0] = 3 * 3.6e6
+		reopen()
+		var there := Clock.hour_of(St.S.wt)
+		check("travel: the town follows the phone" if follow else "travel: the town keeps its own time",
+			there == (fposmod(here + 8, 24) if follow else here))
+	Clock.follow_phone = true
+	Device.offset = func(_at: float) -> float: return 0.0

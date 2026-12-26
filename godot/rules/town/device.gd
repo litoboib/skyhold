@@ -4,7 +4,7 @@ extends RefCounted
 
 ## Where the town's files are. Tests point it somewhere else.
 static var folder := "user://town"
-## Tests set these: the time in ms, and how far the device's clock is from UTC in ms.
+## Tests set these: the time in ms, and how far the device's clock is from UTC in ms (of a moment).
 static var clock := Callable()
 static var offset := Callable()
 static var numbers := Callable()
@@ -19,10 +19,11 @@ static func now() -> float:
 	return clock.call() if clock.is_valid() else floorf(Time.get_unix_time_from_system() * 1000)
 
 
-## The device's own time of day against UTC, in ms.
-static func zone() -> float:
+## The device's own time of day against UTC at a moment, in ms. Godot alone only knows what it is now: where
+## the platform can tell it for another date (summer time), `offset` is set to ask it.
+static func zone(at: float) -> float:
 	if offset.is_valid():
-		return offset.call()
+		return offset.call(at)
 	return Time.get_time_zone_from_system().bias * 60000.0
 
 

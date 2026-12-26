@@ -10,6 +10,7 @@ const Core = preload("res://rules/core/state.gd")
 const Hooks = preload("res://rules/core/hooks.gd")
 const Device = preload("device.gd")
 const Check = preload("savecheck.gd")
+const TownClock = preload("clock.gd")
 
 ## The version of the save's layout. A town of the Godot game starts at 1: old web saves are not
 ## read (the owner's answer in docs/proposals/GODOT_MOVE.md). When the layout changes, add a step to
@@ -72,12 +73,13 @@ static func set_s(v: Dictionary) -> void:
 	S = v
 
 
-## A town not founded yet. Its clock starts at the phone's own time of day (clock.gd).
+## A town not founded yet. Its clock starts at the phone's own time of day (clock.gd: follow_phone).
 static func fresh() -> Dictionary:
 	var s := Core.fresh()
 	s.erase("climbV")
 	s.v = float(SAVE_V)
-	s.wt = Device.now() + Device.zone()
+	var now := Device.now()
+	s.wt = now if TownClock.follow_phone else now + Device.zone(now)
 	return s
 
 

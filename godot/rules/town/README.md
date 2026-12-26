@@ -26,10 +26,10 @@ how the rules are written). No nodes, scenes, sound or input. Functions keep the
 | `portal.gd`, `defenses.gd`, `weather.gd`, `wildgate.gd` | same names | portal, attacks on the town, weather, herbs | played |
 | `contracts.gd`, `mist.gd`, `trip.gd`, `party.gd` | parts of `contracts.js`, `mist.js`, `pack.js`, `trip.js`, `tactics.js`, `farstart.js` | notice board, packing, setting out, coming home | played |
 | `aftermath.gd` | parts of `combat.js`, `raidresults.js`, `raiddefense.js` | what a battle's end means for the town | played, with made-up battles |
-| `acts.gd` | parts of `*view.js`, `hero.js`, `interiortalk.js` | what the player's buttons do; talking | played, but not `wear_skin`, `set_look`, `walk_as`, `no_change`, `hero_later` or `hero_news` |
+| `acts.gd` | parts of `*view.js`, `hero.js`, `interiortalk.js` | what the player's buttons do; talking | played |
 | `rooms.gd` | `interiorroom.js`, `interiorwalk.js`, `interiorbuild.js` | rooms, furniture, ways round it | played |
-| `townplaces.gd` | `townplaces.js`, `stonebridgespots.js` | where the town's places are | played, but for `outline` |
-| `townsfolk.gd` | `townsfolk.js` | who is out, and why | `visible`, `folk_role` played; `schedule`, `stroll`, `open_spot` not |
+| `townplaces.gd` | `townplaces.js`, `stonebridgespots.js` | where the town's places are | played |
+| `townsfolk.gd` | `townsfolk.js` | who is out, and why | played: who is out, where each goes and what they do, by the time of day; not where chance alone sends them (`open_spot`) |
 | `js.gd`, `data.gd` | | small helpers; the tables under short names | through the others |
 
 Not here: a battle itself, a trip's hours in the Mist, repairs in the field, where a job's site is placed
@@ -40,6 +40,7 @@ town never has.
 
 ```bash
 GODOT=/path/to/godot node tools/godot-check/town/play.js 24 14   # towns, days, [first seed]
+ZONE=Asia/Kolkata GODOT=... node tools/godot-check/town/play.js 8 12   # the same in another time zone
 GODOT=/path/to/godot node tools/godot-check/town/save.js
 ```
 
@@ -60,6 +61,11 @@ for questions that are only sums (star odds by depth).
   death could not be written down (a full phone) and the fight must wait; `death:unsaved` says who.
 - **The battle side sets** `St.battle`, `St.trip`, `St.trip_fits`, `St.mend_trip`, and hands `aftermath.gd` and
   `trip.gd` plain facts: `{mode, LS, units: [{c, name, hp, max, dead, foe}], gobs, killed, used, saves, haul}`.
-- **The time of day** is the phone's when the town is founded, and does not jump if the phone changes time zone.
+- **The time of day** has one switch, `Clock.follow_phone` in `clock.gd`. `true`, in force until the owner decides: the town
+  follows the phone's time zone, as today's game does. `false`: it keeps the zone it was founded in. Choose before anyone
+  keeps a town: a change shifts the hours of a saved one. Only `clock.gd` turns a moment into an hour or a day.
+- **Summer time:** today's game asks the phone for the offset on the town's own date. Godot only knows it for now, so where
+  summer time exists the town's hours can be one off from today's game for part of the year, unless a scene sets
+  `Device.offset` to ask the phone (or the browser) for a given date.
 - **Files** in `user://town`: `town.sav`, `town-good.sav`, `town-broken.sav`, `deaths.a`, `deaths.b`. Not text and not for
   moving between phones. `SAVE_V` starts at 1; a step in `_upgrade()` must never make the game easier.

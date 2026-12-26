@@ -2,7 +2,7 @@
 // step: what was asked, with which dice, what came of it and what it changed in the save. Its own choices
 // come from dice of their own, so that each seed is another town.
 /* global S, R, conversation, lifted */
-module.exports = ({ seed, days }) => {
+module.exports = ({ seed, days, start }) => {
   const HOUR_ = 36e5,
     mine = seededRng(seed * 7919 + 17),
     rnd_ = n => Math.floor(mine() * n),
@@ -109,10 +109,10 @@ module.exports = ({ seed, days }) => {
     );
 
   // ---------- the start ----------
-  Date.now = () => 1780304400000;
+  Date.now = () => start;
   setS(fresh());
   clockHeld(() => true);
-  setWorld(1780304400000);
+  setWorld(start);
   steps.push({ op: 'start', ...changes() });
   function opening() {
     if (seed % 3 === 0) {
@@ -718,6 +718,31 @@ module.exports = ({ seed, days }) => {
       rule('townGain', 1500);
       if (c.owes) deed('debt_pay', [C(c)], debtPay);
     },
+    lastHour() {
+      // Jail on the hour: a bill nobody can pay, the question answered, then up to its very last hour one by
+      // one, or away for more than the three days a town lives of it.
+      const c = any(home().filter(c => c.tax && !c.jail && !c.owes && !hasJob(c.name)));
+      if (!c || R) return;
+      const pass = h =>
+        step('deeds.tick', [h], h => (setWorld(S.wt + h * HOUR_), [checkBreak(), hapTick()]), {
+          tidy: true,
+        });
+      pass(1); // (nothing is asked while the town has hours to catch up on)
+      step('deeds.bill', [C(c), any([0, 1, 23, 24])], (c, h) => {
+        resident(c).coin = 0;
+        c.tax = { at: S.wt + h * HOUR_ };
+        return null;
+      });
+      const asked = taxAsk();
+      if (!asked.length) return;
+      deed('tax_told', [asked.map(C)], taxTold);
+      if (may(0.5)) pass(any([73, 90, 95, 96, 97, 98, 120]));
+      else pass(any([21, 21.5, 22]));
+      for (let n = 0; n < 5 && one(c.name)?.tax; n++) {
+        rule('taxMark', C(c));
+        pass(1);
+      }
+    },
     newlyweds() {
       // A home given to one, who then marries someone with a home of their own, or with none.
       const [a, b] = home().filter(c => !c.jail && !resident(c).partner && !isHome(c));
@@ -757,13 +782,19 @@ module.exports = ({ seed, days }) => {
     },
     nobody() {
       // Everyone is gone, once in a while: the town stands empty until the portal brings someone.
-      if (may(0.85) || R || trip_) return;
+      if (may(0.8) || R || trip_) return;
       put(
         null,
         'slain',
         allC().map(c => ({ n: c.name, L: 1, by: 'defence', town: 1, at: S.wt })),
       );
       step('bury_left', [], buryLeft, { tidy: true });
+      put(null, 'heroGone', null);
+      step('hero_news', [], () => {
+        const was = S.heroGone;
+        lifted.heroNews();
+        return S.heroGone !== was;
+      });
       for (let n = 0; n < 40 && townEmpty(); n++) {
         step('skip_days', [], skipDays);
         step('deeds.tick', [0], h => (setWorld(S.wt + h * HOUR_), [checkBreak(), hapTick()]), {
@@ -848,7 +879,7 @@ module.exports = ({ seed, days }) => {
     },
     cut() {
       // The game was closed in the middle of a battle: whoever had fallen in it is buried at the start.
-      if (R || allC().length < 5) return;
+      if (R || allC().length < 5 || !home().length) return;
       const a = any(home()),
         b = any(home());
       put(null, 'slain', [
@@ -914,6 +945,40 @@ module.exports = ({ seed, days }) => {
         enter();
         return L.iPath({ x: a[0], y: a[1] }, { x: b[0], y: b[1] }).map(p => [p.x, p.y]);
       });
+    },
+    folkDay() {
+      // (Everyone who can be out, each through a day and the end of the one before.)
+      if (S.plots.every(p => !p || !JOB[p.k])) raise('farm');
+      DEEDS.hire();
+      DEEDS.guard();
+      DEEDS.guard();
+      DEEDS.patrol();
+      const n = () => 1 + rnd_(4);
+      for (const c of allC()) {
+        const day = ['dawn', 'day', 'dusk', 'night'].flatMap(p => Array(n()).fill(p));
+        step('deeds.folk_day', [C(c), [...day.slice(rnd_(4)), ...day]], lifted.folkDay);
+      }
+    },
+    small() {
+      const c = any(allC());
+      if (!c) return;
+      rule('outline', ...any(PLACES.placed.map(([n, ...m]) => [n, m])));
+      step('no_change', [C(c)], lifted.noChange);
+      if (may(0.2)) deed('wear_skin', [C(c), any(SKINS).id], (c, id) => ((c.skin = id), null));
+      if (may(0.2))
+        deed('set_look', [C(c), { hair: rnd_(5), cut: rnd_(4) }], (c, l) => ((c.look = l), null));
+      if (may(0.2)) deed('walk_as', [C(c)], c => ((S.walker = c.name), null));
+      if (may(0.2)) deed('hero_later', [], () => ((S.heroAsked = true), null));
+      if (may(0.3) && S.heroName) {
+        // (Their name goes from the living, as if they had fallen.)
+        for (const h of allC().filter(c => c.hero)) put(h, 'hero', null);
+        if (may(0.7)) put(null, 'heroGone', null);
+        step('hero_news', [], () => {
+          const was = S.heroGone;
+          lifted.heroNews();
+          return S.heroGone !== was;
+        });
+      }
     },
     folk() {
       const all = allC(),
@@ -1348,6 +1413,8 @@ module.exports = ({ seed, days }) => {
     if (may(0.5)) deed('back_to_work', [], () => backToWork());
     for (let n = rnd_(4); n > 0; n--) DEEDS[any(names)]();
     if (S.portal?.held >= 1e4) S.portal.held = 0;
+    if (may(0.15)) DEEDS.folkDay();
+    if (may(0.06)) DEEDS.lastHour();
     if (may(0.06)) DEEDS.jailed(); // (it takes many steps to come to anything: often)
     if (may(0.4)) ask();
     if (

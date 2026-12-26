@@ -325,8 +325,7 @@ static func hero_news() -> bool:
 ## walk has seen (start with {}). Gives { line, note, icon }.
 static func talk_to(
 		talk: Dictionary, hero: Dictionary, c: Dictionary, action: String, r := "") -> Dictionary:
-	var now := Time.get_date_dict_from_unix_time(int(Clock.world_now() / 1000))
-	var day: float = now.year * 10000 + now.month * 100 + now.day
+	var day := Clock.date_of(Clock.world_now())
 	var chats: Dictionary = talk.get_or_add("chats", {})
 	var key := Rel.rk(hero.name, c.name)
 	var history: Array = c.get("memories", [])

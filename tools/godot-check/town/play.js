@@ -2,7 +2,8 @@
 //   GODOT=... node tools/godot-check/town/play.js [towns] [days] [first seed]
 // Two ways: "sync" sets the Godot town to today's after every step (every step is judged alone, so one
 // difference does not hide the next); "run" sets it once, so that a whole game must stay the same.
-process.env.TZ = 'UTC'; // (the Godot town reads its clock in no time zone but the one it was founded in)
+// ZONE=America/New_York: the same in another time zone, each town founded just before its clocks change.
+process.env.TZ = process.env.ZONE || 'UTC';
 const { openGame } = require('../../../tests/rules/lib');
 const path = require('path');
 const { ROOT, project, godot, atOnce, put, get, parted } = require('./lib');
@@ -15,6 +16,22 @@ const NEAR = 1e-12;
 const SKIP = ['id'];
 // The answer is only for the check, or is worded for a web page.
 const UNSAID = new Set(['town_gain', 'found_plain']);
+
+/** When the clocks change here, and to what: [[moment, ms from UTC], ...]. */
+const START = 1780304400000,
+  HOUR = 3600000,
+  ZONE = (() => {
+    const off = at => -new Date(at).getTimezoneOffset() * 60000,
+      list = [[START - 4000 * HOUR, off(START - 4000 * HOUR)]];
+    for (let at = START - 4000 * HOUR; at < START + 12000 * HOUR; at += HOUR / 2)
+      if (off(at) !== list[list.length - 1][1]) list.push([at, off(at)]);
+    return list;
+  })();
+/** The moment a town is founded. */
+const startOf = seed => {
+  const turns = ZONE.slice(1).filter(z => z[0] > START);
+  return turns.length ? turns[seed % turns.length][0] - (20 + ((seed * 37) % 90)) * HOUR : START;
+};
 
 const exact = v =>
   typeof v === 'string' && /^~[0-9a-f]{16}$/.test(v)
@@ -42,16 +59,23 @@ const after = (town, { delta = {}, gone = [] }) => {
   await atOnce(seeds, async seed => {
     const game = await openGame({
       seed: 'play' + seed,
-      init: () => void (Date.now = () => 1780304400000),
+      init: `() => void (Date.now = () => ${startOf(seed)})`,
     });
     const steps = await game.evaluate(
         `async a => { try { globalThis.conversation = (await import(a.talk)).conversation; new Function(a.lifted)(); return (${driver})(a); } catch (e) { throw new Error(e.stack); } }`,
-        { seed, days, talk: 'file://' + path.join(ROOT, 'js/interiortalk.js'), lifted: lifted() },
+        {
+          seed,
+          days,
+          start: startOf(seed),
+          talk: 'file://' + path.join(ROOT, 'js/interiortalk.js'),
+          lifted: lifted(),
+        },
       ),
       errors = await game.close();
     if (errors.length) throw new Error(errors[0]);
-    const name = 'play' + seed;
+    const name = 'play' + (process.env.ZONE || '').replace(/\W/g, '') + seed;
     put(name + '.steps', steps);
+    put(name + '.world', [{ start: startOf(seed), zone: ZONE }]);
     for (const way of ['sync', 'run']) {
       const said = await godot('play', name, way),
         got = get(`${name}.${way}`),

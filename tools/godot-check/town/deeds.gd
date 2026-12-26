@@ -186,3 +186,42 @@ static func duel(a: Dictionary, b: Dictionary) -> String:
 	var got: String = Hold.town_action("duel", a, b)
 	D.TOURNAMENT.on = false
 	return got
+
+
+static func bill(c: Dictionary, hours: float) -> void:
+	Hold.resident(c).coin = 0.0
+	c.tax = {"at": St.S.wt + hours * Clock.HOUR}
+
+
+## Where someone goes and what they do there, through these phases of the day (folkDay in lifted.js).
+static func folk_day(c: Dictionary, phases: Array) -> Array:
+	var m := {}
+	var stop := -1
+	var out := []
+	for phase: String in phases:
+		var to := Townsfolk.schedule(c, phase)
+		if to.has("home"):
+			out.append(["home", to.home, to.side, to.duty, to.pose])
+		elif to.has("at"):
+			out.append([to.at, to.side, to.duty, to.pose])
+		elif Townsfolk.folk_role(c).r == "patrol":
+			stop = (stop + 1) % Townsfolk.BEAT.size()
+			var b: Variant = Townsfolk.BEAT[stop]
+			out.append((["spot"] + b if b is Array else [b]) + ["patrol"])
+		else:
+			var s := Townsfolk.stroll(m, c, phase, [0, 1, 2])
+			if s.has("stay"):
+				out.append(["stay", "resting", "Sit"])
+			elif s.has("at"):
+				out.append([s.at, s.duty, s.pose])
+			elif s.has("stall"):
+				m.browsed = true
+				out.append(["stall"])
+			elif s.has("spot"):
+				# (Somewhere round their haunt.)
+				var h: Array = Townsfolk.HAUNTS[c.pers]
+				var near := absf(s.spot[0] - h[0]) <= 8 and absf(s.spot[1] - h[1]) <= 1
+				out.append(["spot"] + (h if near else s.spot))
+			else:
+				out.append(["open"])
+	return out
