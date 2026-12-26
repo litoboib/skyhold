@@ -218,13 +218,34 @@ func _clock() -> void:
 			var t := Time.get_ticks_usec()
 			battle.step(_every / 4)
 			sums.all = sums.get("all", 0) + Time.get_ticks_usec() - t
-			for part: Array in [["light", battle._light.bind(battle.look)], ["props", battle.props.step.bind(0.0)], ["fighters", battle.fighters.step.bind(0.0, 0.0)], ["floor", battle.marks.step]]:
+			var figures: Array = battle.fighters.get_children().filter(func(f: Node) -> bool: return f is Fighter and f.visible)
+			for part: Array in [
+				["light", battle._light.bind(battle.look)],
+				["props", battle.props.step.bind(0.0)],
+				["fighters", battle.fighters.step.bind(0.0, 0.0)],
+				["limbs", func() -> void:
+					for f: Fighter in figures:
+						if f._figure:
+							f._figure._player.advance(0.001)],
+				["bones", func() -> void:
+					for f: Fighter in figures:
+						if f._figure:
+							f._figure.bones.force_update_all_bone_transforms()],
+				["marks drawn", battle.marks._draw_all.bind(battle.marks._pen)],
+				["marks laid", battle.marks._pen.flat.bind(battle.marks.mesh)],
+				["effects", battle.effects.step.bind(0.0)],
+				["place", battle.place.step.bind(battle.look)],
+				["fog", battle._fog],
+				["over", battle.over.step.bind(0.0)],
+				["bars and numbers", battle.over._draw_face],
+			]:
 				t = Time.get_ticks_usec()
 				part[1].call()
 				sums[part[0]] = sums.get(part[0], 0) + Time.get_ticks_usec() - t
 	for part: String in sums:
-		print("%s %.2f ms" % [part, sums[part] / 1000.0 / n])
-	get_tree().quit()
+		print("clock: %s %.3f ms" % [part, sums[part] / 1000.0 / n])
+	if not OS.has_feature("web"):
+		get_tree().quit()
 
 
 # One effect by itself: the fight goes back to where all three champions stand together, and holds still there.

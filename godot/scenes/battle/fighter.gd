@@ -346,9 +346,7 @@ func _rest(gone: float) -> void:
 		_lean.position = Vector3(0, tilt * (0.17 + 0.016 * sin(R.t * 3 + o.x)), tilt * 0.66)
 	elif _lean.position.z:
 		_lean.transform = Transform3D.IDENTITY
-	for h in _figure.held:
-		if h:
-			h.visible = tilt < 0.45
+	_figure.put_away(tilt >= 0.45)
 	ringed = not o.dead and not sleeping
 	var sits: bool = Fray.yes(R.get("rest")) and not o.dead and o.get("state") != "march"
 	_sat = clampf(_sat + gone * (2.4 if sits else -4.0), 0, 1)

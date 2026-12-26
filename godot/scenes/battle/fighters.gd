@@ -11,6 +11,7 @@ var _all := {}  # by Fray.id
 var _rings := MultiMesh.new()
 var _circle := MultiMeshInstance3D.new()
 var _first := true
+var _wait := 0
 
 
 static func rigs() -> Dictionary:
@@ -65,22 +66,23 @@ func step(dt: float, gone: float) -> void:
 		f.fade(0.35 if Fray.num(u, "hid") > 0 else (0.45 if heals and not Fray.apart(u, aim.u) < aim.ring.r else 1.0))
 	if _first:
 		_ready_soon(lead, keep)
-	for g: Dictionary in R.gobs:
-		if g.get("breach"):
-			continue
-		var show: bool = R.t >= Fray.num(g, "spawnAt") and Fray.in_sight(g)
+	for g in Fray.lit:
 		var f: Fighter = _all.get(g.get("vid"))
-		if not f and not show:
-			continue
 		if not f:
 			f = _get_or_make(g, true)
 			_first = false
 		keep[Fray.id(g)] = true
-		if show:
-			f.step(dt, gone)
-		f.visible = show and not g.get("risen") and not (g.dead and f.look.get("ghost")) and _seen(f.position, light, 1.6 if g.get("boss") else 1.0)
-	if not _first:
-		_ready_soon(lead, keep)
+		f.step(dt, gone)
+		f.visible = not g.get("risen") and not (g.dead and f.look.get("ghost")) and _seen(f.position, light, 1.6 if g.get("boss") else 1.0)
+	# Now and then: who is out of sight but still there, and who may soon be seen.
+	_wait = (_wait + 1) % 4
+	if not _wait:
+		for g: Dictionary in R.gobs:
+			if g.has("vid") and not keep.has(g.vid) and _all.has(g.vid) and not g.get("breach"):
+				_all[g.vid].visible = false
+				keep[g.vid] = true
+		if not _first:
+			_ready_soon(lead, keep)
 	_first = false
 	for k: Dictionary in Fray.list(R, "clones"):
 		var id := Fray.id(k)
@@ -100,9 +102,13 @@ func step(dt: float, gone: float) -> void:
 		f.step(dt, gone)
 		f.visible = _seen(f.position, light)
 	for id: int in _all.keys():
-		if not keep.has(id):
-			_all[id].queue_free()
-			_all.erase(id)
+		if keep.has(id):
+			continue
+		if _all[id].monster and _wait:
+			_all[id].visible = false
+			continue
+		_all[id].queue_free()
+		_all.erase(id)
 	_ring()
 
 

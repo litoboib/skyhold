@@ -120,9 +120,7 @@ static func fuse_ring(x: Pen, g: Dictionary) -> void:
 static func floor(x: Pen) -> void:
 	for s: Dictionary in Fray.list(Fray.R, "snares"):
 		_snare(x, s)
-	for g: Dictionary in Fray.R.gobs:
-		if g.dead or not Fray.shown(g):
-			continue
+	for g in Fray.up:
 		if g.get("lay"):
 			# While a kobold lays one: the ring closes round its feet.
 			var snare: Dictionary = Fray.looks().trick.snare
