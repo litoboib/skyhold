@@ -202,7 +202,7 @@ static func opening_on(skip := false) -> void:
 	St.save()
 
 
-## The street is held (aftermath.gd: street_finish, which saves).
+## The street is held (rules/battle/openingstreet.gd, which saves).
 static func opening_held() -> void:
 	if St.S.has("opening"):
 		St.S.opening.step = "out"
@@ -232,7 +232,7 @@ static func opening_set_out(names: Array) -> bool:
 	return true
 
 
-## A journey into the dungeon is over, won or not (aftermath.gd: dungeon_finish, which saves).
+## A journey into the dungeon is over, won or not (rules/battle/raidresults.gd, which saves).
 static func opening_home(won := false) -> void:
 	if _step() == "fight":
 		var o: Dictionary = St.S.opening

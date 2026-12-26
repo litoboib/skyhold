@@ -6,6 +6,7 @@ extends RefCounted
 
 const D = preload("data.gd")
 const J = preload("js.gd")
+const Num = preload("res://rules/core/num.gd")
 const St = preload("state.gd")
 const Homes = preload("homes.gd")
 const Wander = preload("wander.gd")
@@ -104,7 +105,7 @@ static func schedule(c: Dictionary, phase: String) -> Dictionary:
 
 # Those who go to the inn for the night do not all stand in one spot before it.
 static func _lane(c: Dictionary) -> float:
-	return (c.name.unicode_at(0) % 7 - 3) * 0.6
+	return (Num.letters(c.name)[0] % 7 - 3) * 0.6
 
 
 ## The duty shown while someone is on the way to where schedule() says.

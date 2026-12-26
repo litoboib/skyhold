@@ -123,20 +123,31 @@ module.exports = ({ seed, days, start, whole }) => {
     rule('openingChoose');
     if (may(0.5)) {
       // (rename() in js/openingview.js)
-      const name = any(['Łucja', 'Bo-Ri', 'x1', '', 'A name far too long for anyone', 'Анна Ли']);
+      // (The rare letters count twice in JavaScript.)
+      const names = [
+        '𠮷田',
+        'Łucja',
+        'Bo-Ri',
+        'x1',
+        '',
+        'A name far too long for anyone',
+        'Анна Ли',
+      ];
       const i = rnd_(5);
-      step('opening_rename', [i, name], (i, name) => {
-        const five = S.opening.five,
-          c = five[i];
-        name = name.trim();
-        if (name === c.name) return '';
-        let why = heroNameWhy_(name);
-        if (!why && five.some(o => o !== c && o.name === name)) why = t('hero.why.taken', { name });
-        if (why) return why;
-        S.used.push((c.name = name));
-        save();
-        return '';
-      });
+      for (const name of ['𠮷' + 'a'.repeat(HERO.nameMax - 1), any(names)])
+        step('opening_rename', [i, name], (i, name) => {
+          const five = S.opening.five,
+            c = five[i];
+          name = name.trim();
+          if (name === c.name) return '';
+          let why = heroNameWhy_(name);
+          if (!why && five.some(o => o !== c && o.name === name))
+            why = t('hero.why.taken', { name });
+          if (why) return why;
+          S.used.push((c.name = name));
+          save();
+          return '';
+        });
     }
     step('opening_take', [rnd_(5)], i => openingTake(i), { tidy: true });
     rule('openingGift');
@@ -231,25 +242,34 @@ module.exports = ({ seed, days, start, whole }) => {
   }
   /** Who may go through the portal, and whose work waits (fight() in js/combat.js); the battle itself is put away. */
   function portal() {
-    const home_ = allC().filter(c => !isOut(c.name)),
-      kind = any(['all', 'deep', 'out', 'work', 'nobody', 'busy']),
-      own = S.champs.map(c => c.name);
-    let team = home_.slice(0, 1 + rnd_(PARTY_MAX)),
-      L = 1;
-    if (kind === 'all') team = allC();
-    if (kind === 'deep') L = partyCap() + 1 + rnd_(3);
-    if (kind === 'out') team = allC().filter(c => isOut(c.name));
-    if (kind === 'work') team = home_.filter(c => isWorker(c.name) || isGuard(c.name));
-    if (kind === 'nobody') team = [];
+    const all = allC(),
+      home_ = all.filter(c => !isOut(c.name)),
+      out = all.filter(c => isOut(c.name)),
+      own = S.champs.map(c => c.name),
+      kinds = {
+        some: home_.slice(0, 1 + rnd_(PARTY_MAX)),
+        many: all.length > PARTY_MAX && all,
+        deep: home_.slice(0, 2),
+        out: out.length && [...home_.slice(0, 2), ...out.slice(0, 2)],
+        work: home_.filter(c => isWorker(c.name) || isGuard(c.name)).slice(0, PARTY_MAX),
+        nobody: [],
+        busy: home_.slice(0, 2),
+      },
+      // (Whoever could be out of the way is met rarely: take it when it is there.)
+      kind =
+        kinds.out && may(0.5)
+          ? 'out'
+          : any(Object.keys(kinds).filter(k => k !== 'out' && kinds[k])),
+      team = kinds[kind];
     const names = team.map(c => c.name);
     // (The town is as it was afterwards, but for what the portal itself changed.)
-    step('deeds.portal', [names, own, L, kind === 'busy'], (names, own, L, busy) => {
+    step('deeds.portal', [names, own, kind], (names, own, kind) => {
       const all = allC();
       S.champs = all.filter(c => names.includes(c.name));
       S.bench = all.filter(c => !names.includes(c.name));
       S.last = 'win';
-      RUN.busy = busy;
-      fight(L);
+      RUN.busy = kind === 'busy';
+      fight(kind === 'deep' ? partyCap() + 1 : 1);
       const got = [!!R, S.last];
       putAway();
       S.champs = all.filter(c => own.includes(c.name));
@@ -268,21 +288,32 @@ module.exports = ({ seed, days, start, whole }) => {
     dead: r.units.filter(u => u.dead).map(u => [u.name, u.foe || '']),
   });
   function setOut() {
+    if (whole) {
+      // (A party that can live through all of it.)
+      S.champs.forEach(c => {
+        put(c, 'star', 5);
+        step('deeds.climb', [C(c), 60], (c, f) => (setFloor(c, f), null));
+      });
+      step('deeds.gift', [{ food: 200, wood: 60 }], g => {
+        for (const k in g) S.res[k] = (S.res[k] || 0) + g[k];
+        return null;
+      });
+    }
     const o = {
       region: any(['woods', 'frost']),
-      fed: any([2, 4, 7]),
+      fed: whole ? 7 : any([2, 4, 7]),
       kits: rnd_(4),
       lantern: may(0.5),
       frame: may(0.5),
-      far: any(['half', 'far', 'near']),
+      far: whole ? 'near' : any(['half', 'far', 'near']),
       contract: may(0.7) ? any(board(S, any(['woods', 'frost']))).kind : undefined,
     };
     rule('tripWhy', S.champs.map(C));
     step('shortage', [{ '@S': 1 }, expeditionPlan(S.champs.length, o)], shortage);
-    // (Over in a day or two, by a clock set forward, unless WHOLE=1: a whole trip takes minutes to play.)
+    // (Over in a day, now and then two, by a clock set forward, unless WHOLE=1: a whole trip takes minutes to play.)
     step(
       'deeds.set_out',
-      [o, whole ? TRIP.days : 1 + rnd_(2)],
+      [o, whole ? TRIP.days : may(0.2) ? 2 : 1],
       (_, days) =>
         fights.cut(() => {
           fight(1, o);
@@ -459,9 +490,11 @@ module.exports = ({ seed, days, start, whole }) => {
     rule('potionsMost', C(c), any(POTIONS));
     rule('brewCost', any(POTIONS), 1 + rnd_(5));
     if (c.eq?.main) rule('enchCost', { '@worn': [c.name, 'main'] });
+    // (Where in the lane someone stands before the inn, by the first letter of their name: townsfolk.js.)
+    step('deeds.lane', [C(c)], c => ((c.name.charCodeAt(0) % 7) - 3) * 0.6);
     step('repair_cost', [Object.keys(c.eq || {}).map(s => ({ '@worn': [c.name, s] }))], repairCost);
     step('expedition_plan', [1 + rnd_(5), plan_()], expeditionPlan);
-    step('preview_load', [{ '@S': 1 }, expeditionPlan(3, plan_())], previewLoad);
+    step('deeds.preview_load', [expeditionPlan(3, plan_())], p => previewLoad(S, p));
     step('at_spot', [any(Object.keys(LEISURE.spots))], atSpot);
     rule('relicOf', 1 + rnd_(99));
     {
@@ -1092,6 +1125,8 @@ module.exports = ({ seed, days, start, whole }) => {
         l.forEach(it => it && (it.durability = n));
         return null;
       });
+      for (let n = own.length; n > 0; n -= 1 + rnd_(3))
+        step('repair_cost', [own.slice(0, n)], repairCost);
       deed('town_repair', [own], townRepair);
     },
     enchant() {

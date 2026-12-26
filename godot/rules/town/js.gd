@@ -2,10 +2,11 @@ extends RefCounted
 ## Small helpers that make GDScript count, compare and write numbers as the web game does, so that
 ## a rule translated here gives the same answer.
 
+const Num = preload("res://rules/core/num.gd")
+
 ## Math.round: halves go up (GDScript's round() sends -2.5 to -3).
 static func rounded(x: float) -> float:
-	var f := floorf(x)
-	return f + (1 if x - f >= 0.5 else 0)
+	return Num.jsround(x)
 
 
 static func down(x: float) -> float:
@@ -96,22 +97,10 @@ static func i32(x: int) -> int:
 	return x - 0x100000000 if x >= 0x80000000 else x
 
 
-static func imul(a: int, b: int) -> int:
-	return i32(i32(a) * i32(b))
-
-
 # ---------- text as the web counts it (UTF-16) ----------
 
-static func codes(s: String) -> PackedInt32Array:
-	var raw := s.to_utf16_buffer()
-	var out := PackedInt32Array()
-	for i in range(0, raw.size(), 2):
-		out.append(raw.decode_u16(i))
-	return out
-
-
 static func length(s: String) -> int:
-	return codes(s).size()
+	return Num.length(s)
 
 
 # ---------- checking a save ----------

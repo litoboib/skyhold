@@ -62,6 +62,27 @@ static func level_mon(L: float) -> Dictionary:
 	}
 
 
+## Whether the party can go through the portal to level L now: a whole party that is not too large, its least-climbed
+## member at most one level below, and nobody of it out in the Mist, for they cannot be in two places.
+static func can_fight(L: float) -> bool:
+	var party: Array = State.S.champs
+	return not (
+		State.RUN.busy or not party or party.size() > Tables.PARTY_MAX or L > Combat.party_cap()
+		or party.any(func(c: Dictionary) -> bool: return Link.is_out.call(c.name))
+	)
+
+
+## The map's button (fight() in js/combat.js): the party goes to level L, or with mist (what is packed) on a trip.
+static func fight(L: float, mist: Variant = null) -> void:
+	if not can_fight(L):
+		return
+	State.S.last = ""
+	start_dungeon(L, mist)
+	# They are on their way (a trip can be refused): whatever work they had waits for them.
+	if State.RUN.busy:
+		Link.leave_jobs.call(State.S.champs.map(func(c: Dictionary) -> String: return c.name))
+
+
 ## A dungeon level, fought in real time. Monsters grow 10% per level (mon() in combat.gd). mist: what is packed for a
 ## trip into the Mist, {kits, lantern, frame, region, fed, far, contract}.
 static func start_dungeon(L: float, mist: Variant = null) -> void:

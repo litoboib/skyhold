@@ -1,25 +1,20 @@
 extends RefCounted
-## The party's layout (js/tactics.js) and how far out it is sent when the player has not said
-## (js/farstart.js).
+## MOVED: the party's layout is in rules/battle/tactics.gd, how far it is sent in rules/battle/tripodds.gd (js/tactics.js, js/farstart.js). Only one-line forwards for the screens are left here;
+## this file goes when they call the other themselves.
 
-const FORMATIONS := ["ranks", "wedge", "arc"]
-const PRIORITIES := ["assist", "finish", "guard"]
+const Tactics = preload("res://rules/battle/tactics.gd")
+const TripOdds = preload("res://rules/battle/tripodds.gd")
+
+## moved: Tactics.FORMATIONS and Tactics.PRIORITIES of rules/battle/tactics.gd
+const FORMATIONS = Tactics.FORMATIONS
+const PRIORITIES = Tactics.PRIORITIES
 
 
-## The formation and priority a town has chosen.
+## moved: call rules/battle/tactics.gd
 static func party_plan(s: Dictionary) -> Dictionary:
-	return {
-		"formation": s.formation if FORMATIONS.has(s.get("formation")) else FORMATIONS[0],
-		"priority": s.priority if PRIORITIES.has(s.get("priority")) else PRIORITIES[0],
-	}
+	return Tactics.party_plan(s)
 
 
-## Where a party's trip starts out for, and why it is not the far edge ("" when it is): only halfway
-## while the town has yet to bring a trip home, and whenever nobody going has more than 1 star. Far
-## out is where parties die, so it is the player who sends the new and the weak there.
+## moved: call rules/battle/tripodds.gd
 static func far_start(s: Dictionary) -> Dictionary:
-	if not s.get("tripsHome", 0.0):
-		return {"far": "half", "why": "first"}
-	if s.champs.size() and s.champs.all(func(c): return c.star <= 1):
-		return {"far": "half", "why": "weak"}
-	return {"far": "far", "why": ""}
+	return TripOdds.far_start(s)

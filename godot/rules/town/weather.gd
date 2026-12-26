@@ -3,14 +3,15 @@ extends RefCounted
 
 const D = preload("data.gd")
 const J = preload("js.gd")
+const Num = preload("res://rules/core/num.gd")
 const Clock = preload("clock.gd")
 const Wild = preload("wildgate.gd")
 
 
 static func _roll(k: float, i: float) -> float:
 	var x := J.i32(J.i32(k * 31 + i * 977) ^ 0x5bd1e995)
-	x = J.imul(x ^ (J.u32(x) >> 15), 2246822507)
-	x = J.imul(x ^ (J.u32(x) >> 13), 3266489909)
+	x = Num.imul(x ^ (J.u32(x) >> 15), 2246822507)
+	x = Num.imul(x ^ (J.u32(x) >> 13), 3266489909)
 	return J.u32(x ^ (J.u32(x) >> 16)) / 4294967296.0
 
 
