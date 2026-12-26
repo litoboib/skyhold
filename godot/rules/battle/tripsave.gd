@@ -56,6 +56,7 @@ static func save_owed() -> bool:
 class Shape:
 	extends RefCounted
 	static var _fields := {}  # {"Body": {field: its first value}}
+	static var _rows := {}  # {"Body": the same as lists: [names, first values, names as text]}
 
 	static func make(kind: String) -> RefCounted:
 		return F.Battle.new() if kind == "Battle" else F.Body.new() if kind == "Body" else F.Fog.new()
@@ -69,6 +70,13 @@ class Shape:
 					got[p.name] = one.get(p.name)
 			_fields[kind] = got
 		return _fields[kind]
+
+	static func rows(kind: String) -> Array:
+		if not _rows.has(kind):
+			var first := fresh(kind)
+			# (As StringName: Godot finds a field by one much quicker.)
+			_rows[kind] = [first.keys().map(func(k: String) -> StringName: return StringName(k)), first.values(), first.keys()]
+		return _rows[kind]
 
 
 # ---------- does the trip fit the town? ----------
@@ -115,6 +123,18 @@ static func _sound(v: Variant, seen: Dictionary) -> bool:
 		return p is Array and p.size() == 2 and _sound(p[0], seen) and _sound(p[1], seen)
 	if v.get("list") is Array:
 		return v.list.all(func(x: Variant) -> bool: return _sound(x, seen))
+	if v.has("keys"):
+		if not v.keys is Array or not v.get("vals") is Array or v.keys.size() != v.vals.size():
+			return false
+		if v.has("of"):
+			if not ["Battle", "Body", "Fog"].has(v.of):
+				return false
+			var known := Shape.fresh(v.of)
+			if not v.keys.all(func(k: Variant) -> bool: return known.has(k)):
+				return false
+		var fine := func(x: Variant) -> bool: return _sound(x, seen)
+		return v.keys.all(fine) and v.vals.all(fine)
+	# (From here on: trips saved on 26 December 2026 and before, in pairs.)
 	if v.get("pairs") is Array:
 		return v.pairs.all(pair)
 	if not ["Battle", "Body", "Fog"].has(v.get("of")) or not v.get("has") is Array or not v.has.all(pair):
@@ -181,6 +201,9 @@ static func pack(r: F.Battle) -> Variant:
 	return Packer.new().put(r)
 
 
+## (A save is made every couple of seconds in a fight: this must be quick. Names and values are copied as whole lists, and
+## only what is not plain in them is looked at. Lists, not tables: the order must last, and some ways of writing a table to a
+## file sort its names.)
 class Packer:
 	extends RefCounted
 	var _ids := {}  # {a body: its number, or the look of a list or table: [[it, its number], ...]}
@@ -188,6 +211,10 @@ class Packer:
 
 	func put(v: Variant) -> Variant:
 		match typeof(v):
+			TYPE_ARRAY, TYPE_DICTIONARY:
+				return _many(v)
+			TYPE_OBJECT:
+				return _body(v)
 			TYPE_FLOAT:
 				return v if is_finite(v) else {num = str(v)}
 			TYPE_STRING_NAME:
@@ -195,53 +222,72 @@ class Packer:
 			TYPE_PACKED_BYTE_ARRAY:
 				return {bytes = Marshalls.raw_to_base64(v)}
 			TYPE_PACKED_INT32_ARRAY, TYPE_PACKED_FLOAT64_ARRAY:
-				return {id = _next(), list = Array(v)}
-			TYPE_OBJECT:
-				return _body(v)
-			TYPE_ARRAY, TYPE_DICTIONARY:
-				return _many(v)
+				_n += 1
+				return {id = _n, list = Array(v)}
 			TYPE_CALLABLE:
 				return null
 		return v
-
-	func _next() -> int:
-		_n += 1
-		return _n
 
 	func _body(v: Variant) -> Variant:
 		if v == null:
 			return null
 		if _ids.has(v):
 			return {ref = _ids[v]}
-		var id := _next()
+		_n += 1
+		var id := _n
 		_ids[v] = id
 		var kind := "Battle" if v is F.Battle else "Body" if v is F.Body else "Fog"
-		var first := Shape.fresh(kind)
-		# (A list, not a table: the order must last, and some ways of writing a table to a file sort its names.)
-		var got := []
-		for k: String in first:
-			var now: Variant = v.get(k)
+		var rows := Shape.rows(kind)
+		var first: Array = rows[1]
+		var names: Array = rows[2]
+		var keys := []
+		var vals := []
+		var it: Object = v
+		var i := -1
+		for field: StringName in rows[0]:
+			i += 1
+			var now: Variant = it.get(field)
 			# (What is as it was at first need not be said. A list or a table is, unless it is empty: it may be shared.)
-			if typeof(now) >= TYPE_DICTIONARY and now or typeof(now) < TYPE_DICTIONARY and not is_same(now, first[k]):
-				got.append([k, put(now)])
-			elif now == null and first[k] != null:
-				got.append([k, null])
-		return {id = id, of = kind, has = got}
+			if is_same(now, first[i]):
+				continue
+			var sort := typeof(now)
+			if sort <= TYPE_STRING and (sort != TYPE_FLOAT or is_finite(now)):
+				keys.append(names[i])
+				vals.append(now)
+			elif sort < TYPE_DICTIONARY or now:
+				keys.append(names[i])
+				vals.append(put(now))
+		return {id = id, of = kind, keys = keys, vals = vals}
 
 	func _many(v: Variant) -> Variant:
 		var look := hash(v)
-		var alike: Array = _ids.get_or_add(look, [])
-		for one: Array in alike:
-			if is_same(one[0], v):
-				return {ref = one[1]}
-		var id := _next()
-		alike.append([v, id])
+		if _ids.has(look):
+			for one: Array in _ids[look]:
+				if is_same(one[0], v):
+					return {ref = one[1]}
+		else:
+			_ids[look] = []
+		_n += 1
+		var id := _n
+		_ids[look].append([v, id])
 		if v is Array:
-			return {id = id, list = v.map(put)}
-		var pairs := []
-		for k: Variant in v:
-			pairs.append([put(k), put(v[k])])
-		return {id = id, pairs = pairs}
+			var list := Array(v.duplicate(), TYPE_NIL, "", null)
+			_plain(list)
+			return {id = id, list = list}
+		var keys: Array = v.keys()
+		var vals: Array = v.values()
+		_plain(keys)
+		_plain(vals)
+		return {id = id, keys = keys, vals = vals}
+
+	## What is not plain in this list (another list, a body, a number without end) is put in its place as data.
+	func _plain(list: Array) -> void:
+		var i := -1
+		for one: Variant in list:
+			i += 1
+			var sort := typeof(one)
+			if sort > TYPE_STRING or sort == TYPE_FLOAT and not is_finite(one):
+				list[i] = put(one)
 
 
 ## The battle in such data, which may have been a text in between.
@@ -269,6 +315,12 @@ class Unpacker:
 			for x: Variant in v.list:
 				list.append(take(x))
 			return list
+		if v.has("keys"):
+			var it: Variant = Shape.make(v.of) if v.has("of") else {}
+			_refs[id] = it
+			for i in v.keys.size():
+				_give(it, take(v.keys[i]), take(v.vals[i]))
+			return it
 		if v.has("pairs"):
 			var table := {}
 			_refs[id] = table
@@ -279,10 +331,13 @@ class Unpacker:
 		var one := Shape.make(v.of)
 		_refs[id] = one
 		for pair: Array in v.has:
-			var k: String = pair[0]
-			var x: Variant = take(pair[1])
-			if x is Array and one.get(k) is Array[F.Body]:
-				one.get(k).assign(x)
-			else:
-				one.set(k, x)
+			_give(one, pair[0], take(pair[1]))
 		return one
+
+	func _give(it: Variant, k: Variant, x: Variant) -> void:
+		if it is Dictionary:
+			it[k] = x
+		elif x is Array and it.get(k) is Array[F.Body]:
+			it.get(k).assign(x)
+		else:
+			it.set(k, x)
