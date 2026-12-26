@@ -26,7 +26,8 @@ again.hidden = true;
 document.body.appendChild(again);
 // aside: the question the player put aside in the field. told: what an answer came to, in town.
 let aside = /** @type {any} */ (null),
-  told = '';
+  told = '',
+  back = false; // the card was open in town when a fight put the question away
 
 // (Their second answer is already to walk on.)
 const OWNWAY = ['vein', 'traveler', 'stone'];
@@ -145,10 +146,17 @@ export function findsDraw() {
     raidHide(again, true);
     aside = null;
     if (dlg.open && dlg.classList.contains('field')) return hide();
+    // (Put away while they fight, and back for the answer when it is over.)
+    if (r?.mist.held) back ||= dlg.open && !told;
+    else if (back) {
+      back = false;
+      if (openFind()) return;
+    }
     if (dlg.open && r) draw(r);
     else if (dlg.open && !told) hide();
     return;
   }
+  back = false;
   const clear = !!ask && !hunted(r) && !packIsOpen() && !miniIsOpen() && !potsOpen();
   if (aside !== ask) aside = null;
   raidHide(again, !clear || !aside);

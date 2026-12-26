@@ -716,7 +716,7 @@
   "rules/money.test.js: every price is five times what it was in gold": 0.1,
   "rules/money.test.js: half of all the town receives fills the portal, and no odd crystal is lost": 0.2,
   "rules/money.test.js: monsters in the Mist carry about a sixth of what they did, and bosses always carry theirs": 0.2,
-  "rules/money.test.js: only a dungeon win pays crystals; turning back at once does not": 0.2,
+  "rules/money.test.js: only a dungeon win pays crystals; a party beaten at once is paid none": 0.2,
   "rules/money.test.js: strollers and patrols find goods, never money": 0.7,
   "rules/money.test.js: the daily tournament is on hold, and every promise can be kept without it": 0.2,
   "rules/money.test.js: the pay reaches those who came home, and a lost party brings nothing": 0.2,

@@ -42,7 +42,8 @@ export const TEXT = {
   'find.later': 'Put aside',
   'find.again': 'They are asking',
   'find.answer': 'Answer them',
-  'find.waits': 'They wait {n} more min',
+  'find.waits': 'In {n} min they choose the careful way',
+  'find.own': 'No word came from you, so they chose the careful way.',
   'find.fight': 'They are fighting: answer when it is over',
   'find.danger': 'Dangerous',
   'find.vein.strike': 'Strike it: ◆ {n}',
@@ -867,7 +868,6 @@ export const TEXT = {
   'raid.breachedMany': '{n} monsters have broken into town!',
   'raid.held': 'Your champions held the line: all {n} {mon} were stopped before the gate.',
   'raid.brokeIn': '{b} of {n} {mon} broke into town. {dmg}',
-  'raid.brokeInBack': 'The defenders fell back and {b} of {n} {mon} broke into town. {dmg}',
   'raid.fallenDefending': 'Fallen defending the town: {names}. Their gear was saved to your stash.',
   'raid.anotherWave': 'The dungeon is still breaking: another wave of invaders is coming.',
   'raid.brokeOpen': 'The dungeon broke open. {head}',
@@ -877,8 +877,6 @@ export const TEXT = {
     'Level {level} cleared: the town is free! All {n} goblins were driven out. The champions return with {loot} and {drops} pieces of gear.',
   'raid.cleared':
     'Level {level} cleared! The champions return with {loot} and a new piece of gear.',
-  'raid.retreated':
-    'The party retreated after defeating {killed} of {n} {mon}. They bring home a quarter of the loot: {loot}.',
   'raid.beaten':
     'The party was beaten back after defeating {killed} of {n} {mon}. They bring home a quarter of the loot: {loot}.',
   'raid.gear': 'Gear found, now in your stash (wear it from Inventory): {items}.',
@@ -896,7 +894,6 @@ export const TEXT = {
     'Half of these crystals fill the portal, which calls new champions. At this level, the next win today would pay ◆{n}.',
   'raid.nextNone': 'Winning this level again today would pay no more crystals.',
   'raid.leave': '🏁 Leave',
-  'raid.retreat': 'Retreat',
   'raid.liberated': '{name} liberated!',
   'raid.stopped': '{name} stopped',
   'raid.waveOver': '{name} is over',
@@ -2167,6 +2164,7 @@ export const TEXT = {
   'soc.quest.ready': 'Ready in the Town Journal',
   'soc.quest.underway': 'In progress',
   'soc.quest.help': 'Will you help?',
+  'soc.quest.thanks': 'Thank you. I will not forget it.',
   'soc.quest.trust': 'I trust you. Ask me about my personal quest.',
   'soc.noRumor': 'The old well is where I go to hear the news.',
   'inv.legend': 'Legend of the town',

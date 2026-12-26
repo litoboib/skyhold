@@ -244,32 +244,34 @@ module.exports = {
     },
   ),
 
-  'the job’s question passed by says whether they will ask again': out(async game => {
-    const r = await game.evaluate(() => {
-      const run = ready(),
-        m = run.mist,
-        L = run.lead,
-        was = run.t,
-        pass = left => {
-          Object.assign(m, { finds: [], ask: null, auto: false, met: 0, askIn: 0 });
-          m.contract = { ...board(S, 'woods')[0], x: L.x, y: L.y };
-          run.t = m.duration - left * m.hour;
-          tickFinds(run, 0.05);
-          if (m.ask?.kind !== 'job') return 'not asked';
-          run.t = m.ask.until;
-          tickFinds(run, 0.05);
-          const line = m.log[0].text,
-            title = m.contract.title;
-          return ['last', 'job'].find(k => line === t('find.passed.' + k, { title })) || line;
-        },
-        // (Asked again after a while, they need the time to wait for an answer once more.)
-        need = ASK.jobAgain + 2 * ASK.wait,
-        out = [pass(need + 0.5), pass(need - 0.5)];
-      run.t = was;
-      return out;
-    });
-    eq(r, ['job', 'last'], 'with time for another question, and without');
-  }),
+  'the job’s question unanswered is asked again, and the last time they choose the careful way':
+    out(async game => {
+      const r = await game.evaluate(() => {
+        const run = ready(),
+          m = run.mist,
+          L = run.lead,
+          was = run.t,
+          pass = left => {
+            Object.assign(m, { finds: [], ask: null, auto: false, met: 0, askIn: 0 });
+            m.contract = { ...board(S, 'woods')[0], x: L.x, y: L.y };
+            run.t = m.duration - left * m.hour;
+            tickFinds(run, 0.05);
+            if (m.ask?.kind !== 'job') return 'not asked';
+            run.t = m.ask.until;
+            tickFinds(run, 0.05);
+            if (m.contract.done) return m.contract.action;
+            const line = m.log[0].text,
+              title = m.contract.title;
+            return ['last', 'job'].find(k => line === t('find.passed.' + k, { title })) || line;
+          },
+          // (Asked again after a while, they need the time to wait for an answer once more.)
+          need = ASK.jobAgain + 2 * ASK.wait,
+          out = [pass(need + 0.5), pass(need - 0.5)];
+        run.t = was;
+        return out;
+      });
+      eq(r, ['job', 'escort'], 'with time for another question, and without');
+    }),
 
   'they can carry more than one strongbox home': out(async game => {
     const r = await game.evaluate(() => {

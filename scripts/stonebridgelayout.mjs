@@ -3,7 +3,7 @@
 // After editing the grey box, run scripts/stonebridgedata.mjs first, as for the game.
 import * as streets from '../js/stonebridgelanes.js';
 import * as walls from '../js/stonebridge.js';
-import { DRAWN, edgeLeft, heightAt, STAIRS } from '../js/stonebridgeground.js';
+import { DRAWN, edgeLeft, heightAt, STAIRS, stairThere } from '../js/stonebridgeground.js';
 import { PLACES } from '../js/stonebridgeplaces.js';
 import { placeDoor, placeSpots, PORTAL } from '../js/stonebridgespots.js';
 
@@ -65,7 +65,7 @@ const layout = {
     drawnRadius: radius,
     walkableRadiusExclusive: edgeLeft(0, 0),
     terrace: { ...TERRACE, out: radius },
-    stairs: STAIRS.filter(s => Math.hypot(s.x, s.z) <= radius),
+    stairs: STAIRS.filter(s => stairThere(s) && Math.hypot(s.x, s.z) <= radius),
   },
   roads: {
     width: SB.street,

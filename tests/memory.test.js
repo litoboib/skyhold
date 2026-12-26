@@ -4,6 +4,8 @@
 // where they are.
 const { withPage, newGame, inStreets, drawn, shows, ok } = require('./lib');
 
+// (What is counted does not hang on the picture's size: the smallest phone's is the soonest drawn.)
+const PHONE = { seed: 'memory', viewport: { width: 640, height: 360 } };
 const counts = page =>
   page.evaluate(() => {
     const m = T3.ren.info.memory;
@@ -75,7 +77,7 @@ async function again(page, visit, what) {
 module.exports = {
   // (What still points at it keeps its whole map and every monster: js/hitfx.js did.)
   'a battle that is over is let go': () =>
-    withPage({ seed: 'memory' }, async page => {
+    withPage(PHONE, async page => {
       await newGame(page);
       await page.evaluate(() => {
         UI.busy = false;
@@ -85,7 +87,7 @@ module.exports = {
       await page.waitForFunction(() => D3 && D3.R === R);
       await drawn(page, 3);
       await page.evaluate(() => {
-        raidFinish(false, true);
+        raidFinish(false);
         byId('rdone').click();
       });
       const tools = await page.context().newCDPSession(page);
@@ -101,7 +103,7 @@ module.exports = {
   // (On its own: it draws the town 78 times without a pause, and whatever comes next waits until
   // the machine has drawn them all, over a minute on a slow one.)
   'people in the streets give back their graphics memory as they go': () =>
-    withPage({ seed: 'memory' }, async page => {
+    withPage(PHONE, async page => {
       await town(page);
       await settled(page);
       // The people in the streets give back everything as they go, however often they come.
@@ -130,7 +132,7 @@ module.exports = {
       );
     }),
   'rooms give back their graphics memory when closed': () =>
-    withPage({ seed: 'memory' }, async page => {
+    withPage(PHONE, async page => {
       await town(page);
       await nobody(page);
       const room = async first => {
@@ -143,7 +145,7 @@ module.exports = {
       await again(page, room, 'rooms');
     }),
   'dungeons give back their graphics memory when closed': () =>
-    withPage({ seed: 'memory' }, async page => {
+    withPage(PHONE, async page => {
       await town(page);
       await nobody(page);
       const dungeon = async first => {
@@ -153,7 +155,7 @@ module.exports = {
         });
         await shows(page, () => D3 && D3.R === R, 'the dungeon opens');
         await look(page, first);
-        await page.evaluate(() => raidFinish(false, true));
+        await page.evaluate(() => raidFinish(false));
         await page.click('#rdone');
         await page.waitForTimeout(100);
       };

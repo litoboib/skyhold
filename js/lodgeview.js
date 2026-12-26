@@ -35,6 +35,8 @@ import { page } from './pages.js';
 /** @param {Champion} c */
 const sleeper = (c, note = '') =>
   `<div class="ch rm"><div class="ic">${ico(c)}</div><b>${c.name}</b>${hapBar(c)}<small>${purseTxt(c)}</small>${note ? `<small>${note}</small>` : ''}</div>`;
+/** Where the happiness of a fed guest settles at an inn of this level. (Nobody is happier than 100.) */
+const fedMood = (/** @type {number} */ lv) => Math.min(100, INN.mood.fed + INN.mood.level * lv);
 export function lodgeHtml() {
   have(S.lodge);
   const L = S.lodge,
@@ -60,7 +62,7 @@ export function lodgeHtml() {
   if (noBed.length)
     h += `<h2>${t('lodge.noBed')}</h2><div class="party">${noBed.map(c => sleeper(c, homeTxt(c))).join('')}</div><p class="syp">${t('lodge.stableNote', { wage: PAY.day })}</p>`;
   if (away.length) h += `<p class="syp">${t('trip.away')}: ${away.map(c => c.name).join(', ')}</p>`;
-  h += `<p class="syp">${t('lodge.pantry', { food: Math.floor(S.res.food || 0), menu: MEALS[L.lv - 1] })}${L.hp <= 0 ? ' ' + t('bld.lodge.wrecked') : L.fedOK === false ? ' <b>' + t('lodge.hungry') + '</b>' : ''}<br>${t('lodge.fedMood', { n: INN.mood.fed + INN.mood.level * L.lv })}</p>`;
+  h += `<p class="syp">${t('lodge.pantry', { food: Math.floor(S.res.food || 0), menu: MEALS[L.lv - 1] })}${L.hp <= 0 ? ' ' + t('bld.lodge.wrecked') : L.fedOK === false ? ' <b>' + t('lodge.hungry') + '</b>' : ''}<br>${t('lodge.fedMood', { n: fedMood(L.lv) })}</p>`;
   h +=
     `<h2>${t('lodge.kitchen')}</h2><p class="syp">${t('lodge.kitchenNote')}</p><div class="party">` +
     Array.from({ length: L.lv }, (_, i) => {
@@ -161,7 +163,7 @@ export function lodgeUp() {
   const n = L.lv + 1,
     need = lodgeTrips(n),
     home = Math.min(S.tripsHome || 0, need);
-  return `<div class="hcard"><h3>${t('bld.upgrade', { lv: n })}</h3><p class="pd">${t('lodge.upNote', { n, beds: INN.beds, meal: MEALS[n - 1].toLowerCase(), mood: INN.mood.fed + INN.mood.level * n })}</p><div class="mh">${t('lodge.needs')}</div><div class="mr"><span class="mi" aria-hidden="true">🌀</span><span class="mb ${home >= need ? 'ok' : ''}"><i style="width:${(100 * home) / need}%"></i><em>${t('lodge.trips', { have: home, need })}</em></span></div>${matsHtml(lodgeCost(n)).replace(`<div class="mh">${t('mats.need')}</div>`, '')}${L.hp < lodgeMax(L) ? `<p class="pn">${t('bld.repairFirst')}</p>` : ''}<button class="pb" data-la="up" ${lodgeReady() && !UI.busy ? '' : 'disabled'}>${t('lodge.upgrade')}</button></div>`;
+  return `<div class="hcard"><h3>${t('bld.upgrade', { lv: n })}</h3><p class="pd">${t('lodge.upNote', { n, beds: INN.beds, meal: MEALS[n - 1].toLowerCase(), mood: fedMood(n) })}</p><div class="mh">${t('lodge.needs')}</div><div class="mr"><span class="mi" aria-hidden="true">🌀</span><span class="mb ${home >= need ? 'ok' : ''}"><i style="width:${(100 * home) / need}%"></i><em>${t('lodge.trips', { have: home, need })}</em></span></div>${matsHtml(lodgeCost(n)).replace(`<div class="mh">${t('mats.need')}</div>`, '')}${L.hp < lodgeMax(L) ? `<p class="pn">${t('bld.repairFirst')}</p>` : ''}<button class="pb" data-la="up" ${lodgeReady() && !UI.busy ? '' : 'disabled'}>${t('lodge.upgrade')}</button></div>`;
 }
 
 // The way to this page from the inn's panel on the Map (js/buttons.js).

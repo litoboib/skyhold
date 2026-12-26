@@ -15,7 +15,9 @@ import { loadInfo } from './pack.js';
 import { jobChoices } from './contracts.js';
 import { hoursOut, note } from './mist.js';
 import { goingRound } from './findlast.js';
+import { holdAsk } from './findwait.js';
 import { READY } from './findmore.js';
+import { chooseOwn } from './findask.js';
 
 /** @typedef {{ kind: string, x: number, y: number, day: number, seed: number, camp?: number }} Find */
 
@@ -132,7 +134,8 @@ function spot(/** @type {any} */ r, /** @type {Find} */ f) {
     on = (/** @type {number} */ v, /** @type {number} */ size) => v > 40 && v < size - 40;
   return on(at.x, r.map.w) && on(at.y, r.map.h) ? at : null;
 }
-const free = (/** @type {any} */ r) => !r.mist.ask && !(r.mist.askIn > 0);
+const asking = (/** @type {any} */ r) => !!(r.mist.ask || r.mist.held);
+const free = (/** @type {any} */ r) => !asking(r) && !(r.mist.askIn > 0);
 /** The finds the party could go to now: { f, x, y }. None until it is time for a question. */
 export const findsNow = (/** @type {any} */ r) =>
   !free(r)
@@ -143,7 +146,7 @@ export const findsNow = (/** @type {any} */ r) =>
       });
 // Time to ask about the job: as for any question, but it may be the trip's first at any time, since it is
 // what they set out for.
-const jobTime = (/** @type {any} */ r) => free(r) || (!r.mist.ask && !r.mist.met);
+const jobTime = (/** @type {any} */ r) => free(r) || (!asking(r) && !r.mist.met);
 /** Whether the job's place is worth going to: its question is open, and it is time to ask. */
 export const jobWaits = (/** @type {any} */ r) => {
   const c = r.mist.contract;
@@ -163,13 +166,15 @@ function open(/** @type {any} */ r, /** @type {any} */ a) {
   note(r, t('find.met.' + (a.kind === 'job' ? 'job' : a.kind), { title: m.contract?.title || '' }));
   save();
 }
+// Whether this was their last question about the job: no time for another, or they go less far.
+export const lastJob = (/** @type {any} */ r) =>
+  !within(r, r.mist.contract) || r.t + (ASK.jobAgain + ASK.wait) * r.mist.hour > r.mist.duration;
 // They walk on. (Of the job: they will ask again, if there is still time to and they go that far.)
 export function passBy(/** @type {any} */ r) {
   const m = r.mist,
     c = m.contract,
     kind = m.ask.kind,
-    ends =
-      kind === 'job' && (!within(r, c) || r.t + (ASK.jobAgain + ASK.wait) * m.hour > m.duration);
+    ends = kind === 'job' && lastJob(r);
   note(r, t(ends ? 'find.passed.last' : 'find.passed.' + kind, { title: c?.title || '' }));
   shut(r);
 }
@@ -186,20 +191,21 @@ export function shut(/** @type {any} */ r) {
 /** Each step of a trip: they come upon something, or have waited long enough. */
 export function tickFinds(/** @type {any} */ r, /** @type {number} */ dt) {
   const m = r.mist,
-    a = m.ask,
     L = r.lead;
   // (Below nothing it goes on: how long they have looked for something.)
   m.askIn = (m.askIn || 0) - (m.sleepUntil || goingRound(r) ? dt / TRIP.sleepSpeed : dt);
   const fight = r.gobs.some((/** @type {any} */ g) => g.aggro && !g.dead);
+  if (holdAsk(r, fight)) save();
+  // (A pack that is up, or killed, in the fight is no question any more: see below.)
+  const a = m.ask;
   if (a) {
     // (Woken by something else, or killed: there is nobody left to creep past.)
     const gone =
       a.kind === 'pack' && !askedPack(r, a).some((/** @type {any} */ g) => g.asleep && !g.aggro);
-    if (gone || r.t >= a.until || (!fight && !m.auto && apart(L, a.from) > ASK.leave)) {
-      passBy(r);
-      save();
-    }
-    return;
+    if (gone || (!m.auto && apart(L, a.from) > ASK.leave)) passBy(r);
+    else if (r.t >= a.until) chooseOwn(r);
+    else return;
+    return save();
   }
   if (fight || m.sleepUntil || m.round || r.t + ASK.wait * m.hour > m.duration) return;
   const c = m.contract,

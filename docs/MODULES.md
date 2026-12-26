@@ -277,8 +277,9 @@ Cut by moving code only:
   from the layout as they load, so `stonebridge.js` must never import them back.
 - **`raidheals.js`** (138): `raidBubble`, `raidHealUnit`, `healReach`, `neediest`, `raidHeal`.
   `raidskills.js` 423 → 295.
-- **`findask.js`** (254): the card's question: what can be answered (`askView`) and what it does
-  (`askChoose`). `finds.js` 501 → 258: the finds, when the party asks, how far out it goes.
+- **`findask.js`** (265): the card's question: what can be answered (`askView`), what it does
+  (`askChoose`), and the party choosing by itself (`chooseOwn`). `finds.js` 516 → 264: the finds, when the
+  party asks, how far out it goes. The two call each other, but neither uses the other while loading.
 - **`settingsview.js`** (122): the settings dialog and the text's size. `audio.js` 423 → 306: sounds only.
 - **`pictobeasts.js`** (308): the drawings of beasts, what waits below and what cooks gather.
   `pictothings.js` 528 → 227: rooms, things to do, clothes, people.

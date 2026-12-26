@@ -23,7 +23,9 @@
 /* Over the battle, which goes on: in the middle, clear of the bars above and below. */
 #finddlg.field {
   position: fixed;
-  inset: 90px 0 150px;
+  /* (under the job's line and two lines of news, where the screen is high enough) */
+  inset: clamp(90px, 100dvh - 468px, 172px) 0 150px;
+  margin-block: 0 auto;
   z-index: 61;
   width: min(92vw, 516px);
 }
@@ -154,12 +156,12 @@ body:has(#finddlg.field[open]) .rwrap > .nbub {
 #findagain {
   position: fixed;
   z-index: 60;
-  /* (under the bar across the top and the job's line) */
-  top: calc(104px + var(--st, 0px));
-  left: 50%;
-  transform: translateX(-50%);
+  /* (under the played champion's bars, between the small portraits and the job's and the news lines) */
+  top: calc(var(--rheadh) + 4px + var(--st, 0px));
+  left: calc(68px + var(--sl, 0px));
+  max-width: calc(var(--rhead) - 74px);
   min-height: 42px;
-  padding: 4px 16px;
+  padding: 4px 10px;
   border: 1px solid #ffe2a6;
   border-radius: 21px;
   background: linear-gradient(#f3cd84, #cf9d4c);
@@ -168,6 +170,10 @@ body:has(#finddlg.field[open]) .rwrap > .nbub {
   cursor: pointer;
 }
 #findagain[hidden] {
+  display: none;
+}
+/* (A monster's card opens in the same place.) */
+body:has(#rinfo:not([hidden])) #findagain {
   display: none;
 }
 /* On a phone the card in the field stands between the portraits and the stick on the left, the skill
@@ -191,7 +197,7 @@ body:has(#finddlg.field[open]) .rwrap > .nbub {
   }
   /* (The battle's own message lies behind it there, half to be seen: it shows once the card is
      gone, for as long as it still has.) */
-  body:has(#finddlg.field[open]) .rmsg.town-notice {
+  body:has(#finddlg.field[open]) :is(.rmsg.town-notice, #rcontract) {
     visibility: hidden;
   }
   #finddlg.field .findpic {

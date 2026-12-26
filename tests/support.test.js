@@ -104,7 +104,7 @@ module.exports = {
           eq(r.them, three(help ? [] : all), role + ': on the monsters');
           eq(r.signs, three(help ? [false, '4'] : [true, '']), role + ': on the portraits');
           await page.evaluate(() => {
-            raidFinish(false, true);
+            raidFinish(false);
             raidClose();
             UI.busy = false;
           });
@@ -201,7 +201,7 @@ module.exports = {
           if (k.cls !== 'Mage' && k.role !== 'tank' && has.length > 4)
             out.push(who + ' knows ' + has.length);
           for (const a of has) if (!page.includes(a.n)) out.push(who + ' has no page for ' + a.n);
-          raidFinish(false, true);
+          raidFinish(false);
           raidClose();
           UI.busy = false;
         }

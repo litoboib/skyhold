@@ -45,10 +45,13 @@ export function conversation(scene, action, attr) {
       ? t(life.quest.done ? 'soc.quest.ready' : 'soc.quest.underway')
       : t('soc.quest.help');
   } else if (action === 'promise') {
-    line = esc(townAction('accept', c));
+    line = t('soc.quest.thanks');
+    note = esc(townAction('accept', c));
     save();
   } else if (action === 'rumor') {
-    line = esc(life.rumor || ledger().news[0]?.line || t('soc.noRumor'));
+    // (Nobody tells news of themselves as if it were of someone else.)
+    const news = [life.rumor, ...ledger().news.map((/** @type {any} */ n) => n.line)];
+    line = esc(news.find(n => n && !n.includes(c.name)) || t('soc.noRumor'));
   } else if (action === 'recall') {
     if (!history.length) return true;
     const index = (scene.sel.cursor || 0) % history.length;

@@ -204,7 +204,7 @@ const places = await page.evaluate(async R => {
   // The grey box also draws the future College rise. The playable streets beneath
   // that rise are still level. Keep the building's local foot offset in either view.
   const { LEVELS } = await import('/js/stonebridge.js');
-  const { inLevel } = await import('/js/stonebridgeground.js');
+  const { STAIRS, inLevel } = await import('/js/stonebridgeground.js');
   function lift(x, z) {
     const levels = LEVELS.filter(l => inLevel(l, x, z));
     return (levels.find(l => l.drawn)?.height ?? 0) - (levels[0]?.height ?? 0);
@@ -214,7 +214,14 @@ const places = await page.evaluate(async R => {
   const EDGE = /^(house-|lamp|tree-)/;
   const keep = [0, 1, 2, 4, 5, 6, 8, 9, 10, 12, 13, 14],
     r4 = v => Math.round(v * 1e4) / 1e4,
+    // A stair to a level the game does not draw is left out with it (stairThere).
+    waits = STAIRS.filter(s => s.to && !s.to.drawn),
+    onWaiting = m =>
+      waits.some(
+        s => Math.hypot(m[12] - s.x - (s.dx * s.len) / 2, m[14] - s.z - (s.dz * s.len) / 2) < 1,
+      ),
     placed = GREYBOX.placed()
+      .filter(([n, m]) => !(/^stair-/.test(n) && onWaiting(m)))
       .filter(([n, m]) => Math.hypot(m[12], m[14]) < (EDGE.test(n) ? R + 5 : R))
       .map(([n, m]) => {
         const dy = EDGE.test(n) || n === 'bench' ? lift(m[12], m[14]) : 0;

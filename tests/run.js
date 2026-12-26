@@ -26,11 +26,25 @@ const times = require('./times'),
 // side on a machine drawing 3D without a graphics chip (GitHub's) they starved each other and
 // the tests beside them for over 30 seconds (when all cases still shared one browser).
 const ALONE = ['app.test.js', 'budget.test.js', 'pictures.test.js'];
-// Of those, the cases that time nothing and rebuild nothing: they only draw a lot, so they run last,
-// two at once, each in a browser of its own. (A case not listed, or renamed, runs alone.)
+// Of those, the cases that time nothing: they count what is drawn or kept, or wait for an answer
+// however long it takes, so they run last, two at once, each in a browser of its own. (A case not
+// listed, or renamed, runs alone. dist/ is built before them: buildOnce in tests/lib.js.)
+const COUNTS = [
+    'a battle sends the graphics chip little, and the next one keeps its shaders',
+    'a battle builds its shaders as it opens, and the fallen cost no more work',
+    'the town does not pack its pictures while a battle is on, and goes on after it',
+    'a 3D view of any size is sized once, not for every picture',
+    'the town keeps its pictures small in the graphics memory',
+    'a packed picture looks as it did, and a chip that cannot read one keeps the original',
+  ],
+  ART = [
+    '3D art that did not come on the start screen is asked for again as the town opens',
+    '3D art a returning player could not get is asked for again, quietly',
+  ];
 const PAIRS = {
     'pictures.test.js': () => true,
-    'budget.test.js': n => n.endsWith(' draws in few calls'),
+    'budget.test.js': n => n.endsWith(' draws in few calls') || COUNTS.includes(n),
+    'app.test.js': n => ART.includes(n),
   },
   paired = c => !!PAIRS[c.f]?.(c.name);
 // Four at once on a machine with four or more cores (GitHub's have four since the repository is
@@ -151,7 +165,9 @@ const since = t0 => Math.round((Date.now() - t0) / 100) / 10;
   if (paged.length) {
     await runAll(shared, JOBS, run);
     for (const c of alone.filter(c => !paired(c))) await run(c);
-    await runAll(alone.filter(paired), Math.min(2, JOBS), run);
+    const pairs = alone.filter(paired);
+    if (pairs.some(c => c.f === 'app.test.js')) require('./lib').buildOnce();
+    await runAll(pairs, Math.min(2, JOBS), run);
     await require('./lib').closeBrowser();
   }
   require('./coverage').report();

@@ -1,7 +1,8 @@
 // The question of a find (js/finds.js): what the card can answer (askView), and what each answer does
 // (askChoose). The answers of the later finds: js/findmore.js.
 import { t } from './text.js';
-import { LEAVE, askedPack, living, passBy, room, shut } from './finds.js';
+import { LEAVE, askedPack, lastJob, living, passBy, room, shut } from './finds.js';
+import { ownWay } from './findwait.js';
 import { ASK, FINDS } from './findkinds.js';
 import { disturbed } from './camping.js';
 import { chooseEvent, jobChoices } from './contracts.js';
@@ -222,9 +223,10 @@ function strikeFirst(/** @type {any} */ r, /** @type {any} */ a) {
 }
 /**
  * The player's answer: the key of one of the card's answers, or 'leave' to walk on at once. From
- * the field or from town, it does the same. False when it cannot be done now.
+ * the field or from town, it does the same. own: nobody answered, and they chose it themselves.
+ * False when it cannot be done now.
  */
-export function askChoose(/** @type {any} */ r, /** @type {string} */ k) {
+export function askChoose(/** @type {any} */ r, /** @type {string} */ k, own = false) {
   const v = askView(r),
     a = r?.mist?.ask,
     q = v?.answers.find(x => x.k === k);
@@ -233,7 +235,7 @@ export function askChoose(/** @type {any} */ r, /** @type {string} */ k) {
   if (r.gobs.some((/** @type {any} */ g) => g.aggro && !g.dead)) return false;
   if (k === 'leave') passBy(r);
   else {
-    if (!a.step) r.mist.answered = (r.mist.answered || 0) + 1;
+    if (!a.step && !own) r.mist.answered = (r.mist.answered || 0) + 1;
     if (a.kind === 'job') {
       if (
         !chooseEvent(
@@ -251,4 +253,13 @@ export function askChoose(/** @type {any} */ r, /** @type {string} */ k) {
   }
   save();
   return true;
+}
+// Nobody has answered: they take the careful answer by themselves (js/findwait.js), or walk on.
+export function chooseOwn(/** @type {any} */ r) {
+  const kind = r.mist.ask.kind,
+    own = () => ownWay(kind, askView(r)?.answers || []);
+  if ((kind === 'job' && !lastJob(r)) || !own()) return passBy(r);
+  note(r, t('find.own'));
+  // (The vein asks again after each blow: they go on until they stop.)
+  while (r.mist.ask) if (!askChoose(r, own(), true)) return passBy(r);
 }

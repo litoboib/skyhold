@@ -46,8 +46,8 @@ see anything.
   champion wore follows today’s rules: usually lost with them (one time in four some of it is found),
   and in the town’s defence it goes to the stash.
 
-You can still close the game just before a champion falls in these battles, much as you can tap
-Retreat. That undoes no death, so it stays.
+You can still close the game just before a champion falls in these battles. That undoes no death, so
+it stays.
 
 ## What it must never do
 

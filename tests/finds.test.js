@@ -160,6 +160,44 @@ module.exports = {
       ok(await page.evaluate(() => !!R && !R.over), 'still in the field');
     }),
 
+  'in town a fight puts the open card away, and it comes back by itself; the card says what they do else':
+    () =>
+      withPage(phone('back'), async page => {
+        await newGame(page, 0);
+        await setOut(page);
+        await find(page, 'box');
+        await page.tap('#tripchip');
+        await page.waitForSelector('#finddlg[open]');
+        // (All in one go: no frame of the game may come between.)
+        const r = await page.evaluate(() => {
+          const run = trip(),
+            g = run.gobs[0],
+            seen = () => {
+              tickFinds(run, 0.05);
+              emit('trip:answered');
+              findsDraw();
+              return [byId('finddlg').open, byId('tripchip').classList.contains('asks')];
+            },
+            said = byId('finddlg').querySelector('.fwait small').textContent;
+          Object.assign(g, { dead: false, aggro: true, x: run.lead.x + 900, y: run.lead.y });
+          const out = [seen(), seen()];
+          Object.assign(g, { dead: true, aggro: false });
+          return { said, during: out, after: seen(), kind: run.mist.ask?.kind };
+        });
+        eq(r.said, 'In 2 min they choose the careful way', 'what they do without an answer');
+        eq(
+          r.during,
+          [
+            [false, false],
+            [false, false],
+          ],
+          'away while they fight',
+        );
+        eq([r.after, r.kind], [[true, true], 'box'], 'and back for the answer');
+        await page.tap('[data-ans="carry"]');
+        await page.waitForSelector('.ftold');
+      }),
+
   'in the field the card covers no portrait, stick or skill, and takes a tap beside the stick':
     () =>
       withPage(phone('beside'), async page => {
@@ -335,6 +373,7 @@ module.exports = {
       await touch(await clock(), 'touchEnd');
       await lifted(2);
       eq(await struck(), 0, 'a finger that was already down');
+      await page.waitForTimeout(700); // (two taps so close would be one: tapRepeats)
       await page.tap('[data-ans="strike"]');
       await page.waitForFunction(() => R.mist.crystals === FINDS.vein.pays);
     }),
@@ -438,5 +477,49 @@ module.exports = {
       );
       await page.click('[data-act="mist"]');
       eq(await page.evaluate(() => R.mist.far), 'near', 'and they set out with it');
+    }),
+  'with a thumb still on the stick, "Round it" tapped by the other hand is the way they take': () =>
+    withPage(phone('roundthumb'), async page => {
+      await newGame(page, 3);
+      await page.evaluate(() => {
+        SET.t3d = false;
+        S.res.food = 60;
+        fight(1, { fed: 7 });
+        for (const g of R.gobs) Object.assign(g, { dead: true, downAt: 1e9 });
+        R.mist.rollAt = 1e9;
+        raidHud(true);
+      });
+      const input = await page.context().newCDPSession(page),
+        touch = (type, ...touchPoints) =>
+          input.send('Input.dispatchTouchEvent', { type, touchPoints }),
+        mid = sel =>
+          page.evaluate(sel => {
+            const r = document.querySelector(sel).getBoundingClientRect();
+            return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+          }, sel);
+      // The left thumb leads them north, and they come upon the bank as they walk.
+      await page.waitForSelector('#raid .stick-home');
+      const thumb = { ...(await mid('#raid .stick-home')), id: 0 },
+        pushed = { ...thumb, y: thumb.y - 40 };
+      await touch('touchStart', thumb);
+      await touch('touchMove', pushed);
+      await page.waitForFunction(() => !R.mist.auto && !!R.dest);
+      await find(page, 'thick');
+      await page.waitForSelector('#finddlg.field [data-ans="round"]:not(:disabled)');
+      await page.waitForTimeout(700); // (a tap so soon after the card opened is for the ground)
+      const other = { ...(await mid('#finddlg [data-ans="round"]')), id: 1 };
+      await touch('touchStart', pushed, other);
+      await touch('touchEnd', other);
+      await page.waitForFunction(() => !trip().mist.ask);
+      // The thumb rests where it is: they go round, and the stick leads again once it is lifted and put down anew.
+      await page.waitForFunction(() => R.mist.round?.to && R.dest?.x === R.mist.round.to.x);
+      const from = await page.evaluate(() => R.t);
+      await page.waitForFunction(t => R.t > t + 3, from);
+      eq(
+        await page.evaluate(() => [!!R.mist.round, R.mist.log[0].text]),
+        [true, 'They go round the thick mist: 2 hours.'],
+        'still on the way round',
+      );
+      await touch('touchEnd', pushed);
     }),
 };

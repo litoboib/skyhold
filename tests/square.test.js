@@ -3,7 +3,7 @@
 // assets/packs/town-*.glb, or grey shapes in the single file); every place of the old town stands
 // in it, the plots on their lots or in their own buildings, and your champion walks it by the
 // town's rules.
-const { withPage, newGame, started, drawn, ok, eq, noErrors } = require('./lib');
+const { withPage, newGame, started, inStreets, drawn, ok, eq, noErrors } = require('./lib');
 
 // (A new game is made upright, as the other tests do, then the phone turns sideways.)
 const SIDEWAYS = { width: 844, height: 390 };
@@ -24,16 +24,17 @@ async function intoTown(page, before = () => {}) {
   // only with the next picture, and a busy machine may not have drawn one yet.)
   await drawn(page, 1);
 }
-// Where a place is on screen (the middle of its box), with your champion stood near it first.
-async function onScreen(page, key) {
-  await page.evaluate(key => {
+// Where a place is on screen (the middle of its box), with your champion stood near it first
+// (off: this far south of its door).
+async function onScreen(page, key, off = 0) {
+  await page.evaluate(([key, off]) => {
     TW.men = [TW.you]; // no one strolling past to tap instead
     const p = SBP.list.find(p => p.q && p.q.key === key);
     SQ.x = p.door[0];
-    SQ.z = p.door[1];
+    SQ.z = p.door[1] + off;
     SQ.path = [];
     SQ.look.set(SQ.x, 0, SQ.z);
-  }, key);
+  }, /** @type {[any, number]} */ ([key, off]));
   // A few frames, for the camera to settle there.
   await page.evaluate(
     () =>
@@ -369,7 +370,7 @@ module.exports = {
       else
         eq(
           [got.loading, got.loaded, got.standIns],
-          [31, 31, 0],
+          [30, 30, 0],
           'town models, portal, Barracks and both keepers loaded',
         );
       ok(
@@ -461,8 +462,7 @@ module.exports = {
         S.plots[7] = { k: 'farm', l: 2, hp: 100, w: [] };
       });
       // The portal, tapped from a little way off: your champion walks there, then its panel opens.
-      const [x, y] = await onScreen(page, 'portal');
-      await page.evaluate(() => (SQ.z += 3));
+      const [x, y] = await onScreen(page, 'portal', 3);
       await page.mouse.click(x, y);
       eq(await page.evaluate(() => TW.sel && TW.sel.q && TW.sel.q.key), 'portal', 'tapped');
       await page.evaluate(() => {
@@ -917,4 +917,43 @@ module.exports = {
         await page.waitForFunction(() => byId('sqload').hidden, null, { timeout: 60000 });
       },
     ),
+  'the see-through forge throws no shadow on the smith; solid again it does, and the inn always':
+    () =>
+      withPage({ viewport: { width: 640, height: 360 }, touch: true }, async page => {
+        await newGame(page, 1);
+        await page.evaluate(() => {
+          UI.tab = 'town';
+          SET.town = 'walk';
+          draw();
+        });
+        await inStreets(page);
+        const r = await page.evaluate(() => {
+          // Whether the building fades, and whether any of it throws a shadow, with you at (x, z).
+          const at = (model, x, z) => {
+            sqStand(x, z);
+            SQ.path = [];
+            for (let i = 0; i < 60; i++) sqFrame(0.05); // (the camera comes along)
+            const [mx, mz] = outline(model, placedAt(model)).mid,
+            o = obstacles.find(o => o.box.containsPoint(new THREE.Vector3(mx, o.box.min.y + 0.1, mz))); // prettier-ignore
+            let casts = false;
+            o.root.traverse(p => (casts ||= !!p.isMesh && p.castShadow));
+            return [o.hidden, casts];
+          };
+          const door = n => {
+            const d = placeDoor({ model: n, m: placedAt(n), at: [0, 0] });
+            return [d.x, d.z];
+          };
+          return {
+            away: at('blacksmith', 0, 11),
+            forge: at('blacksmith', ...door('blacksmith')),
+            inn: at('budget-inn', ...door('budget-inn')),
+            back: at('blacksmith', 0, 11),
+          };
+        });
+        eq(
+          r,
+          { away: [false, true], forge: [true, false], inn: [true, true], back: [false, true] },
+          '[see-through, throws a shadow]',
+        );
+      }),
 };

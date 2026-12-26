@@ -198,8 +198,16 @@
   .rinfo:has(~ .rparty.crowd) small {
     display: none;
   }
+  .rinfo:has(~ .rparty.crowd) b {
+    font-size: 1.1em;
+    line-height: 1.2;
+  }
+  .rinfo:has(~ .rparty.crowd) td {
+    padding: 0;
+    line-height: 1.25;
+  }
   .rinfo:has(~ .rparty.crowd) .rihp {
-    margin: 3px 0;
+    margin: 2px 0;
   }
   .rinfo:has(~ .rparty.crowd) tbody {
     grid-template-columns: repeat(3, auto);

@@ -262,7 +262,8 @@ Object.assign(module.exports, {
         heard.push(await says());
       }
       eq(new Set(heard).size, 5, 'five different answers');
-      const food = await page.evaluate(() => S.res.food);
+      // (with a whole hour until the town eats by itself)
+      const food = await page.evaluate(() => ((S.hapT = worldNow()), S.res.food));
       await page.tap('#tpan [data-ta="meal"]');
       eq(await page.evaluate(() => S.res.food), food - 2, 'a shared meal');
       await page.tap('#tpan [data-ta="recall"]');

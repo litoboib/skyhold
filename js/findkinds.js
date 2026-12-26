@@ -5,7 +5,7 @@
 
 // When they ask. Minutes are of play, as the player feels them.
 export const ASK = {
-  wait: 2, // hours of the trip they wait for an answer (5 minutes of play), then they walk on
+  wait: 0.8, // hours of the trip they wait for an answer (2 minutes of play), then they choose (OWNWAY)
   first: [4, 8], // minutes after setting out before the first question
   again: [13, 17], // minutes from one question to the next: about 3 a day...
   rest: 6, // ...and never sooner than this after the last one is closed
@@ -15,6 +15,18 @@ export const ASK = {
   leave: 260, // ...and the question is over once the player leads them this far from it
   clear: 230, // no find lies nearer than this to a monster's post
   jobAgain: 24, // hours until they go back to a job's place that nobody answered about
+};
+// What they choose when nobody answers: the first of these that is not dangerous and can be done; else
+// they walk on. (The job is asked about again the next day; only the last time do they choose.)
+/** @type {Record<string, string[]>} */
+export const OWNWAY = {
+  vein: ['strike', 'stop'], // (the first blow is never heard; the next ones may be)
+  box: ['carry', 'break'],
+  camp: ['strip'],
+  pack: [],
+  traveler: ['keep'],
+  stone: ['pass'],
+  thick: ['round'],
 };
 // How far out they go when they lead themselves: up to this share of the land, from the wall.
 /** @type {Record<string, number>} */
