@@ -21,7 +21,7 @@ static func hunters_at(r: F.Battle, at: float) -> int:
 
 static func disturbed(r: F.Battle) -> bool:
 	return (
-		r.gobs.any(func(g: F.Body) -> bool: return g.aggro and not g.dead)
+		r.awake()
 		or r.units.any(func(u: F.Body) -> bool:
 			return not u.dead and (
 				u.cast or u.dash or u.order or u.ails.any(func(a: Dictionary) -> bool: return a.amt > 0)

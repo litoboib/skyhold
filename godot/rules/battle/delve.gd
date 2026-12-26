@@ -59,6 +59,7 @@ static func delve_init() -> void:
 	if R.auto:
 		for d: Dictionary in R.map.get("doors", []):
 			d.open = true
+		R.count_shut()
 	delve_see()
 	if not R.auto:
 		RaidFight.raid_toast(Text.t("raid.exploreHint"))
@@ -140,6 +141,7 @@ static func delve_step(dt: float) -> void:
 		if d.open or not alive.any(func(u: F.Body) -> bool: return F.rdist(u, d) < Tables.DELVE.door):
 			continue
 		d.open = true
+		R.count_shut()
 		Hooks.emit("sound", "tap")
 		R.fx.append({k = "puff", x = d.x, y = d.y, t = 0.5})
 	for c: Dictionary in R.map.get("chests", []):
@@ -149,7 +151,7 @@ static func delve_step(dt: float) -> void:
 			elif not c.get("blocked"):
 				_chest(c)
 	# Monsters waking stop the march, so you choose what happens next.
-	var fight := R.gobs.any(func(g: F.Body) -> bool: return g.aggro and not g.dead)
+	var fight := R.awake()
 	if fight and not R.fightWas and R.dest and not R.auto and R.mode != "street":
 		R.dest = null
 		R.lead.home = null
@@ -203,29 +205,65 @@ static func delve_see() -> void:
 	# (Written out, with no list made for every cell: this is a large part of what a step costs.)
 	var vis := fog.vis
 	var seen := fog.seen
-	var p := {x = 0.0, y = 0.0}
+	var walled := R.walled
+	var shut := R.shut
+	var stop := R.stop
+	var wide := cols + 1
 	for u: F.Body in alive:
 		var ux := u.x
 		var uy := u.y
 		var c0 := floori(ux / DCELL)
 		var r0 := floori(uy / DCELL)
+		var on := walled and c0 >= 0 and r0 >= 0 and c0 < cols and r0 < rows
+		# The largest square round them without a wall: no look along a line needs to begin before its edge.
+		var free := 0.0
+		if on:
+			for k in range(1, n + 1):
+				if c0 < k or r0 < k or c0 + k >= cols or r0 + k >= rows:
+					break
+				var up := (r0 - k) * wide
+				var down := (r0 + k + 1) * wide
+				if shut[down + c0 + k + 1] - shut[down + c0 - k] - shut[up + c0 + k + 1] + shut[up + c0 - k] != 0:
+					break
+				free = minf(
+					minf(ux - (c0 - k) * DCELL, (c0 + k + 1) * DCELL - ux), minf(uy - (r0 - k) * DCELL, (r0 + k + 1) * DCELL - uy)
+				) - 0.001
 		for r in range(maxi(0, r0 - n), mini(rows - 1, r0 + n) + 1):
 			var y := (r + 0.5) * DCELL
 			var dy := uy - y
+			var yy := dy * dy
+			var top := mini(r, r0) * wide
+			var low := (maxi(r, r0) + 1) * wide
 			for c in range(maxi(0, c0 - n), mini(cols - 1, c0 + n) + 1):
 				var i := r * cols + c
 				if vis[i]:
 					continue
 				var x := (c + 0.5) * DCELL
 				var dx := ux - x
-				if sqrt(dx * dx + dy * dy) > rad:
+				var d := sqrt(dx * dx + yy)
+				if d > rad:
 					continue
 				# The first layer of wall counts as seen, so rooms show their edges.
-				if R.walled:
-					p.x = x
-					p.y = y
-					if not DelveWalk.d_clear(u, p, 20):
-						continue
+				if walled:
+					var left := c if c < c0 else c0
+					var right := c0 + 1 if c < c0 else c + 1
+					# (No wall between them at all, as delvewalk.gd counts them: nothing to look along.)
+					if not on:
+						if not DelveWalk.clear_line(ux, uy, x, y, 20):
+							continue
+					elif shut[low + right] - shut[low + left] - shut[top + right] + shut[top + left] != 0:
+						# (As clear_line() goes along it, written out: this is a large part of what a step costs.)
+						var lx := x - ux
+						var ly := y - uy
+						var last := floori((d - 20) / 12.0)
+						var clear := true
+						for s in range(maxi(1, floori(free * d / (12.0 * maxf(absf(lx), absf(ly))))), last + 1):
+							var t := (s * 12.0) / d
+							if stop[floori((uy + ly * t) / DCELL) * cols + floori((ux + lx * t) / DCELL)]:
+								clear = false
+								break
+						if not clear:
+							continue
 				vis[i] = 1
 				seen[i] = 1
 	fog.vis = vis

@@ -14,6 +14,7 @@ const Delve := preload("res://rules/battle/delve.gd")
 const DelveWalk := preload("res://rules/battle/delvewalk.gd")
 const FreeShot := preload("res://rules/battle/freeshot.gd")
 const GoblinTricks := preload("res://rules/battle/goblintricks.gd")
+const Pack := preload("res://rules/battle/pack.gd")
 const RaidCasts := preload("res://rules/battle/raidcasts.gd")
 const RaidFight := preload("res://rules/battle/raidfight.gd")
 const RaidHeals := preload("res://rules/battle/raidheals.gd")
@@ -144,6 +145,7 @@ static func raid_use_item(u: F.Body, i: int) -> String:
 		R.fx.append({k = "ring", x = u.x, y = u.y, r = 24, t = 0.6, col = "#c9b48a"})
 	R.used[it.k] = R.used.get(it.k, 0) + 1
 	it.q -= 1
+	Pack.repack(F.R)
 	if it.q <= 0:
 		u.c.inv[i] = null
 	u.bagCd = Tables.BAG.cd

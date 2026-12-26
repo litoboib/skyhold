@@ -28,6 +28,7 @@ const RaidDefense := preload("res://rules/battle/raiddefense.gd")
 const RaidFight := preload("res://rules/battle/raidfight.gd")
 const RaidOrders := preload("res://rules/battle/raidorders.gd")
 const RaidRest := preload("res://rules/battle/raidrest.gd")
+const Stick := preload("res://rules/battle/stick.gd")
 const Trip := preload("res://rules/battle/trip.gd")
 const TripGear := preload("res://rules/battle/tripgear.gd")
 const TripMind := preload("res://rules/battle/tripmind.gd")
@@ -50,7 +51,13 @@ static func do_it(c: Dictionary) -> Variant:
 			Delve.delve_tap(c.x, c.y, c.get("things", false))
 			return null
 		"dash":
-			return Dash.steer_dash(u, c.get("dir"))
+			var did := Dash.steer_dash(u, c.get("dir"))
+			if did == "dash":
+				Stick.go_on()
+			return did
+		"stick":
+			Stick.steer(c.dir)
+			return null
 		"fire":
 			FreeShot.raid_fire(c.on, c.get("a", NAN))
 			return null
@@ -301,6 +308,7 @@ static func played(tale: Dictionary) -> Dictionary:
 	State.RUN = {busy = false, hold = false, closed = false}
 	Clock.real = func() -> float: return 1.7e12
 	Clock.set_world(State.S.wt)
+	Stick.steer(null)
 	var heard := {}
 	var ears := {}
 	for name: String in ["sound", "fx"]:
@@ -328,6 +336,8 @@ static func played(tale: Dictionary) -> Dictionary:
 			elif F.R != r or r.over:
 				break
 			else:
+				if tale.how.get("stick"):
+					Stick.picture()
 				RaidFight.raid_step(tale.how.dt)
 			if r.mist and r.mist.get("met", 0) > met.size():
 				met.append(r.mist.last)

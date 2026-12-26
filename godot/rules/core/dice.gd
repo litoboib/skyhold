@@ -2,6 +2,8 @@
 ## animations) must use Godot's own randf(), never these, so that a picture cannot change a battle.
 extends RefCounted
 
+const Num := preload("res://rules/core/num.gd")
+
 
 ## The same seed gives the same numbers, from 0 up to 1, to the last digit as in today's game (mulberry32).
 class Seeded:
@@ -32,8 +34,8 @@ static func seed_with(word: String) -> void:
 	if word == "":
 		return
 	var a := 0
-	for i in word.length():
-		a = (a * 31 + word.unicode_at(i)) & 0xffffffff
+	for n in Num.letters(word):
+		a = (a * 31 + n) & 0xffffffff
 	_own = Seeded.new(a)
 
 

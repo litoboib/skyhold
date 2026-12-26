@@ -95,7 +95,8 @@ static func guards(r: F.Battle, g: F.Body, u: F.Body) -> bool:
 ## A guard gives up a long chase once the whole party leaves its territory. Taunts, incoming damage and announced attacks
 ## resolve before it disengages.
 static func _patrol(r: F.Battle, g: F.Body, dt: float) -> void:
-	var roams := _scout(g)
+	var kind := g.k
+	var roams := kind == "briar_hound" or kind == "rime_wolf"  # (_scout)
 	if g.aggro:
 		if g.hunting or g.taunt > 0 or g.windup or g.hitT > 0 or g.dots:
 			return
@@ -109,28 +110,32 @@ static func _patrol(r: F.Battle, g: F.Body, dt: float) -> void:
 		g.threat.clear()
 	if dt <= 0 or g.asleep:
 		return
-	var x := g.hx
-	var y := g.hy
+	var hx := g.hx
+	var hy := g.hy
+	var x := hx
+	var y := hy
 	if not roams:
 		var site: Dictionary = r.map.chests[g.camp]
 		if not site.open:
-			x = g.hx + (site.x - g.hx) * 0.52
-			y = g.hy + (site.y - g.hy) * 0.52
-	var angle := r.t * (0.52 if roams else 0.27) + g.hx * 0.1 + g.hy * 0.035
+			x = hx + (site.x - hx) * 0.52
+			y = hy + (site.y - hy) * 0.52
+	var angle := r.t * (0.52 if roams else 0.27) + hx * 0.1 + hy * 0.035
 	x += Num.cs(angle) * (69 if roams else 15)
 	y += Num.sn(angle) * (48 if roams else 12)
 	# Move at a bounded speed, including when returning from a chase.
-	var dx := maxf(20, minf(r.w - 20, x)) - g.x
-	var dy := maxf(20, minf(r.h - 20, y)) - g.y
+	var gx := g.x
+	var gy := g.y
+	var dx := maxf(20, minf(r.w - 20, x)) - gx
+	var dy := maxf(20, minf(r.h - 20, y)) - gy
 	var d := sqrt(dx * dx + dy * dy)
-	if d < 30:
+	if d < 30 and g.returning:
 		g.returning = false
 	if d < 1:
 		return
 	var step := minf(1, (g.spd * (0.85 if g.returning else 0.46 if roams else 0.25) * dt) / d)
 	g.face = Num.at2(dy, dx)
-	g.x += dx * step
-	g.y += dy * step
+	g.x = gx + dx * step
+	g.y = gy + dy * step
 
 
 ## Each guardian patrols its own northern pass on a 40-second circuit.

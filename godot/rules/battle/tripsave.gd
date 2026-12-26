@@ -8,7 +8,7 @@ const F := preload("res://rules/battle/fight.gd")
 const Tables := preload("res://rules/core/tables.gd")
 const State := preload("res://rules/core/state.gd")
 ## What only a screen needs of a battle, and what is made again from the map.
-const PASSING := ["fx", "txt", "sel", "packing", "hot", "grid", "dcell", "cols", "rows", "walled", "w", "h", "halls"]
+const PASSING := ["fx", "txt", "sel", "packing", "hot", "grid", "dcell", "cols", "rows", "walled", "w", "h", "halls", "shut", "stop", "carried"]
 
 static var _last := 0.0
 static var _fought := false
@@ -35,7 +35,7 @@ static func prepare(r: F.Battle) -> void:
 static func step(r: F.Battle) -> void:
 	if not r:
 		return
-	var fight := r.gobs.any(func(g: F.Body) -> bool: return g.aggro and not g.dead)
+	var fight := r.awake()
 	if (fight and not _fought) or r.t - _last >= (Tables.TRIP.save.fight if fight else Tables.TRIP.save.calm):
 		if picture.on:
 			picture.owed = true

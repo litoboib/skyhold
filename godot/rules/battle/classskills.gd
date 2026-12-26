@@ -458,9 +458,12 @@ static func class_step(dt: float) -> void:
 	for g in R.gobs:
 		if g.dead:
 			continue
-		g.pin = maxf(0, g.pin - dt)
-		g.mire = maxf(0, g.mire - dt)
-		g.feeble = maxf(0, g.feeble - dt)
+		if g.pin:
+			g.pin = maxf(0, g.pin - dt)
+		if g.mire:
+			g.mire = maxf(0, g.mire - dt)
+		if g.feeble:
+			g.feeble = maxf(0, g.feeble - dt)
 		if g.shove:
 			var s := minf(dt, g.shove.left)
 			var x: float = g.x + g.shove.x * s

@@ -40,11 +40,19 @@ const PUSH := 0.05
 
 
 static func raid_alive() -> Array[F.Body]:
-	return F.R.units.filter(func(u: F.Body) -> bool: return not u.dead)
+	var got: Array[F.Body] = []
+	for u in F.R.units:
+		if not u.dead:
+			got.append(u)
+	return got
 
 
 static func raid_aggro() -> Array[F.Body]:
-	return F.R.gobs.filter(func(g: F.Body) -> bool: return not g.dead and g.aggro)
+	var got: Array[F.Body] = []
+	for g in F.R.gobs:
+		if g.aggro and not g.dead:
+			got.append(g)
+	return got
 
 
 ## (Not over the news that the leader fell: raidnews.gd.)
@@ -117,12 +125,18 @@ static func _wake_step(alive: Array) -> void:
 	var R := F.R
 	var far: float = Tables.RAID.aggroR
 	for g in R.gobs:
-		if g.dead or g.aggro or (R.mist and g.returning) or R.t < g.spawnAt:
+		if g.dead or g.aggro:
 			continue
+		var x := g.x
+		var y := g.y
 		for u: F.Body in alive:
+			var dx := u.x - x
+			if dx >= far or dx <= -far:
+				continue  # (most of the map is further off than this alone)
+			var dy := u.y - y
 			if (
-				absf(u.x - g.x) < far  # (most of the map is further off than this alone)
-				and F.rdist(u, g) < far and DelveWalk.d_clear(u, g) and MistFoes.guards(R, g, u)
+				sqrt(dx * dx + dy * dy) < far and not (R.mist and g.returning) and not R.t < g.spawnAt
+				and DelveWalk.d_clear(u, g) and MistFoes.guards(R, g, u)
 			):
 				RaidMove.raid_wake(g)
 				break
@@ -267,6 +281,12 @@ static func raid_step(dt: float) -> void:
 	var R := F.R
 	if not R or R.over or State.RUN.hold or State.RUN.closed:
 		return
+	R.carried = NAN
+	_step(R, dt)
+	R.carried = -1.0
+
+
+static func _step(R: F.Battle, dt: float) -> void:
 	_tick_battle(dt)
 	# Hunger comes first: whoever starves now takes no part in the rest of the step.
 	if R.mist:
@@ -286,11 +306,16 @@ static func raid_step(dt: float) -> void:
 	f.aggro = raid_aggro()
 	f.kills = R.killed
 	f.fighting = f.aggro.size() > 0
-	f.tank = F.first(f.alive, func(u: F.Body) -> bool: return u.beh == "tank")
-	f.healers = f.alive.filter(func(u: F.Body) -> bool: return u.beh == "healer")
-	var next: Variant = F.first(
-		R.map.camps, func(k: Dictionary) -> bool: return not k.freed and not k.get("side")
-	)
+	for u: F.Body in f.alive:
+		if u.beh == "tank" and not f.tank:
+			f.tank = u
+		elif u.beh == "healer":
+			f.healers.append(u)
+	var next: Variant = null
+	for k: Dictionary in R.map.camps:
+		if not k.freed and not k.get("side"):
+			next = k
+			break
 	if R.ex:
 		Delve.delve_step(dt)
 	RaidCasts.casts_step(f.fighting)
@@ -308,8 +333,7 @@ static func raid_step(dt: float) -> void:
 		_clone_step(k, f.aggro, dt)
 	R.clones = R.clones.filter(func(k: F.Body) -> bool: return not k.dead)
 	_waves_early()
-	for g in R.gobs:
-		RaidMonsters.monster_step(g, f.alive, dt)
+	RaidMonsters.monsters_step(f.alive, dt)
 	_spread_bodies(f.alive, f.fighting, dt)
 	_fade_marks(dt)
 	for k: Dictionary in R.map.camps:

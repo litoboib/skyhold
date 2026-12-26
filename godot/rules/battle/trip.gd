@@ -26,6 +26,7 @@ const Finds := preload("res://rules/battle/finds.gd")
 const Link := preload("res://rules/battle/townlink.gd")
 const Mist := preload("res://rules/battle/mist.gd")
 const MistFoes := preload("res://rules/battle/mistfoes.gd")
+const Pack := preload("res://rules/battle/pack.gd")
 const Raid := preload("res://rules/battle/raid.gd")
 const RaidFight := preload("res://rules/battle/raidfight.gd")
 const TripMind := preload("res://rules/battle/tripmind.gd")
@@ -278,6 +279,7 @@ static func trip_finish(win: bool) -> void:
 	var share := 0.0
 	if win:
 		m.gear += Finds.open_boxes(r)
+		Pack.repack(r)
 		share = Link.trip_pay.call(m.crystals, here)
 		for k: String in ["wood", "stone", "herbs", "ore"]:
 			S.res[k] += m[k]

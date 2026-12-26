@@ -7,7 +7,6 @@ const Dice := preload("res://rules/core/dice.gd")
 const Hooks := preload("res://rules/core/hooks.gd")
 const Burial := preload("res://rules/battle/burial.gd")
 const F := preload("res://rules/battle/fight.gd")
-const JoinTown := preload("res://rules/battle/jointown.gd")
 const Raid := preload("res://rules/battle/raid.gd")
 const RaidFight := preload("res://rules/battle/raidfight.gd")
 const RaidHits := preload("res://rules/battle/raidhits.gd")
@@ -38,7 +37,6 @@ func _init() -> void:
 	Device.clock = func() -> float: return time
 	Clock.real = Device.clock
 	Clock.clock_held(func() -> bool: return true)
-	JoinTown.join()
 	for m in get_script().get_script_method_list():
 		if m.name.begins_with("test_"):
 			Dice.seed_with(m.name)

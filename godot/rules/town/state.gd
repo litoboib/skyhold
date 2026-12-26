@@ -179,6 +179,8 @@ static func _mend(s: Dictionary) -> void:
 
 ## The town kept on the device, or null: there is none, or it cannot be used (problem says why).
 static func load_town() -> Variant:
+	# (Without it nobody would write down who falls in a battle, and a trip in the save would be thrown away.)
+	load("res://rules/battle/jointown.gd").join()
 	_loading = true
 	problem = ""
 	_dirty = false
