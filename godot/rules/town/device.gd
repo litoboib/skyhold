@@ -1,0 +1,95 @@
+extends RefCounted
+## What the town needs from the device, and nothing else (js/platform.js): the time, numbers never
+## given before, and files that outlast the game.
+
+## Where the town's files are. Tests point it somewhere else.
+static var folder := "user://town"
+## Tests set these: the time in ms, and how far the device's clock is from UTC in ms.
+static var clock := Callable()
+static var offset := Callable()
+static var numbers := Callable()
+## Tests set this to true to act a device that refuses to write.
+static var refuse := false
+
+static var _crypto := Crypto.new()
+
+
+## Now, in whole ms since 1970.
+static func now() -> float:
+	return clock.call() if clock.is_valid() else floorf(Time.get_unix_time_from_system() * 1000)
+
+
+## The device's own time of day against UTC, in ms.
+static func zone() -> float:
+	if offset.is_valid():
+		return offset.call()
+	return Time.get_time_zone_from_system().bias * 60000.0
+
+
+## A number never given before, for a town or a champion. Not the game's dice, and not a count,
+## which an older save would give out again.
+static func new_number() -> String:
+	if numbers.is_valid():
+		return numbers.call()
+	return String.num_int64(int(now()), 36) + _crypto.generate_random_bytes(8).hex_encode()
+
+
+static func _path(name: String) -> String:
+	return folder.path_join(name)
+
+
+## What was kept under a name: its bytes, null when there is nothing, false when it cannot be read.
+static func read(name: String) -> Variant:
+	var at := _path(name)
+	if not FileAccess.file_exists(at):
+		return null
+	var f := FileAccess.open(at, FileAccess.READ)
+	if f == null:
+		return false
+	var raw := f.get_buffer(f.get_length())
+	return raw if f.get_error() == OK and raw.size() == f.get_length() else false
+
+
+## Keeps bytes under a name; false when the device refused. The new file is written whole beside
+## the old one and then takes its place, so a phone that dies half way still has the old one.
+static func write(name: String, raw: PackedByteArray) -> bool:
+	if refuse:
+		return false
+	var at := _path(name)
+	if DirAccess.make_dir_recursive_absolute(folder) not in [OK, ERR_ALREADY_EXISTS]:
+		return false
+	var f := FileAccess.open(at + ".new", FileAccess.WRITE)
+	if f == null:
+		return false
+	f.store_buffer(raw)
+	f.flush()
+	var good := f.get_error() == OK
+	f.close()
+	if not good:
+		return false
+	# (A full disk can pass unnoticed until the file is read back.)
+	if FileAccess.get_file_as_bytes(at + ".new") != raw:
+		return false
+	return DirAccess.rename_absolute(at + ".new", at) == OK
+
+
+## Writes over a file's own bytes, so it works with a full disk once the file is there.
+static func write_over(name: String, raw: PackedByteArray) -> bool:
+	if refuse:
+		return false
+	var at := _path(name)
+	if not FileAccess.file_exists(at):
+		return write(name, raw)
+	var f := FileAccess.open(at, FileAccess.READ_WRITE)
+	if f == null:
+		return false
+	f.store_buffer(raw)
+	f.flush()
+	var good := f.get_error() == OK
+	f.close()
+	return good and FileAccess.get_file_as_bytes(at).slice(0, raw.size()) == raw
+
+
+static func remove(name: String) -> void:
+	if not refuse and FileAccess.file_exists(_path(name)):
+		DirAccess.remove_absolute(_path(name))

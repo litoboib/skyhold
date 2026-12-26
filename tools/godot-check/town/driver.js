@@ -1,0 +1,1365 @@
+// Plays a town by today's rules, inside the game (sent there as text by play.js), and writes down every
+// step: what was asked, with which dice, what came of it and what it changed in the save. Its own choices
+// come from dice of their own, so that each seed is another town.
+/* global S, R, conversation, lifted */
+module.exports = ({ seed, days }) => {
+  const HOUR_ = 36e5,
+    mine = seededRng(seed * 7919 + 17),
+    rnd_ = n => Math.floor(mine() * n),
+    any = l => l[rnd_(l.length)],
+    may = p => mine() < p,
+    steps = [];
+  // ---------- the save as text ----------
+  const box = new DataView(new ArrayBuffer(8));
+  const exact = v => {
+    if (typeof v === 'number') {
+      if (Number.isSafeInteger(v)) return v;
+      if (!Number.isFinite(v)) throw new Error('a number that is none');
+      box.setFloat64(0, v, true);
+      let hex = '~';
+      for (let i = 0; i < 8; i++) hex += box.getUint8(i).toString(16).padStart(2, '0');
+      return hex;
+    }
+    if (Array.isArray(v)) return v.map(x => (x === undefined ? null : exact(x)));
+    if (v && typeof v === 'object') {
+      const out = {};
+      for (const k in v) if (v[k] !== undefined) out[k] = exact(v[k]);
+      return out;
+    }
+    return v;
+  };
+  // (The trip's own record is the battle side's, and these two are of the web's save alone.)
+  const SKIP = ['mistRun', 'climbV', 'v'];
+  let was = {};
+  const changes = () => {
+    const delta = {},
+      now = {};
+    for (const k in S) {
+      if (S[k] === undefined || SKIP.includes(k)) continue;
+      try {
+        now[k] = JSON.stringify(exact(S[k]));
+      } catch (e) {
+        const odd = JSON.stringify(S[k], (_, v) =>
+          typeof v === 'number' && !Number.isFinite(v) ? '<<none>>' : v,
+        );
+        throw new Error(
+          `${k}: ...${odd.slice(Math.max(0, odd.indexOf('<<none>>') - 300), odd.indexOf('<<none>>') + 20)}`,
+        );
+      }
+      if (now[k] !== was[k]) delta[k] = JSON.parse(now[k]);
+    }
+    const gone = Object.keys(was).filter(k => !(k in now));
+    was = now;
+    return { delta, gone };
+  };
+  // ---------- what an argument stands for (real() in play.gd) ----------
+  const one = n => allC().find(c => c.name === n);
+  const real = a => {
+    if (Array.isArray(a)) return a.map(real);
+    if (!a || typeof a !== 'object') return a;
+    if ('@c' in a) return one(a['@c']);
+    if ('@stash' in a) return S.stash[a['@stash']];
+    if ('@bag' in a) return one(a['@bag'][0]).inv[a['@bag'][1]];
+    if ('@worn' in a) return one(a['@worn'][0]).eq[a['@worn'][1]];
+    if ('@plot' in a) return S.plots[a['@plot']];
+    if ('@guard' in a) return S.def.guards[a['@guard']];
+    if ('@S' in a) return S;
+    return a;
+  };
+  const C = c => ({ '@c': c.name });
+  const TIDY = () => (relFix(), lodgeFix(), hpFix(), defFix(), jobFix(), calcB());
+  /** One step. op: its name in Godot; args as real() reads them; fn: what today's game does. */
+  const step = (op, args, fn, { tidy = false, about = null } = {}) => {
+    changesOnly(); // (asking the game something here can write in the save too)
+    const dice = 1 + rnd_(2 ** 31),
+      busy = RUN.busy;
+    let ret, last;
+    withDice(dice, () => {
+      try {
+        ret = fn(...args.map(real));
+      } catch (e) {
+        throw new Error(`step ${steps.length} ${op} ${JSON.stringify(args)}: ${e.stack}`);
+      }
+      if (tidy) TIDY();
+      last = rand();
+    });
+    let after;
+    try {
+      after = { ret: exact(ret ?? null), last, ...changes() };
+    } catch (e) {
+      throw new Error(`after step ${steps.length} ${op} ${JSON.stringify(args)}: ${e.message}`);
+    }
+    steps.push({ op, args: exact(args), dice, busy, tidy, about, ...after });
+    return ret;
+  };
+  const snake = s => s.replace(/[A-Z]/g, x => '_' + x.toLowerCase());
+  /** A step that is one rule, of the same name on both sides. */
+  const rule = (name, ...args) => step(snake(name), args, globalThis[name]);
+  /** A step that changes the town, after which the page would set right what no longer fits. */
+  const deed = (op, args, fn) =>
+    step(
+      op,
+      args,
+      (...a) => {
+        const got = fn(...a);
+        save();
+        return got;
+      },
+      { tidy: true },
+    );
+
+  // ---------- the start ----------
+  Date.now = () => 1780304400000;
+  setS(fresh());
+  clockHeld(() => true);
+  setWorld(1780304400000);
+  steps.push({ op: 'start', ...changes() });
+  function opening() {
+    if (seed % 3 === 0) {
+      step('found_plain', ['Aria'], foundPlain, { tidy: true });
+      return;
+    }
+    rule('openingStep');
+    rule('openingChoose');
+    if (may(0.5)) {
+      // (rename() in js/openingview.js)
+      const name = any(['Łucja', 'Bo-Ri', 'x1', '', 'A name far too long for anyone', 'Анна Ли']);
+      const i = rnd_(5);
+      step('opening_rename', [i, name], (i, name) => {
+        const five = S.opening.five,
+          c = five[i];
+        name = name.trim();
+        if (name === c.name) return '';
+        let why = heroNameWhy_(name);
+        if (!why && five.some(o => o !== c && o.name === name)) why = t('hero.why.taken', { name });
+        if (why) return why;
+        S.used.push((c.name = name));
+        save();
+        return '';
+      });
+    }
+    step('opening_take', [rnd_(5)], i => openingTake(i), { tidy: true });
+    rule('openingGift');
+    rule('openingOn', may(0.5));
+    if (S.opening.step === 'street') {
+      const who = one(S.heroName),
+        r = { mode: 'street', LS: 1, units: [{ name: who.name, dead: false }], gobs: 6 };
+      step('deeds.street', [r, true], () => (openingHeld(), save(), null));
+    }
+    rule('openingFriends');
+    const along = openingFriends()
+      .slice(0, openingAlong())
+      .map(c => c.name);
+    step('opening_set_out', [along], names => {
+      // (openingSetOut, but for the battle it starts.)
+      const all = allC(),
+        c = all.find(c => c.hero);
+      S.champs = [c, ...all.filter(o => names.includes(o.name))];
+      S.bench = all.filter(o => !S.champs.includes(o));
+      S.opening.step = 'fight';
+      save();
+      return true;
+    });
+    dungeon(true);
+    rule('openingStep');
+    if (S.opening && S.opening.step === 'more') rule('openingWait');
+  }
+  function heroNameWhy_(n) {
+    if (!n) return t('hero.why.name');
+    if (n.length > HERO.nameMax) return t('hero.why.long', { max: HERO.nameMax });
+    if (!/^\p{L}[\p{L}\p{M}]*(?:[ -]\p{L}[\p{L}\p{M}]*)*$/u.test(n)) return t('hero.why.letters');
+    if (
+      allC().some(c => c.name === n) ||
+      (S.fallen || []).some(f => f.n === n) ||
+      Object.values(LEG).some(l => l.name === n)
+    )
+      return t('hero.why.taken', { name: n });
+    return '';
+  }
+
+  // ---------- battles ----------
+  /** The battle as the town is told of it; the same facts for both sides. */
+  function facts(r, win) {
+    r.units.forEach(u => {
+      const x = rnd_(10);
+      if (x < (win ? 1 : 4)) {
+        u.dead = true;
+        u.hp = 0;
+        if (may(0.5)) u.foe = 'gob';
+      } else if (x < 5) u.hp = Math.max(1, Math.floor(u.max * 0.1));
+    });
+    if (win && r.units.every(u => u.dead)) {
+      r.units[0].dead = false;
+      r.units[0].hp = r.units[0].max;
+    }
+    r.killed = rnd_(r.gobs.length);
+    if (may(0.3)) r.used = { potion: 1 + rnd_(3) };
+    if (may(0.3)) r.saves = ['One held the line.', 'Two more.'].slice(0, 1 + rnd_(2));
+    if (may(0.3)) r.haul = rnd_(90);
+    r.chests = [];
+    return {
+      mode: r.mode,
+      LS: r.LS,
+      mon: r.mon,
+      gobs: r.gobs.length,
+      killed: r.killed,
+      used: { ...r.used },
+      saves: [...r.saves],
+      haul: r.haul || 0,
+      breached: r.breached || 0,
+      units: r.units.map(u => ({
+        name: u.name,
+        hp: u.hp,
+        max: u.max,
+        dead: !!u.dead,
+        foe: u.foe || null,
+      })),
+    };
+  }
+  const lean = r => (r.units.forEach(u => u.foe || delete u.foe), r);
+  function dungeon(win) {
+    step('party_leaves', [], () => {
+      // (fight() in js/combat.js, with the battle's own dice apart.)
+      S.last = '';
+      withDice(1, () => startDungeon(1));
+      leaveJobs(S.champs.map(c => c.name));
+      return null;
+    });
+    if (!R) return;
+    const f = lean(facts(R, win));
+    if (may(0.2) && f.units.some(u => u.dead))
+      step('deeds.slain', [f], () => (R.units.forEach(u => delete u.told), fellInBattle(R)));
+    step(
+      'deeds.dungeon',
+      [f, win],
+      (_, w) => {
+        raidFinish(w);
+        return R.result;
+      },
+      { tidy: true },
+    );
+    raidForget();
+    RUN.busy = false;
+  }
+  function defend() {
+    if (!(S.breakQ > 0) || R) return;
+    if (!defenders().length) {
+      step('deeds.undefended', [], () => (startDefense(), {}), { tidy: true });
+      return;
+    }
+    withDice(1, () => startDefense());
+    step('deeds.defense_begun', [defenders().map(C)], () => null);
+    R.breached = 0;
+    const f = lean(facts(R, may(0.6))),
+      b = may(0.4) ? 0 : 1 + rnd_(R.gobs.length);
+    R.gobs.forEach((g, i) => (g.dead = i >= b));
+    f.breached = b;
+    f.haul = 0;
+    step(
+      'deeds.defense',
+      [f],
+      () => {
+        raidFinish(true);
+        return R.result;
+      },
+      { tidy: true },
+    );
+    raidForget();
+    RUN.busy = false;
+  }
+  /** The trip under way: its battle object, and when it will be over. */
+  let trip_ = null;
+  function setOut() {
+    const o = {
+      region: any(['woods', 'frost']),
+      fed: any([2, 4, 7]),
+      kits: rnd_(4),
+      lantern: may(0.5),
+      frame: may(0.5),
+      far: any(['half', 'far', 'near']),
+    };
+    rule('tripWhy', S.champs.map(C));
+    step('shortage', [{ '@S': 1 }, expeditionPlan(S.champs.length, o)], shortage);
+    if (tripWhy(S.champs) || shortage(S, expeditionPlan(S.champs.length, o))) return;
+    const names = S.champs.map(c => c.name);
+    step('deeds.set_out', [o, names], o => {
+      const plan = expeditionPlan(S.champs.length, o);
+      const board = S.noticeRoll;
+      S.last = '';
+      withDice(1, () => startDungeon(1, o));
+      if (!R) return null;
+      if (board === undefined)
+        delete S.noticeRoll; // (the job is taken in a step of its own)
+      else S.noticeRoll = board;
+      leaveJobs(names);
+      return plan;
+    });
+    if (!R) return;
+    trip_ = R;
+    raidForget();
+    RUN.busy = false;
+    changesOnly();
+    step('take_job', [{ '@S': 1 }, any(['rescue', 'hunt', '']), o.region], (s, kind, region) => {
+      const offer = board(s, region).find(q => q.kind === kind);
+      s.noticeRoll = ((s.noticeRoll || 0) + 1 + rnd(3)) % 4; // (startContract in js/contracts.js)
+      return offer;
+    });
+  }
+  /** What changed between two steps belongs to neither: Godot is told of it before the next. */
+  function changesOnly() {
+    const c = changes();
+    if (Object.keys(c.delta).length || c.gone.length) steps.push({ op: 'aside', ...c });
+  }
+  function tripMist(win) {
+    const r = trip_,
+      m = r.mist;
+    r.t = may(0.4) ? m.duration : rnd_(Math.floor(m.duration));
+    m.crystals = rnd_(400);
+    m.wood = rnd_(20);
+    m.stone = rnd_(20);
+    m.herbs = rnd_(9);
+    m.ore = rnd_(9);
+    m.gear = Array.from({ length: rnd_(3) }, () => withDice(1 + rnd_(1e6), () => newItem(3)));
+    m.contract = may(0.5)
+      ? {
+          title: 'A job',
+          reward: 60,
+          done: may(0.6),
+          ...(may(0.5) ? { action: any(['escort', 'recover', 'stand', 'barter']) } : {}),
+        }
+      : undefined;
+    r.killed = rnd_(40);
+    r.units.forEach(u => {
+      if (!u.dead && may(win ? 0.15 : 1)) {
+        u.dead = true;
+        u.hp = 0;
+        if (may(0.3)) u.hunger = 0;
+      }
+    });
+    const own = u => (one(u.name) ? {} : { own: exactC(u.c) });
+    return {
+      LS: r.LS,
+      mode: r.mode,
+      t: r.t,
+      killed: r.killed,
+      gobs: 1,
+      units: r.units.map(u => ({
+        name: u.name,
+        hp: u.hp,
+        max: u.max,
+        dead: !!u.dead,
+        buried: !!u.buried,
+        ...(u.hunger !== undefined ? { hunger: u.hunger } : {}),
+        ...own(u),
+      })),
+      mist: JSON.parse(
+        JSON.stringify({
+          region: m.region,
+          crystals: m.crystals,
+          wood: m.wood,
+          stone: m.stone,
+          herbs: m.herbs,
+          ore: m.ore,
+          gear: m.gear,
+          contract: m.contract,
+          grief: m.grief || [],
+          hour: m.hour,
+          duration: m.duration,
+          lastRepairAt: m.lastRepairAt || 0,
+        }),
+      ),
+    };
+  }
+  function exactC(c) {
+    return JSON.parse(JSON.stringify(c));
+  }
+  function comeHome() {
+    if (!trip_) return;
+    // (Whoever was dissolved or died in town meanwhile cannot be: nobody is touched while out.)
+    const win = may(0.8),
+      f = tripMist(win);
+    if (win && f.units.every(u => u.dead)) return comeHome();
+    const r = trip_;
+    if (f.units.some(u => u.dead && !u.buried)) {
+      const g = step(
+        'deeds.trip_dead',
+        [f],
+        () => (withBattle(r, () => buryFallen(r)), r.mist.grief),
+      );
+      f.mist.grief = g || [];
+      const dead = new Map(r.units.map(u => [u.name, u]));
+      f.units.forEach(u => {
+        u.buried = !!dead.get(u.name).buried;
+        if (u.buried) u.own = exactC(dead.get(u.name).c);
+      });
+    }
+    step(
+      'deeds.trip_home',
+      [f, win],
+      (_, w) => {
+        withBattle(r, () => tripFinish(w));
+        return null;
+      },
+      { tidy: true },
+    );
+    RUN.busy = false;
+    trip_ = null;
+  }
+
+  // ---------- questions that change nothing (or only what looking changes) ----------
+  const NONE = [
+    'portalPrice',
+    'portalWaits',
+    'townEmpty',
+    'skipDays',
+    'starOdds',
+    'freeBeds',
+    'lodgeReady',
+    'chefCap',
+    'innGuests',
+    'gSlots',
+    'dmul',
+    'left',
+    'defenders',
+    'guardEligible',
+    'jobEligible',
+    'wxNow',
+    'seasonNow',
+    'debtors',
+    'prisoners',
+    'taxAsk',
+    'homeSeekers',
+    'potionsAll',
+    'freeReserve',
+    'freeChamps',
+    'strollers',
+    'wanderers',
+    'shortHanded',
+    'partyCap',
+    'dayId',
+    'visitor',
+    'ledger',
+    'bowlFor',
+    'doorstopLines',
+    'townMoney',
+    'quarterOpen',
+    'watchN',
+    'freeChampions',
+    'openingAlong',
+    'allUnits',
+    'twPlaces',
+  ];
+  const EACH = [
+    'stats',
+    'mood',
+    'resolve',
+    'magePath',
+    'sleeps',
+    'homeTxt',
+    'wishes',
+    'jobTxt',
+    'jobNote',
+    'leisureTxt',
+    'taxNeed',
+    'taxPace',
+    'taxShort',
+    'taxMark',
+    'canHelp',
+    'debt',
+    'jailLeft',
+    'purse',
+    'keepForTax',
+    'spare',
+    'bedWhy',
+    'homeMood',
+    'homeText',
+    'isHome',
+    'potionsHeld',
+    'noParty',
+    'promoInfo',
+    'essOf',
+    'ambition',
+    'restLeft',
+    'elsewhere',
+    'outTxt',
+    'fearful',
+    'resident',
+    'eqBonus',
+  ];
+  // (A wish for a building names its plot, by number here and as text there.)
+  const one_ = (n, c) =>
+    n === 'wishes'
+      ? step(n, [c], c => wishes(c).map(w => ('k' in w ? { ...w, k: String(w.k) } : w)))
+      : rule(n, c);
+  function ask() {
+    for (let i = 0; i < 4; i++) {
+      const n = any(NONE);
+      step(n === 'twPlaces' ? 'townplaces.places' : snake(n), [], () => {
+        const got = globalThis[n]();
+        // (Of a place only what both sides say alike: a plot's key is text there.)
+        if (n === 'twPlaces')
+          return got.map(p => ({
+            ...p,
+            key: String(p.key),
+            ...('room' in p ? { room: String(p.room) } : {}),
+          }));
+        return got || (n === 'doorstopLines' ? [] : got);
+      });
+    }
+    const all = allC();
+    if (!all.length) return;
+    for (let i = 0; i < 8; i++) one_(any(EACH), C(any(all)));
+    const p = rnd_(8);
+    if (S.plots[p]) {
+      rule('maxHp', { '@plot': p });
+      rule('slots', { '@plot': p });
+    }
+    const k = any(Object.keys(BLD));
+    rule('bcost', k, 1 + rnd_(10));
+    rule('bldLocked', k);
+    rule('topLevel', k);
+    rule('homeCost', rnd_(10));
+    rule('winPays', 1 + rnd_(12));
+    const g = any(goods);
+    rule('priceLevel', g);
+    rule('sellPays', g, 1 + rnd_(90));
+    rule('buyCosts', g, 1 + rnd_(90));
+    rule('lodgeCost', 2 + rnd_(4));
+    rule('wallCost', 1 + rnd_(5));
+    step('board', [{ '@S': 1 }, any(['woods', 'frost'])], board);
+    step('far_start', [{ '@S': 1 }], farStart);
+    step('party_plan', [{ '@S': 1 }], partyPlan);
+    const c = any(all);
+    rule('sipAlone', C(c), any([0.1, 0.2, 0.4, 0.6, 0.9]));
+    rule('potionReady', C(c), any(['', 'potion', 'mana']));
+    rule('potionsMost', C(c), any(POTIONS));
+    rule('brewCost', any(POTIONS), 1 + rnd_(5));
+    if (c.eq?.main) rule('enchCost', { '@worn': [c.name, 'main'] });
+    step('repair_cost', [Object.keys(c.eq || {}).map(s => ({ '@worn': [c.name, s] }))], repairCost);
+    step('expedition_plan', [1 + rnd_(5), plan_()], expeditionPlan);
+    step('preview_load', [{ '@S': 1 }, expeditionPlan(3, plan_())], previewLoad);
+    step('at_spot', [any(Object.keys(LEISURE.spots))], atSpot);
+    rule('relicOf', 1 + rnd_(99));
+    {
+      const spots = placeSpots(S.plots);
+      step('place_spots', [S.plots], () => spots);
+      step('place_door', [any(Object.values(spots))], placeDoor);
+    }
+    rule(
+      'ingFind',
+      any(['farm', 'herb', 'cook', 'mine']),
+      any(['woods', 'frost', '']),
+      seasonNow(),
+      1 + rnd_(3),
+    );
+  }
+  const plan_ = () => ({
+    region: any(['woods', 'frost']),
+    fed: any([0, 2, 4, 7]),
+    kits: rnd_(5),
+    lantern: may(0.5),
+    frame: may(0.5),
+    far: any(['half', 'far', 'near', undefined]),
+  });
+
+  // ---------- what a player does ----------
+  const free = () => jobEligible().map(c => c.name),
+    home = () => allC().filter(c => !isOut(c.name));
+  /** A Magic Tower high enough to enchant in, given: no test goes as deep as building one asks. */
+  const tower = () => {
+    const i = S.plots.findIndex(p => !p),
+      mages = free().slice(0, 2);
+    if (i >= 0)
+      step(
+        'deeds.tower',
+        [i, 7, mages],
+        (i, l, w) => {
+          S.plots[i] = { k: 'tower', l, hp: 100 + 40 * (l - 1), w };
+          return null;
+        },
+        { tidy: true },
+      );
+    return i;
+  };
+  /** Builds one of a kind on an empty lot, if the town can; gives the lot, or -1. */
+  const raise = k => {
+    const i = S.plots.findIndex(p => !p);
+    if (i >= 0) deed('build_or_raise', [i, k], buildOrRaise);
+    return i >= 0 && S.plots[i] ? i : -1;
+  };
+  /** Sets something in a champion's life (or of the champion, in the town) to try what comes of it. */
+  const put = (c, at, v) =>
+    step('deeds.put', [c ? C(c) : null, at, v], (c, at, v) => {
+      const keys = at.split('.'),
+        last = keys.pop();
+      if (c) resident(c);
+      const o = keys.reduce((o, k) => (o[k] ||= {}), c || S);
+      if (v === null) delete o[last];
+      else o[last] = v;
+      return null;
+    });
+  const act = (what, a, b, key = '', n = 1) =>
+    deed('town_action', [what, a ? C(a) : null, b ? C(b) : null, key, n], townAction);
+  const larder = () =>
+    step('deeds.gift', [{ wood: 60, stone: 60, food: 60, herbs: 10 }], g => {
+      for (const k in g) S.res[k] = (S.res[k] || 0) + g[k];
+      return null;
+    });
+  const DEEDS = {
+    promise() {
+      // A wish asked, kept in its own way, and paid.
+      const all = home().filter(c => !c.jail),
+        a = any(all),
+        b = any(all.filter(c => c !== a));
+      if (!a || !b) return;
+      if (resident(a).quest) put(a, 'life.quest', null);
+      if (may(0.2) && S.fallen?.length) put(a, 'grief', { n: any(S.fallen).n, h: 9 });
+      else if (may(0.2)) put(a, 'missedRuns', 3);
+      else if (may(0.3)) put(a, 'memories', [{ kind: 'rescue', who: b.name }]);
+      if (may(0.3)) return act('decline', a, b);
+      larder();
+      act('accept', a, b);
+      const q = a.life.quest;
+      if (!q) return;
+      if (improvements[q.kind]) act('build', a, b, q.kind);
+      else if (q.kind === 'honor') act('honor', a, b, q.who);
+      else if (q.kind === 'meal') deed('town_meal', [C(a), C(q.who ? one(q.who) : b)], townMeal);
+      else act(q.kind, a, b);
+      act('claim', a, b);
+    },
+    care() {
+      const all = home().filter(c => !c.jail),
+        a = any(all),
+        b = any(all.filter(c => c !== a));
+      if (!a || !b) return;
+      larder();
+      const what = any([
+        'treat',
+        'peace',
+        'court',
+        'vows',
+        'visit',
+        'room',
+        'festival',
+        'train',
+        'left',
+        'honor',
+        'build',
+      ]);
+      if (what === 'treat')
+        put(a, may(0.5) ? 'recoveringUntil' : 'life.illUntil', S.wt + 9 * HOUR_);
+      if (what === 'room') put(a, 'life.room', null);
+      if (['peace', 'court', 'vows', 'left'].includes(what)) {
+        rule('relAdd', a.name, b.name, what === 'peace' ? -200 : 200);
+        put(a, 'life.partner', null);
+        put(a, 'life.married', null);
+      }
+      if (what === 'left') {
+        const m = any(all.filter(c => c !== a && c !== b));
+        if (m) put(b, 'life.partner', m.name);
+        deed('town_meal', [C(a), C(b)], townMeal);
+      } else if (what === 'vows') {
+        put(b, 'life.partner', null);
+        act('court', a, b);
+        put(a, 'life.since', dayId() - 3);
+        act('vows', a, b);
+      } else
+        act(
+          what,
+          a,
+          b,
+          what === 'honor' ? any(S.fallen || [])?.n || '' : any(Object.keys(improvements)),
+        );
+      if (what === 'visit') all.forEach(c => act('cache', c, b));
+    },
+    jailed() {
+      // A bill nobody can pay, the month in jail, and the debt after it.
+      const c = any(home().filter(c => c.tax && !c.jail && !c.owes));
+      if (!c || R) return;
+      const due = () =>
+        step('deeds.due', [[C(c)], 1], (l, h) => {
+          for (const c of l) {
+            resident(c).coin = 0;
+            if (c.tax) c.tax.at = S.wt + h * HOUR_;
+            if (c.jail) c.jail.at = S.wt + h * HOUR_;
+          }
+          return null;
+        });
+      const pass = h =>
+        step('deeds.tick', [h], h => (setWorld(S.wt + h * HOUR_), [checkBreak(), hapTick()]), {
+          tidy: true,
+        });
+      due();
+      if (may(0.2)) put(c, 'life.coin', 3000); // (they can pay it themselves)
+      const asked = taxAsk();
+      if (asked.length) deed('tax_told', [asked.map(C)], taxTold);
+      pass(any([26, 26, 100])); // (of more than three days away only the last three are lived)
+      if (!one(c.name)?.jail) return;
+      if (may(0.4)) {
+        rule('townGain', 1500);
+        deed('debt_pay', [C(c)], debtPay);
+        return;
+      }
+      due();
+      pass(3);
+      if (!one(c.name)?.owes) return;
+      if (may(0.5)) put(c, 'owes', any([2, 40, 90])); // (nearly worked off)
+      const open = S.plots.findIndex(p => p && JOB[p.k] && (p.w || []).length < slots(p)),
+        at = open < 0 ? raise('farm') : open;
+      if (at >= 0 && S.plots[at].hp <= 0) return;
+      if (at >= 0 && free().includes(c.name))
+        deed('hire', [at, c.name, (S.plots[at].w || []).length], (i, n) => {
+          const p = S.plots[i];
+          dropPost(waiting('plot', i)[0]?.n);
+          p.w = (p.w || []).concat(n);
+          return true;
+        });
+      pass(30);
+      rule('townGain', 1500);
+      if (c.owes) deed('debt_pay', [C(c)], debtPay);
+    },
+    newlyweds() {
+      // A home given to one, who then marries someone with a home of their own, or with none.
+      const [a, b] = home().filter(c => !c.jail && !resident(c).partner && !isHome(c));
+      if (!a || !b) return;
+      if (!S.quarter) put(null, 'quarter', { day: dayId(), homes: Array(HOMES.count).fill(null) });
+      rule('townGain', 2 * HOMES.price);
+      const empty = () => S.quarter.homes.findIndex(h => !h || !h.who.length);
+      if (empty() >= 0) deed('give_home', [empty(), C(a)], giveHome);
+      if (may(0.5) && empty() >= 0) deed('give_home', [empty(), C(b)], giveHome);
+      for (const [c, o] of [
+        [a, b],
+        [b, a],
+      ]) {
+        put(c, 'life.partner', o.name);
+        put(c, 'life.married', true);
+        put(c, 'life.since', dayId());
+      }
+      step('deeds.tick', [2], h => (setWorld(S.wt + h * HOUR_), [checkBreak(), hapTick()]), {
+        tidy: true,
+      });
+      if (may(0.3) && !a.hero) {
+        put(null, 'slain', [{ n: a.name, L: 1, by: 'fight', at: S.wt }]);
+        step('bury_left', [], buryLeft, { tidy: true });
+      }
+    },
+    bag() {
+      const c = any(home());
+      if (!c) return;
+      const k = any(POTIONS);
+      step('deeds.gift', [{ [k]: 3 }], g => {
+        for (const k in g) S.res[k] = (S.res[k] || 0) + g[k];
+        return null;
+      });
+      deed('pack_potion', [C(c), 1 + rnd_(2), k], packPotion);
+      const i = c.inv.findIndex(isPotion);
+      if (i >= 0) deed('return_potion', [C(c), i], returnPotion);
+    },
+    nobody() {
+      // Everyone is gone, once in a while: the town stands empty until the portal brings someone.
+      if (may(0.85) || R || trip_) return;
+      put(
+        null,
+        'slain',
+        allC().map(c => ({ n: c.name, L: 1, by: 'defence', town: 1, at: S.wt })),
+      );
+      step('bury_left', [], buryLeft, { tidy: true });
+      for (let n = 0; n < 40 && townEmpty(); n++) {
+        step('skip_days', [], skipDays);
+        step('deeds.tick', [0], h => (setWorld(S.wt + h * HOUR_), [checkBreak(), hapTick()]), {
+          tidy: true,
+        });
+      }
+    },
+    rites() {
+      // The altar takes some of those who try for a high star.
+      const c = any(home().filter(c => !c.hero && c.star < 6));
+      if (!c) return;
+      put(c, 'star', 5);
+      step('deeds.climb', [C(c), 99], (c, f) => (setFloor(c, f), null));
+      step('deeds.gift', [{ essence: 5000, herbs: 500, ore: 500, wood: 500, stone: 500 }], g => {
+        for (const k in g) S.res[k] = (S.res[k] || 0) + g[k];
+        return null;
+      });
+      rule('townGain', 90000);
+      for (let n = 0; n < 4 && one(c.name)?.star === 5; n++)
+        deed('try_promote', [C(c)], tryPromote);
+    },
+    loaf() {
+      put(null, 'loaf', 1);
+      rule('doorstopTold');
+    },
+    smithy() {
+      const have_ = S.plots.findIndex(p => p?.k === 'smithy'),
+        i = have_ < 0 ? raise('smithy') : have_,
+        who = any(free());
+      if (i < 0 || !who || (S.plots[i].w || []).length >= slots(S.plots[i])) return;
+      deed('hire', [i, who, (S.plots[i].w || []).length], (i, n) => {
+        const p = S.plots[i];
+        dropPost(waiting('plot', i)[0]?.n);
+        p.w = (p.w || []).concat(n);
+        return true;
+      });
+      step('deeds.gift', [{ wood: 200, stone: 200, ore: 100, food: 60 }], g => {
+        for (const k in g) S.res[k] = (S.res[k] || 0) + g[k];
+        return null;
+      });
+      step('deeds.tick', [40], h => (setWorld(S.wt + h * HOUR_), [checkBreak(), hapTick()]), {
+        tidy: true,
+      });
+    },
+    odd() {
+      // What only comes up once in a long while.
+      const all = home().filter(c => !c.jail),
+        a = any(all),
+        b = any(all.filter(c => c !== a));
+      if (!a || !b) return;
+      const what = rnd_(5);
+      if (what === 0) {
+        put(a, 'rs', any([3, 97]));
+        rule('resolve', C(a));
+        rule('noParty', C(a));
+      } else if (what === 1) {
+        // A promise of a meal with someone who then dies, or leaves by the altar.
+        put(a, 'life.quest', { kind: 'meal', goal: 'A meal', who: may(0.3) ? 'Nobody' : b.name });
+        rule('ambition', C(a));
+        if (may(0.5) && !b.hero) {
+          put(null, 'slain', [{ n: b.name, L: 1, by: 'fight', at: S.wt }]);
+          step('bury_left', [], buryLeft, { tidy: true });
+        }
+      } else if (what === 2 && S.fallen?.length && S.journal) {
+        put(null, 'journal.honors', []);
+        act('honor', a, b, any(S.fallen).n);
+      } else if (what === 3) {
+        // (Tournaments are switched off in the game; their rule is kept.)
+        step('deeds.duel', [C(a), C(b)], (a, b) => {
+          TOURNAMENT.on = true;
+          const got = townAction('duel', a, b);
+          TOURNAMENT.on = false;
+          return got;
+        });
+      } else if (what === 4 && !S.opening) {
+        // The opening where the first trip into the Mist is part of it.
+        put(null, 'opening', { step: any(['more', 'wait', 'after', 'bells']), wins: 1 });
+        rule('openingWait');
+        rule('openingStep');
+        if (S.opening) put(null, 'opening', null);
+      }
+    },
+    cut() {
+      // The game was closed in the middle of a battle: whoever had fallen in it is buried at the start.
+      if (R || allC().length < 5) return;
+      const a = any(home()),
+        b = any(home());
+      put(null, 'slain', [
+        { n: a.name, L: 1, by: 'fight', with: [b.name], at: S.wt },
+        ...(may(0.3) ? [{ n: b.name, L: 1, by: 'defence', town: 1, at: S.wt }] : []),
+        ...(may(0.3) ? [{ n: 'Nobody', L: 1 }] : []),
+      ]);
+      step('bury_left', [], buryLeft, { tidy: true });
+    },
+    rooms() {
+      const plots = S.plots.map((p, i) => (p ? i : -1)).filter(i => i >= 0),
+        key = any([...plots, 'lodge', 'guard']),
+        k = String(key),
+        F = any(Object.keys(FURNITURE)),
+        L = lifted,
+        IN = L.IN;
+      const enter = () => {
+        Object.assign(IN, {
+          key,
+          room: { props: L.roomProps(key) },
+          men: [],
+          pick: null,
+          bsel: null,
+          bmsg: '',
+        });
+      };
+      if (may(0.7)) larder();
+      step('room_people', [k], () => L.roomPeople(key).map(o => ({ c: o.c, r: o.r })));
+      for (let n = 0; n < 4; n++) {
+        const x = 5 + rnd_(350),
+          y = 95 + rnd_(380);
+        step('furnish', [k, F, x, y], (_, f, x, y) => {
+          enter();
+          IN.pick = f;
+          // (A tap on a piece that is there does the same: it is being placed.)
+          L.buildTap(x, y);
+          return IN.bmsg;
+        });
+      }
+      const list = S.decor?.[key] || [];
+      if (list.length) {
+        const i = rnd_(list.length);
+        step('deeds.move_piece', [k, i, 5 + rnd_(350), 95 + rnd_(380)], (_, i, x, y) => {
+          enter();
+          const d = (IN.bsel = S.decor[key][i]);
+          const props = IN.room.props;
+          // (Where another piece stands a tap picks that one up instead.)
+          if (props.some(q => q.decor && x > q.x && x < q.x + q.w && y > q.y && y < q.y + q.h))
+            return '*';
+          L.buildTap(x, y);
+          return d && IN.bmsg;
+        });
+        if (may(0.4))
+          step('deeds.store_piece', [k, rnd_(list.length)], (_, i) => {
+            enter();
+            IN.bsel = S.decor[key][i];
+            L.buildAct('bstore');
+            return null;
+          });
+      }
+      const xy = () => [10 + rnd_(340), 100 + rnd_(370)];
+      step('deeds.room_path', [k, xy(), xy()], (_, a, b) => {
+        enter();
+        return L.iPath({ x: a[0], y: a[1] }, { x: b[0], y: b[1] }).map(p => [p.x, p.y]);
+      });
+    },
+    folk() {
+      const all = allC(),
+        you = one(S.walker) || all[0];
+      if (!you) return;
+      step('deeds.folk', [C(you)], you => {
+        lifted.TW.you = { c: you };
+        lifted.TW.men = [];
+        lifted.folkPeople();
+        return {
+          out: lifted.TW.men
+            .slice(1)
+            .map(m => m.c.name)
+            .sort(),
+          roles: allC().map(c => {
+            const { r, work } = lifted.folkRole(c);
+            return work ? { r, at: work[0], side: work[1] } : { r };
+          }),
+        };
+      });
+    },
+    due() {
+      // Empty purses with the bill at the door: jail, and what comes after it.
+      const all = home().filter(() => may(0.5));
+      if (all.length)
+        step('deeds.due', [all.map(C), 1 + rnd_(30)], (l, h) => {
+          for (const c of l) {
+            resident(c).coin = 0;
+            if (c.tax) c.tax.at = S.wt + h * HOUR_;
+            if (c.jail) c.jail.at = S.wt + h * HOUR_;
+          }
+          return null;
+        });
+    },
+    hearts() {
+      // Two who are close; married, or about to be.
+      const [a, b] = home().filter(c => !resident(c).partner);
+      if (a && b)
+        step('deeds.hearts', [C(a), C(b), may(0.5)], (a, b, wed) => {
+          relAdd(a.name, b.name, 90);
+          if (wed) {
+            Object.assign(resident(a), { partner: b.name, married: true, since: dayId() });
+            Object.assign(resident(b), { partner: a.name, married: true, since: dayId() });
+          }
+          return null;
+        });
+    },
+    build() {
+      const i = rnd_(8),
+        p = S.plots[i];
+      deed('build_or_raise', [i, p ? p.k : any(Object.keys(BLD))], buildOrRaise);
+    },
+    repair() {
+      if (may(0.4)) deed('repair_lodge', [], repairLodge);
+      else deed('repair_plot', [rnd_(8)], i => (S.plots[i] ? repairPlot(i) : false));
+    },
+    lodge() {
+      if (may(0.5)) step('deeds.trips', [], () => ((S.tripsHome = (S.tripsHome || 0) + 2), null));
+      deed('lodge_raise', [], lodgeRaise);
+    },
+    tower: () => deed('build_watchtower', [], buildWatchtower),
+    wall: () =>
+      deed('raise_wall', [], () => {
+        const n = S.def.wall + 1;
+        if (n > 5 || !spend(wallCost(n))) return false;
+        S.def.wall = n;
+        return true;
+      }),
+    hire() {
+      const at = S.plots.map((p, i) => [p, i]).filter(([p]) => p && JOB[p.k]),
+        who = any(free());
+      if (!at.length || !who) return;
+      const [p, i] = any(at);
+      deed('hire', [i, who, (p.w || []).length], (i, n) => {
+        const p = S.plots[i];
+        if ((p.w || []).length >= slots(p)) return false;
+        dropPost(waiting('plot', i)[0]?.n);
+        p.w = (p.w || []).concat(n);
+        return true;
+      });
+    },
+    fire() {
+      const at = S.plots.map((p, i) => [p, i]).filter(([p]) => p?.w?.length);
+      if (!at.length) return;
+      const [p, i] = any(at);
+      deed('relieve', [i, any(p.w)], (i, n) => {
+        S.plots[i].w = S.plots[i].w.filter(x => x !== n);
+        return null;
+      });
+    },
+    cook() {
+      const L = S.lodge,
+        who = any(free());
+      if (!L || !who) return;
+      deed('hire_cook', [rnd_(L.chefs.length), who], (i, n) => {
+        const r = S.lodge.rooms.indexOf(n);
+        if (r >= 0) S.lodge.rooms[r] = null;
+        S.lodge.chefs[i] = n;
+        return true;
+      });
+    },
+    uncook: () => {
+      if (S.lodge)
+        deed('relieve_cook', [rnd_(S.lodge.chefs.length)], i => ((S.lodge.chefs[i] = null), null));
+    },
+    guard() {
+      const who = any(free());
+      if (!who) return;
+      const n = S.def.guards.length;
+      deed('hire_guard', [who, n], who => {
+        if (S.def.guards.length >= gSlots()) return false;
+        dropPost(waiting('guard')[0]?.n);
+        S.def.guards.push({ n: who, pat: false });
+        return true;
+      });
+    },
+    unguard: () => {
+      if (S.def.guards.length)
+        deed('relieve_guard', [rnd_(S.def.guards.length)], i => (S.def.guards.splice(i, 1), null));
+    },
+    patrol: () => {
+      if (S.def.guards.length)
+        deed('patrol', [rnd_(S.def.guards.length)], i => {
+          const g = S.def.guards[i];
+          return (g.pat = !g.pat);
+        });
+    },
+    join() {
+      const c = any(S.bench || []);
+      if (!c || S.champs.length >= PARTY_MAX) return;
+      deed('join_party', [C(c)], c => {
+        const why = noParty(c);
+        if (why) return why;
+        S.bench.splice(S.bench.indexOf(c), 1);
+        S.champs.push(c);
+        return '';
+      });
+    },
+    swap() {
+      const a = any(S.champs),
+        b = any(S.bench || []);
+      if (!a || !b || isOut(a.name)) return;
+      deed('swap_party', [C(a), C(b)], (a, b) => {
+        const why = noParty(b, a);
+        if (why) return why;
+        const i = S.champs.indexOf(a),
+          j = S.bench.indexOf(b);
+        S.champs[i] = b;
+        S.bench[j] = a;
+        return '';
+      });
+    },
+    stepDown() {
+      const i = rnd_(S.champs.length);
+      if (S.champs.length > 1 && !isOut(S.champs[i].name))
+        deed('deeds.rest', [i], i => (S.bench.push(S.champs.splice(i, 1)[0]), null));
+    },
+    promote() {
+      const c = any(home());
+      if (!c) return;
+      if (may(0.5) && c.star < 6) step('deeds.climb', [C(c), 60], (c, f) => (setFloor(c, f), null));
+      deed('try_promote', [C(c)], tryPromote);
+    },
+    synth() {
+      if (!S.bench?.length) return;
+      const who = [any(S.bench).name, may(0.3) ? any(S.bench).name : '-'];
+      deed('synth', [who], synth);
+    },
+    gear() {
+      const c = any(home());
+      if (!c) return;
+      for (let n = 0; n < 6; n++) {
+        const k = rnd_(4);
+        if (k === 0 && S.stash.length)
+          deed('gear', ['give', C(c), rnd_(S.stash.length)], (_, c, i) => fromStash(c, i));
+        else if (k === 1) deed('gear', ['equip', C(c), rnd_(10)], (_, c, i) => equip(c, i));
+        else if (k === 2) deed('gear', ['stash', C(c), rnd_(10)], (_, c, i) => toStash(c, i));
+        else if (Object.keys(c.eq).length)
+          deed('gear', ['unequip', C(c), any(Object.keys(c.eq))], (_, c, s) => unequip(c, s));
+      }
+    },
+    mend() {
+      const c = any(home());
+      if (!c) return;
+      const own = Object.keys(c.eq).map(s => ({ '@worn': [c.name, s] }));
+      deed('deeds.wear', [own, 5 + rnd_(70)], (l, n) => {
+        l.forEach(it => it && (it.durability = n));
+        return null;
+      });
+      deed('town_repair', [own], townRepair);
+    },
+    enchant() {
+      const at = S.plots.findIndex(p => p?.k === 'tower' && p.hp > 0),
+        i = at < 0 ? tower() : at,
+        j = S.stash.findIndex(it => !isCon(it));
+      if (i < 0 || j < 0) return;
+      const r = any(Object.keys(ELS));
+      step('ench_chance', [(S.plots[i].w || []).map(n => ({ '@c': n })), r], enchChance);
+      deed('enchant', [{ '@plot': i }, { '@stash': j }, r], enchant);
+    },
+    brew() {
+      const at = S.plots.findIndex(p => p?.k === 'apoth'),
+        i = at < 0 ? raise('apoth') : at;
+      if (i < 0) return;
+      deed('brew_start', [{ '@plot': i }, any(POTIONS), 1 + rnd_(4)], brewStart);
+      if (may(0.2)) deed('brew_stop', [{ '@plot': i }], brewStop);
+    },
+    potions() {
+      const c = any(home());
+      if (!c) return;
+      deed('pack_potion', [C(c), 1 + rnd_(3), any(POTIONS)], packPotion);
+      const i = c.inv.findIndex(isPotion);
+      if (i >= 0 && may(0.5)) deed('return_potion', [C(c), i], returnPotion);
+    },
+    market() {
+      const g = any(goods);
+      if (may(0.6)) deed('sell', [g, 1 + rnd_(80)], sell);
+      else deed('buy', [g, 1 + rnd_(40)], buy);
+    },
+    tax() {
+      for (const c of allC()) {
+        if (canHelp(c) && may(0.5)) deed('tax_help', [C(c)], taxHelp);
+        if (c.jail && may(0.5)) deed('debt_pay', [C(c)], debtPay);
+      }
+      const l = taxAsk();
+      if (l.length) deed('tax_told', [l.map(C)], taxTold);
+    },
+    home() {
+      const c = any(home());
+      if (c && S.quarter) deed('give_home', [rnd_(12), C(c)], giveHome);
+    },
+    honor() {
+      const all = home();
+      if (all.length < 2) return;
+      const a = any(all),
+        b = any(all.filter(c => c !== a));
+      const what = any([
+        'accept',
+        'claim',
+        'decline',
+        'visit',
+        'cache',
+        'train',
+        'room',
+        'treat',
+        'festival',
+        'court',
+        'vows',
+        'peace',
+        'duel',
+        'buy',
+        'sell',
+        'build',
+        'honor',
+      ]);
+      deed(
+        'town_action',
+        [
+          what,
+          C(a),
+          C(b),
+          any([...Object.keys(improvements), ...goods, ...(S.fallen || []).map(f => f.n)]),
+          1 + rnd_(9),
+        ],
+        townAction,
+      );
+    },
+    talk() {
+      const hero = one(S.walker) || S.champs[0],
+        c = any(home().filter(c => c !== hero));
+      if (!hero || !c || isOut(hero.name)) return;
+      for (let n = 1 + rnd_(4); n > 0; n--) {
+        const what = any([
+            'chat',
+            'plans',
+            'feel',
+            'meal',
+            'recall',
+            'askquest',
+            'promise',
+            'rumor',
+          ]),
+          r = any(['wander', 'work', 'patrol', 'post', '']);
+        deed('deeds.talk', [talked, C(hero), C(c), what, r], (seen, hero, c, what, r) => {
+          const scene = {
+            sel: { m: { c, r }, cursor: seen.cursor },
+            you: { c: hero },
+            chats: { ...seen.chats },
+          };
+          const had = (c.memories || []).length;
+          conversation(scene, what, 'x');
+          const { line = '', note = '' } = scene.talk || {},
+            idle = [...ROOMTALK.warm, ...ROOMTALK.clash].includes(line);
+          talked = { chats: scene.chats, cursor: scene.sel.cursor || 0 };
+          return {
+            line: idle ? '*' : line,
+            note,
+            icon: what === 'recall' && !had ? '💬' : scene.sel.m.say.s,
+            talk: talked,
+          };
+        });
+      }
+    },
+    hero() {
+      // (heroMake() in js/hero.js)
+      const role = any(['tank', 'healer', 'damage', 'enhancer', 'sabotager']),
+        cls = role === 'damage' ? any([...CLASSES, '']) : '',
+        h = {
+          name: any(['Ola', 'Zoë Bright', 'x2', 'Kestik', S.heroName || 'Una']),
+          role,
+          cls,
+          el: cls === 'Mage' ? any(Object.keys(ELS)) : '',
+          skills: SKILLS[role] && may(0.7) ? SKILLS[role].slice(0, SUPPORT_LEARN[HERO.star]) : [],
+          pers: 'Kind',
+          crest: HERO.crests[1],
+          col: HERO.colors[2],
+        };
+      deed('make_hero', [h], h => {
+        const why =
+          heroNameWhy_(h.name) ||
+          (h.role === 'damage' && !h.cls && t('hero.why.class')) ||
+          (h.cls === 'Mage' && !h.el && t('hero.why.element')) ||
+          (SKILLS[h.role] && h.skills.length < SUPPORT_LEARN[HERO.star]
+            ? t('hero.why.skill', { n: SUPPORT_LEARN[HERO.star] })
+            : '') ||
+          (S.champs.length >= PARTY_MAX && (S.bench || []).length >= 10 && t('hero.why.full')) ||
+          '';
+        if (why) return why;
+        const c = {
+          name: h.name,
+          role: h.role,
+          star: HERO.star,
+          tier: HERO.tier,
+          v: 1,
+          fl: 0,
+          lv: 1,
+          hero: true,
+          crest: h.crest,
+          col: h.col,
+          pers: h.pers,
+        };
+        if (h.cls) c.cls = h.cls;
+        if (h.el) c.el = h.el;
+        if (h.skills.length) c.sskills = [...h.skills];
+        addCls(c);
+        S.used = S.used || [];
+        S.used.push(c.name);
+        S.walker = S.heroName = c.name;
+        S.heroAsked = true;
+        ensureInv(c);
+        if (S.champs.length < PARTY_MAX) S.champs.push(c);
+        else (S.bench = S.bench || []).push(c);
+        return '';
+      });
+    },
+    plan: () =>
+      deed('set_plan', ['formation', any(['ranks', 'wedge', 'arc', 'none'])], (k, v) => {
+        if (!FORMATIONS.includes(v) || partyPlan(S)[k] === v) return false;
+        S[k] = v;
+        return true;
+      }),
+    retrain() {
+      const c = any(home());
+      if (c)
+        deed('retrain', [C(c), any(Object.keys(ELS))], (c, el) => {
+          if (!townPay(RETRAIN)) return false;
+          c.el = el;
+          return true;
+        });
+    },
+    odds() {
+      // How deep the dungeon is opened up only matters here for whom the portal calls.
+      step('deeds.odds', [1 + rnd_(99)], n => {
+        const own = S.unlocked;
+        S.unlocked = n;
+        const got = starOdds();
+        S.unlocked = own;
+        return got;
+      });
+    },
+    skin() {
+      const k = any(SKINS);
+      deed('buy_skin', [k.id], id => {
+        const k = SKINS.find(x => x.id === id);
+        if ((S.skins || []).includes(id) || !townPay(k.p)) return false;
+        (S.skins ||= []).push(id);
+        return true;
+      });
+    },
+    moments() {
+      if (S.thirty !== undefined) rule('thirtyTold');
+      if (bowlFor()) {
+        step('bowl_lines', [bowlFor()], n => bowlLines(n) || []);
+        rule('bowlTold');
+      }
+      if (doorstopLines()) rule('doorstopTold');
+    },
+  };
+  let talked = { chats: {}, cursor: 0 };
+  const names = Object.keys(DEEDS);
+  // The page: every hour or so the clock is read; in between the player does things.
+  let count = 0;
+  opening();
+  const end = S.wt + days * 24 * HOUR_;
+  while (S.wt < end && count++ < 5000) {
+    const h = any([1, 1, 2, 3, 5, 9]) + (may(0.3) ? 0.37 : 0);
+    step(
+      'deeds.tick',
+      [h],
+      h => {
+        setWorld(S.wt + h * HOUR_);
+        return [checkBreak(), hapTick()];
+      },
+      { tidy: true },
+    );
+    if (may(0.25))
+      step(
+        'deeds.gift',
+        [
+          seed % 2
+            ? { wood: 300, stone: 300, food: 60, herbs: 30, ore: 30, essence: 200 }
+            : { wood: 60, stone: 60, food: 20, herbs: 6, ore: 6, essence: 5 },
+        ],
+        g => {
+          for (const k in g) S.res[k] = (S.res[k] || 0) + g[k];
+          return null;
+        },
+      );
+    // (Every other town is rich, so that what costs much is tried too.)
+    if (may(0.35)) rule('townGain', rnd_(seed % 2 ? 9000 : 1500));
+    if (S.breakQ > 0) defend();
+    if (may(0.5)) deed('back_to_work', [], () => backToWork());
+    for (let n = rnd_(4); n > 0; n--) DEEDS[any(names)]();
+    if (S.portal?.held >= 1e4) S.portal.held = 0;
+    if (may(0.06)) DEEDS.jailed(); // (it takes many steps to come to anything: often)
+    if (may(0.4)) ask();
+    if (
+      !trip_ &&
+      S.champs.length &&
+      S.champs.length <= PARTY_MAX &&
+      !S.champs.some(c => isOut(c.name))
+    ) {
+      if (may(0.12)) dungeon(may(0.75));
+      else if (may(0.08)) setOut();
+    } else if (trip_ && may(0.06)) comeHome();
+    changesOnly();
+  }
+  return steps;
+};

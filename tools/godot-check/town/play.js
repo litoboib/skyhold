@@ -1,0 +1,143 @@
+// Whole towns played by today's rules and by godot/rules/town/, step by step on the same dice:
+//   GODOT=... node tools/godot-check/town/play.js [towns] [days] [first seed]
+// Two ways: "sync" sets the Godot town to today's after every step (every step is judged alone, so one
+// difference does not hide the next); "run" sets it once, so that a whole game must stay the same.
+process.env.TZ = 'UTC'; // (the Godot town reads its clock in no time zone but the one it was founded in)
+const { openGame } = require('../../../tests/rules/lib');
+const path = require('path');
+const { ROOT, project, godot, atOnce, put, get, parted } = require('./lib');
+const driver = require('./driver');
+const lifted = require('./lifted');
+
+// Numbers that go through exp() or pow() may differ in the last digits.
+const NEAR = 1e-12;
+// A thing's own number is the device's dice; the save's version is each game's own.
+const SKIP = ['id'];
+// The answer is only for the check, or is worded for a web page.
+const UNSAID = new Set(['town_gain', 'found_plain']);
+
+const exact = v =>
+  typeof v === 'string' && /^~[0-9a-f]{16}$/.test(v)
+    ? Buffer.from(v.slice(1), 'hex').readDoubleLE(0)
+    : Array.isArray(v)
+      ? v.map(exact)
+      : v && typeof v === 'object'
+        ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, exact(x)]))
+        : v;
+
+/** The town after a step: what it changed, and what it took away. */
+const after = (town, { delta = {}, gone = [] }) => {
+  const now = { ...town, ...exact(delta) };
+  gone.forEach(k => delete now[k]);
+  return now;
+};
+
+(async () => {
+  const [towns = 6, days = 12, first = 0] = process.argv.slice(2).map(Number);
+  project();
+  const total = { steps: 0, bad: 0, ints: new Map() },
+    kinds = new Map(),
+    ran = new Map();
+  const seeds = Array.from({ length: towns }, (_, i) => first + i);
+  await atOnce(seeds, async seed => {
+    const game = await openGame({
+      seed: 'play' + seed,
+      init: () => void (Date.now = () => 1780304400000),
+    });
+    const steps = await game.evaluate(
+        `async a => { try { globalThis.conversation = (await import(a.talk)).conversation; new Function(a.lifted)(); return (${driver})(a); } catch (e) { throw new Error(e.stack); } }`,
+        { seed, days, talk: 'file://' + path.join(ROOT, 'js/interiortalk.js'), lifted: lifted() },
+      ),
+      errors = await game.close();
+    if (errors.length) throw new Error(errors[0]);
+    const name = 'play' + seed;
+    put(name + '.steps', steps);
+    for (const way of ['sync', 'run']) {
+      const said = await godot('play', name, way),
+        got = get(`${name}.${way}`),
+        wrong = said.split('\n').filter(l => /ERROR|leaked/.test(l));
+      if (wrong.length) {
+        console.log(`${name} ${way}: Godot says`);
+        console.log(
+          [...new Set(said.split('\n').filter(l => /ERROR|at:|\[\d\]/.test(l)))]
+            .slice(0, 40)
+            .join('\n'),
+        );
+      }
+      if (got.length !== steps.length)
+        console.log(`${name} ${way}: Godot stopped after ${got.length} of ${steps.length} steps`);
+      let bad = 0;
+      // (The whole town on either side: what a step wrote anew without changing it is no difference.)
+      let js = {},
+        gd = {};
+      for (const [i, g] of got.entries()) {
+        const s = steps[i];
+        if (way === 'sync') gd = { ...js };
+        const apart = s.op === 'start' || s.op === 'aside',
+          was = way === 'run' ? {} : js;
+        js = after(js, s);
+        gd = after(gd, apart ? s : g);
+        if (apart) continue;
+        const keys = Object.keys({ ...js, ...gd }).filter(
+            k => js[k] !== was[k] || gd[k] !== was[k],
+          ),
+          of = town => Object.fromEntries(keys.map(k => [k, town[k]]));
+        if (way === 'sync') {
+          total.steps++;
+          const r = ran.get(s.op) || [0, 0];
+          ran.set(s.op, [r[0] + 1, r[1] + (Object.keys(s.delta).length ? 1 : 0)]);
+        }
+        const look = { near: NEAR, skip: SKIP },
+          out = [
+            ...(g.why ? [g.why] : []),
+            ...parted(of(js), of(gd), look),
+            ...(UNSAID.has(s.op) ? [] : parted(exact(s.ret), g.ret, look, 'said')),
+            ...parted(s.last, g.last, {}, 'dice'),
+          ];
+        for (const at of g.ints || []) {
+          const k = at.replace(/\.\d+(?=\.|$)/g, '.*');
+          if (!total.ints.has(k)) total.ints.set(k, `${s.op} (step ${i} of ${name})`);
+        }
+        if (!out.length) continue;
+        bad++;
+        total.bad++;
+        if (way === 'run') {
+          console.log(
+            `${name} run: parts at step ${i} of ${steps.length} (${s.op})\n  ${out.join('\n  ')}`,
+          );
+          break;
+        }
+        const k = s.op + ' · ' + out[0].replace(/[\d.]+/g, '#').slice(0, 60);
+        if (!kinds.has(k))
+          kinds.set(k, {
+            n: 0,
+            text: `${name} step ${i} ${s.op} ${JSON.stringify(s.args)?.slice(0, 200)}\n  ${out.join('\n  ')}`,
+          });
+        kinds.get(k).n++;
+      }
+      if (way === 'run' && !bad && got.length === steps.length)
+        console.log(`${name}: ${steps.length} steps in one go, the same save at every one`);
+    }
+  });
+  for (const { n, text } of [...kinds.values()].slice(0, 25)) console.log(`×${n} ${text}`);
+  if (total.ints.size)
+    console.log(
+      'whole numbers where floats belong:',
+      [...total.ints]
+        .slice(0, 40)
+        .map(x => x.join(' in '))
+        .join('\n  '),
+    );
+  console.log(`${total.steps} steps of ${ran.size} kinds judged alone; ${total.bad} parted`);
+  if (process.env.KINDS)
+    console.log(
+      [...ran]
+        .sort((a, b) => b[1][0] - a[1][0])
+        .map(([k, [n, m]]) => `${k} ${n}${m ? ` (${m} changed the town)` : ''}`)
+        .join(', '),
+    );
+  if (total.bad || total.ints.size) process.exitCode = 1;
+})().catch(e => {
+  console.error(e);
+  process.exit(1);
+});
