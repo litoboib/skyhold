@@ -69,6 +69,7 @@ import {
 } from './units.js';
 import { MAP_BUTTONS } from './buttons.js';
 import { askFound } from './ask.js';
+import { page } from './pages.js';
 
 // A champion's picture for their card: their own art (a legend's, or PORTRAIT by class), else
 // their 3D figure (fig3d.js), or without 3D a drawn one (flatface.js), else their role's sign
@@ -473,4 +474,10 @@ MAP_BUTTONS.on('found', () => {
     if (!UI.busy) newTown();
   });
   return false;
+});
+
+// The Synthesis page (js/pages.js).
+page('synth', 'synth', 'tt', el => {
+  el.innerHTML = synthHtml();
+  bindSynth(el);
 });

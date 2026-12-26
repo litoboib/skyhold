@@ -60,6 +60,7 @@ import {
 } from './potions.js';
 import { bagCount } from './inventory.js';
 import { stats } from './units.js';
+import { page } from './pages.js';
 
 // Which slots stand on each side of the figure.
 const DOLL = {
@@ -466,3 +467,9 @@ export function bindInv(/** @type {HTMLElement} */ U = byId('units')) {
       go();
     };
 }
+
+// The Inventory page (js/pages.js).
+page('inv', 'stashv', '', el => {
+  el.innerHTML = dollHtml();
+  bindDoll(el);
+});
