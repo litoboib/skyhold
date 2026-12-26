@@ -5,31 +5,31 @@
 import { SET } from './settings.js';
 import { gfxAuto } from './town3dgfx.js';
 
-const BOX = [30, 11, 24];
+const BOX = [20, 9, 15];
 // n flakes or drops (low: on the Low picture), how fast they fall, how far the wind carries them
 // and how much they sway, their size and how see-through they are.
 const KINDS = {
   snow: {
-    n: 420,
-    low: 180,
+    n: 800,
+    low: 320,
     fall: 1.1,
     wind: 0.3,
     sway: 0.35,
-    size: 0.2,
+    size: 0.24,
     tall: 1,
     col: 0xf4fbff,
     a: 0.8,
   },
   rain: {
-    n: 520,
-    low: 220,
+    n: 1000,
+    low: 400,
     fall: 13,
     wind: 1.6,
     sway: 0,
-    size: 0.75,
-    tall: 0.07,
-    col: 0xb9cde0,
-    a: 0.5,
+    size: 0.9,
+    tall: 0.1,
+    col: 0xd9e8f6,
+    a: 0.85,
   },
 };
 /** @param {import('three').Scene} scene @param {'snow' | 'rain'} kind */
