@@ -296,7 +296,7 @@ func put_bar() -> void:
 			if who[i].get("dead"):
 				faces.add_child(K.gap(40, 40))
 				continue
-			var b := K.button("", asks("pick", {i = i}), {kind = "bare", fill = false, low = 40, name = t("raid.play", {name = who[i].c.name})})
+			var b := K.button("", asks("pick", {i = i, row = true}), {kind = "bare", fill = false, low = 40, name = t("raid.play", {name = who[i].c.name})})
 			b.custom_minimum_size = Vector2(40, 40)
 			var r := Round.make(who[i].c, 36)
 			b.add_child(r)

@@ -47,7 +47,8 @@ const RaidDefense := preload("res://rules/battle/raiddefense.gd")
 const Trip := preload("res://rules/battle/trip.gd")
 
 const TICK := 30.0  # seconds from one look at the town's hours to the next
-const CATCH := 24.0  # how long a picture may spend on a party that is behind the clock, in milliseconds
+const CATCH := 8.0  # how long a picture may spend on a party that is behind the clock, in milliseconds
+const BEHIND := 1.0  # seconds of battle: a party less far behind does its few steps at once, and nobody has to wait
 const SOON := 500  # ms: a tap this soon after a question or a payment was meant for what was there before
 const NEAR := 30.0  # ... and so is a second tap this close to the first
 
@@ -79,6 +80,8 @@ var _warn: Control = null
 var _reason := ""
 var _names := ""
 var _chip := ""
+var _chip_in := 0.0
+var _seen: JavaScriptObject = null  # (a web page's own way to say that it is out of sight)
 
 
 func _ready() -> void:
@@ -99,6 +102,11 @@ func _ready() -> void:
 	# (The clock keeps what it is told for good, so it must not hold on to this game itself.)
 	var me: WeakRef = weakref(self)
 	Clock.clock_held(func() -> bool: return me.get_ref() != null and me.get_ref().holds())
+	if OS.has_feature("web"):
+		_seen = JavaScriptBridge.create_callback(func(_e: Array) -> void:
+			if JavaScriptBridge.eval("document.hidden", true):
+				put_away())
+		JavaScriptBridge.get_interface("document").addEventListener("visibilitychange", _seen)
 	begin()
 	if solid:
 		_build_town()
@@ -119,6 +127,8 @@ func _build_town() -> void:
 
 
 func _exit_tree() -> void:
+	if _seen:
+		JavaScriptBridge.get_interface("document").removeEventListener("visibilitychange", _seen)
 	Hooks.off("redraw", draw)
 	Hooks.off("trip:home", _home)
 	Hooks.off("save:warning", _warning)
@@ -136,11 +146,11 @@ func begin() -> void:
 	var fell: Array = Grave.bury_left()
 	if fell:
 		note(C.t("save.fell", {names = ", ".join(fell)}))
-	Trip.recover_mist()
 	Defenses.check_break()
 	Town.tidy()
 	Lodge.hap_tick()
 	Ui.sel = After.party_cap()
+	Trip.recover_mist()
 	_weather = weather()
 	draw()
 	St.finish_load()
@@ -321,6 +331,8 @@ func ask(words: Dictionary, then: Callable) -> void:
 # ---------- taps ----------
 
 func _asked(what: String, with: Dictionary) -> void:
+	if (what == "steer" and not with.dir) or (what == "attack" and not with.held):
+		return _let_go(what, with)
 	if Trip.catching_up():
 		return
 	if stage.shown_over[0] == "ask":
@@ -339,6 +351,16 @@ func _asked(what: String, with: Dictionary) -> void:
 	if rooms.on() and stage.shown_over[0] == "":
 		return rooms.asked(what, with)
 	Taps.go(self, what, with)
+
+
+# A thumb lifted is always heard, whatever has come over the page since it came down.
+func _let_go(what: String, with: Dictionary) -> void:
+	if fights.on():
+		fights.let_go(what)
+	elif rooms.on():
+		rooms.asked(what, with)
+	elif streets:
+		streets.push = Vector2.ZERO
 
 
 ## Whether this tap came too soon after what is on the screen now, and was meant for what was there before.
@@ -395,6 +417,7 @@ func _process(dt: float) -> void:
 		return
 	if _catching():
 		return
+	_out(dt)
 	if _owed and _down.is_empty():
 		anew()
 	if not streets and Ui.view == "game" and Ui.tab == "town" and stage.shown[0] == "town" and Prefs.SET.get("anim", true):
@@ -408,8 +431,8 @@ func _process(dt: float) -> void:
 	if _second <= 0:
 		_second = 1.0
 		Clock.world_now()
-		_out()
-		if not St.busy and not stage.turn and Ui.view == "game" and Portal.skip_days():
+		# (Not behind a battle's report either.)
+		if not St.busy and F.R == null and not stage.turn and Portal.skip_days():
 			hours()
 			draw()
 		elif stage.shown_over[0] != "notice" and tax_due():
@@ -445,14 +468,22 @@ func anew() -> void:
 	RaidDefense.maybe_defend()
 
 
+## How long a party in the Mist may take of this picture, in milliseconds (0: until it is up with the clock). Only after
+## a jump in time are there too many steps for one picture.
+func catch() -> float:
+	var m: Dictionary = Trip.trip().mist
+	var behind: float = m.get("owed", 0.0) + maxf(0, Clock.world_now() - m.at) / 1000 / Clock.SPEED
+	return CATCH if behind > BEHIND else 0.0
+
+
 # After a jump in time a party in the Mist has hundreds of steps to do: a little in each picture, and until it has
-# caught up the player waits.
+# caught up the player waits. (So does a town's defense that is on.)
 func _catching() -> bool:
-	var on := Trip.catching_up()
-	if on and not fights.on() and not stage.turn:
+	if Trip.catching_up() and not Trip.watching() and not stage.turn:
 		Trip.trip_tick(CATCH)
 		if not Trip.catching_up():
 			draw()
+	var on := Trip.catching_up()
 	if on and not _wait:
 		_wait = Control.new()
 		_wait.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -467,15 +498,18 @@ func _catching() -> bool:
 	return on
 
 
-## A party out in the Mist goes on while the player is in town; what the town shows of them is kept up to date.
-func _out() -> void:
+## A party out in the Mist goes on while the player is in town, a little in every picture; what the town shows of them
+## is kept up to date.
+func _out(dt: float) -> void:
 	if not Trip.trip() or Trip.watching() or stage.turn:
 		return
 	var all := St.all_c().size()
-	Trip.trip_tick(CATCH)
+	Trip.trip_tick(catch())
+	_chip_in -= dt
 	if not Trip.trip() or all != St.all_c().size():
 		draw()
-	elif not St.busy and _down.is_empty():
+	elif _chip_in <= 0 and not St.busy and _down.is_empty():
+		_chip_in = 1.0
 		var now := str(Trips.chip({}))
 		if now != _chip or stage.shown_over[0] in ["notice", "find"]:
 			_chip = now
@@ -488,11 +522,18 @@ func _home() -> void:
 
 
 func _notification(what: int) -> void:
-	# (The world only moves while the game is in view: put away, it stops, and the save keeps when.)
-	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_CLOSE_REQUEST] and St.S:
-		Clock.clock_pause()
-		if St.S.get("started") and (not St.busy or Trip.watching()):
-			St.save()
+	# (Android may end a game that is out of sight without another word: also saved when only the focus goes.)
+	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_CLOSE_REQUEST]:
+		put_away()
+
+
+## The world only moves while the game is in view: put away, it stops, and the save keeps when.
+func put_away() -> void:
+	if not St.S:
+		return
+	Clock.clock_pause()
+	if St.S.get("started") and (not St.busy or Trip.trip()):
+		St.save()
 
 
 # ---------- a phone that will not save ----------
