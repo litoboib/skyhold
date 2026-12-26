@@ -142,19 +142,6 @@ async function build() {
   if (left) throw new Error('Not inlined: ' + left.join(', '));
   fs.mkdirSync(dist, { recursive: true });
   fs.writeFileSync(path.join(dist, 'skyhold.html'), html);
-  // The map from the built file back to js/*.js, for npm run trace (crash reports from testers).
-  // It stays beside the build and is not part of the game. The game's code starts at line
-  // `line` of skyhold.html; everything above it is three.js and the 3D art.
-  const gameAt = html.indexOf(game.slice(0, 200));
-  if (gameAt < 0) throw new Error('The game code was not found in the built file');
-  fs.writeFileSync(
-    path.join(dist, 'skyhold.map.json'),
-    JSON.stringify({
-      build: info,
-      line: html.slice(0, gameAt).split('\n').length,
-      map: JSON.parse(mapFile.text),
-    }),
-  );
   console.log(`Built dist/skyhold.html (${(Buffer.byteLength(html) / 1024).toFixed(0)} KB)`);
 
   // ---------- dist/app: installable and offline ----------
@@ -256,6 +243,24 @@ async function build() {
         '</script>\n</body>',
     );
   fs.writeFileSync(path.join(app, 'index.html'), appHtml);
+  // The map from the built file back to js/*.js, for npm run trace (crash reports from testers).
+  // It stays beside the build and is not part of the game. The game's code starts at line `line` of
+  // skyhold.html and at line `app` of the app's page (which says more in its head); everything above
+  // it is three.js and the 3D art.
+  const gameLine = (/** @type {string} */ page) => {
+    const at = page.indexOf(game.slice(0, 200));
+    if (at < 0) throw new Error('The game code was not found in the built file');
+    return page.slice(0, at).split('\n').length;
+  };
+  fs.writeFileSync(
+    path.join(dist, 'skyhold.map.json'),
+    JSON.stringify({
+      build: info,
+      line: gameLine(html),
+      app: gameLine(appHtml),
+      map: JSON.parse(mapFile.text),
+    }),
+  );
   for (const n of ['icon-192.png', 'icon-512.png'])
     fs.copyFileSync(path.join(root, 'assets', n), path.join(app, n));
   fs.writeFileSync(
