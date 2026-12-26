@@ -142,19 +142,6 @@ async function build() {
   if (left) throw new Error('Not inlined: ' + left.join(', '));
   fs.mkdirSync(dist, { recursive: true });
   fs.writeFileSync(path.join(dist, 'skyhold.html'), html);
-  // The map from the built file back to js/*.js, for npm run trace (crash reports from testers).
-  // It stays beside the build and is not part of the game. The game's code starts at line
-  // `line` of skyhold.html; everything above it is three.js and the 3D art.
-  const gameAt = html.indexOf(game.slice(0, 200));
-  if (gameAt < 0) throw new Error('The game code was not found in the built file');
-  fs.writeFileSync(
-    path.join(dist, 'skyhold.map.json'),
-    JSON.stringify({
-      build: info,
-      line: html.slice(0, gameAt).split('\n').length,
-      map: JSON.parse(mapFile.text),
-    }),
-  );
   console.log(`Built dist/skyhold.html (${(Buffer.byteLength(html) / 1024).toFixed(0)} KB)`);
 
   // ---------- dist/app: installable and offline ----------
@@ -184,8 +171,17 @@ async function build() {
   // does not wait for it, and an update downloads it only when the art has changed.
   if (html.split(art).length !== 2) throw new Error('The 3D art was not found in the built file');
   const artFile = `art.${sha(art).slice(0, 8)}.js`;
-  for (const f of fs.readdirSync(app)) if (/^art\..*\.js$/.test(f)) fs.rmSync(path.join(app, f));
+  for (const f of fs.readdirSync(app))
+    if (/^(?:art|three)\..*\.js$/.test(f)) fs.rmSync(path.join(app, f));
   fs.writeFileSync(path.join(app, artFile), art);
+  // So is three.js, a fifth of what is left: it changes only when the game uses a new part of it,
+  // and an update of the game's own code no longer brings it along. It still runs before the game
+  // does, as it did inside the page.
+  const three = scripts[0],
+    threeAt = '<script>\n' + three + '\n';
+  if (html.split(threeAt).length !== 2) throw new Error('three.js was not found in the built file');
+  const threeFile = `three.${sha(three).slice(0, 8)}.js`;
+  fs.writeFileSync(path.join(app, threeFile), three);
   const ver = sha(html + JSON.stringify(packs)).slice(0, 10);
   // Optional offline Great Square edition. Keep the regular compact build and app unchanged.
   if (process.env.STONEBRIDGE === '1') {
@@ -207,7 +203,23 @@ async function build() {
     // (An empty line stays in its place, so that crash reports still point at the right line. The name
     // comes first in the page: the offline helper looks for it there.)
     .replace(art, '')
-    .replace('<head>', () => `<head><script>window.SKYHOLD_ART = '${artFile}';</script>`)
+    // (As many empty lines as three.js had, for the same reason. On a weak signal it is asked for
+    // twice more before the game starts: without it the town is a flat map until the next visit.)
+    .replace(
+      threeAt,
+      () =>
+        `<script src="${threeFile}"></script>` +
+        `<script>window.THREE || document.write('<script src="${threeFile}?2"><\\/script>')</script>` +
+        `<script>window.THREE || document.write('<script src="${threeFile}?3"><\\/script>')</script>` +
+        '<script>\n' +
+        '\n'.repeat(three.split('\n').length),
+    )
+    // (The offline helper keeps both files with the page: it reads their names here.)
+    .replace(
+      '<head>',
+      () =>
+        `<head><script>window.SKYHOLD_ART = '${artFile}'; window.SKYHOLD_LIB = '${threeFile}';</script>`,
+    )
     .replace(
       '</head>',
       () =>
@@ -231,6 +243,24 @@ async function build() {
         '</script>\n</body>',
     );
   fs.writeFileSync(path.join(app, 'index.html'), appHtml);
+  // The map from the built file back to js/*.js, for npm run trace (crash reports from testers).
+  // It stays beside the build and is not part of the game. The game's code starts at line `line` of
+  // skyhold.html and at line `app` of the app's page (which says more in its head); everything above
+  // it is three.js and the 3D art.
+  const gameLine = (/** @type {string} */ page) => {
+    const at = page.indexOf(game.slice(0, 200));
+    if (at < 0) throw new Error('The game code was not found in the built file');
+    return page.slice(0, at).split('\n').length;
+  };
+  fs.writeFileSync(
+    path.join(dist, 'skyhold.map.json'),
+    JSON.stringify({
+      build: info,
+      line: gameLine(html),
+      app: gameLine(appHtml),
+      map: JSON.parse(mapFile.text),
+    }),
+  );
   for (const n of ['icon-192.png', 'icon-512.png'])
     fs.copyFileSync(path.join(root, 'assets', n), path.join(app, n));
   fs.writeFileSync(

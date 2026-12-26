@@ -1,5 +1,6 @@
 // Makes a crash report from the built game readable: every place in it that points into
-// skyhold.html (one long file) is turned into the source file and line it came from.
+// skyhold.html (one long file) or the installed app's page (whose address is only its folder:
+// https://.../skyhold/) is turned into the source file and line it came from.
 //   npm run trace -- report.txt      (or paste the report: npm run trace, then Ctrl-D)
 // It reads dist/skyhold.map.json, written by npm run build. Build from the same commit as the
 // report (its "Version:" line names it) for the lines to match.
@@ -81,10 +82,14 @@ function around(file, line) {
   return '';
 }
 
+// 'skyhold.html:12:34', or the app's page: '.../:12:34', '.../index.html:12:34', '.../?launch=x:12:34'.
+const PLACE =
+  /(skyhold\.html|https?:\/\/[^\s()]*?\/(?:index\.html)?(?:[?#][^\s():]*)?):(\d+):(\d+)/g;
 function trace(report, mapData) {
   const lines = decode(mapData.map);
-  return report.replace(/skyhold\.html:(\d+):(\d+)/g, (all, l, c) => {
-    const p = place(lines, mapData.map, mapData.line, +l, +c);
+  return report.replace(PLACE, (all, page, l, c) => {
+    const first = page === 'skyhold.html' ? mapData.line : mapData.app,
+      p = place(lines, mapData.map, first, +l, +c);
     return p ? `${all} → ${p}` : all;
   });
 }

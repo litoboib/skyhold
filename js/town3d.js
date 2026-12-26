@@ -36,7 +36,9 @@ let taken = [];
 let artGone = false,
   artAsking = false,
   artAsked = 0; // when the last try ended (performance.now)
-export const ART_AGAIN = { gap: 60000 }; // ms between those tries
+// ms between those tries, and how long the town waits for one before it shows its map meanwhile (a
+// connection that stalls may never say so).
+export const ART_AGAIN = { gap: 60000, wait: 45000 };
 // In the installable app the packed art (js/assets3d.js) is a file of its own beside the page
 // (scripts/build.js names it), so the start screen need not wait for it.
 const artName = () =>
@@ -86,7 +88,14 @@ export function t3Ensure() {
 // Brings the packed art in and unpacks it.
 function artLoad(tries = 3) {
   artAsking = true;
-  (typeof A3D !== 'undefined' ? t3LoadAll() : artIn(tries).then(t3LoadAll)).then(
+  // (What is late is not asked for a second time: the next try waits for the same file.)
+  const late = new Promise((_, no) =>
+    setTimeout(() => no(new Error('no 3D art yet')), ART_AGAIN.wait),
+  );
+  (typeof A3D !== 'undefined'
+    ? t3LoadAll()
+    : Promise.race([artIn(tries), late]).then(t3LoadAll)
+  ).then(
     () => {
       have(T3);
       T3.ready = true;
