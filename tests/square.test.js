@@ -920,6 +920,8 @@ module.exports = {
   'the see-through forge throws no shadow on the smith; solid again it does, and the inn always':
     () =>
       withPage({ viewport: { width: 640, height: 360 }, touch: true }, async page => {
+        // (The single file has no models: its grey shapes fade as one and have no forge of their own.)
+        if (process.env.TEST_DIST) return;
         await newGame(page, 1);
         await page.evaluate(() => {
           UI.tab = 'town';
@@ -934,7 +936,7 @@ module.exports = {
             SQ.path = [];
             for (let i = 0; i < 60; i++) sqFrame(0.05); // (the camera comes along)
             const [mx, mz] = outline(model, placedAt(model)).mid,
-            o = obstacles.find(o => o.box.containsPoint(new THREE.Vector3(mx, o.box.min.y + 0.1, mz))); // prettier-ignore
+            o = obstacles.find(o => o.box?.containsPoint(new THREE.Vector3(mx, o.box.min.y + 0.1, mz))); // prettier-ignore
             let casts = false;
             o.root.traverse(p => (casts ||= !!p.isMesh && p.castShadow));
             return [o.hidden, casts];
