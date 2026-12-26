@@ -24,16 +24,17 @@ async function intoTown(page, before = () => {}) {
   // only with the next picture, and a busy machine may not have drawn one yet.)
   await drawn(page, 1);
 }
-// Where a place is on screen (the middle of its box), with your champion stood near it first.
-async function onScreen(page, key) {
-  await page.evaluate(key => {
+// Where a place is on screen (the middle of its box), with your champion stood near it first
+// (off: this far south of its door).
+async function onScreen(page, key, off = 0) {
+  await page.evaluate(([key, off]) => {
     TW.men = [TW.you]; // no one strolling past to tap instead
     const p = SBP.list.find(p => p.q && p.q.key === key);
     SQ.x = p.door[0];
-    SQ.z = p.door[1];
+    SQ.z = p.door[1] + off;
     SQ.path = [];
     SQ.look.set(SQ.x, 0, SQ.z);
-  }, key);
+  }, /** @type {[any, number]} */ ([key, off]));
   // A few frames, for the camera to settle there.
   await page.evaluate(
     () =>
@@ -461,8 +462,7 @@ module.exports = {
         S.plots[7] = { k: 'farm', l: 2, hp: 100, w: [] };
       });
       // The portal, tapped from a little way off: your champion walks there, then its panel opens.
-      const [x, y] = await onScreen(page, 'portal');
-      await page.evaluate(() => (SQ.z += 3));
+      const [x, y] = await onScreen(page, 'portal', 3);
       await page.mouse.click(x, y);
       eq(await page.evaluate(() => TW.sel && TW.sel.q && TW.sel.q.key), 'portal', 'tapped');
       await page.evaluate(() => {

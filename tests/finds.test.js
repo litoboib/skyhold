@@ -335,6 +335,7 @@ module.exports = {
       await touch(await clock(), 'touchEnd');
       await lifted(2);
       eq(await struck(), 0, 'a finger that was already down');
+      await page.waitForTimeout(700); // (two taps so close would be one: tapRepeats)
       await page.tap('[data-ans="strike"]');
       await page.waitForFunction(() => R.mist.crystals === FINDS.vein.pays);
     }),
