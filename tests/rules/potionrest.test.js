@@ -31,8 +31,8 @@ module.exports = {
         run(0.05);
         const at = () => R.units.map(u => [u.hp / u.max, u.mp]),
           out = [];
-        for (const k of ['potionS', 'potion', 'tonicS', 'tonic']) {
-          R.units.forEach(u => Object.assign(u, { hp: u.max * 0.3, mp: 100, bagCd: 0 }));
+        for (const k of POTIONS) {
+          R.units.forEach(u => Object.assign(u, { hp: u.max * 0.2, mp: 60, bagCd: 0 }));
           bag(A, k);
           const said = raidUseItem(A, 0);
           run(RAID.calm + 4);
@@ -47,15 +47,22 @@ module.exports = {
       });
       eq([r.order, r.heal, r.mana], [2, 0.4, 60]);
       const got = {
-        potionS: [0.5, 100],
-        potion: [0.7, 100],
-        tonicS: [0.3, 130],
-        tonic: [0.3, 160],
+        potionS: [0.4, 60],
+        potion: [0.6, 60],
+        potionL: [0.9, 60],
+        tonicS: [0.2, 90],
+        tonic: [0.2, 120],
+        tonicL: [0.2, 180],
       };
+      eq(
+        r.out.map(o => o.k),
+        Object.keys(got),
+        'every kind',
+      );
       for (const o of r.out) {
         eq([o.said, o.left], ['', null], o.k + ': drunk, and gone');
         const [a, b, c] = o.now;
-        eq([...a, ...b], [0.3, 100, 0.3, 100], o.k + ': the other two get nothing');
+        eq([...a, ...b], [0.2, 60, 0.2, 60], o.k + ': the other two get nothing');
         ok(Math.abs(c[0] - got[o.k][0]) < 0.01 && c[1] === got[o.k][1], `${o.k}: ${c}`);
         eq(o.rests, [false, false, false], o.k + ': nobody rests');
       }

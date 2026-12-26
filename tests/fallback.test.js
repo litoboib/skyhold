@@ -78,6 +78,49 @@ module.exports = {
       await page.waitForFunction(() => t3Broken);
       eq(await there(), [true, false], 'the fifth time in ten minutes it stays flat');
     }),
+  'graphics memory taken in the middle of drawing a shadow comes back to the screen': () =>
+    withPage({ allowErrors: true }, async page => {
+      await toTown(page);
+      await wait3d(page);
+      // Given back once, every shader is built anew: the first one a shadow needs loses it again.
+      await page.evaluate(() => {
+        const gl = T3.ren.getContext(),
+          link = gl.linkProgram;
+        globalThis.lose = gl.getExtension('WEBGL_lose_context');
+        gl.linkProgram = function (p) {
+          link.call(gl, p);
+          if (!T3.ren.getRenderTarget()) return;
+          gl.linkProgram = link;
+          lose.loseContext();
+          globalThis.midShadow = true;
+        };
+        lose.loseContext();
+      });
+      await page.waitForFunction(() => t3Away);
+      await page.evaluate(() => lose.restoreContext());
+      await page.waitForFunction(() => globalThis.midShadow && t3Away);
+      ok(await page.evaluate(() => !!T3.ren.getRenderTarget()), 'it was stopped in a shadow');
+      await page.evaluate(() => lose.restoreContext());
+      await page.waitForFunction(() => !t3Away && (T3.ok || t3Broken));
+      // What the next picture puts on the screen itself (T3.ok would be content with the shadow's).
+      const colours = await page.evaluate(
+        () =>
+          new Promise(done => {
+            const ren = T3.ren,
+              render = ren.render;
+            ren.render = (scene, cam) => {
+              render.call(ren, scene, cam);
+              ren.render = render;
+              const cv = Object.assign(document.createElement('canvas'), { width: 64, height: 64 }),
+                x = cv.getContext('2d');
+              x.drawImage(ren.domElement, 0, 0, 64, 64);
+              done(new Set(new Uint32Array(x.getImageData(0, 0, 64, 64).data.buffer)).size);
+            };
+          }),
+      );
+      ok(colours > 100, 'the town is on the screen again: ' + colours + ' colours');
+      eq(await page.evaluate(() => [t3Broken, t3Why]), [false, ''], 'in 3D');
+    }),
   'WebGL that draws nothing is never used': () =>
     withPage(
       {
@@ -124,6 +167,20 @@ module.exports = {
       eq(await first.jsonValue(), { gaveUp: false }, 'gave up on the first blank look');
       // ...but a picture that stays blank turns 3D off.
       await page.waitForFunction(() => t3Broken);
+    }),
+  'with the 3D art in the page, nothing goes wrong once the time for late art has passed': () =>
+    withPage({ clock: true }, async page => {
+      await toTown(page);
+      await wait3d(page);
+      await page.clock.fastForward((await page.evaluate(() => ART_AGAIN.wait)) + 1000);
+      // (An error nobody caught reaches the page a moment later.)
+      await page.evaluate(() => new Promise(r => setTimeout(r, 100)));
+      eq(page.errors, [], 'errors');
+      eq(
+        await page.evaluate(() => [T3.ready, t3Want(), !!document.querySelector('.crash')]),
+        [true, true, false],
+        'still in 3D, no crash screen',
+      );
     }),
   'a hidden town view does not stop the town or switch off 3D': () =>
     // The "all blue screen": a view with no size made the 2D draw throw and stopped the loop.

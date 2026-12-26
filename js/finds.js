@@ -19,6 +19,7 @@ import { dispatchHunt } from './mistfoes.js';
 import { hoursOut, note } from './mist.js';
 import { risk } from './tripmind.js';
 import { goingRound } from './findlast.js';
+import { holdAsk, ownWay } from './findwait.js';
 import { answer, MORE_ANSWERS, MORE_DO, READY } from './findmore.js';
 
 /** @typedef {{ kind: string, x: number, y: number, day: number, seed: number, camp?: number }} Find */
@@ -137,7 +138,8 @@ function spot(/** @type {any} */ r, /** @type {Find} */ f) {
     on = (/** @type {number} */ v, /** @type {number} */ size) => v > 40 && v < size - 40;
   return on(at.x, r.map.w) && on(at.y, r.map.h) ? at : null;
 }
-const free = (/** @type {any} */ r) => !r.mist.ask && !(r.mist.askIn > 0);
+const asking = (/** @type {any} */ r) => !!(r.mist.ask || r.mist.held);
+const free = (/** @type {any} */ r) => !asking(r) && !(r.mist.askIn > 0);
 /** The finds the party could go to now: { f, x, y }. None until it is time for a question. */
 export const findsNow = (/** @type {any} */ r) =>
   !free(r)
@@ -148,7 +150,7 @@ export const findsNow = (/** @type {any} */ r) =>
       });
 // Time to ask about the job: as for any question, but it may be the trip's first at any time, since it is
 // what they set out for.
-const jobTime = (/** @type {any} */ r) => free(r) || (!r.mist.ask && !r.mist.met);
+const jobTime = (/** @type {any} */ r) => free(r) || (!asking(r) && !r.mist.met);
 /** Whether the job's place is worth going to: its question is open, and it is time to ask. */
 export const jobWaits = (/** @type {any} */ r) => {
   const c = r.mist.contract;
@@ -168,13 +170,15 @@ function open(/** @type {any} */ r, /** @type {any} */ a) {
   note(r, t('find.met.' + (a.kind === 'job' ? 'job' : a.kind), { title: m.contract?.title || '' }));
   save();
 }
+// Whether this was their last question about the job: no time for another, or they go less far.
+const lastJob = (/** @type {any} */ r) =>
+  !within(r, r.mist.contract) || r.t + (ASK.jobAgain + ASK.wait) * r.mist.hour > r.mist.duration;
 // They walk on. (Of the job: they will ask again, if there is still time to and they go that far.)
 function passBy(/** @type {any} */ r) {
   const m = r.mist,
     c = m.contract,
     kind = m.ask.kind,
-    ends =
-      kind === 'job' && (!within(r, c) || r.t + (ASK.jobAgain + ASK.wait) * m.hour > m.duration);
+    ends = kind === 'job' && lastJob(r);
   note(r, t(ends ? 'find.passed.last' : 'find.passed.' + kind, { title: c?.title || '' }));
   shut(r);
 }
@@ -188,23 +192,33 @@ function shut(/** @type {any} */ r) {
   m.think = 0;
   m.askIn = Math.max(m.askIn || 0, ASK.rest * 60);
 }
+// Nobody has answered: they take the careful answer by themselves (js/findwait.js), or walk on.
+function chooseOwn(/** @type {any} */ r) {
+  const kind = r.mist.ask.kind,
+    own = () => ownWay(kind, askView(r)?.answers || []);
+  if ((kind === 'job' && !lastJob(r)) || !own()) return passBy(r);
+  note(r, t('find.own'));
+  // (The vein asks again after each blow: they go on until they stop.)
+  while (r.mist.ask) if (!askChoose(r, own(), true)) return passBy(r);
+}
 /** Each step of a trip: they come upon something, or have waited long enough. */
 export function tickFinds(/** @type {any} */ r, /** @type {number} */ dt) {
   const m = r.mist,
-    a = m.ask,
     L = r.lead;
   // (Below nothing it goes on: how long they have looked for something.)
   m.askIn = (m.askIn || 0) - (m.sleepUntil || goingRound(r) ? dt / TRIP.sleepSpeed : dt);
   const fight = r.gobs.some((/** @type {any} */ g) => g.aggro && !g.dead);
+  if (holdAsk(r, fight)) save();
+  // (A pack that is up, or killed, in the fight is no question any more: see below.)
+  const a = m.ask;
   if (a) {
     // (Woken by something else, or killed: there is nobody left to creep past.)
     const gone =
       a.kind === 'pack' && !pack(r, a).some((/** @type {any} */ g) => g.asleep && !g.aggro);
-    if (gone || r.t >= a.until || (!fight && !m.auto && gap(L, a.from) > ASK.leave)) {
-      passBy(r);
-      save();
-    }
-    return;
+    if (gone || (!m.auto && gap(L, a.from) > ASK.leave)) passBy(r);
+    else if (r.t >= a.until) chooseOwn(r);
+    else return;
+    return save();
   }
   if (fight || m.sleepUntil || m.round || r.t + ASK.wait * m.hour > m.duration) return;
   const c = m.contract,
@@ -457,9 +471,10 @@ function strikeFirst(/** @type {any} */ r, /** @type {any} */ a) {
 }
 /**
  * The player's answer: the key of one of the card's answers, or 'leave' to walk on at once. From
- * the field or from town, it does the same. False when it cannot be done now.
+ * the field or from town, it does the same. own: nobody answered, and they chose it themselves.
+ * False when it cannot be done now.
  */
-export function askChoose(/** @type {any} */ r, /** @type {string} */ k) {
+export function askChoose(/** @type {any} */ r, /** @type {string} */ k, own = false) {
   const v = askView(r),
     a = r?.mist?.ask,
     q = v?.answers.find(x => x.k === k);
@@ -468,7 +483,7 @@ export function askChoose(/** @type {any} */ r, /** @type {string} */ k) {
   if (r.gobs.some((/** @type {any} */ g) => g.aggro && !g.dead)) return false;
   if (k === 'leave') passBy(r);
   else {
-    if (!a.step) r.mist.answered = (r.mist.answered || 0) + 1;
+    if (!a.step && !own) r.mist.answered = (r.mist.answered || 0) + 1;
     if (a.kind === 'job') {
       if (
         !chooseEvent(

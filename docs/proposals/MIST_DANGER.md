@@ -212,16 +212,48 @@ two of 1 star). No fight changed, only what the guild says.
 - **Still too mild for two alone:** a 1★ tank and healer going "Far" are called "Risky" (one in two),
   and never came home in 8 trips.
 
+### A party no longer waits long for an answer (built, 26 December)
+
+You said: "Yes, build the waiting fix" and "Dialogue should cancel until party is done fighting and then
+reappear for answer". So now:
+
+- A party that asks about a find waits **2 minutes** (5 before), then takes the careful answer by itself:
+  never a dangerous one, and never one that gives away what is theirs. The card says how long is left.
+- **A fight puts the question away.** Nothing is chosen or paid meanwhile. When the fight is over the same
+  question comes back, with the full 2 minutes. Closing the game in between loses nothing.
+
+The same trips on the game just before this change and with it, nobody answering:
+
+| Party       | How far out | Game        | Trips | Everybody home | Some fell | Nobody home | Champions lost | Crystals a trip |
+| ----------- | ----------- | ----------- | ----- | -------------- | --------- | ----------- | -------------- | --------------- |
+| 4★ + two 1★ | Far         | Before      | 90    | 67             | 23        | 0           | 31             | 3,570           |
+|             | Far         | **With it** | 90    | 65             | 24        | 1           | 35             | 3,960           |
+|             | Halfway     | Before      | 90    | 81             | 9         | 0           | 10             | 1,790           |
+|             | Halfway     | **With it** | 90    | 82             | 8         | 0           | 9              | 2,140           |
+| Three 1★    | Far         | Before      | 40    | 16             | 6         | 18          | 65             | 1,320           |
+|             | Far         | **With it** | 40    | 11             | 15        | 14          | 67             | 1,760           |
+|             | Halfway     | Before      | 40    | 32             | 6         | 2           | 13             | 1,590           |
+|             | Halfway     | **With it** | 40    | 33             | 4         | 3           | 15             | 1,860           |
+
+- **They stand still for half as long:** 10% of a trip to "Far" instead of 22% (50 trips on each side).
+- **It makes the trips no safer.** 119 champions were lost before and 126 with it, which is the same
+  within luck. Three 1★ going "Far" lost fewer whole parties (14 from 18) but also came home whole less
+  often (11 from 16); 40 trips are too few to call either a change.
+- **Few die in a fight that began while they waited:** 3 before, 4 with it. I had hoped for fewer; so few
+  cannot show a difference either way.
+- **They bring home more:** 270 to 440 crystals more a trip, and two or three strongboxes, where a party
+  nobody answered brought none. They now do something with what they find, and have more time to walk.
+
 ## What I would recommend
 
-For you to decide; nothing of this is built.
+Points 1 and 3 are built, as you asked. The rest is for you to decide.
 
 1. **(Built, see above.) Teach the warning to look at the weakest champion,** not only at the party as a whole, and fit it
    again (`npm run odds`, about an hour). It is the one place where the game now tells the player
    something untrue. It changes no fight, only what the guild says.
 2. **Leave the fights alone for now.** The merge made nothing worse, "Halfway" keeps new parties alive,
    and a 1★ dying far out when sent there by choice is permadeath doing its work.
-3. **Decide how long a party may stand waiting for an answer.** Either it is safe while it waits, or
+3. **(Built, see above.) Decide how long a party may stand waiting for an answer.** Either it is safe while it waits, or
    it goes on by itself after a while, or it stays as it is and the card says that waiting is dangerous.
    _My suggestion: it goes on by itself (the careful answer) after a short while._
 4. **Question 2 below ("stops backing away"): still yes,** but it matters less now, since the tank
@@ -248,4 +280,6 @@ For you to decide; nothing of this is built.
   class skills.
 - "After the merge" has no rows with a player who answers the finds, and its trips of `npm run trips`
   are few (8 each).
+- "Before" in the table of the waiting fix is the game of 26 December, with the three new finds and other
+  changes in it, so its rows differ from the "Merged" ones above.
 - To play these trips again: `node --no-warnings scripts/mistdanger.js` (options at its top).

@@ -593,7 +593,8 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
   harmful. The frame and the bars are pictures that can be replaced: `docs/looks/PORTRAIT_FRAME.md`.
   Tap a champion (on the map or their portrait) and they lead the party at once, with the camera on
   them. The button wheel at the bottom right is theirs, as in Diablo Immortal: a big button attacks
-  the nearest monster the party can see, four ability circles sit round it (a dark sweep shows one
+  the nearest monster the party can see (with none near, a champion who fights hand to hand swings in front
+  of them: `js/freeshot.js`), four ability circles sit round it (a dark sweep shows one
   coming back; a black circle has no skill learned for it yet) and the potion to drink above, with its size and how many are
   left; ⇄ beside it opens the other potions to choose from. A fifth
   ability and other bag items go in a row beside the wheel (RAID.wheel): for a tank with Second Wind
@@ -714,8 +715,11 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
 - **They found something**: about three times a day a party in the Mist comes upon a crystal vein, a
   strongbox, a cold camp, a sleeping pack, a hungry traveler, a standing stone or a bank of thick mist,
   stops, and asks (`js/finds.js`; the last three: `js/findmore.js`). In the field the card
-  opens by itself; in town the Mist button lights up and opens it. They wait 2 hours of the trip (5
-  minutes of play), then walk on: not answering costs only the find. An answer that can bring a
+  opens by itself; in town the Mist button lights up and opens it. They wait 2 minutes
+  of play, then take the careful answer by themselves (`OWNWAY` in `js/findkinds.js`: never a
+  dangerous one, nor one that gives something away), or walk on where there is none. The job is asked
+  about again the next day; only the last time do they choose. A fight puts the question away until it
+  is over; then it comes back, with the whole wait before it (`js/findwait.js`). An answer that can bring a
   fight says "Dangerous"; no other can. The job from the notice board asks on the same card.
   What each find pays and how often they ask is a table in `js/findkinds.js`. A new kind of find
   is a row there, its answers in `findmore.js`, its words in `text.js` and its picture in `findart.js`.
@@ -1208,6 +1212,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   finds.js          Rules: "They found something": the finds, the question, what each answer does
   findmore.js       Rules: the traveler, the stone and the thick mist: when they ask, what each answer does
   findlast.js       Rules: what a find leaves for some hours (harder hits, less sight, more hunters)
+  findwait.js       Rules: a question put aside by a fight, and what they choose when nobody answers
   findsview.js      The card with their question, in town and in the field; the how far out buttons
   findart.js        The card's pictures, drawn as small SVGs
   tripodds.js       Rules: the guild's warning, fitted to measured trips (scripts/tripodds.js)

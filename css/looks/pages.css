@@ -273,6 +273,10 @@
   [data-look] .ip > .pb:not(#_, .ip > .pb ~ .pb) + .pb {
     min-height: max(40px, (var(--ts, 1) - 1) * 214px);
   }
+  /* (One alone keeps to its own words.) */
+  [data-look] .ip > .pb:not(#_, .ip > .pb ~ .pb, :has(+ .pb)) {
+    min-height: 40px;
+  }
 }
 /* ---------- A champion's page: its unseen heading scrolls with it, and adds no empty page below ---------- */
 [data-look] .dt {

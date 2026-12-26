@@ -21,14 +21,13 @@ import { townGain } from './money.js';
 import { openingHome } from './opening.js';
 
 // ---------- results ----------
-export function raidFinish(win, retreat) {
+export function raidFinish(win) {
   if (!R || R.over) return;
   if (R.mist) return tripFinish(!!win);
   if (R.mode === 'street') return streetFinish(!!win);
   R.over = true;
-  R.retreated = !!retreat;
-  if (R.mode === 'defense') return defenseFinish(retreat);
-  return dungeonFinish(win, retreat);
+  if (R.mode === 'defense') return defenseFinish();
+  return dungeonFinish(win);
 }
 export function raidUsedLine() {
   const k = Object.keys(R.used);
@@ -60,7 +59,7 @@ export const winPays = L => {
   return Math.floor((C.first + C.deeper * (L - 1)) * C.again ** winsToday());
 };
 // The same rewards and consequences as the old turn-based dungeon fight.
-function dungeonFinish(win, retreat) {
+function dungeonFinish(win) {
   const L = R.LS,
     town = R.mode === 'raid',
     f = (win ? 1 : 0.25) * (L % 5 === 0 ? 1.5 : 1) * (town ? RAID.lootWin : 1),
@@ -70,7 +69,7 @@ function dungeonFinish(win, retreat) {
     stone: Math.round((4 + 2 * L) * f * w),
   };
   for (const r in g) S.res[r] += g[r];
-  // Crystals are for a win only, those from chests too: a party that turns back must not be paid.
+  // Crystals are for a win only, those from chests too: a party that is beaten must not be paid.
   const crystals = win ? winPays(L) : 0;
   townGain(crystals + (win ? R.haul || 0 : 0));
   if (win) S.dayWins = { day: dayId(), n: winsToday() + 1 };
@@ -105,23 +104,14 @@ function dungeonFinish(win, retreat) {
   save();
   emit('sound', win ? 'win' : 'lose');
   R.result = [
-    t(
-      win && town
-        ? 'raid.freed'
-        : win
-          ? 'raid.cleared'
-          : retreat
-            ? 'raid.retreated'
-            : 'raid.beaten',
-      {
-        level: L,
-        n: R.gobs.length,
-        killed: R.killed,
-        mon: R.mon.toLowerCase(),
-        drops: RAID.drops,
-        loot: `🪵${g.wood} 🪨${g.stone}${crystals ? ' ◆' + crystals : ''}`,
-      },
-    ),
+    t(win && town ? 'raid.freed' : win ? 'raid.cleared' : 'raid.beaten', {
+      level: L,
+      n: R.gobs.length,
+      killed: R.killed,
+      mon: R.mon.toLowerCase(),
+      drops: RAID.drops,
+      loot: `🪵${g.wood} 🪨${g.stone}${crystals ? ' ◆' + crystals : ''}`,
+    }),
     loot.length
       ? t('raid.gear', { items: loot.map(it => itemIcon(it) + ' ' + gradeName(it)).join(', ') })
       : '',

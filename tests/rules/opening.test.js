@@ -257,7 +257,7 @@ module.exports = {
           mode: R.mode,
           step: S.opening.step,
         };
-        raidFinish(false, true);
+        raidFinish(false);
         raidForget();
         out.after = openingStep();
         openingEnd();
@@ -302,7 +302,7 @@ module.exports = {
             .slice(0, 2)
             .map(c => c.name),
         );
-        raidFinish(false, true);
+        raidFinish(false);
         await back();
         openingEnd();
         await back();
@@ -322,7 +322,7 @@ module.exports = {
         const seen = [],
           fight = won => {
             if (!R) startDungeon(1);
-            raidFinish(won, !won);
+            raidFinish(won);
             raidForget();
             RUN.busy = false;
             seen.push(openingStep());
