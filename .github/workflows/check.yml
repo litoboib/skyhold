@@ -4,8 +4,8 @@
 # its own, side by side: the rules alone (seconds each), and the browser's cases shared out over
 # eight machines (TEST_PART, tests/run.js: together they run every case). GitHub gives 20 machines
 # at once, to all runs together: the 21 that start at once are about as long as each other (the
-# short "code" makes room for the last), and the balance report takes the places of the first two
-# to finish. "check" and "built" at the end pass only when every machine before them did.
+# short "code" makes room for the last), and the balance report (seven machines) takes the places
+# of the first to finish. "check" and "built" at the end pass only when every machine before them did.
 name: Check
 on:
   push:
@@ -105,16 +105,18 @@ jobs:
           path: tests/pictures/*.new.png
           if-no-files-found: ignore
   # A table of wins and deaths per level in the run's summary; a warning when they move a lot.
-  # (It plays in the browser for some minutes: on two machines of its own, half the rows each, so
-  # no share of the tests waits for it. They start when the rules are done, pass or fail, in the
-  # places "code" and the rules leave free, and still finish before the tests.)
+  # (It plays in the browser for some minutes: on seven machines of its own, a share of the rows
+  # each, so no share of the tests waits for it. They start when the rules are done, pass or fail, in
+  # the places "code" and the rules leave free and then those of the first tests to finish. 60
+  # battles a row, against 180 saved: scripts/balance.js says how much of a move is luck. Every row
+  # is on exactly one machine.)
   balance:
     needs: rules
     if: ${{ !cancelled() }}
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2]
+        part: [1, 2, 3, 4, 5, 6, 7]
     name: balance ${{ matrix.part }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -127,7 +129,7 @@ jobs:
       - run: npm ci
       - name: Install Playwright and Chromium
         run: npm i --no-save playwright && npx playwright install --with-deps --only-shell chromium
-      - run: npm run balance -- --check part=${{ matrix.part }}/2
+      - run: npm run balance -- --check part=${{ matrix.part }}/7
   # The two results to look for before a merge. They always run: a skipped one could pass for good.
   check:
     needs: [code, rules, built-rules, tests, balance]
