@@ -1,15 +1,14 @@
 // The installable app (dist/app, made by npm run build): it has what a phone needs to install
 // it, and once opened it plays with no connection. The single file plays straight from disk.
-const { execFileSync } = require('child_process'),
-  fs = require('fs'),
+const fs = require('fs'),
   path = require('path');
-const { newContext, newGame, ok, eq, ROOT, started, reloadWith } = require('./lib');
+const { newContext, newGame, ok, eq, ROOT, started, reloadWith, buildOnce } = require('./lib');
 
 // The app's website as GitHub Pages serves it: the browser may keep every file for 10 minutes.
 // `version` is the one it has now (each is a build of its own), and `cut` breaks the page off
 // partway.
 function website() {
-  execFileSync('node', [path.join(ROOT, 'scripts/build.js')], { stdio: 'ignore' });
+  buildOnce();
   const server = require('../scripts/serve.js')(0, true),
     [usual] = /** @type {any[]} */ (server.listeners('request')),
     built = f => fs.readFileSync(path.join(ROOT, 'dist/app', f), 'utf8'),
@@ -63,7 +62,7 @@ const version = page => page.evaluate(() => document.body.dataset.version || '')
 
 module.exports = {
   'the app installs and opens offline': async () => {
-    execFileSync('node', [path.join(ROOT, 'scripts/build.js')], { stdio: 'ignore' });
+    buildOnce();
     const server = require('../scripts/serve.js')(0, true);
     const ctx = await newContext({ viewport: { width: 400, height: 820 } });
     try {
@@ -127,7 +126,7 @@ module.exports = {
     }
   },
   'the installed app really gets the newest version, on a weak signal too': async () => {
-    execFileSync('node', [path.join(ROOT, 'scripts/build.js')], { stdio: 'ignore' });
+    buildOnce();
     const server = require('../scripts/serve.js')(0, true);
     // The website, with a newer page once `answers` is set: so many answers, then only silence.
     const [usual] = /** @type {any[]} */ (server.listeners('request')),
@@ -274,7 +273,7 @@ module.exports = {
     },
   'the single file says it cannot update itself when its town is from a newer version':
     async () => {
-      execFileSync('node', [path.join(ROOT, 'scripts/build.js')], { stdio: 'ignore' });
+      buildOnce();
       const ctx = await newContext({ viewport: { width: 640, height: 360 } });
       try {
         const page = await ctx.newPage(),
@@ -294,7 +293,7 @@ module.exports = {
     },
   // The single file opens straight from disk (no server), plays, and keeps its save.
   'the single file plays from disk and keeps its save': async () => {
-    execFileSync('node', [path.join(ROOT, 'scripts/build.js')], { stdio: 'ignore' });
+    buildOnce();
     const ctx = await newContext({ viewport: { width: 400, height: 820 } });
     try {
       const page = await ctx.newPage(),

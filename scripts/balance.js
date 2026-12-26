@@ -15,8 +15,8 @@
 //        npm run balance -- 100 lead=ranged the player leads the Archer, Mage or Necromancer
 //        npm run balance -- 100 set='TANK_SKILLS.wind.pow = 0.015'   numbers changed for this run
 //        npm run balance -- 100 game=<dir>  the game in another folder, led by today's players
-//        npm run balance -- part=1/7        one share of seven of the rows, for machines side by side
-//                                           (GitHub; each share has one row led with care, the slow kind)
+//        npm run balance -- part=1/5        one share of five of the rows, for machines side by side
+//                                           (GitHub; shared by how long their battles last)
 //        npm run balance -- seed=other      other dice: what a change that deals the battles anew
 //                                           would do to the numbers, and nothing else
 // Only level 1 is checked for now (the owner's choice): deeper levels are not tuned yet.
@@ -102,12 +102,24 @@ const [PART, PARTS] = (opt('part') || '1/1').split('/').map(Number);
 if (!(PARTS >= 1 && PART >= 1 && PART <= PARTS && PART % 1 === 0 && PARTS % 1 === 0))
   throw new Error('Expected part=1/2, not ' + opt('part'));
 if (PARTS > 1 && args.includes('--save')) throw new Error('--save needs every row: no part=');
-// Dealt out and back (1 2 2 1 1 2 ...): a person's row and the careless one after it are a pair, and
-// by turns alone one machine had every person's row, which play far longer.
-rows = rows.filter((_, i) => {
-  const at = i % PARTS;
-  return (Math.floor(i / PARTS) % 2 ? PARTS - 1 - at : at) === PART - 1;
-});
+// Dealt by how long their battles last (as saved): the longest first, each to the share with the
+// least so far that still has room. No share has more rows than an even split needs, as a machine
+// plays four pages at once: four rows of three pages take it the same three rounds as three rows.
+const saved = fs.existsSync(FILE) ? JSON.parse(fs.readFileSync(FILE, 'utf8')) : {},
+  long = row => saved[row]?.secs ?? 500,
+  longest = [...rows].sort((a, b) => long(b) - long(a));
+if (PARTS > 1) {
+  const room = Math.ceil(rows.length / PARTS),
+    shares = Array.from({ length: PARTS }, () => ({ sum: 0, rows: /** @type {string[]} */ ([]) }));
+  for (const row of longest) {
+    const least = shares
+      .filter(s => s.rows.length < room)
+      .reduce((a, b) => (b.sum < a.sum ? b : a));
+    least.sum += long(row);
+    least.rows.push(row);
+  }
+  rows = rows.filter(row => shares[PART - 1].rows.includes(row));
+}
 const parts = row => {
   const [L, star, third = 'Assassin', who = 'computer'] = row.split(':');
   return { L: +L, star: +star, third, who };
@@ -139,13 +151,16 @@ async function play(row, chunk, count) {
 (async () => {
   /** @type {Record<string, any[][]>} */
   const got = Object.fromEntries(rows.map(r => [r, []])),
-    queue = rows.flatMap(row =>
-      Array.from({ length: Math.ceil(n / CHUNK) }, (_, i) => [
-        row,
-        i,
-        Math.min(CHUNK, n - i * CHUNK),
-      ]),
-    ),
+    // (The longest first, so that none is left playing by itself at the end.)
+    queue = longest
+      .filter(row => rows.includes(row))
+      .flatMap(row =>
+        Array.from({ length: Math.ceil(n / CHUNK) }, (_, i) => [
+          row,
+          i,
+          Math.min(CHUNK, n - i * CHUNK),
+        ]),
+      ),
     work = async () => {
       for (let next; (next = queue.shift());) {
         const [row, chunk, count] = /** @type {[string, number, number]} */ (next);
