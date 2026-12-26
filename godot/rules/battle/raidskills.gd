@@ -6,6 +6,7 @@ const F := preload("res://rules/battle/fight.gd")
 const Num := preload("res://rules/core/num.gd")
 const Dice := preload("res://rules/core/dice.gd")
 const Tables := preload("res://rules/core/tables.gd")
+const Hooks := preload("res://rules/core/hooks.gd")
 const Text := preload("res://rules/core/text.gd")
 const Units := preload("res://rules/core/units.gd")
 const Aggro := preload("res://rules/battle/aggro.gd")
@@ -301,8 +302,8 @@ static func raid_wall(u: F.Body, force := false) -> bool:
 	return true
 
 
-## Tank: Sweeping Slash, a half circle of sword in direction dir (NAN: it aims itself). Every monster inside is hit and
-## turns on the tank. Free, on a short cooldown (RAID.sweep). True if swung.
+## Tank: Sweeping Slash, a half circle of sword in direction dir (NAN: it aims itself). Every monster inside is hit,
+## knocked back a little and turns on the tank. Free, on a short cooldown (RAID.sweep). True if swung.
 static func raid_sweep(u: F.Body, dir := NAN) -> bool:
 	var W: Dictionary = Tables.RAID.sweep
 	if u.ccd > 0.05:
@@ -324,6 +325,14 @@ static func raid_sweep(u: F.Body, dir := NAN) -> bool:
 		Kit.skill_blow(u, g, W["pow"], "")
 		g.threat[u] = g.threat.get(u, 0.0) + W.threat
 		g.tgt = u
+		ClassSkills.shove(g, u, W.push)
+		# The blade's edge bursts where it lands, thrown the way the monster is knocked.
+		Hooks.emit("fx", "burst", g.x, g.y - 6, "#e6ff8c", 8, 190, Kit.angle(u, g))
+	if hit:
+		Hooks.emit("fx", "shake", 1.5)
+		Hooks.emit("fx", "freeze", 0.05)
+	# The tank swings as for a blow of their own, the way they aimed.
+	Hooks.emit("fx", "lunge", u, {x = u.x + Num.cs(dir) * 30, y = u.y + Num.sn(dir) * 30})
 	F.R.fx.append({k = "sweep", x = u.x, y = u.y, a = dir, r = W.r, arc = W.arc, t = 0.35})
 	u.tag = Text.t("raid.ab.sweep")
 	u.tagT = 0.8

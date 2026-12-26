@@ -145,6 +145,11 @@ const NAME = {
         }, {}),
       )})`,
     );
+  const slashes = a =>
+    a.asked.filter(q => q[1].id === 'c:sweep' && q[1].dir != null && q[2] === '').length;
+  console.log(
+    `(Sweeping Slash: ${sum(slashes)} aimed by hand, ${sum(a => a.heard['fx:freeze'] || 0)} of all slashes knocked monsters back)`,
+  );
   for (const x of bad.slice(0, 12)) console.log(`battle ${x.a.seed}: ${x.why}`.slice(0, 900));
   console.log(`(the sums of all clocks never further apart than ${apart.toExponential(1)})`);
   console.log(

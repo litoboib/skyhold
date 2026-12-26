@@ -81,7 +81,7 @@ Why not, where a call says so, goes to `RaidFight.raid_toast(text)`. What the ba
 
 **Signals** (`Hooks.on(name, fn)`, all listed in `js/hooks.js`): `raid:open`, `raid:close`, `raid:hud` (buttons and bars have
 changed; also draw them ten times a second), `sound` (name), `fx` (kind, ...: `hit`, `lunge`, `burst`, `slam`, `shake`,
-`restore`), `loot` (where, how many crystals), `trip:home`, `redraw` (the town has changed). Most marks are not signals but
+`restore`, `freeze`: call no step for so many seconds, 0.08 at most; a trip's clock makes it up), `loot` (where, how many crystals), `trip:home`, `redraw` (the town has changed). Most marks are not signals but
 lie in `R.fx` and `R.txt` until their time `t` runs out.
 
 `F.R` has the field names of today's `R`, but for the few above, and is not a Dictionary: `u.hp` works as before, `u.get("cast")`
@@ -128,7 +128,8 @@ minutes). The numbers of the last run are in the commit that brought it.
 **Speed.** Most of a step goes over some fifty monsters, nearly all asleep: keep loops over `R.gobs` plain (no lambda) and
 leave early. `Battle.count_shut()` adds up the walls so that a clear line of sight costs next to nothing: call it when a
 door opens or a wall changes. `Pack.repack(r)` must be called by whatever changes the bags or gear of a trip during a step
-(the checks stop if it was forgotten).
+(the checks stop if it was forgotten). Whatever wakes a monster (`g.aggro = true`) must also set `R.noisy = true`: while it is
+false, nobody looks for one that is awake.
 
 ## Not checked
 
