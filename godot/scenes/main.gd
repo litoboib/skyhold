@@ -1,11 +1,12 @@
 ## Where the game starts. Shows one place at a time (the town, a battle, a trip, a room).
 extends Node
 
-const FIRST := preload("res://scenes/trial/walk.tscn")
+const WALK := preload("res://scenes/trial/walk.tscn")
+const FIGHT := preload("res://scenes/trial/fight.tscn")
 
 
 func _ready() -> void:
-	show_place(FIRST)
+	show_place(FIGHT if Asked.all().has("fight") else WALK)
 
 
 ## Frees the place shown and puts another in its stead.

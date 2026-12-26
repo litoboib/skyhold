@@ -8,10 +8,17 @@ const ROLES := {tank = 0x5b7fb8, healer = 0x3fa86a, damage = 0xc4553c, enhancer 
 const HAIR := [0x3b2a1e, 0x5e3d22, 0x1f1a17, 0xa87d43, 0x7a3318, 0x8a8478]
 const BUILDS := [Vector3.ONE, Vector3(0.84, 1.07, 0.88), Vector3(1.16, 0.89, 1.14), Vector3(1.25, 1.04, 1.17)]
 const STEADY := ["idle", "walk", "run"]
-const MIXED := 0.15  ## seconds to go over from one move to another
 
+## The models a class or a role wears (MODELS in js/champions.js; T3ROLE in js/town3drig.js).
+const CLASS_MODELS := {Mage = ["battlemage", "battlemage-petite"]}
+const ROLE_MODELS := {tank = "tank-meshy", healer = "healer-meshy"}
+
+var mixed := 0.15  ## seconds to go over from one move to another
+var fights := false  ## in a battle: can light up and fade, and put down what they hold (say so before setup())
+var held: Array[Node3D] = []  ## what they hold
 var yaw := 0.0
 var shaded := false  ## whether shadows fall on them
+var grounded := false  ## a model from elsewhere, whose moves may wander off
 var bones: Skeleton3D
 var body: Node3D
 var _player: AnimationPlayer
@@ -19,9 +26,12 @@ var _clips := {}
 var _now := ""
 var _solid: Array[MeshInstance3D] = []
 var _paints: Array[ShaderMaterial] = []
+var _faded := {}  # the same paints, see-through (made when first needed)
+var _worn: Array[Array] = []  # who wears which paint, and what that is made of
 var _pose := ""
 var _posed := 0.0
 var _rest: Transform3D
+var _sits := false
 static var _shadows := {}  # what each figure looks like to the sun, one mesh for all of it
 static var _kit := {}
 
@@ -34,10 +44,25 @@ static func hash_of(called: String) -> int:
 	return h
 
 
+## The model champion c has to themself, or "" (rigOf in js/town3drig.js): their own, their class's or their role's,
+## unless they were made to look otherwise.
+static func own_model(c: Dictionary) -> String:
+	if c.get("plain"):
+		return ""
+	var look: Variant = c.get("look")
+	for part: String in look if look else {}:
+		if part != "build" and look[part]:
+			return ""
+	if c.get("model"):
+		return c.model
+	var kind: Array = CLASS_MODELS.get(c.get("cls") if c.get("cls") else "", [])
+	return kind[(hash_of(String(c.name)) >> 3) % kind.size()] if kind else ROLE_MODELS.get(c.role, "")
+
+
 ## c: who (name, role, cls, hero, col, model, look, eq, as in a save). rigs: the sizes of the models champions
 ## have of their own (town.json).
 func setup(c: Dictionary, rigs := {}) -> void:
-	var own: Variant = c.get("model")
+	var own := own_model(c)
 	if own and rigs.has(own):
 		_own(c, own, rigs[own])
 	else:
@@ -50,6 +75,7 @@ func setup(c: Dictionary, rigs := {}) -> void:
 func setup_model(path: String, clips: Dictionary, size: float, up: float, bright: float) -> void:
 	_load(path)
 	shaded = true
+	grounded = true
 	_clips = clips
 	body.scale = Vector3.ONE * size
 	body.position.y = up
@@ -60,6 +86,28 @@ func setup_model(path: String, clips: Dictionary, size: float, up: float, bright
 	_ready_to_move(0)
 
 
+## One of the monsters, by its look in the rules' tables: which body, its skin or dye, its size.
+func setup_monster(look: Dictionary, size: float) -> void:
+	fights = true
+	var kind: String = look.body
+	_load("bodies/%s.glb" % kind)
+	for what in _player.get_animation_list():
+		_clips[String(what)] = what
+	var dye: Array = look.get("tint") if look.get("tint") else [1, 1, 1]
+	for m in _solid:
+		if kind.begins_with("q-"):
+			_wear(m, {picture = (m.mesh.surface_get_material(0) as BaseMaterial3D).albedo_texture, tint = Vector4(dye[0], dye[1], dye[2], 1)})
+			continue
+		var what := {picture = load(Models.MADE + "battle/skin-%s.png" % look.skin), crisp = true, skin = true, dye = Vector3(dye[0], dye[1], dye[2]), bone = float(look.get("bone", 0))}
+		if look.get("ghost"):
+			what.merge({ghost = true, tint = Vector4(1, 1, 1, 0.78), glow = Paint.light(Color.hex(0x1a2a55ff))})
+		_wear(m, what)
+	body.scale = Vector3.ONE * size
+	if not look.get("ghost"):
+		_shadow(kind)
+	_ready_to_move(randf() * 2)
+
+
 func length(what: String) -> float:
 	return _player.get_animation(_clips[what]).length
 
@@ -67,8 +115,9 @@ func length(what: String) -> float:
 func _ready_to_move(from: float) -> void:
 	for m in _solid:
 		m.layers = Paint.MAIN
-	for clip: String in _clips.values():
-		_in_place(_player.get_animation(clip))
+	if grounded:
+		for clip: String in _clips.values():
+			_in_place(_player.get_animation(clip))
 	_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	_rest = body.transform
 	pace("idle")
@@ -87,6 +136,7 @@ func _load(path: String) -> void:
 
 
 func _own(c: Dictionary, kind: String, rig: Dictionary) -> void:
+	grounded = true
 	_load("models/%s.glb" % kind)
 	for what: String in rig.clips:
 		if rig.clips[what]:
@@ -108,7 +158,7 @@ func _own(c: Dictionary, kind: String, rig: Dictionary) -> void:
 	var dress := Dress.new(c, skin, k, hold)
 	dress.hold("main", hands.main)
 	dress.hold("off", hands.off)
-	_suit(dress.out, skin)
+	held.append(_suit(dress.out, skin))
 	_arm(c, "main", hands.main, k, hold, 1.0)
 	_arm(c, "off", hands.off, k, hold, 0.75)
 	_shadow("")
@@ -163,6 +213,11 @@ func _usual(c: Dictionary) -> void:
 		_wear(m, {picture = picture, tint = Vector4(tint.x, tint.y, tint.z, 1)})
 	var skin := _solid[0].skin
 	var dress := Dress.new(c, skin)
+	dress.hold("main", "hand_r")
+	dress.hold("off", "hand_l")
+	if fights:
+		held.append(_suit(dress.out, skin))
+		dress = Dress.new(c, skin)
 	dress.wear()
 	_suit(dress.out, skin)
 	# (the pieces of the kit lie in the hand a little otherwise than those made here)
@@ -175,15 +230,19 @@ func _usual(c: Dictionary) -> void:
 # (No shadow falls on a champion: they must stand out wherever they are.)
 func _wear(m: MeshInstance3D, what: Dictionary) -> void:
 	what.open = not shaded
+	if fights and not what.get("glow"):
+		what.glow = Vector3.ONE * 1e-6
 	var paint := Paint.make(what)
 	m.material_override = paint
 	_paints.append(paint)
+	if fights:
+		_worn.append([m, paint, what])
 
 
 # What they wear, as one more mesh moved by the same bones.
-func _suit(shapes: Shapes, skin: Skin) -> void:
+func _suit(shapes: Shapes, skin: Skin) -> MeshInstance3D:
 	if not shapes.size():
-		return
+		return null
 	var m := MeshInstance3D.new()
 	m.mesh = shapes.mesh()
 	m.skin = skin
@@ -191,6 +250,7 @@ func _suit(shapes: Shapes, skin: Skin) -> void:
 	m.skeleton = m.get_path_to(bones)
 	_wear(m, {corners = true})
 	_solid.append(m)
+	return m
 
 
 static func _pieces(what: String) -> Array:
@@ -219,10 +279,12 @@ func _arm(c: Dictionary, slot: String, bone: String, k: float, hold: Basis, shie
 			m.mesh = p[0]
 			m.transform = at * (p[1] as Transform3D)
 			m.layers = layer
-			m.material_override = Paint.shade() if layer == Paint.SHADE else Paint.make({picture = p[2], open = true})
 			hand.add_child(m)
 			if layer == Paint.MAIN:
-				_paints.append(m.material_override)
+				_wear(m, {picture = p[2]})
+			else:
+				m.material_override = Paint.shade()
+	held.append(hand)
 
 
 # Their shadow: everything the bones move, in one go. (The same for all who have the same model.)
@@ -234,10 +296,12 @@ func _shadow(same: String) -> void:
 		var how := PackedFloat32Array()
 		var index := PackedInt32Array()
 		for m in _solid:
+			# (Each part is stored in a measure of its own, which its skin undoes: all go into the first one's.)
+			var fit := _solid[0].skin.get_bind_pose(0).affine_inverse() * m.skin.get_bind_pose(0)
 			for s in m.mesh.get_surface_count():
 				var a := m.mesh.surface_get_arrays(s)
 				var from := spots.size()
-				spots.append_array(a[Mesh.ARRAY_VERTEX])
+				spots.append_array(fit * (a[Mesh.ARRAY_VERTEX] as PackedVector3Array))
 				which.append_array(a[Mesh.ARRAY_BONES])
 				how.append_array(a[Mesh.ARRAY_WEIGHTS])
 				for i: int in a[Mesh.ARRAY_INDEX]:
@@ -282,16 +346,51 @@ func tint(by: Vector4) -> void:
 		p.set_shader_parameter("over", by)
 
 
-## idle, walk, run, attack, shoot, heal or death.
-func pace(what: String, again := false) -> void:
+## Light of their own, on top of what falls on them: struck, chilled, casting.
+func gleam(by: Vector3) -> void:
+	for p in _paints:
+		p.set_shader_parameter("glow", by)
+
+
+## How much of them can be seen (1: they are solid).
+func fade(much: float) -> void:
+	for w in _worn:
+		var paint: ShaderMaterial = w[1]
+		if much < 1:
+			if not _faded.has(paint):
+				var what: Dictionary = w[2].duplicate()
+				what.ghost = true
+				_faded[paint] = Paint.make(what)
+				_paints.append(_faded[paint])
+			paint = _faded[paint]
+			var t: Vector4 = w[2].get("tint", Vector4.ONE)
+			paint.set_shader_parameter("tint", Vector4(t.x, t.y, t.z, t.w * much))
+		if w[0].material_override != paint:
+			w[0].material_override = paint
+
+
+## Whether they know this move.
+func knows(what: String) -> bool:
+	return _clips.has(what)
+
+
+## Whether the move they are at has come to its end.
+func done() -> bool:
+	return not _player.is_playing()
+
+
+## idle, walk, run, attack, shoot, heal or death. speed: how fast it goes.
+func pace(what: String, again := false, speed := 1.0) -> void:
 	if what == _now and not again:
+		_player.speed_scale = speed
 		return
 	_now = what
 	var clip: String = _clips.get(what, _clips.get("shoot" if what == "heal" else "idle", _clips.idle))
 	_player.get_animation(clip).loop_mode = Animation.LOOP_LINEAR if what in STEADY else Animation.LOOP_NONE
 	if again:
 		_player.stop(true)
-	_player.play(clip, MIXED)
+	_player.speed_scale = speed
+	_player.play(clip, mixed)
 
 
 func face(to: float, dt: float) -> void:
@@ -332,6 +431,22 @@ func move(dt: float, pose := "", t := 0.0) -> void:
 			_bend("lowerarm_r", (-0.45 + 0.26 * wave) * much)
 		"Talk":
 			_bend("Head", 0.11 * wave * much)
+
+
+## Sits down on the ground (k: how far, 0 to 1), over whatever they do. Call it after move().
+func sit(k: float) -> void:
+	if not k:
+		if _sits:
+			body.position.y = _rest.origin.y
+			_sits = false
+		return
+	_sits = true
+	body.position.y = _rest.origin.y - 0.42 * k
+	for side: String in ["l", "r"]:
+		_bend("thigh_" + side, -1.75 * k)
+		_bend("calf_" + side, 1.7 * k)
+	_bend("spine_01", 0.2 * k)
+	_bend("Head", 0.12 * k)
 
 
 # Bends a joint forward, whichever way its bone lies.

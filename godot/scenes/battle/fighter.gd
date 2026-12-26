@@ -1,0 +1,385 @@
+## One champion or monster of a battle in 3D (js/delve3dfig.js, js/delve3dpose.js, js/delve3dflow.js): their figure, how
+## it stands, walks, strikes and falls, and the light on it. Fighters says each frame who there is.
+class_name Fighter
+extends Node3D
+
+const GAIT := {walk = 48.0, run = 90.0, brisk = 60.0, smooth = 0.12, turn = 8.0, gaze = 2.5, look = 4.5, after = 1.4}
+const RISEN := Vector3(0.03, 0.17, 0.05)  ## the necromancer's dead have a green light in them
+
+var o: Dictionary
+var monster := false
+var look := {}  ## how a monster looks (Fray.look_of)
+var ring_hue := Color.WHITE
+var ringed := false
+var _battle: Battle
+var _figure: Figure
+var _beast: Beast
+var _size := 1.0
+var _was := Vector2.ZERO
+var _yaw := 0.0
+var _speed := 0.0
+var _stood := 0.0
+var _now := "idle"
+var _struck: Variant = null
+var _busy := 0.0
+var _swing := 0.0
+var _style := ""
+var _prayer: Variant = null
+var _owed := 0.0
+var _dim := 0.0
+var _still := false
+var _recline := -1.0
+var _sat := 0.0
+var _whirled := false
+var _shield: Node3D
+var _crown: MeshInstance3D
+var _flow: Node3D
+var _flows := 0.0
+var _lean := Node3D.new()  # what bows and lies down; the ring stays on the ground
+
+
+static func by_hex(hex: int) -> Color:
+	return Color.hex(hex << 8 | 255)
+
+
+## mon: one of the monsters. (Champions: o.c is who they are.)
+func _init(of: Battle, who: Dictionary, mon: bool) -> void:
+	_battle = of
+	o = who
+	monster = mon
+	_was = Vector2(o.x, o.y)
+	_struck = o.get("lgAt")
+	add_child(_lean)
+	if mon:
+		_monster()
+	else:
+		_champion()
+
+
+func _champion() -> void:
+	_figure = Figure.new()
+	_figure.fights = true
+	_figure.mixed = 0.12
+	_lean.add_child(_figure)
+	_figure.setup(o.c, Fighters.rigs())
+	ring_hue = Color(o.c.col) if o.c.get("hero") and o.c.get("col") else by_hex(Figure.ROLES[o.c.role])
+	ringed = true
+
+
+func _monster() -> void:
+	look = Fray.look_of(o)
+	var kind := Fray.kind_of(o)
+	var boss: bool = o.get("boss") != null and Fray.yes(o.boss)
+	_size = 1.5 if boss else 1.0
+	if look.get("wolf"):
+		var own := kind if kind.has("shape") else Fray.family_of(o)
+		var shape: String = own["chief" if boss else "shape"]
+		_beast = Beast.new(shape)
+		_lean.add_child(_beast)
+		_size *= Beast.size_of(shape)
+		_lean.scale = Vector3.ONE * _size
+		return
+	var tall: float = look.get("s", 1.0)
+	_figure = Figure.new()
+	_figure.mixed = 0.12
+	_lean.add_child(_figure)
+	_figure.setup_monster(look, tall * _size)
+	if kind.get("trick") == "fuse":
+		_keg()
+	elif kind.get("trick") == "shield":
+		_board()
+	if boss:
+		_crown = _extra(func(s: Shapes) -> void: s.add(_band(), Shapes.hue(0xc9a227)), {both = true, glow = Paint.light(by_hex(0x4a3400))}, _lean)
+		_crown.position.y = tall * 1.5 * (1.9 if String(look.body).begins_with("q-") else 3.9)
+
+
+# A crown: a six-sided band, open above and below.
+static func _band() -> Array:
+	var c := CylinderMesh.new()
+	c.top_radius = 0.16
+	c.bottom_radius = 0.13
+	c.height = 0.12
+	c.radial_segments = 6
+	c.rings = 0
+	c.cap_top = false
+	c.cap_bottom = false
+	var a := c.get_mesh_arrays()
+	return [a[Mesh.ARRAY_VERTEX], a[Mesh.ARRAY_NORMAL], a[Mesh.ARRAY_INDEX]]
+
+
+# Something small they carry, made of a few shapes.
+func _extra(draw: Callable, more: Dictionary, to: Node3D) -> MeshInstance3D:
+	var s := Shapes.new()
+	draw.call(s)
+	var what := {corners = true, open = true}
+	what.merge(more)
+	var holder := Node3D.new()
+	to.add_child(holder)
+	var m := _battle.thing(s.mesh(), Paint.make(what), holder)
+	return m
+
+
+# The powder goblin's keg, on its back: staves, two iron hoops and a fuse.
+func _keg() -> void:
+	_extra(func(s: Shapes) -> void:
+		var at := func(y: float) -> Transform3D: return Transform3D(Basis.IDENTITY, Vector3(0, 0.85 + y, -0.26))
+		s.add(Shapes.tube(0.17, 0.17, 0.42, 10), Shapes.hue(0x8a5528), at.call(0.0))
+		for y: float in [-0.12, 0.12]:
+			s.add(Shapes.tube(0.185, 0.185, 0.05, 10), Shapes.hue(0x2c2a2a), at.call(y))
+		s.add(Shapes.tube(0.02, 0.02, 0.16, 5), Shapes.hue(0xe8d8a0), at.call(0.28)), {}, _figure)
+
+
+# The knight's shield, held before it: a big round one of boards with an iron rim and boss.
+func _board() -> void:
+	var m := _extra(func(s: Shapes) -> void:
+		for d: Array in [[0.47, 0.06, 0x616c77, 0.0], [0.39, 0.05, 0x5c4026, 0.02], [0.13, 0.1, 0x8f9aa5, 0.05]]:
+			s.add(Shapes.tube(d[0], d[0], d[1], 14), Shapes.hue(d[2]), Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(0, 0, d[3]))), {}, _figure)
+	_shield = m.get_parent()
+	_shield.position = Vector3(0, 0.62, 0.44)
+
+
+## Moves, turns and lights the figure to match o. dt, gone: seconds of the clock, and of the battle.
+func step(dt: float, gone: float) -> void:
+	if _still:
+		if o.dead:
+			return
+		_still = false
+	var here := Vector2(o.x, o.y)
+	var way := here - _was
+	var moved := way.length()
+	_was = here
+	var off := _battle.fx.offset(o)
+	position = Vector3((o.x + off.x) * Fray.S, 0, (o.y + off.y) * Fray.S)
+	var t: float = Fray.R.t
+	# Facing: the way it moves, else toward what it last struck.
+	if moved > 0.05 and not o.dead:
+		_yaw = atan2(way.x, way.y)
+	elif o.get("lgAt") != null and t - o.lgAt < 0.4:
+		_yaw = atan2(cos(o.lgA), sin(o.lgA))
+	if _shield:
+		_carry()
+	var body: Node3D = _figure if _figure else _beast
+	var calm: bool = not monster and o.get("state") in ["idle", "march", "lead"]
+	var to := _yaw if monster else _gaze(gone)
+	var left := angle_difference(body.rotation.y, to)
+	body.rotation.y += left * minf(1, dt * (GAIT.gaze if to != _yaw else (GAIT.turn if calm else 14.0)))
+	_shine()
+	if monster:
+		# A fallen monster darkens where it lies, so that the living stand out.
+		if _dim and not o.dead:
+			_darken(0)
+		elif o.dead and _dim < 1:
+			_darken(minf(1, _dim + gone / 1.2) if Fray.moves else 1.0)
+	var settled := _dim >= 1 and absf(left) < 0.001 and t - Fray.num(o, "kbAt", -9) > 0.5 and t - Fray.num(o, "lgAt", -9) > 0.5
+	if _beast:
+		var down := _beast.move(o, _size, moved * Fray.S, dt, gone)
+		_still = down and settled
+		return
+	if look.get("ghost"):
+		_figure.position.y = 0.2 + sin(t * 2 + Fray.num(o, "wob")) * 0.06
+	if _crown:
+		_crown.visible = not o.dead
+	_act(moved, gone)
+	if monster and o.dead and settled and _figure.done():
+		_still = true
+	if not monster:
+		_bow()
+		_rest(gone)
+	# Whirlwind: round and round, and still again after.
+	if o.get("spin") and not o.dead and Fray.moves:
+		_lean.rotation.y = -t * 11
+	elif _whirled:
+		_lean.rotation.y = 0
+	_whirled = Fray.yes(o.get("spin"))
+
+
+func _carry() -> void:
+	# (It is not in a hand: it goes when its bearer falls.)
+	_shield.visible = not o.dead
+	if o.get("guard") != null and not o.dead:
+		_yaw = PI / 2 - o.guard
+	_shield.rotation.x = 1.2 if Fray.num(o, "daze") > 0 else 0.0
+
+
+# A short warm flash when struck, a cold blue cast while chilled, and the light of a trick.
+func _shine() -> void:
+	if look.get("ghost"):
+		return
+	var k := Fx.flash(o)
+	var c := 1.0 if WoundMarks.chilled(o) else 0.0
+	var own := TrickMarks.glow(o) if monster else (RISEN if o.get("minion") else Vector3.ZERO)
+	var by := Vector3(k * 0.42, k * 0.16 + c * 0.022, k * 0.1 + c * 0.06) + own
+	if _beast:
+		_beast.paint.set_shader_parameter("glow", by + (Vector3.ZERO if o.dead else _beast.glow))
+	else:
+		_figure.gleam(by)
+
+
+func _darken(to: float) -> void:
+	_dim = to
+	var k := 1 - (0.75 if _beast else 0.55) * to
+	if _beast:
+		_beast.paint.set_shader_parameter("over", Vector4(k, k, k, 1))
+	else:
+		_figure.tint(Vector4(k, k, k, 1))
+
+
+# Where a champion looks once they have stood a while with nothing to do: at the leader, ahead, or a little to
+# either side, each in their own time.
+func _gaze(gone: float) -> float:
+	var R := Fray.R
+	_stood = _stood + gone if o.get("state") == "idle" and not o.dead and _busy <= 0 else 0.0
+	if _stood < GAIT.after or not R.get("ex") or not R.get("lead"):
+		return _yaw
+	var i := 0
+	while i < R.units.size() and not is_same(R.units[i], o):
+		i += 1
+	var n := floori(R.t / GAIT.look + i * 0.37)
+	var which := (n * 7 + i * 3 + ((n * n) % 5)) % 5
+	var leads := Fray.leads(o)
+	if not leads and which < 2:
+		return atan2(R.lead.x - o.x, R.lead.y - o.y)
+	return atan2(R.dir.x, R.dir.y) + [0, 0, 0, 0.6, -0.6][which] * (0.6 if leads else 1.0)
+
+
+# Feet keep step with the ground: the walk when slow, the run when fast, each at the right pace.
+func _stride(moved: float, gone: float) -> Array:
+	if gone > 0:
+		var v := moved / gone
+		_speed = _speed + (v - _speed) * minf(1, gone / GAIT.smooth) if moved > 0.05 and _speed else v
+	if moved <= 0.05:
+		return ["idle", 1.0]
+	var k := "walk" if _speed < (GAIT.brisk + 8 if _now == "walk" else GAIT.brisk) and _figure.knows("walk") else "run"
+	return [k, clampf(_speed / GAIT[k], 0.6, 1.35)]
+
+
+# How a champion swings what they hold.
+func _way_to_strike() -> String:
+	var eq: Variant = o.c.get("eq") if o.get("c") else null
+	var main: Variant = eq.get("main") if eq else null
+	var key: String = "" if not main else String(main.b if main.get("b") else main.k)
+	if key in ["dagger", "spear"]:
+		return "thrust"
+	for k: String in ["axe", "hammer", "mace", "great"]:
+		if key.contains(k):
+			return "chop"
+	if key.contains("staff") or key.contains("wand"):
+		return "cast"
+	return "draw" if key.contains("bow") else "slash"
+
+
+func _act(moved: float, gone: float) -> void:
+	var want := _now
+	var speed := 1.0
+	var again := false
+	if o.dead:
+		want = "death"
+	elif o.get("lgAt") != null and (_struck == null or o.lgAt != _struck):
+		_catch_up()
+		_struck = o.lgAt
+		_style = _way_to_strike()
+		_busy = {thrust = 0.28, chop = 0.6}.get(_style, 0.45)
+		_swing = _busy
+		var far: bool = Fray.num(o, "rng") > 0 if monster else o.get("beh") in ["ranged", "healer"] or Fray.yes(o.get("rw"))
+		want = "shoot" if far else "attack"
+		speed = 0.45 / _swing
+		again = true
+	else:
+		_busy -= gone
+		if _busy > 0:
+			speed = 0.45 / _swing
+		elif monster:
+			want = "walk" if moved > 0.05 else "idle"
+		else:
+			var s := _stride(moved, gone)
+			want = s[0]
+			speed = s[1]
+	var prayer := HealMarks.pose(o) if not monster else {}
+	if prayer:
+		want = "heal" if _figure.knows("heal") else "shoot"
+		again = _prayer == null or not is_same(prayer.id, _prayer)
+		_prayer = prayer.id
+		_busy = 0
+	else:
+		_prayer = null
+	if want != _now or again:
+		_catch_up()
+		_now = want
+	_figure.pace(want, again, speed)
+	_owed += gone
+	if not monster or visible:
+		_catch_up()
+
+
+# A figure off the screen does not move its limbs: the time that goes by is kept, and made up for in one go.
+func _catch_up() -> void:
+	if _owed:
+		_figure.move(_owed)
+	_owed = 0
+
+
+# The whole of them leans into a blow.
+func _bow() -> void:
+	if not _swing:
+		return
+	var phase := 0.0 if o.dead or _busy <= 0 else sin(PI * _busy / _swing)
+	var power: float = phase * {thrust = 0.28, chop = 0.19, draw = -0.09, cast = -0.16}.get(_style, 0.06)
+	var turned: float = {slash = 0.42, draw = -0.28}.get(_style, 0.0) * phase
+	_lean.basis = Basis.from_euler(Vector3(power * cos(_yaw), turned, -power * sin(_yaw)), EULER_ORDER_XYZ)
+	_lean.position.y = 0.11 * phase if _style == "cast" else 0.0
+
+
+# Lying asleep in the Mist, or sitting down for a rest.
+func _rest(gone: float) -> void:
+	var R := Fray.R
+	var mist: Variant = R.get("mist")
+	var until := Fray.num(mist, "sleepUntil") if mist else 0.0
+	var sleeping: bool = until > 0 and not R.get("over") and not o.dead
+	if _recline < 0:
+		_recline = 1.0 if sleeping and until - R.t < 3 else 0.0
+	_recline = clampf(_recline + gone * (2.1 if sleeping else -3.4), 0, 1)
+	var tilt := _recline * _recline * (3 - 2 * _recline)
+	if tilt > 0:
+		_figure.rotation.y *= 1 - tilt
+		_lean.basis = Basis.from_euler(Vector3(-tilt * 1.49, 0, tilt * 0.17), EULER_ORDER_XYZ)
+		_lean.position = Vector3(0, tilt * (0.17 + 0.016 * sin(R.t * 3 + o.x)), tilt * 0.66)
+	elif _lean.position.z:
+		_lean.transform = Transform3D.IDENTITY
+	for h in _figure.held:
+		if h:
+			h.visible = tilt < 0.45
+	ringed = not o.dead and not sleeping
+	var sits: bool = Fray.yes(R.get("rest")) and not o.dead and o.get("state") != "march"
+	_sat = clampf(_sat + gone * (2.4 if sits else -4.0), 0, 1)
+	_figure.sit(_sat * _sat * (3 - 2 * _sat))
+
+
+## Faint while they hide, or while a heal being aimed does not reach them.
+func fade(much: float) -> void:
+	_figure.fade(much)
+
+
+## The green flow round a champion while a heal over time works on them.
+func flow(dt: float) -> void:
+	var left := 0.0
+	for h: Dictionary in Fray.list(o, "hots"):
+		left = maxf(left, h.left)
+	var want := 0.0 if o.dead else minf(1, left / 2)
+	_flows += (want - _flows) * minf(1, dt * 4)
+	if _flows <= 0.02:
+		if _flow:
+			_flow.visible = false
+		return
+	if not _flow:
+		_flow = HealFlow.new()
+		add_child(_flow)
+	_flow.visible = true
+	(_flow as HealFlow).step(_flows, dt)
+
+
+## Seen as a ghost of a champion: a shadow clone, or one of the dead that fights for the party.
+func ghostly(tint: Color) -> void:
+	var c := tint.srgb_to_linear()
+	_figure.fade(0.55)
+	_figure.tint(Vector4(c.r, c.g, c.b, 1))
+	ring_hue = Color("#9dff9a" if o.get("minion") else "#b69cff")

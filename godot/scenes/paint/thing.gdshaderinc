@@ -20,8 +20,15 @@ varying flat float lit;
 #ifdef GLOWS
 uniform vec3 glow;
 #endif
+#ifdef SKIN
+uniform vec3 dye = vec3(1.0);
+uniform float bone = 0.0;
+#endif
 #ifdef ROOFS
 varying flat float house;
+#endif
+#ifdef HOLE
+global uniform vec4 leader; // where they stand
 #endif
 varying vec3 at;
 varying vec3 up;
@@ -42,6 +49,16 @@ void vertex() {
 }
 
 void fragment() {
+#ifdef HOLE
+	// A wall in front never hides the party: it opens round the leader, on the camera's side.
+	vec2 off = at.xz - leader.xz;
+	if (at.y > 0.08 && off.y > -0.2) {
+		float r = length(vec2(off.x, off.y * 0.75));
+		if (r < 2.1 && (r < 1.7 || mod(floor(FRAGCOORD.x) + floor(FRAGCOORD.y), 2.0) < 1.0)) {
+			discard;
+		}
+	}
+#endif
 	vec4 c = tint;
 #ifdef PICTURE
 #ifdef DRIFTS
@@ -53,6 +70,12 @@ void fragment() {
 	if (p.a < CUT) {
 		discard;
 	}
+#endif
+#ifdef SKIN
+	if (bone > 0.5) {
+		p.rgb = min(dot(p.rgb, vec3(1.0 / 3.0)) * vec3(0.9, 0.85, 0.7) + vec3(0.2745, 0.2431, 0.1882), 1.0);
+	}
+	p.rgb = min(p.rgb * dye, 1.0);
 #endif
 	c *= vec4(as_light(p.rgb), p.a);
 #endif
@@ -84,10 +107,14 @@ void fragment() {
 #endif
 #endif
 #ifdef RAW
-	ALBEDO = on_screen(as_shown(clamp(light, 0.0, 1.0)));
+	vec3 shown = as_shown(clamp(light, 0.0, 1.0));
 #else
-	ALBEDO = finished(light, far);
+	vec3 shown = finished(light, far);
 #endif
+#ifdef FOGGED
+	shown = known(shown, at);
+#endif
+	ALBEDO = on_screen(shown);
 #ifdef SEE_THROUGH
 	ALPHA = c.a;
 #endif

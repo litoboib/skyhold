@@ -17,6 +17,15 @@ The scenes draw what the rules say and hold no rules.
 `assets/bake/bake.js`, then `godot --headless --path godot --import`. Under a minute in all.
 `node tools/godot-check/scenes/townfolk.js` then records a minute of townspeople from today's game, for the
 walking trial (`scenes/trial/`) until the rules move them; run it again after each bake.
+`node tools/godot-check/scenes/battle.js` does the same with a fight on level 1, for the battle trial (start the
+game with `-- fight`), and `marks.js <folder>` beside it with every mark and monster at once (`-- fight file=marks`).
+Give either a folder and it saves today's pictures too, to compare.
+
+**The battle view** (`scenes/battle/`): `Battle.show_battle(battle)` builds the place for a battle as the rules hold
+it (a Dictionary with the names of today's `R`), `step(seconds)` draws it as it stands, `heard(kind, args)` takes
+the signals `fx` and `loot`, `pick(finger)` says where a finger points. It reads `R` and changes only what
+`js/fx.js` also writes on fighters. How monsters look comes from `assets/made/battle/looks.json`, made from today's
+tables, until the rules' own tables are here.
 
 **How models are kept:** each picture once, as a PNG beside the GLBs (`assets/bake/split.mjs`), imported as the
 phone's own packed format (ETC2, `project.godot`, `importer_defaults`). Measured on 26 December 2026, the town, its

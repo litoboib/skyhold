@@ -133,6 +133,10 @@ func hold(slot: String, bone: String) -> void:
 	if key in ["sickle", "dagger", "sword"]:
 		_gem(0.057, {tank = 0x5cacf1, sabotager = 0xdb657a}.get(role, 0xb784c8), 0, -0.138, 0)
 		_bar(0.078, 0.036, 0.078, gold(), 0, -0.093, 0)
+	# In a battle: a brass band with a stone in the colour of the weapon's quality (d3Adorn in js/delve3dpaint.js).
+	if slot == "main" and who.get("stone"):
+		_piece(Shapes.tube(0.063, 0.063, 0.11, 8), 0xdab770, 0, 0.125, 0)
+		out.add(Shapes.ball(0.049, 6, 4), Pen.hue(who.stone).srgb_to_linear(), _at * Shapes.put(0, 0.125, 0.054))
 
 
 func _staff(key: String, h: float, trim: int, role: String) -> void:
@@ -152,10 +156,8 @@ func _staff(key: String, h: float, trim: int, role: String) -> void:
 	_piece(Shapes.hoop(0.132, 0.019, 4, 10), gold(), 0, h + 0.05, 0)
 
 
-## All a champion with the usual body wears. (Townspeople are plain: only what they hold.)
+## All a champion with the usual body wears. (Townspeople are plain: nothing.)
 func wear() -> void:
-	hold("main", "hand_r")
-	hold("off", "hand_l")
 	if not who.get("plain"):
 		_clothes()
 	var cut := choice(who, "cut")

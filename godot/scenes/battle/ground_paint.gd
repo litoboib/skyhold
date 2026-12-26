@@ -1,0 +1,176 @@
+## The painted ground of a battle in the open (js/raidground.js): the scorched town with its road and plazas, the
+## Mist's woods, snow and leaf litter. Drawn once, at half size, into a picture (picture()).
+class_name GroundPaint
+
+const CELL := 120.0
+static var _painters := []
+
+
+## The picture of map m's ground, with more drawn on it by extra(pen), in the level's units. (It comes a moment
+## later: until then what is returned is of one colour.)
+static func picture(host: Node, m: Dictionary, extra: Callable) -> ImageTexture:
+	var out := ImageTexture.create_from_image(Image.create_empty(2, 2, false, Image.FORMAT_RGBA8))
+	_draw_into(host, m, extra, out)
+	return out
+
+
+static func _draw_into(host: Node, m: Dictionary, extra: Callable, out: ImageTexture) -> void:
+	var view := SubViewport.new()
+	view.size = Vector2i(roundi(m.w / 2.0), roundi(m.h / 2.0))
+	view.disable_3d = true
+	view.render_target_update_mode = SubViewport.UPDATE_ONCE
+	var face := Node2D.new()
+	view.add_child(face)
+	face.draw.connect(func() -> void:
+		var x := Pen.new()
+		x.paint_on(face)
+		x.stretch(0.5, 0.5)
+		ground(x, m)
+		extra.call(x)
+		x.flush()
+	)
+	host.add_child(view)
+	await RenderingServer.frame_post_draw
+	if not is_instance_valid(view):
+		return
+	var im := view.get_texture().get_image()
+	im.generate_mipmaps()
+	out.set_image(im)
+	view.queue_free()
+
+
+static func ground(x: Pen, m: Dictionary) -> void:
+	if not m.get("divide"):
+		var mist: Variant = Fray.R.get("mist")
+		_region(x, m, mist != null and mist.get("region") == "frost", m.road, 0, m.w)
+		return
+	# (The frozen half is painted over the woods' edge, so that neither runs into the other.)
+	_region(x, m, false, m.road, 0, m.divide)
+	_region(x, m, true, m.eastRoad, m.divide, m.w)
+	x.soft = Pen.sloping(Vector2(m.divide - 95, 0), Vector2(m.divide + 95, 0), [[0.0, Pen.hue("#64797900")], [0.5, Pen.hue("#647979")], [1.0, Pen.hue("#64797900")]])
+	x.fill_rect(m.divide - 95, 0, 95, m.h)
+	x.fill_rect(m.divide, 0, 95, m.h)
+	x.soft = {}
+	x.round_ends = true
+	x.begin()
+	x.move(430, 1290)
+	x.curl(710, 1220, 1000, 1360, 1260, 1290)
+	for w: Array in [["#4a5046", 54], ["#928775", 43], ["#776d60", 26]]:
+		x.line = Pen.hue(w[0])
+		x.wide = w[1]
+		x.stroke()
+
+
+# An uneven round outline through the middles of its corners.
+static func _blob(x: Pen, p: Dictionary, outline: PackedVector2Array, k: float) -> void:
+	var n := outline.size()
+	var mid := func(i: int) -> Vector2:
+		return Vector2(p.x, p.y) + (outline[i % n] + outline[(i + 1) % n]) / 2 * k
+	x.begin()
+	var from: Vector2 = mid.call(0)
+	x.move(from.x, from.y)
+	for i in range(1, n + 1):
+		var a := Vector2(p.x, p.y) + outline[i % n] * k
+		var b: Vector2 = mid.call(i)
+		x.bend(a.x, a.y, b.x, b.y)
+	x.fill()
+
+
+# The snow of the Frozen Reach: soft uneven drifts and blue hollows (then, over the road, flecks of every size).
+static func _drifts(x: Pen, here: Array, rnd: Callable) -> void:
+	for p: Dictionary in here:
+		var turn: float = rnd.call() * 7
+		var outline := PackedVector2Array()
+		for i in 9:
+			var a: float = turn + (i + rnd.call() * 0.6) / 9 * TAU
+			var far: float = p.r * (0.7 + rnd.call() * 0.55)
+			outline.append(Vector2(cos(a) * far, sin(a) * far * 0.6))
+		x.ink = Pen.hue("#d8f4ff30" if p.d < 0.5 else "#41678c24")
+		for k: float in [1.08, 0.72]:
+			_blob(x, p, outline, k)
+
+
+static func _flecks(x: Pen, m: Dictionary, here: Array, left: float, rnd: Callable) -> void:
+	var banks := here.filter(func(p: Dictionary) -> bool: return p.d < 0.5)
+	for i in 1800:
+		var bank: Dictionary = banks[int(rnd.call() * banks.size())] if i % 5 < 2 and banks else {}
+		var a: float = rnd.call() * 7
+		var far: float = (rnd.call() + rnd.call()) * bank.r * 0.8 if bank else 0.0
+		var px: float = bank.x + cos(a) * far if bank else left + rnd.call() * (m.w - left)
+		var py: float = bank.y + sin(a) * far * 0.6 if bank else rnd.call() * m.h
+		var size: float = 0.6 + pow(rnd.call(), 4) * 3.4
+		x.ink = Pen.hue("#eefaff58" if rnd.call() < 0.6 else "#f6fcffa8")
+		for j in 3 if size > 1.8 else 1:
+			var cx: float = px + (rnd.call() - 0.5) * size * 1.6
+			var cy: float = py + (rnd.call() - 0.5) * size
+			var s: float = size * (0.6 + rnd.call() * 0.4)
+			x.begin()
+			x.oval(cx, cy, s, s * (0.55 + rnd.call() * 0.3))
+			x.fill()
+
+
+# The woods' leaf litter: green leaves and some tan ones round each patch.
+static func _litter(x: Pen, m: Dictionary) -> void:
+	var rnd := Fray.dice(6073)
+	for p: Dictionary in m.patches:
+		if m.get("divide") and p.x - p.r * 1.2 > m.divide:
+			continue
+		for kind: Array in [["#81935169", 10], ["#d4a65275", 5]]:
+			x.ink = Pen.hue(kind[0])
+			for i: int in kind[1]:
+				var a: float = rnd.call() * 7
+				var far: float = sqrt(rnd.call()) * p.r * 1.15
+				var long: float = 2.2 + rnd.call() * 2.6
+				var turn: float = rnd.call() * 7
+				x.begin()
+				x.oval(p.x + cos(a) * far, p.y + sin(a) * far, long, long * (0.3 + rnd.call() * 0.2), turn)
+				x.fill()
+
+
+static func _region(x: Pen, m: Dictionary, frost: bool, road: Array, left: float, right: float) -> void:
+	var mist: bool = Fray.R.get("mist") != null
+	var defense: bool = m.get("theme") == "defense"
+	x.ink = Pen.hue("#889eaf" if frost else ("#253e37" if mist else ("#3b4430" if defense else "#4a3d31")))
+	x.fill_rect(left, 0, right - left, m.h)
+	var rnd := Fray.dice(4099)
+	var here: Array = m.patches.filter(func(p: Dictionary) -> bool: return p.x + p.r * 1.4 > left)
+	if frost:
+		_drifts(x, here, rnd)
+	else:
+		for p: Dictionary in m.patches:
+			x.ink = Pen.hue("rgba(30,24,20,.35)" if p.d < 0.5 else "rgba(110,96,70,.25)")
+			x.begin()
+			x.oval(p.x, p.y, p.r, p.r * 0.6)
+			x.fill()
+	# Cobbled road through the districts.
+	x.round_ends = true
+	x.round_joints = true
+	x.begin()
+	for p: Dictionary in road:
+		x.to(p.x, p.y)
+	var bands := [["#2f2720", 64], ["#7b6d5c", 54]]
+	if frost:
+		bands = [["#b4cad8", 95], ["#658097", 77], ["#52647a", 46]]
+	elif mist:
+		bands = [["#324638", 97], ["#53583d", 74], ["#736446", 49]]
+	for b: Array in bands:
+		x.line = Pen.hue(b[0])
+		x.wide = b[1]
+		x.stroke()
+	if frost:
+		return _flecks(x, m, here, left, rnd)
+	if mist:
+		return _litter(x, m)
+	# (Round ends 40 wide on dashes 3 long: they run into one another, and only the road's rim is uneven.)
+	x.line = Pen.hue("rgba(40,32,26,.5)")
+	x.wide = 40
+	x.stroke()
+	if defense:
+		return
+	for k: Dictionary in m.camps:
+		x.ink = Pen.hue("#6d604f")
+		x.line = Pen.hue("rgba(30,24,20,.4)")
+		x.wide = 3
+		x.ring(k.x, k.y, 95)
+		x.fill()
+		x.stroke()

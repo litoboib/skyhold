@@ -4,6 +4,9 @@ class_name Paint
 const MAIN := 1  ## the layer the player's camera sees
 const SHADE := 2  ## the layer only the sun's camera sees: copies that throw shadows
 
+## While a battle is being made: what is painted takes its light (light.gdshaderinc, NIGHT).
+static var night := false
+
 static var _shaders := {}
 static var _shade: ShaderMaterial
 
@@ -12,7 +15,8 @@ static var _shade: ShaderMaterial
 ## through: see-through; add: laid over as light. both: seen from both sides. cut: where a picture is cut off.
 ## roofs: a house's roof colours. dots: points. crisp: the dots of its picture stay sharp. glow: light of its own.
 ## drifts: its picture moves. raw: shown as it is, without the film curve and the haze.
-## open: no shadow falls on it.
+## open: no shadow falls on it. fogged: dark where the party has not been. hole: opens before the leader.
+## ghost: see-through, but hides what is behind its own front. skin: a monster's, which takes bone and dye.
 static func make(what: Dictionary) -> ShaderMaterial:
 	var lines: Array[String] = ["shader_type spatial;"]
 	var modes: Array[String] = ["unshaded", "fog_disabled"]
@@ -20,9 +24,11 @@ static func make(what: Dictionary) -> ShaderMaterial:
 	modes.append("cull_disabled" if what.get("both", false) else "cull_back")
 	if what.get("add", false):
 		modes.append("blend_add")
-	if through:
-		modes.append("depth_draw_never")
+	if through or what.get("ghost"):
+		modes.append("depth_draw_always" if what.get("ghost") else "depth_draw_never")
 		lines.append("#define SEE_THROUGH")
+	if night:
+		lines.append("#define NIGHT")
 	lines.insert(1, "render_mode %s;" % ", ".join(modes))
 	for piece: Array in [
 		["picture", "PICTURE"],
@@ -36,6 +42,9 @@ static func make(what: Dictionary) -> ShaderMaterial:
 		["drifts", "DRIFTS"],
 		["raw", "RAW"],
 		["open", "OPEN"],
+		["fogged", "FOGGED"],
+		["hole", "HOLE"],
+		["skin", "SKIN"],
 	]:
 		if what.get(piece[0]):
 			lines.append("#define " + piece[1])
@@ -50,7 +59,7 @@ static func make(what: Dictionary) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = _shaders[code]
 	m.set_shader_parameter("tint", what.get("tint", Vector4.ONE))
-	for key: String in ["picture", "panes", "size", "glow"]:
+	for key: String in ["picture", "panes", "size", "glow", "dye", "bone"]:
 		if what.get(key):
 			m.set_shader_parameter(key, what[key])
 	m.render_priority = what.get("order", 0)

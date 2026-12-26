@@ -38,6 +38,28 @@ export async function write(root, to) {
   const { chars, clips, tex } = box.art,
     io = await glbIO();
   fs.mkdirSync(to, { recursive: true });
+  // The stone and wood that battles are built of.
+  const stone = path.join(to, '../battle');
+  fs.mkdirSync(stone, { recursive: true });
+  for (const name of ['cobblestone', 'cobblestoneAlternative', 'planks'])
+    await sharp(Buffer.from(tex[`Textures/${name}.png`].split(',')[1], 'base64'))
+      .png()
+      .toFile(path.join(stone, name + '.png'));
+  // Roof tiles in grey, for a roof to take a colour of its own (t3GreyRoof in js/town3dkit.js).
+  const { data: a, info } = await sharp(
+      Buffer.from(tex['Textures/roof.png'].split(',')[1], 'base64'),
+    )
+      .ensureAlpha()
+      .raw()
+      .toBuffer({ resolveWithObject: true }),
+    grey = i => (a[i] + a[i + 1] + a[i + 2]) / 3;
+  let sum = 0;
+  for (let i = 0; i < a.length; i += 4) sum += grey(i);
+  const k = 200 / (sum / (a.length / 4));
+  for (let i = 0; i < a.length; i += 4) a.fill(Math.min(255, grey(i) * k), i, i + 3);
+  await sharp(a, { raw: { width: info.width, height: info.height, channels: 4 } })
+    .png()
+    .toFile(path.join(stone, 'roof-grey.png'));
   for (const [name, glb] of Object.entries(chars)) {
     const doc = await io.readBinary(inside(bytes(glb), tex)),
       buffer = doc.getRoot().listBuffers()[0],

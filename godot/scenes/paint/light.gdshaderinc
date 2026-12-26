@@ -15,6 +15,37 @@ global uniform vec4 lamp_at_0; // where, and how far it reaches
 global uniform vec4 lamp_hue_0; // its light, and how fast it falls off
 global uniform vec4 lamp_at_1;
 global uniform vec4 lamp_hue_1;
+#ifdef NIGHT
+// A battle: the soft light from above on the party (which throws the shadows), and more small lights.
+global uniform vec4 spot_at; // where, and how far it reaches
+global uniform vec4 spot_way; // the way back to it, and the cosine of its edge
+global uniform vec4 spot_hue; // its light, and the cosine of where it is full
+global uniform vec4 night; // how many small lights burn, whether the sun throws the shadows
+global uniform vec4 lamp_at_2;
+global uniform vec4 lamp_hue_2;
+global uniform vec4 lamp_at_3;
+global uniform vec4 lamp_hue_3;
+global uniform vec4 lamp_at_4;
+global uniform vec4 lamp_hue_4;
+global uniform vec4 lamp_at_5;
+global uniform vec4 lamp_hue_5;
+global uniform vec4 lamp_at_6;
+global uniform vec4 lamp_hue_6;
+global uniform vec4 lamp_at_7;
+global uniform vec4 lamp_hue_7;
+global uniform vec4 lamp_at_8;
+global uniform vec4 lamp_hue_8;
+global uniform vec4 lamp_at_9;
+global uniform vec4 lamp_hue_9;
+global uniform vec4 lamp_at_10;
+global uniform vec4 lamp_hue_10;
+global uniform vec4 lamp_at_11;
+global uniform vec4 lamp_hue_11;
+#endif
+#ifdef FOGGED
+global uniform sampler2D seen_map : filter_linear, repeat_disable;
+global uniform vec4 seen_fit; // how large the level is, how bright a place stays that was seen before
+#endif
 
 const float SHADE_SIZE = 1024.0;
 
@@ -43,7 +74,8 @@ float shade_read(ivec2 at) {
 }
 // How much of the sun reaches a point: 3 x 3 dots of the shadow picture, softened between them.
 float sunlit(vec3 at, vec3 n) {
-	vec3 p = (shade_at * vec4(at + n * 0.02, 1.0)).xyz;
+	vec4 q4 = shade_at * vec4(at + n * 0.02, 1.0);
+	vec3 p = vec3(q4.xy / q4.w, q4.z);
 	if (p.x < 0.004 || p.y < 0.004 || p.x > 0.996 || p.y > 0.996 || p.z > 1.0) {
 		return 1.0;
 	}
@@ -75,6 +107,55 @@ vec3 lamp(vec4 where, vec4 hue, vec3 at, vec3 n) {
 	return hue.rgb * max(dot(n, way / d), 0.0) * edge * edge / max(pow(d, hue.w), 0.01);
 }
 // The light on something at a point facing n.
+#ifdef NIGHT
+vec3 light_on(vec3 at, vec3 n) {
+	vec3 l = mix(floor_light, sky_light, 0.5 + 0.5 * n.y);
+	float facing = dot(n, sun_way);
+	if (facing > 0.0) {
+#ifdef OPEN
+		l += sun_light * facing;
+#else
+		l += sun_light * facing * (night.y > 0.5 ? sunlit(at, n) : 1.0);
+#endif
+	}
+	vec3 way = spot_at.xyz - at;
+	float d = length(way);
+	way /= d;
+	facing = dot(n, way) * smoothstep(spot_way.w, spot_hue.w, dot(way, spot_way.xyz));
+	if (facing > 0.0 && d < spot_at.w) {
+		float edge = d / spot_at.w;
+		edge = 1.0 - edge * edge * edge * edge;
+		facing *= edge * edge / pow(d, 1.2);
+#ifndef OPEN
+		facing *= sunlit(at, n);
+#endif
+		l += spot_hue.rgb * facing;
+	}
+	l += lamp(lamp_at_0, lamp_hue_0, at, n);
+	if (night.x > 1.0) {
+		l += lamp(lamp_at_1, lamp_hue_1, at, n);
+	}
+	if (night.x > 2.0) {
+		l += lamp(lamp_at_2, lamp_hue_2, at, n) + (night.x > 3.0 ? lamp(lamp_at_3, lamp_hue_3, at, n) : vec3(0.0));
+	}
+	if (night.x > 4.0) {
+		l += lamp(lamp_at_4, lamp_hue_4, at, n) + (night.x > 5.0 ? lamp(lamp_at_5, lamp_hue_5, at, n) : vec3(0.0));
+	}
+	if (night.x > 6.0) {
+		l += lamp(lamp_at_6, lamp_hue_6, at, n) + (night.x > 7.0 ? lamp(lamp_at_7, lamp_hue_7, at, n) : vec3(0.0));
+	}
+	if (night.x > 8.0) {
+		l += lamp(lamp_at_8, lamp_hue_8, at, n) + (night.x > 9.0 ? lamp(lamp_at_9, lamp_hue_9, at, n) : vec3(0.0));
+	}
+	if (night.x > 10.0) {
+		l += lamp(lamp_at_10, lamp_hue_10, at, n) + (night.x > 11.0 ? lamp(lamp_at_11, lamp_hue_11, at, n) : vec3(0.0));
+	}
+	return l;
+}
+vec3 finished(vec3 light, float far) {
+	return as_shown(film(light));
+}
+#else
 vec3 light_on(vec3 at, vec3 n) {
 	vec3 l = mix(floor_light, sky_light, 0.5 + 0.5 * n.y);
 	float facing = dot(n, sun_way);
@@ -88,5 +169,13 @@ vec3 light_on(vec3 at, vec3 n) {
 	return l + lamp(lamp_at_0, lamp_hue_0, at, n) + lamp(lamp_at_1, lamp_hue_1, at, n);
 }
 vec3 finished(vec3 light, float far) {
-	return on_screen(mix(as_shown(film(light)), haze_color, smoothstep(haze.x, haze.x + haze.y, far)));
+	return mix(as_shown(film(light)), haze_color, smoothstep(haze.x, haze.x + haze.y, far));
 }
+#endif
+#ifdef FOGGED
+// Black where the party has never been, dim where it has been, full where it can see.
+vec3 known(vec3 c, vec3 at) {
+	vec2 s = texture(seen_map, at.xz / seen_fit.xy).rg;
+	return c * s.r * mix(seen_fit.z, 1.0, s.g);
+}
+#endif

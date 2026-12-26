@@ -17,7 +17,7 @@ void fragment() {
 		discard;
 	}
 #endif
-	ALBEDO = finished(as_light(p.rgb) * tint.rgb, far);
+	ALBEDO = on_screen(finished(as_light(p.rgb) * tint.rgb, far));
 #ifdef SEE_THROUGH
 	ALPHA = p.a * tint.a;
 #endif

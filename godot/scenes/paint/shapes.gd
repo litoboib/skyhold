@@ -5,6 +5,7 @@ class_name Shapes
 var spots := PackedVector3Array()
 var faces := PackedVector3Array()
 var colors := PackedColorArray()
+var uvs := PackedVector2Array()  ## where on their picture (only what box() makes knows)
 var index := PackedInt32Array()
 var bones := PackedInt32Array()
 var weights := PackedFloat32Array()
@@ -44,6 +45,8 @@ func add(shape: Array, color: Color, at := Transform3D.IDENTITY) -> void:
 		return
 	for i in p.size():
 		_corner(here * p[i], (turn * n[i]).normalized(), color)
+	if shape.size() > 3:
+		uvs.append_array(shape[3])
 	# (Godot sees a side from where its corners run clockwise, three.js from where they do not)
 	for i in range(0, t.size(), 3):
 		index.append(from + t[i])
@@ -70,6 +73,8 @@ func mesh() -> ArrayMesh:
 	a[Mesh.ARRAY_NORMAL] = faces
 	a[Mesh.ARRAY_COLOR] = colors
 	a[Mesh.ARRAY_INDEX] = index
+	if uvs.size() == spots.size():
+		a[Mesh.ARRAY_TEX_UV] = uvs
 	if bones:
 		a[Mesh.ARRAY_BONES] = bones
 		a[Mesh.ARRAY_WEIGHTS] = weights
@@ -86,6 +91,7 @@ static func box(w: float, h: float, d: float) -> Array:
 	var p := PackedVector3Array()
 	var n := PackedVector3Array()
 	var t := PackedInt32Array()
+	var uv := PackedVector2Array()
 	for axis in 3:
 		for side: int in [1, -1]:
 			var out := Vector3.ZERO
@@ -95,10 +101,13 @@ static func box(w: float, h: float, d: float) -> Array:
 			var v := out.cross(u)
 			var from := p.size()
 			for c: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
-				p.append((out + u * c.x + v * c.y) * Vector3(w, h, d) / 2)
+				var at := out + u * c.x + v * c.y
+				p.append(at * Vector3(w, h, d) / 2)
 				n.append(out)
+				var q := Vector2(-at.z * side, -at.y) if axis == 0 else (Vector2(at.x, at.z * side) if axis == 1 else Vector2(at.x * side, -at.y))
+				uv.append((q + Vector2.ONE) / 2)
 			t.append_array([from, from + 1, from + 2, from, from + 2, from + 3])
-	return [p, n, t]
+	return [p, n, t, uv]
 
 
 ## A tube with lids, or a cone when one end has no width.
