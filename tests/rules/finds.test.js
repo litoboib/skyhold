@@ -91,28 +91,34 @@ module.exports = {
           m = run.mist,
           asked = [];
         let play = 0,
-          was = null;
+          was = null,
+          met = 0;
         for (const u of run.units) u.max = u.hp = 1e6;
         while (play < 1.2 * 3600 && trip()) {
           S.wt += 5000 * CLOCK.speed;
           play += 5;
           do tripTick();
           while (trip() && m.owed > 0.1);
-          if (m.ask && m.ask !== was) asked.push({ from: play, to: play });
+          // (One that comes back after a fight is no new question, but its wait starts anew.)
+          if (m.ask && m.ask !== was) {
+            asked.push({ from: play, to: play, again: m.met === met });
+            met = m.met;
+          }
           if (m.ask) asked.at(-1).to = play;
           was = m.ask;
         }
         return { asked, days: hoursOut(run) / 24, answered: m.answered || 0, over: !trip() };
       });
-      const apart = r.asked.slice(1).map((a, i) => a.from - r.asked[i].from),
-        a_day = r.asked.length / r.days,
+      const fresh = r.asked.filter(a => !a.again),
+        apart = fresh.slice(1).map((a, i) => a.from - fresh[i].from),
+        a_day = fresh.length / r.days,
         waits = r.asked.slice(0, -1).map(a => a.to - a.from);
       ok(!r.over && r.answered === 0, 'they are out, and nobody answered');
       ok(a_day > 2 && a_day < 5, 'times a day: ' + a_day);
       ok(Math.min(...apart) >= 300, 'seconds apart: ' + apart);
       ok(
-        waits.every(w => w <= 310),
-        'they wait five minutes at most: ' + waits,
+        waits.every(w => w <= 130),
+        'they wait two minutes at most: ' + waits,
       );
     }),
 

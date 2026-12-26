@@ -48,6 +48,7 @@ module.exports = {
     'finds.js',
     'findmore.js',
     'findlast.js',
+    'findwait.js',
     'follow.js',
     'manner.js',
     'aggro.js',

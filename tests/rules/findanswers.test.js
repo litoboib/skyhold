@@ -100,7 +100,7 @@ module.exports = {
         rest: m.askIn >= ASK.rest * 60,
       };
     });
-    eq(r.waits, [300, 100, 300], 'seconds they wait');
+    eq(r.waits, [120, 100, 120], 'seconds they wait');
     eq(r.kept, [0, [], null, true], 'they walk on with what they have');
     eq(r.none, [0, []], 'or with nothing');
     eq(r.rest, true, 'and the next question is at least six minutes off');
@@ -324,8 +324,12 @@ module.exports = {
         run.lead.x += ASK.leave + 50;
         m.auto = false;
         tickFinds(run, 0.05);
-        out.stays = !!m.ask;
+        out.stays = !!m.held;
         g.aggro = false;
+        tickFinds(run, 0.05);
+        out.back = !!m.ask;
+        // Led that far from it with nobody after them, it is over.
+        run.lead.x += ASK.leave + 50;
         tickFinds(run, 0.05);
         out.walks = !!m.ask;
         run.lead.x = at;
@@ -351,12 +355,16 @@ module.exports = {
       eq(r.calm, [true, 0], 'else it comes, and is used up');
       eq([r.refused, r.same], [[false, false, false], true], 'no answer in a fight');
       eq(
-        [r.stays, r.walks],
-        [true, false],
+        [r.stays, r.back, r.walks],
+        [true, true, false],
         'it waits for the end of the fight, however far they are',
       );
       eq([r.fight, r.asleep, r.end], Array(3).fill([false, 1]), 'none comes, and the find still lies there'); // prettier-ignore
-      eq([r.before, r.early], [[true, 0], false], 'two hours before the end one still can');
+      eq(
+        [r.before, r.early],
+        [[true, 0], false],
+        'with just the time to wait for an answer one still can',
+      );
     }),
 
   'every strongbox holds one graded piece worth carrying, its own, and opening it moves no other dice':

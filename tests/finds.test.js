@@ -160,6 +160,44 @@ module.exports = {
       ok(await page.evaluate(() => !!R && !R.over), 'still in the field');
     }),
 
+  'in town a fight puts the open card away, and it comes back by itself; the card says what they do else':
+    () =>
+      withPage(phone('back'), async page => {
+        await newGame(page, 0);
+        await setOut(page);
+        await find(page, 'box');
+        await page.tap('#tripchip');
+        await page.waitForSelector('#finddlg[open]');
+        // (All in one go: no frame of the game may come between.)
+        const r = await page.evaluate(() => {
+          const run = trip(),
+            g = run.gobs[0],
+            seen = () => {
+              tickFinds(run, 0.05);
+              emit('trip:answered');
+              findsDraw();
+              return [byId('finddlg').open, byId('tripchip').classList.contains('asks')];
+            },
+            said = byId('finddlg').querySelector('.fwait small').textContent;
+          Object.assign(g, { dead: false, aggro: true, x: run.lead.x + 900, y: run.lead.y });
+          const out = [seen(), seen()];
+          Object.assign(g, { dead: true, aggro: false });
+          return { said, during: out, after: seen(), kind: run.mist.ask?.kind };
+        });
+        eq(r.said, 'In 2 min they choose the careful way', 'what they do without an answer');
+        eq(
+          r.during,
+          [
+            [false, false],
+            [false, false],
+          ],
+          'away while they fight',
+        );
+        eq([r.after, r.kind], [[true, true], 'box'], 'and back for the answer');
+        await page.tap('[data-ans="carry"]');
+        await page.waitForSelector('.ftold');
+      }),
+
   'in the field the card covers no portrait, stick or skill, and takes a tap beside the stick':
     () =>
       withPage(phone('beside'), async page => {

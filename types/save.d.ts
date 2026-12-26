@@ -237,7 +237,7 @@ interface Decor {
 interface MistFinds {
   /** what still lies out there, dealt as they set out: from which day, and the seed that settles it */
   finds?: { kind: string; x: number; y: number; day: number; seed: number; camp?: number }[];
-  /** the open question; until: the trip's second at which they walk on; from: where they stood */
+  /** the open question; until: the trip's second at which they choose for themselves; from: where they stood */
   ask?: {
     kind: string;
     step: number;
@@ -249,6 +249,8 @@ interface MistFinds {
     camp?: number;
     pack?: number;
   } | null;
+  /** the question a fight has put aside: it is asked again when the fight is over */
+  held?: MistFinds['ask'];
   /** seconds of play before they may ask again; below nothing, how long they have looked */
   askIn?: number;
   /** the kind they asked about last */
