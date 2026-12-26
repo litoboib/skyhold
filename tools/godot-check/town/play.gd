@@ -11,7 +11,13 @@ const St := preload("res://rules/town/state.gd")
 const Town := preload("res://rules/town/town.gd")
 const Deeds := preload("deeds.gd")
 
-const DIRS := ["res://rules/town/", "res://rules/core/"]
+const F := preload("res://rules/battle/fight.gd")
+const JoinTown := preload("res://rules/battle/jointown.gd")
+const Trip := preload("res://rules/battle/trip.gd")
+
+# (Where a rule stands on both sides, the first of these is the one that is played.)
+const FIRST := ["burial", "trip", "mist", "contracts", "wear", "pack", "combat", "tripodds", "tactics", "potions", "defenses"]
+const DIRS := ["res://rules/town/", "res://rules/core/", "res://rules/battle/"]
 
 var _fns := {}
 var _most := {}  # how many arguments each takes
@@ -32,16 +38,21 @@ func _init() -> void:
 	Device.clock = func() -> float: return world.start
 	Clock.real = Device.clock
 	Clock.clock_held(func() -> bool: return true)
+	JoinTown.join()
+	var files := FIRST.map(func(f: String) -> String: return "res://rules/battle/" + f + ".gd")
 	for dir: String in DIRS:
 		for f in DirAccess.get_files_at(dir):
-			if not f.ends_with(".gd"):
-				continue
-			var s: GDScript = load(dir + f)
+			if f.ends_with(".gd") and not files.has(dir + f):
+				files.append(dir + f)
+	for f: String in files:
+		if f:
+			var s: GDScript = load(f)
 			for m in s.get_script_method_list():
 				_most[m.name] = maxi(m.args.size(), _most.get(m.name, 0))
 				if not _fns.has(m.name):
 					_fns[m.name] = Callable(s, m.name)
-				_fns[f.get_basename() + "." + m.name] = Callable(s, m.name)
+				if not _fns.has(f.get_file().get_basename() + "." + m.name):
+					_fns[f.get_file().get_basename() + "." + m.name] = Callable(s, m.name)
 	for m in (Deeds as GDScript).get_script_method_list():
 		_fns["deeds." + m.name] = Callable(Deeds, m.name)
 		_most["deeds." + m.name] = m.args.size()
@@ -58,7 +69,9 @@ func _init() -> void:
 		var step: Dictionary = plain(JSON.parse_string(line))
 		var apart: bool = step.op in ["start", "aside"]  # (what changed is given, not played)
 		if sync:
+			var run: Variant = St.S.get("mistRun")
 			St.S = js.duplicate(true)
+			_same_trip(run)
 		St.busy = step.get("busy", false)
 		if apart:
 			if not sync:
@@ -83,6 +96,21 @@ func _init() -> void:
 	quit()
 
 
+## The trip under way goes on with the town that was just set: its party are that town's champions, as when the game is
+## opened again (recover_mist).
+static func _same_trip(run: Variant) -> void:
+	var r := Trip._run
+	if not r or r.over or not St.S.has("trip"):
+		return
+	if run != null:
+		St.S.mistRun = run
+	Trip._owner = St.S
+	for u in r.units:
+		var c: Variant = St.champion(u.name)
+		if c != null:
+			u.c = c
+
+
 func play(step: Dictionary) -> Dictionary:
 	var out := {}
 	var name: String = step.op
@@ -102,6 +130,9 @@ func play(step: Dictionary) -> Dictionary:
 		out.why = "not a sound town"
 	var delta := {}
 	for k: String in St.S:
+		# (The trip as it lies in the save has each game's own form: files.gd of the battles' check.)
+		if k == "mistRun":
+			continue
 		if not _was.has(k) or var_to_bytes(St.S[k]) != _was[k]:
 			delta[k] = St.S[k]
 	out.delta = delta

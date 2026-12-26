@@ -2,6 +2,7 @@
 //   GODOT=... node tools/godot-check/town/play.js [towns] [days] [first seed]
 // Two ways: "sync" sets the Godot town to today's after every step (every step is judged alone, so one
 // difference does not hide the next); "run" sets it once, so that a whole game must stay the same.
+// WHOLE=1: trips into the Mist last all their seven days (minutes), not one or two.
 // ZONE=America/New_York: the same in another time zone, each town founded just before its clocks change.
 process.env.TZ = process.env.ZONE || 'UTC';
 const { openGame } = require('../../../tests/rules/lib');
@@ -9,9 +10,14 @@ const path = require('path');
 const { ROOT, project, godot, atOnce, put, get, parted } = require('./lib');
 const driver = require('./driver');
 const lifted = require('./lifted');
+const { FIGHTS } = require('../battle/fights');
+const { cutMath } = require('../battle/lib');
 
 // Numbers that go through exp() or pow() may differ in the last digits.
 const NEAR = 1e-12;
+// (In a battle, sines and the like are cut to ten digits on both sides, and thousands of them add up.)
+const FOUGHT = 1e-8;
+const BATTLES = new Set(['deeds.battle', 'deeds.set_out', 'deeds.trip_on']);
 // A thing's own number is the device's dice; the save's version is each game's own.
 const SKIP = ['id'];
 // The answer is only for the check, or is worded for a web page.
@@ -49,12 +55,24 @@ const after = (town, { delta = {}, gone = [] }) => {
   return now;
 };
 
+/** How the battles and trips went, for the last line but one. */
+const count = (all, { op, args: [kind], ret }) => {
+  if (!ret || op === 'deeds.set_out') return;
+  const what = op === 'deeds.battle' ? kind : 'trip';
+  if (what === 'trip' && !ret.over) return;
+  const n = (all[what] ||= { over: 0, won: 0, dead: 0 });
+  n.over++;
+  n.won += +ret.won;
+  n.dead += ret.dead.length;
+};
+
 (async () => {
   const [towns = 6, days = 12, first = 0] = process.argv.slice(2).map(Number);
   project();
   const total = { steps: 0, bad: 0, ints: new Map() },
     kinds = new Map(),
-    ran = new Map();
+    ran = new Map(),
+    fought = {};
   const seeds = Array.from({ length: towns }, (_, i) => first + i);
   await atOnce(seeds, async seed => {
     const game = await openGame({
@@ -62,13 +80,21 @@ const after = (town, { delta = {}, gone = [] }) => {
       init: `() => void (Date.now = () => ${startOf(seed)})`,
     });
     const steps = await game.evaluate(
-        `async a => { try { globalThis.conversation = (await import(a.talk)).conversation; new Function(a.lifted)(); return (${driver})(a); } catch (e) { throw new Error(e.stack); } }`,
+        `async a => { try { globalThis.conversation = (await import(a.talk)).conversation; new Function(a.lifted)(); new Function(a.fights)(); return (${driver})(a); } catch (e) { throw new Error(e.stack); } }`,
         {
           seed,
           days,
+          whole: !!process.env.WHOLE,
           start: startOf(seed),
           talk: 'file://' + path.join(ROOT, 'js/interiortalk.js'),
           lifted: lifted(),
+          fights: `${FIGHTS}
+            const cut = fn => {
+              const { sin, cos, atan2, pow, hypot } = Math;
+              (${cutMath})();
+              try { return fn(); } finally { Object.assign(Math, { sin, cos, atan2, pow, hypot }); }
+            };
+            globalThis.fights = { doIt, player, traveler, picture, cut };`,
         },
       ),
       errors = await game.close();
@@ -76,8 +102,9 @@ const after = (town, { delta = {}, gone = [] }) => {
     const name = 'play' + (process.env.ZONE || '').replace(/\W/g, '') + seed;
     put(name + '.steps', steps);
     put(name + '.world', [{ start: startOf(seed), zone: ZONE }]);
-    for (const way of ['sync', 'run']) {
-      const said = await godot('play', name, way),
+    const both = ['sync', 'run'].map(way => godot('play', name, way));
+    for (const [w, way] of ['sync', 'run'].entries()) {
+      const said = await both[w],
         got = get(`${name}.${way}`),
         wrong = said.split('\n').filter(l => /ERROR|leaked/.test(l));
       if (wrong.length) {
@@ -103,15 +130,16 @@ const after = (town, { delta = {}, gone = [] }) => {
         gd = after(gd, apart ? s : g);
         if (apart) continue;
         const keys = Object.keys({ ...js, ...gd }).filter(
-            k => k !== 'v' && (js[k] !== was[k] || gd[k] !== was[k]),
+            k => k !== 'v' && k !== 'mistRun' && (js[k] !== was[k] || gd[k] !== was[k]),
           ),
           of = town => Object.fromEntries(keys.map(k => [k, town[k]]));
         if (way === 'sync') {
           total.steps++;
           const r = ran.get(s.op) || [0, 0];
+          if (BATTLES.has(s.op)) count(fought, s);
           ran.set(s.op, [r[0] + 1, r[1] + (Object.keys(s.delta).length ? 1 : 0)]);
         }
-        const look = { near: NEAR, skip: SKIP },
+        const look = { near: BATTLES.has(s.op) ? FOUGHT : NEAR, skip: SKIP },
           out = [
             ...(g.why ? [g.why] : []),
             ...parted(of(js), of(gd), look),
@@ -153,6 +181,11 @@ const after = (town, { delta = {}, gone = [] }) => {
         .join('\n  '),
     );
   console.log(`${total.steps} steps of ${ran.size} kinds judged alone; ${total.bad} parted`);
+  console.log(
+    `real battles: ${Object.entries(fought)
+      .map(([k, n]) => `${k} ${n.over} (${n.won} won, ${n.dead} fell)`)
+      .join(', ')}`,
+  );
   if (process.env.KINDS)
     console.log(
       [...ran]

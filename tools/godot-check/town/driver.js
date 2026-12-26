@@ -1,8 +1,8 @@
 // Plays a town by today's rules, inside the game (sent there as text by play.js), and writes down every
 // step: what was asked, with which dice, what came of it and what it changed in the save. Its own choices
 // come from dice of their own, so that each seed is another town.
-/* global S, R, conversation, lifted */
-module.exports = ({ seed, days, start }) => {
+/* global S, R, conversation, lifted, fights */
+module.exports = ({ seed, days, start, whole }) => {
   const HOUR_ = 36e5,
     mine = seededRng(seed * 7919 + 17),
     rnd_ = n => Math.floor(mine() * n),
@@ -141,11 +141,8 @@ module.exports = ({ seed, days, start }) => {
     step('opening_take', [rnd_(5)], i => openingTake(i), { tidy: true });
     rule('openingGift');
     rule('openingOn', may(0.5));
-    if (S.opening.step === 'street') {
-      const who = one(S.heroName),
-        r = { mode: 'street', LS: 1, units: [{ name: who.name, dead: false }], gobs: 6 };
-      step('deeds.street', [r, true], () => (openingHeld(), save(), null));
-    }
+    if (S.opening.step === 'street') battle('street');
+    if (!allC().length || S.opening?.step === 'street') return;
     rule('openingFriends');
     const along = openingFriends()
       .slice(0, openingAlong())
@@ -160,7 +157,7 @@ module.exports = ({ seed, days, start }) => {
       save();
       return true;
     });
-    dungeon(true);
+    battle('first');
     rule('openingStep');
     if (S.opening && S.opening.step === 'more') rule('openingWait');
   }
@@ -177,98 +174,99 @@ module.exports = ({ seed, days, start }) => {
     return '';
   }
 
+  /** What changed between two steps belongs to neither: Godot is told of it before the next. */
+  function changesOnly() {
+    const c = changes();
+    if (Object.keys(c.delta).length || c.gone.length) steps.push({ op: 'aside', ...c });
+  }
   // ---------- battles ----------
-  /** The battle as the town is told of it; the same facts for both sides. */
-  function facts(r, win) {
-    r.units.forEach(u => {
-      const x = rnd_(10);
-      if (x < (win ? 1 : 4)) {
-        u.dead = true;
-        u.hp = 0;
-        if (may(0.5)) u.foe = 'gob';
-      } else if (x < 5) u.hp = Math.max(1, Math.floor(u.max * 0.1));
-    });
-    if (win && r.units.every(u => u.dead)) {
-      r.units[0].dead = false;
-      r.units[0].hp = r.units[0].max;
-    }
-    r.killed = rnd_(r.gobs.length);
-    if (may(0.3)) r.used = { potion: 1 + rnd_(3) };
-    if (may(0.3)) r.saves = ['One held the line.', 'Two more.'].slice(0, 1 + rnd_(2));
-    if (may(0.3)) r.haul = rnd_(90);
-    r.chests = [];
-    return {
-      mode: r.mode,
-      LS: r.LS,
-      mon: r.mon,
-      gobs: r.gobs.length,
-      killed: r.killed,
-      used: { ...r.used },
-      saves: [...r.saves],
-      haul: r.haul || 0,
-      breached: r.breached || 0,
-      units: r.units.map(u => ({
-        name: u.name,
-        hp: u.hp,
-        max: u.max,
-        dead: !!u.dead,
-        foe: u.foe || null,
-      })),
-    };
-  }
-  const lean = r => (r.units.forEach(u => u.foe || delete u.foe), r);
-  function dungeon(win) {
-    step('party_leaves', [], () => {
-      // (fight() in js/combat.js, with the battle's own dice apart.)
-      S.last = '';
-      withDice(1, () => startDungeon(1));
-      leaveJobs(S.champs.map(c => c.name));
-      return null;
-    });
-    if (!R) return;
-    const f = lean(facts(R, win));
-    if (may(0.2) && f.units.some(u => u.dead))
-      step('deeds.slain', [f], () => (R.units.forEach(u => delete u.told), fellInBattle(R)));
-    step(
-      'deeds.dungeon',
-      [f, win],
-      (_, w) => {
-        raidFinish(w);
-        return R.result;
-      },
+  /** A battle from beginning to end in one step, with a player who tries everything (fights.js of the battles' own check). */
+  function battle(kind) {
+    const asked = [],
+      most = kind === 'cut' ? 200 + rnd_(1500) : 12000,
+      careful = may(0.6),
+      // (In some of them somebody is nearly down all the time, so that they fall.)
+      frail = kind !== 'first' && may(0.45);
+    return step(
+      'deeds.battle',
+      [kind, asked, most],
+      () =>
+        fights.cut(() => {
+          if (kind === 'street') startStreet();
+          else if (kind === 'defense') startDefense();
+          else if (kind === 'first') startDungeon(1);
+          else fight(1);
+          const r = R;
+          if (!r) return null;
+          const seen = [];
+          for (let i = 0; i < most && !r.over; i++) {
+            const c = i % 5 ? null : !i && r.brief ? { k: 'go' } : fights.player(mine, careful);
+            if (c && (r.ex || c.k !== 'tap')) order(asked, i, c);
+            if (frail && i % 9 === 8)
+              order(asked, i, { k: 'hurt', u: ((i - 8) / 9) % r.units.length });
+            raidStep(0.05);
+            if (i % 200 === 199) seen.push(fights.picture());
+          }
+          // (Closed in the middle of it: whoever has fallen is written down already.)
+          if (!r.over && kind !== 'cut') raidFinish(false);
+          const told = tale(r, seen);
+          raidForget();
+          RUN.busy = false;
+          return told;
+        }),
       { tidy: true },
     );
+  }
+  function order(asked, i, c) {
+    // (As in fights.js: numbers of few digits.)
+    for (const o of [c, c.at, c.dir])
+      for (const k in o || {}) if (typeof o[k] === 'number') o[k] = Math.round(o[k] * 1024) / 1024;
+    asked.push([i, JSON.parse(JSON.stringify(c))]);
+    fights.doIt(c);
+  }
+  /** Back in town a defense that waits begins at once: it is played in a step of its own. */
+  function putAway() {
     raidForget();
     RUN.busy = false;
   }
-  function defend() {
-    if (!(S.breakQ > 0) || R) return;
-    if (!defenders().length) {
-      step('deeds.undefended', [], () => (startDefense(), {}), { tidy: true });
-      return;
-    }
-    withDice(1, () => startDefense());
-    step('deeds.defense_begun', [defenders().map(C)], () => null);
-    R.breached = 0;
-    const f = lean(facts(R, may(0.6))),
-      b = may(0.4) ? 0 : 1 + rnd_(R.gobs.length);
-    R.gobs.forEach((g, i) => (g.dead = i >= b));
-    f.breached = b;
-    f.haul = 0;
-    step(
-      'deeds.defense',
-      [f],
-      () => {
-        raidFinish(true);
-        return R.result;
-      },
-      { tidy: true },
-    );
-    raidForget();
-    RUN.busy = false;
+  /** Who may go through the portal, and whose work waits (fight() in js/combat.js); the battle itself is put away. */
+  function portal() {
+    const home_ = allC().filter(c => !isOut(c.name)),
+      kind = any(['all', 'deep', 'out', 'work', 'nobody', 'busy']),
+      own = S.champs.map(c => c.name);
+    let team = home_.slice(0, 1 + rnd_(PARTY_MAX)),
+      L = 1;
+    if (kind === 'all') team = allC();
+    if (kind === 'deep') L = partyCap() + 1 + rnd_(3);
+    if (kind === 'out') team = allC().filter(c => isOut(c.name));
+    if (kind === 'work') team = home_.filter(c => isWorker(c.name) || isGuard(c.name));
+    if (kind === 'nobody') team = [];
+    const names = team.map(c => c.name);
+    // (The town is as it was afterwards, but for what the portal itself changed.)
+    step('deeds.portal', [names, own, L, kind === 'busy'], (names, own, L, busy) => {
+      const all = allC();
+      S.champs = all.filter(c => names.includes(c.name));
+      S.bench = all.filter(c => !names.includes(c.name));
+      S.last = 'win';
+      RUN.busy = busy;
+      fight(L);
+      const got = [!!R, S.last];
+      putAway();
+      S.champs = all.filter(c => own.includes(c.name));
+      S.bench = all.filter(c => !own.includes(c.name));
+      return got;
+    });
   }
-  /** The trip under way: its battle object, and when it will be over. */
-  let trip_ = null;
+  /** What came of battle or trip r. */
+  const tale = (r, seen) => ({
+    seen,
+    over: r.over,
+    won: !!r.won,
+    result: r.result || '',
+    killed: r.killed,
+    t: r.t,
+    dead: r.units.filter(u => u.dead).map(u => [u.name, u.foe || '']),
+  });
   function setOut() {
     const o = {
       region: any(['woods', 'frost']),
@@ -277,133 +275,59 @@ module.exports = ({ seed, days, start }) => {
       lantern: may(0.5),
       frame: may(0.5),
       far: any(['half', 'far', 'near']),
+      contract: may(0.7) ? any(board(S, any(['woods', 'frost']))).kind : undefined,
     };
     rule('tripWhy', S.champs.map(C));
     step('shortage', [{ '@S': 1 }, expeditionPlan(S.champs.length, o)], shortage);
-    if (tripWhy(S.champs) || shortage(S, expeditionPlan(S.champs.length, o))) return;
-    const names = S.champs.map(c => c.name);
-    step('deeds.set_out', [o, names], o => {
-      const plan = expeditionPlan(S.champs.length, o);
-      const board = S.noticeRoll;
-      S.last = '';
-      withDice(1, () => startDungeon(1, o));
-      if (!R) return null;
-      if (board === undefined)
-        delete S.noticeRoll; // (the job is taken in a step of its own)
-      else S.noticeRoll = board;
-      leaveJobs(names);
-      return plan;
-    });
-    if (!R) return;
-    trip_ = R;
-    raidForget();
-    RUN.busy = false;
-    changesOnly();
-    step('take_job', [{ '@S': 1 }, any(['rescue', 'hunt', '']), o.region], (s, kind, region) => {
-      const offer = board(s, region).find(q => q.kind === kind);
-      s.noticeRoll = ((s.noticeRoll || 0) + 1 + rnd(3)) % 4; // (startContract in js/contracts.js)
-      return offer;
-    });
-  }
-  /** What changed between two steps belongs to neither: Godot is told of it before the next. */
-  function changesOnly() {
-    const c = changes();
-    if (Object.keys(c.delta).length || c.gone.length) steps.push({ op: 'aside', ...c });
-  }
-  function tripMist(win) {
-    const r = trip_,
-      m = r.mist;
-    r.t = may(0.4) ? m.duration : rnd_(Math.floor(m.duration));
-    m.crystals = rnd_(400);
-    m.wood = rnd_(20);
-    m.stone = rnd_(20);
-    m.herbs = rnd_(9);
-    m.ore = rnd_(9);
-    m.gear = Array.from({ length: rnd_(3) }, () => withDice(1 + rnd_(1e6), () => newItem(3)));
-    m.contract = may(0.5)
-      ? {
-          title: 'A job',
-          reward: 60,
-          done: may(0.6),
-          ...(may(0.5) ? { action: any(['escort', 'recover', 'stand', 'barter']) } : {}),
-        }
-      : undefined;
-    r.killed = rnd_(40);
-    r.units.forEach(u => {
-      if (!u.dead && may(win ? 0.15 : 1)) {
-        u.dead = true;
-        u.hp = 0;
-        if (may(0.3)) u.hunger = 0;
-      }
-    });
-    const own = u => (one(u.name) ? {} : { own: exactC(u.c) });
-    return {
-      LS: r.LS,
-      mode: r.mode,
-      t: r.t,
-      killed: r.killed,
-      gobs: 1,
-      units: r.units.map(u => ({
-        name: u.name,
-        hp: u.hp,
-        max: u.max,
-        dead: !!u.dead,
-        buried: !!u.buried,
-        ...(u.hunger !== undefined ? { hunger: u.hunger } : {}),
-        ...own(u),
-      })),
-      mist: JSON.parse(
-        JSON.stringify({
-          region: m.region,
-          crystals: m.crystals,
-          wood: m.wood,
-          stone: m.stone,
-          herbs: m.herbs,
-          ore: m.ore,
-          gear: m.gear,
-          contract: m.contract,
-          grief: m.grief || [],
-          hour: m.hour,
-          duration: m.duration,
-          lastRepairAt: m.lastRepairAt || 0,
-        }),
-      ),
-    };
-  }
-  function exactC(c) {
-    return JSON.parse(JSON.stringify(c));
-  }
-  function comeHome() {
-    if (!trip_) return;
-    // (Whoever was dissolved or died in town meanwhile cannot be: nobody is touched while out.)
-    const win = may(0.8),
-      f = tripMist(win);
-    if (win && f.units.every(u => u.dead)) return comeHome();
-    const r = trip_;
-    if (f.units.some(u => u.dead && !u.buried)) {
-      const g = step(
-        'deeds.trip_dead',
-        [f],
-        () => (withBattle(r, () => buryFallen(r)), r.mist.grief),
-      );
-      f.mist.grief = g || [];
-      const dead = new Map(r.units.map(u => [u.name, u]));
-      f.units.forEach(u => {
-        u.buried = !!dead.get(u.name).buried;
-        if (u.buried) u.own = exactC(dead.get(u.name).c);
-      });
-    }
+    // (Over in a day or two, by a clock set forward, unless WHOLE=1: a whole trip takes minutes to play.)
     step(
-      'deeds.trip_home',
-      [f, win],
-      (_, w) => {
-        withBattle(r, () => tripFinish(w));
-        return null;
-      },
+      'deeds.set_out',
+      [o, whole ? TRIP.days : 1 + rnd_(2)],
+      (_, days) =>
+        fights.cut(() => {
+          fight(1, o);
+          if (!R) return false;
+          R.mist.duration = days * 24 * R.mist.hour;
+          tripLeave();
+          putAway();
+          return true;
+        }),
       { tidy: true },
     );
-    RUN.busy = false;
-    trip_ = null;
+  }
+  /** The party in the Mist lives the time that has gone by in town; now and then the player looks in. */
+  function onTrip() {
+    if (!trip()) return;
+    const asked = [],
+      looks = may(0.3) ? 20 + rnd_(200) : 0;
+    step(
+      'deeds.trip_on',
+      [asked, looks],
+      () =>
+        fights.cut(() => {
+          const r = trip(),
+            seen = [];
+          const tick = () => {
+            do tripTick();
+            while (trip()?.mist.owed > 0.1);
+          };
+          tick();
+          if (looks && !r.over) {
+            order(asked, 0, { k: 'look' });
+            for (let i = 1; i <= looks && !r.over; i++) {
+              const c = R && mine() < 0.3 ? fights.traveler(mine, true) : null;
+              if (c) order(asked, i, c);
+              S.wt += 300 * CLOCK.speed;
+              tripRun(true);
+            }
+            if (R && !r.over) order(asked, looks + 1, { k: 'back' });
+          }
+          withBattle(r, () => seen.push(fights.picture()));
+          putAway();
+          return tale(r, seen);
+        }),
+      { tidy: true },
+    );
   }
 
   // ---------- questions that change nothing (or only what looking changes) ----------
@@ -782,7 +706,7 @@ module.exports = ({ seed, days, start }) => {
     },
     nobody() {
       // Everyone is gone, once in a while: the town stands empty until the portal brings someone.
-      if (may(0.8) || R || trip_) return;
+      if (may(0.8) || R || trip()) return;
       put(
         null,
         'slain',
@@ -1409,23 +1333,27 @@ module.exports = ({ seed, days, start }) => {
       );
     // (Every other town is rich, so that what costs much is tried too.)
     if (may(0.35)) rule('townGain', rnd_(seed % 2 ? 9000 : 1500));
-    if (S.breakQ > 0) defend();
+    onTrip();
+    if (S.breakQ > 0) battle('defense');
     if (may(0.5)) deed('back_to_work', [], () => backToWork());
     for (let n = rnd_(4); n > 0; n--) DEEDS[any(names)]();
     if (S.portal?.held >= 1e4) S.portal.held = 0;
+    if (may(0.12)) portal();
     if (may(0.15)) DEEDS.folkDay();
     if (may(0.06)) DEEDS.lastHour();
     if (may(0.06)) DEEDS.jailed(); // (it takes many steps to come to anything: often)
     if (may(0.4)) ask();
     if (
-      !trip_ &&
+      !trip() &&
       S.champs.length &&
       S.champs.length <= PARTY_MAX &&
       !S.champs.some(c => isOut(c.name))
     ) {
-      if (may(0.12)) dungeon(may(0.75));
-      else if (may(0.08)) setOut();
-    } else if (trip_ && may(0.06)) comeHome();
+      if (may(0.08)) {
+        if (battle(may(0.8) ? 'dungeon' : 'cut') && S.slain)
+          step('bury_left', [], buryLeft, { tidy: true });
+      } else if (may(0.08)) setOut();
+    }
     changesOnly();
   }
   // Everyone is gone and the town given up: a new one, which remembers it. (Only an older save can say `fell`.)
