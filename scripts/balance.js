@@ -81,7 +81,12 @@ const [PART, PARTS] = (opt('part') || '1/1').split('/').map(Number);
 if (!(PARTS >= 1 && PART >= 1 && PART <= PARTS && PART % 1 === 0 && PARTS % 1 === 0))
   throw new Error('Expected part=1/2, not ' + opt('part'));
 if (PARTS > 1 && args.includes('--save')) throw new Error('--save needs every row: no part=');
-rows = rows.filter((_, i) => i % PARTS === PART - 1);
+// Dealt out and back (1 2 2 1 1 2 ...): a person's row and the careless one after it are a pair, and
+// by turns alone one machine had every person's row, which play far longer.
+rows = rows.filter((_, i) => {
+  const at = i % PARTS;
+  return (Math.floor(i / PARTS) % 2 ? PARTS - 1 - at : at) === PART - 1;
+});
 const parts = row => {
   const [L, star, third = 'Assassin', who = 'computer'] = row.split(':');
   return { L: +L, star: +star, third, who };

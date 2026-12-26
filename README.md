@@ -186,7 +186,9 @@ both arrive at the same save.
 
 On a machine with four or more cores, four browser cases run at once (one at a time on fewer), each on a fresh page of its own, so a case must never rely on
 another having run first. `TEST_JOBS=1 npm test` runs them one at a time, and
-`TEST_PART=2/7 npm test` only the second of seven parts (how GitHub shares them out). The few files that
+`TEST_PART=2/8 npm test` only the second of eight parts (how GitHub shares them out; there the rules
+and the browser's cases also have machines of their own: `npm run test:rules`, `npm run test:pages`, and
+`npm run test:dist -- --rules` or `-- --pages` for the built file). The few files that
 time things or rebuild `dist/` run alone at the end, the picture checks two at once (`ALONE` and `PAIRS` in `tests/run.js`). Wait for the game
 with `started(page)` rather than a fixed pause, and put a save in place with `reloadWith`: a busy
 machine is slower than yours. A tap or a wait may take a minute before it counts as failed; `npm run lint`
