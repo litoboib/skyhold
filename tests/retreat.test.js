@@ -40,6 +40,8 @@ module.exports = {
       await page.tap('#rret');
       await page.waitForFunction(() => !R || R.over);
       eq(await page.evaluate(() => S.last), 'win', 'left as the winner');
+      await page.waitForSelector('#rdone');
+      ok(!(await page.locator('#rret').isVisible()), 'Leave is gone once they have left');
     }),
   'a town’s defense has no Fall back button': () =>
     withPage(phone, async page => {

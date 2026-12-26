@@ -15,8 +15,9 @@ export const GLOW = {
   // How far the lights are up in each part of the day.
   phase: /** @type {Record<string, number>} */ ({ night: 1, dusk: 0.75, dawn: 0.5, day: 0 }),
   // How bright they are when all the way up: the panes, and the pools on the ground.
-  pane: 1.25,
-  pool: 0.5,
+  // (the owner asked for warmer evenings, 26 December 2026: 1.25 and 0.5 before)
+  pane: 1.6,
+  pool: 0.68,
   // The share of homes still lit: until 11 at night, and from then until people get up at 5.
   evening: 0.85,
   late: 0.3,
@@ -244,7 +245,7 @@ function pools(/** @type {any} */ scene) {
     add(x + Math.sin(yaw) * d, z + Math.cos(yaw) * d, 1.35, 0xffa043, yaw, 0.91);
   }
   for (const [name, ...m] of PLACES.placed) {
-    if (name === 'lamp') add(m[9], m[11], 2.7, 0xffa550);
+    if (name === 'lamp') add(m[9], m[11], 3.1, 0xffa04a);
     if (name.startsWith('market-stall')) {
       const d = placeDoor({ model: name, m, at: [m[9], m[11]] });
       add(d.x - d.fx * 0.55, d.z - d.fz * 0.55, 2.35, name.endsWith('herbs') ? 0xffd892 : 0xff993e);

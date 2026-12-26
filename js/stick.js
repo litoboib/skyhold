@@ -53,7 +53,7 @@ function homes(on = false) {
       r.setAttribute('aria-hidden', 'true');
       h.appendChild(r);
     }
-    r.hidden = on;
+    if (r.hidden !== on) r.hidden = on;
   });
 }
 setInterval(() => !held && homes(false), 500);

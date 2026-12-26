@@ -121,6 +121,7 @@
 }
 .hop {
   display: flex;
+  min-height: 40px;
   align-items: center;
   gap: 5px;
   font-size: calc(14px * var(--ts, 1));

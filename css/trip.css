@@ -24,6 +24,14 @@
   font-weight: 500;
   color: #abede9;
 }
+/* On a low screen the tabs move up while it is there: in the middle, the last one lay under it. */
+@media (max-height: 420px) {
+  body:has(#tripchip:not([hidden])) .tabs {
+    justify-content: flex-start;
+    gap: 6px;
+    padding-top: 4px;
+  }
+}
 #tripchip.alarm {
   border-color: #ff9d78;
   background: linear-gradient(160deg, #5a2c22, #1a1210);

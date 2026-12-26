@@ -5,7 +5,7 @@
 // still works too. The keyboard's Enter uses the same search (keys.js).
 import { t } from './text.js';
 import { R, rdist } from './raid.js';
-import { delveLeadPick, delveSeen, delveTap } from './delve.js';
+import { delveLead, delveSeen, delveTap } from './delve.js';
 import { propUse } from './interiorroom.js';
 import { IN, inTap } from './interior.js';
 import { TW } from './townwalk.js';
@@ -129,7 +129,7 @@ function nearSquare(/** @type {number} */ reach) {
 // Exploring a dungeon: a closed chest or door the party can see, near its leader.
 function nearDelve() {
   if (!R || !R.ex || R.over || R.auto || !R.map) return null;
-  if (!R.lead || R.lead.dead) R.lead = delveLeadPick();
+  delveLead(); // (someone living leads, and the fall of the last is told)
   const lead = R.lead;
   if (!lead) return null;
   /** @type {Near | null} */

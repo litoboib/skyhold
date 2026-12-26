@@ -14,7 +14,7 @@ import { isPotion } from './potions.js';
 import { raidHud } from './raidscreen.js';
 import { raidAggro, raidAlive, raidToast } from './raidfight.js';
 import { raidNearestGob } from './raidmove.js';
-import { delveLeadPick, delveShown, delveTap } from './delve.js';
+import { delveLead, delveShown, delveTap } from './delve.js';
 import { dangerMark, slamMarks } from './groundmarks.js';
 import { fuseRing } from './castmarks.js';
 import { drawTricks } from './trickmarks.js';
@@ -147,7 +147,7 @@ export function raidTap(x, y) {
   if (u && rdist(u, p) < 26) return raidSelect(u);
   const s = R.sel;
   if (R.ex && (!s || s.dead)) {
-    if (!R.lead || R.lead.dead) R.lead = delveLeadPick();
+    delveLead(); // (someone living leads, and the fall of the last is told)
     return delveTap(x, y, true);
   }
   if (!s || s.dead) return raidToast(t('raid.pickFirst'));
@@ -182,7 +182,8 @@ export function raidSay(el, words) {
   if (words && was instanceof Text && !was.nextSibling) was.data = words;
   else el.textContent = words;
 }
-/** @param {HTMLElement} el @param {boolean} hidden */
+/** Hides el or shows it. (Written only when it changes: each write, even of what it already is, has
+ * the browser go over the page's styles again.) @param {HTMLElement} el @param {boolean} hidden */
 export function raidHide(el, hidden) {
   if (el.hidden !== hidden) el.hidden = hidden;
 }

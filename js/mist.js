@@ -9,6 +9,7 @@ import { COST } from './economy.js';
 import { CLOCK } from './clock.js';
 import { RESN } from './life.js';
 import { rand } from './core.js';
+import { tell } from './raidnews.js';
 import { raidFall } from './raidhits.js';
 import { dealFinds } from './finds.js';
 import { HOWFAR } from './findkinds.js';
@@ -80,9 +81,7 @@ export const span = hours => {
 /** Something worth telling: shown in the field, and kept for the trip's page. */
 export function note(r, text, log = text) {
   const m = r.mist;
-  // (The news that the leader fell stays its whole time: this shows after it, js/raidfight.js.)
-  if (r.msgT > 0 && r.msg === r.fellMsg) r.msgNext = text;
-  else Object.assign(r, { msg: text, msgT: 3 });
+  tell(r, text);
   m.log = [{ h: Math.floor(hoursOut(r)), text: log }, ...(m.log || [])].slice(0, 12);
 }
 /** Woken by an attack: a night's wake-ups are one line of the trip's page, however many. */
@@ -99,8 +98,7 @@ export function noteWoken(r) {
   const line = m.log[i];
   line.woke++;
   line.text = t('raid.mist.wokenMany', { n: line.woke });
-  r.msg = t('raid.mist.woken');
-  r.msgT = 3;
+  tell(r, t('raid.mist.woken'));
 }
 
 // ---------- food and hunger ----------
@@ -192,7 +190,7 @@ function refill(r) {
     if (!c.open) continue;
     c.openAt ??= r.t;
     if (r.t - c.openAt < wait || !lonely(c.x, c.y)) continue;
-    c.open = c.blocked = false;
+    c.open = c.blocked = c.fullTold = false;
     delete c.openAt;
     for (const [, left] of FINDS) delete c[left];
   }

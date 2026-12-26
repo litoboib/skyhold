@@ -37,7 +37,7 @@ const postName = (/** @type {{ name: string, title: string }} */ { name, title }
 const ARROW = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l7 4 7-4-7 11z"/><path class="tk-last" d="M5 20h14v2H5z"/></svg>`;
 function html(/** @type {Talk} */ k, /** @type {string} */ face) {
   const name = k.c
-    ? `${k.c.name} <small aria-label="${t('units.stars', { n: k.c.star })}">${'★'.repeat(k.c.star)}</small>`
+    ? `${k.c.name} <small aria-label="${t(k.c.star === 1 ? 'units.starOne' : 'units.stars', { n: k.c.star })}">${'★'.repeat(k.c.star)}</small>`
     : postName(keeperCalled(k.keeper.k));
   return `<section class="tk-box" role="group" aria-labelledby="tkname" data-ta="next"><div class="tk-face" aria-hidden="true">${face}</div><div class="tk-page"><h3 id="tkname">${name}</h3><div class="tk-words"><div class="tk-roll"><p>${k.line}</p>${k.note ? `<p class="tk-note">${k.note}</p>` : ''}</div></div></div><button class="tk-next" data-ta="next">${ARROW}</button></section><div class="tk-acts">${k.acts}</div>`;
 }

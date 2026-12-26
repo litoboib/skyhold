@@ -39,8 +39,10 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'),
     building: { tris: 8000, px: 1024, off: 0.014 },
     house: { tris: 3600, px: 1024, off: 0.01 },
     prop: { tris: 2000, px: 512, off: 0.03 },
-    // Already as light as they should be (scripts/bake3d.py), and large on screen.
-    baked: { tris: 4000, px: 1024, off: 0.01 },
+    // Already as light as they should be (scripts/bake3d.py).
+    // (Half the picture from 26 December 2026: at the town's camera nobody sees the difference, and
+    // each takes a quarter of the graphics memory.)
+    baked: { tris: 4000, px: 512, off: 0.01 },
     stall: { tris: 3200, px: 512, off: 0.016 },
     // Dark iron cut into hundreds of small pieces: nobody sees its picture slip, so its seams may
     // be joined over.

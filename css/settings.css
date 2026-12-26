@@ -80,9 +80,10 @@
   width: 100%;
   accent-color: #4fc9b0;
 }
+/* (as high as a thumb: it reaches into the empty strips over and under it) */
 .srow input[type='range'] {
-  height: 28px;
-  margin: 0;
+  height: 40px;
+  margin: -6px 0;
 }
 .srow input:disabled,
 .srow select:disabled {
@@ -90,6 +91,7 @@
 }
 .srow select {
   width: 100%;
+  min-height: 40px;
   font: inherit;
   padding: 6px 30px 6px 8px;
   border-radius: 8px;
