@@ -177,7 +177,7 @@ const person = () => {
       }
       skills(u, foes);
       // Who shoots aims for themselves (js/freeshot.js): they turn to the nearest monster in reach and
-      // hold the button, or walk nearer. Anyone else goes for the nearest.
+      // hold the button, or walk nearer.
       if (globalThis.aimsOwn?.(u)) {
         const g = raidNearestGob(u, foes),
           far = g ? rdist(u, g) : 0;
@@ -187,8 +187,11 @@ const person = () => {
           raidFire(false);
           delveTap(g.x + ((u.x - g.x) / far) * 60, g.y + ((u.y - g.y) / far) * 60);
         }
-        // (With nothing in the button's reach they do not press: it would only swing at the air.)
-      } else if (!u.order && !R.dest && (!globalThis.buttonFoe || buttonFoe(u))) raidHitNearest(u);
+        // (Anyone else steers into the nearest and strikes: the stick is what sends a leader at a monster.)
+      } else if (!u.order && !R.dest) {
+        const g = raidNearestGob(u, R.gobs.filter(delveShown), 400);
+        if (g) Object.assign(u, { order: { k: 'attack', g }, cast: null, retreat: false });
+      }
     };
   };
 };

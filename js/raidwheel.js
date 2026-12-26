@@ -8,7 +8,7 @@ import {
   raidAbilities,
   raidCantCast,
   raidCast,
-  raidHitNearest,
+  raidAttack,
   raidItemRing,
   raidUseItem,
 } from './raidorders.js';
@@ -87,7 +87,7 @@ export function raidWheelBind(o) {
       if (d.pot) raidToast(t('potion.chosen', { what: POTION[d.pot].n }));
       return raidHud();
     }
-    if (d.rx === 'hit') m = raidHitNearest(u, steerAngle());
+    if (d.rx === 'hit') m = raidAttack(u, steerAngle());
     else if (d.ra) {
       // Cast on an ally (Shield Bubble): the ring stays up until one is tapped; a second tap
       // on the button gives up.

@@ -45,7 +45,6 @@ export const RAID = {
   // monsters awake, or a captain or a boss.
   real: 3,
   wheel: 4, // abilities on the battle's button wheel (the rest go in a row beside it)
-  hitReach: 400, // the attack button goes for a monster this near
   wallAt: 0.4, // tanks raise Shield Wall below this share of health...
   wallTakes: 0.5, // ...taking this share of the damage...
   wallTime: 5, // ...for this long

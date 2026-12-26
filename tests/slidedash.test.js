@@ -8,7 +8,7 @@ const phone = { seed: 'slide', viewport: { width: 640, height: 360 }, touch: tru
 
 // A battle on open ground with one monster in reach of the leader, below them to the right, that hurts
 // nobody and stands in no way they walk. Notes every dash
-// (which way, as it begins) and every order to attack.
+// (which way, as it begins), every press that attacks and every order that sends the leader at a monster.
 function start({ mist = false, flat = true } = {}) {
   if (flat) SET.t3d = false;
   S.heroAsked = true;
@@ -34,9 +34,19 @@ function start({ mist = false, flat = true } = {}) {
   Object.assign(R.gobs[0], { spawnAt: 0, aggro: true, cd: 1e9 });
   R.fightWas = true; // (already fighting: a fight that begins halts the march)
   window.dashes = [];
-  window.attacks = 0;
+  window.attacks = 0; // presses that begin a swing or a shot
+  window.sent = 0;
   let dash = null,
-    order = null;
+    order = null,
+    fire = null;
+  Object.defineProperty(R, 'fire', {
+    configurable: true,
+    get: () => fire,
+    set(v) {
+      if (v && v !== fire) window.attacks++;
+      fire = v;
+    },
+  });
   Object.defineProperty(u, 'dash', {
     get: () => dash,
     set(v) {
@@ -50,12 +60,12 @@ function start({ mist = false, flat = true } = {}) {
     get: () => order,
     set(v) {
       order = v;
-      if (v?.k === 'attack') window.attacks++;
+      if (v?.k === 'attack') window.sent++;
     },
   });
   raidHud();
 }
-const noted = page => page.evaluate(() => [window.dashes, window.attacks]);
+const noted = page => page.evaluate(() => [window.dashes, window.sent]);
 
 // The two thumbs. Each call moves, lands or lifts one while the other stays as it is.
 async function thumbs(page) {
@@ -120,7 +130,7 @@ const steered = (way, opts) => () =>
     );
     await t.lift(0);
     await page.waitForFunction(() => !R.dest);
-    eq(await noted(page), [[[dx * 65, dy * 65]], 0], 'dashes and attacks');
+    eq(await noted(page), [[[dx * 65, dy * 65]], 0], 'dashes, and orders to go at a monster');
     eq(await page.evaluate(() => scrollY), from[2], 'the page stays put');
   });
 
@@ -206,18 +216,19 @@ module.exports = {
         await t.lift(1);
         eq(
           (await noted(page)).map(n => n.length ?? n),
-          [1, 2],
+          [1, 0],
           'a slide',
         );
         // (The browser itself drops a tap that comes within a few hundredths of a second of a slide,
         // sooner than any thumb: then it is tapped again.)
-        const again = () => page.evaluate(() => window.attacks > 2);
+        const was = await page.evaluate(() => window.attacks),
+          again = () => page.evaluate(was => window.attacks > was, was);
         for (let i = 0; i < 20 && !(await again()); i++) {
           await t.land(1, t.big);
           await t.lift(1);
           await page
             // eslint-disable-next-line skyhold/waits -- if nothing comes, it is tapped again
-            .waitForFunction(() => window.attacks > 2, null, { timeout: 1500 })
+            .waitForFunction(was => window.attacks > was, was, { timeout: 1500 })
             .catch(() => {});
         }
         ok(await again(), 'the tap after a slide');
@@ -240,7 +251,7 @@ module.exports = {
         await dash.focus();
         await page.keyboard.press('Enter');
         await dashedOnce(page);
-        eq((await noted(page))[1], 0, 'attacks');
+        eq((await noted(page))[1], 0, 'orders to go at a monster');
         eq(await dash.getAttribute('aria-disabled'), 'true', 'until the next');
       }),
   'on a keyboard Shift dashes the way the arrow keys are held': () =>

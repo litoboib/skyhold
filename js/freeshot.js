@@ -6,13 +6,15 @@
 // the party is fighting, the awake monster in their reach nearest their companions (partyFoe). With
 // nothing awake in reach the shot flies the way they faced as the button went down, and takes the
 // first monster on its line or nothing: that is how a sleeping pack is shot at.
-// Whoever leads and fights hand to hand has the same button with nothing for it to go for: a swing in
-// front of them (the end of this file). With a monster near, it goes for that one (js/raidorders.js).
+// Anyone else's button is as much theirs to aim: a swing in front of whoever fights hand to hand, a
+// shot from a healer, with a monster near or none (the end of this file).
 // (Companions the computer plays choose their targets as before: js/raidfight.js, js/fightstand.js.
 // The touch is in js/fireview.js.)
 import { RAID } from './dungeons.js';
 import { R, RCOL, rdist } from './raid.js';
-import { wider } from './raidfight.js';
+import { raidAggro, raidAlive, wider } from './raidfight.js';
+import { castsAlone } from './raidcasts.js';
+import { raidHeal, raidSkill } from './raidskills.js';
 import { raidNearestGob } from './raidmove.js';
 import { raidStrike } from './raidhits.js';
 import { emit } from './hooks.js';
@@ -25,6 +27,7 @@ export const SHOT = {
 export const SWING = {
   reach: 26, // as far as their ordinary blows (and wider for a boss)
   arc: (Math.PI * 2) / 3, // a third of a circle in front of them
+  stay: 3, // seconds after a press in which they go to nobody by themselves
   time: 0.2, // how long the blade is on its way: who steps in before it is through is still hit
 };
 
@@ -32,19 +35,15 @@ export const SWING = {
  * Not on a trip left to walk by itself (R.mist.auto): nobody holds the button, so they shoot as the
  * others do. */
 export const aimsOwn = (/** @type {any} */ u) => ledByHand(u) && u.beh === 'ranged';
-/** Whether u is the champion the player leads, and fights hand to hand: they can swing at nothing. */
-export const swingsOwn = (/** @type {any} */ u) =>
-  ledByHand(u) && (u.beh === 'melee' || u.beh === 'tank');
 const ledByHand = (/** @type {any} */ u) =>
   !!R && !!u && R.ex && !R.auto && !R.mist?.auto && u === R.lead && !u.dead;
-/** The monster the attack button sends u at: the nearest the party can see, or null. */
-export const buttonFoe = (/** @type {any} */ u) =>
-  raidNearestGob(
-    u,
-    R.gobs.filter((/** @type {any} */ o) => !o.dead && delveShown(o)),
-    RAID.hitReach,
-  );
-
+/** Whether u attacks from afar: their button shoots; anyone else's swings. */
+export const shoots = (/** @type {any} */ u) => u.beh === 'ranged' || u.beh === 'healer';
+/** Whose attack button it is now: the leader's, or in a town's defense the one picked. Or null. */
+export function presser() {
+  const u = R && (R.ex ? R.lead : R.sel);
+  return u && !u.dead && !R.over && !R.auto ? u : null;
+}
 /** The first monster a shot from u flying the way `a` (an angle) would meet, or null. */
 export function firstInLine(/** @type {any} */ u, /** @type {number} */ a) {
   const dx = Math.cos(a),
@@ -108,24 +107,23 @@ function shoot(/** @type {any} */ u, /** @type {number} */ a) {
 }
 /**
  * The attack button goes down (held: true) or is let go. a: the way to shoot; left out, the way they
- * face. A press always gives one shot (or swing), however short it was. False when the leader neither
- * aims for themselves nor has nothing to go for (the button then does what it did).
+ * face. A press always gives one shot (or swing), however short it was. False when nobody has the
+ * button (the computer plays, they sleep, or a town's defense has not begun).
  * @param {boolean} held @param {number} [a]
  */
 export function raidFire(held, a) {
-  const u = R?.lead;
-  if (!R || R.over || !(aimsOwn(u) || swingsOwn(u))) return false;
+  const u = presser();
+  if (!u) return false;
   if (!held) {
     if (R.fire) R.fire.held = false;
     return true;
   }
-  if (swingsOwn(u)) {
-    if (R.mist?.sleepUntil || buttonFoe(u)) return false;
-    R.rest = false; // (nobody swings sitting down)
-  }
-  R.fire = { a: a ?? u.face ?? 0, held: true, owed: true };
-  // (They no longer go after a monster they were sent at: the button is theirs to aim.)
-  if (aimsOwn(u) && u.order?.k === 'attack') u.order = null;
+  if (R.mist?.sleepUntil || R.brief) return false;
+  if (!aimsOwn(u)) R.rest = false; // (nobody swings sitting down)
+  R.fire = { a: a ?? u.face ?? 0, held: true, owed: true, who: u.name };
+  // (They no longer go after a monster they were sent at: the button is theirs to aim. Unless they are
+  // being steered, `a`, for those it does not move: steering into a monster is what sent them.)
+  if (u.order?.k === 'attack' && (aimsOwn(u) || (a === undefined && !u.order.bash))) u.order = null;
   return true;
 }
 /**
@@ -136,8 +134,8 @@ export function raidFire(held, a) {
  */
 export function ownAim(u, fighting, dt) {
   if (!aimsOwn(u)) {
-    if (swingsOwn(u)) swingStep(u);
-    else if (u === R.lead) R.fire = R.swing = null;
+    if (u === presser()) return handStep(u, fighting, dt);
+    if (u === R.lead) R.fire = R.swing = null;
     return false;
   }
   const f = R.fire;
@@ -157,57 +155,81 @@ export function ownAim(u, fighting, dt) {
   return true;
 }
 
-// ---------- the swing at nothing ----------
+// ---------- everyone else's button ----------
 // Who the blade meets, swung the way `a`: the nearest in its reach and arc, as any plain blow of
 // theirs lands on one. (Walls and houses stop it.)
 function inSwing(/** @type {any} */ u, /** @type {number} */ a) {
-  return raidNearestGob(
-    u,
-    R.gobs.filter((/** @type {any} */ g) => {
-      if (g.dead || !delveShown(g) || rdist(u, g) > SWING.reach + wider(g)) return false;
-      const off = Math.atan2(g.y - u.y, g.x - u.x) - a;
-      return Math.cos(off) >= Math.cos(SWING.arc / 2) && dClear(u, g);
-    }),
-  );
+  return inHand(u, (/** @type {any} */ g) => {
+    const off = Math.atan2(g.y - u.y, g.x - u.x) - a;
+    return Math.cos(off) >= Math.cos(SWING.arc / 2);
+  });
 }
-// The leader who fights hand to hand, each step of a battle: swings if the button asks, at the pace of
-// their blows. The swing alone is nothing to anyone: no luck is drawn, no health comes back, and it
-// neither puts them in combat nor keeps them there (as a shot that hits nothing does not). If it meets
-// a monster, that is a plain blow like any other, with all that comes with one (raidStrike).
-function swingStep(/** @type {any} */ u) {
-  const f = R.fire,
-    s = R.swing;
-  if (s) {
-    const g = s.who === u.name && R.t < s.end ? inSwing(u, s.a) : null;
-    if (g) {
-      R.fx = R.fx.filter((/** @type {any} */ x) => !x.air);
-      raidStrike(u, g, true);
-    }
-    if (g || s.who !== u.name || R.t >= s.end) R.swing = null;
+// The nearest monster within the blade's reach that `ok` allows, or null.
+const inHand = (/** @type {any} */ u, /** @type {(g: any) => boolean} */ ok) =>
+  raidNearestGob(
+    u,
+    R.gobs.filter(
+      (/** @type {any} */ g) =>
+        !g.dead && delveShown(g) && rdist(u, g) <= SWING.reach + wider(g) && ok(g) && dClear(u, g),
+    ),
+  );
+// One swing the way `a`: at whoever it meets, or at the air. The empty one is nothing to anyone: no
+// luck is drawn, no health comes back, and it neither puts them in combat nor keeps them there (the
+// owner, 26 December 2026: only engaging an enemy does). If it meets a monster, that is a plain blow
+// like any other, with all that comes with one (raidStrike).
+function swing(/** @type {any} */ u, /** @type {number} */ a) {
+  const g = inSwing(u, a),
+    at = { x: u.x + Math.cos(a) * SWING.reach, y: u.y + Math.sin(a) * SWING.reach };
+  u.face = a;
+  u.cd = RAID.atkCd[u.beh];
+  if (g) return raidStrike(u, g);
+  R.swing = { who: u.name, a, end: R.t + SWING.time };
+  emit('fx', 'lunge', u, at);
+  emit('sound', 'swing');
+  R.fx.push({ k: 'slash', x: at.x, y: at.y, a, t: SWING.time, air: true });
+}
+// A swing at the air under way: whoever steps in before it is through is hit, once.
+function swingOn(/** @type {any} */ u) {
+  const s = R.swing;
+  if (!s) return;
+  const g = s.who === u.name && R.t < s.end ? inSwing(u, s.a) : null;
+  if (g) {
+    R.fx = R.fx.filter((/** @type {any} */ x) => !x.air);
+    raidStrike(u, g, true);
   }
-  if (f && (f.held || f.owed) && !u.cast && u.cd <= 0) {
+  if (g || s.who !== u.name || R.t >= s.end) R.swing = null;
+}
+// Each step of a battle for whoever has the button and does not aim for themselves (above). A press is
+// a swing, or a shot, from where they stand: it never sends them at a monster (the owner, 26 December
+// 2026). For SWING.stay seconds after it their feet are the player's alone: they still strike who
+// comes within reach, and go to nobody. Left alone longer than that they fight with their own sense,
+// as they do unasked. True when that was all of their step.
+function handStep(/** @type {any} */ u, /** @type {boolean} */ fighting, /** @type {number} */ dt) {
+  swingOn(u);
+  if (R.fire && R.fire.who !== u.name) R.fire = null;
+  const f = R.fire,
+    asked = !!f && (f.held || f.owed);
+  if (asked) u.steady = R.t + SWING.stay;
+  const steady = fighting && (u.steady || 0) > R.t;
+  if (!u.cast && u.cd <= 0 && (asked || (steady && !u.order))) {
     // The first goes the way the button was pressed for, the next ones the way they face by then. With
-    // an awake monster within the blade's reach, they turn to it, as those who shoot do.
-    const foe = raidNearestGob(
-        u,
-        R.gobs.filter(
-          (/** @type {any} */ g) =>
-            g.aggro && delveShown(g) && rdist(u, g) <= SWING.reach + wider(g) && dClear(u, g),
-        ),
-      ),
-      a = foe ? Math.atan2(foe.y - u.y, foe.x - u.x) : f.owed ? f.a : (u.face ?? f.a),
-      g = inSwing(u, a),
-      at = { x: u.x + Math.cos(a) * SWING.reach, y: u.y + Math.sin(a) * SWING.reach };
-    f.owed = false;
-    u.face = a;
-    u.cd = RAID.atkCd[u.beh];
-    if (g) raidStrike(u, g);
-    else {
-      R.swing = { who: u.name, a, end: R.t + SWING.time };
-      emit('fx', 'lunge', u, at);
-      emit('sound', 'swing');
-      R.fx.push({ k: 'slash', x: at.x, y: at.y, a, t: SWING.time, air: true });
-    }
+    // an awake monster within reach, they turn to it, as those who aim for themselves do.
+    const foe = shoots(u) ? partyFoe(u) : inHand(u, (/** @type {any} */ g) => g.aggro),
+      a = foe ? Math.atan2(foe.y - u.y, foe.x - u.x) : f?.owed ? f.a : (u.face ?? 0);
+    if (asked || foe) (shoots(u) ? shoot : swing)(u, a);
+    if (f) f.owed = false;
   }
   if (f && !f.held && !f.owed) R.fire = null;
+  if (!steady || u.cast || u.order) return false;
+  // (Set to use their skills by themselves, they still do.)
+  if (castsAlone(u)) {
+    raidSkill(u, raidAggro());
+    if (u.beh === 'healer') raidHeal(u, raidAlive(), raidAggro());
+  }
+  const walks = R.ex && !!R.dest;
+  // (Standing, this is where they stand from now on: never back to where they last stood.)
+  if (walks) delveUnit(u, [], [], true, dt);
+  else u.home = { x: u.x, y: u.y };
+  u.state = walks ? 'lead' : 'hold';
+  return true;
 }
