@@ -17,19 +17,19 @@ Not guarded: `tests/` and `scripts/` (a test file may be long), and `js/assets3d
 
 "May import" is on top of the tables and `core.js`, `hooks.js`, `text.js`, which anyone may use.
 
-| System                   | Files that own it                                                                                                                                                                                                                                                                                                  | Layer   | May import                                                                            |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- | ------------------------------------------------------------------------------------- |
-| **Data tables**          | `text`, `monsters`, `gear`, `skills`, `classtables`, `buildings`, `dungeons`, `ingredients`, `economy`, `champions`, `life`, `icons`, `packs`, `stonebridgeplaces`, `stonebridgesolids`                                                                                                                            | data    | nothing but each other                                                                |
-| **Saves**                | `core` (the save `S`, the dice), `savecheck`, `platform`, `settings`, `deathnote`, `mistrecovery`                                                                                                                                                                                                                  | rules   | data; only `platform` touches the device                                              |
-| **Battle rules**         | `raid` (start and end), `raidfight` (each step), `raidorders`, `raidrest`, `dash`, `follow`, `tactics`, `combat`, `fightkit`, `potions`, `delve` (halls, walking, sight)                                                                                                                                           | rules   | data, saves, the town's rules for what a win pays; never a screen                     |
-| **Skills**               | `raidskills`, `classskills`, `supportskills`, `selfheal`, `aim`, `gather`, `relearn`                                                                                                                                                                                                                               | rules   | battle rules, data                                                                    |
-| **Monsters' tricks**     | `raidcasts`, `goblintricks`, `mistfoes`                                                                                                                                                                                                                                                                            | rules   | battle rules, skills, data                                                            |
-| **A battle in 2D**       | `raiddraw`, `delvedraw`, `hitfx`, `castmarks`, `trickmarks`, `supportmarks`, `classskillsfx`, `fx`, `minimap`                                                                                                                                                                                                      | showing | battle rules (to read, never to change), data                                         |
-| **A battle in 3D**       | `delve3d*`, `fig3d`, `beast3d`, `regalia`, `shade3d`, `squeeze3d`                                                                                                                                                                                                                                                  | showing | the 2D marks (drawn onto it), battle rules to read, `town3d` for the shared 3D set-up |
-| **A battle's screen**    | `raidscreen`, `raidcontrol`, `raidparty`, `stick`, `slidedash`, `aimview`, `classpick`, `gatherview`, `restview`, `potionwheel`, `moninfo`, `healcast`, `keys`                                                                                                                                                     | showing | battle rules and skills (they give the orders), both views                            |
-| **The town**             | rules: `town`, `homes`, `hold`, `lodge`, `market`, `tax`, `posts`, `jail`, `burial`, `money`, `clock`, `weather`, `wander`, `units`, `inventory`, `wear`, `relationships`, `stonebridge*`; showing: `square3d*`, `town3d*`, `inside3d*`, `interior*`, `townsfolk`, `townwalk`, `townview`, `sbmap`, `map`, `*view` | both    | rules: data and saves only; showing: the town's rules                                 |
-| **The Mist**             | rules: `mist`, `mistpack`, `trip`, `tripmind`, `tripgear`, `camping`, `pack`, `contracts`; showing: `tripview`, `packview`, `contractmarker`                                                                                                                                                                       | both    | rules: battle rules, the town's rules for what comes home                             |
-| **Screens and the rest** | `ui`, `dom`, `main`, `game`, `audio`, `crash`, `opening*`, `hero`, `journal`, `dev*`                                                                                                                                                                                                                               | showing | anything                                                                              |
+| System                   | Files that own it                                                                                                                                                                                                                                                                                                    | Layer   | May import                                                                            |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------- |
+| **Data tables**          | `text`, `monsters`, `gear`, `skills`, `classtables`, `buildings`, `dungeons`, `ingredients`, `economy`, `champions`, `life`, `icons`, `packs`, `stonebridgeplaces`, `stonebridgesolids`                                                                                                                              | data    | nothing but each other                                                                |
+| **Saves**                | `core` (the save `S`, the dice), `savecheck`, `platform`, `settings`, `deathnote`, `mistrecovery`                                                                                                                                                                                                                    | rules   | data; only `platform` touches the device                                              |
+| **Battle rules**         | `raid` (start and end), `raidfight` (each step), `raidorders`, `raidrest`, `dash`, `follow`, `tactics`, `combat`, `fightkit`, `potions`, `delve` (halls, walking, sight)                                                                                                                                             | rules   | data, saves, the town's rules for what a win pays; never a screen                     |
+| **Skills**               | `raidskills`, `classskills`, `supportskills`, `selfheal`, `aim`, `gather`, `relearn`                                                                                                                                                                                                                                 | rules   | battle rules, data                                                                    |
+| **Monsters' tricks**     | `raidcasts`, `goblintricks`, `mistfoes`                                                                                                                                                                                                                                                                              | rules   | battle rules, skills, data                                                            |
+| **A battle in 2D**       | `raiddraw`, `delvedraw`, `hitfx`, `castmarks`, `trickmarks`, `supportmarks`, `classskillsfx`, `classskillsover`, `classskillskit`, `classskillsound`, `fx`, `minimap`                                                                                                                                                | showing | battle rules (to read, never to change), data                                         |
+| **A battle in 3D**       | `delve3d*`, `fig3d`, `beast3d`, `regalia`, `shade3d`, `squeeze3d`                                                                                                                                                                                                                                                    | showing | the 2D marks (drawn onto it), battle rules to read, `town3d` for the shared 3D set-up |
+| **A battle's screen**    | `raidscreen`, `raidtaps`, `raidwheel`, `raidhudmist`, `raidcontrol`, `raidparty`, `stick`, `slidedash`, `aimview`, `classpick`, `gatherview`, `restview`, `potionwheel`, `moninfo`, `healcast`, `keys`                                                                                                               | showing | battle rules and skills (they give the orders), both views                            |
+| **The town**             | rules: `town`, `homes`, `hold`, `lodge`, `market`, `tax`, `posts`, `jail`, `burial`, `money`, `clock`, `weather`, `wander`, `units`, `inventory`, `wear`, `relationships`, `stonebridge*`; showing: `square3d*`, `town3d*`, `inside3d*`, `interior*`, `townsfolk`, `townwalk*`, `townview`, `sbmap`, `map*`, `*view` | both    | rules: data and saves only; showing: the town's rules                                 |
+| **The Mist**             | rules: `mist`, `mistpack`, `trip`, `tripmind`, `tripgear`, `camping`, `pack`, `contracts`; showing: `tripview`, `packview`, `contractmarker`                                                                                                                                                                         | both    | rules: battle rules, the town's rules for what comes home                             |
+| **Screens and the rest** | `ui`, `dom`, `buttons`, `main`, `game`, `audio`, `crash`, `opening*`, `hero`, `journal`, `dev*`                                                                                                                                                                                                                      | showing | anything                                                                              |
 
 Two rules of thumb that the checks do not hold yet, to keep while cutting:
 
@@ -59,6 +59,62 @@ For every cut, in this order:
 Where the ten stand (25 December 2026): **all ten are cut.** No file has a ceiling left: every file of
 `js/` that is not a table is under 600 lines, and lint keeps it so. The one long function left is
 `raidStep` (section 10).
+
+## The buttons: one answer per system (25 December 2026)
+
+A screen whose buttons carry the name of what they do keeps a table in `js/buttons.js`
+(`MAP_BUTTONS` for the Map's `data-act`, `WALK_BUTTONS` for the town walk's `data-ta`). Each system's
+own file puts its answers in as it loads, at its foot: `MAP_BUTTONS.on('trip', ...)`. The screen only
+looks the name up: `act` in `js/map.js` (8 lines, was 110) and `twAct` in `js/townwalk.js` (12 lines,
+was 60). **A new button is its picture and its answer in its own system's file; neither `map.js` nor
+`townwalk.js` is touched.** `buttons.js` imports nothing, so any file may fill a table while it loads
+(the rule of `tests/rules/modules.test.js`); a name given twice stops the game as it loads.
+
+| Button (the Map, `data-act`)     | Answered in                                     |
+| -------------------------------- | ----------------------------------------------- |
+| `close`, `leave`                 | `map.js` (its own panel and build bar)          |
+| `build`, `up`, `repair`          | `mapbuild.js` (new)                             |
+| `pack-...`, `mist`, `watchtower` | `mapmist.js` (the Mist's offer)                 |
+| `openwild`, `contracts`          | `guildview.js`                                  |
+| `trip`                           | `tripview.js`                                   |
+| `lvm`, `lvp`, `enter`            | `mappanel.js` (the Portal's panel)              |
+| `openwk`                         | `townview.js` (the workers' page)               |
+| `opendef`, `openjail`            | `defensesview.js`                               |
+| `openlg`                         | `lodgeview.js`                                  |
+| `openhm`                         | `homesview.js`                                  |
+| `opensy`, `found`                | `unitsview.js` (Synthesis; founding a new town) |
+| `summon5`                        | `openingview.js`                                |
+| `inside`                         | `interior.js`                                   |
+| `walk`                           | `townwalk.js`                                   |
+
+| Button (the town walk, `data-ta`)                | Answered in                                       |
+| ------------------------------------------------ | ------------------------------------------------- |
+| `next`, `places`, `stop`                         | `townwalk.js`                                     |
+| `nearest`, `landmark`, `visit`                   | `townwalkguide.js` (new: the list of places too)  |
+| `pick`, `as`, `who`                              | `townwalkwho.js` (new)                            |
+| `map`, `to`, `wk`, `lg`, `df`, `ex`, `contracts` | `townwalkout.js` (new: `twClose`, `twTo`)         |
+| `journal`                                        | `journal.js`                                      |
+| `in`                                             | `interior.js`                                     |
+| anything else                                    | said to whoever you talk with (`interiortalk.js`) |
+
+An answer on the Map that gives `false` has left nothing to draw again; after any other the Map is
+drawn. On the town walk, an answer noted `'guide'` leaves the list of places open; any other closes it
+first. `map.js` 261 → 135 lines, `townwalk.js` 266 → 211, `townwalkpanel.js` 180 → 124.
+
+## Three more cuts (25 December 2026; code moved only)
+
+- **`delve3dfig.js`** (600 → 319): three systems were in it. **`delve3dpose.js`** (207): how one
+  figure stands and moves each frame (`d3Pose` and what it uses). **`delve3dflow.js`** (92): the green
+  flow of a heal over time (`d3Flow`, `d3FlowStep`). **Stays**: making a figure (`d3MakeFig`), and each
+  frame who has one and whether it is on screen (`d3Figures`, `d3OnScreen`, `d3Places`).
+- **`raidscreen.js`** (547 → 323), as planned below: `raidOpen` went from 277 lines to 134.
+  **`raidtaps.js`** (77): a finger on the battle's picture (`raidTapsBind`). **`raidwheel.js`** (113):
+  the fingers on the wheel (`raidWheelBind`). **`raidhudmist.js`** (76): `mistHud`, `contractHud`,
+  `packHud`. The two binders were first made functions in place (step 3), then moved.
+- **`classskillsfx.js`** (590 → 247): it drew and it sounded. **`classskillsover.js`** (226): what
+  stands or flies over the floor (`OVER`, `classFall`). **`classskillskit.js`** (85): the pen both draw
+  with. **`classskillsound.js`** (71): `CLASS_SOUNDS`. **Stays**: the marks on the floor (`FLOOR`,
+  `classMark`, `underfoot`) and the signs on a body (`classBody`).
 
 ## The ten files (in brackets: whole lines when the rule came; the guard counts without imports)
 
@@ -175,6 +231,14 @@ Cut by moving code only:
 
 ## Close to the limit, to watch
 
-Counted without imports: `classskillsfx.js` 588, `delve3dfig.js` 579, `beast3d.js` 575,
-`inside3dpieces.js` 560, `raidfight.js` 547, `pictothings.js` 527. In `raidscreen.js`, `raidOpen` is 277 lines: the wheel's finger handlers can go to a
-`raidwheel.js` (`wheelBind(wheel)`), and `mistHud`, `contractHud`, `packHud` to a `raidhudmist.js`.
+Counted without imports: `beast3d.js` 575, `inside3dpieces.js` 560, `raidfight.js` 547,
+`pictothings.js` 527, `ui.js` and `game.js` about 500. How each would be cut:
+
+- `beast3d.js`: the shape of a wolf (`sculpt`, `beastGeo`, the bones) to a `beast3dshape.js`; how it
+  moves (`d3BeastMove`, `pose`) stays.
+- `inside3dpieces.js` is nearly all one list (`I3PIECES`): either it is named a table in
+  `scripts/sizes.js`, or cut by room.
+- `raidfight.js`: `raidStep` (section 10).
+- `ui.js`: `tabs()` is 240 lines, one `if` for each page; each page could put itself in a table as the
+  buttons now do (`js/buttons.js`).
+- A room's buttons (`inAct` in `js/interior.js`) are still one chain, short for now (three answers).

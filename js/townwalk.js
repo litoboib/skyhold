@@ -1,33 +1,33 @@
 // The town you walk (the Town tab's main view): Stonebridge in 3D, with you as a champion you
-// choose. Here: opening and closing it, who you walk as, what the panel's buttons do, and each
-// frame. Its places are in js/townplaces.js and what the panel says in js/townwalkpanel.js;
+// choose. Here: opening it, who is out in it, where a tap on the panel's buttons goes, and each
+// frame. Its places are in js/townplaces.js, what the panel says in js/townwalkpanel.js, the list of
+// places to go to in js/townwalkguide.js, who you walk as in js/townwalkwho.js, the ways out to the
+// map in js/townwalkout.js;
 // js/square3d.js draws it, walks your champion (js/stick.js, or a tap on a building or a person)
 // and calls twReach when they get there; js/townsfolk.js moves everyone else.
-import { destinations, twPanel, twTalking } from './townwalkpanel.js';
+import { twPanel, twTalking } from './townwalkpanel.js';
 import { freeChampions } from './units.js';
 import { t } from './text.js';
-import { S, allC, save } from './core.js';
+import { S, allC } from './core.js';
 import { UI, behindSkip, byId, turnShown, windowOver } from './dom.js';
 import { wxNow } from './weather.js';
 import { isOut } from './wildgate.js';
-import { act, hudHtml } from './map.js';
+import { hudHtml } from './map.js';
 import { conversation } from './interiortalk.js';
-import { enterRoom } from './interior.js';
 import { t3Safe, t3Want } from './town3d.js';
 import { gfxSkip } from './town3dgfx.js';
-import { draw } from './ui.js';
 import { SET, saveSet } from './settings.js';
-import { SB, LANDMARKS, bearing, angle } from './stonebridge.js';
+import { SB, bearing, angle } from './stonebridge.js';
 import { edgeLeft } from './stonebridgeground.js';
 import { SBP } from './square3dplaces.js';
-import { SQ, sqGo, sqLandmark, sqFrame, sqMount, sqStand } from './square3d.js';
+import { SQ, sqGo, sqFrame, sqMount, sqStand } from './square3d.js';
 import { doorstopNow } from './doorstopview.js';
 import { keeperOf } from './square3dkeepers.js';
-import { folkBack, folkDoor, folkPeople } from './townsfolk.js';
+import { folkDoor, folkPeople } from './townsfolk.js';
 import { talkNext } from './talkbox.js';
-import { openJournal } from './journal.js';
 import { strollers, wanderers } from './wander.js';
 import { stageNow } from './openingstage.js';
+import { MAP_BUTTONS, WALK_BUTTONS } from './buttons.js';
 
 /**
  * The town walk, or null before it is first shown. you: who you walk as; men: everyone out in
@@ -115,25 +115,6 @@ export function twMount(isl) {
   if (!TW.raf) TW.raf = requestAnimationFrame(twLoop);
   return true;
 }
-// Switches the Town tab to the map (js/sbmap.js).
-function twClose() {
-  SET.town = 'map';
-  saveSet();
-  twStop();
-  save();
-  draw();
-}
-// Goes to the map with a place's panel open (or a town screen); closing the panel
-// comes back to the streets.
-function twTo(key, a) {
-  twClose();
-  UI.twBack = true;
-  UI.msel = key;
-  if (a) act(a);
-  draw();
-  // The notice board's contracts are some way down the Explorers' Guild's page: straight to them.
-  if (a === 'contracts') document.querySelector('#wild .mistBoard')?.scrollIntoView();
-}
 
 // ---------- stopping, going to see someone, and what the panel's buttons do ----------
 /** Cancel a walk where you stand and dismiss its panel, optionally opening Places. */
@@ -166,65 +147,29 @@ function seeNow(/** @type {number} */ dt) {
 export function twNext() {
   if (twTalking() && !talkNext(TW.talk)) twStop();
 }
+// A tap on one of the panel's buttons (data-ta, with data-tv as its value). Each button is answered
+// by its own system's file, which put its name in WALK_BUTTONS (js/buttons.js); any other is
+// something said to whoever you are talking with. Only the buttons of the list of places leave it open.
 function twAct(a, v) {
-  if (a === 'next') return twNext();
-  if (a === 'nearest') {
-    TW.nearest = !TW.nearest;
-    twPanel();
-    /** @type {HTMLButtonElement|null} */ (document.querySelector('#tpan .sqNearest'))?.focus({
-      preventScroll: true,
-    });
-    return;
-  }
-  if (a === 'places' || a === 'stop') return twStop(a === 'places' && !TW.guide);
-  if (a === 'landmark') {
-    const point = LANDMARKS.find(p => p.key === v);
-    if (point && TW.guide) sqLandmark(point);
-    return;
-  }
-  if (a === 'visit') {
-    const entry = destinations().find(d => d.key === v);
-    if (entry) return sqGo(entry.place, true);
-    return twPanel();
-  }
+  const button = WALK_BUTTONS.of(a, v);
+  if (button?.note === 'guide') return button.go();
   TW.guide = false;
-  if (a === 'contracts') return twTo('wild', 'contracts');
-  if (a === 'journal') return openJournal(v);
-  const key = v === '' || isNaN(+v) ? v : +v;
-  if (a === 'pick') {
-    TW.pickWho = !TW.pickWho;
-    return twPanel();
-  }
-  if (a === 'map') return twClose();
-  if (a === 'in') enterRoom(key);
-  else if (a === 'to') twTo(key);
-  else if (a === 'wk') twTo(key, 'openwk');
-  else if (a === 'lg') twTo('lodge', 'openlg');
-  else if (a === 'df') twTo('guard', 'opendef');
-  else if (a === 'ex') twTo('wild', 'openwild');
-  else if (a === 'as' || a === 'who') {
-    const c = allC().find(x => x.name === v);
-    if (!c) return;
-    S.walker = c.name;
-    // They take over where they stand (or beside you), and who you were goes back to their day.
-    const m = TW.men.find(m => m.c === c),
-      was = TW.you;
-    folkBack(was);
-    TW.you = m || { c, x: was.x, z: was.z, path: [], wait: 0 };
-    Object.assign(TW.you, { mine: true, pose: null, shift: undefined, path: [] });
-    if (!m) TW.men.push(TW.you);
-    sqStand(TW.you.x, TW.you.z);
-    TW.pickWho = false;
-    TW.sel = null;
-    // The previous walker may be due indoors already.
-    folkPeople();
-    twNote(t('walk.youAre', { name: c.name }));
-    twPanel();
-  } else if (TW.sel?.m && conversation(TW, a, 'ta')) {
+  if (button) return button.go();
+  if (TW.sel?.m && conversation(TW, a, 'ta')) {
     if (a === 'meal') byId('thud').innerHTML = hudHtml();
     twPanel();
   }
 }
+WALK_BUTTONS.on('next', twNext, 'guide');
+WALK_BUTTONS.on('places stop', (_, a) => twStop(a === 'places' && !TW.guide), 'guide');
+// The Map's button that comes out into the streets.
+MAP_BUTTONS.on('walk', () => {
+  UI.msel = null;
+  UI.bk = null;
+  UI.twBack = false;
+  SET.town = 'walk';
+  saveSet();
+});
 
 // ---------- every frame ----------
 function twLoop(now) {

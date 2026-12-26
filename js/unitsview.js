@@ -67,6 +67,8 @@ import {
   foundTown,
   townLost,
 } from './units.js';
+import { MAP_BUTTONS } from './buttons.js';
+import { askFound } from './ask.js';
 
 // A champion's picture for their card: their own art (a legend's, or PORTRAIT by class), else
 // their 3D figure (fig3d.js), or without 3D a drawn one (flatface.js), else their role's sign
@@ -458,3 +460,17 @@ export function lostCheck() {
   }
   o.innerHTML = `<div class="lostc"><div class="lostp" aria-hidden="true">🏚️</div><h2>${t('lost.title')}</h2><p>${t(n === 1 ? 'lost.one' : 'lost.many', { n, level: S.unlocked || 1 })}</p>${past.length ? `<p class="lostm">${t('lost.past', { n: past.length, deepest: Math.max(S.unlocked || 1, ...past.map(x => x.lv)) })}</p>` : ''}<button class="cta" id="found">${t('lost.found')}</button></div>`;
 }
+
+// From the Map (js/buttons.js): the way to the Synthesis page, and founding a new town.
+MAP_BUTTONS.on('opensy', () => {
+  UI.tab = 'synth';
+  UI.msel = null;
+  UI.sym = '';
+});
+MAP_BUTTONS.on('found', () => {
+  // (A battle may begin while the question is open: a town in a fight is not left.)
+  askFound(() => {
+    if (!UI.busy) newTown();
+  });
+  return false;
+});

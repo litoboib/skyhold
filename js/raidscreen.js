@@ -4,11 +4,10 @@
 import { switchHud } from './switchview.js';
 import { t } from './text.js';
 import { save } from './core.js';
-import { contractView } from './contracts.js';
-import { RAID, TRIP } from './dungeons.js';
+import { TRIP } from './dungeons.js';
 import { byId, qs, tapRepeats, turnShown } from './dom.js';
 import { famOf } from './combat.js';
-import { bed, exhausted } from './camping.js';
+import { bed } from './camping.js';
 import { raidCamp, raidStep, raidToast } from './raidfight.js';
 import {
   raidHide,
@@ -17,26 +16,16 @@ import {
   raidSay,
   raidSelHud,
   raidSelect,
-  raidTap,
-  raidWheelUnit,
 } from './raidcontrol.js';
-import {
-  raidAbilities,
-  raidHitNearest,
-  raidCantCast,
-  raidCast,
-  raidItemRing,
-  raidUseItem,
-} from './raidorders.js';
 import { raidDraw } from './raiddraw.js';
 import { T3, t3Ensure, t3Safe } from './town3d.js';
 import { gfxSkip } from './town3dgfx.js';
 import { D3, d3Dispose, d3Want } from './delve3d.js';
 import { on } from './hooks.js';
-import { d3Draw, d3Ground, d3Pick } from './delve3dframe.js';
+import { d3Draw } from './delve3dframe.js';
 import { nextFace, partyBind, partyFresh, partyHud } from './raidparty.js';
 import { miniBind, miniDraw, miniHtml, miniSheet, miniToggle } from './minimap.js';
-import { infoAt, infoBind, infoDraw, infoHtml, infoShow } from './moninfo.js';
+import { infoBind, infoDraw, infoHtml, infoShow } from './moninfo.js';
 import { SET, saveSet } from './settings.js';
 import { R, R0speed, raidClose } from './raid.js';
 import { raidFinish } from './raidresults.js';
@@ -51,16 +40,11 @@ on('raid:close', () => {
   d3Dispose();
 });
 import { dashHud } from './slidedash.js';
-import { aimPress } from './aimview.js';
 import { gatherHud } from './gatherview.js';
-import { teach } from './raidcasts.js';
-import { loadInfo } from './pack.js';
-import { POTION } from './gear.js';
-import { potionGone, potionTap } from './potionwheel.js';
-import { packBind, packDraw, packHtml, packIsOpen, packToggle } from './packview.js';
+import { packBind, packHtml, packIsOpen, packToggle } from './packview.js';
 import { findsDraw } from './findsview.js';
-import { giftMul, inThick } from './findlast.js';
-import { mistStatus, nightAt, span } from './mist.js';
+import { inThick } from './findlast.js';
+import { nightAt, span } from './mist.js';
 import { trip, tripLeave, tripRun } from './trip.js';
 import { picture, saveOwed } from './mistrecovery.js';
 import { worldNow } from './clock.js';
@@ -68,6 +52,9 @@ import { byItself } from './tripmind.js';
 import { streetHud, streetSkip, streetTop } from './openingstreetview.js';
 import { restHud } from './restview.js';
 import { reportHtml, reportRead } from './tripview.js';
+import { raidTapsBind } from './raidtaps.js';
+import { raidWheelBind } from './raidwheel.js';
+import { contractHud, mistHud, packHud } from './raidhudmist.js';
 
 export function raidOpen() {
   let o = document.getElementById('raid');
@@ -126,69 +113,7 @@ export function raidOpen() {
       else if (R.mist) tripLeave();
       else if (R.won) raidFinish(true);
     };
-    const cv = qs(o, '#rcv'),
-      in3d = () => !!(D3 && D3.R === R && d3Want()),
-      /** The map point under a screen point (pick: a figure there counts too). @param {MouseEvent} e */
-      mapAt = (e, pick = false) => {
-        const r = cv.getBoundingClientRect(),
-          px = e.clientX - r.left,
-          py = e.clientY - r.top;
-        if (in3d()) return pick ? d3Pick(px, py) : d3Ground(px, py);
-        const v = R.vp;
-        return v ? { x: v.ox + (px * v.dpr) / v.sc, y: v.oy + (py * v.dpr) / v.sc } : null;
-      };
-    // A short tap selects champions and gives orders; a finger that slides is not a tap (the
-    // camera stays on the selected champion, or the party).
-    /** @type {{ id: number, x: number, y: number, last: PointerEvent, moved: boolean, t: number } | null} */
-    let drag = null,
-      dragged = false,
-      /** @type {ReturnType<typeof setTimeout> | undefined} */
-      hold;
-    // A hold is never a tap, even when no monster is under the finger. The figure under it may
-    // be a champion in front of the monster, so the floor point is tried too.
-    const held = () => {
-      if (!R || !drag || drag.moved) return;
-      drag.moved = true;
-      const g = infoAt(mapAt(drag.last, true)) || infoAt(mapAt(drag.last));
-      if (g) infoShow(g);
-    };
-    cv.addEventListener('pointerdown', e => {
-      if (!R || drag) return;
-      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, last: e, moved: false, t: e.timeStamp };
-      dragged = false;
-      if (cv.setPointerCapture) cv.setPointerCapture(e.pointerId);
-      // Holding a finger still on a monster shows its card without giving an order.
-      clearTimeout(hold);
-      hold = setTimeout(held, RAID.holdMs);
-    });
-    cv.addEventListener('pointermove', e => {
-      if (!R || !drag || drag.id !== e.pointerId) return;
-      if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < RAID.dragMin) return;
-      drag.moved = true;
-      clearTimeout(hold);
-      drag.last = e;
-    });
-    const endDrag = (/** @type {PointerEvent} */ e) => {
-      if (!drag || drag.id !== e.pointerId) return;
-      // On a busy phone the finger's release can come before the timer: go by the time held.
-      if (e.timeStamp - drag.t >= RAID.holdMs) held();
-      dragged = drag.moved;
-      drag = null;
-      clearTimeout(hold);
-    };
-    ['pointerup', 'pointercancel'].forEach(t => cv.addEventListener(t, endDrag));
-    cv.addEventListener('click', e => {
-      if (!R || dragged) return void (dragged = false);
-      const p = mapAt(e, true),
-        sel = R.sel;
-      if (!p) return;
-      raidTap(p.x, p.y);
-      // A monster tapped (not picking a champion) shows its card.
-      if (R && R.sel === sel) {
-        const g = infoAt(p) || infoAt(mapAt(e));
-        if (g) infoShow(g);
-      }
-    });
+    raidTapsBind(o);
     qs(o, '#rparty').addEventListener('click', e => {
       const p = /** @type {HTMLElement | null} */ (
           /** @type {Element} */ (e.target).closest('[data-ru]')
@@ -203,93 +128,7 @@ export function raidOpen() {
       }
       raidSelect(u);
     });
-    const wheel = qs(o, '#rwheel'),
-      ringFor = b => {
-        const u = raidWheelUnit();
-        if (!u || !b) return null;
-        if (b.dataset.ra) {
-          const a = raidAbilities(u).find(x => x.id === b.dataset.ra);
-          return a && a.ring;
-        }
-        return b.dataset.rb ? raidItemRing(u, +b.dataset.rb) : null;
-      },
-      preview = b => {
-        if (!R) return;
-        const ring = ringFor(b);
-        R.pv = ring ? { u: raidWheelUnit(), ring } : null;
-      };
-    // The button wheel. Press and hold (or hover with a mouse) an
-    // ability to see its range on the ground.
-    wheel.addEventListener('pointerdown', e => {
-      const b = /** @type {Element} */ (e.target).closest('[data-ra],[data-rb]');
-      if (!R || !b) return;
-      // (the event's own time, when the finger moved: a slow phone may hear of it much later)
-      R.press = { t: e.timeStamp, mouse: e.pointerType === 'mouse' };
-      if (R.pv && R.pv.pick) return; // an ally is being picked: the click decides
-      if (R.pv?.aim) return; // another finger is aiming
-      preview(b);
-      // (Sliding on from here aims it: js/aimview.js.)
-      if (R.pv && b instanceof HTMLElement) aimPress(e, b);
-    });
-    wheel.addEventListener('pointerup', e => {
-      if (R && R.press) R.press.up = e.timeStamp;
-    });
-    wheel.addEventListener('pointerover', e => {
-      if (e.pointerType === 'mouse' && !(R && R.pv && (R.pv.aim || R.pv.pick)))
-        preview(/** @type {Element} */ (e.target).closest('[data-ra],[data-rb]'));
-    });
-    const endPress = e => {
-      // Still aiming, or another finger is.
-      if (R?.pv?.aim && (e.type === 'pointerout' || R.pv.aim.finger !== e.pointerId)) return;
-      if (R && R.pv && R.pv.pick) return; // waiting for an ally to be picked
-      if (R && (e.pointerType !== 'mouse' || e.type === 'pointerout')) R.pv = null;
-    };
-    ['pointerup', 'pointercancel', 'pointerout'].forEach(t => wheel.addEventListener(t, endPress));
-    wheel.addEventListener('contextmenu', e => e.preventDefault());
-    wheel.addEventListener('click', e => {
-      const b = /** @type {Element} */ (e.target).closest('button'),
-        u = raidWheelUnit();
-      if (!b || !u) return;
-      const d = b.dataset;
-      // A long press on a touch screen only shows the range; a quick tap casts.
-      // (Timed by when the finger lifted: a second finger's click is made here, maybe much later.)
-      const lifted = R.press?.up ?? e.timeStamp,
-        peek = R.press && !R.press.mouse && lifted - R.press.t > 400;
-      R.press = null;
-      // An aimed ability already swung when the thumb let go.
-      const aimed = R.aimed && R.aimed.id === d.ra && lifted - R.aimed.t < 800;
-      R.aimed = null;
-      if (aimed || (peek && (d.ra || d.rb))) return;
-      let m = '';
-      if (R.pv && R.pv.pick && d.ra !== R.pv.pick) R.pv = null; // another button gives up
-      if (potionTap(u, d)) {
-        if (d.pot) raidToast(t('potion.chosen', { what: POTION[d.pot].n }));
-        return raidHud();
-      }
-      if (d.rx === 'hit') m = raidHitNearest(u);
-      else if (d.ra) {
-        // Cast on an ally (Shield Bubble): the ring stays up until one is tapped; a second tap
-        // on the button gives up.
-        const a = raidAbilities(u).find(x => x.id === d.ra);
-        if (a && a.ring && a.ring.pick) {
-          const was = R.pv && R.pv.pick === d.ra;
-          R.pv = null;
-          m = was ? '' : raidCantCast(u, a) || '';
-          if (!was && !m) {
-            R.pv = { u, ring: a.ring, pick: d.ra };
-            m = t('raid.pickAlly');
-          }
-        } else {
-          m = raidCast(u, d.ra);
-          if (!m && a?.ring?.spot) teach('raid.teach.aim');
-        }
-      } else if (d.rb) {
-        const k = u.c.inv[+d.rb]?.k;
-        m = raidUseItem(u, +d.rb) || (POTION[k] ? potionGone(u, k) : '');
-      }
-      if (m) raidToast(m);
-      raidHud();
-    });
+    raidWheelBind(o);
   }
   packToggle(false);
   byId('rmsg').textContent = '';
@@ -481,67 +320,4 @@ export function raidHud(full) {
     g('rdone').onclick = raidClose;
   }
   streetHud(!!full);
-}
-function mistHud(r) {
-  const m = mistStatus(r);
-  const warning =
-    m.warned === m.hunt
-      ? `<span style="color:#ffd18d">${t('raid.mist.hunter', { left: Math.ceil(m.hunt - r.t) })}</span>`
-      : '';
-  const time = t(
-      m.night ? (m.lantern ? 'raid.mist.litNight' : 'raid.mist.night') : 'raid.mist.day',
-    ),
-    where = t(m.region === 'frost' ? 'raid.mist.reach' : 'raid.mist.woods', { rank: m.rank }),
-    sky = m.round
-      ? ' · ' + t('raid.mist.wx.round', { left: span((m.round.until - r.t) / m.hour) })
-      : inThick(r)
-        ? ' · ' + t('raid.mist.wx.thick')
-        : m.weather && m.weather !== 'Clear'
-          ? ' · ' + t('raid.mist.wx.' + m.weather)
-          : '',
-    gift = giftMul(r) > 1 ? ` · ⚔+${Math.round(giftMul(r) * 100 - 100)}%` : '',
-    // A trip from before trips lasted days counts down its seconds.
-    clock = m.short
-      ? t('raid.mist.recall', {
-          left: Math.floor(m.seconds / 60) + ':' + String(m.seconds % 60).padStart(2, '0'),
-        })
-      : t('raid.mist.left', { day: m.day, left: m.left }),
-    food = m.short
-      ? ''
-      : ' · ' +
-        t(
-          m.foodDays > 1
-            ? 'raid.mist.foodFor'
-            : m.foodDays
-              ? 'raid.mist.foodOne'
-              : 'raid.mist.foodNone',
-          { n: m.foodDays },
-        );
-  return `<b>${clock}</b><span>${time} · ${where}${sky}</span><span style="color:#87e8ff">◆ ${m.crystals}</span><span>🪵 ${m.wood} 🪨 ${m.stone} ⚔ ${m.gear.length}</span><span class="${m.short || m.foodDays ? '' : 'tired'}">🍞 ${m.rations}${food}</span><span class="${exhausted(m) ? 'tired' : ''}">${t(exhausted(m) ? 'raid.mist.tired' : 'raid.mist.fatigue', { n: Math.floor(m.fatigue || 0) })}${gift}</span>${warning}`;
-}
-
-// The job's place and how it stands. Its choice is on the card (js/findsview.js).
-function contractHud() {
-  const box = byId('rcontract');
-  const view = R.mist && !R.over ? contractView(R) : null;
-  raidHide(box, !view);
-  if (!view) return;
-  box.classList.toggle('complete', view.done);
-  const title = qs(box, 'b'),
-    hint = qs(box, 'span');
-  if (title.textContent !== view.title) title.textContent = view.title;
-  if (hint.textContent !== view.hint) hint.textContent = view.hint;
-}
-
-function packHud() {
-  const button = byId('rpack');
-  raidHide(button, !R.mist || R.over);
-  if (!button.hidden) {
-    const { weight, capacity, heavy } = loadInfo(R);
-    raidSay(button, `🎒 ${weight}/${capacity}`);
-    raidMark(button, 'title', t(heavy ? 'packui.heavy' : 'packui.title'));
-    button.classList.toggle('heavy', heavy);
-  }
-  packDraw();
-  raidMark(button, 'aria-expanded', String(packIsOpen()));
 }
