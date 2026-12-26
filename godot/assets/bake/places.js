@@ -43,8 +43,12 @@ const PLACES = {
     'cobblestoneAlternative.png',
     'planks.png',
     'roof-grey.png',
+    'town-bench.glb',
     'town-broken-fence.glb',
+    'town-lamp.glb',
+    'town-lantern-post.glb',
     'town-mossy-stone.glb',
+    'town-notice-board.glb',
     'town-tree-cypress.glb',
     'town-tree-square.glb',
   ],
@@ -78,14 +82,10 @@ const PLACES = {
   'stonebridge/characters': ['town-npc-blacksmith.glb', 'town-npc-guild-master.glb', 'trades.glb'],
   // (still: the ground and all that is built in code; pools: the light on the ground at night)
   'stonebridge/props': [
-    'town-bench.glb',
     'town-fountain.glb',
-    'town-lamp.glb',
-    'town-lantern-post.glb',
     'town-market-stall.glb',
     'town-market-stall-cloth.glb',
     'town-market-stall-herbs.glb',
-    'town-notice-board.glb',
     'grass.glb',
     'mist.glb',
     'pools.glb',
@@ -133,14 +133,15 @@ function sort(raw, made) {
   }
   fs.rmSync(raw, { recursive: true });
 }
-/** The folders of dir (godot/assets/models/) that hold models: "stonebridge/props"... Any other folder stops it. */
+/** The folders of dir (godot/assets/models/, or packs/) that hold models: "stonebridge/props"... Any other folder stops it. */
 function ownFolders(dir) {
+  if (!fs.existsSync(dir)) return [];
   const out = [];
   for (const top of fs.readdirSync(dir, { withFileTypes: true })) {
     if (!top.isDirectory()) {
       if (/\.(glb|gltf|fbx|obj|blend)$/i.test(top.name))
         throw new Error(
-          `${top.name} lies loose in godot/assets/models/: put it in one of the folders`,
+          `${top.name} lies loose in godot/assets/${path.basename(dir)}/: put it in one of the folders`,
         );
       continue;
     }
@@ -150,13 +151,13 @@ function ownFolders(dir) {
       if (sub.name.startsWith('.')) continue;
       if (!sub.isDirectory() || !allowed.includes(sub.name))
         throw new Error(
-          `godot/assets/models/${here}: only ${allowed.join(', ')} belong in ${top.name}/`,
+          `godot/assets/${path.basename(dir)}/${here}: only ${allowed.join(', ')} belong in ${top.name}/`,
         );
       const files = fs.readdirSync(path.join(dir, here)).filter(f => !f.startsWith('.')),
         odd = files.filter(f => !/^[a-z0-9-]+\.glb$/.test(f));
       if (odd.length)
         throw new Error(
-          `godot/assets/models/${here}: ${odd.join(', ')}: a model is one .glb file, its name in small letters, digits and "-"`,
+          `godot/assets/${path.basename(dir)}/${here}: ${odd.join(', ')}: a model is one .glb file, its name in small letters, digits and "-"`,
         );
       if (files.length) out.push(here);
     }

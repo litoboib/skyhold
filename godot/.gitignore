@@ -4,3 +4,9 @@ android/
 assets/made/
 # The rules' tables, written from js/ (npm run export-data -- godot/data)
 data/
+
+# The owner's original models (30 to 150 MB each) stay out of the repository, which is public: only the shrunk copies
+# in assets/packs/ are committed.
+assets/models/**/*.*
+!assets/models/**/.gitkeep
+!assets/models/.gdignore

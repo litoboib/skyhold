@@ -16,7 +16,7 @@ const fs = require('fs'),
 const ROOT = path.join(__dirname, '../../..'),
   MADE = path.join(ROOT, 'godot/assets/made'),
   RAW = path.join(MADE, 'raw'), // (all that is made, before it is sorted)
-  OWN = path.join(ROOT, 'godot/assets/models'),
+  OWN = path.join(ROOT, 'godot/assets/packs'), // (the owner's models, shrunk by shrink.mjs)
   PACKS = path.join(ROOT, 'assets/packs'),
   places = require('./places.js'),
   lib = require(path.join(ROOT, 'tests/lib.js'));
@@ -253,6 +253,7 @@ async function bodies() {
 (async () => {
   // (Asked first, before anything is taken away.)
   places.known(fs.readdirSync(PACKS).filter(f => f.endsWith('.glb')));
+  await (await import('./shrink.mjs')).shrink(path.join(ROOT, 'godot/assets/models'), OWN);
   const own = places.ownFolders(OWN);
   // This script's own folder; trial/ is what tools/godot-check/scenes/ wrote down.
   fs.mkdirSync(MADE, { recursive: true });
