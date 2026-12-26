@@ -61,9 +61,8 @@ for questions that are only sums (star odds by depth).
   death could not be written down (a full phone) and the fight must wait; `death:unsaved` says who.
 - **The battle side sets** `St.battle`, `St.trip`, `St.trip_fits`, `St.mend_trip`, and hands `aftermath.gd` and
   `trip.gd` plain facts: `{mode, LS, units: [{c, name, hp, max, dead, foe}], gobs, killed, used, saves, haul}`.
-- **The time of day** has one switch, `Clock.follow_phone` in `clock.gd`. `true`, in force until the owner decides: the town
-  follows the phone's time zone, as today's game does. `false`: it keeps the zone it was founded in. Choose before anyone
-  keeps a town: a change shifts the hours of a saved one. Only `clock.gd` turns a moment into an hour or a day.
+- **The time of day** is the phone's, wherever it is, as in today's game (the owner's decision, 26 December 2026). Only
+  `clock.gd` turns a moment into an hour or a day.
 - **Summer time:** today's game asks the phone for the offset on the town's own date. Godot only knows it for now, so where
   summer time exists the town's hours can be one off from today's game for part of the year, unless a scene sets
   `Device.offset` to ask the phone (or the browser) for a given date.

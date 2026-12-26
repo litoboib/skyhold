@@ -2,29 +2,21 @@ extends "res://rules/core/clock.gd"
 ## The world clock (js/clock.js; the clock itself is core/clock.gd). One game day lasts one real hour
 ## of play, and the world only moves while the game is open.
 ##
-## World times are ms since 1970. What hour and day they are is read here and nowhere else.
+## World times are ms since 1970. What hour and day they are is read here and nowhere else, in the
+## phone's own time zone, wherever it is (the owner's decision, 26 December 2026).
 
 const Device := preload("device.gd")
 const HOUR := 3600000.0
 const DAY := 86400000.0
 
-## Whose time of day the town keeps (the owner's to decide; choose before the first town is kept, for a
-## change shifts the hours of a town already saved):
-## true: the phone's time zone, wherever it is, as in the web game.
-## false: the time zone the town was founded in, for good (state.gd: fresh), read as UTC from then on.
-static var follow_phone := true
-
-
 ## A moment as the town's own wall clock shows it, in ms.
 static func local(time: float) -> float:
-	return time + (Device.zone(time) if follow_phone else 0.0)
+	return time + Device.zone(time)
 
 
 ## The moment the day of `time` began.
 static func midnight(time: float) -> float:
 	var day := floorf(local(time) / DAY) * DAY
-	if not follow_phone:
-		return day
 	# (The clocks may have changed since.)
 	return day - Device.zone(day - Device.zone(time))
 
