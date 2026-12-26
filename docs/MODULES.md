@@ -268,5 +268,5 @@ Cut by moving code only:
 
 ## Close to the limit, to watch
 
-Counted without imports: `pictothings.js` 527, `game.js` about 510. The first is small drawings, one for
-each thing; the second is the list of all files. Neither needs a cut now.
+Counted without imports: `stonebridge.js` 543 (the town's layout, one of the rules files), `pictothings.js`
+527 (small drawings, one for each thing). Every other file is under 500.
