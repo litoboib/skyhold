@@ -239,8 +239,18 @@ func _fill_one(path: PackedVector2Array) -> void:
 			if side * s < 0:
 				bent = true
 			side = s
+	# (With its rim a tiny shape is larger than it should be: as much fainter.)
+	var small := 1.0
+	var dots := absf(area) / 2 * _scale * _scale
+	if rim > 0 and dots < 30:
+		var round_it := 0.0
+		for i in n:
+			round_it += path[i].distance_to(path[(i + 1) % n]) * _scale
+		small = dots / (dots + round_it * rim / 2)
 	for p in path:
-		_corner(p, _tone(p))
+		var c := _tone(p)
+		c.a *= small
+		_corner(p, c)
 	var inside := PackedInt32Array()
 	if bent:
 		inside = Geometry2D.triangulate_polygon(path)
@@ -345,6 +355,13 @@ func _line(path: PackedVector2Array, closed: bool) -> void:
 	var c := line
 	c.a *= alpha
 	var half := wide / 2
+	if round_joints and c.a > 0.99 and wide > 4 and n > 2:
+		# Each stretch for itself, joined by rounds.
+		for i in n if closed else n - 1:
+			_line([clean[i], clean[(i + 1) % n]], false)
+		for p in clean:
+			_disc(p, half, c)
+		return
 	if n < 2:
 		if n and round_ends:
 			_disc(clean[0], half, c)
@@ -378,9 +395,6 @@ func _line(path: PackedVector2Array, closed: bool) -> void:
 	if round_ends and not closed:
 		_cap(clean[0], clean[0] - clean[1], half, c)
 		_cap(clean[n - 1], clean[n - 1] - clean[n - 2], half, c)
-	if round_joints and c.a > 0.99 and wide > 4:
-		for p in clean:
-			_disc(p, half, c)
 
 
 # Half a round at the end of a line.

@@ -26,6 +26,7 @@ var field := false  ## a town's defense, by day
 var time := 0.0
 var look := Vector3.INF
 var props: BattleProps
+var camp: Camp
 var fighters: Fighters
 var marks: FloorMarks
 var over: Overlay
@@ -69,6 +70,7 @@ func show_battle(battle: Dictionary) -> void:
 	if town:
 		_part(RuinedTown.new(self))
 	props = _part(BattleProps.new(self))
+	camp = _part(Camp.new(self))
 	marks = _part(FloorMarks.new(self))
 	fighters = _part(Fighters.new(self))
 	over = _part(Overlay.new(self))
@@ -164,6 +166,7 @@ func step(dt: float, still := false) -> void:
 	_fog()
 	for a in _apart:
 		a.node.visible = sees_box(a.box)
+	camp.step()
 	_light(at)
 	props.step(dt)
 	fighters.step(dt, gone)
@@ -205,6 +208,9 @@ func _light(at: Vector3) -> void:
 		light.spot(at + Vector3(-2.5, 7, 3.5), at + Vector3(0, 0, -0.5), Paint.light(Color.hex(0xffd8a8ff), SPOT), 0.62, 0.85, 22)
 	var lamp_at := at + Vector3(0, 1.7, 0)
 	var bright: float = LAMP * (1 + sin(R.t * 7) * 0.04)
+	if camp.visible:
+		lamp_at = camp.lamp()
+		bright *= 1.12 + 0.12 * sin(19 * R.t)
 	light.lamp(0, lamp_at, LIGHT * Fray.S * 1.8 / (0.8 if town else 1.0), Paint.light(Color.hex(0xffb877ff), bright), 1.4)
 	var n := 1
 	shown_lights = props.lit(at)

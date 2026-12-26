@@ -86,10 +86,10 @@ func _heap(c: Dictionary) -> void:
 	for i in 3:
 		var y := 0.28 if i == 2 else 0.11
 		var z := -0.6 if i == 2 else -0.7 + i * 0.2
-		logs.add(Shapes.tube(0.102, 0.102, 0.65, 7), Shapes.hue(0x7d5a3b), Transform3D(Basis(Vector3.BACK, PI / 2), Vector3(-0.25, y, z)))
+		logs.add(Shapes.tube(0.102, 0.102, 0.65, 7), Color.WHITE, Transform3D(Basis(Vector3.BACK, PI / 2), Vector3(-0.25, y, z)))
 		rocks.add(Shapes.ball(0.22, 5, 3), Shapes.hue(0x95a9ad), Transform3D(Basis(Vector3.UP, i), Vector3(0.23 + 0.15 * (i % 2), 0.12 + 0.1 * i, -0.7 + 0.14 * (i % 2))))
 	var paint := Paint.make({corners = true, fogged = true, open = true})
-	_battle.thing(logs.mesh(), paint, lid, Transform3D.IDENTITY, false)
+	_battle.thing(logs.mesh(), _battle.stone("planks", 0x9a7a58, {fogged = true, open = true}), lid, Transform3D.IDENTITY, false)
 	_battle.thing(rocks.mesh(), paint, lid, Transform3D.IDENTITY, false)
 	var gem := Shapes.new()
 	gem.add(Shapes.ball(0.14, 4, 2), Shapes.hue(0xa0ffdd), Transform3D(Basis.from_scale(Vector3(1, 1.45, 1)), Vector3(0, 0.83, -0.6)))

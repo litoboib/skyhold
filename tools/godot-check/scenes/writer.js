@@ -4,14 +4,15 @@ const fs = require('fs'),
   ROOT = path.join(__dirname, '../../..'),
   lib = require(path.join(ROOT, 'tests/lib.js'));
 
-/** A page of today's game, with a party of three on dungeon level 1 (the goblin town) that stands still. */
-async function fightPage() {
+/** A page of today's game, with a party of three on dungeon level 1 (the goblin town) that stands still.
+ * mist: what they packed, for a trip into the Mist instead. */
+async function fightPage(mist = false) {
   const page = await lib.open({ viewport: { width: 844, height: 390 }, touch: true, seed: 11 });
   await lib.newGame(page, 1);
   await lib.inStreets(page);
   await page.waitForFunction(() => Object.keys(T3.rigs).length > 3);
   await page.evaluate(writer);
-  await page.evaluate(async () => {
+  await page.evaluate(async mist => {
     SET.gfx = 'medium';
     gfxApply();
     const kit = {
@@ -38,13 +39,14 @@ async function fightPage() {
     S.bench = [];
     S.unlocked = 5;
     RUN.busy = 0;
-    fight(1);
+    if (mist) Object.assign(S.res, { food: 200, wood: 50 });
+    fight(1, mist);
     if (!R) throw new Error('No fight');
     cancelAnimationFrame(R.raf);
     d3Draw();
     // (its stone, wood and skins load after the first picture)
     await new Promise(done => setTimeout(done, 1500));
-  });
+  }, mist);
   return page;
 }
 

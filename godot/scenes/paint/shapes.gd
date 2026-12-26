@@ -115,6 +115,7 @@ static func tube(top: float, foot: float, h: float, sides: int) -> Array:
 	var p := PackedVector3Array()
 	var n := PackedVector3Array()
 	var t := PackedInt32Array()
+	var uv := PackedVector2Array()
 	var slope := (foot - top) / h
 	for row in 2:
 		for i in sides + 1:
@@ -122,6 +123,7 @@ static func tube(top: float, foot: float, h: float, sides: int) -> Array:
 			var r := foot if row else top
 			p.append(Vector3(r * sin(a), -h / 2 if row else h / 2, r * cos(a)))
 			n.append(Vector3(sin(a), slope, cos(a)).normalized())
+			uv.append(Vector2(float(i) / sides, row))
 	for i in sides:
 		var a := i
 		var b := sides + 1 + i
@@ -135,14 +137,16 @@ static func tube(top: float, foot: float, h: float, sides: int) -> Array:
 			continue
 		var mid := p.size()
 		p.append(Vector3(0, h / 2 * side, 0))
+		uv.append(Vector2(0.5, 0.5))
 		n.append(Vector3(0, side, 0))
 		for i in sides + 1:
 			var a := TAU * i / sides
 			p.append(Vector3(r * sin(a), h / 2 * side, r * cos(a)))
+			uv.append(Vector2(cos(a), sin(a) * side) / 2 + Vector2(0.5, 0.5))
 			n.append(Vector3(0, side, 0))
 		for i in sides:
 			t.append_array([mid + 1 + i, mid + 2 + i, mid] if side > 0 else [mid + 2 + i, mid + 1 + i, mid])
-	return [p, n, t]
+	return [p, n, t, uv]
 
 
 static func cone(r: float, h: float, sides: int) -> Array:

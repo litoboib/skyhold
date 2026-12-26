@@ -9,6 +9,8 @@ var shown: Array[Dictionary] = []  ## who is on the screen and where: o, unit, p
 ## The bottom edge of the message at the top of the screen, and how wide it is (ui/ says; none: an empty one). The
 ## boss's bar, casts and fuses that it would hide show just under it.
 var said := Rect2()
+## The chest or door close enough to open (js/nearby.js says which; ui/ asks the rules): x, y, r, name. None: {}.
+var near := {}
 var _battle: Battle
 var _face := Node2D.new()
 var _edges := ColorRect.new()
@@ -76,6 +78,8 @@ func _draw_face() -> void:
 			var tip := _battle.screen(camp.x + 52, 2.5, camp.y - 10)
 			_standard(x, camp, foot, clampf((foot.y - tip.y) / 67, 0.65, 1.25))
 	loot.draw(x, scr, _font, 12 * Fray.writing)
+	if near:
+		_near(x)
 	SupportMarks.banners(x, scr, crowd)
 	for u: Dictionary in R.units:
 		_champion(x, u, crowd)
@@ -109,6 +113,24 @@ func _clear(p: Vector2, up: float) -> Vector2:
 	if said.size and p.x + 30 > said.position.x and p.x - 30 < said.end.x and p.y > 0:
 		return Vector2(p.x, maxf(p.y, said.end.y + up))
 	return p
+
+
+# A blue ring under what is close enough to open, and its name over it (nearMark in js/nearby.js).
+func _near(x: Pen) -> void:
+	var c := _battle.screen(near.x, 0, near.y)
+	var r := maxf(10, c.distance_to(_battle.screen(near.x + near.r, 0, near.y)))
+	var pulse := 0.75 + 0.25 * sin(_battle.time * 1000 / 220) if Fray.moves else 1.0
+	x.begin()
+	x.oval(c.x, c.y, r, r * 0.55)
+	for w: Array in [[11.0, 0.1], [7.0, 0.15], [3.0, pulse]]:
+		x.wide = w[0]
+		x.line = Color(Pen.hue("#78beff" if w[0] == 3.0 else "#6fb6ff"), w[1])
+		x.stroke()
+	var top := _battle.screen(near.x, 1.4, near.y) - Vector2(0, 13)
+	var wide := _font.get_string_size(near.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 14
+	x.ink = Pen.hue("rgba(10,8,6,.75)")
+	x.fill_rect(top.x - wide / 2, top.y - 9, wide, 18)
+	x.words(near.name, top.x, top.y, _font, 12, Color.WHITE)
 
 
 func _champion(x: Pen, u: Dictionary, crowd: bool) -> void:

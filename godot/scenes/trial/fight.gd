@@ -1,7 +1,10 @@
 ## TRIAL: a fight on dungeon level 1, written down from today's game (tools/godot-check/scenes/battle.js) and shown
 ## again and again, until the rules' own battles are here. For the helpers: --  fight at=150 shot=file.png
-## (file=marks at=3: the pages of tools/godot-check/scenes/marks.js)
+## (file=mist: a trip into the Mist, by mist.js beside it; file=marks at=3: the pages of marks.js)
+class_name Fight
 extends Node3D
+
+static var record := "fight"  ## which one is shown: the goblin town, or "mist"
 
 var battle := Battle.new()
 var asked := Asked.all()
@@ -18,7 +21,8 @@ var _times: Array[float] = []
 
 
 func _ready() -> void:
-	var file := FileAccess.get_file_as_string(Models.MADE + "battle/%s.json" % asked.get("file", "fight"))
+	record = asked.get("file", record)
+	var file := FileAccess.get_file_as_string(Models.MADE + "battle/%s.json" % record)
 	var data: Dictionary = JSON.parse_string(file)
 	_frames = data.frames
 	_every = data.every
@@ -41,6 +45,8 @@ func _ready() -> void:
 	box.visible = not asked.has("shot")
 	Asked.buttons(box, [
 		["Town", func() -> void: get_node("/root/Main").show_place(load("res://scenes/trial/walk.tscn"))],
+		["Battle", open.bind(self, "fight")],
+		["Mist", open.bind(self, "mist")],
 		["Again", _restart],
 		["Shadows", func() -> void: battle.light.shadows = not battle.light.shadows],
 		["Sharpness", func() -> void:
@@ -56,6 +62,12 @@ func _ready() -> void:
 		_shoot()
 	elif asked.has("time"):
 		_clock()
+
+
+## Shows one of the records instead of what is on the screen.
+static func open(from: Node, which: String) -> void:
+	record = which
+	from.get_node("/root/Main").show_place(load("res://scenes/trial/fight.tscn"))
 
 
 func _open(v: Variant) -> Variant:
@@ -103,6 +115,16 @@ func _next() -> void:
 	for h: Array in f[1]:
 		battle.heard("loot" if h[0] == "loot" else h[0], h.slice(1).map(_open))
 	_all[_root].speed = 1
+	battle.over.near = _near()
+
+
+# A closed chest close to the leader (what the rules will tell ui/, and ui/ the battle).
+func _near() -> Dictionary:
+	var R := _all[_root]
+	for c: Dictionary in R.map.chests:
+		if R.get("lead") and not c.get("open") and Fray.apart(c, R.lead) < 90 and Fray.seen(c):
+			return {x = c.x, y = c.y, r = 16, name = "Treasure chest"}
+	return {}
 
 
 func _between(k: float) -> void:
@@ -150,7 +172,7 @@ func _shoot() -> void:
 		while _n < int(at):
 			_next()
 			# (the fallen of the last page come to rest)
-			for i in 60 if asked.has("file") and _n == 9 else ceili(_every / 0.07):
+			for i in 60 if record == "marks" and _n == 9 else ceili(_every / 0.07):
 				battle.step(minf(_every, 0.05))
 			if _n % 10 == 0:
 				await get_tree().process_frame

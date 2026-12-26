@@ -1,6 +1,7 @@
 ## Joins many pieces of the building kit into few meshes, one for each paint (t3Batch in js/town3dkit.js).
 class_name Batch
 
+const LEAVES := "tree"  ## a tree is a cut-out picture, seen from both sides, with a little light of its own
 const TILES := "roof"  ## the kit's roof tiles: they take a colour of their own
 
 static var _kit := {}
@@ -24,8 +25,9 @@ func put(what: String, at: Transform3D, tint := "") -> void:
 	for p: Array in kit().get(what, []):
 		var tiles := what.begins_with(TILES) and tint != "" and _roof(p)
 		var key := str((p[2] as Texture2D).get_rid() if p[2] else RID()) + (tint if tiles else "")
+		var leaves := what.begins_with(LEAVES)
 		if not _by.has(key):
-			_by[key] = {picture = p[2], tint = tint if tiles else "", spots = PackedVector3Array(), faces = PackedVector3Array(), uvs = PackedVector2Array(), index = PackedInt32Array()}
+			_by[key] = {picture = p[2], leaves = leaves, tint = tint if tiles else "", spots = PackedVector3Array(), faces = PackedVector3Array(), uvs = PackedVector2Array(), index = PackedInt32Array()}
 		var b: Dictionary = _by[key]
 		var here := at * (p[1] as Transform3D)
 		var way := here.basis.inverse().transposed()
@@ -69,6 +71,8 @@ func done(more := {}) -> Array[Array]:
 		var mesh := ArrayMesh.new()
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 		var what := {picture = b.picture, crisp = true}
+		if b.leaves:
+			what.merge({cut = 0.5, both = true, glow = Paint.light(Color.hex(0x2e4220ff))})
 		if b.tint:
 			var c := Color(b.tint).srgb_to_linear().lerp(Color.WHITE, 0.15) * 1.25
 			what.picture = load(Models.MADE + "battle/roof-grey.png")
