@@ -11,6 +11,7 @@ import { act } from './map.js';
 import { chamberParts } from './mappanel.js';
 import { draw } from './ui.js';
 import { playMinLeft, worldNow } from './clock.js';
+import { page } from './pages.js';
 
 // The diagrams use the same offsets as the entrance and marching code.
 function tacticsPanel(plan, slots) {
@@ -116,3 +117,15 @@ export function bindRecruit(el) {
     e.onclick = () => act(e.dataset.act || '');
   });
 }
+
+// The Party page (js/pages.js).
+page('party', 'partyv', 'tu', el => {
+  el.innerHTML = partyHtml();
+  bindParty(el);
+});
+
+// The Recruit page (js/pages.js).
+page('recruit', 'recruitv', '', el => {
+  el.innerHTML = recruitHtml();
+  bindRecruit(el);
+});

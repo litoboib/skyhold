@@ -1,5 +1,6 @@
 // The flat map of Stonebridge and the guide's tip that floats over its top left: the map opens with
-// the Great Square's name clear of the tip, at every text size, until a finger moves the map.
+// the Great Square's name clear of the tip, at every text size, until a finger moves the map. And the
+// cards of what to build along its foot: the lot they are for stays in sight.
 const { withPage, newGame, eq, ok } = require('./lib');
 
 // How the tip and the square's name lie: [whether one is over the other, both are on the screen].
@@ -37,6 +38,38 @@ module.exports = Object.fromEntries([
         }),
     ]),
   ),
+  ...[
+    [640, 360],
+    [844, 390],
+    [840, 640],
+  ].map(([width, height]) => [
+    `the lot being built on is never under the cards of what to build (${width}x${height})`,
+    () =>
+      withPage({ viewport: { width, height }, touch: true }, async page => {
+        await newGame(page, 3);
+        await openMap(page, 1);
+        const r = await page.evaluate(() => {
+          const under = [];
+          let n = 0;
+          S.plots.forEach((p, i) => {
+            if (p) return;
+            UI.msel = null;
+            UI.mscroll = null;
+            draw();
+            UI.msel = i;
+            draw();
+            const lot = document.querySelector('.sbp.on'),
+              cards = document.querySelector('.bb:not(.slim)');
+            if (!lot || !cards) return;
+            n++;
+            const a = lot.getBoundingClientRect();
+            if (a.bottom > cards.getBoundingClientRect().top) under.push(i);
+          });
+          return [n > 5, under];
+        });
+        eq(r, [true, []]);
+      }),
+  ]),
   [
     'larger text chosen with the map open still leaves the name clear, and a dragged map stays where it was put',
     () =>

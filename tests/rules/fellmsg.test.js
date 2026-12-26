@@ -71,6 +71,39 @@ module.exports = {
       });
       eq(r, { during: true, after: ['second', true], again: true });
     }),
+  'a job’s answer that cannot be given is said after the news of the fall, not over it': () =>
+    withGame({ seed: 'fell' }, async game => {
+      await game.found(0);
+      const r = await game.evaluate(() => {
+        S.res.food = 90;
+        S.noticeRoll = 2;
+        fight(1, { region: 'woods', contract: 'trade' });
+        byItself(R, false);
+        R.speed = 1;
+        R.gobs = [];
+        R.mist.wood = 0; // (to barter takes three wood)
+        const why = jobChoices(R)[0].why;
+        // Said at once with nobody fallen...
+        const plain = [chooseEvent(R, 0), R.msg === why];
+        R.msgT = 0;
+        // ...and with the leader just fallen, after that has had its time.
+        Object.assign(R.lead, { hp: 0, dead: true });
+        raidStep(0.05);
+        const fell = R.msg;
+        const no = chooseEvent(R, 0);
+        const during = R.msg === fell && fell === R.fellMsg && R.msgT > 0;
+        for (let i = 0; i < 70 && R.msg === fell; i++) raidStep(0.05);
+        return { kind: R.mist.contract.kind, why: !!why, plain, no, during, after: R.msg === why };
+      });
+      eq(r, {
+        kind: 'trade',
+        why: true,
+        plain: [false, true],
+        no: false,
+        during: true,
+        after: true,
+      });
+    }),
   'with nobody fallen a red circle warns as before': () =>
     withGame({ seed: 'fell' }, async game => {
       await game.evaluate(fallen);

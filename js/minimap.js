@@ -7,6 +7,7 @@ import { t } from './text.js';
 import { byId, ctx2d, qs } from './dom.js';
 import { R, RCOL } from './raid.js';
 import { delveVis } from './delve.js';
+import { raidHide } from './raidcontrol.js';
 import { raidToast } from './raidfight.js';
 import { hunted } from './tripgear.js';
 import { farNow, farTap } from './findsview.js';
@@ -112,7 +113,7 @@ const keep = (/** @type {number} */ at, /** @type {number} */ size, /** @type {n
 /** Draws the open map; called with the battle's other screen updates, and as it is dragged. */
 export function miniDraw() {
   const box = byId('rmini');
-  byId('rmapb').hidden = !miniOn();
+  raidHide(byId('rmapb'), !miniOn());
   if (!miniOn()) box.hidden = true;
   if (box.hidden || !R) return;
   const fight = hunted(R);

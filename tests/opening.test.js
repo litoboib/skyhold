@@ -139,7 +139,10 @@ module.exports = {
         await look('the guard');
         await tap(page, 'fight');
         await page.waitForFunction(() => R?.mode === 'street' && R.street);
-        const seen = [];
+        const seen = [],
+          // (The goblins left of all five, as every other battle counts them.)
+          count = () => page.evaluate(() => (raidHud(true), byId('rtop').textContent.slice(-3)));
+        eq(await count(), '5/5', 'five to come');
         for (const k of ['strike', 'skill', 'dash', 'done']) {
           const w = await wrong(page, '#raid');
           if (w.length) bad['street before ' + k] = w;
@@ -148,6 +151,7 @@ module.exports = {
         eq(seen, ['strike', 'skill', 'dash', 'done'], 'the lessons');
         await play(page);
         ok(await page.evaluate(() => R.won && !R.units[0].dead), 'the street holds');
+        eq(await count(), '0/5', 'none left');
         const w = await wrong(page, '#rres');
         if (w.length) bad['the end'] = w;
         // (What lies behind the button that stays in sight is the panel's own color.)

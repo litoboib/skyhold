@@ -34,12 +34,18 @@ export function dWalk(x, y, hero) {
 }
 // A clear line of sight (and of fire) from a to b. Closed doors block it.
 export function dClear(a, b, short = 0) {
-  if (!R.map.grid) return true;
+  const { grid, dcell, doors, cols, rows } = R.map;
+  if (!grid) return true;
   const d = rdist(a, b),
     n = Math.floor((d - short) / 12);
+  // (dWalk at every step, written out: this is asked hundreds of times as the party looks around)
   for (let i = 1; i <= n; i++) {
-    const t = (i * 12) / d;
-    if (!dWalk(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t)) return false;
+    const t = (i * 12) / d,
+      c = Math.floor((a.x + (b.x - a.x) * t) / DCELL),
+      r = Math.floor((a.y + (b.y - a.y) * t) / DCELL);
+    if (c < 0 || r < 0 || c >= cols || r >= rows || !grid[r * cols + c]) return false;
+    const door = dcell[r * cols + c];
+    if (door >= 0 && !doors[door].open) return false;
   }
   return true;
 }

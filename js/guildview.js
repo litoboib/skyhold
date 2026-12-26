@@ -12,6 +12,7 @@ import { thirtyBind, thirtyHtml } from './thirtyview.js';
 import { ico } from './unitsview.js';
 import { draw } from './ui.js';
 import { MAP_BUTTONS } from './buttons.js';
+import { page } from './pages.js';
 
 // Whether champion c can go: away already, still resting, or ready.
 /** @param {Champion} c */
@@ -86,4 +87,10 @@ MAP_BUTTONS.on('openwild contracts', (_, a) => {
   if (a === 'contracts') posting.open = true;
   UI.tab = 'wild';
   UI.msel = null;
+});
+
+// The Explorers' Guild's page (js/pages.js).
+page('wild', 'wild', 'tt', el => {
+  el.innerHTML = guildHtml();
+  bindGuild(el);
 });
