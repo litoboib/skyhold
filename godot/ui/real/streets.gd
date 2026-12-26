@@ -16,6 +16,7 @@ const D := preload("res://rules/town/data.gd")
 const J := preload("res://rules/town/js.gd")
 const St := preload("res://rules/town/state.gd")
 const Acts := preload("res://rules/town/acts.gd")
+const Keepers := preload("res://rules/town/keepers.gd")
 const Moments := preload("res://rules/town/moments.gd")
 const Places := preload("res://rules/town/townplaces.gd")
 const Units := preload("res://rules/town/units.gd")
@@ -34,7 +35,6 @@ const PASSING := 9.0  # people this near may say something
 # The nearest and the furthest the camera goes, and where it starts: there a champion is as tall on the screen as the
 # hero of Diablo Immortal is in its towns, 15% of its height (the owner, 26 December 2026, with a picture of each).
 const LENS := [0.7, 2.5, 0.92]
-const BAKER_AT := [[150, 7.5], [210, 7.5], [120, 9], [240, 9]]
 
 var g: Node  # game.gd
 var away := false  # a battle has the screen
@@ -45,6 +45,7 @@ var hero: Figure
 var you := {}  # the champion the player walks as
 var at := START
 var path: Array[Vector2] = []
+var _search: Ways.Search  # the way being looked for
 var yaw := PI
 var push := Vector2.ZERO  # the stick's way
 var sel := {}  # where they are going, or stand: { p: a place }, { man: a name } or { mark, door, name }
@@ -90,7 +91,7 @@ func _init(of: Node) -> void:
 func _ready() -> void:
 	town.zoom = LENS[2]
 	add_child(town)
-	ways = Ways.new(town.ground)
+	ways = Ways.new()
 	crowd = Strollers.new(ways)
 	town.look = Vector3(at.x, town.ground.height(at.x, at.y), at.y)
 	show_town(false)
@@ -305,18 +306,13 @@ func _find_places() -> void:
 		places.append(p)
 	crowd.stalls = []
 	var count := {}
-	for placed: Array in D.PLACES.placed:
-		if not Chat.PROPS.has(placed[0]):
-			continue
-		var is_a: Array = Chat.PROPS[placed[0]]
-		var m := placed.slice(1)
-		var d := Places.place_door({model = placed[0], m = m, at = [0, 0]})
-		count[is_a[0]] = count.get(is_a[0], 0) + 1
-		var p := {key = "prop-" + is_a[0], prop = is_a[0], sign = is_a[1], name = C.t(is_a[2]), door = Vector2(d.x, d.z), box = _box(m, D.PLACES.models[placed[0]].box), nth = count[is_a[0]]}
+	for o: Dictionary in Places.props():
+		count[o.k] = count.get(o.k, 0) + 1
+		var p := {key = "prop-" + o.k, prop = o.k, sign = Places.PROPS[o.k].e, name = o.n, door = Vector2(o.x, o.z), box = _box(o.m, D.PLACES.models[o.model].box), nth = count[o.k]}
 		p.mid = Vector2(p.box.get_center().x, p.box.get_center().z)
 		places.append(p)
-		if Places.STALLS.has(is_a[0]):
-			crowd.stalls.append([p.door, p.mid, is_a[0]])
+		if Places.STALLS.has(o.k):
+			crowd.stalls.append([p.door, p.mid, o.k])
 
 
 # ---------- going somewhere ----------
@@ -324,6 +320,7 @@ func _find_places() -> void:
 func stand(where: Vector2) -> void:
 	at = where
 	path = []
+	_search = null
 	arrive = false
 	guided = false
 	_stuck = false
@@ -356,9 +353,8 @@ func _to(door: Vector2, with_words: bool) -> void:
 	guided = with_words
 	arrive = true
 	_stuck = false
-	path = ways.route(at, door)
-	if path.is_empty():
-		_there()
+	path = []
+	_search = ways.find(at, door, true)
 	_again()
 
 
@@ -458,6 +454,7 @@ func _process(dt: float) -> void:
 	var mine: bool = g.stage.shown[0] == "street"
 	var quiet: bool = not mine or g.stage.shown_over[0] != "" or g.stage.turn != null
 	var was := at
+	ways.look()
 	if not quiet:
 		_t += dt
 		_walk(dt)
@@ -492,6 +489,7 @@ func _now() -> String:
 func _walk(dt: float) -> void:
 	if push:
 		path = []
+		_search = null
 		arrive = false
 		guided = false
 		if sel or guide or picking or talk or panel:
@@ -504,6 +502,13 @@ func _walk(dt: float) -> void:
 			crowd.talking = null
 		at = ways.steer(at, push.rotated(-town.turn) * SPEED * dt)
 		return
+	if _search:
+		if not _search.done:
+			return
+		path = _search.way
+		_search = null
+		if path.is_empty():
+			return _there()
 	if path.is_empty():
 		return
 	while path and at.distance_to(path[0]) < 0.12:
@@ -516,11 +521,11 @@ func _walk(dt: float) -> void:
 		# (Stopped short: looks for a way again from here, once.)
 		var goal: Vector2 = path[-1]
 		path = []
-		if not _stuck:
-			path = ways.route(at, goal)
-		_stuck = true
-		if path.is_empty():
+		if _stuck:
 			_there()
+		else:
+			_search = ways.find(at, goal, true)
+		_stuck = true
 	else:
 		_stuck = false
 	at = on
@@ -615,7 +620,7 @@ func _names() -> void:
 	for k: Dictionary in _keepers():
 		if k.far < 40 and town.sees_body(Vector3(k.at.x, town.ground.height(k.at.x, k.at.y), k.at.y)):
 			var p := _screen(k.at.x, 1.5, k.at.y)
-			var on: bool = shop and k.k == shop.k
+			var on: bool = shop and k.k == shop.at
 			heads.append({t = k.name, post = k.post, x = p.x, y = p.y - 5, lit = on, far = -1.0 if on else k.far})
 	heads.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.far < b.far)
 	heads.resize(mini(heads.size(), 6 if page.size.y < 420 else 10))
@@ -635,11 +640,11 @@ func _names() -> void:
 func _keepers() -> Array:
 	var out := []
 	for k: Dictionary in town.data.keepers:
-		var is_a: Dictionary = Chat.KEEPERS[{"npc-guild-master": "explorers-guild", "npc-blacksmith": "blacksmith"}.get(k.model if k.model else "", "budget-inn")]
+		var is_a: Dictionary = Keepers.KEEPERS.filter(func(o: Dictionary) -> bool: return o.get("model", "") == (k.model if k.model else ""))[0]
 		var spot := Vector2(k.at[0], k.at[2])
-		out.append(Chat.called(is_a).merged({t = "", at = spot, far = spot.distance_to(at), k = is_a.k}))
+		out.append(Chat.called(is_a).merged({t = "", at = spot, far = spot.distance_to(at), k = is_a.at}))
 	if _baker != Vector2.INF:
-		out.append(Chat.called(Chat.BAKER).merged({t = "", at = _baker, far = _baker.distance_to(at), k = "baker"}))
+		out.append(Chat.called(Keepers.BAKER).merged({t = "", at = _baker, far = _baker.distance_to(at), k = "baker"}))
 	return out
 
 
@@ -697,7 +702,7 @@ func _calls() -> void:
 		if sel.has("man"):
 			_called[sel.man] = _t + CALL.again
 		elif sel.has("p") and talk:
-			_called["keeper " + Chat.keeper_of(sel.p).get("k", "")] = _t + CALL.again
+			_called["keeper " + Chat.keeper_of(sel.p).get("at", "")] = _t + CALL.again
 		call = {}
 		return
 	if call:
@@ -718,9 +723,9 @@ func _calls() -> void:
 			continue
 		for p in places:
 			var who := Chat.keeper_of(p)
-			if who and who.k == k.k:
+			if who and who.at == k.k:
 				reach = k.far
-				best = {id = "keeper " + k.k, c = Chat.face(who), name = k.name if k.name else k.post, words = Chat.keeper_words(who, "call", p.q)}
+				best = {id = "keeper " + k.k, c = Chat.face(who), name = k.name if k.name else k.post, words = Chat.keeper_words(who, "says", p)}
 	if best:
 		best.words = C.bare(best.words)
 		call = best
@@ -736,15 +741,13 @@ func _doorstop(people: Array, quiet: bool) -> void:
 	if _baker == Vector2.INF:
 		if lines.is_empty():
 			return
-		for p: Array in BAKER_AT:
-			var spot := Places.at(p[0], p[1])
-			if _baker == Vector2.INF and not ways.blocked(Vector2(spot[0], spot[1])):
-				_baker = Vector2(spot[0], spot[1])
+		var spot := Keepers.baker_spot()
+		_baker = Vector2(spot[0], spot[1])
 	var far := _baker.distance_to(at)
 	if lines.is_empty() and talk.is_empty() and far > 12:
 		_baker = Vector2.INF
 		return
-	people.append({id = "the baker", c = Chat.face(Chat.BAKER).merged({eq = {}, plain = true}), x = _baker.x, z = _baker.y, moves = false, pose = "", face = [at.x, at.y], duty = ""})
+	people.append({id = "the baker", c = Chat.face(Keepers.BAKER).merged({eq = {}, plain = true}), x = _baker.x, z = _baker.y, moves = false, pose = "", face = [at.x, at.y], duty = ""})
 	if far > 4:
 		_baker_heard = false
 	if quiet or lines.is_empty() or far > 3 or _baker_heard or talk or guide or picking:

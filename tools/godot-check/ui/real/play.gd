@@ -6,6 +6,7 @@ extends SceneTree
 
 const T := preload("res://rules/core/text.gd")
 const Walk := preload("res://rules/battle/delvewalk.gd")
+const Route := preload("res://rules/town/stonebridgeroute.gd")
 var g: Node
 var said := {}
 var bad := 0
@@ -13,6 +14,7 @@ var done := 0
 var asked := {size = "844x390", shots = "", days = "5"}
 var now := 1798275600000.0  # (26 December 2026, 9 in the morning)
 var from := 0
+var frozen := false  # the clock stands still but for what a check adds to it
 var nth := 0
 var Device: GDScript = load("res://rules/town/device.gd")
 var Clock: GDScript = load("res://rules/core/clock.gd")
@@ -28,10 +30,11 @@ func _initialize() -> void:
 	RenderingServer.render_loop_enabled = false
 	Device.folder = "user://play%s" % asked.size
 	DirAccess.make_dir_recursive_absolute(Device.folder)
-	for f in DirAccess.get_files_at(Device.folder):
+	# (part=2: goes on from what another run of this left behind.)
+	for f in DirAccess.get_files_at(Device.folder) if asked.get("part", "1") == "1" else PackedStringArray():
 		DirAccess.remove_absolute(Device.folder + "/" + f)
 	from = Time.get_ticks_msec()
-	Device.clock = func() -> float: return now + Time.get_ticks_msec() - from
+	Device.clock = func() -> float: return now + (0 if frozen else Time.get_ticks_msec() - from)
 	Clock.real = Device.clock
 	Device.offset = func(_at: float) -> float: return 0.0
 	await open()
@@ -173,7 +176,7 @@ func sane() -> void:
 		if all.has(c.name):
 			wrong.append(c.name + " is there twice")
 		all[c.name] = 1
-	var raw := RegEx.create_from_string("\\b[a-z]{2,}\\.[a-z]{3,}[A-Za-z.]*\\b|<null>|\\{[a-z]+\\}|</?b>")
+	var raw := RegEx.create_from_string("\\b[a-z]{2,}\\.[a-z]{3,}[A-Za-z.]*\\b|<null>|\\{[a-z]+\\}|</?b>|\\[/?(?:b|i|color|img)[\\]=]")
 	for over: Variant in [g.stage.page, g.stage.over]:
 		if over:
 			var hit := raw.search(words_of(over))
@@ -331,7 +334,7 @@ func fight(called: String, most := 600.0) -> void:
 				print("      %4.0f s: %d foes left, health %s, %s" % [R.t, R.gobs.filter(func(o: RefCounted) -> bool: return not o.dead).size(), R.units.map(func(x: RefCounted) -> int: return int(x.hp)), page.state.get("lesson", "")])
 				if stuck > 3:
 					var foe: RefCounted = R.gobs.filter(func(o: RefCounted) -> bool: return not o.dead).reduce(func(a: RefCounted, b: RefCounted) -> RefCounted: return a if dist(a, u) < dist(b, u) else b)
-					print("          stuck at %d,%d steering %s, marches %s, goal %s, a fight %s, orders %s; nearest %s at %d,%d awake %s; says %s; after them: %s" % [u.x, u.y, to, g.fights.march.on, R.dest, R.fightWas, R.units.map(func(x: RefCounted) -> String: return str(x.order.k) if x.order else "-"), foe.k, foe.x, foe.y, foe.aggro, R.msg, R.gobs.filter(func(o: RefCounted) -> bool: return o.aggro and not o.dead).map(func(o: RefCounted) -> String: return "%s %d,%d %s" % [o.k, o.x, o.y, o.state])])
+					print("          stuck at %d,%d steering %s, marches %s, goal %s, a fight %s, orders %s; nearest %s at %d,%d awake %s; says %s; after them: %s" % [u.x, u.y, to, g.fights.Stick._march, R.dest, R.fightWas, R.units.map(func(x: RefCounted) -> String: return str(x.order.k) if x.order else "-"), foe.k, foe.x, foe.y, foe.aggro, R.msg, R.gobs.filter(func(o: RefCounted) -> bool: return o.aggro and not o.dead).map(func(o: RefCounted) -> String: return "%s %d,%d %s" % [o.k, o.x, o.y, o.state])])
 	if way:
 		touch(home, false, 1)
 	if held:
@@ -414,7 +417,7 @@ func town_walk() -> void:
 	# Every place can be walked to.
 	var far := []
 	for p: Dictionary in st.places:
-		if st.ways.route(st.START, p.door).is_empty():
+		if Route.route(st.START.x, st.START.y, p.door.x, p.door.y).is_empty():
 			far.append(p.name)
 	ok("there is a way to every place" + (": not " + ", ".join(far) if far else ""), far.is_empty())
 	# Someone in town, to talk with.
@@ -484,17 +487,25 @@ func town_work() -> void:
 		await rest()
 		await shot("tab " + tab)
 		sane()
+	g.Ui.tab = "wild"
+	g.draw()
+	await rest()
+	ok("the guild says how dangerous a trip looks", ["safe", "risky", "doomed"].any(func(k: String) -> bool: return T.t("odds." + k) in words_of(g.stage.page)))
 	# The inn is made bigger, and a new champion comes through the portal by themselves.
 	S().tripsHome = 9.0  # (the inn grows with the trips that came home, and there are none to make yet)
 	g.Ui.tab = "lodge"
 	g.Ui.msel = ""
 	g.draw()
 	await rest()
-	var beds: int = g.Lodge.free_beds()
-	while g.Lodge.free_beds() <= 0 and find(T.t("lodge.upgrade")) and not find(T.t("lodge.upgrade")).disabled:
-		S().res.merge({wood = 900.0, stone = 900.0}, true)
-		await press(T.t("lodge.upgrade"))
-	ok("the inn is made bigger (%d beds free, had %d)" % [g.Lodge.free_beds(), beds], g.Lodge.free_beds() > mini(beds, 0))
+	# (Always once: whoever fell in the goblin town may have left a bed free.)
+	var beds: float = g.Lodge.free_beds()
+	var size_was: float = S().lodge.lv
+	S().res.merge({wood = 900.0, stone = 900.0}, true)
+	await press(T.t("lodge.upgrade"))
+	ok(
+		"the inn is made one bigger (level %d, had %d; %d beds free, had %d)" % [S().lodge.lv, size_was, g.Lodge.free_beds(), beds],
+		S().lodge.lv == size_was + 1 and g.Lodge.free_beds() == beds + g.Lodge.INN.beds
+	)
 	await on_map("chamber")
 	await shot("the summoning hall")
 	var had: int = g.St.all_c().size()
@@ -535,11 +546,18 @@ func town_days() -> void:
 	ok("everyone is still there", g.St.all_c().size() > 0)
 
 
-func again() -> void:
-	g._notification(Node.NOTIFICATION_APPLICATION_PAUSED)
-	var kept := JSON.stringify([S().plots, S().res, S().champs.map(func(c: Dictionary) -> String: return c.name)])
+# The game is gone from the phone's memory, and is opened again from what it saved.
+func reopen() -> void:
+	g.F.R = null
+	g.St.busy = false
 	root.remove_child(g)
 	g.queue_free()
 	await rest()
 	await open()
+
+
+func again() -> void:
+	g._notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+	var kept := JSON.stringify([S().plots, S().res, S().champs.map(func(c: Dictionary) -> String: return c.name)])
+	await reopen()
 	ok("the town is as it was left", JSON.stringify([S().plots, S().res, S().champs.map(func(c: Dictionary) -> String: return c.name)]) == kept)

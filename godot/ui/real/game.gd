@@ -46,6 +46,7 @@ const RaidDefense := preload("res://rules/battle/raiddefense.gd")
 const Trip := preload("res://rules/battle/trip.gd")
 
 const TICK := 30.0  # seconds from one look at the town's hours to the next
+const CATCH := 24.0  # how long a picture may spend on a party that is behind the clock, in milliseconds
 const SOON := 500  # ms: a tap this soon after a question or a payment was meant for what was there before
 const NEAR := 30.0  # ... and so is a second tap this close to the first
 
@@ -67,6 +68,7 @@ var _second := 1.0
 var _walk := 0.0
 var _weather := ""
 var _owed := false
+var _wait: Control  # lies over everything while a party in the Mist catches up with the clock
 var _press := Vector2(-999, -999)
 var _press_at := -SOON
 var _twice := false
@@ -312,6 +314,8 @@ func ask(words: Dictionary, then: Callable) -> void:
 # ---------- taps ----------
 
 func _asked(what: String, with: Dictionary) -> void:
+	if Trip.catching_up():
+		return
 	if stage.shown_over[0] == "ask":
 		if not what in ["yes", "no", "phone_back", "away"] or late():
 			return
@@ -380,6 +384,8 @@ func hours() -> bool:
 func _process(dt: float) -> void:
 	if St.closed:
 		return
+	if _catching():
+		return
 	if _owed and _down.is_empty():
 		anew()
 	if not streets and Ui.view == "game" and Ui.tab == "town" and stage.shown[0] == "town" and Prefs.SET.get("anim", true):
@@ -431,11 +437,33 @@ func anew() -> void:
 
 
 ## A party out in the Mist goes on while the player is in town; what the town shows of them is kept up to date.
+# After a jump in time a party in the Mist has hundreds of steps to do: a little in each picture, and until it has
+# caught up the player waits.
+func _catching() -> bool:
+	var on := Trip.catching_up()
+	if on and not fights.on() and not stage.turn:
+		Trip.trip_tick(CATCH)
+		if not Trip.catching_up():
+			draw()
+	if on and not _wait:
+		_wait = Control.new()
+		_wait.mouse_filter = Control.MOUSE_FILTER_STOP
+		stage.add_child(_wait)
+		_wait.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		var says := K.panel("glass", K.words("🌀 " + C.t("trip.title") + "…", {size = 14, wrap = false}), [16, 8])
+		_wait.add_child(says)
+		says.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
+	elif _wait and not on:
+		_wait.queue_free()
+		_wait = null
+	return on
+
+
 func _out() -> void:
 	if not Trip.trip() or Trip.watching() or stage.turn:
 		return
 	var all := St.all_c().size()
-	Trip.trip_tick()
+	Trip.trip_tick(CATCH)
 	if not Trip.trip() or all != St.all_c().size():
 		draw()
 	elif not St.busy and _down.is_empty():

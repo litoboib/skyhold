@@ -160,14 +160,11 @@ static func start_over(g: Node) -> void:
 	g.draw()
 
 
-## A new town, which remembers those before it (js/units.js, foundTown).
+## A new town, which remembers those before it (the rules' found_town()).
 static func found(g: Node) -> void:
 	if St.busy:
 		return
-	var past: Array = St.S.get("towns", []) + [{lv = St.S.get("unlocked", 1.0), fallen = float(St.S.get("fallen", []).size()), hero = St.S.get("heroName", ""), at = float(Time.get_unix_time_from_system() * 1000)}]
-	St.set_s(St.fresh())
-	St.S.towns = past
-	St.save()
+	Units.found_town()
 	Ui.reset()
 	Guild.reset()
 	g.draw()

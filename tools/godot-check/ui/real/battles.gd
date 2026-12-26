@@ -1,8 +1,9 @@
 # The battles that are not in the opening: who may not set out, a break to defend against, a trip into the Mist, and a
-# battle that is lost for good.  -- size=844x390 [shots=<folder>] [log=1] [only=refuse,defend,mist,lose]
+# battle that is lost for good.  -- size=844x390 [shots=<folder>] [log=1] [only=refuse,defend,cut,lose,waits,alike,mist]
 extends "play.gd"
 
 const Tables := preload("res://rules/core/tables.gd")
+const Dice := preload("res://rules/core/dice.gd")
 
 
 # A town past its opening, with a party of so many.
@@ -33,7 +34,7 @@ func names(list: Array) -> Array:
 
 func play() -> void:
 	await ready_town(3)
-	var only: PackedStringArray = str(asked.get("only", "refuse,defend,lose,mist")).split(",")
+	var only: PackedStringArray = str(asked.get("only", "refuse,defend,cut,lose,waits,alike,mist")).split(",")
 	for k: String in only:
 		await call(k)
 
@@ -67,16 +68,159 @@ func defend() -> void:
 
 
 func lose() -> void:
+	if S().champs.is_empty():
+		S().champs = [S().bench.pop_front()]
 	var before := names(S().champs)
 	g.Taps.act(g, "enter")
 	await rest(0.2)
 	for u: RefCounted in g.F.R.units:
 		u.hp = 1.0
+	for o: RefCounted in g.F.R.gobs:  # (so that it is surely lost)
+		o.atk *= 20
 	await fight("the lost battle", 200.0)
 	var gone: Array = before.filter(func(n: String) -> bool: return not n in names(g.St.all_c()))
 	ok("the fallen are gone for good: " + ", ".join(gone), gone.size() > 0)
 	await shut()
 	await shot("after the loss")
+	g._notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+	await reopen()
+	ok("each has a grave", gone.all(func(n: String) -> bool: return S().fallen.any(func(f: Dictionary) -> bool: return f.n == n)))
+	ok("and still are when the game is opened again", gone.all(func(n: String) -> bool: return not n in names(g.St.all_c())))
+	await into_town()
+
+
+func into_town() -> void:
+	g.Ui.view = "game"
+	g.Ui.tab = "town"
+	g.draw()
+	await rest(0.5)
+	await shut()
+
+
+# Someone falls, and the game is killed in the middle of the fight, with no word that it is being closed.
+func cut() -> void:
+	g.Taps.act(g, "enter")
+	await rest(0.2)
+	for o: RefCounted in g.F.R.gobs:  # (so that someone surely falls)
+		o.atk *= 20
+	var r: RefCounted = g.F.R
+	var home: Vector2 = g.stage.page.hands.stick.global_position + g.stage.page.hands.stick.home_rect().get_center()
+	touch(home, true, 1)
+	slide(home + Vector2(0, -40), Vector2(0, -40), 1)
+	await walk_until(func() -> bool: return r.over or r.units.any(func(x: RefCounted) -> bool: return x.dead), 40)
+	touch(home, false, 1)
+	var fell: Array = r.units.filter(func(x: RefCounted) -> bool: return x.dead)
+	var who: String = fell[0].name if fell else "nobody"
+	ok("%s falls in the goblin town, and the fight goes on" % who, fell.size() > 0 and not r.over)
+	await reopen()
+	ok("killed in the middle of the fight, the game still knows %s is dead" % who, not who in names(g.St.all_c()))
+	print("      it says: ", g.Ui.lobby_note)
+	await into_town()
+
+
+# A break waits while the player looks in on a party in the Mist: "To town" goes straight to the gate.
+func waits() -> void:
+	S().champs = S().champs if S().champs else [S().bench.pop_front()]
+	for c: Dictionary in g.St.all_c():
+		c.lv = 4.0
+	S().manaCrystals = 50.0
+	S().res.food = 400.0
+	S().res.wood = 400.0
+	g.Taps.act(g, "mist")
+	await rest(0.3)
+	ok("a party is in the Mist, on the screen", g.fights.on() and g.F.R.mist != null)
+	S().breakQ = 1.0
+	var field: RefCounted = g.F.R
+	await press("To town")
+	await rest(0.4)
+	ok("“To town” with goblins at the gate shows the defense", g.F.R != null and g.F.R != field and g.F.R.mode == "defense" and g.fights.on() and g.stage.shown[0] == "battle" and g.Trip.trip() == field)
+	await shot("from the Mist to the gate")
+	await fight("the defense meanwhile")
+	ok("then the town, and the party still out", g.stage.shown[0] == "street" and g.Trip.trip() == field)
+	# (Home, for what is played after this.)
+	field.mist.duration = 0.0
+	for i in 200:
+		if g.Trip.trip() == null:
+			break
+		now += 1000.0
+		g.Trip.trip_tick()
+	g.draw()
+	await rest(0.8)
+	if g.stage.shown_over[0] == "notice":
+		await press(T.t("trip.done"))
+	for c: Dictionary in g.St.all_c():
+		c.erase("restUntil")
+
+
+# An hour away with a party in the Mist: what comes of it is the same whether it is worked out in one go, or a little
+# in each picture while the player taps about.
+func alike() -> void:
+	if S().champs.is_empty():
+		S().champs = [S().bench.pop_front()]
+	S().manaCrystals = 50.0
+	S().res.merge({food = 400.0, wood = 400.0}, true)
+	g.Taps.act(g, "mist")
+	await rest(0.5)
+	await press("To town")
+	await rest(0.3)
+	now = Device.clock.call()
+	frozen = true
+	g._notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+	var left := {}
+	for f in DirAccess.get_files_at(Device.folder):
+		left[f] = FileAccess.get_file_as_bytes(Device.folder + "/" + f)
+	var at := now
+	var came := []
+	for whole: bool in [true, false]:
+		now = at
+		for f: String in left:
+			var to := FileAccess.open(Device.folder + "/" + f, FileAccess.WRITE)
+			to.store_buffer(left[f])
+			to.close()
+		await reopen()
+		await into_town()
+		g.set_process(not whole)
+		Dice.seed_with("an hour away")
+		now += 3600000.0
+		var pictures := 0
+		if whole:
+			g.Trip.trip_tick()
+		else:
+			await walk_until(func() -> bool: return g.Trip.catching_up(), 90)
+			var tab: String = g.Ui.tab
+			var ignored := true
+			while g.Trip.catching_up():
+				touch(Vector2(100 + pictures * 40 % 700, 60 + pictures * 23 % 300), pictures % 2 == 0)
+				g._asked("go", {tab = "store"})
+				ignored = ignored and g.Ui.tab == tab
+				pictures += 1
+				await process_frame
+			touch(Vector2(100, 60), false)
+			ok("taps while they catch up do nothing (%d pictures)" % pictures, ignored and pictures > 1)
+		var r: RefCounted = g.Trip._run
+		came.append(JSON.stringify([
+			r.t, r.killed, r.over, r.units.map(func(u: RefCounted) -> Array: return [u.name, u.hp, u.mp, u.x, u.y, u.hunger]),
+			r.mist.owed, r.mist.crystals, r.mist.get("log"), S().res, names(g.St.all_c()), Dice.rand(),
+		]))
+		g.set_process(true)
+	ok("and an hour comes out the same as in one go", came[0] == came[1])
+	if came[0] != came[1]:
+		print(came[0], "\n", came[1])
+	frozen = false
+	from = Time.get_ticks_msec()
+	if g.Trip.trip():
+		g.Trip.trip().mist.duration = 0.0
+	for i in 200:
+		if g.Trip.trip() == null:
+			break
+		now += 1000.0
+		g.Trip.trip_tick()
+	g.draw()
+	await rest(0.8)
+	if g.stage.shown_over[0] == "notice":
+		await press(T.t("trip.done"))
+	for c: Dictionary in g.St.all_c():
+		c.erase("restUntil")
 
 
 func mist() -> void:
@@ -102,7 +246,7 @@ func step_by_step() -> void:
 	var was := Vector2(r.lead.x, r.lead.y)
 	touch(home, true, 1)
 	slide(home + Vector2(-40, 0), Vector2(-40, 0), 1)
-	await game(2)
+	await rest(2)  # (a trip goes by the phone's clock, however fast the pictures come)
 	touch(home, false, 1)
 	ok("the stick leads the party (%.0f)" % was.distance_to(Vector2(r.lead.x, r.lead.y)), was.distance_to(Vector2(r.lead.x, r.lead.y)) > 20)
 	var b: Array = buttons().filter(func(x: BaseButton) -> bool: return "🎒" in words_of(x) or "/60" in words_of(x))
@@ -146,6 +290,25 @@ func step_by_step() -> void:
 		g.Trip.trip_tick()
 		second = maxi(second, Time.get_ticks_usec() - t0)
 	print("      an ordinary second of it: %.1f ms at worst" % [second / 1000.0])
+	# The phone was away for an hour: the party catches up a little in each picture, while the player waits.
+	now += 3600000.0
+	var longest := 0
+	var pictures := 0
+	var waited := false
+	await walk_until(func() -> bool: return g.Trip.catching_up(), 90)
+	while g.Trip.catching_up():
+		var t0 := Time.get_ticks_usec()
+		await process_frame
+		longest = maxi(longest, Time.get_ticks_usec() - t0)
+		pictures += 1
+		waited = waited or g._wait != null
+		if pictures == 3:
+			await shot("catching up")
+	await rest(0.1)
+	ok(
+		"after an hour away they catch up in %d pictures, none longer than %d ms, and the player can go on" % [pictures, longest / 1000],
+		pictures > 0 and waited and longest < 80000 and g._wait == null
+	)
 	var asks := 0
 	var spent := 0
 	var worst := 0

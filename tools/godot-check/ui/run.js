@@ -2,6 +2,8 @@
 // it outside the repository, so that nothing Godot writes lands here.
 //   node tools/godot-check/ui/run.js check                         every screen at every size: what is wrong
 //   node tools/godot-check/ui/run.js play                          days of a real new town, by a finger's touches
+//   node tools/godot-check/ui/run.js play battles                  a defense, losses, trips into the Mist: the same way
+//   node tools/godot-check/ui/run.js play killed                   killed the moment someone falls, and opened again
 //   node tools/godot-check/ui/run.js town <folder>                 the real game as a web page, to try the town
 //   node tools/godot-check/ui/run.js faults                        does the check find planted faults?
 //   node tools/godot-check/ui/run.js touches                       fingers on the battle's controls
@@ -16,7 +18,8 @@ const root = path.resolve(__dirname, '../../..'),
   godot = process.env.GODOT || path.join(os.homedir(), 'godot/godot'),
   work = process.env.SKYHOLD_UI_WORK || path.join(os.tmpdir(), 'skyhold-ui');
 const SIZES = ['640x360', '844x390', '840x640'],
-  TEXT = [1, 1.3];
+  TEXT = [1, 1.3],
+  PART = 32 * 1024 * 1024; // of the game file, before it is packed
 
 // Copies what changed; drops what is gone.
 function copy(from, to) {
@@ -119,12 +122,12 @@ const useful = said =>
         ),
     )
     .join('\n');
-// Days of town in the real game (godot/ itself, with its models and data made: godot/README.md).
-const play = size =>
+// Days of town, or the battles, in the real game (godot/ itself, with its models and data made: godot/README.md).
+const play = (size, called = 'play', more = []) =>
   new Promise(done => {
     const all = ['--headless', '--fixed-fps', '60', '--resolution', size, '--path', 'godot'],
-      script = path.resolve(__dirname, 'real/play.gd');
-    const p = spawn(godot, [...all, '-s', script, '--', `size=${size}`, 'days=3'], {
+      script = path.resolve(__dirname, `real/${called}.gd`);
+    const p = spawn(godot, [...all, '-s', script, '--', `size=${size}`, 'days=3', ...more], {
       cwd: path.resolve(__dirname, '../../..'),
       timeout: 200000,
     });
@@ -151,22 +154,39 @@ function town(folder) {
   );
   const wrong = (r.stdout + r.stderr).split('\n').filter(l => /ERROR/.test(l));
   if (wrong.length) console.log(wrong.join('\n'));
-  fs.writeFileSync(pack + '.gz', require('zlib').gzipSync(fs.readFileSync(pack), { level: 9 }));
-  fs.rmSync(pack);
+  // In parts, each packed by itself: where such a page is kept, a file may be 32 MiB at the most.
+  const all = fs.readFileSync(pack),
+    parts = [];
+  for (const f of fs.readdirSync(folder))
+    if (/^index\.pck/.test(f)) fs.rmSync(path.join(folder, f));
+  for (let at = 0; at < all.length; at += PART) {
+    parts.push(`index.pck.${parts.length + 1}.gz`);
+    const packed = require('zlib').gzipSync(all.subarray(at, at + PART), { level: 9 });
+    fs.writeFileSync(path.join(folder, parts.at(-1)), packed);
+    console.log(`${parts.at(-1)}: ${(packed.length / 1048576).toFixed(1)} MiB`);
+  }
   const about =
     'A trial of the Skyhold town in its new engine, for a phone held sideways: begin a new town, choose a ' +
     'champion, walk through Stonebridge in 3D, talk with people, build, hire, and look at champions, inventory, ' +
-    'store, journal and map. Battles and trips are not in it yet. Dark iron and gold look.';
+    'store, journal and map. Fight the goblin town and send a party into the Mist. Dark iron and gold look.';
   const unpack = `<script>{
 const plain = window.fetch;
 window.fetch = async (what, how) => {
   if (!String(what?.url ?? what).endsWith('.pck')) return plain(what, how);
-  const came = await plain('index.pck.gz', how);
-  if (!came.ok) return came;
-  // (A host may have unpacked it on the way already.)
-  const [peek, all] = came.body.tee(), look = peek.getReader(), { value } = await look.read();
-  look.cancel();
-  return new Response(value[0] === 0x1f && value[1] === 0x8b ? all.pipeThrough(new DecompressionStream('gzip')) : all);
+  const came = await Promise.all(${JSON.stringify(parts)}.map(p => plain(p, how))), bad = came.find(c => !c.ok);
+  if (bad) return bad;
+  const { readable, writable } = new TransformStream();
+  (async () => {
+    for (const c of came) {
+      // (A host may have unpacked it on the way already.)
+      const [peek, all] = c.body.tee(), look = peek.getReader(), { value } = await look.read();
+      look.cancel();
+      const plainly = value[0] === 0x1f && value[1] === 0x8b ? all.pipeThrough(new DecompressionStream('gzip')) : all;
+      await plainly.pipeTo(writable, { preventClose: true });
+    }
+    await writable.close();
+  })().catch(e => writable.abort(e));
+  return new Response(readable);
 };
 }</script>`;
   fs.writeFileSync(
@@ -183,7 +203,10 @@ window.fetch = async (what, how) => {
 async function main() {
   const [what, folder, ...more] = process.argv.slice(2);
   if (what === 'play') {
-    const all = await Promise.all(SIZES.map(play));
+    // (killed: its first part ends by a kill, and its second looks at what is left.)
+    if (folder === 'killed') await Promise.all(SIZES.map(size => play(size, folder)));
+    const more = folder === 'killed' ? ['part=2'] : [];
+    const all = await Promise.all(SIZES.map(size => play(size, folder, more)));
     for (const [i, { code, said }] of all.entries())
       console.log(`${SIZES[i]}: ${code ? useful(said) : useful(said).split('\n').pop()}`);
     process.exit(all.some(a => a.code) ? 1 : 0);

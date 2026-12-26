@@ -5,7 +5,6 @@ extends Node
 const C := preload("res://ui/real/tell.gd")
 const Hud := preload("res://ui/real/hud.gd")
 const Mirror := preload("res://ui/real/mirror.gd")
-const March := preload("res://ui/real/march.gd")
 const PackPage := preload("res://ui/real/packpage.gd")
 const Prefs := preload("res://ui/real/prefs.gd")
 
@@ -28,6 +27,8 @@ const Raid := preload("res://rules/battle/raid.gd")
 const RaidCasts := preload("res://rules/battle/raidcasts.gd")
 const RaidFight := preload("res://rules/battle/raidfight.gd")
 const RaidMove := preload("res://rules/battle/raidmove.gd")
+const Aimed := preload("res://ui/real/aimed.gd")
+const Stick := preload("res://rules/battle/stick.gd")
 const RaidOrders := preload("res://rules/battle/raidorders.gd")
 const RaidRest := preload("res://rules/battle/raidrest.gd")
 const RaidResults := preload("res://rules/battle/raidresults.gd")
@@ -44,10 +45,11 @@ const SOON := 600  # ms: how long the answers of a card that came up in the fiel
 var g: Node  # game.gd
 var view: BattleView
 var mirror: Mirror
-var march := March.new()
+var _pushed := 0.0  # seconds since the stick last sent a champion on whom nobody leads
 var pack: PackPage = null  # the pack of a party in the Mist, while it is open
 var main := 0  # who stands in the large place
-var pv := {}  # what is being aimed: { u, ring, id, pick, dir, off }
+var aimed: Aimed  # whom a held skill would strike, on the ground
+var pv := {}  # what is being aimed: { u, ring, id, pick, dir, off, out }
 var foe: F.Body = null  # the monster whose card is open
 var near := {}
 var map_open := false
@@ -97,6 +99,8 @@ func _open() -> void:
 	mirror = Mirror.new(_r)
 	view = BattleView.new()
 	add_child(view)
+	aimed = Aimed.new(view)
+	view.add_child(aimed)
 	view.show_battle(mirror.it)
 	view.over.layer = -1  # (under the page's buttons)
 	view.camera.make_current()
@@ -105,7 +109,7 @@ func _open() -> void:
 
 
 func _drop() -> void:
-	march = March.new()
+	Stick.steer(null)
 	pack = null
 	pv = {}
 	foe = null
@@ -162,8 +166,8 @@ func _process(dt: float) -> void:
 	dt = minf(dt, 0.05)
 	if R.brief and R.msgT > 0:
 		R.msgT -= dt
-	if not R.over:
-		march.step()
+	if not R.over and not Trip.catching_up():
+		_steer(dt)
 	if on() and R == F.R and not R.over:
 		_run(R, dt)
 	if not on():
@@ -181,11 +185,21 @@ func _process(dt: float) -> void:
 	_paint(dt)
 
 
+# The held stick: the rules lead the party with it. Where nobody leads (the town's defense) it sends the champion
+# who is picked, over and over.
+func _steer(dt: float) -> void:
+	Stick.picture()
+	_pushed += dt
+	if Stick.dir != null and (not _r.ex or _r.auto) and _pushed >= Stick.EVERY:
+		_pushed = 0.0
+		Stick.nudge(Stick.dir[0], Stick.dir[1])
+
+
 func _run(R: F.Battle, dt: float) -> void:
 	if R.mist:
 		if Trip.trip():
 			TripSave.picture.on = true
-			Trip.trip_run(true)
+			Trip.trip_run(true, g.CATCH)
 			if TripSave.save_owed():
 				(func() -> void: St.save()).call_deferred()
 		return
@@ -200,10 +214,12 @@ func _paint(dt: float) -> void:
 	mirror.it.pv = _aimed()
 	view.over.near = near
 	view.over.said = Rect2(g.stage.page.top.global_position, g.stage.page.top.size) if g.stage.shown[0] == "battle" and g.stage.page.top and g.stage.page.top.visible else Rect2()
+	aimed.pv = pv
+	aimed.step()
 	view.step(dt)
 
 
-# What the player is aiming, as the view draws it: how far it reaches, or the spot it would strike.
+# What the player is aiming, as the view draws it: how far it reaches. (Whom it would strike: aimed.gd.)
 func _aimed() -> Variant:
 	if not pv or pv.u.dead:
 		return null
@@ -213,8 +229,6 @@ func _aimed() -> Variant:
 		out.arc = ring.arc
 		out.dir = pv.get("dir", RaidOrders.raid_aim_dir(pv.u))
 		out.ring = ring.merged({arc = ring.arc})
-	elif pv.get("off") != null:
-		out.ring = {r = ring.area if ring.get("area") else 12.0, col = ring.col, heal = ring.get("heal"), at = Aim.aim_spot(pv.u, {x = pv.off.x * _far(ring), y = pv.off.y * _far(ring)}, _far(ring))}
 	return out
 
 
@@ -311,7 +325,10 @@ func asked(what: String, with: Dictionary) -> void:
 		g._show_over()
 		return look()
 	match what:
-		"steer": march.steer(with.dir)
+		"steer":
+			if Stick.dir == null:
+				_pushed = Stick.EVERY
+			Stick.steer([with.dir.x, with.dir.y] if with.dir else null)
 		"tap": _tap(with.at)
 		"hold": _hold(with.at)
 		"pick": _pick(int(with.i))
@@ -328,6 +345,7 @@ func asked(what: String, with: Dictionary) -> void:
 					pv.dir = with.dir
 				elif with.off != null:
 					pv.off = with.off
+					pv.out = true
 			return
 		"self":
 			var a: Variant = _ability(with.id)
@@ -501,17 +519,17 @@ func _attack(held: bool) -> void:
 	if not u:
 		return
 	if u == FreeShot.presser():
-		FreeShot.raid_fire(true, NAN if FreeShot.aims_own(u) else march.angle())
+		FreeShot.raid_fire(true, NAN if FreeShot.aims_own(u) else Stick.angle())
 	else:
-		RaidOrders.raid_attack(u, march.angle())
+		RaidOrders.raid_attack(u, Stick.angle())
 
 
 func _dash() -> void:
-	var did := Dash.steer_dash(Hud.played(), [march.dir.x, march.dir.y] if march.dir else null)
+	var did := Dash.steer_dash(Hud.played(), Stick.dir)
 	if did == "no":
 		return
 	if did == "dash":
-		march.again()
+		Stick.go_on()
 	elif g.stage.page.wheel:
 		g.stage.page.wheel.shake()
 	if did == "room":
