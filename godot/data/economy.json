@@ -1,0 +1,59 @@
+{
+ "COST": {
+  "wall": 100,
+  "inn": 600,
+  "repair": 5,
+  "lantern": 50,
+  "watchtower": 100,
+  "torch": 25,
+  "nook": 20
+ },
+ "MARKET": {
+  "goods": {
+   "food": {
+    "price": 1.45,
+    "slow": 100
+   },
+   "wood": {
+    "price": 14,
+    "slow": 8
+   },
+   "stone": {
+    "price": 14,
+    "slow": 8
+   },
+   "herbs": {
+    "price": 21,
+    "slow": 8
+   }
+  },
+  "back": 0.5,
+  "days": [
+   0.9,
+   1,
+   1.1
+  ],
+  "markup": 1.6,
+  "guest": 0.9,
+  "lots": {
+   "buy": [
+    2,
+    10
+   ],
+   "sell": 10
+  }
+ },
+ "PAY": {
+  "day": 60,
+  "at": [
+   12,
+   17
+  ],
+  "promise": 75,
+  "well": 25,
+  "tournament": 50
+ },
+ "TOURNAMENT": {
+  "on": false
+ }
+}

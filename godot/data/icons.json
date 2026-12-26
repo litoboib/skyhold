@@ -1,0 +1,26 @@
+{
+ "ICONS": {
+  "spells": {},
+  "buffs": {
+   "heal-over-time": "assets/icons/buffs/heal-over-time.webp",
+   "fury": "assets/icons/buffs/fury.webp",
+   "haste": "assets/icons/buffs/haste.webp",
+   "ward": "assets/icons/buffs/ward.webp",
+   "focus": "assets/icons/buffs/focus.webp",
+   "edge": "assets/icons/buffs/edge.webp",
+   "pierce": "assets/icons/buffs/pierce.webp",
+   "shield": "assets/icons/buffs/shield.webp",
+   "shield-wall": "assets/icons/buffs/shield-wall.webp",
+   "second-wind": "assets/icons/buffs/second-wind.webp",
+   "blood-thirst": "assets/icons/buffs/blood-thirst.webp"
+  },
+  "debuffs": {
+   "bleed": "assets/icons/debuffs/bleed.webp",
+   "poison": "assets/icons/debuffs/poison.webp",
+   "chill": "assets/icons/debuffs/chill.webp"
+  },
+  "curses": {
+   "weakness": "assets/icons/curses/weakness.webp"
+  }
+ }
+}
