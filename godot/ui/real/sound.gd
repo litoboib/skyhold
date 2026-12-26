@@ -92,7 +92,7 @@ func thumb(what: String, with: Dictionary) -> void:
 		play("tap")
 
 
-func _fx(kind: String, a: Variant = null, from: Variant = null, _colour: Variant = null, heavy: Variant = null, _e: Variant = null) -> void:
+func _fx(kind: String, a: Variant = null, from: Variant = null, _colour: Variant = null, heavy: Variant = null, _e: Variant = null, _f: Variant = null) -> void:
 	if F.R == null or F.R.auto:
 		return
 	var now := Time.get_ticks_msec()

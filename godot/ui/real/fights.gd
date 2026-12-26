@@ -136,10 +136,10 @@ func _close() -> void:
 
 
 # Not every kind of news has as many parts.
-func _fx(kind: String, a: Variant = null, b: Variant = null, c: Variant = null, d: Variant = null, e: Variant = null) -> void:
+func _fx(kind: String, a: Variant = null, b: Variant = null, c: Variant = null, d: Variant = null, e: Variant = null, f: Variant = null) -> void:
 	if not view or not on():
 		return
-	var args := [a, b, c, d, e].map(mirror.as_seen)
+	var args := [a, b, c, d, e, f].map(mirror.as_seen)
 	while args and args.back() == null:
 		args.pop_back()
 	view.heard(kind, args)

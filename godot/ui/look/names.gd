@@ -2,7 +2,7 @@
 # holds no camera: the view says each time it draws where on the screen they are.
 # put([ { t: name, post, x, y (points: where their feet of letters stand), you, lit: can be talked to, door } ]):
 # nearest first; a name with no room left is not shown; one more may be { say: words, x, y } someone's words over
-# their head. keep: [ Rect2 ] where nothing may stand. marks: { way: [ [ where, which way ] ] arrows on the
+# their head; one with pop: a little picture has it in a bubble, grown (0.6 to 1) as it opens. keep: [ Rect2 ] where nothing may stand. marks: { way: [ [ where, which way ] ] arrows on the
 # ground, goal: where it ends, ring: [ middle, how wide ] round what is near, glow: 0 to 1 }.
 extends Control
 
@@ -61,6 +61,19 @@ func _says(h: Dictionary, taken: Array, f: Font, px: int) -> void:
 		return
 
 
+# A little picture in a bubble, over the head of who talks (js/square3dfolk.js bubble): beside your own.
+func _pop(h: Dictionary) -> void:
+	var up := Vector2(18, -25) if h.get("you") else Vector2(0, -11)
+	draw_set_transform(Vector2(h.x, h.y) + up * Iron.ts, 0, Vector2.ONE * h.get("grown", 1.0) * Iron.ts)
+	var paper := Color(1, 0.98, 0.933, 0.95)
+	draw_colored_polygon(PackedVector2Array([Vector2(-8, 9), Vector2(-13, 16), Vector2(-2, 9)]), paper)
+	draw_style_box(Iron.box({top = paper, low = paper, edge = Color(0.235, 0.157, 0.078, 0.45), round = 9.0}), Rect2(-14, -12, 28, 22))
+	var f := Iron.font("plain", true)
+	var wide := f.get_string_size(h.pop, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+	draw_string(f, Vector2(-wide / 2, -1 + (f.get_ascent(15) - f.get_descent(15)) / 2), h.pop, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color.BLACK)
+	draw_set_transform(Vector2.ZERO)
+
+
 func _draw() -> void:
 	_on_ground()
 	var taken: Array = keep.duplicate()
@@ -70,6 +83,8 @@ func _draw() -> void:
 		if h.has("say"):
 			_says(h, taken, f, px)
 			continue
+		if h.has("pop"):
+			_pop(h)
 		var said: Array = [[h.t, Color.WHITE if h.get("you") else (Color("f6e6c8") if h.get("door") else Color("c4e2f2"))]]
 		if h.get("post"):
 			said.append(["[%s]" % h.post, Color("e8c08a")])
@@ -77,7 +92,9 @@ func _draw() -> void:
 		for s: Array in said:
 			wide = maxf(wide, f.get_string_size(s[0], HORIZONTAL_ALIGNMENT_LEFT, -1, px).x)
 		var step := roundf(px * 1.2)
-		var r := Rect2(h.x - wide / 2, h.y - step * said.size(), wide, step * said.size())
+		# (Over the little picture that pops up as they talk.)
+		var up := 26 * Iron.ts if h.has("pop") and not h.get("you") else 0.0
+		var r := Rect2(h.x - wide / 2, h.y - up - step * said.size(), wide, step * said.size())
 		if h.get("door"):
 			r = r.grow_individual(9, 3, 9, 3)
 		if not Rect2(Vector2.ZERO, size).encloses(r) or taken.any(func(o: Rect2) -> bool: return o.grow(3).intersects(r)):
@@ -92,7 +109,7 @@ func _draw() -> void:
 				draw_string_outline(f, at, s[0], HORIZONTAL_ALIGNMENT_LEFT, -1, px, 4, Color(0.05, 0.035, 0.024, 0.88))
 			draw_string(f, at, s[0], HORIZONTAL_ALIGNMENT_LEFT, -1, px, s[1])
 			y += step
-		if h.get("lit"):
+		if h.get("lit") and not h.has("pop"):
 			var c := Vector2(h.x, r.position.y - 13)
 			draw_set_transform(c, 0, Vector2(1, 0.64))
 			draw_circle(Vector2.ZERO, 18, Color(1, 0.87, 0.52, 0.35), true, -1, true)

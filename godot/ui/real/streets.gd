@@ -34,6 +34,7 @@ const NAMED := 17.0  # names show over places this near
 const EDGE := 58.0  # the town's edge, where the gates are
 const NOTE := 10.0  # seconds a line with nothing to tap stays
 const CALL := {near = 4.5, again = 240.0, gap = 14.0, next = 3.0}
+const POP := 2.5  # seconds a little picture stays over someone's head
 const PASSING := 9.0  # people this near may say something
 # The nearest and the furthest the camera goes, and where it starts: there a champion is as tall on the screen as the
 # hero of Diablo Immortal is in its towns, 15% of its height (the owner, 26 December 2026, with a picture of each).
@@ -72,6 +73,7 @@ var _call_end := 0.0
 var _call_next := CALL.next
 var _called := {}
 var _quiet := {}
+var _pops := {}  # little pictures over the heads of who talks: name: { s, until }
 var _said := []  # what people nearby are saying: { man, say, until }
 var _say_next := 2.5
 var _ambient_in := 3.0  # seconds to the next birds, crickets or voices
@@ -664,7 +666,7 @@ func _names() -> void:
 			continue
 		var p := _screen(m.at.x, 1.5, m.at.y)
 		where[id] = p
-		heads.append({t = (m.c.get("crest", "") + " " if m.c.get("hero") else "") + id, post = Chat.post(m), x = p.x, y = p.y - 5, lit = id == lit, far = -1.0 if id == lit else m.at.distance_to(at)})
+		heads.append({who = id, t = (m.c.get("crest", "") + " " if m.c.get("hero") else "") + id, post = Chat.post(m), x = p.x, y = p.y - 5, lit = id == lit, far = -1.0 if id == lit else m.at.distance_to(at)})
 	for k: Dictionary in _keepers():
 		if k.far < 40 and town.sees_body(Vector3(k.at.x, town.ground.height(k.at.x, k.at.y), k.at.y)):
 			var p := _screen(k.at.x, 1.5, k.at.y)
@@ -674,6 +676,11 @@ func _names() -> void:
 	heads.resize(mini(heads.size(), 6 if page.size.y < 420 else 10))
 	var me := _screen(at.x, 1.5, at.y)
 	heads.push_front({t = you.name, x = me.x, y = me.y - 5, you = true})
+	for h in heads:
+		var pop: Dictionary = _pops.get(h.who if h.has("who") else you.name if h.get("you") else "", {})
+		if pop and _t < pop.until:
+			h.pop = pop.s
+			h.grown = 0.6 + 0.4 * minf(1, (POP - pop.until + _t) / 0.15)
 	var doors := places.filter(func(p: Dictionary) -> bool: return p.has("tag") and p.mid.distance_to(at) < NAMED)
 	doors.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.door.distance_to(at) < b.door.distance_to(at))
 	for p: Dictionary in doors:
@@ -908,6 +915,7 @@ func _chat(action: String) -> void:
 		return
 	var said: Dictionary = Acts.talk_to(Chat.seen, you, m.c, action, m.r)
 	talk = Chat.answer(m.c, action, said)
+	_pops = {m.c.name: {s = said.icon, until = _t + POP}, you.name: {s = "💬", until = _t + POP}}
 	_again()
 
 
