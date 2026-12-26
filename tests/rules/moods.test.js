@@ -245,6 +245,43 @@ module.exports = {
         still: 290,
       });
     }),
+  'dissolving pays by stars, tier and climb, never for the party or in a battle, and in no other coin':
+    () =>
+      calm(6, async game => {
+        const r = await game.evaluate(() => {
+          const of = (star, tier, fl) => essOf({ star, tier, fl }),
+            pays = [of(1, 0, 0), of(1, 1, 0), of(2, 1, 0), of(3, 2, 4), of(6, 4, 0)],
+            all = () => JSON.stringify([allC().map(c => c.name), S.res, townMoney(), portal()]),
+            [party, one, two] = [S.champs[0], S.bench[0], S.bench[1]],
+            was = all(),
+            no = [synth([party.name])];
+          RUN.busy = true;
+          no.push(synth([one.name]));
+          RUN.busy = false;
+          const same = all() === was;
+          // With savings and a debt: neither reaches the town.
+          Object.assign(resident(one), { coin: 700 });
+          two.owes = 400;
+          const money = [townMoney(), portal().held],
+            want = essOf(one) + essOf(two),
+            res = { ...S.res };
+          synth([one.name, two.name, one.name]);
+          const more = Object.keys(S.res).filter(k => S.res[k] !== (res[k] || 0));
+          return {
+            pays,
+            no,
+            same,
+            gone: [one, two].filter(c => allC().includes(c)).length,
+            essence: S.res.essence - (res.essence || 0) === want,
+            more,
+            money: [townMoney(), portal().held].join() === money.join(),
+          };
+        });
+        eq(r.pays, [20, 25, 100, 290, 1440], 'star essence');
+        eq([r.no, r.same], [['', ''], true], 'the party, and anyone during a battle, stay');
+        eq([r.gone, r.essence, r.more], [0, true, ['essence']], 'each once, for essence alone');
+        ok(r.money, 'no crystals: not their savings, nor what they owed');
+      }),
   'friends side by side are stronger, rivals weaker, by 15 in 100 at most': () =>
     calm(6, async game => {
       const r = await game.evaluate(() => {

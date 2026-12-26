@@ -368,10 +368,6 @@ export function save() {
   return true;
 }
 export const allC = () => S.champs.concat(S.bench || []);
-export function dur(ms) {
-  const m = Math.max(0, Math.round(ms / 6e4));
-  return m >= 60 ? Math.floor(m / 60) + 'h ' + (m % 60) + 'm' : m + 'm';
-}
 // Stops with an error if v is missing (null or undefined); after the call, the type checker knows
 // it is there. For values that are always there when the code runs (the 3D view while it draws,
 // the lodge once loaded): a missing one is a bug, and the crash screen says which.
