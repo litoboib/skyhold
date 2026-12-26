@@ -3,7 +3,7 @@
 
 import { t } from './text.js';
 import { SQ, sqTap } from './square3d.js';
-import { GROWN } from './town3dfig.js';
+import { GROWN } from './stonebridge.js';
 
 // Stonebridge has its own camera. World navigation stays in the square's original coordinates.
 // distance: how many times further back than in battles it stands (js/town3dcam.js). People are GROWN

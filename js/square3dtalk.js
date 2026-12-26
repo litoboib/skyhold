@@ -3,7 +3,7 @@
 // lines from people close by, and who greets you as you come up. Looks only. (The outline round
 // them, and the view while you talk: js/square3doutline.js.)
 import { t } from './text.js';
-import { GROWN } from './town3dfig.js';
+import { GROWN } from './stonebridge.js';
 import { S } from './core.js';
 import { byId } from './dom.js';
 import { callEnd, callOut, calling } from './callbox.js';

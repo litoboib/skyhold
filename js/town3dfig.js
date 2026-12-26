@@ -1,3 +1,4 @@
+import { GROWN } from './stonebridge.js';
 import { regalia, outfitKey } from './regalia.js';
 import { lookBody, fitLook, lookKey } from './atelier.js';
 // Champions as animated figures, for every 3D view (js/town3d.js has what they share); those with
@@ -27,13 +28,7 @@ export const t3Size = c => (c.role === 'tank' ? 1.12 : c.role === 'sabotager' ? 
 // Quaternius' figures ('q-' bodies, scripts/chars3d.mjs) are about 1.8 m tall: this makes one
 // stand 1.3 units tall (a little taller than the old figures, which had big heads).
 export const T3Q = 1.3 / 1.8;
-/**
- * Stonebridge is built in metres (its benches, doors and houses), so there people stand their true
- * height, about 1.8: this much taller than in battles and rooms. Everyone in its streets goes
- * through townTall, and what follows their height (names, shade at the feet) is multiplied by GROWN.
- */
-export const GROWN = 1 / T3Q;
-/** Stands figure f (t3Man) as tall as people are in Stonebridge. Before shadeBody. */
+/** (GROWN: js/stonebridge.js.) Stands figure f (t3Man) as tall as people are in Stonebridge. Before shadeBody. */
 export function townTall(/** @type {{ g: any }} */ f) {
   f.g.scale.setScalar(GROWN);
   return f;

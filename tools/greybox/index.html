@@ -615,7 +615,7 @@
       // Watcher, fountain.glb), loaded below. Until it arrives a grey stand-in holds its place.
       cyl(5.2, 0.15, 0, 0, 0xa09a8e, 0, 32);
       const standIn = [
-        cyl(3.6, 0.6, 0, 0, 0xa7a49b, 0.15, 32),
+        cyl(2.34, 0.6, 0, 0, 0xa7a49b, 0.15, 32),
         cyl(0.45, 3.4, 0, 0, 0xa7a49b, 0.15, 12),
       ];
       // A low kerb around the square, broken where each street comes in.
@@ -2114,9 +2114,9 @@
       if (!geometryOnly) requestAnimationFrame(tick);
 
       // ---------- the fountain: the Gothic Watcher ----------
-      // Sized so its basin is 3.6 wide from the middle (as the grey stand-in was), which makes the
-      // hooded watcher stand a little above the three-storey houses round the square.
-      const FOUNTAIN = { radius: 3.6, url: window.FOUNTAIN_GLB || 'fountain.glb' };
+      // Its basin is 2.34 wide from the middle: two thirds of what it was, now that people stand
+      // life-size beside it (the owner's choice, 26 December 2026).
+      const FOUNTAIN = { radius: 2.34, url: window.FOUNTAIN_GLB || 'fountain.glb' };
       const water = new THREE.Mesh(
         new THREE.CircleGeometry(1, 48),
         new THREE.MeshLambertMaterial({
@@ -2149,7 +2149,7 @@
           m.scale.setScalar(k);
           m.position.set(
             -((box.min.x + box.max.x) / 2) * k,
-            0.15 - box.min.y * k,
+            0.1 - box.min.y * k,
             -((box.min.z + box.max.z) / 2) * k,
           );
           m.traverse(o => {

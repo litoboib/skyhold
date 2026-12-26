@@ -16,6 +16,9 @@ import { townFall } from './square3dfall.js';
 // Where the lantern is on the wooden post's model: across and up (its middle is 0, 0).
 export const LANTERN = [-0.135, 0.095];
 
+// How big the fountain stands, against the size its water was first drawn for (two thirds: the
+// owner's choice, 26 December 2026; its stone follows from the grey box, FOUNTAIN).
+const BASIN = 0.65;
 // The square's flower tubs, lamplight and fountain water share geometry or textures.
 export function squareLife(scene, hemi, sun) {
   const mist = edgeMist(scene, DRAWN[0].r),
@@ -160,6 +163,7 @@ export function squareLife(scene, hemi, sun) {
   });
   const lights = [new THREE.PointLight(0xffa451, 4, 6.5), new THREE.PointLight(0xffa451, 4, 6.5)];
   scene.add(...lights);
+  // (its numbers are those of the fountain at its first, larger size)
   // Falling beads follow eight parabolic streams from the middle bowl to the pool.
   const water = solid(
     new THREE.CircleGeometry(2.93, 72),
@@ -167,9 +171,11 @@ export function squareLife(scene, hemi, sun) {
     false,
   );
   water.rotation.x = -Math.PI / 2;
-  water.position.y = 2.17;
+  water.position.y = 2.17 * BASIN;
+  water.scale.setScalar(BASIN);
   scene.add(water);
-  const drops = dots(new Float32Array(8 * 58 * 3), glow, 0.13, 0xc3faff);
+  const drops = dots(new Float32Array(8 * 58 * 3), glow, 0.13 * BASIN, 0xc3faff);
+  drops.scale.setScalar(BASIN);
   drops.frustumCulled = false;
   Object.assign(drops.material, {
     transparent: true,
@@ -192,10 +198,11 @@ export function squareLife(scene, hemi, sun) {
     waveAt = waves.geometry.attributes.position,
     waveFade = new THREE.Float32BufferAttribute(new Float32Array(waveAt.count * 4).fill(1), 4);
   waves.geometry.setAttribute('color', waveFade);
-  waves.position.y = 2.19;
+  waves.scale.setScalar(BASIN);
+  waves.position.y = 2.19 * BASIN;
   waves.frustumCulled = false;
   scene.add(waves);
-  const basin = new THREE.Sphere(new THREE.Vector3(0, 4, 0), 4);
+  const basin = new THREE.Sphere(new THREE.Vector3(0, 4 * BASIN, 0), 4 * BASIN);
   // Leaves, flowers and water take no light of their own accord: they darken with the hour here.
   const unlit = scene.children
     .filter(o => (o.isPoints && o !== halos) || o === water || o === waves)

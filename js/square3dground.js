@@ -449,7 +449,7 @@ export function squareInlay(scene) {
         g.save();
         g.translate(x, z);
         const tree = name.startsWith('tree');
-        const radius = tree ? 2.8 : name === 'fountain' ? 4.35 : name === 'lamp' ? 0.8 : 1.65;
+        const radius = tree ? 2.8 : name === 'fountain' ? 2.85 : name === 'lamp' ? 0.8 : 1.65;
         if (name === 'bench') {
           g.rotate(Math.atan2(m[2], m[0]));
           g.scale(1, 0.45);

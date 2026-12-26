@@ -117,7 +117,7 @@ export function sqWorks(/** @type {any} */ scene) {
   // Candles round the fountain's south side during a vigil.
   if (has.has('vigil'))
     for (let i = 0; i < 9; i++) {
-      const [x, z] = at(140 + i * 10, 5);
+      const [x, z] = at(140 + i * 10, 3.2);
       add(new THREE.CylinderGeometry(0.06, 0.07, 0.26, 6), 0xfff2bd, x, 0.13, z);
       add(new THREE.ConeGeometry(0.05, 0.16, 5), 0xffad4c, x, 0.35, z);
     }

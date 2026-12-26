@@ -10,7 +10,8 @@ import { lens } from './square3dview.js';
 import { heightAt } from './stonebridgeground.js';
 import { placeDoor, placeSpots } from './stonebridgespots.js';
 import { t3Free } from './town3dfree.js';
-import { GROWN, t3Man, t3Pace, t3Stale, townTall } from './town3dfig.js';
+import { GROWN } from './stonebridge.js';
+import { t3Man, t3Pace, t3Stale, townTall } from './town3dfig.js';
 import { townView } from './townwalk.js';
 import { cheer, uncheer } from './openingstage.js';
 

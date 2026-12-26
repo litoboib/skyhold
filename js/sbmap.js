@@ -75,9 +75,9 @@ const ink = `<defs>
     <circle r="4.4" stroke="#8e6b44" stroke-width=".65"/>
     <circle r="4.4" stroke="#f8db99" stroke-width=".38" stroke-dasharray=".55 .09"/>
     <path d="M0-4L.9-2.1 2.8-2.8 2.1-.9 4 0 2.1.9 2.8 2.8 .9 2.1 0 4-.9 2.1-2.8 2.8-2.1.9-4 0-2.1-.9-2.8-2.8-.9-2.1Z" fill="#a5804e"/>
-    <circle r="2.35" fill="#498281" stroke="#594432" stroke-width=".22"/>
-    <circle r="1.66" stroke="#c3dec4" stroke-width=".18"/>
-    <circle r=".8" fill="#fbeecc" stroke="#5c5237" stroke-width=".2"/>
+    <circle r="1.53" fill="#498281" stroke="#594432" stroke-width=".18"/>
+    <circle r="1.08" stroke="#c3dec4" stroke-width=".14"/>
+    <circle r=".52" fill="#fbeecc" stroke="#5c5237" stroke-width=".16"/>
   </g>
 </defs>`;
 
