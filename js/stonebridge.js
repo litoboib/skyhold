@@ -5,16 +5,23 @@
 // (where the places stand), js/stonebridgeblock.js (what blocks walking), js/stonebridgewalk.js
 // (walking) and js/stonebridgeroute.js (finding a way).
 //
-// Units are the game's 3D units (a champion is 1.3 tall). North is -z. A bearing is in degrees
+// Units are the game's 3D units (about a metre each; people here stand 1.8 tall, GROWN). North is -z. A bearing is in degrees
 // clockwise from north, as on the town map; a place is often given as a bearing and a distance
 // from the middle of the Great Square.
+
+/**
+ * Stonebridge is built in metres (its benches, doors and houses), so there people stand their true
+ * height, about 1.8: this much taller than in battles and rooms. Everyone in its streets goes
+ * through townTall (js/town3dfig.js), and what follows their height (names, shade at the feet) is multiplied by GROWN.
+ */
+export const GROWN = 1.8 / 1.3;
 
 export const SB = {
   square: 20, // the Great Square's radius
   street: 3.2, // street width
   ring: 42, // the ring road around the inner town
   wall: 88, // the town wall
-  storey: 1.7, // a storey is a good head taller than a champion (1.3), as in the reference
+  storey: 1.7, // a storey, as in the reference (made when people stood 1.3 tall)
   // The streets out of the square, by bearing, as on the map.
   streets: [
     { deg: 0, to: 'Town Keep' },

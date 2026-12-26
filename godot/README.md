@@ -40,6 +40,8 @@ ground, and how far a lantern shows, are read from the rules' own tables (`rules
 champion is in the picture, for the town, battles, the Mist and rooms alike. `Lens.ZOOM`: how far the town's may be
 pulled back, and where it starts. A room is shown whole, from high up, only while furnishing.
 
+**The grass** (`scenes/town/grass.gd`) is written down by the bake with its places and colours; its picture is today's.
+
 **The effects of skills** (`scenes/effects/`): a table and small pictures; its own `README.md` says how to add one.
 
 **Speed.** The trial's battle has a Speed test button: it holds the fight still, leaves out one part of the picture after

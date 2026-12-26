@@ -3,13 +3,16 @@
 
 import { t } from './text.js';
 import { SQ, sqTap } from './square3d.js';
+import { GROWN } from './stonebridge.js';
 
 // Stonebridge has its own camera. World navigation stays in the square's original coordinates.
-export const lens = { angle: 0, distance: 1.62 },
+// distance: how many times further back than in battles it stands (js/town3dcam.js). People are GROWN
+// times as tall here, so at GROWN they are the same size on the screen as in a battle.
+export const lens = { angle: 0, distance: GROWN },
   fingers = new Map();
 let pinch = 0;
 const scaleView = value => {
-  lens.distance = Math.max(1.04, Math.min(2.5, value));
+  lens.distance = Math.max(0.9, Math.min(2.5, value));
 };
 export const controls = document.createElement('div');
 controls.className = 'sqLens';
@@ -21,7 +24,7 @@ for (const [label, icon, action] of /** @type {[string,string,()=>void][]} */ ([
     '⌂',
     () => {
       lens.angle = 0;
-      lens.distance = 1.62;
+      lens.distance = GROWN;
     },
   ],
   [t('sq.zoomIn'), '+', () => scaleView(lens.distance - 0.22)],

@@ -47,7 +47,7 @@ export function d3Draw() {
     fz = (al.reduce((a, u) => a + u.y, 0) / al.length) * T3S - camBody(),
     mapW = (R.map.rooms ? R.map.cols * DCELL : R.map.w) * T3S,
     // Not so far south that the bottom of the screen shows the void past the map's edge.
-    south = (R.map.rooms ? R.map.rows * DCELL : R.map.h) * T3S - camSouth(W, H) + 1,
+    south = (R.map.rooms ? R.map.rows * DCELL : R.map.h) * T3S - camSouth(W, H) + 0.2,
     bx = rclamp(fx, 0, mapW),
     bz = rclamp(fz, 0, south),
     tx = bx,

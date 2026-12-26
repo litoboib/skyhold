@@ -9,7 +9,8 @@ import { bodySeen, shadeBody, sleeps } from './shade3d.js';
 import { heightAt, stairAt } from './stonebridgeground.js';
 import { d3Suit } from './delve3dpaint.js';
 import { t3Free } from './town3dfree.js';
-import { t3Man, t3Pace, t3Stale, townMotion } from './town3dfig.js';
+import { GROWN } from './stonebridge.js';
+import { t3Man, t3Pace, t3Stale, townMotion, townTall } from './town3dfig.js';
 import { tfxOn, tfxRain } from './townfx.js';
 import { TW } from './townwalk.js';
 
@@ -66,6 +67,7 @@ export function sqFolk(/** @type {any} */ scene, /** @type {number} */ dt) {
       f = t3Man({ c: m.c, x: m.x, y: m.z }, scene);
       d3Suit(f.o, m.c, true); // (each thing they wear and hold would be one more to draw)
       f.ring.visible = false; // (only your own champion stands in a ring: the owner's choice)
+      townTall(f);
       shadeBody(f.g);
       sleeps(f.g, () => !f.g.visible);
       sleeps(f.o, () => !f.o.visible);
@@ -140,8 +142,8 @@ export function sqFootShade(scene, hero, keepers) {
     // on the visible treads, whose tops stand above the walking ramp.
     const s = stairAt(x, z)?.stair,
       slope = s ? (s.bottom - s.top) / s.len : 0,
-      rx = 0.43,
-      rz = 0.35;
+      rx = 0.43 * GROWN,
+      rz = 0.35 * GROWN;
     basis.set(
       rx,
       0,
@@ -192,7 +194,7 @@ export function sqOverlay(
   SQF.shown = [];
   for (const m of /** @type {Folk[]} */ (TW.men)) {
     if (m !== TW.you && !SQF.figs.get(m)?.g.visible) continue;
-    const p = scr(m.x, 1.5, m.z);
+    const p = scr(m.x, 1.5 * GROWN, m.z);
     if (p.x < -40 || p.x > W + 40 || p.y < -40 || p.y > H + 40) continue;
     SQF.shown.push({ m, ...p, foot: scr(m.x, 0, m.z) });
     if (m.say) bubble(g, p.x + (m === TW.you ? 18 : 0), p.y - (m === TW.you ? 30 : 16), m.say);

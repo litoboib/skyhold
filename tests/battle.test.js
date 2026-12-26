@@ -387,6 +387,9 @@ module.exports = {
           });
         });
         const check = async (/** @type {boolean} */ flat, /** @type {number} */ pick) => {
+          // As in the owner's reference: the middle of the 3D picture is a third of the way up them
+          // (CAM3.body, js/town3dcam.js), so the middle of their body is a little above it.
+          const middle = flat ? 0.5 : 0.477;
           const sizes = [
             [640, 360],
             [844, 390],
@@ -417,7 +420,7 @@ module.exports = {
               return [(box.left + p.x) / innerWidth, (box.top + p.y) / innerHeight];
             }, flat);
             ok(
-              at.every(v => Math.abs(v - 0.5) < 0.02),
+              Math.abs(at[0] - 0.5) < 0.02 && Math.abs(at[1] - middle) < 0.02,
               `${flat ? 'flat map' : '3D'} at ${width}x${height}, ${pick ? 'picked' : 'leader'}: ` +
                 at.map(v => Math.round(v * 100) + '%').join(' across, ') +
                 ' down',

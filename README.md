@@ -1362,7 +1362,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   packs.js          The models kept as files of their own (assets/packs), listed by scripts/packs.mjs
   stonebridge.js    Stonebridge, the new town: its layout as numbers (streets, levels, rows of houses)
   stonebridgelanes.js  Its courtyards, back lanes, ring road and the places a walk can be sent to, as numbers
-  stonebridgedress.js  The streets' dressing as numbers: lamps, trees and benches along the streets and at the doors
+  stonebridgedress.js  The streets' dressing as numbers: lamps, trees, benches, a fence and stones along the streets and at the doors
   stonebridgeground.js  Its ground: how far the game draws it, heights, stairs and the canal
   stonebridgespots.js   Where each building, lot and the portal stands, and the spot before its door
   stonebridgeblock.js   What blocks walking there: buildings, stakes and what the player has built
@@ -1374,6 +1374,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   square3d.js       Stonebridge, the town in 3D: the Great Square, walked in the Town's street view
   square3dramp.js    The streets that slope between levels (stairs of kind 'ramp'): the ring road onto the terrace
   stonebridgetrim.js The terrace's grass banks, the hanging signs and the washing lines: where they are, what blocks walking
+  stonebridgeclutter.js  Grass tufts, wildflowers, mossy stones and damp at the walls all over town: where each is, by rule from the houses, lanes and walls
   square3dtrim.js    Draws those, as one mesh
   square3droofs.js   The houses' roofs in different colours, by where each stands
   square3dsmoke.js   Smoke from the chimneys near your champion
@@ -1381,6 +1382,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   square3dbuild.js  Building its scene once: terrace, stairs, grey shapes, and the models as they come
   squeeze3d.js      Packs pictures to a quarter of the graphics memory, on phones that can read them so
   square3dground.js Its paving, street wear, the square's inlay and the mist at the edge
+  square3dclutter.js  The grass tufts and wildflowers along Stonebridge's walls, all in view drawn in two goes
   square3dlife.js   The square's flower tubs, lamplight and fountain water
   square3dkeepers.js The shopkeepers: who stands where, and their greeting
   square3dsight.js  Many copies drawn as one, and buildings that fade out of your way

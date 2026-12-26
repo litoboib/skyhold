@@ -10,6 +10,7 @@ import { S, have } from './core.js';
 import { PLACES } from './stonebridgeplaces.js';
 import { ROWS, CARTS, SB, TERRACE } from './stonebridge.js';
 import { DRAWN, STAIRS, heightAt, stairThere } from './stonebridgeground.js';
+import { stonePlace, stoneSpots } from './stonebridgeclutter.js';
 import { T3 } from './town3d.js';
 import { GFX_VIEWS, gfxLight, paceRest } from './town3dgfx.js';
 import { t3Free } from './town3dfree.js';
@@ -33,10 +34,11 @@ import { squareSmoke } from './square3dsmoke.js';
 import { ROOFED, roofPaint } from './square3droofs.js';
 import { bridgeShapes, bridgesHang } from './square3dbridge.js';
 import { squareLife } from './square3dlife.js';
+import { streetGrass } from './square3dclutter.js';
 import { UI } from './dom.js';
 import { squeeze, SQUEEZE } from './squeeze3d.js';
 import { standsStill } from './shade3d.js';
-import { CROWD, crowds, crowdAdd, obstacles, registerPlace } from './square3dsight.js';
+import { CROWD, SLIGHT, crowds, crowdAdd, obstacles, registerPlace } from './square3dsight.js';
 
 // Where a town model is downloaded from: the installable app lists its copies (with the
 // champions' models), the game run from source reads them from assets/packs/, the single file
@@ -117,6 +119,7 @@ function townKinds() {
       y = -PLACES.models['house-a'].box[1] * k;
     byKind['house-a'].push([c, 0, -s, 0, k, 0, s, 0, c, x, y, z]);
   }
+  byKind['mossy-stone'] = stoneSpots().map(stonePlace);
   return byKind;
 }
 const FIXTURES = ['portal', 'barracks'];
@@ -178,7 +181,8 @@ export function sqBuild() {
   streetWash(scene, R);
   squareInlay(scene);
   const life = squareLife(scene, hemi, sun),
-    smoke = squareSmoke(scene);
+    smoke = squareSmoke(scene),
+    grass = streetGrass(scene);
   const T = TERRACE,
     span = (((T.to - T.from) % 360) + 360) % 360,
     deg = Math.PI / 180,
@@ -254,23 +258,30 @@ export function sqBuild() {
   // Every building, stall, tree and lamp: a grey shape the size of its model until the model
   // arrives (one shape a kind, so each can go when its model comes).
   SQ.standIns = {};
-  const byKind = townKinds();
+  const byKind = townKinds(),
+    slight = /** @type {any[]} */ ([]);
   streetCargo(scene, CARTS);
   homeDetails(scene, ROWS);
   for (const [name, list] of Object.entries(byKind)) {
-    if (/^stair-/.test(name)) continue;
+    // (nor stones: grey boxes all along the walls would look like nothing)
+    if (/^(stair-|mossy-stone)/.test(name)) continue;
     const b = PLACES.models[name].box,
       geos = list.map(m => {
         const g = new THREE.BoxGeometry(b[3] - b[0], b[4] - b[1], b[5] - b[2]);
         g.translate((b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2);
         return g.applyMatrix4(placeMatrix(m));
       });
+    // (benches, lamps, posts and fences whose models never come, in the single file, are one shape)
+    if (SLIGHT.test(name) && !townUrl(name)) {
+      slight.push(...geos);
+      continue;
+    }
     const o = solid(THREE.mergeGeometries(geos), lambert(0x9a9890));
     SQ.standIns[name] = o;
     scene.add(o);
     // The grey shapes of a kind fade together when any of them stands between the camera and
     // your champion (the single file has only these, so they must not hide you).
-    if (!/^(bench|lamp)$/.test(name))
+    if (!SLIGHT.test(name))
       obstacles.push({
         boxes: geos.map(g => {
           g.computeBoundingBox();
@@ -283,6 +294,10 @@ export function sqBuild() {
         root: o,
       });
   }
+  if (slight.length) {
+    SQ.standIns.slight = solid(THREE.mergeGeometries(slight), lambert(0x9a9890));
+    scene.add(SQ.standIns.slight);
+  }
   bridgeShapes(scene);
   const ramparts = castleWall(scene, R);
   const streets = [
@@ -293,6 +308,7 @@ export function sqBuild() {
   ];
   animateSquare = dt => {
     smoke(dt);
+    grass();
     // Even at full zoom out the central streets cannot see the walls.
     // Very wide displays may see further out to the sides.
     const { look, cam } = SQ;
@@ -418,7 +434,7 @@ function sqModels(/** @type {Record<string, number[][]>} */ byKind) {
       if (CROWD.test(name))
         // (Its pictures go to the graphics chip now, one model a frame: sent on the first step into a
         // street, those of every kind of house would hold up the same picture.)
-        for (const { material: paint } of crowdAdd(scene, g.scene, placed))
+        for (const { material: paint } of crowdAdd(scene, g.scene, placed, name))
           for (const pic of [paint.map, paint.emissiveMap]) if (pic) T3?.ren.initTexture(pic);
       if (name === 'house-b') bridgesHang(scene, g.scene);
       const s = SQ.standIns[name];

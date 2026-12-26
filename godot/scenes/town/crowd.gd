@@ -14,15 +14,17 @@ var _boxes: Array[AABB] = []
 var _hidden := {}  # copy -> its see-through things
 var _fades := false
 var _shadeless := false  # its shadow goes too while it is seen through
+var _throws := true  # whether it throws a shadow at all
 var _nodes := {}  # each crowd's node
 var _now := PackedInt32Array()
 var _thrown := PackedInt32Array()
 
 
 ## parts: what the model is made of ([mesh, where, paint, see-through paint]); spots: where its copies stand.
-func setup(parts: Array, spots: Array[Transform3D], fades: bool, shadeless := false) -> void:
+func setup(parts: Array, spots: Array[Transform3D], fades: bool, shadeless := false, throws := true) -> void:
 	_spots = spots
 	_shadeless = shadeless
+	_throws = throws
 	_fades = fades
 	_lit.resize(spots.size())
 	var whole := AABB()
@@ -89,7 +91,7 @@ func draw(planes: Array[Plane], light: Light) -> void:
 	for i in _spots.size():
 		var at := _balls[i]
 		var r := _reach[i]
-		if not (_shadeless and _hidden.has(i)) and light.shades(at, r, planes):
+		if _throws and not (_shadeless and _hidden.has(i)) and light.shades(at, r, planes):
 			thrown.append(i)
 		if _hidden.has(i):
 			continue

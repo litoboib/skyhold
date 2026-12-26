@@ -23,13 +23,15 @@ export function streetPets(/** @type {any} */ scene) {
     part = new THREE.Group(),
     tint = new THREE.Color(),
     bounds = new THREE.Sphere();
+  const PIGEON = 0.6; // about 33 cm from beak to tail, as pigeons are
   let time = 0;
-  function stand(x, y, z, yaw) {
+  function stand(x, y, z, yaw, size = 1) {
     bounds.center.set(x, y + 0.3, z);
     bounds.radius = 1;
     if (!inSight(bounds)) return false;
     root.position.set(x, y, z);
     root.rotation.y = yaw;
+    root.scale.setScalar(size);
     root.updateMatrix();
     return true;
   }
@@ -169,7 +171,8 @@ export function streetPets(/** @type {any} */ scene) {
       }
       const x = b.x + b.flight * b.dx,
         z = b.z + b.flight * b.dz;
-      if (!stand(x, heightAt(x, z) + Math.sin(b.flight * Math.PI) * 1.55, z, b.yaw)) continue;
+      if (!stand(x, heightAt(x, z) + Math.sin(b.flight * Math.PI) * 1.55, z, b.yaw, PIGEON))
+        continue;
       const peck = b.flight ? 0 : Math.max(0, Math.sin(time * 3 + b.yaw)) ** 6;
       piece(0x8892a7, 0, 0.134, 0, 0.109, 0.108, 0.195, -0.2);
       piece(0x376468, 0, 0.245 - 0.1 * peck, 0.117 + 0.055 * peck, 0.078, 0.104, 0.077);

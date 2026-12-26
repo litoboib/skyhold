@@ -38,9 +38,56 @@ async function ground() {
   fs.writeFileSync(path.join(MADE, 'town/free.bin'), Buffer.from(free));
   return { cell, reach, side };
 }
+// The grass and wildflowers along the walls: nine numbers for each clump, sorted by the square of town it is in,
+// every other clump first (js/square3dclutter.js, tufts(): its sizes and colours are written down here again).
+async function grass() {
+  const { weedSpots, blooms } = await game('stonebridgeclutter.js'),
+    { heightAt } = await game('stonebridgeground.js'),
+    CELL = 5,
+    GREENS = [0x657f42, 0x56713b, 0x748a4d, 0x7b7f4a],
+    FLOWERS = [0xffffff, 0xffffff, 0xffffff, 0xffd84f, 0xffd84f, 0xffd84f, 0x8aa8ff],
+    linear = c => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4),
+    numbers = [],
+    out = {};
+  for (const name of ['street-grass', 'street-flowers']) {
+    const flowers = name === 'street-flowers',
+      tints = flowers ? FLOWERS : GREENS,
+      cells = new Map();
+    for (const s of weedSpots().filter(s => blooms(s[4]) === flowers)) {
+      const k = Math.floor(s[0] / CELL) + ',' + Math.floor(s[1] / CELL);
+      cells.set(k, [...(cells.get(k) || []), s]);
+    }
+    out[name] = [...cells].map(([k, list]) => {
+      const [x, z] = k.split(',').map(v => (+v + 0.5) * CELL),
+        from = numbers.length / 9;
+      for (const [x, z, size, turn, own] of [0, 1].flatMap(h =>
+        list.filter((_, i) => i % 2 === h),
+      )) {
+        const hue = tints[Math.floor(((own * 97) % 1) * tints.length)],
+          k = flowers ? 1 : 0.85 + 0.3 * ((own * 71) % 1);
+        numbers.push(
+          x,
+          heightAt(x, z) - 0.05,
+          z,
+          size,
+          size * (0.85 + 0.3 * ((own * 13) % 1)),
+          turn,
+        );
+        for (const by of [16, 8, 0]) numbers.push(linear(((hue >> by) & 255) / 255) * k);
+      }
+      return [x, heightAt(x, z) + 0.4, z, from, list.length];
+    });
+  }
+  fs.writeFileSync(
+    path.join(MADE, 'town/grass.bin'),
+    Buffer.from(Float32Array.from(numbers).buffer),
+  );
+  return out;
+}
 async function placed() {
   const { PLACES } = await game('stonebridgeplaces.js'),
     { ROWS } = await game('stonebridge.js'),
+    { stoneSpots, stonePlace } = await game('stonebridgeclutter.js'),
     out = {};
   for (const [name, ...m] of PLACES.placed) (out[name] ||= []).push(m);
   // (The houses in rows: as townKinds() in js/square3dbuild.js.)
@@ -50,6 +97,7 @@ async function placed() {
       y = -PLACES.models['house-a'].box[1] * k;
     out['house-a'].push([c, 0, -s, 0, k, 0, s, 0, c, x, y, z]);
   }
+  out['mossy-stone'] = stoneSpots().map(stonePlace);
   return { placed: out, models: PLACES.models, lots: PLACES.lots };
 }
 // The town's built scenery, out of the running game.
@@ -79,7 +127,10 @@ async function scenery() {
       ),
       moving = /mist|smoke|Mist/,
       // The fountain's drops and rings, which scenes/town/water.gd moves.
-      water = o => o.material.size === 0.13 || (o.position.y === 2.19 && o.material.vertexColors),
+      near = (a, b) => Math.abs(a - b) < 1e-6,
+      water = o =>
+        near(o.material.size, 0.13 * o.scale.x) ||
+        (near(o.position.y, 2.19 * o.scale.y) && o.material.vertexColors),
       bridges = loose.filter(o => o.name === 'bridge'),
       parts = {
         still: loose.filter(
@@ -91,6 +142,12 @@ async function scenery() {
         works: BAKE.works(),
         signs: scene.children.filter(o => /-signs$/.test(o.name)),
         mist: loose.filter(o => /mist$/i.test(o.name)),
+        grass: ['street-grass', 'street-flowers'].map(n =>
+          Object.assign(new THREE.Mesh(by(n).geometry, by(n).material), {
+            name: n,
+            receiveShadow: true,
+          }),
+        ),
         shutter: [by('Stonebridge shop shutters')],
         trades: ['smith', 'merchant'].map(n => BAKE.limbs(by(n))),
         // The pieces that rooms are furnished with and champions hold.
@@ -198,15 +255,19 @@ async function bodies() {
     path.join(MADE, 'models'),
   ]);
   console.log(String(plain).trim());
-  const [grid, where, built] = await Promise.all([
+  const [grid, where, green, built] = await Promise.all([
     ground(),
     placed(),
+    grass(),
     scenery(),
     bodies(),
     require('./battle.js')(lib, path.join(MADE, 'battle')),
     require('./rooms.js')(lib, path.join(MADE, 'rooms')),
   ]);
-  fs.writeFileSync(path.join(MADE, 'town/town.json'), JSON.stringify({ grid, ...where, ...built }));
+  fs.writeFileSync(
+    path.join(MADE, 'town/town.json'),
+    JSON.stringify({ grid, ...where, green, ...built }),
+  );
   // Those the town shows no other way than inside lots.glb and portal.glb, or not at all (the far houses).
   for (const f of fs.readdirSync(path.join(MADE, 'models'))) {
     const kind = f.match(/^town-(?!npc-)(.*)\.glb$/)?.[1];

@@ -3,6 +3,7 @@
 // lines from people close by, and who greets you as you come up. Looks only. (The outline round
 // them, and the view while you talk: js/square3doutline.js.)
 import { t } from './text.js';
+import { GROWN } from './stonebridge.js';
 import { S } from './core.js';
 import { byId } from './dom.js';
 import { callEnd, callOut, calling } from './callbox.js';
@@ -103,7 +104,7 @@ export function headsPlace(
     list = /** @type {Head[]} */ ([]);
   HEADS.who = lit();
   const add = (key, name, title, x, z) => {
-    v.set(x, heightAt(x, z) + 1.5, z).project(cam);
+    v.set(x, heightAt(x, z) + 1.5 * GROWN, z).project(cam);
     const sx = ((v.x + 1) / 2) * W,
       sy = ((1 - v.y) / 2) * H;
     if (v.z > 1 || sx < 0 || sx > W || sy < 0 || sy > H) return;

@@ -8,8 +8,8 @@ answer with menu choices, not general advice: the owner is not a programmer.
 
 ## 1. The game's limits
 
-- A phone game, held sideways, seen from a high camera (about 52 degrees down). A champion is
-  about a sixth of the screen's height. The look aims at Diablo 4 and Path of Exile 2.
+- A phone game, held sideways, seen from a high camera (45 degrees down). A champion is
+  about 15% of the screen's height. The look aims at Diablo 4 and Path of Exile 2.
 - Everything a phone sees at once: under about 150,000 triangles and 100 draw calls.
 - Each model's file: under 400 KB, picture included.
 - Only the **colour picture** is used, at 512 or 1024 pixels. Normal, roughness and metal maps

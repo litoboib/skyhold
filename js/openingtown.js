@@ -10,7 +10,8 @@ import { lens } from './square3dview.js';
 import { heightAt } from './stonebridgeground.js';
 import { placeDoor, placeSpots } from './stonebridgespots.js';
 import { t3Free } from './town3dfree.js';
-import { t3Man, t3Pace, t3Stale } from './town3dfig.js';
+import { GROWN } from './stonebridge.js';
+import { t3Man, t3Pace, t3Stale, townTall } from './town3dfig.js';
 import { townView } from './townwalk.js';
 import { cheer, uncheer } from './openingstage.js';
 
@@ -68,7 +69,7 @@ export function crowdShow(/** @type {string} */ mode) {
     sqStand(door.x, door.z);
     SQ.yaw = Math.atan2(door.fx, door.fz);
     if (SQ.look) SQ.look.set(door.x, heightAt(door.x, door.z), door.z);
-    lens.distance = 0.8;
+    lens.distance = 0.8 * GROWN; // (as near to them as when they were smaller)
     lens.angle = 0;
   }
   on.mode = mode;
@@ -103,6 +104,7 @@ function frame(/** @type {number} */ now) {
   if (s.figs.length < ROUND.length) {
     const f = t3Man({ c: townsman(s.figs.length), x: 0, y: 0 }, SQ.scene);
     f.ring.visible = false;
+    townTall(f);
     shadeBody(f.g);
     s.figs.push(f);
   }
@@ -117,6 +119,7 @@ function frame(/** @type {number} */ now) {
       t3Free(f.g);
       s.figs[1] = t3Man({ c: smith, x: 0, y: 0 }, SQ.scene);
       s.figs[1].ring.visible = false;
+      townTall(s.figs[1]);
       shadeBody(s.figs[1].g);
     }
   }

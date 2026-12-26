@@ -6,6 +6,9 @@ import { wxNow } from './weather.js';
 import { tfxOn } from './townfx.js';
 import { GAMES, ROUTES } from './stonebridge.js';
 
+// Laid out 1.43 tall; drawn as tall as everyone else in town (1.8).
+const TALL = 1.8 / 1.43;
+
 export function streetResidents(/** @type {any} */ scene) {
   const mesh = new THREE.InstancedMesh(
     new THREE.CylinderGeometry(0.5, 0.5, 1, 8),
@@ -22,7 +25,7 @@ export function streetResidents(/** @type {any} */ scene) {
     sphere = new THREE.Sphere();
   let time = 0;
   function visible(x, z, r) {
-    sphere.center.set(x, heightAt(x, z) + 0.8, z);
+    sphere.center.set(x, heightAt(x, z) + 0.8 * TALL, z);
     sphere.radius = r;
     return inSight(sphere);
   }
@@ -37,13 +40,13 @@ export function streetResidents(/** @type {any} */ scene) {
   const boot = 0x372425,
     linen = 0xffdb9d;
   function person(x, z, yaw, coat, kind, stride, lean = 0, lift = 0) {
-    if (!visible(x, z, 1.6) || blocked(x, z)) return;
+    if (!visible(x, z, 1.6 * TALL) || blocked(x, z)) return;
     const child = kind === 'child',
       wood = kind === 'wood',
       ale = kind === 'ale';
     const skin = wood || coat === 0x436675 ? 0xb87853 : 0xecac7c;
     body.position.set(x, heightAt(x, z), z);
-    body.scale.setScalar(child ? 0.67 : 1);
+    body.scale.setScalar(TALL * (child ? 0.67 : 1));
     body.rotation.set(0, yaw, 0);
     body.updateMatrix();
     piece(0x403336, 0, 0.025, 0, 0.61, 0.014, 0.41);
@@ -118,7 +121,7 @@ export function streetResidents(/** @type {any} */ scene) {
       );
     body.position.set(
       x + side * 1.68 * (2 * u - 1),
-      heightAt(x, z) + 0.64 + 4 * u * (1 - u) * 1.27,
+      heightAt(x, z) + 0.64 * TALL + 4 * u * (1 - u) * 1.27,
       z,
     );
     body.rotation.set(0, 0, time * 4);
@@ -135,7 +138,7 @@ export function streetResidents(/** @type {any} */ scene) {
     const ale = kind === 'ale',
       phase = offset + (time * (ale ? 1.4 : 2.12)) / length;
     const u = (1 - Math.cos(phase)) / 2,
-      step = Math.sin(phase) * Math.sin(time * 6 + offset);
+      step = Math.sin(phase) * Math.sin((time * 6) / TALL + offset);
     const sway = ale ? Math.sin(phase * 5) * 0.18 : 0;
     const yaw =
       Math.atan2(dx, dz) + (Math.PI * (1 - Math.min(1, Math.max(-1, Math.sin(phase) * 4)))) / 2;

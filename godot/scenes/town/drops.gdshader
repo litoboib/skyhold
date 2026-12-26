@@ -14,8 +14,9 @@ void vertex() {
 	float r = 1.21 + 1.17 * u;
 	float a = i * TAU / 8.0 + 0.028 * u * sin(j * 13.0 + i);
 	VERTEX = vec3(r * cos(a), 5.32 + 0.52 * u - 3.66 * u * u, r * sin(a));
+	float size = 0.13 * length(MODEL_MATRIX[0].xyz);
 	far = -(MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).z;
-	POINT_SIZE = 0.13 * 0.5 * VIEWPORT_SIZE.y / far;
+	POINT_SIZE = size * 0.5 * VIEWPORT_SIZE.y / far;
 }
 
 void fragment() {
