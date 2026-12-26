@@ -258,22 +258,26 @@ module.exports = {
   'no rule ends a battle as a retreat: nothing in the game asks for one': () => {
     const dir = path.join(ROOT, 'js'),
       asks = [];
+    let ends = 0;
     for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.js'))) {
       const src = fs.readFileSync(path.join(dir, f), 'utf8');
-      // raidFinish(win, retreat) and defenseFinish(retreat): who gives them a retreat?
-      for (const m of src.matchAll(/\b(raidFinish|defenseFinish)\(([^()]*)\)/g)) {
-        const args = m[2].split(',').map(a => a.trim()),
-          retreat = m[1] === 'raidFinish' ? args[1] : args[0],
-          own = /^export function /.test(src.slice(src.lastIndexOf('\n', m.index) + 1, m.index));
-        if (
-          !own &&
-          retreat &&
-          retreat !== 'false' &&
-          !(f === 'raidresults.js' && retreat === 'retreat')
-        )
-          asks.push(`${f}: ${m[0]}`);
+      // A battle ends won or not: raidFinish(win), dungeonFinish(win) and defenseFinish() take nothing
+      // else, where they are written and where they are called.
+      for (const m of src.matchAll(/\b(raidFinish|dungeonFinish|defenseFinish)\(([^()]*)\)/g)) {
+        const given = m[2].split(',').filter(a => a.trim()).length;
+        ends++;
+        if (given !== (m[1] === 'defenseFinish' ? 0 : 1)) asks.push(`${f}: ${m[0]}`);
       }
+      // Nor has it words for one. (A wounded brawler falling back to the healer goes on fighting.)
+      if (f === 'text.js')
+        for (const m of src.matchAll(/^ {2}'raid\.[^\n]*(?:\n {4}[^\n]*)*/gm))
+          if (
+            /retreat|f[ae]ll(?:ing|s)? back/i.test(m[0]) &&
+            !m[0].includes("'raid.state.retreat'")
+          )
+            asks.push(`${f}: ${m[0].trim()}`);
     }
+    ok(ends >= 8, 'the ends of battles were found: ' + ends);
     eq(asks, [], 'calls that end a battle as a retreat');
   },
 

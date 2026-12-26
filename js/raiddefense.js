@@ -153,7 +153,7 @@ export function raidBreach(g) {
   R.fx.push({ k: 'puff', x: g.x, y: g.y, t: 0.6 });
   raidToast(t(R.breached > 1 ? 'raid.breachedMany' : 'raid.breachedOne', { n: R.breached }));
 }
-export function defenseFinish(retreat) {
+export function defenseFinish() {
   R.gobs.forEach(g => !g.dead && raidBreach(g));
   const N = R.gobs.length,
     B = R.breached,
@@ -175,7 +175,7 @@ export function defenseFinish(retreat) {
   delete S.brokeIn;
   const head = !B
     ? t('raid.held', { n: N, mon: R.mon.toLowerCase() })
-    : t(retreat ? 'raid.brokeInBack' : 'raid.brokeIn', {
+    : t('raid.brokeIn', {
         b: B,
         n: N,
         mon: R.mon.toLowerCase(),

@@ -47,7 +47,7 @@ module.exports = {
           last = R.units.map(u => u.hp);
         }
         const hurt = R.units.filter(u => !u.dead && u.hp < u.max).length;
-        raidFinish(false, true);
+        raidFinish(false);
         raidForget();
         RUN.busy = false;
         // The next battle: everyone who came back starts at full health.

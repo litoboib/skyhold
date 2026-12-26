@@ -135,7 +135,7 @@ module.exports = {
       eq(await taunts(), false, 'waits');
       await page.evaluate(() => {
         SET.lead = undefined;
-        raidFinish(false, true);
+        raidFinish(false);
         raidClose();
       });
       await pick('self');

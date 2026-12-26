@@ -865,7 +865,6 @@ export const TEXT = {
   'raid.breachedMany': '{n} have broken into town!',
   'raid.held': 'Your champions held the line: all {n} {mon} were stopped before the gate.',
   'raid.brokeIn': '{b} of {n} {mon} broke into town. {dmg}',
-  'raid.brokeInBack': 'The defenders fell back and {b} of {n} {mon} broke into town. {dmg}',
   'raid.fallenDefending': 'Fallen defending the town: {names}. Their gear was saved to your stash.',
   'raid.anotherWave': 'The dungeon is still breaking: another wave of invaders is coming.',
   'raid.brokeOpen': 'The dungeon broke open. {head}',
@@ -875,8 +874,6 @@ export const TEXT = {
     'Level {level} cleared: the town is free! All {n} goblins were driven out. The champions return with {loot} and {drops} pieces of gear.',
   'raid.cleared':
     'Level {level} cleared! The champions return with {loot} and a new piece of gear.',
-  'raid.retreated':
-    'The party retreated after defeating {killed} of {n} {mon}. They bring home a quarter of the loot: {loot}.',
   'raid.beaten':
     'The party was beaten back after defeating {killed} of {n} {mon}. They bring home a quarter of the loot: {loot}.',
   'raid.gear': 'Gear found, now in your stash (wear it from Inventory): {items}.',
@@ -894,7 +891,6 @@ export const TEXT = {
     'Half of these crystals fill the portal, which calls new champions. At this level, the next win today would pay ◆{n}.',
   'raid.nextNone': 'Winning this level again today would pay no more crystals.',
   'raid.leave': '🏁 Leave',
-  'raid.retreat': 'Retreat',
   'raid.liberated': '{name} liberated!',
   'raid.stopped': '{name} stopped',
   'raid.campCleared': '{name} cleared',

@@ -180,7 +180,7 @@ module.exports = {
         P.texSubImage2D = texSubImage2D;
         // (the next battle may show something new, a chest say, and need a shader for that)
         const first = [...T3.ren.info.programs];
-        raidFinish(false, true);
+        raidFinish(false);
         byId('rdone').click();
         UI.busy = false;
         startDungeon(1);
@@ -291,7 +291,7 @@ module.exports = {
       ok(more === 0, `packed ${more} pictures in the battle`);
       await page.evaluate(() => {
         SET.t3d = true;
-        raidFinish(false, true);
+        raidFinish(false);
         byId('rdone').click();
       });
       await page.waitForFunction(n => SQUEEZE.done > n, at.done, { timeout: 60000 });

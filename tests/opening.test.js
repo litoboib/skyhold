@@ -173,7 +173,7 @@ module.exports = {
           [1, 3, 2],
           'the party',
         );
-        await page.evaluate(() => raidFinish(false, true));
+        await page.evaluate(() => raidFinish(false));
         await page.tap('#rdone');
         await leave(page);
         await look('the last word');

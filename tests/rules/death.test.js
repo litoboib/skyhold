@@ -267,7 +267,7 @@ module.exports = {
         const r = await game.evaluate(name => {
           const buried = () => (S.fallen || []).filter(f => f.n === name).length,
             before = [S.slain[0].n === name, allC().some(c => c.name === name), buried()];
-          raidFinish(false, true);
+          raidFinish(false);
           const same = localStorage.getItem('skyhold') === JSON.stringify(S);
           return [...before, buried(), 'slain' in S, same];
         }, name);
@@ -716,7 +716,7 @@ module.exports = {
             storage = await closed(game);
             if (cut) return;
             await game.evaluate(kind => {
-              if (kind !== 'trip') raidFinish(false, true);
+              if (kind !== 'trip') raidFinish(false);
             }, kind);
             await look(game);
           });

@@ -85,7 +85,7 @@ module.exports = {
       await page.waitForFunction(() => D3 && D3.R === R);
       await drawn(page, 3);
       await page.evaluate(() => {
-        raidFinish(false, true);
+        raidFinish(false);
         byId('rdone').click();
       });
       const tools = await page.context().newCDPSession(page);
@@ -153,7 +153,7 @@ module.exports = {
         });
         await shows(page, () => D3 && D3.R === R, 'the dungeon opens');
         await look(page, first);
-        await page.evaluate(() => raidFinish(false, true));
+        await page.evaluate(() => raidFinish(false));
         await page.click('#rdone');
         await page.waitForTimeout(100);
       };
