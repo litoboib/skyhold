@@ -631,7 +631,11 @@ button.skc {
 .sbFinder {
   position: absolute;
   bottom: 56px;
-  right: 10px;
+  /* (In the middle: at either end it lies on a building's name as the map opens on a phone.) */
+  left: 0;
+  right: 0;
+  width: fit-content;
+  margin-inline: auto;
   display: flex;
   gap: 5px;
   z-index: 3;
@@ -639,9 +643,9 @@ button.skc {
 .sbFinder select,
 .sbFinder button {
   font:
-    700 13px 'Nunito Sans',
+    700 calc(13px * var(--ts, 1)) 'Nunito Sans',
     sans-serif;
-  min-height: 38px;
+  min-height: 42px;
   color: #f4deb4;
   background: #242321;
   border: 1px solid #b69051;

@@ -3,6 +3,7 @@
 .rswitch {
   display: flex;
   gap: 4px;
+  align-self: flex-end; /* (beside taller buttons too, clear of the dash's arrow over them) */
 }
 .rswitch[hidden] {
   display: none;
