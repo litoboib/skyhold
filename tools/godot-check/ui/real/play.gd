@@ -1,0 +1,433 @@
+# Plays a new town through the real screens with a finger's own touches (js/ is not needed): the opening, a walk
+# through Stonebridge, building, work, the inn, talk, the journal, and some days going by; then the game is
+# closed and opened again. It looks after every tap whether anything impossible shows. (run.js play)
+#   -- [size=844x390] [shots=<folder>] [days=5]
+extends SceneTree
+
+const T := preload("res://rules/core/text.gd")
+var g: Node
+var said := {}
+var bad := 0
+var done := 0
+var asked := {size = "844x390", shots = "", days = "5"}
+var now := 1798275600000.0  # (26 December 2026, 9 in the morning)
+var from := 0
+var nth := 0
+var Device: GDScript = load("res://rules/town/device.gd")
+var Clock: GDScript = load("res://rules/core/clock.gd")
+
+
+func _initialize() -> void:
+	for a in OS.get_cmdline_user_args():
+		if "=" in a:
+			asked[a.get_slice("=", 0)] = a.get_slice("=", 1)
+	var s: PackedFloat64Array = asked.size.split_floats("x")
+	root.size = Vector2i(int(s[0]), int(s[1]))
+	seed(7)
+	RenderingServer.render_loop_enabled = false
+	Device.folder = "user://play%s" % asked.size
+	DirAccess.make_dir_recursive_absolute(Device.folder)
+	for f in DirAccess.get_files_at(Device.folder):
+		DirAccess.remove_absolute(Device.folder + "/" + f)
+	from = Time.get_ticks_msec()
+	Device.clock = func() -> float: return now + Time.get_ticks_msec() - from
+	Clock.real = Device.clock
+	Device.offset = func(_at: float) -> float: return 0.0
+	await open()
+	await play()
+	print("\n%d checks, %d wrong" % [done, bad])
+	quit(1 if bad else 0)
+
+
+func open() -> void:
+	g = load("res://ui/real/game.gd").new()
+	g.solid = true
+	root.add_child(g)
+	while g.streets == null:
+		await process_frame
+	await rest()
+
+
+func S() -> Dictionary:
+	return g.St.S
+
+
+func rest(s := 0.0) -> void:
+	var to := Time.get_ticks_msec() + s * 1000
+	for i in 3:
+		await process_frame
+	while Time.get_ticks_msec() < to:
+		await process_frame
+
+
+## So many seconds of the game (the pictures come as fast as they can: --fixed-fps 60).
+func game(s: float) -> void:
+	for i in ceili(s * 60):
+		await process_frame
+
+
+func ok(what: String, is_so: bool) -> void:
+	done += 1
+	if not is_so:
+		bad += 1
+	print(("  " if is_so else "WRONG  ") + what)
+
+
+func shot(called: String) -> void:
+	if not asked.shots:
+		return
+	nth += 1
+	await game(0.3)
+	# (Only these pictures are drawn. It needs --fixed-fps 60, and must go if there ever are GPU particles.)
+	RenderingServer.render_loop_enabled = true
+	for i in 4:
+		await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png("%s/%02d-%s.png" % [asked.shots, nth, called])
+	RenderingServer.render_loop_enabled = false
+
+
+# ---------- a finger ----------
+
+func touch(at: Vector2, down: bool, id := 0) -> void:
+	var e := InputEventScreenTouch.new()
+	e.index = id
+	e.position = at * root.content_scale_factor
+	e.pressed = down
+	Input.parse_input_event(e)
+	Input.flush_buffered_events()
+
+
+func slide(at: Vector2, by: Vector2, id := 0) -> void:
+	var e := InputEventScreenDrag.new()
+	e.index = id
+	e.position = at * root.content_scale_factor
+	e.relative = by
+	Input.parse_input_event(e)
+	Input.flush_buffered_events()
+
+
+func press_at(at: Vector2) -> void:
+	touch(at, true)
+	await process_frame
+	touch(at, false)
+	# (Quicker taps on the same spot are a double tap, which never pays.)
+	await rest(0.55)
+
+
+static func words_of(n: Node) -> String:
+	var out := ""
+	if n is Button or n is Label:
+		out = n.text
+	elif n is RichTextLabel:
+		out = n.get_parsed_text()
+	for k in n.get_children():
+		out += " " + words_of(k)
+	return out.strip_edges()
+
+
+func buttons() -> Array:
+	var all: Array = g.stage.over.find_children("*", "BaseButton", true, false) if g.stage.over else g.stage.page.find_children("*", "BaseButton", true, false)
+	return all.filter(func(b: BaseButton) -> bool: return b.is_visible_in_tree() and not b.is_queued_for_deletion())
+
+
+func find(what: String) -> BaseButton:
+	for exact: bool in [true, false]:
+		for b: BaseButton in buttons():
+			var says := words_of(b) if words_of(b) else b.tooltip_text
+			if (says == what or b.accessibility_name == what) if exact else (what in says or what in b.accessibility_name):
+				return b
+	return null
+
+
+## Presses the button that says so; false when there is none, or it cannot be pressed.
+func press(what: String, must := true) -> bool:
+	var b := find(what)
+	if b == null or b.disabled:
+		if must:
+			ok("press “%s”%s" % [what, "" if b == null else " (it is off)"], false)
+			print("      on ", g.stage.shown[0], " ", g.stage.shown_over[0], ": ", " | ".join(buttons().map(func(x: BaseButton) -> String: return words_of(x).left(24))))
+		return false
+	var p: Node = b.get_parent()
+	while p is Control:
+		if p is ScrollContainer:
+			p.ensure_control_visible(b)
+			await rest()
+		p = p.get_parent()
+	if not is_instance_valid(b):
+		return await press(what, must)
+	await press_at(b.get_global_rect().get_center())
+	sane()
+	return true
+
+
+## Whether what shows can be: no raw key, nothing below zero, everyone somewhere.
+func sane() -> void:
+	var s := S()
+	var wrong := []
+	for k: String in ["wood", "stone", "crystals", "food", "herbs", "ore"]:
+		if s.res.get(k, 0) < 0:
+			wrong.append("%s is %s" % [k, s.res[k]])
+	var all := {}
+	for c: Dictionary in g.St.all_c():
+		if all.has(c.name):
+			wrong.append(c.name + " is there twice")
+		all[c.name] = 1
+	var raw := RegEx.create_from_string("\\b[a-z]{2,}\\.[a-z]{3,}[A-Za-z.]*\\b|<null>|\\{[a-z]+\\}|</?b>")
+	for over: Variant in [g.stage.page, g.stage.over]:
+		if over:
+			var hit := raw.search(words_of(over))
+			if hit and not hit.get_string() in said:
+				said[hit.get_string()] = 1
+				wrong.append("the page %s says “%s”" % [g.stage.shown[0], hit.get_string()])
+	for w: String in wrong:
+		ok(w, false)
+
+
+## So many hours go by.
+func hours(n: float) -> void:
+	for i in int(n * 5):  # (an hour in town is 2.5 minutes of play, told every half minute)
+		now += 30000.0
+		g.tick()
+		await process_frame
+	sane()
+
+
+func walk_until(reached: Callable, most := 40.0) -> bool:
+	for i in int(most * 60):
+		if reached.call():
+			return true
+		await process_frame
+	return false
+
+
+func shut() -> void:
+	for i in 6:
+		if g.stage.shown_over[0] == "notice":
+			for b: String in ["Pay for all", "Do not pay"]:
+				if await press(b, false):
+					break
+		elif g.stage.shown_over[0] == "creator":
+			await press(T.t("hero.later"), false)
+		elif g.stage.shown_over[0] == "told":
+			await press("Back to town", false)
+		else:
+			return
+
+
+# ---------- the play ----------
+
+func play() -> void:
+	ok("the start screen shows", g.stage.shown[0] == "lobby")
+	await shot("start")
+	await press(T.t("tab.town"), false) if find(T.t("tab.town")) else await press("Town")
+	ok("a new town begins with the opening", g.stage.shown[0] == "opening")
+	var steps := 0
+	while g.stage.shown[0] == "opening" and steps < 40:
+		steps += 1
+		if steps in [1, 5, 7, 8, 9, 12]:
+			await shot("opening-%d" % steps)
+		var st: Dictionary = g.stage.shown[1]
+		var acts: Array = st.get("acts", []).filter(func(a: Dictionary) -> bool: return not a.get("off"))
+		if g.stage.shown_over[0]:
+			await shut()
+		elif acts.is_empty() or (st.get("cast") and not st.cast.any(func(x: Dictionary) -> bool: return x.get("on"))):
+			var i := steps % maxi(1, st.get("cast", []).size())
+			g.stage.page.ask("who", {i = i})
+			await rest(0.55)
+		else:
+			await press(acts[0].t)
+	ok("the opening ends (%d taps)" % steps, g.stage.shown[0] != "opening")
+	print("      now: ", g.stage.shown[0], ", ", g.St.all_c().size(), " champions")
+	await shut()
+	await town_walk()
+	await town_work()
+	await town_days()
+	await again()
+
+
+func town_walk() -> void:
+	var st: Node = g.streets
+	if g.stage.shown[0] != "street":
+		await press("Town")
+	ok("Stonebridge shows, to walk in", g.stage.shown[0] == "street" and st.visible)
+	if st.talk:
+		ok("the Guild Master speaks", "Oriel" in st.talk.name)
+		await shot("guild master")
+		while st.talk:
+			await press_at(g.stage.page.size - Vector2(300, 50))
+	if g.stage.shown[0] != "street":
+		await press("Town")
+	st.stand(st.START)
+	await rest(0.3)
+	await shot("the square")
+	var was: Vector2 = st.at
+	touch(Vector2(130, 260), true)
+	slide(Vector2(170, 250), Vector2(40, -10))
+	await game(1.5)
+	await shot("walking by the stick")
+	touch(Vector2(170, 250), false)
+	await rest()
+	ok("the stick walks (%.1f steps)" % st.at.distance_to(was), st.at.distance_to(was) > 1.5)
+	was = st.at
+	await rest(0.3)
+	ok("let go, they stand", st.at.distance_to(was) < 0.01)
+	# To the inn, by the list of places.
+	await press(T.t("walk.places"))
+	await shot("places")
+	await press(T.t("sq.place.lodge"))
+	await game(1.0)
+	await shot("on the way to the inn")
+	var there := await walk_until(func() -> bool: return not st.talk.is_empty())
+	if there and st.talk.name == T.t("sq.name.baker"):
+		ok("Orrin the baker has something to say", true)
+		await shot("the baker")
+		while st.talk:
+			await press_at(g.stage.page.size - Vector2(300, 50))
+		await press(T.t("walk.places"))
+		await press(T.t("sq.place.lodge"))
+		there = await walk_until(func() -> bool: return not st.talk.is_empty())
+	ok("the innkeeper speaks at the inn", there and st.talk.name == T.t("sq.name.inn"))
+	await shot("the innkeeper")
+	await press(T.t("walk.lodge"))
+	ok("the inn's page opens", g.stage.shown[0] == "sheet" and g.Ui.tab == "lodge")
+	await press(T.t("tab.town"), false)
+	g.Ui.msel = ""
+	g.draw()
+	await rest()
+	ok("back to the streets", g.stage.shown[0] == "street")
+	await press(T.t("walk.places"))
+	root.propagate_notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	await rest()
+	ok("the phone's back button closes the list first", g.stage.shown[0] == "street" and not g.stage.shown[1].has("guide"))
+	# Every place can be walked to.
+	var far := []
+	for p: Dictionary in st.places:
+		if st.ways.route(st.START, p.door).is_empty():
+			far.append(p.name)
+	ok("there is a way to every place" + (": not " + ", ".join(far) if far else ""), far.is_empty())
+	# Someone in town, to talk with.
+	if st.crowd.men:
+		var m: Dictionary = st.crowd.men[0]
+		st.stand(m.at + Vector2(1.0, 0))
+		await rest(0.4)
+		st.meet(m.c.name)
+		await rest(0.3)
+		ok("%s talks" % m.c.name, st.talk.get("name") == m.c.name)
+		await press(T.t("walk.chat"))
+		await shot("a talk")
+		await press(T.t("walk.ask"))
+		await press(T.t("walk.bye"))
+		ok("goodbye ends the talk", st.talk.is_empty())
+	else:
+		print("      (nobody else is out)")
+	# To walk as another.
+	if g.St.all_c().size() > 1:
+		await press(T.t("walk.pick"))
+		var other: String = g.St.all_c()[1].name if g.St.all_c()[0].name == st.you.name else g.St.all_c()[0].name
+		await press(other)
+		ok("now they walk as " + other, st.you.name == other and S().walker == other)
+
+
+func on_map(pin: String) -> void:
+	if g.stage.shown[0] == "street":
+		await press(T.t("raid.minimap"))
+	elif g.stage.shown[0] != "town":
+		await press("Town")
+	if g.stage.shown[0] == "street":
+		await press(T.t("raid.minimap"))
+	g.Ui.msel = ""
+	g.draw()
+	g.stage.page.ask("pin", {k = pin})
+	await rest()
+
+
+func town_work() -> void:
+	await on_map("0")
+	ok("the map shows", g.stage.shown[0] == "town")
+	await shot("an empty lot")
+	var wood: float = S().res.wood
+	S().res.merge({wood = 500.0, stone = 500.0, food = 60.0, herbs = 30.0, ore = 30.0}, true)
+	S().manaCrystals = 9000.0
+	g.draw()
+	await rest()
+	g.stage.page.ask("build", {k = "farm"})
+	await rest()
+	await press(T.t("bld.build"))
+	ok("a farm is built on the first lot", S().plots[0] != null and S().plots[0].k == "farm")
+	var left: float = S().res.wood
+	ok("and paid for once (%s wood of 500, had %s)" % [500 - left, wood], left < 500)
+	await press(T.t("bld.manage"))
+	ok("the farm's work shows", g.stage.shown[0] == "sheet" and g.Ui.tab == "work")
+	await shot("the farm")
+	await on_map("3")
+	g.stage.page.ask("build", {k = "workshop"})
+	await rest()
+	await press(T.t("bld.build"))
+	ok("a workshop is built", S().plots[3] != null and S().plots[3].k == "workshop")
+	# Each page of the rail and the bar.
+	for tab: String in ["units", "party", "inv", "store", "lodge", "def", "wild", "synth", "recruit", "work", "town"]:
+		g.Ui.tab = tab
+		g.Ui.msel = ""
+		g.draw()
+		await rest()
+		await shot("tab " + tab)
+		sane()
+	# The inn is made bigger, and a new champion comes through the portal by themselves.
+	S().tripsHome = 9.0  # (the inn grows with the trips that came home, and there are none to make yet)
+	g.Ui.tab = "lodge"
+	g.Ui.msel = ""
+	g.draw()
+	await rest()
+	var beds: int = g.Lodge.free_beds()
+	while g.Lodge.free_beds() <= 0 and find(T.t("lodge.upgrade")) and not find(T.t("lodge.upgrade")).disabled:
+		S().res.merge({wood = 900.0, stone = 900.0}, true)
+		await press(T.t("lodge.upgrade"))
+	ok("the inn is made bigger (%d beds free, had %d)" % [g.Lodge.free_beds(), beds], g.Lodge.free_beds() > beds)
+	await on_map("chamber")
+	await shot("the summoning hall")
+	var had: int = g.St.all_c().size()
+	S().portal.held = 9000.0
+	await hours(2)
+	ok("someone new came through the portal (%d, had %d)" % [g.St.all_c().size(), had], g.St.all_c().size() > had)
+	await shot("someone new")
+	await shut()
+	# The journal.
+	g.Taps.open_journal(g)
+	await rest()
+	for i in g.stage.shown_over[1].get("tabs", []).size():
+		await press(g.stage.shown_over[1].tabs[i].t)
+		await shot("journal %d" % i)
+	g.over = ""
+	g.draw()
+
+
+func town_days() -> void:
+	g.Ui.tab = "town"
+	g.Ui.town = "walk"
+	g.Ui.msel = ""
+	g.draw()
+	await rest()
+	for day in int(asked.days):
+		for part in 4:
+			await hours(6)
+			await rest(0.3)
+			ok("day %d, %s: %d out in town, the town's hour is right" % [day + 1, g.Weather.wx_now().phase, g.streets.crowd.men.size()], g.Weather.wx_now().phase == g.streets.town.phase or not g.streets.visible)
+			if day == 0:
+				await shot("day %d %s" % [day + 1, g.Weather.wx_now().phase])
+			await shut()
+			if day < 1:
+				# (they go about their day: nobody stands in a wall)
+				await game(5)
+				var inside: Array = g.streets.crowd.men.filter(func(m: Dictionary) -> bool: return g.streets.ways.blocked(m.at))
+				ok("nobody stands in a wall", inside.size() == 0)
+	ok("everyone is still there", g.St.all_c().size() > 0)
+
+
+func again() -> void:
+	g._notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+	var kept := JSON.stringify([S().plots, S().res, S().champs.map(func(c: Dictionary) -> String: return c.name)])
+	root.remove_child(g)
+	g.queue_free()
+	await rest()
+	await open()
+	ok("the town is as it was left", JSON.stringify([S().plots, S().res, S().champs.map(func(c: Dictionary) -> String: return c.name)]) == kept)

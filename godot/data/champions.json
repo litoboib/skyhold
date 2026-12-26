@@ -1,0 +1,377 @@
+{
+ "BASE": {
+  "tank": {
+   "hp": 120,
+   "atk": 6,
+   "def": 3
+  },
+  "healer": {
+   "hp": 70,
+   "atk": 4,
+   "def": 1
+  },
+  "damage": {
+   "hp": 60,
+   "atk": 14,
+   "def": 1
+  },
+  "enhancer": {
+   "hp": 65,
+   "atk": 7,
+   "def": 1
+  },
+  "sabotager": {
+   "hp": 60,
+   "atk": 9,
+   "def": 1
+  }
+ },
+ "CLASSES": [
+  "Archer",
+  "Mage",
+  "Brawler",
+  "Assassin",
+  "Necromancer"
+ ],
+ "CLS": {
+  "Archer": {
+   "hp": 0.9,
+   "atk": 0.95,
+   "def": 0
+  },
+  "Mage": {
+   "hp": 0.8,
+   "atk": 1.15,
+   "def": 0
+  },
+  "Necromancer": {
+   "hp": 0.85,
+   "atk": 1,
+   "def": 0
+  },
+  "Brawler": {
+   "hp": 1.4,
+   "atk": 0.9,
+   "def": 2
+  },
+  "Assassin": {
+   "hp": 0.75,
+   "atk": 1.1,
+   "def": 0
+  }
+ },
+ "ELS": {
+  "fire": {
+   "e": "🔥",
+   "n": "Fire"
+  },
+  "water": {
+   "e": "💧",
+   "n": "Water"
+  },
+  "earth": {
+   "e": "⛰️",
+   "n": "Earth"
+  },
+  "wind": {
+   "e": "🌪️",
+   "n": "Wind"
+  },
+  "lightning": {
+   "e": "🌩️",
+   "n": "Lightning"
+  }
+ },
+ "HERO": {
+  "star": 2,
+  "tier": 2,
+  "nameMax": 14,
+  "crests": [
+   "🦁",
+   "🐺",
+   "🦅",
+   "🐉",
+   "🌙",
+   "☀️",
+   "🌹",
+   "🗝️",
+   "🔥",
+   "❄️",
+   "🌿",
+   "⚔️"
+  ],
+  "colors": [
+   "#c9a227",
+   "#b3452f",
+   "#4f7fd9",
+   "#3f9a5a",
+   "#8a5bb8",
+   "#d8d8e0",
+   "#2f2f3a",
+   "#d9772b"
+  ]
+ },
+ "LEG": {
+  "emberlyn": {
+   "name": "Emberlyn",
+   "title": "The Cinder Bastion",
+   "role": "tank",
+   "img": "assets/emberlyn.webp",
+   "bio": "A 23-year-old knight-mage and the shortest champion in Skyhold, standing behind a tower shield forged from a fallen phoenix’s wing. Hot-headed, loud and fiercely protective. People underestimate her exactly once.",
+   "kit": [
+    [
+     "Phoenix Bulwark",
+     "Draws most enemy attacks and takes 25% less damage from them."
+    ],
+    [
+     "Small but Unbreakable",
+     "Hits harder the lower her health drops."
+    ],
+    [
+     "Unshakable",
+     "Her resolve never falls below Steady, so she never becomes fearful."
+    ]
+   ],
+   "lines": [
+    "“You needed a wall? You got a fortress. Don’t you dare call me short.”",
+    "“Is that all?!”",
+    "“I’ve had worse… probably!”",
+    "“…I’ll carry their share. Every step of it.”"
+   ]
+  }
+ },
+ "LV_BONUS": 0.05,
+ "MAX_LV": 100,
+ "MODELS": {
+  "Mage": [
+   "battlemage",
+   "battlemage-petite"
+  ]
+ },
+ "MULT": [
+  0.9,
+  1,
+  1.1,
+  1.22,
+  1.4
+ ],
+ "PARTY_MAX": 3,
+ "PORTRAIT": {},
+ "PROMOTE": {
+  "1": {
+   "at": 20,
+   "cost": {
+    "essence": 150,
+    "crystals": 1000
+   },
+   "fail": 15,
+   "death": 3
+  },
+  "2": {
+   "at": 35,
+   "cost": {
+    "essence": 300,
+    "crystals": 2000
+   },
+   "fail": 20,
+   "death": 4
+  },
+  "3": {
+   "at": 50,
+   "cost": {
+    "essence": 600,
+    "crystals": 4000
+   },
+   "fail": 25,
+   "death": 5
+  },
+  "4": {
+   "at": 60,
+   "cost": {
+    "essence": 1200,
+    "crystals": 7500
+   },
+   "fail": 30,
+   "death": 6
+  },
+  "5": {
+   "at": 80,
+   "cost": {
+    "essence": 2500,
+    "crystals": 15000
+   },
+   "fail": 40,
+   "death": 8
+  }
+ },
+ "PROMO_SHARE": 0.5,
+ "RETRAIN": 400,
+ "RI": {
+  "tank": "🛡️",
+  "healer": "💚",
+  "damage": "⚔️",
+  "enhancer": "✨",
+  "sabotager": "☠️"
+ },
+ "ROLE": {
+  "tank": "Tank",
+  "healer": "Healer",
+  "damage": "Damage dealer",
+  "enhancer": "Enhancer",
+  "sabotager": "Sabotager"
+ },
+ "ROLED": {
+  "tank": "Draws enemy attacks and protects the team.",
+  "healer": "Heals whoever is hurt the most."
+ },
+ "SKINS": [
+  {
+   "id": "stoneguard",
+   "n": "Stoneguard",
+   "r": "tank",
+   "e": "🗿",
+   "c": "#8d8a80",
+   "p": 750
+  },
+  {
+   "id": "frostwall",
+   "n": "Frost Bulwark",
+   "r": "tank",
+   "e": "🧊",
+   "c": "#6fb3d6",
+   "p": 1250
+  },
+  {
+   "id": "bloom",
+   "n": "Bloom Mender",
+   "r": "healer",
+   "e": "🌸",
+   "c": "#e79bb8",
+   "p": 750
+  },
+  {
+   "id": "moonlit",
+   "n": "Moonlit Cleric",
+   "r": "healer",
+   "e": "🌙",
+   "c": "#8f86d9",
+   "p": 1250
+  },
+  {
+   "id": "ember",
+   "n": "Ember Blade",
+   "r": "damage",
+   "e": "🔥",
+   "c": "#e0743c",
+   "p": 750
+  },
+  {
+   "id": "storm",
+   "n": "Storm Hunter",
+   "r": "damage",
+   "e": "⚡",
+   "c": "#e8c23a",
+   "p": 1250
+  },
+  {
+   "id": "starweave",
+   "n": "Starweaver",
+   "r": "enhancer",
+   "e": "🌟",
+   "c": "#d9b44a",
+   "p": 1000
+  },
+  {
+   "id": "hexmoth",
+   "n": "Hexmoth",
+   "r": "sabotager",
+   "e": "🦋",
+   "c": "#7d5fb5",
+   "p": 1000
+  }
+ ],
+ "STAR": [
+  0,
+  1,
+  1.6,
+  2.6,
+  4.2,
+  7,
+  11
+ ],
+ "SUMMON": {
+  "each": 750,
+  "least": 1500,
+  "few": 3,
+  "draw": 150,
+  "skip": 4,
+  "ruin": 0.25
+ },
+ "SUMMON_ODDS": {
+  "base": [
+   [
+    1,
+    60
+   ],
+   [
+    2,
+    30
+   ],
+   [
+    3,
+    10
+   ]
+  ],
+  "high": [
+   {
+    "star": 4,
+    "at": 45,
+    "pct": 5
+   },
+   {
+    "star": 5,
+    "at": 70,
+    "pct": 1
+   },
+   {
+    "star": 6,
+    "at": 90,
+    "pct": 0.2
+   }
+  ]
+ },
+ "SYL1": [
+  "Bran",
+  "Isol",
+  "Kest",
+  "Mar",
+  "Odr",
+  "Til",
+  "Vex",
+  "Yar",
+  "Cael",
+  "Dun",
+  "Fenn",
+  "Hal",
+  "Lir",
+  "Nox",
+  "Per",
+  "Sor",
+  "Wren",
+  "Ash",
+  "Bryn",
+  "Gar"
+ ],
+ "SYL2": [
+  "a",
+  "en",
+  "ic",
+  "is",
+  "or",
+  "wyn",
+  "el",
+  "ar",
+  "ik",
+  "ine"
+ ]
+}

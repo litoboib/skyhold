@@ -1,0 +1,308 @@
+{
+ "CLASH": {
+  "Hot-headed": [
+   "Proud",
+   "Stubborn",
+   "Calm"
+  ],
+  "Proud": [
+   "Hot-headed",
+   "Proud"
+  ],
+  "Stubborn": [
+   "Hot-headed",
+   "Stubborn"
+  ],
+  "Loner": [
+   "Cheerful"
+  ]
+ },
+ "LEISURE": {
+  "stay": [
+   2,
+   6
+  ],
+  "spots": {
+   "wander": {
+    "e": "🚶",
+    "n": "Wandering the town",
+    "w": 1,
+    "live": true
+   },
+   "lodge": {
+    "e": "🛋️",
+    "n": "Relaxing at the inn",
+    "w": 1,
+    "cheer": 0.6,
+    "bond": 0.3,
+    "live": true
+   },
+   "tavern": {
+    "e": "🍺",
+    "n": "Drinking at the tavern",
+    "w": 1,
+    "bld": "tavern",
+    "cheer": 0.8,
+    "bond": 0.6
+   },
+   "restaurant": {
+    "e": "🍲",
+    "n": "Dining at the restaurant",
+    "w": 1,
+    "bld": "restaurant",
+    "cheer": 1
+   }
+  },
+  "likes": {
+   "Curious": {
+    "wander": 2.5
+   },
+   "Cheerful": {
+    "wander": 1.5,
+    "tavern": 2
+   },
+   "Loner": {
+    "lodge": 2,
+    "tavern": 0.3
+   },
+   "Shy": {
+    "lodge": 1.6
+   },
+   "Calm": {
+    "lodge": 1.3
+   },
+   "Proud": {
+    "restaurant": 1.5
+   }
+  }
+ },
+ "PERS": {
+  "Cheerful": "Quick to smile, and quick to make friends.",
+  "Brave": "Faces danger head-on.",
+  "Shy": "Quiet, and slow to open up.",
+  "Hot-headed": "Quick to anger and quicker to act.",
+  "Calm": "Steady under pressure.",
+  "Proud": "Hates to lose, and hates to be pitied.",
+  "Kind": "Looks out for the weaker champions.",
+  "Loner": "Prefers peace and quiet to company.",
+  "Curious": "Always wandering off to explore.",
+  "Stubborn": "Never backs down once decided."
+ },
+ "RESI": {
+  "wood": "🪵",
+  "stone": "🪨",
+  "crystals": "◆",
+  "food": "🌾",
+  "herbs": "🌿",
+  "ore": "⛏️",
+  "potion": "🧪",
+  "essence": "✨"
+ },
+ "RESN": {
+  "wood": "Wood",
+  "stone": "Stone",
+  "crystals": "Crystals",
+  "food": "Food",
+  "herbs": "Herbs",
+  "ore": "Ore",
+  "potion": "Potions",
+  "essence": "Star essence"
+ },
+ "ROOMTALK": {
+  "warm": [
+   "Good to see you. Any news from the dungeon?",
+   "I could get used to a quiet day like this.",
+   "Did you hear that noise from the portal last night?",
+   "Next run, I’ve got your back.",
+   "This place feels more like home every day.",
+   "I saved you a seat by the fire."
+  ],
+  "clash": [
+   "Can’t you see I’m busy?",
+   "Oh. It’s you.",
+   "Go bother someone else.",
+   "I don’t need your advice."
+  ]
+ },
+ "WANDER": {
+  "speed": 4,
+  "pause": 0.35,
+  "show": 10,
+  "find": 0.048,
+  "res": [
+   "wood",
+   "stone",
+   "herbs",
+   "food"
+  ],
+  "amt": [
+   2,
+   6
+  ],
+  "item": 0.01,
+  "curious": 2,
+  "cheer": 0.3,
+  "meet": 0.02,
+  "bond": 2,
+  "log": 30,
+  "fresh": 3,
+  "spots": [
+   "well",
+   "old barrels",
+   "smithy",
+   "Budget Inn",
+   "market stalls",
+   "hedges",
+   "gate"
+  ]
+ },
+ "WISH": {
+  "count": 2,
+  "hap": 6,
+  "likes": {
+   "Cheerful": [
+    "couch",
+    "lamp",
+    "table"
+   ],
+   "Brave": [
+    "statue",
+    "barrel",
+    "table"
+   ],
+   "Shy": [
+    "chair",
+    "plant",
+    "shelf"
+   ],
+   "Hot-headed": [
+    "barrel",
+    "statue"
+   ],
+   "Calm": [
+    "plant",
+    "rug",
+    "lamp"
+   ],
+   "Proud": [
+    "statue",
+    "rug",
+    "couch"
+   ],
+   "Kind": [
+    "table",
+    "plant",
+    "chair"
+   ],
+   "Loner": [
+    "shelf",
+    "chair",
+    "lamp"
+   ],
+   "Curious": [
+    "shelf",
+    "statue",
+    "lamp"
+   ],
+   "Stubborn": [
+    "chair",
+    "barrel"
+   ]
+  }
+ },
+ "WX": {
+  "clear": {
+   "e": "☀️",
+   "n": "Clear",
+   "d": "Fair skies. No effects."
+  },
+  "cloudy": {
+   "e": "⛅",
+   "n": "Cloudy",
+   "d": "Gray skies. No effects."
+  },
+  "rain": {
+   "e": "🌧️",
+   "n": "Rain",
+   "d": "Farms grow 25% more food.",
+   "farm": 1.25
+  },
+  "storm": {
+   "e": "⛈️",
+   "n": "Storm",
+   "d": "Most work is 25% slower, and patrols find nothing.",
+   "all": 0.75,
+   "nopat": 1
+  },
+  "fog": {
+   "e": "🌫️",
+   "n": "Fog",
+   "d": "Patrols find nothing in the mist.",
+   "nopat": 1
+  },
+  "snow": {
+   "e": "🌨️",
+   "n": "Snow",
+   "d": "Farms grow 30% less food.",
+   "farm": 0.7
+  },
+  "heat": {
+   "e": "🥵",
+   "n": "Heatwave",
+   "d": "Farms grow 15% less food, and guests at the inn are a little less happy.",
+   "farm": 0.85,
+   "hap": -5
+  },
+  "wind": {
+   "e": "🍃",
+   "n": "Windy",
+   "d": "Brisk winds. No effects."
+  }
+ },
+ "WXL": [
+  "12–4 AM",
+  "4–8 AM",
+  "8 AM–12 PM",
+  "12–4 PM",
+  "4–8 PM",
+  "8 PM–12 AM"
+ ],
+ "WXS": {
+  "Spring": [
+   "clear",
+   "clear",
+   "cloudy",
+   "rain",
+   "rain",
+   "storm",
+   "fog"
+  ],
+  "Summer": [
+   "clear",
+   "clear",
+   "clear",
+   "heat",
+   "heat",
+   "storm",
+   "cloudy"
+  ],
+  "Autumn": [
+   "cloudy",
+   "cloudy",
+   "rain",
+   "wind",
+   "wind",
+   "fog",
+   "clear"
+  ],
+  "Winter": [
+   "snow",
+   "snow",
+   "cloudy",
+   "clear",
+   "fog",
+   "storm",
+   "clear"
+  ]
+ }
+}
