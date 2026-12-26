@@ -96,7 +96,7 @@ func setup_model(path: String, clips: Dictionary, size: float, up: float, bright
 func setup_monster(look: Dictionary, size: float) -> void:
 	fights = true
 	var kind: String = look.body
-	_load("bodies/%s.glb" % kind)
+	_load(Models.at(kind))
 	for what in _player.get_animation_list():
 		_clips[String(what)] = what
 	var dye: Array = look.get("tint") if look.get("tint") else [1, 1, 1]
@@ -104,7 +104,7 @@ func setup_monster(look: Dictionary, size: float) -> void:
 		if kind.begins_with("q-"):
 			_wear(m, {picture = (m.mesh.surface_get_material(0) as BaseMaterial3D).albedo_texture, tint = Vector4(dye[0], dye[1], dye[2], 1)})
 			continue
-		var what := {picture = load(Models.MADE + "battle/skin-%s.png" % look.skin), crisp = true, skin = true, dye = Vector3(dye[0], dye[1], dye[2]), bone = float(look.get("bone", 0))}
+		var what := {picture = load(Models.MADE + "shared/monsters/skin-%s.png" % look.skin), crisp = true, skin = true, dye = Vector3(dye[0], dye[1], dye[2]), bone = float(look.get("bone", 0))}
 		if look.get("ghost"):
 			what.merge({ghost = true, tint = Vector4(1, 1, 1, 0.78), glow = Paint.light(Color.hex(0x1a2a55ff))})
 		_wear(m, what)
@@ -140,7 +140,7 @@ func _load(path: String) -> void:
 
 func _own(c: Dictionary, kind: String, rig: Dictionary) -> void:
 	grounded = true
-	_load("models/%s.glb" % kind)
+	_load(Models.at(kind))
 	for what: String in rig.clips:
 		if rig.clips[what]:
 			_clips[what] = rig.clips[what]
@@ -191,7 +191,7 @@ func _usual(c: Dictionary) -> void:
 	var kind: String = (
 		["", "q-male-peasant", "q-female-peasant"][frame] if frame else ("q-female-peasant" if healer or h & 1 else "q-male-peasant")
 	)
-	_load("bodies/%s.glb" % kind)
+	_load(Models.at(kind))
 	for what in _player.get_animation_list():
 		_clips[String(what)] = what
 	var cloth: Vector3 = Paint.light(Color(c.col) if c.get("hero") and c.get("col") else Color.hex(ROLES[c.role] << 8 | 255), 1.9)
@@ -287,7 +287,7 @@ func _suit(shapes: Shapes, skin: Skin) -> MeshInstance3D:
 
 static func _pieces(what: String) -> Array:
 	if _kit.is_empty():
-		for p in Models.parts("town/kit.glb"):
+		for p in Models.parts(Models.at("held")):
 			var called: String = p[4]
 			(_kit.get_or_add(called.substr(0, called.rfind("-")), []) as Array).append(p)
 	return _kit.get(what, [])

@@ -15,6 +15,10 @@ const fs = require('fs'),
   { pathToFileURL } = require('url');
 const ROOT = path.join(__dirname, '../../..'),
   MADE = path.join(ROOT, 'godot/assets/made'),
+  RAW = path.join(MADE, 'raw'), // (all that is made, before it is sorted)
+  OWN = path.join(ROOT, 'godot/assets/models'),
+  PACKS = path.join(ROOT, 'assets/packs'),
+  places = require('./places.js'),
   lib = require(path.join(ROOT, 'tests/lib.js'));
 const game = f => import(pathToFileURL(path.join(ROOT, 'js', f)).href);
 
@@ -34,8 +38,8 @@ async function ground() {
       heights[r * side + c] = heightAt(x, z);
       free[r * side + c] = +(edgeLeft(x, z) > 0 && !blocked(x, z));
     }
-  fs.writeFileSync(path.join(MADE, 'town/heights.bin'), Buffer.from(heights.buffer));
-  fs.writeFileSync(path.join(MADE, 'town/free.bin'), Buffer.from(free));
+  fs.writeFileSync(path.join(RAW, 'heights.bin'), Buffer.from(heights.buffer));
+  fs.writeFileSync(path.join(RAW, 'free.bin'), Buffer.from(free));
   return { cell, reach, side };
 }
 // The grass and wildflowers along the walls: nine numbers for each clump, sorted by the square of town it is in,
@@ -78,10 +82,7 @@ async function grass() {
       return [x, heightAt(x, z) + 0.4, z, from, list.length];
     });
   }
-  fs.writeFileSync(
-    path.join(MADE, 'town/grass.bin'),
-    Buffer.from(Float32Array.from(numbers).buffer),
-  );
+  fs.writeFileSync(path.join(RAW, 'grass.bin'), Buffer.from(Float32Array.from(numbers).buffer));
   return out;
 }
 async function placed() {
@@ -132,6 +133,10 @@ async function scenery() {
         near(o.material.size, 0.13 * o.scale.x) ||
         (near(o.position.y, 2.19 * o.scale.y) && o.material.vertexColors),
       bridges = loose.filter(o => o.name === 'bridge'),
+      HELD = /^p_(Axe|Shield|Sword)/,
+      pieces = Object.entries(T3.kit).flatMap(([n, list]) =>
+        list.map(p => Object.assign(new THREE.Mesh(p.geo, p.mat), { name: n.replace(':', '_') })),
+      ),
       parts = {
         still: loose.filter(
           o => !bridges.includes(o) && !moving.test(o.name) && !water(o) && o.visible,
@@ -150,10 +155,9 @@ async function scenery() {
         ),
         shutter: [by('Stonebridge shop shutters')],
         trades: ['smith', 'merchant'].map(n => BAKE.limbs(by(n))),
-        // The pieces that rooms are furnished with and champions hold.
-        kit: Object.entries(T3.kit).flatMap(([n, list]) =>
-          list.map(p => Object.assign(new THREE.Mesh(p.geo, p.mat), { name: n.replace(':', '_') })),
-        ),
+        // The pieces that battles are built of, and what champions hold.
+        kit: pieces.filter(p => !HELD.test(p.name)),
+        held: pieces.filter(p => HELD.test(p.name)),
       },
       boards = {},
       trades = {};
@@ -236,7 +240,7 @@ async function scenery() {
   for (const [name, things] of Object.entries(got.parts)) {
     const w = document(things, got.kit);
     notes[name] = w.notes;
-    await io.write(path.join(MADE, `town/${name}.glb`), w.doc);
+    await io.write(path.join(RAW, `${name}.glb`), w.doc);
   }
   const { parts: _, kit: __, ...rest } = got;
   return { notes, ...rest };
@@ -244,42 +248,60 @@ async function scenery() {
 // The usual bodies (champions without a model of their own, monsters), with their moves.
 async function bodies() {
   const { write } = await import('./bodies.mjs');
-  await write(ROOT, path.join(MADE, 'bodies'));
+  await write(ROOT, RAW);
 }
 (async () => {
-  fs.rmSync(MADE, { recursive: true, force: true }); // (this script's own folder)
-  fs.mkdirSync(path.join(MADE, 'town'), { recursive: true });
-  const plain = execFileSync('node', [
-    path.join(ROOT, 'scripts/plainmodels.mjs'),
-    path.join(ROOT, 'assets/packs'),
-    path.join(MADE, 'models'),
-  ]);
-  console.log(String(plain).trim());
+  // (Asked first, before anything is taken away.)
+  places.known(fs.readdirSync(PACKS).filter(f => f.endsWith('.glb')));
+  const own = places.ownFolders(OWN);
+  // This script's own folder; trial/ is what tools/godot-check/scenes/ wrote down.
+  fs.mkdirSync(MADE, { recursive: true });
+  for (const f of fs.readdirSync(MADE))
+    if (f !== 'trial') fs.rmSync(path.join(MADE, f), { recursive: true });
+  fs.mkdirSync(RAW);
+  // (Models are unpacked into files that Godot can read.)
+  const unpack = (from, to) =>
+    console.log(
+      String(execFileSync('node', [path.join(ROOT, 'scripts/plainmodels.mjs'), from, to])).trim(),
+    );
+  unpack(PACKS, RAW);
   const [grid, where, green, built] = await Promise.all([
     ground(),
     placed(),
     grass(),
     scenery(),
     bodies(),
-    require('./battle.js')(lib, path.join(MADE, 'battle')),
-    require('./rooms.js')(lib, path.join(MADE, 'rooms')),
+    require('./battle.js')(lib, RAW),
+    require('./rooms.js')(lib, RAW),
   ]);
-  fs.writeFileSync(
-    path.join(MADE, 'town/town.json'),
-    JSON.stringify({ grid, ...where, green, ...built }),
-  );
-  // Those the town shows no other way than inside lots.glb and portal.glb, or not at all (the far houses).
-  for (const f of fs.readdirSync(path.join(MADE, 'models'))) {
-    const kind = f.match(/^town-(?!npc-)(.*)\.glb$/)?.[1];
-    if (kind && !where.placed[kind]) fs.rmSync(path.join(MADE, 'models', f));
+  const { rigs, ...town } = built;
+  fs.writeFileSync(path.join(RAW, 'rigs.json'), JSON.stringify(rigs));
+  fs.writeFileSync(path.join(RAW, 'town.json'), JSON.stringify({ grid, ...where, green, ...town }));
+  places.sort(RAW, MADE);
+  // (Until godot/ui/real/rooms.gd asks Models.rigs().)
+  fs.mkdirSync(path.join(MADE, 'town'));
+  fs.writeFileSync(path.join(MADE, 'town/town.json'), JSON.stringify({ rigs }));
+  // The owner's own files, in the same folders: one with the name of a model that is there takes its place.
+  for (const folder of own) {
+    for (const f of fs.readdirSync(path.join(OWN, folder)).filter(f => f.endsWith('.glb')))
+      console.log(
+        fs.existsSync(path.join(MADE, folder, f))
+          ? `${folder}/${f}: yours takes the place of the one there`
+          : `${folder}/${f}: new, and nothing in the game shows it yet`,
+      );
+    unpack(path.join(OWN, folder), path.join(MADE, folder));
   }
   (await import('./split.mjs')).split(MADE);
-  for (const dir of ['town', 'bodies', 'battle', 'rooms'])
-    for (const f of fs.readdirSync(path.join(MADE, dir)))
+  for (const dir of fs.readdirSync(MADE, { recursive: true, withFileTypes: true })) {
+    if (!dir.isDirectory() || dir.name === 'pics' || dir.name === 'trial') continue;
+    const at = path.join(dir.parentPath, dir.name),
+      files = fs.readdirSync(at, { withFileTypes: true }).filter(f => f.isFile()),
+      size = files.reduce((n, f) => n + fs.statSync(path.join(at, f.name)).size, 0);
+    if (files.length)
       console.log(
-        dir + '/' + f,
-        (fs.statSync(path.join(MADE, dir, f)).size / 1e6).toFixed(2) + ' MB',
+        `${path.relative(MADE, at)}: ${files.length} files, ${(size / 1e6).toFixed(2)} MB`,
       );
+  }
   await lib.closeBrowser();
   process.exit(0);
 })().catch(e => {

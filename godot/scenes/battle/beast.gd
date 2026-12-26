@@ -27,7 +27,7 @@ var _joints: Array[Vector3] = []
 
 func _init(shape: String) -> void:
 	if _all.is_empty():
-		_all = JSON.parse_string(FileAccess.get_file_as_string(Models.MADE + "battle/beasts.json"))
+		_all = Models.json("shared/monsters/beasts.json")
 	_shape = _all.all[shape]
 	add_child(_bones)
 	for i: int in _all.parents.size():

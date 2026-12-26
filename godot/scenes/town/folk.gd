@@ -59,7 +59,7 @@ func _grown() -> Figure:
 func _keep(k: Dictionary) -> void:
 	var f := _grown()
 	if k.model:
-		f.setup_model("models/town-%s.glb" % k.model, {idle = k.clips[0], hello = k.clips[1]}, k.size, k.up, k.bright)
+		f.setup_model("%s/characters/%s.glb" % [town.place, String(k.model).trim_prefix("npc-")], {idle = k.clips[0], hello = k.clips[1]}, k.size, k.up, k.bright)
 	else:
 		var c: Dictionary = (k.look as Dictionary).duplicate()
 		c.merge({hero = true, plain = true, name = "", eq = {}})
@@ -127,7 +127,7 @@ func step(dt: float) -> void:
 				continue
 			made = true
 			var f := _grown()
-			f.setup(m.c, town.data.rigs)
+			f.setup(m.c, Models.rigs())
 			f.position = Vector3(m.x, 0, m.z)
 			_figures[m.id] = {f = f, late = 0.0, who = m}
 		var had: Dictionary = _figures[m.id]

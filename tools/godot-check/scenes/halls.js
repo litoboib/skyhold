@@ -1,7 +1,7 @@
 // ONLY FOR LOOKING. Opens a deeper level's stone halls, or the town's defense, in today's game and draws them with
 // everyone standing still: nobody fights, no moment of the battle passes and nothing is measured, so that Godot's
 // halls can be put beside today's. (Tests, balance and soak runs stay on level 1. The owner allowed this looking on
-// 26 December 2026.) Writes godot/assets/made/battle/<place>.json, never committed:
+// 26 December 2026.) Writes godot/assets/made/trial/<place>.json, never committed:
 //   node tools/godot-check/scenes/halls.js <pictures' folder> <halls's level, or defense>
 const { fightPage, keep, run } = require('./writer.js'),
   [pictures, what] = process.argv.slice(2),

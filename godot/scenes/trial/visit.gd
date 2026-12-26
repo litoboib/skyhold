@@ -25,10 +25,10 @@ static func open(from: Node) -> void:
 
 
 func _ready() -> void:
-	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Models.MADE + "rooms/visits.json"))
+	var data: Dictionary = Models.json("trial/visits.json")
 	_visits = data.visits
 	_every = data.every
-	_rigs = JSON.parse_string(FileAccess.get_file_as_string(Models.MADE + "town/town.json")).rigs
+	_rigs = Models.rigs()
 	add_child(room)
 	room.hour = asked.get("hour", "day")
 	room.light.shadows = asked.get("shadows", "1") == "1"

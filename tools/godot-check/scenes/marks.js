@@ -1,6 +1,6 @@
 // Writes down pages of everything a battle can show at once, stood in rows on dungeon level 1's ground: every
 // skill's mark, every sign on champions and monsters, every kind of monster, standing and fallen
-// (godot/assets/made/battle/marks.json, never committed), and how today's game draws each page:
+// (godot/assets/made/trial/marks.json, never committed), and how today's game draws each page:
 //   node tools/godot-check/scenes/marks.js <pictures' folder>
 const { fightPage, keep, run } = require('./writer.js'),
   [pictures] = process.argv.slice(2);

@@ -16,6 +16,7 @@ const HOURS := {
 ## Bad weather: a grey sky, a weaker sun, and the far roofs fade sooner. (What falls: fall.gd.)
 const WET := ["rain", "storm", "snow", "fog"]
 
+var place := "stonebridge"  ## which town: its folder in godot/assets/made/ (set it before the town is added)
 var camera := Camera3D.new()
 var light := Light.new()
 var zoom: float = Lens.ZOOM[2]
@@ -52,8 +53,9 @@ var _casts := []
 
 
 func _ready() -> void:
-	data = JSON.parse_string(FileAccess.get_file_as_string(Models.MADE + "town/town.json"))
-	ground = Ground.new(data.grid)
+	data = Models.json(place + "/town.json")
+	data.rigs = Models.rigs()  # (until ui/real/streets.gd asks Models)
+	ground = Ground.new(data.grid, place)
 	add_child(light)
 	camera.near = 0.5
 	camera.far = 120
@@ -70,7 +72,7 @@ func _ready() -> void:
 	works = Works.new(self)
 	add_child(works)
 	add_child(fall)
-	grass = Grass.new(data)
+	grass = Grass.new(self)
 	add_child(grass)
 	lots = Lots.new(self)
 	folk = Folk.new(self)
@@ -84,6 +86,11 @@ func _ready() -> void:
 	none.fill("empty")
 	hour("day")
 	lots.show_lots(none)
+
+
+## The file of a model of this town, by its name.
+func model(called: String) -> String:
+	return Models.at(called, place)
 
 
 ## Whether a ball may be in view (as the camera stands).
@@ -118,7 +125,7 @@ func thing(mesh: Mesh, paint: Material, at := Transform3D.IDENTITY, casts := fal
 
 
 func _still() -> void:
-	for part in Models.parts("town/still.glb"):
+	for part in Models.parts(model("still")):
 		var note: Dictionary = data.notes.still[part[4]]
 		var paint := Models.paint(part, note)
 		thing(part[0], paint, part[1])
@@ -136,7 +143,7 @@ func _still() -> void:
 
 ## Things that stand once each and are seen through when they are in the way.
 func _fading(what: String, left: float) -> void:
-	for part in Models.parts("town/%s.glb" % what):
+	for part in Models.parts(model(what)):
 		var note: Dictionary = data.notes[what][part[4]]
 		var more := {roofs = what == "bridges"}
 		var paint := Models.paint(part, note, more)
@@ -156,7 +163,7 @@ func _place(kind: String, list: Array) -> void:
 	var shade: float = data.models[kind].tint
 	var house := kind.begins_with("house-")
 	var parts := []
-	for p in Models.parts("models/town-%s.glb" % kind):
+	for p in Models.parts(model(kind)):
 		var what := {picture = p[2], panes = p[3], roofs = house, tint = Vector4(shade, shade, shade, 1)}
 		var through := what.duplicate()
 		through.merge({through = true, tint = Vector4(shade, shade, shade, Crowd.FADED)}, true)

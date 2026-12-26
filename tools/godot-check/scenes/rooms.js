@@ -1,5 +1,5 @@
 // Writes down a few seconds in each room of today's game, for Godot's rooms to show until the rules are there
-// (godot/assets/made/rooms/visits.json, never committed):
+// (godot/assets/made/trial/visits.json, never committed):
 //   node tools/godot-check/scenes/rooms.js [pictures' folder]
 // With a folder it also saves how today's game draws the first moment of each (room-<which>.png), by day, and some
 // by night, with a piece chosen or while building.
@@ -127,7 +127,7 @@ run(async () => {
     console.log(`${name}: ${calls} draws, ${(tris / 1000).toFixed(1)} thousand triangles`);
   }
   delete got.shots;
-  const to = path.join(__dirname, '../../../godot/assets/made/rooms/visits.json');
+  const to = path.join(__dirname, '../../../godot/assets/made/trial/visits.json');
   fs.writeFileSync(to, JSON.stringify(got));
   console.log((fs.statSync(to).size / 1e6).toFixed(1) + ' MB', got.visits.length, 'rooms');
 });

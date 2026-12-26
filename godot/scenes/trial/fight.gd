@@ -25,7 +25,7 @@ var _sums := 0.0  # how long this program's own sums took, in milliseconds
 
 func _ready() -> void:
 	record = asked.get("file", record)
-	var file := FileAccess.get_file_as_string(Models.MADE + "battle/%s.json" % record)
+	var file := FileAccess.get_file_as_string(Models.MADE + "trial/%s.json" % record)
 	var data: Dictionary = JSON.parse_string(file)
 	_every = data.every
 	tape = Tape.new(data)

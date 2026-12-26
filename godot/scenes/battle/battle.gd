@@ -118,7 +118,7 @@ static func _shadow_of(mesh: Mesh) -> MeshInstance3D:
 ## Paint with one of the stone or wood pictures, in a colour. more: as Paint.make.
 func stone(picture: String, hex: int, more := {}) -> ShaderMaterial:
 	var c := Shapes.hue(hex)
-	var what := {picture = load(Models.MADE + "battle/%s.png" % picture), crisp = true, tint = Vector4(c.r, c.g, c.b, 1)}
+	var what := {picture = load(Models.MADE + "shared/props/%s.png" % picture), crisp = true, tint = Vector4(c.r, c.g, c.b, 1)}
 	what.merge(more, true)
 	return Paint.make(what)
 

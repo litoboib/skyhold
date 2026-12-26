@@ -30,12 +30,12 @@ func _ready() -> void:
 	hero.scale = Vector3.ONE * Folk.GROWN
 	var who: String = asked.get("who", "tank-meshy")
 	var c := {name = "Trial", role = "tank", hero = true, col = "#8a5a3a", eq = {main = {k = "sword", b = "sword"}, off = {k = "shield"}}}
-	if town.data.rigs.has(who):
+	if Models.rigs().has(who):
 		c.model = who
 	elif who.contains(":"):  # role:class:weapon
 		var w := who.split(":")
 		c = {name = who, role = w[0], cls = w[1], eq = {main = {b = w[2]}}}
-	hero.setup(c, town.data.rigs)
+	hero.setup(c, Models.rigs())
 	var ring := Shapes.new()
 	ring.add(ring_shape(), Color.WHITE)
 	var gold := Paint.light(Color("ffd34d"))
@@ -50,7 +50,7 @@ func _ready() -> void:
 	town.hour(asked.get("hour", "day"), asked.get("weather", "clear"), asked.has("late"))
 	town.show_works(asked.works.split(",") if asked.has("works") else [], asked.get("fronts", ""), asked.dark.split(",") if asked.has("dark") else [])
 	town.light.shadows = asked.get("shadows", "1") == "1"
-	var file := Models.MADE + "town/folk.json"
+	var file := Models.MADE + "trial/folk.json"
 	if FileAccess.file_exists(file) and asked.get("folk", "1") == "1":
 		record = JSON.parse_string(FileAccess.get_file_as_string(file))
 	get_viewport().scaling_3d_scale = float(asked.get("sharp", "1"))

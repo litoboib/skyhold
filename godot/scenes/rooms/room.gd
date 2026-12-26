@@ -86,7 +86,7 @@ func _init() -> void:
 
 
 ## Shows a room and everyone in it: k (which building), room.props (the furniture), men, you, sel, tap, build, bsel.
-## rigs: the sizes of the models champions have of their own (town.json).
+## rigs: the sizes of the models champions have of their own (Models.rigs()).
 func show_room(inside: Dictionary, rigs: Dictionary) -> void:
 	room = inside
 	_rigs = rigs

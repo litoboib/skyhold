@@ -39,7 +39,7 @@ export async function write(root, to) {
     io = await glbIO();
   fs.mkdirSync(to, { recursive: true });
   // The stone and wood that battles are built of.
-  const stone = path.join(to, '../battle');
+  const stone = to;
   fs.mkdirSync(stone, { recursive: true });
   for (const name of ['cobblestone', 'cobblestoneAlternative', 'planks'])
     await sharp(Buffer.from(tex[`Textures/${name}.png`].split(',')[1], 'base64'))

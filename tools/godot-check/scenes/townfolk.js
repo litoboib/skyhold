@@ -1,5 +1,5 @@
 // Writes down a minute of people going about Stonebridge, from today's game, for the Godot town to show
-// until its own rules are there (godot/assets/made/town/folk.json, never committed):
+// until its own rules are there (godot/assets/made/trial/folk.json, never committed):
 //   node tools/godot-check/scenes/townfolk.js
 // Each entry: who they are, and five times a second where they stand and what they do.
 const fs = require('fs'),
@@ -89,7 +89,7 @@ const fs = require('fs'),
     }
     return { every: 0.2, people };
   });
-  const to = path.join(ROOT, 'godot/assets/made/town/folk.json');
+  const to = path.join(ROOT, 'godot/assets/made/trial/folk.json');
   fs.writeFileSync(to, JSON.stringify(got));
   console.log(
     got.people

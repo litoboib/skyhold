@@ -9,12 +9,12 @@ var _heights: PackedFloat32Array
 var _open: PackedByteArray
 
 
-func _init(grid: Dictionary) -> void:
+func _init(grid: Dictionary, town: String) -> void:
 	cell = grid.cell
 	reach = grid.reach
 	side = int(grid.side)
-	_heights = FileAccess.get_file_as_bytes(Models.MADE + "town/heights.bin").to_float32_array()
-	_open = FileAccess.get_file_as_bytes(Models.MADE + "town/free.bin")
+	_heights = FileAccess.get_file_as_bytes(Models.MADE + town + "/heights.bin").to_float32_array()
+	_open = FileAccess.get_file_as_bytes(Models.MADE + town + "/free.bin")
 
 
 func height(x: float, z: float) -> float:

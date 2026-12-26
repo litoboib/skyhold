@@ -1,6 +1,6 @@
-// The rooms inside buildings, out of today's game (bake.js calls this; by itself it makes only them again): the
+// The rooms inside buildings, out of today's game (bake.js calls this): the
 // bare room, each piece of furniture as the game builds it, and the small pictures shown over things and people.
-//   rooms/shell.glb, rooms/pieces.glb, rooms/icon-*.png, rooms/rooms.json (which piece is which, its fires and
+//   shell.glb, pieces.glb, icon-*.png, rooms.json (which piece is which, its fires and
 //   lights, the colours of each building's floor and walls)
 const fs = require('fs'),
   path = require('path'),
@@ -126,15 +126,3 @@ async function rooms(lib, to) {
   );
 }
 module.exports = rooms;
-if (require.main === module)
-  (async () => {
-    const lib = require(path.join(ROOT, 'tests/lib.js')),
-      made = path.join(ROOT, 'godot/assets/made');
-    await rooms(lib, path.join(made, 'rooms'));
-    (await import('./split.mjs')).split(made);
-    await lib.closeBrowser();
-    process.exit(0);
-  })().catch(e => {
-    console.error(e);
-    process.exit(1);
-  });

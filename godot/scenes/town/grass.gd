@@ -9,9 +9,9 @@ const REACH := 4.55  ## a square's middle to the tips of its furthest clumps
 var _kinds: Array[Dictionary] = []
 
 
-func _init(data: Dictionary) -> void:
-	var clumps := FileAccess.get_file_as_bytes(Models.MADE + "town/grass.bin").to_float32_array()
-	for part in Models.parts("town/grass.glb"):
+func _init(town: Town) -> void:
+	var clumps := FileAccess.get_file_as_bytes(Models.MADE + town.place + "/grass.bin").to_float32_array()
+	for part in Models.parts(town.model("grass")):
 		var many := MultiMesh.new()
 		many.transform_format = MultiMesh.TRANSFORM_3D
 		many.use_colors = true
@@ -19,11 +19,11 @@ func _init(data: Dictionary) -> void:
 		many.custom_aabb = AABB(Vector3.ONE * -200, Vector3.ONE * 400)
 		var node := MultiMeshInstance3D.new()
 		node.multimesh = many
-		node.material_override = Models.paint(part, data.notes.grass[part[4]])
+		node.material_override = Models.paint(part, town.data.notes.grass[part[4]])
 		node.layers = Paint.MAIN
 		add_child(node)
 		var squares: Array[Dictionary] = []
-		for c: Array in data.green[(part[4] as String).rsplit("-", true, 1)[0]]:
+		for c: Array in town.data.green[(part[4] as String).rsplit("-", true, 1)[0]]:
 			squares.append({at = Vector3(c[0], c[1], c[2]), many = int(c[4]), clumps = _placed(clumps, int(c[3]), int(c[4]))})
 		_kinds.append({many = many, node = node, squares = squares, was = PackedInt32Array([-1])})
 

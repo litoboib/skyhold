@@ -25,9 +25,9 @@ var _shown := ["-", "-", "-"]
 func _init(of: Town) -> void:
 	town = of
 	var notes: Dictionary = town.data.notes
-	for part in Models.parts("town/works.glb"):
+	for part in Models.parts(town.model("works")):
 		_parts[_called(part)] = part
-	for part in Models.parts("town/pools.glb"):
+	for part in Models.parts(town.model("pools")):
 		_light[_called(part)] = part
 	_square = _node(Models.paint(_parts.road, notes.works[_parts.road[4]]))
 	_steps = _node(Models.paint(_parts["step-0-0"], notes.works[_parts["step-0-0"][4]]))

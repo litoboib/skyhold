@@ -10,7 +10,7 @@ var _by := {}
 
 static func kit() -> Dictionary:
 	if _kit.is_empty():
-		for p in Models.parts("town/kit.glb"):
+		for p in Models.parts(Models.at("kit")):
 			var called: String = p[4]
 			(_kit.get_or_add(called.substr(0, called.rfind("-")), []) as Array).append(p)
 	return _kit
@@ -75,7 +75,7 @@ func done(more := {}) -> Array[Array]:
 			what.merge({cut = 0.5, both = true, glow = Paint.light(Color.hex(0x2e4220ff))})
 		if b.tint:
 			var c := Color(b.tint).srgb_to_linear().lerp(Color.WHITE, 0.15) * 1.25
-			what.picture = load(Models.MADE + "battle/roof-grey.png")
+			what.picture = load(Models.MADE + "shared/props/roof-grey.png")
 			what.tint = Vector4(c.r, c.g, c.b, 1)
 		what.merge(more, true)
 		out.append([mesh, Paint.make(what)])

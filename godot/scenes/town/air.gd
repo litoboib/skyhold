@@ -36,12 +36,12 @@ func _init(of: Town, glow: Texture2D) -> void:
 	town = of
 	_chimneys()
 	_fall(glow)
-	for part in Models.parts("town/mist.glb"):
+	for part in Models.parts(town.model("mist")):
 		var note: Dictionary = town.data.notes.mist[part[4]]
 		var paint := Models.paint(part, note, {drifts = true})
 		var bank := String(part[4]).begins_with("Drifting")
 		_mist.append({node = town.thing(part[0], paint, part[1], false, self), paint = paint, bank = bank})
-	for part in Models.parts("town/signs.glb"):
+	for part in Models.parts(town.model("signs")):
 		var called: String = part[4]
 		called = called.substr(0, called.rfind("-"))
 		var many := MultiMesh.new()

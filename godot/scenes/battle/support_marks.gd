@@ -11,7 +11,7 @@ static var _dots := {}
 
 static func _dot(k: String) -> Texture2D:
 	if not _dots.has(k):
-		_dots[k] = load(Models.MADE + "battle/dot-%s.png" % k.to_lower().replace(" ", "-"))
+		_dots[k] = load(Models.MADE + "shared/signs/dot-%s.png" % k.to_lower().replace(" ", "-"))
 	return _dots[k]
 
 

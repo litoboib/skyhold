@@ -5,19 +5,12 @@ extends Node3D
 
 const READY := 400.0  ## monsters this near are built before they can be seen, one in each picture
 
-static var _rigs := {}
 var _battle: BattleView
 var _all := {}  # by Fray.id
 var _rings := MultiMesh.new()
 var _circle := MultiMeshInstance3D.new()
 var _first := true
 var _wait := 0
-
-
-static func rigs() -> Dictionary:
-	if _rigs.is_empty():
-		_rigs = JSON.parse_string(FileAccess.get_file_as_string(Models.MADE + "town/town.json")).rigs
-	return _rigs
 
 
 func _init(of: BattleView) -> void:

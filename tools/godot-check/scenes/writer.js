@@ -143,7 +143,7 @@ function keep(name, got, folder) {
     console.log(`${name} ${n}: ${calls} draws, ${Math.round(tris / 1000)} thousand triangles`);
   }
   delete got.shots;
-  const to = path.join(ROOT, `godot/assets/made/battle/${name}.json`);
+  const to = path.join(ROOT, `godot/assets/made/trial/${name}.json`);
   fs.mkdirSync(path.dirname(to), { recursive: true });
   fs.writeFileSync(to, JSON.stringify(got));
   console.log((fs.statSync(to).size / 1e6).toFixed(1) + ' MB', got.frames.length, 'moments');

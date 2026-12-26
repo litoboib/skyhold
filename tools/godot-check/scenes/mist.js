@@ -1,5 +1,5 @@
 // Writes down parts of a trip into the Mist from today's game, for the Godot battle view to show until its own
-// rules are there (godot/assets/made/battle/mist.json, never committed):
+// rules are there (godot/assets/made/trial/mist.json, never committed):
 //   node tools/godot-check/scenes/mist.js [pictures' folder]
 // The party walks and fights in the woods, sleeps there, then does the same on the ice. With a folder, it also saves
 // how today's game draws a few of those moments, to compare. The file is as battle.js makes it.

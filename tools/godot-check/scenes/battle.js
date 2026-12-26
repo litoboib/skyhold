@@ -1,5 +1,5 @@
 // Writes down a fight on dungeon level 1 (the goblin town) from today's game, for the Godot battle view to
-// show until its own rules are there (godot/assets/made/battle/fight.json, never committed):
+// show until its own rules are there (godot/assets/made/trial/fight.json, never committed):
 //   node tools/godot-check/scenes/battle.js [pictures' folder]
 // With a folder, it also saves how today's game draws a few of those moments, to compare.
 //

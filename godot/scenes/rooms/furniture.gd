@@ -10,9 +10,9 @@ static var _parts := {}  # name of a piece -> what it is made of
 ## What rooms.json says: pieces, shells, icons, notes.
 static func data() -> Dictionary:
 	if _data.is_empty():
-		_data = JSON.parse_string(FileAccess.get_file_as_string(Models.MADE + "rooms/rooms.json"))
+		_data = Models.json("shared/props/rooms.json")
 		for file: String in ["pieces", "shell"]:
-			for p in Models.parts("rooms/%s.glb" % file):
+			for p in Models.parts(Models.at(file)):
 				var called: String = p[4]
 				p.append(_data.notes[file][called])
 				(_parts.get_or_add(called.substr(0, called.rfind("-")), []) as Array).append(p)
@@ -35,7 +35,7 @@ static func parts(called: String) -> Array:
 static func icon(sign: Variant) -> Texture2D:
 	if sign and not _icons.has(sign):
 		var file: Variant = data().icons.get(sign)
-		_icons[sign] = load(Models.MADE + "rooms/%s.png" % file) if file else null
+		_icons[sign] = load(Models.MADE + "shared/signs/%s.png" % file) if file else null
 	return _icons.get(sign)
 
 

@@ -2,6 +2,34 @@
 class_name Models
 
 const MADE := "res://assets/made/"
+const OF_TOWN := ["buildings", "props", "characters"]
+const SHARED := ["props", "champions", "monsters", "gear"]
+
+static var _rigs := {}
+
+
+## The file of a model by its name: a town's own if it has one, else the one all share (godot/assets/README.md).
+static func at(called: String, town := "") -> String:
+	var folders := []
+	if town:
+		folders = OF_TOWN.map(func(f: String) -> String: return town + "/" + f)
+	for folder: String in folders + SHARED.map(func(f: String) -> String: return "shared/" + f):
+		var path := "%s/%s.glb" % [folder, called]
+		if ResourceLoader.exists(MADE + path):
+			return path
+	push_error("No model is called %s (godot/assets/README.md)" % called)
+	return ""
+
+
+static func json(path: String) -> Dictionary:
+	return JSON.parse_string(FileAccess.get_file_as_string(MADE + path))
+
+
+## The sizes and moves of the models champions have of their own.
+static func rigs() -> Dictionary:
+	if _rigs.is_empty():
+		_rigs = json("shared/champions/rigs.json")
+	return _rigs
 
 
 ## What a model is made of: [mesh, where it is in the model, its picture, its windows' picture, its name].

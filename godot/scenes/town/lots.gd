@@ -20,7 +20,7 @@ var _middle := Vector3(0, (0.44575 + 0.035) * 3.2, -0.014 * 3.2)
 
 func _init(of: Town) -> void:
 	town = of
-	for part in Models.parts("town/lots.glb"):
+	for part in Models.parts(town.model("lots")):
 		var called := String(part[4]).split("-")
 		var pane := called[1] == "panes"
 		(_parts.get_or_add(called[0], []) as Array).append({part = part, note = town.data.notes.lots[part[4]], pane = pane})
@@ -31,7 +31,7 @@ func _init(of: Town) -> void:
 	_shadows.layers = Paint.SHADE
 	add_child(_shadows)
 	_gate()
-	var leaf := Models.parts("town/shutter.glb")[0]
+	var leaf := Models.parts(town.model("shutter"))[0]
 	_leaves.transform_format = MultiMesh.TRANSFORM_3D
 	_leaves.mesh = leaf[0]
 	_leaves.instance_count = town.data.lots.size() * 8
@@ -48,7 +48,7 @@ func _gate() -> void:
 	var gate := Node3D.new()
 	gate.transform = Transform3D(Basis(Vector3.UP, p[3]), Vector3(p[0], p[1], p[2]))
 	add_child(gate)
-	for part in Models.parts("town/portal.glb"):
+	for part in Models.parts(town.model("portal")):
 		var note: Dictionary = town.data.notes.portal[part[4]]
 		var m := town.thing(part[0], Models.paint(part, note), part[1], note.cast, gate)
 		if String(part[4]).begins_with("swirl"):

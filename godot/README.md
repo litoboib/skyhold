@@ -2,13 +2,13 @@
 
 The new game (plan: `docs/proposals/GODOT_MOVE.md`). Godot 4.8 exactly, the Compatibility renderer, GDScript.
 
-| Folder                         | What is in it                                               | Branch                    |
-| ------------------------------ | ----------------------------------------------------------- | ------------------------- |
-| `project.godot`, `scenes/`     | The project, its settings and autoloads, the 3D views       | `claude/godot-scenes`     |
-| `assets/`                      | How models get in (`assets/made/` is made, never committed) | `claude/godot-scenes`     |
-| `rules/core/`, `rules/battle/` | The save, dice, tables; battles                             | `claude/godot-battle`     |
-| `rules/town/`                  | The town's rules                                            | `claude/godot-town-rules` |
-| `ui/`                          | Menus, HUD, touch controls                                  | `claude/godot-ui`         |
+| Folder                         | What is in it                                            | Branch                    |
+| ------------------------------ | -------------------------------------------------------- | ------------------------- |
+| `project.godot`, `scenes/`     | The project, its settings and autoloads, the 3D views    | `claude/godot-scenes`     |
+| `assets/`                      | The models: `assets/README.md` says where a new one goes | `claude/godot-scenes`     |
+| `rules/core/`, `rules/battle/` | The save, dice, tables; battles                          | `claude/godot-battle`     |
+| `rules/town/`                  | The town's rules                                         | `claude/godot-town-rules` |
+| `ui/`                          | Menus, HUD, touch controls                               | `claude/godot-ui`         |
 
 Autoloads and project settings are added by the owner of `project.godot`: ask for one rather than editing it.
 The scenes draw what the rules say and hold no rules.
@@ -33,7 +33,7 @@ piece that is new in the rules' tables is a plain block until the bake is run ag
 **The battle view** (`scenes/battle/`): `Battle.show_battle(battle)` builds the place for a battle as the rules hold
 it (a Dictionary with the names of today's `R`), `step(seconds)` draws it as it stands, `heard(kind, args)` takes
 the signals `fx` and `loot`, `pick(finger)` says where a finger points; `over.near` and `over.said` are for `ui/` to set. So are two rings on the ground: `R.reach` (`r`, `col`: `raid_base_ring` of the selected champion, or nothing) and `R.gathered` (`close_on()`). It reads `R` and changes only what
-`js/fx.js` also writes on fighters. How monsters look comes from `assets/made/battle/looks.json`; sizes and times of the marks on the
+`js/fx.js` also writes on fighters. How monsters look comes from `assets/made/shared/monsters/looks.json`; sizes and times of the marks on the
 ground, and how far a lantern shows, are read from the rules' own tables (`rules/core/tables.gd`, `goblintricks.gd`).
 
 **One camera** (`scenes/paint/lens.gd`, today's `CAM3`): how far down it looks, how far off it stands and where a

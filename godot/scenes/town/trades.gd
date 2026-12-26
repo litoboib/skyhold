@@ -9,7 +9,7 @@ var _who := {}
 
 func _init(of: Town) -> void:
 	town = of
-	for part in Models.parts("town/trades.glb"):
+	for part in Models.parts(town.model("trades")):
 		var called := String(part[4]).split("-")[0].split("_")
 		var limbs: Dictionary = _who.get_or_add(called[0], {})
 		var m := town.thing(part[0], Models.paint(part, town.data.notes.trades[part[4]]), Transform3D.IDENTITY, false, null)

@@ -80,7 +80,7 @@ static func _times(a: int, b: int) -> int:
 ## How monsters look (assets/bake/battle.js).
 static func looks() -> Dictionary:
 	if _looks.is_empty():
-		_looks = JSON.parse_string(FileAccess.get_file_as_string(Models.MADE + "battle/looks.json"))
+		_looks = Models.json("shared/monsters/looks.json")
 	return _looks
 
 

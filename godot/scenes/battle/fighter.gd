@@ -61,7 +61,7 @@ func _champion() -> void:
 	_figure.fights = true
 	_figure.mixed = 0.12
 	_lean.add_child(_figure)
-	_figure.setup(o.c, Fighters.rigs())
+	_figure.setup(o.c, Models.rigs())
 	ring_hue = Color(o.c.col) if o.c.get("hero") and o.c.get("col") else by_hex(Figure.ROLES[o.c.role])
 	ringed = true
 
