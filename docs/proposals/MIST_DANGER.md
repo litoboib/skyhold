@@ -196,11 +196,27 @@ The warning's own guess beside what happened on the merged game:
 - **Too harsh: three 1★ at "Near the wall".** It says "Risky" for half of them, and nobody died.
 - Elsewhere it is close enough.
 
+### The warning now looks at the weakest (built, 25 December)
+
+You said: "Teach the warning to look at the weakest champion". It now also reads the weakest
+champion's health and defense and how far the strongest stands above them, and it was made again
+from 630 new trial trips, two in five of them a party as after the opening (a leader of 3 or 4 stars,
+two of 1 star). No fight changed, only what the guild says.
+
+- **A 4★ leader with two 1★ going "Far":** it now says "Risky" for 8 of the 15 parties above, and
+  somebody died in 26 of their 48 trips. It still says "Safe" for the other 7 (all with a tank and a
+  healer), and somebody died in 6 of their 42. Before, it said "Safe" for nearly all.
+- **Three 1★ at "Near the wall":** "Safe" with a healer (nobody died), still "Risky" without one.
+- On 180 trial trips it was not made from: somebody died in 6 of 107 it called "Safe", 25 of 52
+  "Risky", 15 of 21 "They will likely die".
+- **Still too mild for two alone:** a 1★ tank and healer going "Far" are called "Risky" (one in two),
+  and never came home in 8 trips.
+
 ## What I would recommend
 
 For you to decide; nothing of this is built.
 
-1. **Teach the warning to look at the weakest champion,** not only at the party as a whole, and fit it
+1. **(Built, see above.) Teach the warning to look at the weakest champion,** not only at the party as a whole, and fit it
    again (`npm run odds`, about an hour). It is the one place where the game now tells the player
    something untrue. It changes no fight, only what the guild says.
 2. **Leave the fights alone for now.** The merge made nothing worse, "Halfway" keeps new parties alive,

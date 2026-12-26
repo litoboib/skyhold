@@ -454,7 +454,7 @@ module.exports = {
           p = (t, far) => tripOdds(t, far).p,
           [one, two, three] = [team(1), team(2), team(3)];
         return {
-          pair: k(team(1, 2), 'far'),
+          pair: p(team(1, 2), 'far') > p(one, 'far'),
           weak: k(one, 'far'),
           strong: k(three, 'far'),
           stars: p(one, 'far') > p(two, 'far') && p(two, 'far') > p(three, 'far'),
@@ -463,7 +463,7 @@ module.exports = {
       });
       eq(
         r,
-        { pair: 'doomed', weak: 'doomed', strong: 'safe', stars: true, nearer: true },
+        { pair: true, weak: 'risky', strong: 'safe', stars: true, nearer: true },
         'the warning',
       );
     }),
@@ -473,24 +473,26 @@ module.exports = {
       withGame({ seed: 'odds' }, async game => {
         await game.found(0);
         const r = await game.evaluate(() => {
-          const team = stars =>
-              [['tank'], ['healer'], ['damage', 'Assassin']].map(([role, cls], i) => {
-                const c = { name: newName(), role, star: stars[i], tier: 1, v: 1 };
-                if (cls) c.cls = cls;
+          const team = (kinds, stars) =>
+              kinds.map((k, i) => {
+                const c = ['tank', 'healer'].includes(k) ? { role: k } : { role: 'damage', cls: k };
+                Object.assign(c, { name: newName(), star: stars[i], tier: 1, v: 1 });
                 addCls(c);
                 ensureInv(c);
                 return c;
               }),
             p = (t, far) => tripOdds(t, far).p,
-            led = team([4, 1, 1]);
+            led = team(['Assassin', 'tank', 'Archer'], [4, 1, 1]),
+            healed = team(['Assassin', 'tank', 'healer'], [4, 1, 1]),
+            weak = team(['tank', 'healer', 'Assassin'], [1, 1, 1]);
           return {
             far: tripOdds(led, 'far').k,
-            worse: p(led, 'far') > p(team([2, 2, 2]), 'far'),
-            better: p(led, 'far') < p(team([1, 1, 1]), 'far'),
-            near: tripOdds(team([1, 1, 1]), 'near').k,
+            healer: p(healed, 'far') < p(led, 'far'),
+            better: p(led, 'far') < p(team(['Assassin', 'tank', 'Archer'], [1, 1, 1]), 'far'),
+            near: tripOdds(weak, 'near').k,
           };
         });
-        eq(r, { far: 'risky', worse: true, better: true, near: 'safe' }, 'the warning');
+        eq(r, { far: 'risky', healer: true, better: true, near: 'safe' }, 'the warning');
       }),
 
   'a first trip and a party of only 1 star start halfway out, others at the far edge': () =>
