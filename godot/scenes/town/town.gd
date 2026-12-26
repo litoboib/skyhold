@@ -4,7 +4,7 @@
 class_name Town
 extends Node3D
 
-const FADES_NOT := ["bench", "lamp", "stair-grand", "stair-small"]
+const FADES_NOT := ["bench", "lamp", "stair-grand", "stair-small", "lantern-post", "broken-fence", "mossy-stone"]
 const SUN := Vector3(-9, 22, 12)
 # (js/square3dlife.js: the sky, the light from it, the ground's, the sun's, how bright the lamps' halos are)
 const HOURS := {
@@ -36,6 +36,7 @@ var animals: Animals
 var residents: Residents
 var trades: Trades
 var works: Works
+var grass: Grass
 var fall := Fall.new()
 var _planes: Array[Plane] = []
 var _caps: ShaderMaterial  # the lanterns on the market's posts
@@ -69,6 +70,8 @@ func _ready() -> void:
 	works = Works.new(self)
 	add_child(works)
 	add_child(fall)
+	grass = Grass.new(data)
+	add_child(grass)
 	lots = Lots.new(self)
 	folk = Folk.new(self)
 	animals = Animals.new(self)
@@ -161,7 +164,7 @@ func _place(kind: String, list: Array) -> void:
 	var crowd := Crowd.new()
 	add_child(crowd)
 	# (The forge's door faces away from the camera: the smith was a dark shape in the shade of a see-through house.)
-	crowd.setup(parts, spots, kind not in FADES_NOT, kind == "blacksmith")
+	crowd.setup(parts, spots, kind not in FADES_NOT, kind == "blacksmith", kind != "mossy-stone")
 	_crowds[kind] = crowd
 
 
@@ -253,7 +256,7 @@ func follow(x: float, z: float, dt: float) -> void:
 	hero = stands
 	var size := get_viewport().get_visible_rect().size
 	var far := Lens.FAR * zoom
-	Lens.aim(camera, size, look - Vector3(sin(turn), 0, cos(turn)) * Lens.north(Lens.TALL * Folk.GROWN), zoom, turn)
+	Lens.aim(camera, size, look + Vector3.UP * Lens.MIDDLE * Lens.TALL * Folk.GROWN, zoom, turn)
 	if weather == "fog":
 		light.haze(far - 2.8, 12)
 	elif weather in WET:
@@ -282,6 +285,7 @@ func _pick(stands: Vector3) -> void:
 	for crowd: Crowd in _crowds.values():
 		crowd.clear_sight(eye, camera.position)
 		crowd.draw(planes, light)
+	grass.draw(planes, zoom)
 	for w in _walls:
 		var back := (w.node as Node3D).global_transform.affine_inverse()
 		var hide := (w.box as AABB).intersects_segment(back * eye, back * camera.position) != null

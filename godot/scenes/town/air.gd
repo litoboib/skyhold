@@ -15,6 +15,7 @@ const CHIMNEY := {
 }
 const LIT := {dawn = 0.8, day = 0.7, dusk = 0.9, night = 0.5}  ## the share of homes with a fire
 const TINT := {dawn = 0xd6c3bb, day = 0xd9d6cf, dusk = 0xd3ab92, night = 0x66718c}
+const BASIN := 0.65  ## how large the fountain stands, next to the size its water is drawn for (js/square3dlife.js)
 const FIRES := 10
 const PUFFS := 6
 
@@ -111,7 +112,7 @@ func _fall(glow: Texture2D) -> void:
 		if kind[0] == "drops":
 			paint.set_shader_parameter("picture", glow)
 		_water.append(paint)
-		_fountain.append(town.thing(mesh, paint, Transform3D.IDENTITY, false, self))
+		_fountain.append(town.thing(mesh, paint, Transform3D(Basis.from_scale(Vector3.ONE * BASIN), Vector3.ZERO), false, self))
 
 
 func hour() -> void:

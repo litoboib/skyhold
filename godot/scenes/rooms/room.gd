@@ -41,8 +41,8 @@ var _built := ""
 var _fit := ""
 var _far := 8.0
 var _shift := Vector2.ZERO
-var _look := Vector3.INF  # where the camera looks
-var _whole := false  # the whole room is shown, for furnishing
+var _rise := 0.0
+var _look := Vector4.INF  # where the camera looks, x and z; from how far; how far the picture is moved up
 var _face := Node2D.new()
 var _edges := ColorRect.new()
 var _pen := Pen.new()
@@ -94,7 +94,7 @@ func show_room(inside: Dictionary, rigs: Dictionary) -> void:
 		(f.figure as Node).free()
 	_people.clear()
 	_built = ""
-	_look = Vector3.INF
+	_look = Vector4.INF
 	Light.tell(&"haze", Vector4(1000, 1, 0, 0))
 
 
@@ -269,8 +269,6 @@ func step(dt: float) -> void:
 	if now != _built:
 		_built = now
 		_furnish()
-	_whole = Fray.yes(room.get("build"))
-	_fit_in()
 	_follow(dt)
 	_shine()
 	_grid.visible = Fray.yes(room.get("build"))
@@ -323,44 +321,30 @@ func _shine() -> void:
 		_rune.material_override.set_shader_parameter("glow", Vector3(hue[0], hue[1], hue[2]) * (0.7 + sin(t * 1.5) * 0.3))
 
 
-# How far off the camera stands so that the whole room fits what the bars leave free, and how far the picture is
-# moved so that the room is in the middle of that.
-func _fit_in() -> void:
-	var size := get_viewport().get_visible_rect().size
-	var key := str([size, top, below, right, _whole])
+# From how far off the camera sees the whole room in what the bars leave free, and how far the picture is moved up
+# so that the room is in the middle of that: for furnishing.
+func _fit_in(size: Vector2) -> void:
+	var key := str([size, top, below, right])
 	if key == _fit:
 		return
 	_fit = key
-	if not _whole:
-		_shift = Vector2(right, below - top) / 2
-		_cut(size, Lens.half(size))
-		return
-	camera.fov = 34 if size.y > size.x else 30
-	var half := tan(deg_to_rad(camera.fov / 2))
-	var middle := Vector3(WIDE / 2, 0, (DEEP + 40) / 2) * Fray.S
 	var free := size.y - top - below
 	var ends := Rect2()
 	_far = 8
 	for i in 61:
-		ends = _ends(middle, half, size.x / size.y)
+		ends = _ends(Lens.half(size), size.x / size.y)
 		if ends.size.x / 2 * size.x <= (size.x - right) * 0.96 and ends.size.y / 2 * size.y <= free * 0.98:
 			break
 		if i < 60:
 			_far *= 1.04
-	_shift = Vector2(right / 2, (1 - ends.get_center().y) / 2 * size.y - (top + free / 2))
-	_cut(size, half)
-
-
-# (Its picture is cut out of a larger one: a frustum whose middle is off to a side.)
-func _cut(size: Vector2, half: float) -> void:
-	var high := 2 * NEAR * half
-	camera.set_frustum(high, Vector2(_shift.x, -_shift.y) * high / size.y, NEAR, 80)
+	_rise = (1 - ends.get_center().y) / 2 * size.y - (top + free / 2)
 
 
 # The room's outline on the screen, from -1 to 1, seen from _far off.
-func _ends(middle: Vector3, half: float, wide: float) -> Rect2:
-	var way := Vector3(0, 0.8, 0.6)
-	var up := Vector3(0, 0.6, -0.8)
+func _ends(half: float, wide: float) -> Rect2:
+	var middle := Vector3(WIDE / 2, 0, (DEEP + 40) / 2) * Fray.S
+	var way := Vector3(0, sin(Lens.EYE), cos(Lens.EYE))
+	var up := Vector3(0, cos(Lens.EYE), -sin(Lens.EYE))
 	var out := Rect2()
 	var w := WIDE * Fray.S
 	var front := DEEP * Fray.S + 0.3
@@ -372,22 +356,30 @@ func _ends(middle: Vector3, half: float, wide: float) -> Rect2:
 	return out
 
 
-# Follows you around with the camera of the battles; the whole room, from high up, while furnishing.
+# The game's own camera, on you as you walk about, in the middle of what the bars leave free; the whole room while
+# furnishing.
 func _follow(dt: float) -> void:
-	if _whole:
-		var middle := Vector3(WIDE / 2, 0, (DEEP + 40) / 2) * Fray.S
-		_look = Vector3.INF
-		camera.look_at_from_position(middle + Vector3(0, _far * 0.8, _far * 0.6), middle)
-		return
-	var you: Variant = room.get("you")
-	var at := Vector2(you.x, you.y) * Fray.S if you else Vector2(WIDE, DEEP) / 2 * Fray.S
-	# (no further south than the room goes, but for what a panel hides there)
 	var size := get_viewport().get_visible_rect().size
-	var down := Lens.half(size) * (1 + (_shift.y - maxf(0, below - 60)) / size.y * 2)
-	var goal := Vector3(at.x, 0, minf(at.y - Lens.north(), DEEP * Fray.S - Lens.south(down) + 0.2))
-	_look = goal if _look == Vector3.INF else _look + (goal - _look) * minf(1, dt * 4)
-	var off := Vector3(0, sin(Lens.EYE), cos(Lens.EYE)) * Lens.FAR
-	camera.look_at_from_position(_look + off, _look)
+	_fit_in(size)
+	var half := Lens.half(size)
+	var wide := WIDE * Fray.S
+	var goal := Vector4(wide / 2, (DEEP + 40) / 2 * Fray.S, _far, _rise)
+	if not Fray.yes(room.get("build")):
+		var you: Variant = room.get("you")
+		var at := Vector2(you.x, you.y) * Fray.S if you else Vector2(WIDE, DEEP) / 2 * Fray.S
+		# (Not so far to a side or to the front that much of what lies outside the room shows.)
+		var side := maxf(0, wide / 2 + 0.6 - Lens.SPAN / 2 * (size.x - right) / minf(size.x, size.y))
+		var south := maxf(BACK + 1.5, DEEP * Fray.S + 0.6 - Lens.south(half))
+		goal = Vector4(
+			clampf(at.x, wide / 2 - side, wide / 2 + side), clampf(at.y - Lens.north(), BACK + 1.5, south), Lens.FAR, (below - top) / 2
+		)
+	_look = goal if _look == Vector4.INF else _look + (goal - _look) * minf(1, dt * 4)
+	var at := Vector3(_look.x, 0, _look.y)
+	camera.look_at_from_position(at + Vector3(0, sin(Lens.EYE), cos(Lens.EYE)) * _look.z, at)
+	# (Its picture is cut out of a larger one: a frustum whose middle is off to a side.)
+	_shift = Vector2(right / 2, _look.w)
+	var high := 2 * NEAR * half
+	camera.set_frustum(high, Vector2(_shift.x, -_shift.y) * high / size.y, NEAR, 80)
 
 
 # ---------- people ----------
