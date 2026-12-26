@@ -1349,6 +1349,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   square3dramp.js    The streets that slope between levels (stairs of kind 'ramp'): the ring road onto the terrace
   stonebridgetrim.js The terrace's grass banks, the hanging signs and the washing lines: where they are, what blocks walking
   square3dtrim.js    Draws those, as one mesh
+  square3droofs.js   The houses' roofs in different colours, by where each stands
   square3dsmoke.js   Smoke from the chimneys near your champion
   square3dbridge.js  Covered bridges between houses: House B's upper floor, cut off and hung over a lane
   square3dbuild.js  Building its scene once: terrace, stairs, grey shapes, and the models as they come

@@ -213,6 +213,7 @@ import * as m_square3dsight from './square3dsight.js';
 import * as m_square3dramp from './square3dramp.js';
 import * as m_stonebridgetrim from './stonebridgetrim.js';
 import * as m_square3dtrim from './square3dtrim.js';
+import * as m_square3droofs from './square3droofs.js';
 import * as m_square3dsmoke from './square3dsmoke.js';
 import * as m_square3dbridge from './square3dbridge.js';
 import * as m_square3dbuild from './square3dbuild.js';
@@ -492,6 +493,7 @@ for (const m of [
   m_square3dramp,
   m_stonebridgetrim,
   m_square3dtrim,
+  m_square3droofs,
   m_square3dsmoke,
   m_square3dbridge,
   m_square3dbuild,

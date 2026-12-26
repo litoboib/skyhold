@@ -373,6 +373,24 @@ module.exports = {
           [30, 30, 0],
           'town models, portal, Barracks and both keepers loaded',
         );
+      if (!process.env.TEST_DIST)
+        eq(
+          await page.evaluate(() => {
+            // A house drawn with the others, one lit at night, and one alone (it fades) are painted
+            // the same way, or a roof would change colour as your champion walks behind it.
+            const kinds = [
+              crowds.flatMap(c => c.meshes).map(m => m.material),
+              obstacles.flatMap(o => o.mats),
+            ];
+            const coloured = kinds.map(
+              l => new Set(l.map(m => m.onBeforeCompile).filter(f => /roof/.test('' + f))).size,
+            );
+            const paint = kinds[0].find(m => /roof/.test('' + m.onBeforeCompile));
+            return [...coloured, paint.clone().clone().onBeforeCompile === paint.onBeforeCompile];
+          }),
+          [1, 1, true],
+          'coloured roofs, together and alone',
+        );
       ok(
         await page.evaluate(() => !SBP.group.getObjectByName('town-barracks')),
         'the Barracks is absent until built',

@@ -30,6 +30,7 @@ import { castleWall } from './square3dwall.js';
 import { sqRamps } from './square3dramp.js';
 import { sqTrim } from './square3dtrim.js';
 import { squareSmoke } from './square3dsmoke.js';
+import { ROOFED, roofPaint } from './square3droofs.js';
 import { bridgeShapes, bridgesHang } from './square3dbridge.js';
 import { squareLife } from './square3dlife.js';
 import { UI } from './dom.js';
@@ -387,6 +388,7 @@ function sqModels(/** @type {Record<string, number[][]>} */ byKind) {
           once = !fixture;
         o.material = new THREE.MeshLambertMaterial({ map: squeeze(map, { once }) });
         o.material.color.setScalar(tint);
+        if (ROOFED.test(name)) roofPaint(o.material);
         // Its lit windows, dark until dusk (js/square3dnight.js).
         if (emissiveMap) {
           o.material.emissiveMap = squeeze(emissiveMap, { once });

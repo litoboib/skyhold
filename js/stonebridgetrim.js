@@ -86,6 +86,31 @@ export const WASHING = [
   [30.45, -11.8, 32.79, -14.41],
 ];
 
+/**
+ * The kitchen gardens in the spare corners behind the houses, clear of every lot, door and way:
+ * [x, z, turn, width, depth].
+ * @type {[number, number, number, number, number][]}
+ */
+export const GARDENS = [
+  [-36, -39, 0.785, 5, 3],
+  [-24, -25, 0.785, 5, 3],
+  [-21, 30.5, 0.785, 5, 3],
+  [24.5, 41, 1.833, 5, 3],
+  [28, 13.5, 2.618, 5, 3],
+  [-33, 35.5, 0.262, 4, 2.6],
+  [14.5, -31, 0, 4, 2.6],
+  [21, -15, 1.571, 4, 2.6],
+  [21.5, 8, 2.356, 4, 2.6],
+  [28, -17, 0.524, 4, 2.6],
+  [34, 5.5, 1.571, 4, 2.6],
+  [42.5, 30, 2.094, 4, 2.6],
+  [45.5, -19, 1.571, 4, 2.6],
+  [-30.5, 44, 2.618, 3.2, 2.2],
+  [14.5, 27.5, 2.094, 3.2, 2.2],
+  [27, -37.5, 1.309, 3.2, 2.2],
+  [45.5, -26, 0.524, 3.2, 2.2],
+];
+
 // The share of homes with a fire lit in each part of the day.
 const LIT = /** @type {Record<string, number>} */ ({ dawn: 0.8, day: 0.7, dusk: 0.9, night: 0.5 });
 /**
@@ -117,6 +142,13 @@ export function stampTrim(grid, size, cell) {
         if (w < STEEP) continue;
         for (let o = 0; o <= w + 0.2; o += cell / 2) mark(...bankAt(b, r, o));
       }
+  for (const [x, z, turn, w, d] of GARDENS) {
+    const c = Math.cos(turn),
+      s = Math.sin(turn);
+    for (let u = -w / 2 - 0.2; u <= w / 2 + 0.2; u += cell / 2)
+      for (let v = -d / 2 - 0.2; v <= d / 2 + 0.2; v += cell / 2)
+        mark(x + u * c + v * s, z - u * s + v * c);
+  }
   for (const [x, z] of SIGNPOSTS)
     for (const a of [-0.2, 0, 0.2]) for (const b of [-0.2, 0, 0.2]) mark(x + a, z + b);
   return grid;
