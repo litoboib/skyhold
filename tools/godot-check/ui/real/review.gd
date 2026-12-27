@@ -1,17 +1,18 @@
 # What a review of 26 December 2026 found (docs/reviews/GODOT_REVIEW.md on codex/godot-review): each of these failed before
 # it was put right.
-# And what the owner asked for the day after (leads).  -- size=844x390 [only=jail,work,look,flat,lists,drawn,date,leads]
+# And what the owner asked for the day after (leads).  -- size=844x390 [only=jail,work,look,flat,lists,drawn,merchant,date,leads]
 extends "audit.gd"
 
 const Check := preload("res://rules/town/savecheck.gd")
 const RaidHits := preload("res://rules/battle/raidhits.gd")
 const D := preload("res://rules/town/data.gd")
 const Jail := preload("res://rules/town/jail.gd")
+const Hours := preload("res://rules/town/clock.gd")
 const Money := preload("res://rules/town/money.gd")
 
 
 func play() -> void:
-	for k: String in str(asked.get("only", "jail,work,look,flat,lists,drawn,date,leads")).split(","):
+	for k: String in str(asked.get("only", "jail,work,look,flat,lists,drawn,merchant,date,leads")).split(","):
 		await fresh()
 		await call(k)
 
@@ -192,6 +193,28 @@ func lists() -> void:
 	var name := place.text
 	await press_at(place.get_global_rect().get_center())
 	ok("and so is a landmark on the map (%s)" % name, boxes(g.stage.page)[0].text == name)
+
+
+# The Merchant has no building: his name is over his head while he stands at his cart, and at no other hour. He has
+# nothing to say yet, and is not talked to.
+func merchant() -> void:
+	var st: Node = g.streets
+	var spot := Vector2(2.45, 14.6)
+	var wrong := []
+	var seen := 0
+	for hour in 24:
+		Clock.set_world(Clock.world_now() + fposmod(hour - Hours.hour_of(Clock.world_now()), 24) * 3600000.0)
+		st.stand(spot)
+		await rest(0.15)
+		var named: Array = st._keepers().filter(func(k: Dictionary) -> bool: return k.k == "")
+		var bodies: Array = st.town.folk._keepers.filter(func(k: Dictionary) -> bool: return k.days)
+		var there: bool = hour >= 7 and hour < 18
+		seen += int(there)
+		if named.size() != int(there) or bodies.size() != 1 or bodies[0].f.visible != there or st.talk:
+			wrong.append([hour, named.size(), bodies.map(func(k: Dictionary) -> bool: return k.f.visible)])
+		if hour in [12, 22]:
+			await shot("merchant at %d" % hour)
+	ok("the Merchant and his name are there from 7 to 18 and no other hour %s" % [wrong], wrong.is_empty() and seen == 11)
 
 
 # The quality changes while the town, a room or a battle is on the screen.

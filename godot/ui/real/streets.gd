@@ -696,8 +696,11 @@ func _names() -> void:
 
 func _keepers() -> Array:
 	var out := []
+	var hour: float = Weather.wx_now().h
 	for k: Dictionary in town.data.keepers:
 		var is_a: Dictionary = Keepers.KEEPERS.filter(func(o: Dictionary) -> bool: return o.get("model", "") == (k.model if k.model else ""))[0]
+		if not Keepers.is_there(is_a, hour):
+			continue
 		var spot := Vector2(k.at[0], k.at[2])
 		out.append(Chat.called(is_a).merged({t = "", at = spot, far = spot.distance_to(at), k = is_a.at}))
 	if _baker != Vector2.INF:
