@@ -13,6 +13,7 @@ import { IN, inFree } from './interior.js';
 import { T3, t3Verify } from './town3d.js';
 import { CAM3, camAim, camBody, camDist, camSouth, t3Fit } from './town3dcam.js';
 import { t3Free } from './town3dfree.js';
+import { outfitKey } from './regalia.js';
 import { townMotion, t3Man } from './town3dfig.js';
 import { tfxOn } from './townfx.js';
 import { I3, I3BACK, I3H, i3Build, i3Furnish, i3Sig } from './inside3d.js';
@@ -186,6 +187,12 @@ function i3Men(dt) {
   IN.men.forEach(m => {
     seen.add(m);
     let f = view.men.get(m);
+    // (They have put on something else, or the model of what they wear has come.)
+    if (f && m.c && RCOL[m.c.role] && f.outfit !== outfitKey(m.c)) {
+      view.scene.remove(f.g);
+      t3Free(f.g);
+      f = null;
+    }
     if (!f) {
       const c = m.c || { name: 'Visitor', role: 'support' };
       f = t3Man({ ...m, c: RCOL[c.role] ? c : { ...c, role: Object.keys(RCOL)[0] } }, view.scene);

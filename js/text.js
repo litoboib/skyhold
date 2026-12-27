@@ -1571,6 +1571,8 @@ export const TEXT = {
   'inv.noPotion': 'The town does not have that many.',
   'inv.prev': 'Previous',
   'inv.next': 'Next',
+  'inv.turn': 'Drag to turn it',
+  'inv.back': 'Back to {name}',
   'wear.condition': 'Durability {n}%',
   'wear.low': 'Below 30% durability, gear loses up to 20% of its bonuses.',
   'wear.all': 'Repair equipped · ◆ {cost}',

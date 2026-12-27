@@ -14,6 +14,7 @@ module.exports = {
     'economy.js',
     'findkinds.js',
     'gear.js',
+    'gearmodels.js',
     'icons.js',
     'ingredients.js',
     'jobtables.js',

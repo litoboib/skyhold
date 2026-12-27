@@ -20,6 +20,8 @@ interface Rig3 {
   y0: number;
   cx: number;
   cz: number;
+  /** how it holds its hands while it stands (js/town3drig.js) */
+  stand?: { r: import('three').Quaternion; l: import('three').Quaternion };
 }
 
 /** The town in 3D (js/town3d.js and its parts). */

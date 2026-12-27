@@ -1031,6 +1031,8 @@ A champion can have a model of their own: `T3CUSTOM` in `js/town3drig.js` maps a
   warchief, the goblin, the archer, the shaman, the knight
   and the powder goblin; how they step, strike and fall:
   `js/trollview.js`, `js/warchiefview.js`, `js/ownmoves.js`; what they carry: `js/ownarms.js`).
+  Gear won from goblins looks the same on a champion, and large in the inventory: one line for each
+  kind in `js/gearmodels.js` (put on by `js/wornmodels.js`); a kind without a model shows a usual piece.
   **These are not packed into the game.** `node scripts/packs.mjs` shrinks each one (only the
   colour texture, at most 1024, as WebP; the shape compressed) into `assets/packs/<name>.glb`
   and lists them in `js/packs.js`. The two builds:

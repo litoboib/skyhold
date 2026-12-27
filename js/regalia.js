@@ -2,6 +2,8 @@
 // vertex-coloured mesh, so its trim costs no additional draw calls.
 import { lookIndex, lookColor } from './atelier.js';
 import { BASES } from './gear.js';
+import { GEAR3D, drawnAs } from './gearmodels.js';
+import { modelHere } from './wornmodels.js';
 export function outfitKey(c) {
   return (
     (c.cls || c.role) +
@@ -9,9 +11,11 @@ export function outfitKey(c) {
     ['main', 'off', 'head', 'chest', 'shoulder', 'boots', 'gloves']
       .map(s => {
         const i = c.eq?.[s];
-        return i ? [i.b || i.k, i.g, i.saga?.title].join(':') : '';
+        return i ? [i.b || i.k, i.g, i.saga?.title].join(':') + (modelHere(i) ? ':own' : '') : '';
       })
-      .join('|')
+      .join('|') +
+    // (Other necklaces do not show.)
+    (GEAR3D[c.eq?.necklace?.b] ? '|' + c.eq.necklace.b + modelHere(c.eq.necklace) : '')
   );
 }
 export function regalia(o, c, hands) {
@@ -60,7 +64,8 @@ export function regalia(o, c, hands) {
     [e.main, hands.r],
     [e.off, hands.l],
   ]) {
-    const key = item?.b || item?.k || '',
+    if (modelHere(item)) continue; // (js/wornmodels.js puts it on)
+    const key = drawnAs(item),
       trim = item?.saga?.title ? gold : steel;
     if (key.includes('bow')) {
       const long = key === 'longbow' ? 0.72 : key.includes('cross') ? 0.35 : 0.55;
@@ -166,7 +171,16 @@ export function regalia(o, c, hands) {
     bar(0.084, 0.255, 0.022, accent, 0, -0.028, 0.156);
     bar(0.041, 0.041, 0.023, gold, 0, -0.088, 0.169, 0.785);
   }
-  if (e.shoulder || role === 'tank' || role === 'Brawler') {
+  if (drawnAs(e.necklace) === 'teeth' && !modelHere(e.necklace))
+    for (const i of [-2, -1, 0, 1, 2])
+      piece(
+        new THREE.ConeGeometry(0.02, 0.075, 5).rotateX(Math.PI),
+        0xefe6cc,
+        0.055 * i,
+        0.03 + 0.012 * i * i,
+        0.2 - 0.012 * i * i,
+      );
+  if (!modelHere(e.shoulder) && (e.shoulder || role === 'tank' || role === 'Brawler')) {
     for (const i of [-1, 1]) {
       gem(0.111, e.shoulder ? steel : col, 0.215 * i, 0.13, -0.025);
       piece(
@@ -231,15 +245,17 @@ export function regalia(o, c, hands) {
     attach('Head');
   }
   if (lookIndex(c, 'hideHead')) return;
-  if (e.head && e.head.b !== 'wizard_hat') {
-    const helm = e.head.b === 'leather_cap' ? oak : e.head.b === 'chain_coif' ? 0x596577 : steel;
+  const head = drawnAs(e.head);
+  if (modelHere(e.head)) return;
+  if (e.head && head !== 'wizard_hat') {
+    const helm = head === 'leather_cap' ? oak : head === 'chain_coif' ? 0x596577 : steel;
     piece(new THREE.SphereGeometry(0.16, 10, 6, 0, Math.PI * 2, 0, 1.54), helm, 0, 0.162, 0);
     piece(new THREE.CylinderGeometry(0.165, 0.165, 0.024, 10), gold, 0, 0.164, 0);
-    if (e.head.b === 'great_helm') {
+    if (head === 'great_helm') {
       bar(0.032, 0.094, 0.025, gold, 0, 0.126, 0.158);
       bar(0.05, 0.076, 0.22, 0xb33935, 0, 0.326, 0);
     }
-  } else if (role === 'Mage' || e.head?.b === 'wizard_hat') {
+  } else if (role === 'Mage' || head === 'wizard_hat') {
     piece(new THREE.ConeGeometry(0.21, 0.39, 9), 0x44408b, 0, 0.43, 0, -0.18);
     piece(new THREE.CylinderGeometry(0.31, 0.31, 0.036, 10), 0x514694, 0, 0.232, 0);
     piece(new THREE.CylinderGeometry(0.166, 0.185, 0.036, 10), gold, 0, 0.292, 0);
