@@ -62,16 +62,16 @@ module.exports = {
           for (const s in B.stat || {})
             if (!['atk', 'hp', 'def', 'regen'].includes(s)) b.push(id + ' stat ' + s);
         }
-        const groups = new Set(
-          Object.values(GEAR)
-            .map(G => G.grp)
-            .filter(Boolean),
-        );
         for (const [k, W] of Object.entries({ ...WIELD, default: WIELD_DEFAULT })) {
-          W.g.forEach(g => groups.has(g) || b.push(k + ' group ' + g));
+          // Each of theirs is a weapon or a shield, and their first one is among them.
+          W.w.forEach(w => GEAR[BASES[w]?.k || w]?.grp || b.push(k + ' weapon ' + w));
+          if (!W.w.includes(W.start)) b.push(k + ' cannot hold their first weapon');
           (W.armor || []).forEach(a => ARMOR_WT[a] || b.push(k + ' armor ' + a));
           if (!BASES[W.start] && !GEAR[W.start]) b.push(k + ' start ' + W.start);
         }
+        for (const id in BASES)
+          if (GEAR[BASES[id].k]?.grp && !usersOf({ k: BASES[id].k, b: id }).length)
+            b.push('nobody can use ' + id);
         CLASSES.forEach(c => WIELD[c] || b.push('no WIELD for class ' + c));
         Object.keys(ROLE).forEach(r => r === 'damage' || WIELD[r] || b.push('no WIELD for ' + r));
         for (const [k, G] of Object.entries(GRADE))

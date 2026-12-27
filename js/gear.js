@@ -25,7 +25,7 @@ export const SLOTS = [
 
 // ---------- gear kinds ----------
 // e: icon. n: name (for items from before item types; drops take a type from BASES). grp: the wield group a weapon or
-// shield belongs to (WIELD below says which groups each class can use; gear with no grp, such as
+// shield belongs to (WIELD below says which weapons each class can use; gear with no grp, such as
 // armor and jewelry, anyone can wear). hands: 2 takes the off hand too. slots: where it can go,
 // first free one used. off: a one-handed weapon dual wielders may also put in the off hand.
 // stat: what each point of power gives, rounded with rd ('round' by default, or 'ceil').
@@ -469,25 +469,83 @@ export const BASES = {
 export const ARMOR_WT = { light: 'Light armor', medium: 'Medium armor', heavy: 'Heavy armor' };
 
 // ---------- who wields what ----------
-// By class for damage dealers, by role for everyone else. g: the weapon groups (GEAR grp) they
-// can equip. armor: the armor weights they can wear. dual: may hold a second one-handed weapon
+// By class for damage dealers, by role for everyone else (the owner's list, 27 December 2026).
+// w: the weapons and shields they can equip: item types (BASES) or, for bows and shields, whole
+// gear kinds. armor: the armor weights they can wear. dual: may hold a second one-handed weapon
 // in the off hand. start: the common, low-grade weapon they are summoned with: an item type
 // (BASES) or, for weapons with no types, a gear kind; it is named "Worn <name>".
 /** @type {Record<string, Wield>} */
 export const WIELD = {
-  Archer: { g: ['ranged'], armor: ['light', 'medium'], start: 'bow' },
-  Mage: { g: ['2h'], armor: ['light'], start: 'staff' },
-  Necromancer: { g: ['2h'], armor: ['light'], start: 'bone_staff' },
-  Brawler: { g: ['1h', '2h'], armor: ['light', 'medium'], dual: true, start: 'knuckles' },
-  Assassin: { g: ['1h'], armor: ['light'], dual: true, start: 'dagger' },
-  tank: { g: ['1h', '2h', 'shield'], armor: ['light', 'medium', 'heavy'], start: 'sword' },
-  healer: { g: ['1h', '2h', 'shield'], armor: ['light', 'medium'], start: 'mace' },
-  enhancer: { g: ['1h', '2h'], armor: ['light', 'medium'], start: 'wand' },
-  sabotager: { g: ['1h', '2h'], armor: ['light'], start: 'sickle' },
+  Archer: {
+    w: ['bow', 'longbow', 'hcrossbow', 'dcrossbow'],
+    armor: ['light', 'medium'],
+    start: 'bow',
+  },
+  Mage: { w: ['staff', 'wand', 'shaman_staff'], armor: ['light'], start: 'staff' },
+  Necromancer: {
+    w: ['bone_staff', 'staff', 'shaman_staff'],
+    armor: ['light'],
+    start: 'bone_staff',
+  },
+  Brawler: {
+    w: [
+      'knuckles',
+      'axe',
+      'mace',
+      'warhammer',
+      'greataxe',
+      'spiked_club',
+      'troll_maul',
+      'chief_cleaver',
+    ],
+    armor: ['light', 'medium'],
+    dual: true,
+    start: 'knuckles',
+  },
+  Assassin: {
+    w: ['dagger', 'sword', 'goblin_dagger', 'goblin_sword'],
+    armor: ['light'],
+    dual: true,
+    start: 'dagger',
+  },
+  tank: {
+    w: [
+      'sword',
+      'axe',
+      'mace',
+      'spear',
+      'greatsword',
+      'warhammer',
+      'greataxe',
+      'halberd',
+      'shield',
+      'goblin_sword',
+      'spiked_club',
+      'troll_maul',
+      'chief_cleaver',
+    ],
+    armor: ['light', 'medium', 'heavy'],
+    start: 'sword',
+  },
+  healer: {
+    w: ['mace', 'staff', 'wand', 'shaman_staff', 'shield'],
+    armor: ['light', 'medium'],
+    start: 'mace',
+  },
+  enhancer: { w: ['wand', 'staff', 'shaman_staff'], armor: ['light', 'medium'], start: 'wand' },
+  sabotager: {
+    w: ['sickle', 'dagger', 'spear', 'goblin_dagger'],
+    armor: ['light'],
+    start: 'sickle',
+  },
 };
 // For a damage dealer whose class is not in WIELD.
 /** @type {Wield} */
-export const WIELD_DEFAULT = { g: ['1h'], armor: ['light', 'medium'], start: 'sword' };
+export const WIELD_DEFAULT = {
+  w: ['sword', 'axe', 'mace', 'spear', 'dagger'],
+  armor: ['light', 'medium'],
+  start: 'sword',
+};
 // Power of the starting weapon and clothes: below anything the first dungeon level drops.
 export const STARTER_P = 2;
 // The clothes every new champion is summoned wearing: [slot, item type (BASES)].

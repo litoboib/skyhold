@@ -216,7 +216,18 @@ function starterWeapon(c) {
 const wieldOf = c =>
   WIELD[c.role === 'damage' ? c.cls || '' : c.role] ||
   (c.role === 'damage' ? WIELD_DEFAULT : WIELD.tank);
-// Weapons and shields fit those whose wield groups include them; armor, those trained for its
+/** Whether W's weapons (WIELD) take in item it. One from before item types is judged by its kind. */
+/** @param {Wield} W @param {{ k: string, b?: string }} it */
+const holds = (W, it) =>
+  W.w.some(w => w === it.b || w === it.k || (!it.b && !!BASES[w] && BASES[w].k === it.k));
+/** Who can use weapon or shield it: their classes and roles by name; [] for gear anyone may try. */
+export const usersOf = (/** @type {{ k: string, b?: string }} */ it) =>
+  GEAR[it.k]?.grp
+    ? Object.keys(WIELD)
+        .filter(id => holds(WIELD[id], it))
+        .map(id => ROLE[id] || id)
+    : [];
+// Weapons and shields fit those whose list has them; armor, those trained for its
 // weight; jewelry and belts, anyone. Give the item (it) to check its armor weight too.
 /**
  * @param {Champion} c
@@ -233,7 +244,7 @@ export function useWhy(c, it) {
     wt = baseOf(it).wt,
     W = wieldOf(c),
     who = c.cls || ROLE[c.role] || t('inv.someone');
-  if (g && !W.g.includes(g)) return t('inv.cannotUse', { name: c.name });
+  if (g && !holds(W, it)) return t('inv.cannotUse', { name: c.name });
   if (wt && !(W.armor || []).includes(wt))
     return t('inv.cannotWear', { who, wt: ARMOR_WT[wt].toLowerCase() });
   return '';

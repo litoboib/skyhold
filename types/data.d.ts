@@ -55,7 +55,8 @@ interface ItemBase {
 }
 /** Who can wield and wear what (WIELD in js/gear.js). */
 interface Wield {
-  g: string[];
+  /** Item types (BASES) or whole gear kinds. */
+  w: string[];
   armor: ArmorWeight[];
   dual?: boolean;
   start: string;

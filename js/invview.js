@@ -36,6 +36,7 @@ import {
   two,
   unequip,
   useWhy,
+  usersOf,
   wornFor,
 } from './inventory.js';
 import { figItem, figLater, figMount, figReady, figWhenReady } from './fig3d.js';
@@ -246,8 +247,9 @@ export function itemLine(it, c) {
   const st = 'margin-top:8px;font-size:calc(14px*var(--ts,1))';
   if (isCon(it))
     return `<div style="${st}"><b>${itemIcon(it)} ${itemName(it)}</b> ×${it.q} · ${CONSUMABLE[it.k].d}${c ? ' ' + t('inv.fromBag', { name: c.name }) : ''}</div>`;
-  const why = c ? useWhy(c, it) : '';
-  return `<div style="${st}"><b>${itemIcon(it)} <span style="color:${gradeOf(it).col}">${it.n}</span></b>${it.saga ? ` · ${it.saga.title ? t('inv.legend') + ' · ' : ''}${t(it.saga.victories === 1 ? 'inv.victoryOne' : 'inv.victories', { n: it.saga.victories })} · ${it.saga.bearers.join(' → ')}${it.saga.heir ? ' · ' + t('inv.heirloom', { name: it.saga.heir }) : ''}` : ''} · ${gradeOf(it).n} · ${t('ench.power', { p: it.p })} · ${statTxt(it)} · ${t('wear.condition', { n: durability(it) })}${lowCondition(it) ? ' · ' + t('wear.low') : ''}${baseOf(it).wt ? ' · ' + ARMOR_WT[baseOf(it).wt] : ''}${gearOf(it.k).d ? ' · ' + gearOf(it.k).d : ''}${baseOf(it).d ? ' · ' + baseOf(it).d : ''}${it.r ? ' · ' + runeTxt(it) : ''}${why ? ' · <b>' + why + '</b>' : ''}</div>`;
+  const why = c ? useWhy(c, it) : '',
+    users = usersOf(it).join(', ');
+  return `<div style="${st}"><b>${itemIcon(it)} <span style="color:${gradeOf(it).col}">${it.n}</span></b>${it.saga ? ` · ${it.saga.title ? t('inv.legend') + ' · ' : ''}${t(it.saga.victories === 1 ? 'inv.victoryOne' : 'inv.victories', { n: it.saga.victories })} · ${it.saga.bearers.join(' → ')}${it.saga.heir ? ' · ' + t('inv.heirloom', { name: it.saga.heir }) : ''}` : ''} · ${gradeOf(it).n} · ${t('ench.power', { p: it.p })} · ${statTxt(it)} · ${t('wear.condition', { n: durability(it) })}${lowCondition(it) ? ' · ' + t('wear.low') : ''}${baseOf(it).wt ? ' · ' + ARMOR_WT[baseOf(it).wt] : ''}${gearOf(it.k).d ? ' · ' + gearOf(it.k).d : ''}${baseOf(it).d ? ' · ' + baseOf(it).d : ''}${users ? ' · ' + t('inv.users', { who: users }) : ''}${it.r ? ' · ' + runeTxt(it) : ''}${why ? ' · <b>' + why + '</b>' : ''}</div>`;
 }
 // An equipment slot's button (tap to take the piece off).
 export function slotBtn(

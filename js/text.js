@@ -1562,6 +1562,8 @@ export const TEXT = {
   'inv.regenStat': '💚 {n} every {s}s',
   'inv.insteadOf': 'Worn now: {name} · {stats}',
   'inv.someone': 'This champion',
+  // (A weapon or shield, then the classes and roles that can hold it.)
+  'inv.users': 'For: {who}',
   'inv.cannotUse': '{name} cannot use that.',
   'inv.cannotWear': '{who}s cannot wear {wt}.',
   'inv.conUse': 'Consumables are used in battle: tap the champion, then the item.',
