@@ -80,7 +80,7 @@ func pushes() -> void:
 	var from := Vector2(u.x, u.y)
 	for how: String in ["the stick alone", "attack, then the stick", "the stick, then attack", "attack held, and the stick"]:
 		var bad := []
-		var far := 0.0  # (All eight ways together: goblins who cannot fall sometimes crowd one of them.)
+		var far := 0.0
 		for d in 8:
 			u.x = from.x
 			u.y = from.y
@@ -96,6 +96,7 @@ func pushes() -> void:
 					o.hp = 1e6
 					o.max = 1e6
 					o.aggro = true
+					o.snared = 99.0  # (they strike, but do not crowd the way: how far the tank gets is then no chance)
 					R.noisy = true
 					k += 1
 			await game(0.1)
