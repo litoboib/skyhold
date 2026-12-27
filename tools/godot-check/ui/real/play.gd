@@ -57,7 +57,7 @@ func open() -> void:
 	g = load("res://ui/real/game.gd").new()
 	g.solid = true
 	root.add_child(g)
-	while g.streets == null and g.Prefs.SET.get("t3d", true):
+	while g.streets == null and g.solid:
 		await process_frame
 	await rest()
 

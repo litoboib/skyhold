@@ -2,7 +2,6 @@
 # tap did. None of it is saved. Places and lots are texts here ("lodge", "3"), as the rules want them.
 extends RefCounted
 
-const Prefs := preload("res://ui/real/prefs.gd")
 const St := preload("res://rules/town/state.gd")
 const Units := preload("res://rules/town/units.gd")
 
@@ -36,6 +35,7 @@ static var dsel := -1
 static var jail := false
 static var tw_back := false
 static var town := "walk"  # the streets, or the map
+static var solid := true  # whether there are streets here at all (solid in game.gd): without them the Town is its map
 # What the last tap did, said on its own page.
 static var imsg := ""
 static var swmsg := ""
@@ -50,10 +50,10 @@ static var promo_msg := ""
 static var lobby_note := ""
 
 
-## Whether the Town is the streets, and not its map (townView() in js/townwalk.js): chosen, with the 3D view on and
+## Whether the Town is the streets, and not its map (townView() in js/townwalk.js): chosen, where there are streets, with
 ## somebody to walk as who is not in jail.
 static func walks() -> bool:
-	return town == "walk" and Prefs.solid() and St.S.get("started", false) and not Units.free_champions().is_empty()
+	return town == "walk" and solid and St.S.get("started", false) and not Units.free_champions().is_empty()
 
 
 ## A new game, or another town: nothing is picked.

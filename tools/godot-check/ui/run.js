@@ -7,7 +7,7 @@
 //   node tools/godot-check/ui/run.js play works                    rain, a festival and ruins, in the streets
 //   node tools/godot-check/ui/run.js play sounds                   what is heard, and when
 //   node tools/godot-check/ui/run.js play audit                    the clock, a trip and a defense at once, a lifted thumb
-//   node tools/godot-check/ui/run.js play review                   what a review found: jail, work, a look unsaved, 3D off
+//   node tools/godot-check/ui/run.js play review                   what a review found: jail, work, a look unsaved, 3D
 //   node tools/godot-check/ui/run.js play killed                   killed the moment someone falls, and opened again
 //   node tools/godot-check/ui/run.js town <folder>                 the real game as a web page, to try the town
 //   node tools/godot-check/ui/run.js phone <file.apk> <number> [x86_64]   an Android trial, which tells how far it comes

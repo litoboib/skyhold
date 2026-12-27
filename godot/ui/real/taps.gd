@@ -172,9 +172,6 @@ static func settings(g: Node, what: String, with: Dictionary) -> void:
 		Prefs.put(with.key, with.value)
 		if with.key == "ts":
 			g.stage.set_text_size(Prefs.text_size())
-		elif with.key == "t3d":
-			g.build_town()
-			return g.draw()
 	elif what in ["close", "away"]:
 		g.over = ""
 		return g.draw()
@@ -870,7 +867,7 @@ static func town(g: Node, what: String, with: Dictionary) -> void:
 				Map.tale = 0
 		"find": Map.find = with.v
 		"find_go":
-			if g.streets == null or not Map.find or not Prefs.solid():
+			if g.streets == null or not Map.find:
 				return
 			act(g, "walk")
 			g.streets.lead_to(Map.find)
