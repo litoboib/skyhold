@@ -163,5 +163,6 @@ export function trickGlow(/** @type {any} */ g) {
   if (g.cast) return [0.3 * beat, 0.1 * beat, 0.5 * beat];
   if (g.fuse) return [0.45 * beat, 0.14 * beat, 0];
   if (g.aim) return [0.34 * beat, 0.05 * beat, 0.02];
+  if (g.rage) return [0.4 * beat, 0.05 * beat, 0.02];
   return g.fury > 0 ? [0.2, 0.02, 0.01] : null;
 }

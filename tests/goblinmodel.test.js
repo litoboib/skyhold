@@ -4,6 +4,8 @@
 const { withPage, ok, eq } = require('./lib'),
   { party } = require('./party');
 
+// (Each battle stands still from its first moment, R.speed = 0: while a slow machine loads the models,
+// the goblins would fight on, and turn on someone the test has sent away.)
 module.exports = {
   'a goblin has its own model, a smaller one than a champion; the other kinds keep their body':
     () =>
@@ -13,6 +15,7 @@ module.exports = {
           await page.evaluate(p => {
             eval(`(${p})(1, 1)`);
             startDungeon(1);
+            R.speed = 0;
           }, String(party));
           await page.waitForFunction(() => D3 && D3.R === R && T3.rigs?.goblin);
           const r = await page.evaluate(() => {
@@ -80,6 +83,7 @@ module.exports = {
           await page.evaluate(p => {
             eval(`(${p})(1, 1)`);
             startDungeon(1);
+            R.speed = 0;
           }, String(party));
           await page.waitForFunction(() => D3 && D3.R === R && T3.rigs?.['goblin-archer']);
           const r = await page.evaluate(() => {
@@ -136,6 +140,172 @@ module.exports = {
               loosed: [true, 'shoot'],
             },
             ...{ after: 'idle', shot: ['shoot', true] },
+          });
+        },
+      ),
+
+  'the powder goblin curls up under its own barrel on its circle; a weapon’s model takes the place of the made one when it comes':
+    () =>
+      withPage(
+        {
+          init: () =>
+            (window.SKYHOLD_PACKS = Object.fromEntries(
+              ['goblin', 'goblin-knight', 'goblin-powder', 'goblin-dagger', 'goblin-shield'].map(
+                k => [k, `/assets/packs/${k}.glb`],
+              ),
+            )),
+        },
+        async page => {
+          await page.evaluate(p => {
+            eval(`(${p})(1, 1)`);
+            startDungeon(1);
+            R.speed = 0;
+          }, String(party));
+          await page.waitForFunction(
+            () =>
+              D3 &&
+              D3.R === R &&
+              ['goblin', 'goblin-knight', 'goblin-powder', 'goblin-dagger', 'goblin-shield'].every(
+                k => T3.rigs?.[k],
+              ),
+          );
+          const r = await page.evaluate(() => {
+            cancelAnimationFrame(R.raf);
+            const [u] = R.units,
+              late = {},
+              [gob, knight, powder] = ['goblin', 'goblin_knight', 'powder_goblin'].map((k, i) =>
+                Object.assign(
+                  R.gobs.find(o => o.k === k),
+                  { x: u.x - 70 + i * 70, y: u.y - 60, aggro: true, spawnAt: 0, tgt: u },
+                ),
+              ),
+              pose = g => {
+                const f = D3.figs.get(g);
+                for (let i = 0; i < 4; i++) {
+                  R.t += 0.05;
+                  d3Pose(g, f, 0.05, 0.05);
+                }
+                return f.cur;
+              },
+              // How many of what it holds or stands behind wear a picture, as a model does.
+              drawn = o => {
+                let n = 0;
+                o?.traverse(m => m.isMesh && m.material.map && n++);
+                return n;
+              },
+              dagger = () => D3.figs.get(gob).o.getObjectByName('dagger');
+            R.gobs = [gob, knight, powder];
+            R.fog.vis.fill(1);
+            // The weapons come after those who carry them.
+            for (const k of ['goblin-dagger', 'goblin-shield']) {
+              late[k] = T3.rigs[k];
+              delete T3.rigs[k];
+            }
+            D3.figs.forEach(
+              (f, g) => R.gobs.includes(g) && (f.g.removeFromParent(), D3.figs.delete(g)),
+            );
+            d3Draw();
+            R.gobs.forEach(pose);
+            const made = [!!dagger(), drawn(dagger()), drawn(D3.figs.get(knight).shield)];
+            Object.assign(T3.rigs, late);
+            R.gobs.forEach(pose);
+            const own = [drawn(dagger()), drawn(D3.figs.get(knight).shield)],
+              one = [];
+            D3.figs.get(gob).o.traverse(o => o.name === 'dagger' && one.push(o));
+            powder.fuse = { stop: R.t };
+            powder.windup = { x: powder.x, y: powder.y, radius: 42, from: R.t, end: R.t + 1.25 };
+            const curls = pose(powder);
+            return { made, own, one: one.length, curls };
+          });
+          eq(r, { made: [true, 0, 0], own: [1, 1], one: 1, curls: 'crouch' });
+        },
+      ),
+
+  'the shaman, the knight and the warchief have their own models: chant, shield and sword, and each of his moves':
+    () =>
+      withPage(
+        {
+          init: () =>
+            (window.SKYHOLD_PACKS = Object.fromEntries(
+              ['shaman', 'knight', 'warchief', 'bow'].map(k => [
+                'goblin-' + k,
+                `/assets/packs/goblin-${k}.glb`,
+              ]),
+            )),
+        },
+        async page => {
+          await page.evaluate(p => {
+            eval(`(${p})(1, 1)`);
+            startDungeon(1);
+            R.speed = 0;
+          }, String(party));
+          await page.waitForFunction(
+            () =>
+              D3 &&
+              D3.R === R &&
+              ['shaman', 'knight', 'warchief', 'bow'].every(k => T3.rigs?.['goblin-' + k]),
+          );
+          const r = await page.evaluate(() => {
+            cancelAnimationFrame(R.raf);
+            const [u] = R.units,
+              [shaman, knight, chief] = ['shaman', 'knight', 'warchief'].map((k, i) => {
+                const g = R.gobs.find(o => o.k === 'goblin_' + k);
+                Object.assign(g, { x: u.x - 70 + i * 70, y: u.y - 60, aggro: true, spawnAt: 0 });
+                return Object.assign(g, { tgt: u, cd: 99, dead: false });
+              });
+            R.gobs = [shaman, knight, chief];
+            R.fog.vis.fill(1);
+            d3Draw();
+            const pose = (g, n = 1) => {
+                const f = D3.figs.get(g);
+                for (let i = 0; i < n; i++) {
+                  R.t += 0.05;
+                  d3Pose(g, f, 0.05, 0.05);
+                }
+                return f.cur;
+              },
+              has = (g, id) => {
+                const all = [];
+                D3.figs.get(g).o.traverse(o => o.name === id && all.push(o.visible));
+                return all;
+              },
+              soon = more => ({
+                from: R.t,
+                end: R.t + 1.5,
+                x: chief.x,
+                y: chief.y,
+                radius: 40,
+                ...more,
+              }),
+              out = { own: R.gobs.map(g => !!D3.figs.get(g).own) };
+            out.stand = R.gobs.map(g => pose(g, 3));
+            shaman.cast = { from: R.t, end: R.t + 3 };
+            out.chant = pose(shaman, 5);
+            shaman.cast = null;
+            out.knight = [!!D3.figs.get(knight).shield, has(knight, 'sword')];
+            Object.assign(knight, { lgAt: R.t, lgA: 0 });
+            out.strikes = pose(knight, 3);
+            out.cleaver = has(chief, 'cleaver');
+            chief.windup = soon({ y: chief.y + 20 });
+            out.chop = pose(chief, 5);
+            chief.windup = soon({ half: 0 });
+            out.sweep = pose(chief, 5);
+            chief.windup = null;
+            R.t = D3.figs.get(chief).blowEnd + 0.1;
+            out.through = pose(chief);
+            out.after = pose(chief, 20);
+            chief.cast = { from: R.t, end: R.t + 3, horn: true };
+            out.horn = [pose(chief, 5), has(chief, 'cleaver'), has(chief, 'horn')];
+            chief.cast = null;
+            out.down = [pose(chief, 5), has(chief, 'horn')];
+            return out;
+          });
+          eq(r, {
+            ...{ own: [true, true, true], stand: ['idle', 'idle', 'idle'], chant: 'chant' },
+            ...{ knight: [true, [true]], strikes: 'attack' },
+            ...{ cleaver: [false, true], chop: 'attack', sweep: 'sweep' },
+            ...{ through: 'sweep', after: 'idle' },
+            ...{ horn: ['horn', [true, false], [true]], down: ['idle', [false]] },
           });
         },
       ),

@@ -505,7 +505,7 @@ export const MONSTER = {
     spd: 1.05,
     size: 0.95,
     col: '#b03a2a',
-    look: { s: 0.62, tint: [1.9, 0.6, 0.5] },
+    look: { s: 0.62, tint: [1.9, 0.6, 0.5], pack: 'goblin-powder', tall: 1 },
     trick: 'fuse',
     d: 'Lights the keg on its back and runs at you. Shoot it early, or lead it into its friends.',
   },
@@ -531,7 +531,7 @@ export const MONSTER = {
     shot: 'bolt',
     sc: '#b07cff',
     col: '#6f6a8f',
-    look: { tint: [0.85, 0.8, 1.15] },
+    look: { tint: [0.85, 0.8, 1.15], pack: 'goblin-shaman', tall: 0.98 },
     inflict: ['chill', 0.1],
     trick: 'chant',
     d: 'Its chant makes the goblins around it hit harder. Break the chant, or kill it first.',
@@ -557,7 +557,7 @@ export const MONSTER = {
     spd: 0.85,
     size: 1.15,
     col: '#5d6b4a',
-    look: { s: 0.76, tint: [0.75, 0.8, 0.7] },
+    look: { s: 0.76, tint: [0.75, 0.8, 0.7], pack: 'goblin-knight', tall: 1.08 },
     trick: 'shield',
     d: 'Its shield stops most of a blow from the front. Go round behind it.',
   },
@@ -565,10 +565,14 @@ export const MONSTER = {
     agi: 5,
     n: 'Goblin warchief',
     e: '👑',
-    d: 'Rules the goblins by being the meanest of them.',
+    hp: 0.85, // (the goblins he calls make up for it: js/warchief.js)
+    look: { pack: 'goblin-warchief', tall: 1.55 },
+    trick: 'chief',
+    d: 'Rules the goblins by being the meanest of them. Get behind him when he swings wide, and stop his war horn with Shield Bash.',
   },
   // The mini boss of the goblin town, in its Granary (js/troll.js). The body and skin are for where
-  // his own model has not come: the one-file game, a slow line. (Half the warchief's health: RAID.bossHp.)
+  // his own model has not come: the one-file game, a slow line. (A little over half the warchief's
+  // health: RAID.bossHp.)
   granary_troll: {
     agi: 0,
     n: 'Granary Troll',

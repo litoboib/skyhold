@@ -37,11 +37,18 @@ export function onStrip(o, from, a, wide, far = Infinity) {
 }
 
 // ---------- the red marks on the ground ----------
-/** The circles about to be struck: { x, y, radius, from, end }. (An archer's line is a row of them.) */
+/** The circles about to be struck: { x, y, radius, from, end }, half ones with `half`. (An archer's line is a row of them.) */
 export const dangerSpots = () => dangerZones().map((/** @type {any} */ g) => g.windup);
 /** The first of these circles that holds p, or comes within `room` of it.
  * @param {Spot} p @param {any[]} spots */
-export const spotOn = (p, spots, room = 0) => spots.find(z => rdist(p, z) < z.radius + room);
+export const spotOn = (p, spots, room = 0) => spots.find(z => inZone(p, z, room));
+/** Whether p is on red mark z, or within `room` of it. A half circle (z.half: which way it lies) ends
+ * at the line through its middle. @param {Spot} p @param {any} z */
+export const inZone = (p, z, room = 0) =>
+  rdist(p, z) < z.radius + room && (z.half == null || aheadOf(p, z) > -room);
+/** How far p stands before the straight side of half circle z (less than none: behind it).
+ * @param {Spot} p @param {any} z */
+export const aheadOf = (p, z) => (p.x - z.x) * Math.cos(z.half) + (p.y - z.y) * Math.sin(z.half);
 
 // ---------- how hard a blow is ----------
 /** One blow of a skill: `pow` times champion u's attack on monster g, its armor taken off.

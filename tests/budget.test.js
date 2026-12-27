@@ -81,6 +81,15 @@ const crowdRound = () => {
 const size = f => fs.statSync(path.join(ROOT, f)).size,
   kb = n => Math.round(n / KB) + ' KB';
 
+const TOWN_ONLY = `window.SKYHOLD_PACKS = ${JSON.stringify(
+  Object.fromEntries(
+    fs
+      .readdirSync(path.join(__dirname, '../assets/packs'))
+      .filter(f => /^town-.*\.glb$/.test(f))
+      .map(f => [f.slice(0, -4), '/assets/packs/' + f]),
+  ),
+)}`;
+
 module.exports = {
   'the game files stay within their sizes': () => {
     execFileSync('node', [path.join(ROOT, 'scripts/build.js')], { stdio: 'ignore' });
@@ -257,7 +266,8 @@ module.exports = {
   'the town does not pack its pictures while a battle is on, and goes on after it': async () => {
     // (The built file has no town models to pack.)
     if (process.env.TEST_DIST) return;
-    const page = await open({ seed: 'perf' });
+    // The town's models alone: a goblin's that comes late is packed in the battle, which shows it.
+    const page = await open({ seed: 'perf', init: TOWN_ONLY });
     try {
       const packed = () => page.evaluate(() => SQUEEZE.done);
       await page.evaluate(() => Object.assign(SQUEEZE, { why: '', soft: true }));

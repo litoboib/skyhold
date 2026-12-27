@@ -40,7 +40,7 @@ module.exports = {
         const g = R.gobs.filter(g => g.mini),
           chief = R.gobs.find(g => g.boss && !g.mini),
           out = [g.length, g[0].k, R.map.camps[g[0].camp].name, R.gobs.length, chief.k];
-        out.push(g[0].max / chief.max);
+        out.push(Math.round((g[0].max / chief.max) * 100) / 100);
         // He wakes by himself, or with those who stand near him: not the whole Granary.
         for (const o of R.gobs)
           if (o !== g[0] && o.camp === g[0].camp) Object.assign(o, { x: 20, y: 20 });
@@ -51,7 +51,7 @@ module.exports = {
         startDungeon(1, { fed: 1 });
         return [...out, !!R.mist, R.gobs.filter(g => g.mini).length];
       }, String(party));
-      eq(r, [1, 'granary_troll', 'Granary', 50, 'goblin_warchief', 0.5, 1, true, 0]);
+      eq(r, [1, 'granary_troll', 'Granary', 50, 'goblin_warchief', 0.59, 1, true, 0]);
     }),
 
   'the slam: whoever stays in the circle is hit, his fists stick, and he is hurt more': () =>
