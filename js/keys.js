@@ -253,7 +253,7 @@ export function raidNudge(dx, dy) {
     raidOrderMove(s, from.x + dx * 48, from.y + dy * 48);
   } else if (R.ex) {
     delveLead(); // (someone living leads, and the fall of the last is told)
-    if (R.lead) delveTap(R.lead.x + dx * STRIDE, R.lead.y + dy * STRIDE);
+    if (R.lead) delveTap(R.lead.x + dx * STRIDE, R.lead.y + dy * STRIDE, 'step');
   }
 }
 // The stick moved (d: a direction one long) or let go (null): walking starts or stops as with
