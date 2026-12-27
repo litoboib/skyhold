@@ -68,4 +68,75 @@ module.exports = {
           );
         },
       ),
+
+  'the goblin archer has its own model with a bow: it holds it up as it aims down its line, and as it shoots':
+    () =>
+      withPage(
+        {
+          init: () =>
+            (window.SKYHOLD_PACKS = { 'goblin-archer': '/assets/packs/goblin-archer.glb' }),
+        },
+        async page => {
+          await page.evaluate(p => {
+            eval(`(${p})(1, 1)`);
+            startDungeon(1);
+          }, String(party));
+          await page.waitForFunction(() => D3 && D3.R === R && T3.rigs?.['goblin-archer']);
+          const r = await page.evaluate(() => {
+            cancelAnimationFrame(R.raf);
+            const g = R.gobs.find(o => o.k === 'goblin_archer'),
+              [u] = R.units;
+            R.gobs = [g];
+            R.units = [u];
+            Object.assign(u, { hp: 1e5, max: 1e5 });
+            Object.assign(g, {
+              x: u.x + 100,
+              y: u.y - 60,
+              aggro: true,
+              spawnAt: 0,
+              tgt: u,
+              cd: 99,
+            });
+            R.fog.vis.fill(1);
+            d3Draw();
+            const f = D3.figs.get(g),
+              hand = f.o.getObjectByName('mixamorigLeftHand'),
+              pose = n => {
+                for (let i = 0; i < n; i++) {
+                  R.t += 0.05;
+                  d3Pose(g, f, 0.05, 0.05);
+                }
+                return f.cur;
+              },
+              toward = Math.atan2(u.x - g.x, u.y - g.y),
+              off = () => Math.abs(Math.atan2(Math.sin(f.yaw - toward), Math.cos(f.yaw - toward)));
+            const bow = !!hand.getObjectByName('bow'),
+              idle = pose(3);
+            // Its line, by the rules themselves, and what they say as it lets go.
+            g.aimAt = 0;
+            monsterStep(g, [u], 0.05);
+            const line = !!g.aim,
+              aims = [pose(8), off() < 0.05];
+            R.t = g.aim.end;
+            monsterStep(g, [u], 0.05);
+            const loosed = [!g.aim, pose(3)],
+              after = pose(12);
+            // An ordinary arrow (this one leads a camp: its first blow, warned of with a circle, is behind it).
+            Object.assign(g, { cd: 0, aimAt: 1e9, warned: true });
+            f.yaw = toward + 2;
+            monsterStep(g, [u], 0.05);
+            return { bow, idle, line, aims, loosed, after, shot: [pose(3), off() < 0.05] };
+          });
+          eq(r, {
+            ...{
+              bow: true,
+              idle: 'idle',
+              line: true,
+              aims: ['shoot', true],
+              loosed: [true, 'shoot'],
+            },
+            ...{ after: 'idle', shot: ['shoot', true] },
+          });
+        },
+      ),
 };

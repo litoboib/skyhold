@@ -517,7 +517,7 @@ export const MONSTER = {
     rng: 150,
     shot: 'arrow',
     col: '#7c8f3a',
-    look: { tint: [1.25, 1.2, 0.5] },
+    look: { tint: [1.25, 1.2, 0.5], pack: 'goblin-archer', tall: 0.95 },
     trick: 'aim',
     d: 'Aims along a red line, then shoots hard down it. Step off the line.',
   },

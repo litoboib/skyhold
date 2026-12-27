@@ -275,6 +275,7 @@ function loose(g) {
   g.cd = g.mcd || R.mcd;
   const to = { x2: l.x + Math.cos(l.a) * l.far, y2: l.y + Math.sin(l.a) * l.far };
   R.fx.push({ k: 'arrow', x: l.x, y: l.y, ...to, t: 0.18, n: 3 });
+  emit('fx', 'lunge', g, { x: to.x2, y: to.y2 });
   if (!R.auto) emit('sound', 'loosed');
   // (Whoever is dashing: where they are going to, as with a circle in js/raidfight.js.)
   for (const u of [...raidAlive(), ...R.clones])
