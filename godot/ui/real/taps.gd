@@ -533,6 +533,7 @@ static func gear(g: Node, c: Dictionary, what: String, with: Dictionary) -> bool
 			Ui.isel = null
 			Ui.imsg = ""
 		"many": Ui.potions = int(with.n)
+		"big": Ui.isel = null
 		"pk":
 			Ui.potion = with.k
 			Ui.potions = 1

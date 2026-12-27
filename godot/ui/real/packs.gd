@@ -123,6 +123,9 @@ static func inventory() -> Dictionary:
 	}
 	if from_stash and pages() > 1:
 		out.pages = {at = Ui.stash_page, of = pages()}
+	var big: Variant = picked_item(c)
+	if big != null:
+		out.big = large(big)
 	var acts := piece(c)
 	if acts.is_empty():
 		if from_stash:
@@ -224,6 +227,24 @@ static func picked_item(c: Dictionary) -> Variant:
 	return list[Ui.isel.i] if Ui.isel.i < list.size() else null
 
 
+## The piece they look at, shown large.
+static func large(it: Dictionary) -> Dictionary:
+	var out := {pic = pic(it), col = "#8a7458" if Inv.is_con(it) else Inv.grade_of(it).col}
+	if Tables.of("gearmodels").GEAR3D.get(it.get("b"), {}).get("pack"):
+		out.item = it
+	return out
+
+
+## The set it belongs to, what that gives, and how many pieces of it c wears.
+static func set_line(it: Dictionary, c: Dictionary) -> String:
+	var s := Inv.set_of(it, c)
+	if s.is_empty():
+		return ""
+	var share := func(add: Dictionary) -> String:
+		return ", ".join(add.keys().map(func(k: String) -> String: return t("inv.set." + k, {n = float(roundi(add[k] * 100))})))
+	return t("inv.set.worn", {set = s.set.n, on = float(s.on), n = float(s.set.pieces.size()), some = Tables.of("gear").SET_SOME, a = share.call(s.set.some), b = share.call(s.set.all)})
+
+
 static func line(it: Dictionary, c: Dictionary) -> String:
 	if Inv.is_con(it):
 		return "<b>%s %s</b> ×%s · %s %s" % [Inv.item_icon(it), Inv.item_name(it), J.num(it.q), D.CONSUMABLE[it.k].d, t("inv.fromBag", {name = c.name})]
@@ -244,9 +265,16 @@ static func line(it: Dictionary, c: Dictionary) -> String:
 		out.append(t("wear.low"))
 	if base.get("wt"):
 		out.append(D.ARMOR_WT[base.wt])
-	for d: Dictionary in [Inv.gear_of(it.k), base]:
-		if d.get("d"):
-			out.append(d.d)
+	var set_of := set_line(it, c)
+	if Inv.gear_of(it.k).get("d"):
+		out.append(Inv.gear_of(it.k).d)
+	if base.get("d") and not set_of:
+		out.append(base.d)
+	if set_of:
+		out.append("<b>%s</b>" % set_of)
+	var users := Inv.users_of(it)
+	if users:
+		out.append(t("inv.users", {who = ", ".join(users)}))
 	if it.get("r"):
 		out.append(Inv.rune_txt(it))
 	var why := Inv.use_why(c, it)

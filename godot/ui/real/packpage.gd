@@ -75,6 +75,7 @@ func state() -> Dictionary:
 			out.cells = range(list.size()).map(func(i: int) -> Dictionary: return Packs.cell(list[i], i == pick))
 		var it: Variant = list[pick] if pick >= 0 and pick < list.size() else null
 		if it != null:
+			out.big = Packs.large(it)
 			var words := [C.words(Packs.line(it, c))]
 			if Potions.is_potion(it):
 				words.append(C.words(t.call("packui.potion", {name = u.name}), true))
@@ -107,6 +108,9 @@ func asked(what: String, with: Dictionary, twice: bool) -> bool:
 			var i := int(with.i)
 			var list := _list(u)
 			pick = i if i < list.size() and list[i] != null and pick != i else -1
+			msg = ""
+		"big":
+			pick = -1
 			msg = ""
 		"slot":
 			msg = TripGear.trip_unequip(r, u, with.k)

@@ -332,7 +332,8 @@ func look() -> void:
 			_asked_at = Time.get_ticks_msec()
 	if g.stage.shown[0] == "battle":
 		g.stage.show_page("battle", Hud.state(self), true)
-	if pack and g.stage.shown_over[0] == "inventory":
+	# (Only when something in it has changed: a page drawn anew takes what a finger is on from under it.)
+	if pack and g.stage.shown_over[0] == "inventory" and pack.state() != g.stage.shown_over[1]:
 		g._show_over()
 
 

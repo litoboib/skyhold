@@ -1,6 +1,6 @@
 # What a review of 26 December 2026 found (docs/reviews/GODOT_REVIEW.md on codex/godot-review): each of these failed before
 # it was put right.
-# And what the owner asked for the day after (leads).  -- size=844x390 [only=jail,work,look,flat,lists,drawn,merchant,keepers,date,leads,corner,dropped,tougher,troll,warchief]
+# And what the owner asked for the day after (leads).  -- size=844x390 [only=jail,work,look,flat,lists,drawn,merchant,keepers,date,leads,corner,dropped,large,tougher,troll,warchief]
 extends "audit.gd"
 
 const Check := preload("res://rules/town/savecheck.gd")
@@ -12,7 +12,7 @@ const Money := preload("res://rules/town/money.gd")
 
 
 func play() -> void:
-	for k: String in str(asked.get("only", "jail,work,look,flat,lists,drawn,merchant,keepers,date,leads,corner,dropped,tougher,troll,warchief")).split(","):
+	for k: String in str(asked.get("only", "jail,work,look,flat,lists,drawn,merchant,keepers,date,leads,corner,dropped,large,tougher,troll,warchief")).split(","):
 		await fresh()
 		await call(k)
 
@@ -372,6 +372,95 @@ func dropped() -> void:
 	await shot("told")
 	var home: Array = S().get("stash", [])
 	ok("and lies in the stash (%d things, %d before)" % [home.size(), had], home.any(func(x: Dictionary) -> bool: return x.get("b") == "goblin_shield"))
+
+
+## A piece picked in the inventory, and in the pack of a trip: large by its own model, a finger turns it, ✕ puts it away.
+func large() -> void:
+	await fresh()
+	var I: GDScript = load("res://rules/core/inventory.gd")
+	var c: Dictionary = g.Taps.Units.all_units()[0].c
+	I.ensure_inv(c)
+	for i: int in 3:
+		c.inv[i] = I.new_item(1.0, ["goblin_shield", "chief_cleaver", "chief_helm"][i])
+	g.Taps.tab(g, "inv")
+	g.Ui.usel = 0
+	g.Ui.dbag = "bag"
+	g.draw()
+	await rest(0.3)
+	await turns("the inventory", g.stage.page, 0)
+	await press_at(cell(g.stage.page, 2))
+	await rest(0.3)
+	var said: String = load("res://ui/real/packs.gd").line(c.inv[2], c)
+	ok("one without a model is shown by its picture", g.stage.page.state.big.get("item") == null and turning(g.stage.page) == null)
+	ok("and told with its set", "0/5" in said and "+8% health" in said)
+	ok("a blade is told with who can hold it", T.t("inv.users", {who = "Brawler, Tank"}) in load("res://ui/real/packs.gd").line(c.inv[1], c))
+	await shot("picture")
+	var R: RefCounted = await set_mist()
+	R.mist.gear.append(I.new_item(1.0, "goblin_shield"))
+	g._asked("bar", {k = "pack"})
+	await rest(0.3)
+	g._asked("tab", {k = "found"})
+	await rest(0.3)
+	await turns("the pack", g.stage.over, R.mist.gear.size() - 1)
+	g._show_over()
+
+
+func cell(page: Control, i: int) -> Vector2:
+	var all := page.find_child("Bag", true, false).find_children("*", "BaseButton", true, false)
+	return (all[i] as Control).get_global_rect().get_center()
+
+
+func turning(page: Control) -> Control:
+	for x in page.find_children("*", "Control", true, false):
+		if x.get_script() == load("res://ui/look/turning.gd"):
+			return x
+	return null
+
+
+# Its picture as it is drawn now.
+func seen(it: Control) -> Image:
+	it.view.turn(0)
+	RenderingServer.render_loop_enabled = true
+	for n in 3:
+		await RenderingServer.frame_post_draw
+	RenderingServer.render_loop_enabled = false
+	return it.view.texture.get_image()
+
+
+func turns(where: String, page: Control, i: int) -> void:
+	await press_at(cell(page, i))
+	await rest(0.3)
+	var it := turning(page)
+	ok("%s: the piece picked stands there, large" % where, it != null)
+	if not it:
+		return
+	await shot("large")
+	var before: Image = await seen(it)
+	var solid := 0
+	for x in range(0, before.get_width(), 4):
+		for y in range(0, before.get_height(), 4):
+			solid += int(before.get_pixel(x, y).a > 0.5)
+	ok("%s: it is drawn, and fills its place (%d%%)" % [where, solid * 1600.0 / before.get_width() / before.get_height()], solid * 16.0 / before.get_width() / before.get_height() > 0.15)
+	var from := it.get_global_rect().get_center()
+	var yaw: float = it.kept.yaw
+	touch(from, true)
+	for n in 10:
+		slide(from + Vector2(8 * (n + 1), 0), Vector2(8, 0))
+		await rest(0.05)
+	touch(from + Vector2(80, 0), false)
+	ok("%s: a finger turns it (%.2f)" % [where, it.kept.yaw - yaw], is_instance_valid(it) and absf(it.kept.yaw - yaw - 0.96) < 0.1)
+	await shot("turned")
+	ok("%s: and it is seen turned" % where, (await seen(it)).get_data() != before.get_data())
+	yaw = it.kept.yaw
+	g.draw()
+	g._show_over()
+	await rest(0.2)
+	it = turning(page)
+	ok("%s: it stays so when the page is drawn anew" % where, it != null and it.kept.yaw == yaw)
+	var back := page.find_children("*", "BaseButton", true, false).filter(func(b: BaseButton) -> bool: return b.text == "✕" and b.theme_type_variation != "StopButton")
+	await press_at((back[0] as Control).get_global_rect().get_center())
+	await rest(0.3)
+	ok("%s: ✕ puts it away, and the page stays" % where, is_instance_valid(page) and page.is_inside_tree() and turning(page) == null and not page.state.get("big"))
 
 
 # The goblin town grows with the party's stars, and the portal's page says so on its own level alone.

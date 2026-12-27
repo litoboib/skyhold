@@ -3,13 +3,15 @@
 # state: { who: [ champions ], at: which of them, sub: level and role, stats: the line at their feet,
 #   left: six slots, right: eight (look/slot.gd), purse, cells: [ slots ], pages: { at, of }, tabs: [ { t, pic, on, k } ],
 #   pots: { list: [ { k, n, on, off, name } ], t: which and how many they have }, many: as in look/parts.gd,
+#   big: the piece they look at, large in the champion's place { pic, col, item: itself, if it has a model of its own },
 #   parts: what is said of the piece picked, and what can be done with it (look/parts.gd) }
-# Asks "who" { i }, "slot" { k }, "cell" { i }, "page" { by }, "tab" { k }, "pot" { k }, "close", and what the parts ask.
+# Asks "who" { i }, "slot" { k }, "cell" { i }, "page" { by }, "tab" { k }, "pot" { k }, "close", "big" (away with it), and what the parts ask.
 extends "res://ui/page.gd"
 
 const Parts := preload("res://ui/look/parts.gd")
 const Slot := preload("res://ui/look/slot.gd")
 const Round := preload("res://ui/look/round.gd")
+const Turning := preload("res://ui/look/turning.gd")
 const SLOT := 45.0
 
 
@@ -43,13 +45,35 @@ func hall() -> Control:
 	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stage.clip_contents = true
 	stage.draw.connect(dais.bind(stage, c))
-	var feet := K.panel("shade", K.words(state.stats, {size = minf(12, 15 / Iron.ts), mid = true, wrap = false}), [2, 3])
+	var big: Dictionary = state.get("big", {})
+	if big:
+		look_at(stage, big, c)
+	var said: String = state.stats if not big else t("inv.turn") if big.get("item") else ""
+	var feet := K.panel("shade", K.words(said, {size = minf(12, 15 / Iron.ts), mid = true, wrap = false}), [2, 3])
+	feet.visible = said != ""
 	stage.add_child(feet)
 	feet.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	feet.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	var doll := K.row([column(state.left, 1), K.grow(stage, 1.0, true), column(state.right, 2)], 5)
 	doll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	return K.col([K.row([K.grow(head, 0.34), K.grow(pick, 0.66)]), doll], 4)
+
+
+# The piece itself, by its model or its picture, and the way back to the champion.
+func look_at(stage: Control, big: Dictionary, c: Dictionary) -> void:
+	var it: Control = Turning.new(big.item) if big.get("item") else K.pic(big.pic, 200)
+	it.custom_minimum_size = Vector2.ZERO
+	stage.add_child(it)
+	it.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	it.offset_bottom = -22
+	if not big.get("item"):
+		it.offset_left = 8
+		it.offset_right = -8
+		it.offset_top = 8
+	var back := K.button("✕", asks("big"), {fill = false, size = 19 / Iron.ts, wide = 44, low = 40, name = t("inv.back", {name = c.name})})
+	stage.add_child(back)
+	back.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	back.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 
 
 func column(list: Array, n: int) -> Control:
@@ -68,13 +92,16 @@ func column(list: Array, n: int) -> Control:
 
 func dais(on: Control, c: Dictionary) -> void:
 	var s := on.size
-	on.draw_texture_rect(warm, Rect2(-s.x * 0.1, s.y * 0.05, s.x * 1.2, s.y * 0.9), false)
+	var big: Dictionary = state.get("big", {})
+	on.draw_texture_rect(warm, Rect2(-s.x * 0.1, s.y * 0.05, s.x * 1.2, s.y * 0.9), false, Color.WHITE if not big else Color(big.col) * 2)
 	var mid := Vector2(s.x / 2, s.y * 0.91)
 	for r: Array in [[0.5, 0.1, Color("20170f")], [0.44, 0.085, Color("3a2c1e")], [0.38, 0.07, Color("6a5238")]]:
 		var pts := PackedVector2Array()
 		for i in 40:
 			pts.append(mid + Vector2.from_angle(TAU * i / 40) * Vector2(s.x * r[0], s.y * r[1]))
 		on.draw_colored_polygon(pts, r[2])
+	if big:
+		return
 	var pic := Face.tall(c, s.y)
 	var high := minf(s.y, s.x * 1.5)
 	on.draw_texture_rect(pic, Rect2((s.x - high / 1.5) / 2, s.y - high, high / 1.5, high), false)
