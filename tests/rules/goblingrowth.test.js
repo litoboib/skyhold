@@ -1,43 +1,44 @@
-// The goblin town's goblins grow with the party's stars (goblinGrowth in js/raid.js): a new town's
-// party meets them as they always were, and the Mist's do not grow.
+// The goblin town's goblins grow with the party's stars (goblinGrowth in js/raid.js): one-star
+// parties meet them as they always were, and the Mist's do not grow.
 const { withGame, ok, eq } = require('./lib'),
   { party } = require('../party');
 
 module.exports = {
-  'the goblins grow with the average of the party’s stars, never for a new town’s first party':
-    () =>
-      withGame({ seed: 'growth' }, async game => {
-        const r = await game.evaluate(() => {
-          const of = (...stars) => {
-            const g = goblinGrowth(stars.map(star => ({ star })));
-            return [+g.hp.toFixed(3), +g.atk.toFixed(3)];
-          };
-          const { hp, atk } = RAID.gobGrow;
-          return {
-            same: [of(1, 1, 1), of(1), of(HERO.star, 1, 1), of()],
-            at: [2, 3, 4, 5].map(s => of(s, s, s)),
-            table: [1, 2, 3, 4].map(i => [hp[i], atk[i]]),
-            past: of(9, 9, 9),
-            // One star more at a time, for one champion after another.
-            climb: [
-              [1, 1, 1],
-              [2, 1, 1],
-              [2, 2, 1],
-              [2, 2, 2],
-              [3, 2, 2],
-              [3, 3, 2],
-              [3, 3, 3],
-            ].map(s => of(...s)[1]),
-          };
-        });
-        eq(r.same, Array(4).fill([1, 1]), 'as they were');
-        eq(r.at, r.table, 'by the table');
-        eq(r.past, r.table[3], 'no further than the table');
-        ok(
-          r.climb.every((a, i) => !i || a >= r.climb[i - 1]),
-          'more stars never make them weaker: ' + r.climb,
-        );
-      }),
+  'the goblins grow with the average of the party’s stars, not for one-star parties': () =>
+    withGame({ seed: 'growth' }, async game => {
+      const r = await game.evaluate(() => {
+        const of = (...stars) => {
+          const g = goblinGrowth(stars.map(star => ({ star })));
+          return [+g.hp.toFixed(3), +g.atk.toFixed(3)];
+        };
+        const { hp, atk } = RAID.gobGrow;
+        return {
+          same: [of(1, 1, 1), of(1), of(2, 1, 1), of()],
+          opening: of(OPENING.star, OPENING.others, OPENING.others),
+          at: [2, 3, 4, 5].map(s => of(s, s, s)),
+          table: [1, 2, 3, 4].map(i => [hp[i], atk[i]]),
+          past: of(9, 9, 9),
+          // One star more at a time, for one champion after another.
+          climb: [
+            [1, 1, 1],
+            [2, 1, 1],
+            [2, 2, 1],
+            [2, 2, 2],
+            [3, 2, 2],
+            [3, 3, 2],
+            [3, 3, 3],
+          ].map(s => of(...s)[1]),
+        };
+      });
+      eq(r.same, Array(4).fill([1, 1]), 'as they were');
+      eq(r.at, r.table, 'by the table');
+      eq(r.opening, r.table[0], 'the opening’s party counts as two stars');
+      eq(r.past, r.table[3], 'no further than the table');
+      ok(
+        r.climb.every((a, i) => !i || a >= r.climb[i - 1]),
+        'more stars never make them weaker: ' + r.climb,
+      );
+    }),
 
   'the troll, the warchief and those he calls grow too, and the goblins in the Mist do not': () =>
     withGame({ seed: 'growth' }, async game => {
