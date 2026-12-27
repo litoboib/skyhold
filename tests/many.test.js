@@ -56,10 +56,14 @@ const row = (page, box) => ({
   shown: () => page.locator(`${box} .many b`).innerText(),
 });
 async function twice(page, sel) {
-  const b = page.locator(sel);
-  await b.scrollIntoViewIfNeeded();
-  const r = await b.boundingBox();
-  await tapsAt(page, r.x + r.width / 2, r.y + r.height / 2, 2, 120);
+  // (In one go: the page may draw itself anew at any moment, and the button be another one.)
+  const [x, y] = await page.evaluate(sel => {
+    const b = qs(document, sel);
+    b.scrollIntoView({ block: 'nearest' });
+    const r = b.getBoundingClientRect();
+    return [r.x + r.width / 2, r.y + r.height / 2];
+  }, sel);
+  await tapsAt(page, x, y, 2, 120);
 }
 
 module.exports = Object.fromEntries(
