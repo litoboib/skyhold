@@ -1562,8 +1562,8 @@ export const TEXT = {
   'inv.regenStat': '💚 {n} every {s}s',
   'inv.insteadOf': 'Worn now: {name} · {stats}',
   'inv.someone': 'This champion',
-  'inv.set': '{set}: {a} with {some} pieces, {b} with all {n}',
-  'inv.set.worn': '{set} ({on} of {n} worn): {a} with {some} pieces, {b} with all {n}',
+  'inv.set': '{set}: {some} pieces {a}, {n} pieces {b}',
+  'inv.set.worn': '{set} {on}/{n}: {some} pieces {a}, {n} pieces {b}',
   'inv.set.hp': '+{n}% health',
   'inv.set.atk': '+{n}% attack',
   // (A weapon or shield, then the classes and roles that can hold it.)

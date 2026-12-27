@@ -118,7 +118,13 @@ module.exports = {
           return [n, own];
         };
         const [bare] = points(''),
-          kinds = [...new Set(Object.values(MONSTER).flatMap(m => (m.loot || []).map(l => l.b)))];
+          won = new Set(
+            Object.values(MONSTER)
+              .flatMap(m => m.loot || [])
+              .flatMap(l => (l.set ? SETS[l.set].pieces : [l.b])),
+          ),
+          // (Legs, boots and belts have no usual piece: only a model of their own will show.)
+          kinds = [...won].filter(b => !['pants', 'boots', 'belt'].includes(BASES[b].k));
         return {
           listed: kinds.filter(b => !GEAR3D[b]),
           count: kinds.length,
@@ -126,7 +132,7 @@ module.exports = {
           own: kinds.filter(b => points(b)[1]),
         };
       });
-      eq(r, { listed: [], count: 13, bare: [], own: [] }, 'kinds that show nothing');
+      eq(r, { listed: [], count: 15, bare: [], own: [] }, 'kinds that show nothing');
     }),
 
   'put on in the inventory it is in their hand, and taken off it is gone': () =>

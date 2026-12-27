@@ -298,8 +298,7 @@ export function setBonus(c) {
   for (const set of Object.values(SETS)) {
     const on = setOf({ b: set.pieces[0] }, c)?.on || 0,
       add = on === set.pieces.length ? set.all : on >= SET_SOME ? set.some : {};
-    q.hp += add.hp || 0;
-    q.atk += add.atk || 0;
+    for (const s in add) q[s] += add[s];
   }
   return q;
 }
