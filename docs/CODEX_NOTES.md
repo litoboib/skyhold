@@ -406,3 +406,52 @@ The fresh opening finished 964 ms sooner, but the warm median finished 435 ms la
 - `core.js` matched 390/400 on the first run during the bake, with differences in world time. It matched 400/400 and 10,000 dice when run alone without code or test changes. The browser checks set the world time but its clock can advance between reads.
 - `npm run lint`, `npm run types` and `npm run format:check` passed.
 - No phone, mobile GPU, export, battery, full menu-to-game delay, or sustained live combat frame rate was measured. Only the original trial map and the listed positions were compared. The replay and timing scripts stayed outside the repository.
+
+## Goblin town performance follow-up
+
+This compares the first optimization (`117b38fa`) with the second, using the same level 1 recording, renderer and settings described above. **No real phone was tested.**
+
+At Heap B at 844×390, hiding only the goblin scenery group in the first pass removed 53,510 triangles including its shadows. Hiding just the fighters removed 32,564. Hiding only the ground grid removed 11,416. Turning off all shadows removed 36,479 across groups. These diagnostics overlap. The shipped view keeps all three groups and their shadows.
+
+I calculated the first and last visible ground rows using the camera's actual north and south limits, allowing for rounding and the largest camera shake. During movement the renderer now checks the wider shadow boundary first, so distant objects can be rejected once for both views. It updates a batch slot only when a different object occupies it.
+
+### Standing views after the second pass
+
+Each cell gives **unchanged draws / triangles before → after**. All 27 pairs matched pixel for pixel in RGB. The original peak of 145,253 is now 99,309. The 40-draw goal holds everywhere. The worst view still exceeds 80,000 triangles by 19,309.
+
+| Spot   | 640×360              | 844×390               | 840×640              |
+| ------ | -------------------- | --------------------- | -------------------- |
+| Ruin A | 36 / 82,987 → 81,675 | 36 / 85,303 → 83,747  | 34 / 80,682 → 79,666 |
+| Ruin B | 28 / 77,874 → 76,562 | 28 / 80,144 → 78,588  | 28 / 75,578 → 74,562 |
+| Tent A | 30 / 71,993 → 70,681 | 33 / 74,872 → 73,316  | 29 / 66,225 → 65,209 |
+| Tent B | 32 / 72,987 → 71,675 | 32 / 89,693 → 88,137  | 31 / 67,274 → 66,258 |
+| Yard A | 29 / 74,137 → 72,825 | 29 / 79,717 → 78,161  | 28 / 65,899 → 64,883 |
+| Yard B | 32 / 89,399 → 88,087 | 32 / 91,714 → 90,158  | 32 / 86,248 → 85,232 |
+| Heap A | 35 / 86,760 → 85,448 | 35 / 89,074 → 87,518  | 31 / 84,430 → 83,414 |
+| Heap B | 32 / 91,009 → 89,697 | 32 / 100,865 → 99,309 | 30 / 82,114 → 81,098 |
+| Hall   | 36 / 78,973 → 77,661 | 38 / 81,222 → 79,666  | 34 / 73,071 → 72,055 |
+
+15 of 27 views now meet both targets, up from 11.
+
+### Timing at 844×390
+
+Separate processes used the same warm driver cache. I alternated which version went first across four pairs of openings with 50 goblins. The crossing used one 96-frame run per version on the same route as above. Times are in milliseconds.
+
+| Measurement                 | First pass → second pass |
+| --------------------------- | ------------------------ |
+| Median build                | 139.2 → 143.8            |
+| Median through first step   | 285.1 → 276.1            |
+| Median through first draw   | 1,321.5 → 1,079.2        |
+| Median through ground ready | 1,546.7 → 1,341.5        |
+| Median crossing frame       | 233.13 → 200.12          |
+| Slowest crossing frame      | 449.73 → 394.15          |
+| Median scene step           | 1.63 → 1.67              |
+| Slowest scene step          | 6.49 → 9.53              |
+
+The slowest frame in both runs was between Heap B and the hall. Scene updates accounted for 6.49 ms of that frame before and 1.84 ms after. The second pass's slowest scene update was on a different frame. Most elapsed time came after the update, while waiting for the software renderer. The same applies to opening. Ground-ready times ranged from 1.17 to 4.51 seconds before and 1.28 to 2.31 seconds after. The median improved, but the runs varied too much to promise a speedup.
+
+A separate headless sweep moved the camera and light together along a curved path through town. At all 500 positions the two versions produced matching hashes of visible instance counts and transforms for both scenery and shadows. The nine stops in the rendered crossing also matched pixel for pixel.
+
+This pass repeated the standing comparisons at all three sizes and timed opening and movement only at 844×390. I did not time a fresh shader cache again, profile a hardware GPU, play beyond level 1 or measure sustained combat. No changes to fighters, lighting quality, game rules or assets.
+
+The follow-up passed `npm run lint`, `npm run types`, `npm run format:check`, Godot core (400/400), files (39/39 plus the death note) and every battle comparison listed above, including the 99,200-step trip.

@@ -143,6 +143,8 @@ class Group:
 	var boxes: Array[AABB] = []
 	var balls: Array[Vector4] = []  # round each: its middle and how far it reaches
 	var local: AABB
+	var shown := PackedInt32Array()
+	var casting := PackedInt32Array()
 	var body: MultiMesh
 	var shade: MultiMesh
 
@@ -155,6 +157,9 @@ class Group:
 
 	func build(host: Node, mesh: Mesh, paint: Material) -> void:
 		local = mesh.get_aabb()
+		shown.resize(places.size())
+		shown.fill(-1)
+		casting = shown.duplicate()
 		var bounds := boxes[0]
 		for box in boxes:
 			bounds = bounds.merge(box)
@@ -212,19 +217,29 @@ func step(source: Vector3, axis: Vector3, angle: float) -> void:
 				continue
 			var box := group.boxes[i]
 			var at := group.places[i]
+			# Most of town lies outside a side of both views. Test those sides
+			# once before checking the narrower view and the light cone.
+			if not _inside(group.local, at, sides):
+				continue
 			if _inside(group.local, at, _last_view):
-				group.body.set_instance_transform(seen, at)
+				if group.shown[seen] != i:
+					group.body.set_instance_transform(seen, at)
+					group.shown[seen] = i
 				seen += 1
-			if not _shadows or not _inside(group.local, at, sides):
+			if not _shadows:
 				continue
 			var delta := box.get_center() - source
 			var normal := delta.slide(axis).normalized() - axis * slope
 			if normal.dot(at * group.local.get_support(-(at.basis.transposed() * normal)) - source) > 0.15:
 				continue
-			group.shade.set_instance_transform(shadows, at)
+			if group.casting[shadows] != i:
+				group.shade.set_instance_transform(shadows, at)
+				group.casting[shadows] = i
 			shadows += 1
-		group.body.visible_instance_count = seen
-		group.shade.visible_instance_count = shadows
+		if group.body.visible_instance_count != seen:
+			group.body.visible_instance_count = seen
+		if group.shade.visible_instance_count != shadows:
+			group.shade.visible_instance_count = shadows
 
 
 # Test the original oriented box. A rotated banner or barricade can have a much

@@ -63,14 +63,19 @@ func _visible_ground(size: Vector2) -> ArrayMesh:
 	var kept := PackedInt32Array()
 	var cols := _plane.subdivide_width + 1
 	var half := Lens.half(size)
-	var margin := 2 * STEP
+	# Half a cell of rounding and the largest camera jolt (7 map units).
+	var margin := STEP / 2 + 7 * Fray.S + 0.01
+	var near := Lens.south(half)
+	var far := Lens.south(-half) if half < tan(Lens.EYE) else -INF
 	for row in _plane.subdivide_depth + 1:
 		# Grid centre is one unit north of the aim point. Rows start at the south edge.
 		var z := GRID.y / 2 - 1 - row * STEP
-		var depth := Lens.FAR - z * cos(Lens.EYE)
-		if absf(z) * sin(Lens.EYE) > half * depth + margin + STEP:
+		if z < far - margin or z - STEP > near + margin:
 			continue
-		var width := (depth + margin + STEP) * half * size.aspect() + margin
+		# The north edge of each row is the widest. At extreme aspect ratios
+		# the horizon can enter the picture, leaving the entire north end visible.
+		var depth := Lens.FAR - (z - STEP - margin) * cos(Lens.EYE)
+		var width := depth * half * size.aspect() + margin
 		var trim := maxi(0, floori((GRID.x / 2 - width) / STEP))
 		kept.append_array(indices.slice((row * cols + trim) * 6, ((row + 1) * cols - trim) * 6))
 	a[Mesh.ARRAY_INDEX] = kept
