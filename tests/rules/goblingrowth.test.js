@@ -74,4 +74,23 @@ module.exports = {
       ok(both.length > 2, 'two trips into the Mist, with some of the same monsters: ' + both);
       for (const k of both) eq(b[k], a[k], 'as strong in the Mist: ' + k);
     }),
+
+  'on a new town’s first journey the goblins are as they were, and grow from the next one on': () =>
+    withGame({ seed: 'growth' }, async game => {
+      const r = await game.evaluate(`() => {
+        const at = step => {
+          (${party})(1, 1);
+          S.champs[0].star = OPENING.star;
+          S.opening = step && { step };
+          startDungeon(1);
+          const g = R.gobs.find(g => g.k === 'goblin');
+          RUN.busy = false;
+          return [g.max, g.atk];
+        };
+        const plain = (() => { (${party})(1, 1); S.opening = undefined; startDungeon(1); const g = R.gobs.find(g => g.k === 'goblin'); RUN.busy = false; return [g.max, g.atk]; })();
+        return { plain, first: at('fight'), next: at('after'), later: at(undefined) };
+      }`);
+      eq(r.first, r.plain, 'the first journey');
+      ok(r.next[1] > r.plain[1] * 1.3 && r.later[1] === r.next[1], 'the ones after: ' + r.next);
+    }),
 };

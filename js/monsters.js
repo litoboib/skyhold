@@ -482,6 +482,10 @@ export const MONSTER = {
     n: 'Goblin',
     e: '👺',
     look: { pack: 'goblin', tall: 0.95 },
+    loot: [
+      { b: 'goblin_dagger', p: 0.01 },
+      { b: 'ragged_hood', p: 0.01 },
+    ],
     d: 'Small, mean and never alone.',
   },
   kobold: {
@@ -495,6 +499,7 @@ export const MONSTER = {
     col: '#b5653a',
     look: { s: 0.58, tint: [1.5, 0.8, 0.6] },
     trick: 'snare',
+    loot: [{ b: 'tooth_necklace', p: 0.02 }],
     d: 'Lays a snare on the ground and waits behind it. Walk round the ring.',
   },
   powder_goblin: {
@@ -507,6 +512,7 @@ export const MONSTER = {
     col: '#b03a2a',
     look: { s: 0.62, tint: [1.9, 0.6, 0.5], pack: 'goblin-powder', tall: 1 },
     trick: 'fuse',
+    loot: [{ b: 'blast_mask', p: 0.04 }],
     d: 'Lights the keg on its back and runs at you. Shoot it early, or lead it into its friends.',
   },
   goblin_archer: {
@@ -519,6 +525,7 @@ export const MONSTER = {
     col: '#7c8f3a',
     look: { tint: [1.25, 1.2, 0.5], pack: 'goblin-archer', tall: 0.95 },
     trick: 'aim',
+    loot: [{ b: 'goblin_bow', p: 0.02 }],
     d: 'Aims along a red line, then shoots hard down it. Step off the line.',
   },
   goblin_shaman: {
@@ -534,6 +541,7 @@ export const MONSTER = {
     look: { tint: [0.85, 0.8, 1.15], pack: 'goblin-shaman', tall: 0.98 },
     inflict: ['chill', 0.1],
     trick: 'chant',
+    loot: [{ b: 'shaman_staff', p: 0.02 }],
     d: 'Its chant makes the goblins around it hit harder. Break the chant, or kill it first.',
   },
   hobgoblin: {
@@ -545,6 +553,7 @@ export const MONSTER = {
     size: 1.1,
     col: '#8a6a3a',
     look: { s: 0.74, tint: [1.2, 0.9, 0.6] },
+    loot: [{ b: 'spiked_club', p: 0.04 }],
     d: 'A bigger, disciplined cousin of the goblin.',
   },
   goblin_knight: {
@@ -559,7 +568,10 @@ export const MONSTER = {
     col: '#5d6b4a',
     look: { s: 0.76, tint: [0.75, 0.8, 0.7], pack: 'goblin-knight', tall: 1.08 },
     trick: 'shield',
-    loot: [{ b: 'goblin_shield', p: 0.05 }],
+    loot: [
+      { b: 'goblin_shield', p: 0.05 },
+      { b: 'goblin_sword', p: 0.03 },
+    ],
     d: 'Its shield stops most of a blow from the front. Go round behind it.',
   },
   goblin_warchief: {
@@ -569,6 +581,12 @@ export const MONSTER = {
     hp: 0.85, // (the goblins he calls make up for it: js/warchief.js)
     look: { pack: 'goblin-warchief', tall: 1.55 },
     trick: 'chief',
+    loot: [
+      { b: 'chief_cleaver', p: 0.05 },
+      { b: 'chief_helm', p: 0.1 },
+      { b: 'chief_pauldrons', p: 0.1 },
+    ],
+    pieces: 2,
     d: 'Rules the goblins by being the meanest of them. Get behind him when he swings wide, and stop his war horn with Shield Bash.',
   },
   // The mini boss of the goblin town, in its Granary (js/troll.js). The body and skin are for where
@@ -595,6 +613,8 @@ export const MONSTER = {
       tint: [0.62, 0.74, 0.55],
     },
     trick: 'troll',
+    loot: [{ b: 'troll_maul', p: 0.15 }],
+    pieces: 1,
     d: 'The goblins feed it, and it guards what they stole. After it slams the ground its fists stick: strike then.',
   },
   // Wolves

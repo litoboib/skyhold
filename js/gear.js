@@ -227,7 +227,46 @@ export const BASES = {
     d: 'A wall to hide behind.',
     drop: 0.6,
   },
-  // Only from a goblin knight that falls (its `loot` in js/monsters.js).
+  // Won only from the goblin that carries them (`loot` in js/monsters.js): `drop: 0` keeps them out of
+  // all other loot. The owner's list, 27 December 2026; about as strong as other gear of their kind.
+  goblin_dagger: {
+    k: 'weapon1h',
+    n: 'Goblin dagger',
+    d: 'Chipped, crooked and still sharp.',
+    drop: 0,
+  },
+  goblin_sword: {
+    k: 'weapon1h',
+    n: 'Goblin knight’s sword',
+    d: 'Notched by better blades.',
+    drop: 0,
+  },
+  spiked_club: {
+    k: 'weapon1h',
+    n: 'Spiked club',
+    d: 'A log, eight spikes and no manners.',
+    drop: 0,
+  },
+  goblin_bow: { k: 'bow', n: 'Goblin bow', d: 'Two quick shots per attack.', drop: 0 },
+  shaman_staff: {
+    k: 'weapon2h',
+    n: 'Shaman’s staff',
+    d: 'The skull on top hums the chant.',
+    drop: 0,
+  },
+  troll_maul: {
+    k: 'weapon2h',
+    n: 'Troll’s maul',
+    d: 'Half a millstone on a tree trunk.',
+    drop: 0,
+  },
+  chief_cleaver: {
+    k: 'weapon2h',
+    n: 'Warchief’s cleaver',
+    stat: { atk: 1.75 },
+    d: 'Hammered from a town’s gate. The goblins’ greatest prize.',
+    drop: 0,
+  },
   goblin_shield: {
     k: 'shield',
     n: 'Goblin knight’s shield',
@@ -235,6 +274,39 @@ export const BASES = {
     d: 'Spiked iron and old boards, won from its bearer.',
     drop: 0,
   },
+  ragged_hood: {
+    k: 'head',
+    n: 'Ragged hood',
+    wt: 'light',
+    stat: LIGHT,
+    d: 'Smells of goblin.',
+    drop: 0,
+  },
+  blast_mask: {
+    k: 'head',
+    n: 'Blast mask',
+    wt: 'medium',
+    stat: MEDIUM,
+    d: 'Worn by those who light fuses.',
+    drop: 0,
+  },
+  chief_helm: {
+    k: 'head',
+    n: 'Warchief’s horned helm',
+    wt: 'heavy',
+    stat: HEAVY,
+    d: 'Whoever wears it gives the orders.',
+    drop: 0,
+  },
+  chief_pauldrons: {
+    k: 'shoulder',
+    n: 'Warchief’s shoulder pads',
+    wt: 'heavy',
+    stat: HEAVY,
+    d: 'Iron plates, spikes and a strip of fur.',
+    drop: 0,
+  },
+  tooth_necklace: { k: 'necklace', n: 'Bone necklace', d: 'A kobold’s lucky teeth.', drop: 0 },
   // Head.
   wizard_hat: {
     k: 'head',

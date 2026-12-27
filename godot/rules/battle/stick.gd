@@ -114,7 +114,11 @@ static func picture() -> void:
 		return
 	var ambush := R.fightWas and not m.fought
 	m.fought = R.fightWas
-	if ambush or _busy(R.lead) or (R.units.any(_busy) and not Delve.aside_next(dir[0] * STRIDE, dir[1] * STRIDE)):
+	# (A leader who fell: until the next of them leads, delve_lead in delve.gd.)
+	if (
+		ambush or R.lead.dead or _busy(R.lead)
+		or (R.units.any(_busy) and not Delve.aside_next(dir[0] * STRIDE, dir[1] * STRIDE))
+	):
 		# They stand while it lasts. (Not for a friend's cast that a step aside does not break off.)
 		if m.own:
 			R.dest = null

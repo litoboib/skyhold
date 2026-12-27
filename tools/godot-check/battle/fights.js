@@ -152,6 +152,8 @@ const aTown = (seed, kind) => {
   S.priority = pick(['assist', 'finish', 'guard']);
   if (rnd(2)) S.walker = pick(S.champs).name;
   S.manaCrystals = 500;
+  // (Now and then a new town's first journey, on which the goblins do not grow.)
+  if (kind === 'town' && seed % 8 === 7) S.opening = { step: 'fight' };
   lodgeFix();
   defFix();
   calcB();

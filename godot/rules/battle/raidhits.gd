@@ -79,30 +79,38 @@ static func raid_hurt_gob(g: F.Body, d: float, u: F.Body, kind: String) -> void:
 
 ## Gear a fallen monster leaves. In the Mist it goes into the packs, if there is room; in a dungeon it is the party's once
 ## the battle is won (raidresults.gd). A town's defense and the street pay none.
-static func _leave_gear(g: F.Body, gear: Dictionary) -> void:
+static func _leave_gear(g: F.Body, gear: Array) -> void:
 	var R := F.R
-	var name := Inventory.grade_name(gear)
-	if not R.mist:
-		R.gear.append(gear)
-		RaidFight.raid_toast(Text.t("raid.foundGear", {item = name}))
-	elif Pack.load_info(R).free < Pack.item_weight(gear):
-		RaidFight.raid_toast(Text.t("field.noGear", {name = name}))
-		return
-	else:
-		R.mist.gear.append(gear)
-		Pack.repack(R)
-		Mist.note(R, Text.t("raid.mist.found", {item = name}))
-	Hooks.emit("gear", g, gear)
+	for it: Dictionary in gear:
+		var name := Inventory.grade_name(it)
+		if not R.mist:
+			R.gear.append(it)
+		elif Pack.load_info(R).free < Pack.item_weight(it):
+			RaidFight.raid_toast(Text.t("field.noGear", {name = name}))
+			continue
+		else:
+			R.mist.gear.append(it)
+			Pack.repack(R)
+			Mist.note(R, Text.t("raid.mist.found", {item = name}))
+		Hooks.emit("gear", g, it)
+	if not R.mist and gear:
+		RaidFight.raid_toast(Text.t("raid.foundGear", {item = Text.joined(gear.map(Inventory.grade_name))}))
 
 
-## Its own loot table (`loot` in js/monsters.js), each line thrown for by itself.
+## Its own loot table (`loot` in js/monsters.js), each line thrown for by itself; in the goblin town the troll and the
+## warchief fill up to their `pieces` with ordinary gear. Goblins the warchief's horn called carry nothing: he may call for
+## ever.
 static func _own_loot(g: F.Body) -> void:
 	var R := F.R
-	if not R.mist and R.mode != "raid" and R.mode != "dungeon":
+	if g.called or (not R.mist and R.mode != "raid" and R.mode != "dungeon"):
 		return
-	for line: Dictionary in Combat.kind_of(g).get("loot", []):
-		if Dice.rand() < line.p:
-			_leave_gear(g, Inventory.new_item(R.LS, line.b))
+	var kind := Combat.kind_of(g)
+	var got: Array = kind.get("loot", []).filter(func(l: Dictionary) -> bool: return Dice.rand() < l.p).map(
+		func(l: Dictionary) -> Dictionary: return Inventory.new_item(R.LS, l.b)
+	)
+	while not R.mist and R.mode == "raid" and got.size() < kind.get("pieces", 0.0):
+		got.append(Inventory.new_item(R.LS))
+	_leave_gear(g, got)
 
 
 static func _slain(g: F.Body, u: F.Body) -> void:
@@ -113,7 +121,7 @@ static func _slain(g: F.Body, u: F.Body) -> void:
 		R.mist.crystals += g.crystals
 		Hooks.emit("loot", g, g.crystals)
 		if Dice.rand() < 0.08:
-			_leave_gear(g, Inventory.new_item(R.LS))
+			_leave_gear(g, [Inventory.new_item(R.LS)])
 		if g.boss:
 			Mist.note(R, Text.t("trip.slew", {name = Combat.kind_of(g).n}))
 	_own_loot(g)

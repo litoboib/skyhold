@@ -24,12 +24,12 @@ module.exports = {
           good: rows.every(l => BASES[l.b] && l.p > 0 && l.p <= 1),
           // Nothing else pays a type that is won from its bearer.
           other: Array.from({ length: 4000 }, () => newItem(1)).filter(
-            it => it.b === 'goblin_shield',
+            it => BASES[it.b]?.drop === 0,
           ).length,
         };
       });
       ok(r.good && r.rows.length, 'lines: ' + JSON.stringify(r.rows));
-      eq(r.other, 0, 'no such shield from anything else');
+      eq(r.other, 0, 'nothing of theirs from anywhere else');
     }),
 
   'a goblin knight leaves his shield about once in twenty, and it is as strong as other loot': () =>
@@ -38,13 +38,13 @@ module.exports = {
         inTown(`
         let n = 0;
         for (let i = 0; i < 4000; i++) { knight.dead = false; hit(knight); }
-        const got = R.gear || [];
+        const all = R.gear || [], got = all.filter(own);
         const plain = Array.from({ length: 4000 }, () => newItem(1).p);
-        return { p: got.length / 4000, all: got.every(own), pow: [Math.min(...got.map(i => i.p)), Math.max(...got.map(i => i.p))],
+        return { p: got.length / 4000, all: all.every(i => own(i) || i.b === 'goblin_sword'), pow: [Math.min(...got.map(i => i.p)), Math.max(...got.map(i => i.p))],
           plain: [Math.min(...plain), Math.max(...plain)], name: gradeName(got[0]) };`),
       );
       ok(Math.abs(r.p - 0.05) < 0.015, 'share ' + r.p);
-      ok(r.all, 'only his shield');
+      ok(r.all, 'only his shield and his sword');
       eq(r.pow, r.plain, 'the same power as other gear of the level');
       ok(/Goblin knight’s shield$/.test(r.name), r.name);
     }),
@@ -78,7 +78,7 @@ module.exports = {
         (${party})(1, 1);
         S.res.food = S.res.wood = 500;
         startDungeon(1, true);
-        MONSTER.goblin_knight.loot[0].p = 1;
+        MONSTER.goblin_knight.loot = [{ b: 'goblin_shield', p: 1 }];
         const L = R.lead, shields = () => R.mist.gear.filter(i => i.b === 'goblin_shield').length;
         const fell = g => { Object.assign(g, { k: 'goblin_knight', hp: 1 }); raidHurtGob(g, 50, L, 'burst'); };
         fell(R.gobs[0]);
@@ -93,4 +93,40 @@ module.exports = {
       }`);
       eq(r, { packed: 1, over: false, defense: 0 }, 'packs and defense');
     }),
+
+  'the goblin town leaves about four pieces: two of the warchief’s, one of the troll’s, the rest seldom':
+    () =>
+      withGame({ seed: 'loot' }, async game => {
+        const r = await game.evaluate(`() => {
+        let sum = 0, least = 99;
+        const chief = [], troll = [], N = 300;
+        for (let i = 0; i < N; i++) {
+          (${party})(1, 1);
+          startDungeon(1);
+          for (const g of [...R.gobs]) {
+            const had = (R.gear || []).length;
+            g.hp = 1;
+            raidHurtGob(g, 50, R.lead, 'burst');
+            const n = (R.gear || []).length - had;
+            if (g.k === 'goblin_warchief') chief.push(n);
+            if (g.k === 'granary_troll') troll.push(n);
+          }
+          sum += R.gear.length;
+          least = Math.min(least, R.gear.length);
+          RUN.busy = false;
+        }
+        // One the horn called has nothing, however lucky.
+        startDungeon(1);
+        MONSTER.goblin.loot = [{ b: 'goblin_dagger', p: 1 }];
+        const c = Object.assign(R.gobs[0], { k: 'goblin', called: true, hp: 1 });
+        raidHurtGob(c, 50, R.lead, 'burst');
+        return { each: sum / N, least, chief: Math.min(...chief), troll: [Math.min(...troll), Math.max(...troll)], called: (R.gear || []).length };
+      }`);
+        ok(r.each > 3.9 && r.each < 4.7, 'pieces a battle: ' + r.each);
+        eq(
+          [r.least, r.chief, r.troll, r.called],
+          [3, 2, [1, 1], 0],
+          'sure pieces; none from the called',
+        );
+      }),
 };
