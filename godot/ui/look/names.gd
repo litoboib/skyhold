@@ -45,13 +45,16 @@ func _on_ground() -> void:
 
 
 func _says(h: Dictionary, taken: Array, f: Font, px: int) -> void:
+	var room := Rect2(Vector2(6, 38), size - Vector2(12, 92))
+	if room.size.x <= 0 or room.size.y <= 0:
+		return  # (the first picture of a page, before it has its size)
 	var said := TextParagraph.new()
 	said.width = px * 12.5
 	said.add_string(h.say, f, px)
 	var s := said.get_size() + Vector2(18, 11)
 	for side: float in [0, 0.42, -0.42]:
 		var r := Rect2(h.x - s.x / 2 + side * s.x, h.y - s.y - 8, s.x, s.y)
-		if not Rect2(Vector2(6, 38), size - Vector2(12, 92)).encloses(r) or taken.any(func(o: Rect2) -> bool: return o.grow(3).intersects(r)):
+		if not room.encloses(r) or taken.any(func(o: Rect2) -> bool: return o.grow(3).intersects(r)):
 			continue
 		taken.append(r)
 		draw_style_box(Iron.box({top = Color(0.06, 0.047, 0.035, 0.8), low = Color(0.06, 0.047, 0.035, 0.8), edge = Color(0.59, 0.48, 0.33, 0.6), round = 4.0}), r)
