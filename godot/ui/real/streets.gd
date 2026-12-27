@@ -617,13 +617,19 @@ func nearby(reach: float) -> Dictionary:
 	var best := {}
 	for p in places:
 		var far: float = p.door.distance_to(at)
+		var spot: Vector2 = p.door
+		var keeper := Chat.keeper_of(p)
+		# (The Enchanter stands some way from his door: beside him he answers as well.)
+		if keeper.has("stand") and at.distance_to(Vector2(keeper.stand[0], keeper.stand[1])) < far:
+			spot = Vector2(keeper.stand[0], keeper.stand[1])
+			far = at.distance_to(spot)
 		if far >= reach:
 			continue
 		reach = far
-		var person := not Chat.keeper_of(p).is_empty()
+		var person := not keeper.is_empty()
 		var q: Dictionary = p.get("q", {})
 		var verb := "near.talk" if person else "near.look" if p.has("prop") else "near.build" if q.get("empty") else "near.enter"
-		best = {name = p.name, sign = "💬" if person else p.sign, verb = C.t(verb), person = person, at = p.door, wide = 1.0, p = p}
+		best = {name = p.name, sign = "💬" if person else p.sign, verb = C.t(verb), person = person, at = spot, wide = 1.0 if spot == p.door else 0.5, p = p}
 	for m in crowd.men:
 		var far: float = m.at.distance_to(at)
 		if far < reach:

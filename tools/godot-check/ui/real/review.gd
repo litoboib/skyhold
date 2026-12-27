@@ -1,6 +1,6 @@
 # What a review of 26 December 2026 found (docs/reviews/GODOT_REVIEW.md on codex/godot-review): each of these failed before
 # it was put right.
-# And what the owner asked for the day after (leads).  -- size=844x390 [only=jail,work,look,flat,lists,drawn,merchant,date,leads,troll,warchief]
+# And what the owner asked for the day after (leads).  -- size=844x390 [only=jail,work,look,flat,lists,drawn,merchant,keepers,date,leads,troll,warchief]
 extends "audit.gd"
 
 const Check := preload("res://rules/town/savecheck.gd")
@@ -12,7 +12,7 @@ const Money := preload("res://rules/town/money.gd")
 
 
 func play() -> void:
-	for k: String in str(asked.get("only", "jail,work,look,flat,lists,drawn,merchant,date,leads,troll,warchief")).split(","):
+	for k: String in str(asked.get("only", "jail,work,look,flat,lists,drawn,merchant,keepers,date,leads,troll,warchief")).split(","):
 		await fresh()
 		await call(k)
 
@@ -219,6 +219,34 @@ func merchant() -> void:
 		if hour in [12, 22]:
 			await shot("merchant at %d" % hour)
 	ok("the Merchant and his name are there from 7 to 18 and no other hour %s" % [wrong], wrong.is_empty() and seen == 11)
+
+
+# Whoever speaks for a shop has a face, a name or a post, and words; the button to talk shows beside them, and works.
+func keepers() -> void:
+	var st: Node = g.streets
+	var Chat: GDScript = load("res://ui/real/chat.gd")
+	var who: Array = st.places.filter(func(p: Dictionary) -> bool: return not Chat.keeper_of(p).is_empty())
+	ok("%d shopkeepers speak in the town" % who.size(), who.size() == 4)
+	for p: Dictionary in who:
+		var k: Dictionary = Chat.keeper_of(p)
+		var spots := [p.door]
+		if k.has("stand"):
+			for i in 8:
+				var by := Vector2(k.stand[0], k.stand[1]) + Vector2.from_angle(TAU * i / 8) * 1.3
+				if st.town.ground.is_open(by.x, by.y):
+					spots.append(by)
+		for at: Vector2 in spots:
+			st.stop()
+			st.stand(at)
+			await rest(0.7)
+			var shows: bool = st.near.get("p") == p and st.near.person
+			g._asked("near", {})
+			var to := Time.get_ticks_msec() + 8000
+			while not st.talk and Time.get_ticks_msec() < to:
+				await process_frame
+			var says: Dictionary = st.talk
+			ok("%s answers %.1f from the door" % [says.get("name", "") + " " + says.get("post", "?"), at.distance_to(p.door)], shows and says and says.line and (says.name or says.post) and says.c.has("role"))
+	st.stop()
 
 
 # The quality changes while the town, a room or a battle is on the screen.

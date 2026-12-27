@@ -22,6 +22,7 @@ const Weather := preload("res://rules/town/weather.gd")
 const FACES := {
 	"explorers-guild": {role = "enhancer", col = "#5c4a7a", look = {frame = 1, cut = 2, hair = 5, skin = 1}},
 	"blacksmith": {role = "damage", col = "#6b4a34", look = {frame = 2, cut = 6, hair = 1, face = 4, skin = 2}},
+	"enchanter": {role = "enhancer", col = "#5a3a78", look = {frame = 1, cut = 1, hair = 5, skin = 0}},
 }
 
 static var seen := {}  # what these walks have seen of whoever was talked with (Acts.talk_to)
