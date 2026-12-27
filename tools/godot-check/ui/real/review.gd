@@ -101,7 +101,7 @@ func look() -> void:
 	ok("called off, the look is as it was (%s, %s)" % [c.look, g.stage.shown_over[0]], c.look.hair == 2.0 and g.stage.shown_over[0] != "looks")
 
 
-# 5. "3D view" switched off: the town is its map, with no way back to the streets, and the quality cannot be chosen.
+# 5. "3D view" switched off: the town is its map, with no way back to the streets.
 func flat() -> void:
 	await walk_until(func() -> bool: return g.streets != null, 30)
 	g.draw()
@@ -113,7 +113,7 @@ func flat() -> void:
 	await press(T.t("set.3d"))
 	await rest(0.3)
 	ok("the 3D view is switched off: the map comes, and the streets are not drawn", g.stage.shown[0] == "town" and not g.streets.visible)
-	ok("the graphics quality cannot be chosen", quality().disabled)
+	ok("no graphics quality is offered while nothing draws by it", not g.stage.over.state.has("gfxHere") and not g.stage.over.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text == T.t("set.gfx")))
 	await shot("without the 3D view, settings")
 	await press(T.t("set.done"))
 	await rest(0.3)
@@ -125,7 +125,6 @@ func flat() -> void:
 	await rest(0.2)
 	await press(T.t("set.3d"))
 	await rest(0.2)
-	ok("switched on again, the quality can be chosen", not quality().disabled)
 	await press(T.t("set.done"))
 	await rest(0.3)
 	ok("and the streets are back", g.stage.shown[0] == "street" and g.streets.visible)
@@ -143,17 +142,6 @@ func flat() -> void:
 	g.Taps.settings(g, "set", {key = "t3d", value = true})
 	await walk_until(func() -> bool: return g.streets != null, 40)
 	ok("switched on, it is", g.streets != null)
-
-
-func quality() -> Button:
-	var all := []
-	var look_in := func(n: Node, again: Callable) -> void:
-		for c in n.get_children():
-			if c is Button and c.has_method("show_list"):
-				all.append(c)
-			again.call(c, again)
-	look_in.call(g.stage.over, look_in)
-	return all[0]
 
 
 # 6. News from a day no calendar has.
