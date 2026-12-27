@@ -7,7 +7,7 @@ const Drift := preload("res://ui/look/drift.gd")
 const FILE := "settings.json"
 const SIZES := [1.0, 1.15, 1.3]
 
-static var SET := {master = 80.0, music = 60.0, sfx = 80.0, muted = false, anim = true, t3d = true}
+static var SET := {master = 80.0, music = 60.0, sfx = 80.0, muted = false, anim = true}
 
 
 static func bring() -> void:
@@ -15,6 +15,8 @@ static func bring() -> void:
 	if raw is PackedByteArray:
 		var had: Variant = JSON.parse_string(raw.get_string_from_utf8())
 		if had is Dictionary:
+			# (There is no switch for the 3D view any more, the owner, 27 December 2026: whoever had it off gets it back.)
+			had.erase("t3d")
 			SET.merge(had, true)
 	_moving()
 

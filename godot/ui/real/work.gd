@@ -376,7 +376,7 @@ static func moment(who: String, post: String, lines: Array, what: String) -> Arr
 
 static func bowl() -> Array:
 	var home := St.all_c().filter(func(c: Dictionary) -> bool: return not Wild.is_out(c.name))
-	if Ui.town == "walk" or home.is_empty():
+	if Ui.walks() or home.is_empty():
 		return []
 	return Moments.bowl_lines(walker(home).name)
 

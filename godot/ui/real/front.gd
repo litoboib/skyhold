@@ -96,7 +96,7 @@ static func tip() -> String:
 	if S.get("last") == "loss":
 		return t("tip.lost" if S.unlocked > 1 else "tip.lostFirst")
 	if S.unlocked == 1 and not S.get("gear"):
-		return t("tip.firstFloor" if Ui.town == "walk" else "tip.firstMap")
+		return t("tip.firstFloor" if Ui.walks() else "tip.firstMap")
 	if Defenses.LIMIT - (Clock.world_now() - S.clearedAt) < Clocks.DAY:
 		return t("tip.hurry", {left = Defenses.left(), level = S.unlocked})
 	if S.plots.any(func(p: Variant) -> bool: return p != null and p.hp <= 0):

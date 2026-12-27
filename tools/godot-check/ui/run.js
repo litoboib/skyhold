@@ -7,8 +7,10 @@
 //   node tools/godot-check/ui/run.js play works                    rain, a festival and ruins, in the streets
 //   node tools/godot-check/ui/run.js play sounds                   what is heard, and when
 //   node tools/godot-check/ui/run.js play audit                    the clock, a trip and a defense at once, a lifted thumb
+//   node tools/godot-check/ui/run.js play review                   what a review found: jail, work, a look unsaved, 3D
 //   node tools/godot-check/ui/run.js play killed                   killed the moment someone falls, and opened again
 //   node tools/godot-check/ui/run.js town <folder>                 the real game as a web page, to try the town
+//   node tools/godot-check/ui/run.js phone <file.apk> <number> [x86_64]   an Android trial, which tells how far it comes
 //   node tools/godot-check/ui/run.js faults                        does the check find planted faults?
 //   node tools/godot-check/ui/run.js touches                       fingers on the battle's controls
 //   node tools/godot-check/ui/run.js shots <folder> [size] [names]  pictures of them
@@ -202,6 +204,58 @@ window.fetch = async (what, how) => {
   );
   console.log(fs.readdirSync(folder).join(' '));
 }
+// An Android trial for a phone: number.apk begins with the page that tells how far the phone comes (ui/start). The
+// project's own settings are changed only while it is made. arch: arm64-v8a, or x86_64 for a pretend phone.
+function phone(file, number, arch = 'arm64-v8a') {
+  const root = path.resolve(__dirname, '../../../godot'),
+    project = path.join(root, 'project.godot'),
+    presets = path.join(root, 'export_presets.cfg'),
+    was = [project, presets].map(f => fs.readFileSync(f, 'utf8')),
+    put = (/** @type {string} */ s, /** @type {[RegExp, string][]} */ ...all) =>
+      all.reduce((t, [from, to]) => {
+        if (!from.test(t)) throw new Error(`not found: ${from}`);
+        return t.replace(from, to);
+      }, s);
+  let r;
+  try {
+    fs.writeFileSync(
+      project,
+      put(
+        was[0],
+        [
+          /^run\/main_scene=.*$/m,
+          `run/main_scene="res://ui/start/start.tscn"\nconfig/version="${number}"`,
+        ],
+        [/^\[display\]$/m, '[debug]\n\nfile_logging/enable_file_logging=true\n\n[display]'],
+      ),
+    );
+    fs.writeFileSync(
+      presets,
+      put(
+        was[1],
+        [/^version\/code=.*$/m, `version/code=${number}`],
+        [/^version\/name=.*$/m, `version/name="0.${number}"`],
+        [/^architectures\/arm64-v8a=.*$/m, `architectures/arm64-v8a=${arch === 'arm64-v8a'}`],
+        [/^architectures\/x86_64=.*$/m, `architectures/x86_64=${arch === 'x86_64'}`],
+      ),
+    );
+    r = spawnSync(
+      godot,
+      ['--headless', '--path', root, '--export-debug', 'Android', path.resolve(file)],
+      {
+        encoding: 'utf8',
+      },
+    );
+  } finally {
+    fs.writeFileSync(project, was[0]);
+    fs.writeFileSync(presets, was[1]);
+  }
+  const wrong = (r.stdout + r.stderr)
+    .split('\n')
+    .filter(l => /ERROR/.test(l) && !/No project icon/.test(l));
+  console.log(wrong.join('\n') || `${file}: ${(fs.statSync(file).size / 1048576).toFixed(1)} MiB`);
+  process.exit(wrong.length || r.status ? 1 : 0);
+}
 // Wording that only this game has (godot/ui/own.gd): none of it is in js/text.js too, and every line is used.
 function ownWords(own = null) {
   const ui = path.resolve(__dirname, '../../../godot/ui'),
@@ -231,6 +285,7 @@ async function main() {
     process.exit(all.some(a => a.code) ? 1 : 0);
   }
   if (what === 'town') return town(path.resolve(folder));
+  if (what === 'phone') return phone(folder, ...more);
   prepare();
   if (what === 'web') {
     fs.mkdirSync(folder, { recursive: true });

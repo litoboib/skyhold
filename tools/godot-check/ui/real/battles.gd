@@ -1,5 +1,5 @@
 # The battles that are not in the opening: who may not set out, a break to defend against, a trip into the Mist, and a
-# battle that is lost for good.  -- size=844x390 [shots=<folder>] [log=1] [only=refuse,defend,cut,lose,waits,alike,mist]
+# battle that is lost for good.  -- size=844x390 [shots=<folder>] [log=1] [only=refuse,pushes,defend,cut,lose,waits,alike,mist]
 extends "play.gd"
 
 const Tables := preload("res://rules/core/tables.gd")
@@ -44,7 +44,7 @@ func names(list: Array) -> Array:
 
 func play() -> void:
 	await ready_town(3)
-	var only: PackedStringArray = str(asked.get("only", "refuse,defend,cut,lose,waits,alike,mist")).split(",")
+	var only: PackedStringArray = str(asked.get("only", "refuse,pushes,defend,cut,lose,waits,alike,mist")).split(",")
 	for k: String in only:
 		await call(k)
 
@@ -64,6 +64,75 @@ func refuse() -> void:
 	S().bench = rest_of
 	g.draw()
 	await rest()
+
+
+# The stick only ever walks, and the attack button never stops it: a tank with goblins all round, near enough that every
+# step points at one, walks on for as long as the thumb is down. (The owner's phone, 27 December 2026: they stood still.)
+func pushes() -> void:
+	g.Taps.act(g, "enter")
+	await rest(0.5)
+	var R: RefCounted = g.F.R
+	var u: RefCounted = R.units.filter(func(m: RefCounted) -> bool: return m.beh == "tank")[0]
+	var page: Control = g.stage.page
+	g.fights.RaidOrders.raid_select(u)
+	var home: Vector2 = page.hands.stick.global_position + page.hands.stick.home_rect().get_center()
+	var big: Vector2 = page.wheel.big.get_global_rect().get_center()
+	var from := Vector2(u.x, u.y)
+	for how: String in ["the stick alone", "attack, then the stick", "the stick, then attack", "attack held, and the stick"]:
+		var bad := []
+		var far := 0.0
+		for d in 8:
+			u.x = from.x
+			u.y = from.y
+			for m: RefCounted in R.units:
+				m.order = null
+				m.cast = null
+				m.hp = m.max
+			var k := 0
+			for o: RefCounted in R.gobs:
+				if not o.dead and k < 6:
+					o.x = from.x + 40 * cos(TAU * k / 6)
+					o.y = from.y + 40 * sin(TAU * k / 6)
+					o.hp = 1e6
+					o.max = 1e6
+					o.aggro = true
+					o.snared = 99.0  # (they strike, but do not crowd the way: how far the tank gets is then no chance)
+					R.noisy = true
+					k += 1
+			await game(0.1)
+			var at := Vector2(u.x, u.y)
+			var way := Vector2.from_angle(TAU * (d + 0.5) / 8)
+			if how.begins_with("attack"):
+				touch(big, true, 2)
+				await game(0.1)
+				if not how.contains("held"):
+					touch(big, false, 2)
+			touch(home, true, 1)
+			slide(home + way * 45, way * 45, 1)
+			if how.ends_with("then attack"):
+				await game(0.15)
+				touch(big, true, 2)
+				await game(0.05)
+				touch(big, false, 2)
+			await game(0.8)
+			far += (Vector2(u.x, u.y) - at).dot(way)
+			if u.order or R.dest == null or g.fights.Stick._march == null:
+				bad.append("%d: %s" % [d, u.order.k if u.order else "stands"])
+			touch(home, false, 1)
+			if how.contains("held"):
+				touch(big, false, 2)
+			await game(0.1)
+		ok("a tank among goblins walks on, all eight ways: %s, %.0f each %s" % [how, far / 8, bad if bad else ""], bad.is_empty() and far / 8 > 40)
+	# (A tap on one is still the order to attack it.)
+	g.fights.look()
+	var foe: RefCounted = R.gobs.filter(func(o: RefCounted) -> bool: return not o.dead)[0]
+	g.fights.Delve.delve_tap(foe.x, foe.y)
+	ok("and a tap on a goblin still sends them at it", u.order != null and u.order.k == "attack")
+	# (Set aside: nothing of this battle counts.)
+	g.St.busy = false
+	g.fights.Raid.raid_close()
+	await rest(0.5)
+	await shut()
 
 
 func defend() -> void:

@@ -57,7 +57,7 @@ func open() -> void:
 	g = load("res://ui/real/game.gd").new()
 	g.solid = true
 	root.add_child(g)
-	while g.streets == null:
+	while g.streets == null and g.solid:
 		await process_frame
 	await rest()
 
@@ -279,6 +279,7 @@ func fight(called: String, most := 600.0) -> void:
 	var home: Vector2 = page.hands.stick.global_position + page.hands.stick.home_rect().get_center()
 	var way := Vector2.ZERO
 	var held := false
+	var led: RefCounted = R.lead
 	var stuck := 0
 	var aside := 0  # so many more rounds another way, out of a corner
 	var asides := 0
@@ -341,10 +342,11 @@ func fight(called: String, most := 600.0) -> void:
 		elif held and i % 8 == 7:
 			touch(page.wheel.big.get_global_rect().get_center(), false, 2)
 			held = false
-		if way and R.ex and stuck > 1:
-			# (Whoever walked into a monster struck at it, and needs a new touch to walk on.)
+		if way and R.lead != led:
+			# (Whoever led has fallen: the next one takes a new touch, as in today's game.)
 			touch(home, false, 1)
 			way = Vector2.ZERO
+		led = R.lead
 		if to != way:
 			if not way:
 				touch(home, true, 1)

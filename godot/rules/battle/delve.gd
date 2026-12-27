@@ -449,13 +449,14 @@ static func aside_next(dx: float, dy: float) -> bool:
 
 
 ## A tap on the ground with no champion selected: the whole party acts. things: only monsters, chests and doors answer
-## (a tap on the map); else open ground leads the party there too (the stick and the arrow keys). use: the nearby button's
-## chest or door, never a monster standing by it.
-static func delve_tap(x: float, y: float, things := false, use := false) -> void:
+## (a tap on the map); else open ground leads the party there too. use: the nearby button's chest or door, never a monster
+## standing by it. steered: the stick and the arrow keys, which only ever walk. (A monster a step ahead took it for an
+## order to attack that one, and whoever led a tank stood still until the thumb lifted.)
+static func delve_tap(x: float, y: float, things := false, use := false, steered := false) -> void:
 	var R := F.R
 	var p := {x = x, y = y}
 	var al := RaidFight.raid_alive()
-	if not use:
+	if not use and not steered:
 		var g := RaidMove.raid_nearest_gob(
 			p,
 			R.gobs.filter(func(o: F.Body) -> bool: return not o.dead and R.t >= o.spawnAt and delve_shown(o)), 26

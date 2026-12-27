@@ -59,7 +59,6 @@ static func go(g: Node, what: String, with: Dictionary) -> void:
 		"creator": return creator(g, what, with)
 		"looks":
 			if Start.looks_tap(what, with):
-				St.save()
 				return g.draw()
 			return g._show_over()
 		"notice": return tax(g, what, with)
@@ -249,7 +248,7 @@ static func opening(g: Node, what: String, with: Dictionary) -> void:
 				"named": Start.naming = not rename()
 				"looks":
 					if rename():
-						Start.looks_open(five[Start.pick], func() -> void: St.save())
+						Start.looks_open(five[Start.pick], true, func() -> void: St.save())
 				"gift":
 					Opening.opening_gift()
 					g.sound.play("linked")
@@ -269,7 +268,7 @@ static func opening(g: Node, what: String, with: Dictionary) -> void:
 					Opening.opening_end()
 					if with.k == "guild":
 						# (To the Guild Master, who has something to say; or to the guild's page.)
-						if g.streets and Ui.town == "walk":
+						if g.streets and Ui.walks():
 							Ui.tab = "town"
 							g.draw()
 							return g.streets.see("wild")
@@ -328,7 +327,7 @@ static func creator(g: Node, what: String, with: Dictionary) -> void:
 			return
 		"dice": Start.hero.name = Acts.hero_name()
 		"h": Start.hero_set(with.k, with.v)
-		"appearance": Start.looks_open(Start.hero, func() -> void: pass)
+		"appearance": Start.looks_open(Start.hero, true)
 		"later", "away":
 			if what == "away":
 				return
@@ -400,7 +399,7 @@ static func champion(g: Node, what: String, with: Dictionary) -> void:
 		"back":
 			Ui.ugrid = true
 			Ui.usw = false
-		"looks": Start.looks_open(c, func() -> void: pass)
+		"looks": Start.looks_open(c)
 		"tab":
 			Ui.utab = with.k
 			Ui.imsg = ""
@@ -609,7 +608,7 @@ static func tax(g: Node, what: String, with: Dictionary) -> void:
 		var work := Front.can_earn(list)
 		Tax.tax_told(list)
 		if work:
-			to_work(list)
+			to_work(g, list)
 	else:
 		return
 	g.since = Time.get_ticks_msec()
@@ -617,10 +616,11 @@ static func tax(g: Node, what: String, with: Dictionary) -> void:
 
 
 ## To a place with work to give, when someone has none.
-static func to_work(list: Array) -> void:
+static func to_work(g: Node, list: Array) -> void:
 	var free := Wild.job_eligible()
 	if not list.any(func(c: Dictionary) -> bool: return free.any(func(x: Dictionary) -> bool: return is_same(x, c))):
 		return
+	g.rooms.leave()
 	Ui.view = "game"
 	Ui.wsel = -1
 	Ui.dsel = -1

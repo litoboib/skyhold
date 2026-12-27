@@ -83,7 +83,7 @@ static func pack(key: String) -> void:
 static func guild() -> Dictionary:
 	var out := [C.title(t("guild.title"), Work.back("wdb"))]
 	var all := St.all_c()
-	if Ui.town != "walk" and all:
+	if not Ui.walks() and all:
 		out.append_array(Work.moment("sq.name.guild", "sq.title.guild", Moments.thirty_lines(Work.walker(all).name), "wdt"))
 	out.append(C.words(t("guild.about"), true))
 	var team: Array = St.S.champs

@@ -99,6 +99,7 @@ func _ready() -> void:
 	CoreState.set_saver = Prefs.keep
 	JoinTown.join()
 	Ui.town = Prefs.SET.get("town", "walk")
+	Ui.solid = solid
 	stage.asked.connect(_asked)
 	stage.set_text_size(Prefs.text_size())
 	Hooks.on("redraw", draw)
@@ -125,10 +126,20 @@ func _build_town() -> void:
 	wait.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 10)
 	for i in 3:
 		await get_tree().process_frame
-	streets = Streets.new(self)
-	add_child(streets)
-	move_child(streets, 0)
+	var town := Streets.new(self)
+	add_child(town)
+	move_child(town, 0)
+	# (Nothing is tapped meanwhile: the start screen is only a picture over the town being drawn.)
+	var hold := Control.new()
+	stage.add_child(hold)
+	hold.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	await town.draw_once()
+	hold.queue_free()
 	wait.queue_free()
+	streets = town
+	if fights.on() or rooms.on():
+		streets.make_room(true)
+		get_viewport().disable_3d = false
 	draw()
 
 
@@ -270,7 +281,7 @@ func _show_page() -> void:
 				if Ui.tw_back and not Ui.msel:
 					Ui.tw_back = false
 					Ui.town = "walk"
-				walks = Ui.town == "walk" and streets != null and St.S.get("started", false)
+				walks = streets != null and Ui.walks()
 				if walks:
 					stage.show_page("street", streets.state(), true)
 				else:

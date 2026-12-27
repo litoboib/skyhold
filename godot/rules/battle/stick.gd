@@ -129,7 +129,7 @@ static func picture() -> void:
 	elif R.t - m.last >= EVERY or R.lead != m.leader or R.dest == null:
 		var before: Variant = R.dest
 		nudge(dir[0], dir[1])
-		# Reaching a monster can issue a focus order instead of a new destination.
+		# (There is no way there: nothing was ordered.)
 		if R.dest == null or is_same(before, R.dest):
 			_end(true)
 			return
@@ -160,4 +160,4 @@ static func nudge(dx: float, dy: float) -> void:
 	elif R.ex:
 		Delve.delve_lead()  # (someone living leads, and the fall of the last is told)
 		if R.lead:
-			Delve.delve_tap(R.lead.x + dx * STRIDE, R.lead.y + dy * STRIDE)
+			Delve.delve_tap(R.lead.x + dx * STRIDE, R.lead.y + dy * STRIDE, false, false, true)

@@ -114,7 +114,7 @@ static func _journal(j: Variant) -> bool:
 		and J.is_num(j.get("rep"))
 		and _names(j.get("decor"))
 		and _list(j.get("news"), func(n): return (
-			n is Dictionary and _name(n.get("line")) and J.is_whole(n.get("day"))))
+			n is Dictionary and _name(n.get("line")) and J.is_whole(n.get("day")) and absf(n.day) < 100000000))
 		and _list(j.get("honors"), func(h): return h is Dictionary and _name(h.get("name"))))
 
 

@@ -13,6 +13,7 @@ const Screen := preload("res://ui/screen.gd")
 const D := preload("res://rules/town/data.gd")
 const J := preload("res://rules/town/js.gd")
 const St := preload("res://rules/town/state.gd")
+const Units := preload("res://rules/town/units.gd")
 const Acts := preload("res://rules/town/acts.gd")
 const Lodge := preload("res://rules/town/lodge.gd")
 const Rel := preload("res://rules/core/relationships.gd")
@@ -314,8 +315,8 @@ func nearby(reach: float) -> Dictionary:
 
 
 func _look_round() -> void:
-	# (Someone may have left the town meanwhile.)
-	var all := St.all_c()
+	# (Someone may have left the town meanwhile, or been sent to jail.)
+	var all := Units.free_champions()
 	var here: Array = room.men.filter(func(m: Dictionary) -> bool: return m.c == null or J.has(all, m.c))
 	if here.size() < room.men.size():
 		room.men = here
