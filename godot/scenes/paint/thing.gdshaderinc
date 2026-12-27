@@ -61,6 +61,23 @@ vec4 read(vec2 uv) {
 #define read(uv) texture(picture, uv)
 #endif
 #endif
+#ifdef MELTS
+// A fallen monster falls apart, from the ground up, in flakes with a bright edge.
+uniform float melt = 0.0; // how far: 0 whole, 1 gone
+const vec3 EMBER = vec3(0.12, 0.75, 1.3);
+float dice(vec3 p) {
+	return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+}
+float grain(vec3 p) {
+	vec3 i = floor(p);
+	vec3 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	vec2 o = vec2(0.0, 1.0);
+	vec4 low = mix(vec4(dice(i), dice(i + o.xyx), dice(i + o.xxy), dice(i + o.xyy)), vec4(dice(i + o.yxx), dice(i + o.yyx), dice(i + o.yxy), dice(i + o.yyy)), f.x);
+	vec2 flat_ = mix(low.xz, low.yw, f.y);
+	return mix(flat_.x, flat_.y, f.z);
+}
+#endif
 varying vec3 at;
 varying vec3 up;
 varying float far;
@@ -108,6 +125,15 @@ void vertex() {
 }
 
 void fragment() {
+#ifdef MELTS
+	float left = 1.0;
+	if (melt > 0.0) {
+		left = grain(at * 15.0) * 0.72 + clamp(at.y, 0.0, 1.0) * 0.28 - melt * 1.12 + 0.1;
+		if (left < 0.0) {
+			discard;
+		}
+	}
+#endif
 #ifdef CASTS
 	if ((CAMERA_VISIBLE_LAYERS & 1u) == 0u) {
 		float a = floor(clamp(deep, 0.0, 0.99999) * 16777216.0);
@@ -193,6 +219,9 @@ void fragment() {
 #ifdef GLOWS
 	light += glow;
 #endif
+#endif
+#ifdef MELTS
+	light += EMBER * smoothstep(0.1, 0.0, left) * step(0.0001, melt);
 #endif
 #ifdef RAW
 	vec3 shown = as_shown(clamp(light, 0.0, 1.0));

@@ -35,6 +35,10 @@ var _prayer: Variant = null
 var _owed := 0.0
 var _dim := 0.0
 var _still := false
+var _dead_for := 0.0  # seconds since it fell
+var _seen_up := false  # they have seen it alive
+var _melted := 0.0
+var _parts: Array[MeshInstance3D] = []  # all it is made of (found as it first falls apart)
 var _recline := -1.0
 var _sat := 0.0
 var _whirled := false
@@ -174,6 +178,8 @@ func _board() -> void:
 
 ## Moves, turns and lights the figure to match o. dt, gone: seconds of the clock, and of the battle.
 func step(dt: float, gone: float) -> void:
+	if monster:
+		_fall_apart(gone)
 	if _still:
 		if o.dead:
 			return
@@ -208,7 +214,7 @@ func step(dt: float, gone: float) -> void:
 	body.rotation.y += left * minf(1, dt * (GAIT.gaze if to != _yaw else (GAIT.turn if calm else 14.0)))
 	_shine()
 	if monster:
-		# A fallen monster darkens where it lies, so that the living stand out.
+		# A fallen monster darkens a little as it falls, so that the living stand out.
 		if _dim and not o.dead:
 			_darken(0)
 		elif o.dead and _dim < 1:
@@ -278,6 +284,63 @@ func _shine() -> void:
 		_beast.paint.set_shader_parameter("glow", by + (Vector3.ZERO if o.dead else _beast.glow))
 	else:
 		_figure.gleam(by)
+
+
+## A monster that falls lies a moment, then falls apart into sparks and leaves a crystal (the owner's wish, 27 December
+## 2026). [when it begins, how long that takes], and the same for a boss, in seconds.
+const APART := [[0.9, 1.1], [1.9, 1.8]]
+
+
+static func _apart_of(g: Dictionary) -> Array:
+	return APART[1 if Fray.yes(g.get("boss")) else 0]
+
+
+## So long after it fell the crystal shows.
+static func crystal_after(g: Dictionary) -> float:
+	var a := _apart_of(g)
+	return a[0] + a[1] * 0.6 if Fray.moves else 0.3
+
+
+## Nothing of it is left.
+func is_gone() -> bool:
+	return _melted >= 1
+
+
+func _fall_apart(gone: float) -> void:
+	if not o.dead:
+		if _melted:
+			_melt(0)
+		_seen_up = true
+		_dead_for = 0
+		return
+	if _melted >= 1:
+		return
+	# (Found lying there: it fell where nobody saw it.)
+	if not _seen_up:
+		_melt(1)
+		return
+	var a := _apart_of(o)
+	if not _dead_for:
+		_battle.over.loot.leave(o, crystal_after(o))
+	var was := _dead_for
+	_dead_for += maxf(gone, 1e-4)
+	if was < a[0] and _dead_for >= a[0]:
+		_battle.effects.play("g:gone-boss" if Fray.yes(o.get("boss")) else "g:gone", "hit", Vector2(o.x, o.y))
+	var to := Fray.unit((_dead_for - a[0]) / a[1])
+	if to:
+		_melt(to if Fray.moves else 1.0)
+
+
+func _melt(to: float) -> void:
+	_melted = to
+	if _parts.is_empty():
+		for m: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
+			_parts.append(m)
+	for m in _parts:
+		if m.material_override == Paint.shade():
+			m.visible = to < 0.5
+		else:
+			(m.material_override as ShaderMaterial).set_shader_parameter("melt", to)
 
 
 func _darken(to: float) -> void:

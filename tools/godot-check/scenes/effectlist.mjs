@@ -34,6 +34,8 @@ const file = new URL('../../../godot/scenes/effects/effects.json', import.meta.u
     ['g:fuse', "The powder goblin's keg bursts"],
     ['g:chant', "The goblin shaman's chant is finished"],
     ['g:snare', "The kobold's snare closes"],
+    ['g:gone', 'A fallen monster falls apart into sparks'],
+    ['g:gone-boss', 'A fallen boss falls apart into sparks'],
   ],
   out = Object.fromEntries(all.map(([id, name]) => [id, { ...had[id], name }])),
   gone = Object.keys(had).filter(id => !out[id]);

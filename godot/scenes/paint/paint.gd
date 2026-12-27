@@ -6,6 +6,8 @@ const SHADE := 2  ## the layer only the sun's camera sees: copies that throw sha
 
 ## While a battle is being made: what is painted takes its light (light.gdshaderinc, NIGHT).
 static var night := false
+## While a monster is being made: what is painted can fall apart (thing.gdshaderinc, MELTS).
+static var melts := false
 
 static var _shaders := {}
 static var _shade: ShaderMaterial
@@ -32,6 +34,8 @@ static func make(what: Dictionary) -> ShaderMaterial:
 		lines.append("#define SEE_THROUGH")
 	if night:
 		lines.append("#define NIGHT")
+	if melts:
+		lines.append("#define MELTS")
 	lines.insert(1, "render_mode %s;" % ", ".join(modes))
 	for piece: Array in [
 		["picture", "PICTURE"],

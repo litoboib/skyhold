@@ -65,6 +65,7 @@ func heard(kind: String, a: Array) -> void:
 
 
 func step(dt: float) -> void:
+	loot.step(dt * Fray.num(Fray.R, "speed", 1))
 	var size := get_viewport().get_visible_rect().size
 	_edges.material.set_shader_parameter("size", size)
 	_rain(dt, size)

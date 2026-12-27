@@ -29,8 +29,10 @@ func _get_or_make(o: Dictionary, monster: bool) -> Fighter:
 	var id := Fray.id(o)
 	if not _all.has(id):
 		Paint.night = true
+		Paint.melts = monster
 		var f := Fighter.new(_battle, o, monster)
 		Paint.night = false
+		Paint.melts = false
 		add_child(f)
 		_all[id] = f
 	return _all[id]
@@ -66,7 +68,7 @@ func step(dt: float, gone: float) -> void:
 			_first = false
 		keep[Fray.id(g)] = true
 		f.step(dt, gone)
-		f.visible = not g.get("risen") and not (g.dead and f.look.get("ghost")) and _seen(f.position, light, 1.6 if g.get("boss") else 1.0)
+		f.visible = not g.get("risen") and not f.is_gone() and _seen(f.position, light, 1.6 if g.get("boss") else 1.0)
 	# Now and then: who is out of sight but still there, and who may soon be seen.
 	_wait = (_wait + 1) % 4
 	if not _wait:
