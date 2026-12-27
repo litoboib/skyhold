@@ -38,7 +38,9 @@ import {
   useWhy,
   wornFor,
 } from './inventory.js';
-import { figLater, figMount } from './fig3d.js';
+import { figItem, figLater, figMount, figReady, figWhenReady } from './fig3d.js';
+import { packOf } from './gearmodels.js';
+import { askPack } from './town3dart.js';
 import { flatFace } from './flatface.js';
 import { heroTag } from './hero.js';
 import { isOut } from './wildgate.js';
@@ -130,8 +132,12 @@ export function dollHtml() {
         },
       ],
     }),
+    pickedItem(c),
   );
 }
+/** The piece picked in the bag or the stash. */
+const pickedItem = (/** @type {Champion} */ c) =>
+  UI.isel ? (UI.isel.src === 'inv' ? c.inv || [] : S.stash)[UI.isel.i] : null;
 /**
  * The right side: what they have to spend and the ✕ on top, the list and what can be done in the
  * middle, the tabs beneath.
@@ -153,9 +159,10 @@ export const gridHtml = (/** @type {string} */ cells, /** @type {number} */ coun
 /**
  * The page itself, the same in town and on a trip (js/packview.js): who to pick along the top,
  * number at of them in the middle with their gear around them, and what they carry on the right.
- * @param {Champion[]} who @param {number} at @param {string} right
+ * (big: the piece they look at, shown large in the champion's place.)
+ * @param {Champion[]} who @param {number} at @param {string} right @param {any} [big]
  */
-export function dollPage(who, at, right) {
+export function dollPage(who, at, right, big) {
   const c = who[at],
     pick = who
       .map((y, j) => {
@@ -167,12 +174,28 @@ export function dollPage(who, at, right) {
     col = (/** @type {string[]} */ ks) => ks.map(s => slotBtn(c, s, label[s] || s)).join('');
   const { hp, atk, def } = stats(c),
     regen = eqBonus(c).regen;
-  return `<div class="dwrap"><div class="dleft"><div class="dhead"><div class="dname"><b>${heroTag(c)}${c.name}</b><small>${t('inv.lvRole', { lv: c.lv || 1, role: c.cls || (c.sskills || []).join(', ') || ROLE[c.role] })}</small></div><div class="dpick" role="group" aria-label="${t('inv.who')}">${pick}</div></div><div class="doll"><div class="dcol">${col(DOLL.left)}</div><div class="dfig cfig" style="--rc:${RCOL[c.role] || '#8a7458'}"><span class="cfb">${cardPic(c)}</span><div class="dstat">${t('inv.stats', { hp, atk, def })}${regen ? ' · ' + t('inv.regenStat', { n: '+' + regen, s: GEAR_REGEN.every }) : ''}</div></div><div class="dcol two">${col(DOLL.right)}</div></div></div><div class="dright">${right}</div></div>`;
+  return `<div class="dwrap"><div class="dleft"><div class="dhead"><div class="dname"><b>${heroTag(c)}${c.name}</b><small>${t('inv.lvRole', { lv: c.lv || 1, role: c.cls || (c.sskills || []).join(', ') || ROLE[c.role] })}</small></div><div class="dpick" role="group" aria-label="${t('inv.who')}">${pick}</div></div><div class="doll"><div class="dcol">${col(DOLL.left)}</div>${big ? bigHtml(big, c) : `<div class="dfig cfig" style="--rc:${RCOL[c.role] || '#8a7458'}"><span class="cfb">${cardPic(c)}</span><div class="dstat">${t('inv.stats', { hp, atk, def })}${regen ? ' · ' + t('inv.regenStat', { n: '+' + regen, s: GEAR_REGEN.every }) : ''}</div></div>`}<div class="dcol two">${col(DOLL.right)}</div></div></div><div class="dright">${right}</div></div>`;
 }
-/** Champion c's live figure on such a page, in place of the picture. */
-export function dollFigure(/** @type {HTMLElement} */ el, /** @type {Champion} */ c) {
+// Piece it, large, where the champion stands: its picture, until its own model takes its place.
+const bigHtml = (/** @type {any} */ it, /** @type {Champion} */ c) =>
+  `<div class="dfig cfig dbig" style="--rc:${isCon(it) ? '#8a7458' : gradeOf(it).col}"><span class="cfb">${itemPic(it)}</span><button type="button" class="dx" data-big="close" aria-label="${t('inv.back', { name: c.name })}">✕</button></div>`;
+/**
+ * Champion c's live figure on such a page, in place of the picture; or the model of the piece they
+ * look at (big), if it has one: as soon as it has been downloaded.
+ */
+export function dollFigure(
+  /** @type {HTMLElement} */ el,
+  /** @type {Champion} */ c,
+  /** @type {any} */ big,
+) {
   const fig = /** @type {HTMLElement | null} */ (el.querySelector('.dfig'));
-  if (fig && figMount(fig, c)) fig.querySelector('.cfb')?.remove();
+  if (!fig || !(big ? figItem(fig, big) : figMount(fig, c))) {
+    const again = () => void (fig?.isConnected && dollFigure(el, c, big));
+    if (big && packOf(big)) figReady() ? askPack(packOf(big), again) : figWhenReady(again);
+    return;
+  }
+  fig.querySelector('.cfb')?.remove();
+  if (big) fig.insertAdjacentHTML('beforeend', `<div class="dstat">${t('inv.turn')}</div>`);
 }
 /** @param {HTMLElement} el */
 export function bindDoll(el) {
@@ -196,8 +219,14 @@ export function bindDoll(el) {
     };
   });
   bindInv(el);
+  const shut = /** @type {HTMLElement | null} */ (el.querySelector('[data-big]'));
+  if (shut)
+    shut.onclick = () => {
+      UI.isel = null;
+      draw();
+    };
   const u = allUnits()[UI.usel];
-  if (u) dollFigure(el, u.c);
+  if (u) dollFigure(el, u.c, pickedItem(u.c));
 }
 
 // ---------- Gear buttons and actions (rules in inventory.js) ----------
@@ -248,11 +277,7 @@ export const invActs = (/** @type {Champion} */ c) =>
   repairButton(Object.values(c.eq || {}), true) + pickedActs(c);
 // The picked piece, what can be done with it, and what the last tap did ('' when there is neither).
 function pickedActs(/** @type {Champion} */ c) {
-  const it = UI.isel
-      ? UI.isel.src === 'inv'
-        ? (c.inv || [])[UI.isel.i]
-        : S.stash[UI.isel.i]
-      : null,
+  const it = pickedItem(c),
     worn = wornFor(c, it);
   return `${
     it

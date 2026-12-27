@@ -1,5 +1,7 @@
 import { GROWN } from './stonebridge.js';
 import { regalia, outfitKey } from './regalia.js';
+import { drawnAs } from './gearmodels.js';
+import { modelHere, wearModels } from './wornmodels.js';
 import { lookBody, fitLook, lookKey } from './atelier.js';
 // Champions as animated figures, for every 3D view (js/town3d.js has what they share); those with
 // a model of their own are in js/town3drig.js.
@@ -88,7 +90,8 @@ const T3HELD = {
 // thumb along z). The pieces share their geometry and materials with the kit. A champion's own
 // rigged model passes its hand bones and k, the size of one of the usual figure's hand units in
 // its own (Meshy and Mixamo skeletons hold their hands the same way, at another scale).
-/** @param {{ r: string, l: string, k: number, grip?: number[], shield?: number }} [hands] */
+/** @param {{ r: string, l: string, k: number, grip?: number[], shield?: number, mats?: any[],
+ *   stand?: { r: import('three').Quaternion, l: import('three').Quaternion } }} [hands] */
 export function t3Arm(o, c, hands = { r: 'hand_r', l: 'hand_l', k: 1 }) {
   have(T3);
   if (c.role === 'healer' && !lookBody(c) && hands.r === 'hand_r') {
@@ -125,13 +128,16 @@ export function t3Arm(o, c, hands = { r: 'hand_r', l: 'hand_l', k: 1 }) {
       b.add(g);
     };
   regalia(o, c, hands);
-  const main = eq.main && T3HELD[eq.main.b || eq.main.k];
+  wearModels(o, c, hands);
+  // (The usual piece for item it: none where its own model has just been put on.)
+  const piece = it => !modelHere(it) && T3HELD[drawnAs(it)],
+    main = piece(eq.main);
   if (main) put(hands.r, main[0], main[1], hands.grip || [1.22, 0, 0], [-0.03, 0.09, 0]);
   const off = eq.off;
-  const second = off && T3HELD[off.b || off.k];
+  const second = piece(off);
   if (second)
     put(hands.l, second[0], second[1], hands.grip || [Math.PI / 2, 0, 0], [-0.03, 0.09, 0]);
-  if (off && (off.k === 'shield' || off.b === 'buckler'))
+  if (off && (off.k === 'shield' || off.b === 'buckler') && !modelHere(off))
     put(
       hands.l,
       'p:Shield_Wooden',

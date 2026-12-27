@@ -123,6 +123,8 @@ import * as m_trollview from './trollview.js';
 import * as m_warchief from './warchief.js';
 import * as m_warchiefview from './warchiefview.js';
 import * as m_ownarms from './ownarms.js';
+import * as m_gearmodels from './gearmodels.js';
+import * as m_wornmodels from './wornmodels.js';
 import * as m_ownmoves from './ownmoves.js';
 import * as m_fightkit from './fightkit.js';
 import * as m_gather from './gather.js';
@@ -427,6 +429,8 @@ for (const m of [
   m_warchief,
   m_warchiefview,
   m_ownarms,
+  m_gearmodels,
+  m_wornmodels,
   m_ownmoves,
   m_fightkit,
   m_gather,

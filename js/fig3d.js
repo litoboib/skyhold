@@ -3,7 +3,8 @@ import { lookKey } from './atelier.js';
 // A champion's 3D figure on a little stage of its own: a still picture for the Champions cards
 // (figPic), and a live figure that idles and turns under a finger on a champion's page and in
 // their inventory (figMount). The figure is the one they walk the town in (town3dfig.js), so
-// what they hold shows; their own picture (PORTRAIT, a legend's art) wins on the cards.
+// what they hold shows; their own picture (PORTRAIT, a legend's art) wins on the cards. A piece of
+// gear with a model of its own stands there too, large (figItem).
 // It has its own small renderer, so drawing it never disturbs the town or a battle.
 import { have } from './core.js';
 import { turnShown } from './dom.js';
@@ -15,6 +16,8 @@ import { T3Q, t3Arm, t3Body, t3Hair, t3QFig, t3Size } from './town3dfig.js';
 import { t3CustomOf, t3Own } from './town3drig.js';
 import { RCOL } from './raid.js';
 import { isOutline } from './square3doutline.js';
+import { GEAR3D } from './gearmodels.js';
+import { itemModel, modelHere } from './wornmodels.js';
 
 const FIG = {
   w: 180, // the stage picture, in pixels (cards show it smaller)
@@ -26,7 +29,7 @@ const FIG = {
   turn: 0.012, // radians turned per pixel a finger drags
 };
 /**
- * @typedef {{ key: string, g: any, mixer: any }} Fig
+ * @typedef {{ key: string, g: any, mixer: any, size?: import('three').Vector3 }} Fig
  * @typedef {{ ren: any, scene: any, cam: any, fig: Fig | null, yaw: number, raf: number,
  *   host: HTMLElement | null, c: Champion | null, last: number, broken: boolean,
  *   soon: { drawn: WebGLSync | null, looks: number } | null }} Stage
@@ -67,6 +70,8 @@ const pending = new Set();
 
 // How many frames the live figure (on a champion's page) has drawn: tests wait for the first.
 export const FIG_SHOWN = { n: 0 };
+/** What stands on the stage now, and how far it is turned (for tests). */
+export const figNow = () => ST && { fig: ST.fig, yaw: ST.yaw, live: !!ST.host };
 // True once the town's 3D art has loaded (the figures come from it); false without 3D.
 export function figReady() {
   if (ST && ST.broken) return false;
@@ -428,22 +433,64 @@ export function figMount(/** @type {HTMLElement} */ host, /** @type {Champion} *
     const s = pose(c);
     if (s.c !== c) s.yaw = -0.35;
     s.c = c;
-    s.host = host;
-    const cv = s.ren.domElement;
-    if (cv.parentNode !== host) host.appendChild(cv);
-    const r = host.getBoundingClientRect(),
-      dpr = Math.min(2, window.devicePixelRatio || 1),
-      w = Math.max(60, Math.round(r.width)),
-      h = Math.max(90, Math.round(r.height));
-    s.ren.setPixelRatio(dpr);
-    s.ren.setSize(w, h, false);
-    s.cam.aspect = w / h;
-    s.cam.zoom = Math.min(1, w / h / 0.52); // (a narrow place shows the arms too)
+    const wide = fill3d(s, host);
+    s.cam.zoom = Math.min(1, wide / 0.52); // (a narrow place shows the arms too)
     s.cam.updateProjectionMatrix();
-    if (!s.raf) s.raf = requestAnimationFrame(tick);
     return true;
   } catch (e) {
     console.warn('A champion figure could not be shown:', e);
+    return false;
+  }
+}
+// The stage's picture fills host and goes on being drawn there; gives its width over its height.
+function fill3d(/** @type {Stage} */ s, /** @type {HTMLElement} */ host) {
+  s.host = host;
+  const cv = s.ren.domElement;
+  if (cv.parentNode !== host) host.appendChild(cv);
+  const r = host.getBoundingClientRect(),
+    dpr = Math.min(2, window.devicePixelRatio || 1),
+    w = Math.max(60, Math.round(r.width)),
+    h = Math.max(90, Math.round(r.height));
+  s.ren.setPixelRatio(dpr);
+  s.ren.setSize(w, h, false);
+  if (!s.raf) s.raf = requestAnimationFrame(tick);
+  return (s.cam.aspect = w / h);
+}
+/**
+ * Shows item it's own model in host, as large as it fits; a finger turns it. Gives false (and shows
+ * nothing) if it has none, or it is not here yet. The next champion shown takes its place.
+ */
+export function figItem(/** @type {HTMLElement} */ host, /** @type {any} */ it) {
+  if (document.querySelector('#atelier[open]') || !figReady() || !modelHere(it)) return false;
+  try {
+    const s = stage(),
+      key = 'item|' + it.b;
+    if (s.fig?.key !== key) {
+      clear(s);
+      const g = new THREE.Group(),
+        m = itemModel(it);
+      m.rotation.y = ((GEAR3D[it.b].show || 0) * Math.PI) / 2;
+      m.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(m),
+        size = box.getSize(new THREE.Vector3());
+      m.position.sub(box.getCenter(new THREE.Vector3()));
+      g.add(m);
+      s.scene.add(g);
+      s.fig = { key, g, size, mixer: { update() {}, stopAllAction() {} } };
+      s.yaw = -0.35;
+    }
+    s.c = null;
+    const wide = fill3d(s, host),
+      { x, y, z } = s.fig?.size || new THREE.Vector3(1, 1, 1),
+      // (Turned about, it needs room for its widest side.)
+      far = (Math.max(y, Math.max(x, z) / wide) * 0.57) / Math.tan((s.cam.fov * Math.PI) / 360);
+    s.cam.position.set(0, far * 0.06, far + Math.max(x, z) / 2);
+    s.cam.lookAt(0, 0, 0);
+    s.cam.zoom = 1;
+    s.cam.updateProjectionMatrix();
+    return true;
+  } catch (e) {
+    console.warn('A model could not be shown:', e);
     return false;
   }
 }
@@ -455,6 +502,7 @@ function tick(/** @type {number} */ now) {
   if (!s.host || !s.host.isConnected || s.host.closest('[hidden]') || !s.fig || s.broken) {
     s.host = null;
     s.cam.zoom = 1;
+    if (!s.c) clear(s); // (gear is not kept: the next to be shown is a champion)
     // The stage goes back to the picture size, for the cards.
     s.ren.setPixelRatio(1);
     s.ren.setSize(FIG.w, FIG.h, false);
@@ -462,6 +510,8 @@ function tick(/** @type {number} */ now) {
     s.cam.updateProjectionMatrix();
     return;
   }
+  // The model of something they wear has come (js/wornmodels.js): they are drawn anew.
+  if (s.c && s.fig.key !== figKey(s.c)) return void figMount(s.host, s.c);
   if (!turnShown() && now - s.last >= 1000 / FIG.fps - 2) {
     // Settings > Animations off: the figure stands still.
     if (SET.anim !== false) s.fig.mixer.update(Math.min(0.1, (now - s.last) / 1000));

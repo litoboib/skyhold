@@ -585,6 +585,35 @@
   text-shadow: 0 1px 3px #000;
   font-size: min(12px * var(--ts, 1), 15px);
 }
+/* A piece of gear, large, in the champion's place: its grade glows behind it. */
+.dollv .dbig {
+  background:
+    radial-gradient(
+      60% 48% at 50% 48%,
+      color-mix(in srgb, var(--rc) 38%, transparent),
+      transparent
+    ),
+    radial-gradient(42% 7% at 50% 90%, #0009, transparent),
+    radial-gradient(
+      58% 11% at 50% 91%,
+      #6a5238 0 62%,
+      #3a2c1e 64% 78%,
+      #20170f 80% 97%,
+      transparent
+    );
+}
+.dbig .cfb {
+  inset: 8px 8px 20px;
+}
+.dbig .dx {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 1;
+  border-color: var(--edge);
+  background: #14100ce0; /* (the red one closes the whole page) */
+  box-shadow: none;
+}
 /* Over a drawn champion's shirt, which may be white (js/flatface.js). */
 .dfig:has(img.flat) .dstat {
   padding: 3px 0 2px;

@@ -6,6 +6,8 @@ import { SQV } from './square3d.js';
 import { takeFile } from './square3dbuild.js';
 import { PACKS } from './packs.js';
 import { squeeze } from './squeeze3d.js';
+import { GEAR3D, packOf } from './gearmodels.js';
+import { MONSTERS_CARRY } from './ownarms.js';
 import { T3 } from './town3d.js';
 
 // Where each model in js/packs.js is downloaded from: the installable app lists its copies
@@ -20,6 +22,26 @@ export function packUrls() {
   if (w.SKYHOLD_PACKS) return w.SKYHOLD_PACKS;
   if (typeof __BUILD__ !== 'undefined') return {};
   return Object.fromEntries(Object.keys(PACKS).map(n => [n, 'assets/packs/' + n + '.glb']));
+}
+// Models asked for one by one: what champions wear (js/wornmodels.js).
+const PACKLINE = {
+  /** those somebody wears or looks at now: they come before the rest */
+  wanted: /** @type {Set<string>} */ (new Set()),
+  /** when one did not come (performance.now): asked for again after a while */
+  missed: /** @type {Record<string, number>} */ ({}),
+  again: 60000,
+  /** who waits for which @type {Record<string, (() => void)[]>} */
+  then: {},
+  get: /** @type {((n: string) => void) | null} */ (null),
+};
+/** Has model n downloaded, once, if it is not here. then: called when it has come.
+ * @param {string} n @param {() => void} [then] */
+export function askPack(n, then) {
+  if (T3?.rigs?.[n]) return then?.();
+  if (then) (PACKLINE.then[n] ||= []).push(then);
+  const first = !PACKLINE.wanted.has(n);
+  PACKLINE.wanted.add(n);
+  if (first || performance.now() - PACKLINE.missed[n] > PACKLINE.again) PACKLINE.get?.(n);
 }
 // Decodes the packed models (js/assets3d.js) and keeps each kit piece as a list of
 // geometry + material pairs, lit (the kit ships unlit materials) and with crisp texels.
@@ -149,6 +171,7 @@ export function t3LoadAll() {
           cx: (box.min.x + box.max.x) / 2,
           cz: (box.min.z + box.max.z) / 2,
         };
+        for (const then of PACKLINE.then[n]?.splice(0) || []) then();
       } catch (e) {
         console.warn('Custom model ' + n + ' could not be used:', e);
       }
@@ -161,16 +184,31 @@ export function t3LoadAll() {
     // PACK_WAIT ms so a slow connection never holds the view back (the champion keeps the usual
     // body until it arrives). The view waits only for those one of your champions has; the others
     // come once what stands around your champion in town is here.
+    // What champions wear comes early too, but nothing waits for it: the usual piece stands in. Gear
+    // no monster carries is asked for only once somebody wears it (askPack).
     // (The app's list also holds the town's models, town-*, which js/square3dbuild.js loads itself.)
-    packs = Object.entries(packUrls())
-      .filter(([n]) => !n.startsWith('town-'))
-      .map(([n, url]) => {
+    urls = packUrls(),
+    coming = /** @type {Record<string, Promise<void>>} */ ({}),
+    get = (/** @type {string} */ n, first = false) =>
+      (coming[n] ||= takeFile(n, urls[n], () => (first || PACKLINE.wanted.has(n) ? -1 : SQV.near))
+        .then(file => loader.parseAsync(file, ''))
+        .then(rig(n), e => {
+          failed(n)(e);
+          PACKLINE.missed[n] = performance.now();
+          delete coming[n];
+        })),
+    gear = new Set(Object.values(GEAR3D).map(g => g.pack)),
+    worn = new Set(allC().flatMap(c => Object.values(c.eq || {}).map(packOf))),
+    packs = Object.keys(urls)
+      .filter(n => !n.startsWith('town-'))
+      .map(n => {
+        if (worn.has(n)) PACKLINE.wanted.add(n);
+        else if (gear.has(n) && !MONSTERS_CARRY.has(n) && !PACKLINE.wanted.has(n)) return null;
         const has = !PACKS[n] || allC().some(c => rigOf(c) === n),
-          come = takeFile(n, url, () => (has ? -1 : SQV.near))
-            .then(file => loader.parseAsync(file, ''))
-            .then(rig(n), failed(n));
+          come = get(n, has);
         return has && Promise.race([come, new Promise(ok => setTimeout(ok, PACK_WAIT))]);
       });
+  PACKLINE.get = n => urls[n] && void get(n);
   view.mats = mats;
   // Clips are packed as 16-bit integers in base64 (scripts/pack3d.mjs): times in milliseconds,
   // rotations × 32767, positions in millimetres.

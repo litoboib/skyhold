@@ -107,6 +107,7 @@ export function packDraw() {
   ensureInv(u.c);
   const { weight, capacity, heavy } = loadInfo(R),
     list = found() ? R.mist.gear : u.c.inv,
+    big = P.tab === 'made' ? null : list[P.pick],
     why = changeWhy(R, u),
     most = kitsMost(R),
     kits = manyOf(P.kits, most),
@@ -150,6 +151,7 @@ export function packDraw() {
     R.units.map((/** @type {any} */ x) => x.c),
     P.who,
     right,
+    big,
   );
   // (Whether the figures are ready is part of it: they may come while the pack is open.)
   const key = html + figReady();
@@ -171,7 +173,7 @@ export function packDraw() {
   });
   qs(panel, '.dpick').scrollLeft = side;
   all()[focus]?.focus({ preventScroll: true });
-  dollFigure(panel, u.c);
+  dollFigure(panel, u.c, big);
 }
 
 /** One listener for the whole pack: what is in it is drawn anew all the time. */
@@ -190,6 +192,7 @@ export function packBind(/** @type {() => void} */ hud) {
     const d = b.dataset,
       u = R.units[P.who];
     if (b.id === 'rpackx') packToggle(false);
+    else if (d.big) P.pick = -1;
     else if (d.craft) {
       // (The second tap of a double tap makes no more.)
       if (!R.speed || tapRepeats()) return;
