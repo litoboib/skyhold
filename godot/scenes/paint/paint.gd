@@ -18,6 +18,7 @@ static var _shade: ShaderMaterial
 ## open: no shadow falls on it. fogged: dark where the party has not been. hole: opens before the leader.
 ## ground: a battle's flat ground, `whole` its size (with fogged).
 ## joined: several things in one mesh, each with its picture. casts: it throws its own shadow (also on SHADE).
+## beside: its picture is this many side by side, and each copy says which is its own.
 ## ghost: see-through, but hides what is behind its own front. skin: a monster's, which takes bone and dye.
 static func make(what: Dictionary) -> ShaderMaterial:
 	var lines: Array[String] = ["shader_type spatial;"]
@@ -55,6 +56,8 @@ static func make(what: Dictionary) -> ShaderMaterial:
 			lines.append("#define " + piece[1])
 	if what.get("cut", 0.0) > 0.0:
 		lines.append("#define CUT %.3f" % what.cut)
+	if what.get("beside"):
+		lines.append("#define BESIDE %.1f" % what.beside)
 	lines.append('#include "res://scenes/paint/%s.gdshaderinc"' % ("dots" if what.get("dots", false) else "thing"))
 	var code := "\n".join(lines)
 	if not _shaders.has(code):

@@ -18,7 +18,7 @@ const SLIP := {
 }
 static var TURN := cos(25 * PI / 180)  # the stick turned further than this: choose again
 ## The models one slips round. Every other one (houses, walls, stairs, the fountain) stops walkers.
-const LITTLE := ["bench", "lamp", "lantern-post", "broken-fence", "mossy-stone", "market-stall", "notice-board", "tree-cypress"]
+const LITTLE := ["market-stall", "notice-board", "tree-cypress"]  # (and Places.SMALL)
 
 # Everything the game draws in town, seen from above: [x, z, half width, half depth, cos and sin of its turn].
 static var _little: Array = []
@@ -50,11 +50,13 @@ static func _things() -> void:
 	if _large:
 		return
 	for p: Array in D.PLACES.placed:
+		if Places.hung(p[0]):
+			continue
 		var o := Places.outline(p[0], p.slice(1))
 		var a: Array = o.corners[0]
 		var b: Array = o.corners[1]
 		var d: Array = o.corners[3]
-		var small := LITTLE.any(func(l: String) -> bool: return p[0].begins_with(l))
+		var small: bool = p[0] in Places.SMALL or LITTLE.any(func(l: String) -> bool: return p[0].begins_with(l))
 		_box(
 			_little if small else _large, o.mid[0], o.mid[1], atan2(a[1] - b[1], b[0] - a[0]),
 			J.hypot(b[0] - a[0], b[1] - a[1]) / 2, J.hypot(d[0] - a[0], d[1] - a[1]) / 2)

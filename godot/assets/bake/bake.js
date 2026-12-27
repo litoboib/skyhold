@@ -115,7 +115,10 @@ async function scenery() {
   await lib.inStreets(page);
   await page.evaluate(require('./page.js'));
   await page.waitForFunction(
-    () => SQ.keepers.length >= KEEPERS.length && SQ.scene.userData.barracks,
+    () =>
+      SQ.keepers.length >= KEEPERS.length &&
+      SQ.scene.userData.barracks &&
+      !Object.keys(SQ.standIns).length, // (a grey shape stands in for each model until it comes)
   );
   const got = await page.evaluate(() => {
     const scene = SQ.scene,
@@ -161,10 +164,14 @@ async function scenery() {
       },
       boards = {},
       trades = {};
-    for (const o of parts.signs)
-      boards[o.name] = Array.from({ length: o.count }, (_, i) =>
-        Array.from(o.instanceMatrix.array.slice(i * 16, i * 16 + 16)),
-      );
+    // (The stall signs are one mesh: where each hangs, and which of the emblems side by side is its own.)
+    const [signs, ...more] = parts.signs;
+    if (more.length) throw new Error('There are more signs than the stalls have');
+    boards.at = Array.from({ length: signs.count }, (_, i) =>
+      Array.from(signs.instanceMatrix.array.slice(i * 16, i * 16 + 16)),
+    );
+    boards.trade = Array.from(signs.geometry.attributes.trade.array);
+    boards.trades = signs.material.map.image.width / 128;
     for (const n of ['smith', 'merchant']) {
       const o = by(n);
       trades[n] = [...o.position.toArray(), o.rotation.y];

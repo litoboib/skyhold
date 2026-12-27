@@ -42,20 +42,22 @@ func _init(of: Town, glow: Texture2D) -> void:
 		var bank := String(part[4]).begins_with("Drifting")
 		_mist.append({node = town.thing(part[0], paint, part[1], false, self), paint = paint, bank = bank})
 	for part in Models.parts(town.model("signs")):
-		var called: String = part[4]
-		called = called.substr(0, called.rfind("-"))
 		var many := MultiMesh.new()
 		many.transform_format = MultiMesh.TRANSFORM_3D
+		many.use_custom_data = true
 		many.mesh = part[0]
 		var spots: Array[Transform3D] = []
-		for m: Array in town.data.boards[called]:
+		for m: Array in town.data.boards.at:
 			var t := Vector3(m[12], m[13], m[14])
 			var basis := Basis(Vector3(m[0], m[1], m[2]), Vector3(m[4], m[5], m[6]), Vector3(m[8], m[9], m[10]))
 			spots.append(Transform3D(basis.orthonormalized(), t))
 		many.instance_count = spots.size()
+		# (All the emblems are one picture, side by side.)
+		for i in spots.size():
+			many.set_instance_custom_data(i, Color(town.data.boards.trade[i], 0, 0, 0))
 		var node := MultiMeshInstance3D.new()
 		node.multimesh = many
-		node.material_override = Models.paint(part, town.data.notes.signs[part[4]])
+		node.material_override = Models.paint(part, town.data.notes.signs[part[4]], {beside = town.data.boards.trades})
 		node.layers = Paint.MAIN
 		add_child(node)
 		_signs.append({many = many, spots = spots})
