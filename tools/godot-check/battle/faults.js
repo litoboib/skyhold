@@ -6,7 +6,11 @@ const fs = require('fs'),
 const ROOT = path.join(__dirname, '../../..');
 // [which battles, which of them (as in battles.js), file, what stands there, what is put in its place]
 const FAULTS = [
-  ['town', 40, 'raidhits', 'if Dice.rand() < line.p:', 'if Dice.rand() < line.p * 0.8:'],
+  ['stick', 24, 'stick', 'ambush or R.lead.dead or', 'ambush or'],
+  ['town', 24, 'raid', 'mist != null or first else', 'mist != null else'],
+  ['town', 40, 'raidhits', 'if g.called or (', 'if ('],
+  ['town', 24, 'raidhits', 'got.size() < kind.get("pieces", 0.0)', 'got.size() < 1'],
+  ['town', 40, 'raidhits', 'return Dice.rand() < l.p)', 'return Dice.rand() < l.p * 0.8)'],
   ['town', 40, 'raidresults', 'loot = R.gear.duplicate()', 'loot = []'],
   ['town', 16, 'raid', 'stars >= 2 else', 'stars >= 1 else'],
   ['town', 40, 'townwalls', '["drum", 75', '["drum", 45'],

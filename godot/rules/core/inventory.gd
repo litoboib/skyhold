@@ -28,11 +28,12 @@ static func pick_w(tab: Dictionary, f: String, ok := Callable()) -> String:
 	return ks[-1]
 
 
+## The item types a gear kind drops as, as a table for pick_w. (Not those only one monster has.)
 static func bases_of(k: String) -> Dictionary:
 	var got := {}
 	for id: String in Tables.BASES:
 		var B: Dictionary = Tables.BASES[id]
-		if B.k == k:
+		if B.k == k and B.get("drop") != 0.0:
 			got[id] = {w = 1.0 if B.get("drop") == null else B.drop}
 	return got
 

@@ -50,7 +50,10 @@ static func goblin_growth(team: Array) -> Dictionary:
 static func _start_town(L: float, mist: Variant) -> void:
 	var RAID := Tables.RAID
 	var M := Combat.mon(L)
-	var grown := {hp = 1.0, atk = 1.0} if mist != null else goblin_growth(State.S.champs)
+	# (Nor on a new town's first journey.)
+	var opening: Variant = State.S.get("opening")
+	var first: bool = opening != null and opening.get("step") == "fight"
+	var grown := {hp = 1.0, atk = 1.0} if mist != null or first else goblin_growth(State.S.champs)
 	var map := RaidMap.level_map(L)
 	if mist != null:
 		TownWalls.no_walls(map)  # (the Mist keeps the land, not the houses)

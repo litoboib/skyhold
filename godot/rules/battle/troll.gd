@@ -236,12 +236,11 @@ static func _on_land(g: F.Body, dx: float, dy: float) -> bool:
 	return x > 0 and x < F.R.w and y > 0 and y < F.R.h
 
 
-## He has fallen: what he guarded is the party's, once the town is won (raidresults.gd).
+## He has fallen: the crystals he guarded are the party's, once the town is won (raidresults.gd).
 static func troll_fell(g: F.Body) -> void:
 	var R := F.R
 	if not is_troll(g) or R.mode != "raid":
 		return
-	R.spoils += 1
 	var n := floorf(RaidResults.win_pays(R.LS) * TROLL.crystals)
 	if not n:
 		return

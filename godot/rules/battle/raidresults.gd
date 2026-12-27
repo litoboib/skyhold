@@ -100,7 +100,8 @@ static func _dungeon_finish(win: bool) -> void:
 			Inventory.stash_add(it)
 		S.gear += 1
 		S.pop += 2
-		for i in int(RAID.drops if town else 1.0) + R.spoils:  # (spoils: troll.gd)
+		# (The goblin town's gear falls from its goblins; a hall's is found at its end.)
+		if not town:
 			loot += Inventory.drop(L)
 		if town:
 			S.liberated = S.get("liberated", 0.0) + 1
@@ -128,7 +129,7 @@ static func _dungeon_finish(win: bool) -> void:
 	var pays := win_pays(L)
 	R.result = told([
 		Text.t("raid.freed" if win and town else "raid.cleared" if win else "raid.beaten", {
-			level = L, n = R.gobs.size(), killed = R.killed, mon = R.mon.to_lower(), drops = RAID.drops,
+			level = L, n = R.gobs.size(), killed = R.killed, mon = R.mon.to_lower(),
 			loot = "🪵%s 🪨%s%s" % [
 				Num.shown(wood), Num.shown(stone), " ◆" + Num.shown(crystals) if crystals else ""
 			],
