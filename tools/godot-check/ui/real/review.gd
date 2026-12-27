@@ -256,6 +256,8 @@ func leads() -> void:
 		g.Taps.act(g, "enter")
 		await rest(0.5)
 		var R: RefCounted = g.F.R
+		for o: RefCounted in R.gobs:  # (or whoever leads next may be killed as well, and then another leads)
+			o.atk = 0.0
 		var first: RefCounted = R.lead
 		var others: Array = R.units.filter(func(m: RefCounted) -> bool: return m != first)
 		var home: Vector2 = g.stage.page.hands.stick.global_position + g.stage.page.hands.stick.home_rect().get_center()
