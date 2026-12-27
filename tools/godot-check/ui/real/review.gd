@@ -352,7 +352,7 @@ func dropped() -> void:
 	var it: Dictionary = load("res://rules/core/inventory.gd").new_item(R.LS, "goblin_shield")
 	var called: String = load("res://rules/core/inventory.gd").grade_name(it)
 	RaidHits.raid_hurt_gob(one, 99999.0, R.lead, "")
-	RaidHits._leave_gear(one, it)
+	RaidHits._leave_gear(one, [it])
 	ok("the battle says what was found (%s)" % R.msg, called in str(R.msg))
 	await game(2.0)
 	await shot("left")
