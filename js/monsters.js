@@ -559,6 +559,7 @@ export const MONSTER = {
     col: '#5d6b4a',
     look: { s: 0.76, tint: [0.75, 0.8, 0.7], pack: 'goblin-knight', tall: 1.08 },
     trick: 'shield',
+    loot: [{ b: 'goblin_shield', p: 0.05 }],
     d: 'Its shield stops most of a blow from the front. Go round behind it.',
   },
   goblin_warchief: {

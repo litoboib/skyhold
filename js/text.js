@@ -880,6 +880,7 @@ export const TEXT = {
     'Level {level} cleared! The champions return with {loot} and a new piece of gear.',
   'raid.beaten':
     'The party was beaten back after defeating {killed} of {n} {mon}. They bring home a quarter of the loot: {loot}.',
+  'raid.foundGear': 'Found {item} · win to keep it',
   'raid.gear': 'Gear found, now in your stash (wear it from Inventory): {items}.',
   'raid.heroic': 'Heroic moments: {moments}',
   'raid.play': 'Play {name}',

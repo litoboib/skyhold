@@ -212,6 +212,16 @@ const DRAW = {
     p('M29 16h6v62l-3 4-3-4zM14 36h36v6H14z', 'b') +
     gem(32, 39, 5) +
     shine('M9 17c0 18 3 34 9 46'),
+  goblin_shield: () =>
+    [0, 45, 90, 135, 180, 225, 270, 315]
+      .map(a => `<g transform="rotate(${a} 32 48)">${p('M28 23L32 16L36 23z')}</g>`)
+      .join('') +
+    `<circle cx="32" cy="48" r="26" fill="url(#c)" stroke="${INK}" stroke-width="1.600"/><circle cx="32" cy="48" r="26" fill="none" stroke="url(#a)" stroke-width="5.500"/><circle cx="32" cy="48" r="23" fill="none" stroke="${INK}" stroke-opacity=".6"/>` +
+    fold('M18 32v32M27 26v44M37 26v44M46 32v32') +
+    p('M12 38h40v4H12zM12 62h40v4H12z') +
+    p('M10 50l5 8 4-5 4 7 5-5 4 7 4-7 5 5 4-7 4 5 5-8c-14 5-30 5-44 0z', '#a8231f') +
+    `<circle cx="32" cy="48" r="8.500" fill="url(#a)" stroke="${INK}" stroke-width="1.600"/>` +
+    shine('M27 44a7 7 0 0 1 6-3'),
   tower_shield: () =>
     p('M10 10c14-6 30-6 44 0v70c-14 10-30 10-44 0z') +
     p('M16 16c10-4 22-4 32 0v60c-10 6-22 6-32 0z', 'c') +
@@ -428,6 +438,7 @@ const LOOK = {
   cloth_shirt: ['shirt', 'cloth', 'leather'],
   sash: ['sash', 'robe', 'gold'],
   basic_belt: ['belt', 'leather', 'steel'],
+  goblin_shield: ['goblin_shield', 'plate', 'leather', 'wood'],
   girdle_strength: ['belt', 'plate', 'gold'],
   band_strength: ['ring', 'steel', 'gold'],
   ring_protection: ['ring', 'silver', 'silver'],

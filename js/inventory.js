@@ -35,10 +35,12 @@ const basesOf = k =>
       .map(([id, B]) => [id, { w: B.drop ?? 1 }]),
   );
 // A random piece of gear for dungeon level L: a kind, then one of its types, a quality and grade.
-export function newItem(L) {
-  const k = pickW(GEAR, 'drop'),
+// (own: always this type, from a monster's own loot table.)
+/** @param {number} L @param {string} [own] */
+export function newItem(L, own) {
+  const k = own ? BASES[own].k : pickW(GEAR, 'drop'),
     tb = basesOf(k),
-    b = Object.keys(tb).length ? pickW(tb, 'w') : null,
+    b = own || (Object.keys(tb).length ? pickW(tb, 'w') : null),
     a = rnd(QUALITY.length),
     g = pickW(GRADE, 'w', G => L >= G.from),
     it = { k, p: 2 + L + a, n: QUALITY[a] + ' ' + (b ? BASES[b].n : GEAR[k].n) };
