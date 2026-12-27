@@ -10,8 +10,8 @@ const KINDS := {
 	rain = {n = 1000, few = 400, run = Vector3(1.6, -13, 0.05), sway = 0.0, size = 0.9, wide = 0.1, color = "d9e8f6", a = 0.85},
 }
 
-static var sparse := false  ## the picture is set to Low: fewer of them (before the town is made)
 var _all := {}
+var _many := {}  # how many there are of each
 var _time := 0.0
 
 
@@ -24,12 +24,21 @@ func _init() -> void:
 		for what: String in ["run", "sway", "size", "wide"]:
 			paint.set_shader_parameter(what, k[what])
 		var node := MeshInstance3D.new()
-		node.mesh = _scattered(k.few if sparse else k.n)
 		node.material_override = paint
 		node.layers = Paint.MAIN
 		node.visible = false
 		add_child(node)
 		_all[kind] = node
+	renew_quality()
+	add_to_group("quality")
+
+
+func renew_quality() -> void:
+	for kind: String in _all:
+		var many: int = KINDS[kind].few if Quality.sparse() else KINDS[kind].n
+		if _many.get(kind) != many:
+			_many[kind] = many
+			_all[kind].mesh = _scattered(many)
 
 
 static func _scattered(n: int) -> ArrayMesh:

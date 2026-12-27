@@ -49,7 +49,6 @@ global uniform sampler2D seen_map : filter_linear, repeat_disable;
 global uniform vec4 seen_fit; // how large the level is, how bright a place stays that was seen before
 #endif
 
-const float SHADE_SIZE = 1024.0;
 
 // The colours of a picture as light.
 vec3 as_light(vec3 c) {
@@ -82,7 +81,7 @@ float sunlit(vec3 at, vec3 n) {
 	if (p.x < 0.004 || p.y < 0.004 || p.x > 0.996 || p.y > 0.996 || p.z > 1.0) {
 		return 1.0;
 	}
-	vec2 q = p.xy * SHADE_SIZE - 0.5;
+	vec2 q = p.xy * vec2(textureSize(shade_map, 0)) - 0.5;
 	ivec2 c = ivec2(floor(q));
 	vec2 f = q - floor(q);
 	float deep = p.z - 0.0006;

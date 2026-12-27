@@ -4,7 +4,6 @@ class_name Light
 extends Node3D
 
 const DEEP := 70.0  ## how far the sun's camera sees (as in shade.gdshader)
-const DOTS := 1024  ## how many dots wide it is
 
 var across := 36.0:  ## how much ground the shadow picture covers
 	set(much):
@@ -13,12 +12,16 @@ var across := 36.0:  ## how much ground the shadow picture covers
 static var _told := {}
 static var _names: Array[Array] = []
 var env := Environment.new()
+var finest := 1024:  ## how many dots wide the shadow picture is at the highest quality
+	set(dots):
+		finest = dots
+		renew_quality()
+## Whether there should be shadows. (There are none all the same where the quality is Low.)
 var shadows := true:
 	set(on):
 		shadows = on
-		_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS if on else SubViewport.UPDATE_DISABLED
-		if not on:
-			tell(&"shade_at", Projection(Vector4.ZERO, Vector4.ZERO, Vector4.ZERO, Vector4(9, 9, 9, 1)))
+		renew_quality()
+var _dots := 1024  # how wide it is now (0: there are no shadows)
 var _view := SubViewport.new()
 var _cam := Camera3D.new()
 var _back := Transform3D.IDENTITY
@@ -30,8 +33,6 @@ func _init() -> void:
 	var world := WorldEnvironment.new()
 	world.environment = env
 	add_child(world)
-	_view.size = Vector2i(DOTS, DOTS)
-	_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	_view.msaa_3d = Viewport.MSAA_DISABLED
 	_view.positional_shadow_atlas_size = 0
 	_view.gui_disable_input = true
@@ -50,6 +51,18 @@ func _init() -> void:
 
 func _ready() -> void:
 	tell(&"shade_map", _view.get_texture())
+	add_to_group("quality")
+	renew_quality()
+
+
+func renew_quality() -> void:
+	var had := _dots
+	_dots = Quality.shadow(finest) if shadows else 0
+	_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS if _dots else SubViewport.UPDATE_DISABLED
+	# (without shadows the last picture of them is let go too)
+	_view.size = Vector2i.ONE * maxi(_dots, 2)
+	if had and not _dots:
+		tell(&"shade_at", Projection(Vector4.ZERO, Vector4.ZERO, Vector4.ZERO, Vector4(9, 9, 9, 1)))
 
 
 ## Hands every paint a value at once. (Only what changed: each is a call into the engine.)
@@ -89,10 +102,10 @@ func lamp(i: int, at: Vector3, reach: float, hue: Vector3, falls := 2.0) -> void
 func sun(look: Vector3, from: Vector3) -> void:
 	_way = from.normalized()
 	tell(&"sun_way", _way)
-	if not shadows:
+	if not _dots:
 		return
 	var turn := Basis.looking_at(-from)
-	var dot := across / DOTS
+	var dot := across / _dots
 	var p := turn.inverse() * (look + from)
 	p.x = roundf(p.x / dot) * dot
 	p.y = roundf(p.y / dot) * dot
@@ -112,7 +125,7 @@ func spot(from: Vector3, to: Vector3, hue: Vector3, wide: float, soft: float, re
 	tell(&"spot_at", Vector4(from.x, from.y, from.z, reach))
 	tell(&"spot_way", Vector4(way.x, way.y, way.z, cos(wide)))
 	tell(&"spot_hue", Vector4(hue.x, hue.y, hue.z, cos(wide * (1 - soft))))
-	if not shadows or not hue:
+	if not _dots or not hue:
 		return
 	_cam.projection = Camera3D.PROJECTION_PERSPECTIVE
 	_cam.fov = rad_to_deg(wide) * 2
@@ -137,7 +150,7 @@ func burning(lamps: int, day: bool) -> void:
 ## Whether a ball's shadow may be seen: it is in the shadow picture, and on its way down to the ground it does not
 ## stay beyond one side of the view (planes: the camera's).
 func shades(ball: Vector3, r: float, planes: Array[Plane]) -> bool:
-	if not shadows:
+	if not _dots:
 		return false
 	var p := _back * ball
 	if absf(p.x) > across / 2 + r or absf(p.y) > across / 2 + r:

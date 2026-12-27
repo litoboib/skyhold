@@ -269,6 +269,7 @@ func _strokes(spots: PackedVector3Array, hue: Color, alpha: float) -> MeshInstan
 ## Draws the room as it stands, dt seconds after the last time.
 func step(dt: float) -> void:
 	time += dt
+	Quality.drawn("room")
 	var now := _sign()
 	if now != _built:
 		_built = now

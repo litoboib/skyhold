@@ -41,7 +41,7 @@ func _placed(all: PackedFloat32Array, from: int, count: int) -> PackedFloat32Arr
 ## planes: the camera's. Pulled right out, bit by bit fewer are drawn: they lie closer together in the picture, and there
 ## are far more in it.
 func draw(planes: Array[Plane], zoom: float) -> void:
-	var share := ceilf(8 * minf(1, pow(1.8 / zoom, 2))) / 8
+	var share := 0.5 if Quality.sparse() else ceilf(8 * minf(1, pow(1.8 / zoom, 2))) / 8
 	for k in _kinds:
 		var now := PackedInt32Array([int(share * 8)])
 		for i: int in k.squares.size():

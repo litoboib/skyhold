@@ -23,3 +23,16 @@ static func buttons(box: Container, all: Array) -> void:
 		b.focus_mode = Control.FOCUS_NONE
 		b.pressed.connect(what[1])
 		box.add_child(b)
+
+
+## quality=low (medium, high, auto): draws as the settings' "Graphics quality" would have it. Several, one after the
+## other (quality=low,high): changed while it runs, every fifth picture.
+static func levels(asked: Dictionary, tree: SceneTree) -> void:
+	if not asked.has("quality"):
+		return
+	Quality.adapts = asked.quality == "auto"
+	for level: String in (asked.quality as String).split(","):
+		Quality.set_level(level)
+		print("quality ", level)
+		for i in 5:
+			await tree.process_frame
