@@ -76,7 +76,8 @@ static func do_it(c: Dictionary) -> Variant:
 			RaidOrders.raid_order_move(u, c.x, c.y)
 			return null
 		"attack":
-			u.order = {k = "attack", g = R.gobs[int(c.g)]}
+			# (Battles that have parted may not have called as many goblins: the check says so, and goes on.)
+			u.order = {k = "attack", g = R.gobs[mini(int(c.g), R.gobs.size() - 1)]}
 		"stance":
 			u.stance = c.to
 		"manual":
