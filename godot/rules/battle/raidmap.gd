@@ -65,12 +65,12 @@ static func level_map(L: float) -> Dictionary:
 	return DelveMap.delve_map(L, Combat.mon(L).count)
 
 
-## How camp k's monsters split into packs: random sizes from RAID.packMin to RAID.packMax (the boss stands alone), so a
-## room may hold a lone monster, a pair and a big group.
+## How camp k's monsters split into packs: random sizes from RAID.packMin to RAID.packMax (the boss, or a mini boss, stands
+## alone), so a room may hold a lone monster, a pair and a big group.
 static func pack_sizes(k: Dictionary) -> Array:
 	var RAID := Tables.RAID
 	var sizes := []
-	var left := int(k.n) - (1 if k.get("boss") else 0)
+	var left := int(k.n) - (1 if k.get("boss") or k.get("mini") else 0)
 	while left > 0:
 		var s := mini(left, int(RAID.packMin + floorf(Dice.rand() * (RAID.packMax - RAID.packMin + 1))))
 		sizes.append(s)

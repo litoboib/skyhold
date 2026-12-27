@@ -34,6 +34,7 @@ const TripTick := preload("res://rules/battle/triptick.gd")
 ## off.
 const APART := 18.0
 const BOSS_APART := 26.0
+const MINI_APART := 32.0  # (the Granary Troll is twice as wide as a champion)
 ## Seconds in which bodies standing in each other are pushed clear. By battle time, not by picture: a phone that draws more
 ## often must not push a champion out of reach more often.
 const PUSH := 0.05
@@ -62,9 +63,13 @@ static func raid_toast(m: String) -> void:
 	RaidNews.tell(F.R, m)
 
 
+static func room(o: F.Body) -> float:
+	return MINI_APART if o.mini else BOSS_APART if o.boss else APART
+
+
 ## How much further off monster g is reached, and reaches, hand to hand.
 static func wider(g: F.Body) -> float:
-	return BOSS_APART - APART if g.boss else 0.0
+	return room(g) - APART
 
 
 ## How far monster g's attacks reach: its shooting range, or hand to hand.
@@ -217,11 +222,14 @@ static func _spread_bodies(alive: Array, fighting: bool, dt: float) -> void:
 			var dx := b.x - a.x
 			var dy := b.y - a.y
 			var d := sqrt(dx * dx + dy * dy)
-			var m := (BOSS_APART if a.boss or b.boss else APART) - d
+			var m := maxf(room(a), room(b)) - d
 			if m <= 0 or d <= 0.01:
 				continue
 			# On the march, champions slip past each other in narrow corridors.
 			if marching and hero and not b.c.is_empty():
+				continue
+			# Nobody's body stops the troll at his run (troll.gd).
+			if a.charge or b.charge:
 				continue
 			var px := (dx / d) * m * push
 			var py := (dy / d) * m * push
