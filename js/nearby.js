@@ -86,14 +86,17 @@ function nearSquare(/** @type {number} */ reach) {
   let best = null,
     bd = reach;
   for (const p of SBP.list) {
-    const [x, y] = p.door,
-      d = Math.hypot(x - SQ.x, y - SQ.z);
+    // (a shopkeeper answers for their shop, also where they stand out of doors, away from its door)
+    const keeper = keeperOf(p.q),
+      far = (/** @type {number[]} */ at) => Math.hypot(at[0] - SQ.x, at[1] - SQ.z),
+      out = keeper?.k.stand,
+      [x, y] = out && far(out) < far(p.door) ? out : p.door,
+      d = far([x, y]);
     if (d >= bd) continue;
     bd = d;
     const q = p.q,
       pr = p.pr,
-      // (a shopkeeper answers for their shop)
-      person = !!keeperOf(q);
+      person = !!keeper;
     best = {
       x,
       y,

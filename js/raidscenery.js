@@ -124,6 +124,19 @@ export function drawScenery(x, vis) {
     x.strokeRect(th.x - 130, th.y - 230, 260, 110);
     x.fillStyle = '#2a231e';
     x.fillRect(th.x - 25, th.y - 150, 50, 30);
+    // The warchief's throne, banners and drums before it.
+    for (const o of R.map.solid || []) {
+      const h = o.what === 'banner' ? o.h / 2 : o.h * 0.8;
+      if (o.what === 'hall') continue;
+      x.fillStyle = o.what === 'banner' ? '#7a2a24' : '#5a4030';
+      x.strokeStyle = '#1e1915';
+      x.lineWidth = 3;
+      x.beginPath();
+      if (o.what === 'drum') x.arc(o.x, o.y, o.w / 2, 0, 7);
+      else x.rect(o.x - o.w / 2, o.y - h / 2, o.w, h);
+      x.fill();
+      x.stroke();
+    }
   }
   // Fires in districts still held by goblins.
   // Underground, wall torches stay lit.

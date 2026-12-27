@@ -6,6 +6,8 @@ const { withPage, ok, eq } = require('./lib'),
 
 // (Each battle stands still from its first moment, R.speed = 0: while a slow machine loads the models,
 // the goblins would fight on, and turn on someone the test has sent away.)
+// (Seeded: which goblins live in the town is thrown anew each time, and one battle in thirty has no
+// knight, or no powder goblin.)
 module.exports = {
   'a goblin has its own model, a smaller one than a champion; the other kinds keep their body':
     () =>
@@ -76,6 +78,7 @@ module.exports = {
     () =>
       withPage(
         {
+          seed: 'goblins',
           init: () =>
             (window.SKYHOLD_PACKS = { 'goblin-archer': '/assets/packs/goblin-archer.glb' }),
         },
@@ -148,6 +151,7 @@ module.exports = {
     () =>
       withPage(
         {
+          seed: 'goblins',
           init: () =>
             (window.SKYHOLD_PACKS = Object.fromEntries(
               ['goblin', 'goblin-knight', 'goblin-powder', 'goblin-dagger', 'goblin-shield'].map(
@@ -225,6 +229,7 @@ module.exports = {
     () =>
       withPage(
         {
+          seed: 'goblins',
           init: () =>
             (window.SKYHOLD_PACKS = Object.fromEntries(
               ['shaman', 'knight', 'warchief', 'bow'].map(k => [

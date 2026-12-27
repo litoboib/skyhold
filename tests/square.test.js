@@ -660,6 +660,12 @@ module.exports = {
           open: !blocked(x, z),
           door: Math.hypot(shop.door[0] - x, shop.door[1] - z) < p.k.greet,
           speaks: keeperOf(shop.q) === p,
+          // (from the street's side of him, further from the door than its button reaches)
+          button: [0, 1, 2].map(far => {
+            sqStand(x + 0.3, z + 0.8 + far / 2);
+            const n = nearOf('square');
+            return n?.key === shop && n.person && Math.hypot(n.fx - x, n.fy - z) < 0.01;
+          }),
           tall: tall > 1 && tall < 1.25,
         };
       });
@@ -667,7 +673,7 @@ module.exports = {
         waves: [false, true],
         named: true,
         clips: ['Idle_3', 'Big_Wave_Hello'],
-        ...{ open: true, door: true, speaks: true, tall: true },
+        ...{ open: true, door: true, speaks: true, button: [true, true, true], tall: true },
       });
       noErrors(page);
     }),
