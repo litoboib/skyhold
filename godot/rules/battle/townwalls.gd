@@ -1,10 +1,18 @@
 ## The goblin town's ruined houses are solid (js/townwalls.js): nobody walks through one, and no arrow or spell flies
 ## through. The town gets the same grid of open and closed cells a dungeon's halls have, with every cell whose middle lies
-## in a house closed.
+## in a house closed. So are the town hall and the warchief's throne, banners and drums before it.
 extends RefCounted
 
 const Num := preload("res://rules/core/num.gd")
 const DCELL := 30.0
+const HALL := [
+	["hall", 0, -175, 260, 110],
+	["throne", 0, -118, 92, 72],
+	["banner", -105, -128, 102, 36],
+	["banner", 105, -128, 102, 36],
+	["drum", -75, -86, 40, 40],
+	["drum", 75, -86, 40, 40],
+]
 const ROAD := 50.0  # how far from the middle of the road a house's nearest corner keeps
 
 
@@ -15,6 +23,13 @@ static func in_house(h: Dictionary, x: float, y: float) -> bool:
 	var c := Num.cs(h.get("rot", 0.0))
 	var s := Num.sn(h.get("rot", 0.0))
 	return absf(dx * c + dy * s) <= h.w / 2 and absf(dy * c - dx * s) <= h.h / 2
+
+
+## The town hall north of camp k (the last), and what stands before it, each with the ground it takes
+## (scenes/battle/goblin_props.gd draws them there).
+static func town_hall(k: Dictionary) -> Array:
+	return HALL.map(func(o: Array) -> Dictionary:
+		return {what = o[0], x = k.x + o[1], y = k.y + o[2], w = float(o[3]), h = float(o[4])})
 
 
 ## How far spot p is from the stretch a to b, and to which side of it (x) p lies.
@@ -48,18 +63,20 @@ static func clear_road(map: Dictionary) -> Dictionary:
 	return map
 
 
-## Gives the open town `map` its walls: the grid, with its houses' cells closed. The camps, the chests and the road stay
+## Gives the open town `map` its walls: the grid, with the cells of its houses and its hall closed. The camps, the chests and the road stay
 ## open whatever stands there.
 static func town_walls(map: Dictionary) -> Dictionary:
 	clear_road(map)
 	var cols := ceili(map.w / DCELL)
 	var rows := ceili(map.h / DCELL)
+	var solid := town_hall(map.camps[-1])
+	var shut: Array = map.houses + solid
 	var grid := PackedByteArray()
 	grid.resize(cols * rows)
 	grid.fill(1)
 	for r in rows:
 		for c in cols:
-			for h: Dictionary in map.houses:
+			for h: Dictionary in shut:
 				if in_house(h, (c + 0.5) * DCELL, (r + 0.5) * DCELL):
 					grid[r * cols + c] = 0
 					break
@@ -70,13 +87,13 @@ static func town_walls(map: Dictionary) -> Dictionary:
 	var dcell := PackedInt32Array()
 	dcell.resize(cols * rows)
 	dcell.fill(-1)
-	map.merge({cols = cols, rows = rows, grid = grid, doors = [], dcell = dcell}, true)
+	map.merge({cols = cols, rows = rows, grid = grid, solid = solid, doors = [], dcell = dcell}, true)
 	return map
 
 
 ## The same land with nothing standing on it to walk round (the Mist).
 static func no_walls(map: Dictionary) -> Dictionary:
-	for k: String in ["cols", "rows", "grid", "doors", "dcell"]:
+	for k: String in ["cols", "rows", "grid", "solid", "doors", "dcell"]:
 		map.erase(k)
 	return map
 

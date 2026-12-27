@@ -1,11 +1,12 @@
 ## What stands on the goblin town's closed ground (js/goblinprops.js; the owner's models): burnt corners of houses, hide
 ## tents, and yards with a cooking pot, stolen goods and a banner behind a barricade. Each takes the place of one ruined
 ## house of the map and fills it, so that what stops a champion is what is seen there. And the warchief's throne before the
-## town hall. Only to be seen: the rules know the houses alone.
+## town hall. Only to be seen: what is solid, and where, is rules/battle/townwalls.gd's.
 class_name GoblinProps
 extends Node3D
 
 const POT := Vector2(-0.2, 0.12)  ## a yard's cooking pot
+const TALL := {throne = 2.3, banner = 2.9, drum = 0.9}
 
 var _battle: BattleView
 var _made := {}  # by name: [mesh, where it is in the model, paint]
@@ -17,13 +18,11 @@ func _init(of: BattleView) -> void:
 	var homes := _homes(m.houses)
 	for i in homes.size():
 		_home(m.houses[i], homes[i], i)
-	# The warchief's throne, between his banners and his drums.
-	var hall: Dictionary = m.camps[-1]
-	var seat := {x = hall.x, y = hall.y - 118, w = 100.0, h = 100.0, rot = 0.0}
-	_put("throne", seat, 0, 0, Vector3.ONE * 2.3)
-	for side: float in [-1.0, 1.0]:
-		_put("greatbanner", seat, side * 1.05, -0.1, Vector3.ONE * 2.9)
-		_put("drum", seat, side * 0.75, 0.32, Vector3.ONE * 0.9, side)
+	# The warchief's throne before the town hall, between his banners and his drums.
+	for o: Dictionary in Fray.list(m, "solid"):
+		var turned: float = o.x / 75 if o.what == "drum" else 0.0
+		if o.what != "hall":
+			_put("greatbanner" if o.what == "banner" else o.what, o.merged({rot = 0.0}), 0, 0, Vector3.ONE * float(TALL[o.what]), turned)
 
 
 ## Whether this battle has them.
