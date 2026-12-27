@@ -286,6 +286,45 @@ export const DRESS = {
       tall: 1.05,
       spots: [[48.29, -11.06, 3.38]],
     },
+    // Sacks of grain by the shops and inns, and ladders leaning on the house walls.
+    sack: {
+      tall: 0.85,
+      spots: [
+        [9.25, -21.29, 1.32],
+        [16.56, 36.71, 0.42],
+        [-14.88, -25.05, 0.42],
+        [-38.75, 10.07, 0.16],
+        [17.77, 43.81, -0.38],
+        [-18.12, -6.42, 1.2],
+      ],
+    },
+    ladder: {
+      tall: 2.6,
+      spots: [
+        [37.51, 14.1, 1.19],
+        [-44.81, 18.83, -1.04],
+        [-20.28, 43.21, -0.86],
+        [13.2, -25.42, -0.55],
+      ],
+    },
+    // Rocks left standing on the open ground, most of them out by the town wall.
+    'flat-rock': {
+      wide: 1.6,
+      spots: [
+        [-48.5, -26.5, 0.5],
+        [-36, -34, 2.2],
+        [-37, 40.5, -0.8],
+        [-13.5, 53.5, 1.3],
+      ],
+    },
+    'tall-rock': {
+      tall: 1.6,
+      spots: [
+        [-55, 5.5, 0.9],
+        [-29, -47, -0.4],
+        [-45.5, 16, 2.6],
+      ],
+    },
     // Pennants strung over the streets from post to post, high enough to walk under.
     pennants: {
       wide: 5.2,

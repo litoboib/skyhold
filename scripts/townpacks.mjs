@@ -74,7 +74,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'),
                 ? 'prop'
                 : /^(pennants|flower-bush)/.test(n)
                   ? 'sticks'
-                  : /^(broken-fence|picket|wall-lamp|lantern-post|barrel|potted-shrub|sign-)/.test(
+                  : /^(broken-fence|picket|wall-lamp|lantern-post|barrel|potted-shrub|sign-|sack|ladder|flat-rock|tall-rock)/.test(
                         n,
                       )
                     ? 'small'

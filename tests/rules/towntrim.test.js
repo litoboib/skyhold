@@ -176,7 +176,9 @@ module.exports = {
                 named,
               ),
               ...['cat-bench', 'baskets', 'potted-shrub', 'wood-shed'].flatMap(named),
-              ...['goods-cart', 'rowing-boat'].flatMap(named),
+              ...['goods-cart', 'rowing-boat', 'sack', 'ladder', 'flat-rock', 'tall-rock'].flatMap(
+                named,
+              ),
               ...sides('crystal-lamp', -0.5),
               ...sides('pennants', -0.95),
               ...sides('pennants', 0.95),
