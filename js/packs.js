@@ -39,6 +39,15 @@ export const PACKS = {
     clips: ['Running', 'Walking', 'Dead', 'Walk_Forward_with_Bow_Aimed', 'Idle'],
   },
   'goblin-bow': { kb: 24, tris: 990, rigged: false, clips: [] },
+  'goblin-dagger': { kb: 11, tris: 532, rigged: false, clips: [] },
+  'goblin-powder': {
+    kb: 223,
+    tris: 4884,
+    rigged: true,
+    clips: ['Running', 'Walking', 'Dead', 'idle_to_push_up', 'Idle', 'Right_Hand_Sword_Slash'],
+  },
+  'goblin-shield': { kb: 23, tris: 946, rigged: false, clips: [] },
+  'goblin-sword': { kb: 21, tris: 784, rigged: false, clips: [] },
   'goblin-shaman': {
     kb: 212,
     tris: 4836,

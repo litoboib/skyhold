@@ -18,7 +18,7 @@ import { ownTrick } from './goblintricks.js';
 import { daze } from './classskills.js';
 import {
   angle,
-  before,
+  aheadOf,
   dangerSpots,
   monsterBlow,
   onMap,
@@ -109,7 +109,7 @@ function wayOut(u, z, zones) {
       onMap(p) && dWalk(p.x, p.y, true) && dClear(u, p) && !spotOn(p, zones);
   // (Out of a half circle there is a second way: back past its straight side.)
   if (z.half != null) {
-    const back = before(u, z) + 8,
+    const back = aheadOf(u, z) + 8,
       p = { x: u.x - Math.cos(z.half) * back, y: u.y - Math.sin(z.half) * back };
     if (back < far - rdist(u, z) && free(p)) return p;
   }

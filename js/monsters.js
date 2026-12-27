@@ -505,7 +505,7 @@ export const MONSTER = {
     spd: 1.05,
     size: 0.95,
     col: '#b03a2a',
-    look: { s: 0.62, tint: [1.9, 0.6, 0.5] },
+    look: { s: 0.62, tint: [1.9, 0.6, 0.5], pack: 'goblin-powder', tall: 1 },
     trick: 'fuse',
     d: 'Lights the keg on its back and runs at you. Shoot it early, or lead it into its friends.',
   },

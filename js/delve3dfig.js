@@ -81,8 +81,8 @@ export function d3MakeFig(o, mon) {
     // (Not all of a band breathing as one.)
     if (mon) f.mixer.setTime(Math.random() * 2);
     g.add(pp.o);
-    if (mon) ownGear(f);
     if (mon && kindOf(o).trick === 'shield') f.o.add((f.shield = shield3d(1 / f.o.scale.x)));
+    if (mon) ownGear(f);
   } else {
     have(T3.chars);
     // t: a monster's look. Champions, and monsters with a 'q-' body, are Quaternius' figures

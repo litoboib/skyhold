@@ -140,6 +140,82 @@ module.exports = {
         },
       ),
 
+  'the powder goblin curls up under its own barrel on its circle; a weapon’s model takes the place of the made one when it comes':
+    () =>
+      withPage(
+        {
+          init: () =>
+            (window.SKYHOLD_PACKS = Object.fromEntries(
+              ['goblin', 'goblin-knight', 'goblin-powder', 'goblin-dagger', 'goblin-shield'].map(
+                k => [k, `/assets/packs/${k}.glb`],
+              ),
+            )),
+        },
+        async page => {
+          await page.evaluate(p => {
+            eval(`(${p})(1, 1)`);
+            startDungeon(1);
+          }, String(party));
+          await page.waitForFunction(
+            () =>
+              D3 &&
+              D3.R === R &&
+              ['goblin', 'goblin-knight', 'goblin-powder', 'goblin-dagger', 'goblin-shield'].every(
+                k => T3.rigs?.[k],
+              ),
+          );
+          const r = await page.evaluate(() => {
+            cancelAnimationFrame(R.raf);
+            const [u] = R.units,
+              late = {},
+              [gob, knight, powder] = ['goblin', 'goblin_knight', 'powder_goblin'].map((k, i) =>
+                Object.assign(
+                  R.gobs.find(o => o.k === k),
+                  { x: u.x - 70 + i * 70, y: u.y - 60, aggro: true, spawnAt: 0, tgt: u },
+                ),
+              ),
+              pose = g => {
+                const f = D3.figs.get(g);
+                for (let i = 0; i < 4; i++) {
+                  R.t += 0.05;
+                  d3Pose(g, f, 0.05, 0.05);
+                }
+                return f.cur;
+              },
+              // How many of what it holds or stands behind wear a picture, as a model does.
+              drawn = o => {
+                let n = 0;
+                o?.traverse(m => m.isMesh && m.material.map && n++);
+                return n;
+              },
+              dagger = () => D3.figs.get(gob).o.getObjectByName('dagger');
+            R.gobs = [gob, knight, powder];
+            R.fog.vis.fill(1);
+            // The weapons come after those who carry them.
+            for (const k of ['goblin-dagger', 'goblin-shield']) {
+              late[k] = T3.rigs[k];
+              delete T3.rigs[k];
+            }
+            D3.figs.forEach(
+              (f, g) => R.gobs.includes(g) && (f.g.removeFromParent(), D3.figs.delete(g)),
+            );
+            d3Draw();
+            R.gobs.forEach(pose);
+            const made = [!!dagger(), drawn(dagger()), drawn(D3.figs.get(knight).shield)];
+            Object.assign(T3.rigs, late);
+            R.gobs.forEach(pose);
+            const own = [drawn(dagger()), drawn(D3.figs.get(knight).shield)],
+              one = [];
+            D3.figs.get(gob).o.traverse(o => o.name === 'dagger' && one.push(o));
+            powder.fuse = { stop: R.t };
+            powder.windup = { x: powder.x, y: powder.y, radius: 42, from: R.t, end: R.t + 1.25 };
+            const curls = pose(powder);
+            return { made, own, one: one.length, curls };
+          });
+          eq(r, { made: [true, 0, 0], own: [1, 1], one: 1, curls: 'crouch' });
+        },
+      ),
+
   'the shaman, the knight and the warchief have their own models: chant, shield and sword, and each of his moves':
     () =>
       withPage(

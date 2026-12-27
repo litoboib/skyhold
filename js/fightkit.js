@@ -45,10 +45,10 @@ export const spotOn = (p, spots, room = 0) => spots.find(z => inZone(p, z, room)
 /** Whether p is on red mark z, or within `room` of it. A half circle (z.half: which way it lies) ends
  * at the line through its middle. @param {Spot} p @param {any} z */
 export const inZone = (p, z, room = 0) =>
-  rdist(p, z) < z.radius + room && (z.half == null || before(p, z) > -room);
+  rdist(p, z) < z.radius + room && (z.half == null || aheadOf(p, z) > -room);
 /** How far p stands before the straight side of half circle z (less than none: behind it).
  * @param {Spot} p @param {any} z */
-export const before = (p, z) => (p.x - z.x) * Math.cos(z.half) + (p.y - z.y) * Math.sin(z.half);
+export const aheadOf = (p, z) => (p.x - z.x) * Math.cos(z.half) + (p.y - z.y) * Math.sin(z.half);
 
 // ---------- how hard a blow is ----------
 /** One blow of a skill: `pow` times champion u's attack on monster g, its armor taken off.

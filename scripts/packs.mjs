@@ -50,12 +50,22 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'),
   WIDE = /** @type {Record<string, number>} */ ({
     ...{ goblin: 512, 'goblin-archer': 512, 'goblin-shaman': 512, 'goblin-knight': 512 },
     'goblin-warchief': 640,
-    'goblin-bow': 256,
+    ...{
+      'goblin-bow': 256,
+      'goblin-dagger': 128,
+      'goblin-sword': 256,
+      'goblin-shield': 256,
+      'goblin-powder': 512,
+    },
   }),
   // Moves a model lacks, taken from another with the same bones: [whose, which].
   BORROWS = /** @type {Record<string, [string, string][]>} */ ({
     'goblin-archer': [['goblin', 'Idle']],
     'goblin-knight': [['goblin', 'Idle']],
+    'goblin-powder': [
+      ['goblin', 'Idle'],
+      ['goblin', 'Right_Hand_Sword_Slash'],
+    ],
   }),
   // Animations a model brings that the game never plays, left out to keep the download small.
   UNUSED = /** @type {Record<string, string[]>} */ ({
@@ -68,6 +78,11 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'),
     goblin: ['Basic_Jump', 'Charged_Slash', 'Idle_03'],
     'goblin-archer': ['Walk_Backward_with_Bow_inplace'],
     'goblin-shaman': ['Idle_8', 'mage_soell_cast_8'],
+    'goblin-powder': [
+      'Carry_Heavy_Object_Walk_inplace',
+      'Male_Head_Down_Charge',
+      'push_up_to_idle',
+    ],
     'goblin-knight': ['Attack', 'Charged_Upward_Slash', 'Double_Combo_Attack'],
     // (js/warchiefview.js has the moves he makes.)
     'goblin-warchief': [

@@ -1,5 +1,6 @@
-// What monsters with a model of their own carry: the goblin archer's bow (a model too, see MODELS),
-// the knight's sword, the warchief's cleaver and war horn (made here until each has a model). Each
+// What monsters with a model of their own carry: the goblin's dagger, the archer's bow, the knight's
+// sword and shield (models too, see MODELS; made here until those have come), the warchief's cleaver
+// and war horn (made here). Each
 // lies in the hand that holds it: along y the way the arm points, along z the thumb. One shape for
 // all who carry it. Only to be seen (js/ownmoves.js has their moves).
 import { T3 } from './town3d.js';
@@ -22,6 +23,10 @@ const ARMS = {
     { rod: [BOW[0], BOW[4], 0.006], col: [0.75, 0.7, 0.55] },
   ],
   string: [{ rod: [[-0.15, 0.4], [-0.15, -0.4], 0.006], col: [0.75, 0.7, 0.55] }], // prettier-ignore
+  dagger: [
+    { rod: [[0, -0.08], [0, 0.07], 0.018], col: WRAP }, // prettier-ignore
+    { slab: [[-0.035, 0.07], [0.035, 0.07], [0.03, 0.24], [0, 0.32], [-0.03, 0.24]], thick: 0.016, col: EDGE }, // prettier-ignore
+  ],
   sword: [
     { rod: [[0, -0.1], [0, 0.1], 0.02], col: WRAP }, // prettier-ignore
     { rod: [[-0.09, 0.1], [0.09, 0.1], 0.02], col: IRON }, // prettier-ignore
@@ -45,12 +50,16 @@ const ARMS = {
     { rod: [[0.09, 0.14], [0.24, 0.23], 0.06, 0.1], col: [0.72, 0.62, 0.45] }, // prettier-ignore
   ],
 };
-// Those with a model of their own (assets/packs): it stands upright, its back to the left. tall: how
-// long it is in the hand; grip: where the hand holds it (to the side, up), as shares of its height;
-// plus: what is still made here. Until it has come, the one above is carried.
-/** @type {Record<string, { pack: string, tall: number, grip: Spot, plus?: string }>} */
+// Those with a model of their own (assets/packs): it stands upright, its back or edge to the left.
+// tall: how long it is in the hand; grip: where the hand holds it (to the side, up), as shares of its
+// height; flip: its edge is on the right; plus: what is still made here. Until it has come, the one
+// above is carried.
+/** @typedef {{ pack: string, tall: number, grip: Spot, flip?: boolean, plus?: string }} Model */
+/** @type {Record<string, Model>} */
 const MODELS = {
   bow: { pack: 'goblin-bow', tall: 0.85, grip: [-0.08, 0.5], plus: 'string' },
+  dagger: { pack: 'goblin-dagger', tall: 0.42, grip: [0, 0.22] },
+  sword: { pack: 'goblin-sword', tall: 0.72, grip: [0, 0.2], flip: true },
 };
 /** @type {Record<string, import('three').BufferGeometry>} */
 const made = {};
@@ -101,9 +110,12 @@ function slab(/** @type {Spot[]} */ rim, /** @type {number} */ thick) {
   geo.computeVertexNormals();
   return geo;
 }
+// The knight's shield, in place of the one made in js/trickmarks.js: it stays before him, not in a hand.
+const SHIELD = { pack: 'goblin-shield', tall: 0.96, grip: /** @type {Spot} */ ([0, 0.5]) };
 /** Who carries what, in which hand. horn: only while he blows it, his cleaver in the other hand.
  * @type {Record<string, { id: string, hand: 'Left' | 'Right', horn?: boolean }[]>} */
 const CARRIES = {
+  goblin: [{ id: 'dagger', hand: 'Right' }],
   'goblin-archer': [{ id: 'bow', hand: 'Left' }],
   'goblin-knight': [{ id: 'sword', hand: 'Right' }],
   'goblin-warchief': [
@@ -113,8 +125,8 @@ const CARRIES = {
   ],
 };
 /** A weapon's own model, turned to lie in a hand. @param {any} f @param {any} own a row of T3.rigs
- * @param {{ tall: number, grip: Spot }} how */
-function fromModel(f, own, { tall, grip }) {
+ * @param {{ tall: number, grip: Spot, flip?: boolean }} how */
+function fromModel(f, own, { tall, grip, flip }, inHand = true) {
   const o = own.scene.clone(),
     all = new THREE.Group(),
     h = 1.15 / own.s, // (js/town3dart.js measures every pack to 1.15 tall)
@@ -128,12 +140,14 @@ function fromModel(f, own, { tall, grip }) {
   o.position.set(-own.cx - grip[0] * h, -own.y0 - grip[1] * h, -own.cz);
   all.add(o);
   all.scale.setScalar(s);
-  // (Its height along the thumb, its back the way the arm points.)
+  if (!inHand) return all;
+  // (Its height along the thumb, its back or edge the way the arm points.)
+  const k = flip ? 1 : -1;
   all.quaternion.setFromRotationMatrix(
     new THREE.Matrix4().makeBasis(
-      new THREE.Vector3(0, -1, 0),
+      new THREE.Vector3(0, k, 0),
       new THREE.Vector3(0, 0, 1),
-      new THREE.Vector3(-1, 0, 0),
+      new THREE.Vector3(k, 0, 0),
     ),
   );
   return all;
@@ -153,7 +167,10 @@ export function ownGear(f) {
     if (!hand) continue;
     const model = MODELS[c.id],
       own = model && T3?.rigs?.[model.pack],
-      m = new THREE.Mesh(shape(own ? model.plus || c.id : c.id), mat);
+      m =
+        own && !model.plus
+          ? new THREE.Group()
+          : new THREE.Mesh(shape(own ? model.plus || '' : c.id), mat);
     f.gear.push(m);
     if (model && !own) f.awaits = model.pack;
     if (own) m.add(fromModel(f, own, model));
@@ -166,5 +183,13 @@ export function ownGear(f) {
     m.visible = !c.horn;
     m.userData.horn = c.horn;
     (f.horn ||= []).push(m);
+  }
+  if (!f.shield) return;
+  const shield = T3?.rigs?.[SHIELD.pack];
+  if (!shield) f.awaits = SHIELD.pack;
+  else if (!f.shield.userData.own) {
+    f.shield.userData.own = true;
+    f.shield.clear();
+    f.shield.add(fromModel(f, shield, SHIELD, false));
   }
 }

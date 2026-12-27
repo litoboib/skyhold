@@ -14,9 +14,10 @@ import { chiefMove } from './warchiefview.js';
  * For each model: how far its feet go in a second of its walk and its run, its blow (`from` seconds
  * into the clip, `pace` times as fast, for `time` seconds) and its fall. bow: it carries one, and its
  * `shoot` clip is held at that moment while it aims and as it shoots. chant: where its `chant` clip is
- * as a chant begins, once its hands are up, and as it ends.
+ * as a chant begins, once its hands are up, and as it ends. crouch: how far into its `crouch` clip the
+ * powder goblin curls up on its circle, its keg on top.
  * @typedef {{ walk: number, run: number, blow: { from: number, pace: number, time: number },
- *   fall: { from: number, pace: number }, bow?: boolean, chant?: number[] }} Moves
+ *   fall: { from: number, pace: number }, bow?: boolean, chant?: number[], crouch?: number }} Moves
  */
 const STEPS = { walk: 0.8, run: 2.3 },
   FALL = { from: 1, pace: 1.6 };
@@ -24,6 +25,10 @@ const STEPS = { walk: 0.8, run: 2.3 },
 const MOVES = {
   goblin: { ...STEPS, blow: { from: 0.36, pace: 1.3, time: 0.5 }, fall: FALL },
   'goblin-archer': { ...STEPS, blow: { from: 0.45, pace: 0, time: 0.5 }, fall: FALL, bow: true },
+  'goblin-powder': {
+    ...{ ...STEPS, blow: { from: 0.36, pace: 1.3, time: 0.5 }, fall: FALL },
+    crouch: 1.3,
+  },
   'goblin-shaman': {
     ...{ ...STEPS, blow: { from: 1.05, pace: 1.3, time: 0.5 }, fall: FALL },
     chant: [0.4, 1.3, 2.4],
@@ -70,6 +75,8 @@ export function ownMove(f, g, want, moved, dt) {
     const k = chiefMove(f, g);
     if (k) return k;
   }
+  if (M.crouch && g.fuse && g.windup)
+    return hold(f, 'crouch', M.crouch * clamp((R.t - g.windup.from) / 0.5));
   if (M.chant && g.cast) {
     const q = (R.t - g.cast.from) / (g.cast.end - g.cast.from),
       [a, b, c] = M.chant;
