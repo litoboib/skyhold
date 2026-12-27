@@ -111,13 +111,23 @@ static func leader_of(list: Array) -> Variant:
 	return got if got else list[0] if list else null
 
 
+## Who leads on when whoever led has fallen: the one of them with the least health left, by the length of their bar
+## (the owner, 27 December 2026); of two alike, the first in the party.
+static func _leads_on() -> F.Body:
+	var next: F.Body = null
+	for u in RaidFight.raid_alive():
+		if next == null or u.hp / u.max < next.hp / next.max:
+			next = u
+	return next if next else delve_lead_pick()
+
+
 ## Someone living always leads.
 static func delve_lead() -> void:
 	var R := F.R
 	if R.lead and not R.lead.dead:
 		return
 	var fell := R.lead
-	R.lead = delve_lead_pick()
+	R.lead = _leads_on() if fell else delve_lead_pick()
 	R.lead.home = null
 	if R.auto:
 		return

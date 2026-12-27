@@ -1,15 +1,17 @@
 # What a review of 26 December 2026 found (docs/reviews/GODOT_REVIEW.md on codex/godot-review): each of these failed before
-# it was put right.  -- size=844x390 [only=jail,work,look,flat,date]
+# it was put right.
+# And what the owner asked for the day after (leads).  -- size=844x390 [only=jail,work,look,flat,date,leads]
 extends "audit.gd"
 
 const Check := preload("res://rules/town/savecheck.gd")
+const RaidHits := preload("res://rules/battle/raidhits.gd")
 const D := preload("res://rules/town/data.gd")
 const Jail := preload("res://rules/town/jail.gd")
 const Money := preload("res://rules/town/money.gd")
 
 
 func play() -> void:
-	for k: String in str(asked.get("only", "jail,work,look,flat,date")).split(","):
+	for k: String in str(asked.get("only", "jail,work,look,flat,date,leads")).split(","):
 		await fresh()
 		await call(k)
 
@@ -139,3 +141,33 @@ func date() -> void:
 		S().journal = {rep = 1.0, news = [{day = day, line = "x"}], decor = [], honors = []}
 		ok("a town with news of day %d is %s" % [day, "good" if absf(day) < 1e8 else "refused"], Check.valid_town(S()) == (absf(day) < 1e8))
 	S().erase("journal")
+
+
+# Whoever leads falls with the thumb still down: the one of them with the least health left, by the length of their bar,
+# leads on at once, the same way (the owner, 27 December 2026).
+func leads() -> void:
+	for low: int in [1, 2]:
+		if low > 1:
+			await fresh()
+		g.Taps.act(g, "enter")
+		await rest(0.5)
+		var R: RefCounted = g.F.R
+		var first: RefCounted = R.lead
+		var others: Array = R.units.filter(func(m: RefCounted) -> bool: return m != first)
+		var home: Vector2 = g.stage.page.hands.stick.global_position + g.stage.page.hands.stick.home_rect().get_center()
+		touch(home, true, 1)
+		slide(home + Vector2(0, -45), Vector2(0, -45), 1)
+		await game(1.0)
+		for m: RefCounted in others:
+			m.hp = m.max * 0.8
+		others[low - 1].hp = others[low - 1].max * 0.4
+		RaidHits.raid_fall(first, "")
+		await game(0.3)
+		var next: RefCounted = R.lead
+		ok("%s falls, and %s with the least health leads" % [first.name, next.name], first.dead and next == others[low - 1])
+		var y: float = next.y
+		await game(1.5)
+		ok("the thumb never lifted, and they walk on (%.0f)" % (y - next.y), y - next.y > 50 and R.lead == next)
+		touch(home, false, 1)
+		await game(0.3)
+		ok("the thumb lifts, and nobody leads them on", R.dest == null and g.fights.Stick._march == null)
