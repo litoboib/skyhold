@@ -128,7 +128,7 @@ func stone(picture: String, hex: int, more := {}) -> ShaderMaterial:
 func heard(kind: String, args: Array) -> void:
 	if kind == "loot":
 		# (What a monster carried shows once it has fallen apart.)
-		over.loot.drop(args[0], args[1], Fighter.crystal_after(args[0]) if args[0].has("boss") else 0.0)
+		over.loot.drop(args[0], args[1], Fighter.crystal_after(args[0]) if args[0].has("boss") else 0.0, args[0].has("boss"))
 	else:
 		fx.heard(kind, args)
 		over.heard(kind, args)

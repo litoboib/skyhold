@@ -1,7 +1,7 @@
 ## Crystals on the ground (js/loot.js): a glittering heap where the monster that carried them fell, or by an opened
 ## chest, with how many there are over it. A champion who comes near gathers them. Only to be seen: they are the
-## party's from the moment they fall, so a heap nobody walks over is not lost. Every fallen monster leaves one crystal
-## (leave()): without a number where the rules pay nothing for that monster by itself.
+## party's from the moment they fall, so a heap nobody walks over is not lost. Every fallen monster leaves
+## one crystal, for show (the owner, 27 December 2026): what the rules pay for it is told as it is gathered.
 class_name Loot
 
 const NEAR := 48.0
@@ -16,24 +16,24 @@ var _heaps: Array[Dictionary] = []
 var _now := 0.0  # (its own clock: the battle's stops as it is won)
 
 
-## n crystals fall at a spot, wait seconds from now.
-func drop(at: Dictionary, n: float, wait := 0.0) -> void:
+## n crystals fall at a spot, wait seconds from now. one: a monster's, seen as a single crystal.
+func drop(at: Dictionary, n: float, wait := 0.0, one := false) -> void:
 	if n:
-		_put(at, int(n), wait)
+		_put(at, int(n), wait, one)
 
 
 ## The crystal of a fallen monster, unless what it carried lies there already.
 func leave(at: Dictionary, wait: float) -> void:
 	if not _heaps.any(func(l: Dictionary) -> bool: return l.n and l.at > _now and Fray.apart(l, at) < NEAR):
-		_put(at, 0, wait)
+		_put(at, 0, wait, true)
 
 
-func _put(at: Dictionary, n: int, wait: float) -> void:
+func _put(at: Dictionary, n: int, wait: float, one: bool) -> void:
 	if _heaps.size() >= MOST:
 		# (Those without a number make way first.)
 		var i := _heaps.find_custom(func(l: Dictionary) -> bool: return not l.n)
 		_heaps.remove_at(maxi(i, 0))
-	_heaps.append({x = at.x, y = at.y, n = n, at = _now + wait, by = null, gone = 0.0})
+	_heaps.append({x = at.x, y = at.y, n = n, one = one, at = _now + wait, by = null, gone = 0.0})
 
 
 func step(gone: float) -> void:
@@ -64,7 +64,7 @@ func draw(x: Pen, scr: Callable, font: Font, text: float) -> void:
 		var tall: float = p.y - scr.call(l.x, 1, l.y).y
 		if tall <= 0:
 			continue
-		var size := tall * (0.62 if l.n else 0.5)
+		var size := tall * (0.5 if l.one else 0.62)
 		var shown := clampf((STAY - (t - l.at)) / 2, 0, 1)
 		if l.by:
 			# Up from the ground and into their hands.
@@ -81,12 +81,12 @@ func draw(x: Pen, scr: Callable, font: Font, text: float) -> void:
 		x.oval(p.x, p.y, size * 1.15, size * 0.65)
 		x.fill()
 		x.soft = {}
-		for i in 5 if l.n >= 60 else (3 if l.n else 1):
-			var c: Array = HEAP[i] if l.n else HEAP[2]
-			_crystal(x, p.x + c[0] * size, p.y + c[1] * size, c[2] * size * (1.5 if l.n >= 200 else 1.15), c[3])
+		for i in 1 if l.one else (5 if l.n >= 60 else 3):
+			var c: Array = HEAP[2] if l.one else HEAP[i]
+			_crystal(x, p.x + c[0] * size, p.y + c[1] * size, c[2] * size * (1.5 if l.n >= 200 and not l.one else 1.15), c[3])
 		if Fray.moves:
 			_twinkle(x, p.x, p.y - size * 0.4, size * 0.2, (t - l.at) * 0.8)
-		if l.n and not l.by:
+		if not l.one and not l.by:
 			_label(x, l.n, p.x, p.y - size * 0.85 - text, text, names, font)
 		x.alpha = 1
 
