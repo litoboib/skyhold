@@ -1,7 +1,8 @@
 // What stands on the goblin town's closed ground (the owner's models, 27 December 2026): burnt
 // corners of houses, hide tents, and yards with a cooking pot, stolen goods and a banner behind a
 // barricade. Each takes the place of one ruined house of the map (js/raidmap.js) and fills it, so
-// that what stops a champion is what is seen there. Only to be seen: the rules know the houses alone.
+// that what stops a champion is what is seen there. Before the town hall stand the warchief's throne,
+// banners and drums. Only to be seen: what is solid, and where, is js/townwalls.js's.
 // Until the models have come (and in the single file, which has none) js/delve3dtown.js's own ruins
 // stand there.
 import { have } from './core.js';
@@ -118,13 +119,18 @@ function dress(view) {
     } else put('loot', h, dx * 0.22, dy * 0.2, same(1.2), i);
   });
   // The warchief's throne before the town hall, between his banners and his drums.
-  const hall = view.R.map.camps.at(-1),
-    /** @type {House} */
-    seat = { x: hall.x, y: hall.y - 118, w: 100, h: 100, rot: 0, camp: hall.i };
-  put('throne', seat, 0, 0, same(2.3));
-  for (const side of [-1, 1]) {
-    put('greatbanner', seat, side * 1.05, -0.1, same(2.9));
-    put('drum', seat, side * 0.75, 0.32, same(0.9), side);
+  const TALL = { throne: 2.3, banner: 2.9, drum: 0.9 };
+  for (const o of view.R.map.solid || []) {
+    if (o.what === 'hall') continue;
+    const size = same(TALL[/** @type {keyof typeof TALL} */ (o.what)]);
+    put(
+      o.what === 'banner' ? 'greatbanner' : o.what,
+      { ...o, rot: 0 },
+      0,
+      0,
+      size,
+      o.what === 'drum' ? o.x / 75 : 0,
+    );
   }
   view.scene.remove(old);
   old.traverse((/** @type {any} */ x) => {

@@ -199,7 +199,7 @@ export function miniDraw() {
     }
     s.fill();
   }
-  for (const o of m.houses || []) {
+  for (const o of [...(m.houses || []), ...(m.solid || [])]) {
     if (out(o)) continue;
     s.save();
     s.translate(X(o.x), Y(o.y));
