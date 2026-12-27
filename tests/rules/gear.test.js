@@ -79,16 +79,20 @@ module.exports = {
           }
           return c;
         };
-        const it = newItem(4);
+        const some = Array.from({ length: 2000 }, () => newItem(4)),
+          // (Types only one monster has do not count: an ordinary bow has no type.)
+          types = new Set(
+            Object.values(BASES)
+              .filter(B => B.drop !== 0)
+              .map(B => B.k),
+          );
         return {
           L1: g(1),
           L3: g(3),
           L15: g(15),
-          named: /^(Worn|Sturdy|Fine|Runed|Gleaming) /.test(it.n),
-          typed:
-            Object.values(GEAR).every((G, i) => true) &&
-            (!!it.b || !Object.keys(BASES).some(b => BASES[b].k === it.k)),
-          power: it.p >= 6 && it.p <= 10,
+          named: some.every(it => /^(Worn|Sturdy|Fine|Runed|Gleaming) /.test(it.n)),
+          typed: some.every(it => !!it.b === types.has(it.k)),
+          power: some.every(it => it.p >= 6 && it.p <= 10),
           rareStats: itemStats({ k: 'chest', b: 'chain_shirt', p: 10, g: 'rare' }).hp,
         };
       });
