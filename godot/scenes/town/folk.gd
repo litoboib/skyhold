@@ -123,6 +123,10 @@ func step(dt: float) -> void:
 	for n: Array in near:
 		var m: Dictionary = n[1]
 		_near[m.id] = true
+		var wears := Dress.key(m.c)
+		if _figures.has(m.id) and _figures[m.id].wears != wears:  # (they have put on something else)
+			_figures[m.id].f.queue_free()
+			_figures.erase(m.id)
 		if not _figures.has(m.id):
 			if made:
 				continue
@@ -130,7 +134,7 @@ func step(dt: float) -> void:
 			var f := _grown()
 			f.setup(m.c, Models.rigs())
 			f.position = Vector3(m.x, 0, m.z)
-			_figures[m.id] = {f = f, late = 0.0, who = m}
+			_figures[m.id] = {f = f, late = 0.0, who = m, wears = wears}
 		var had: Dictionary = _figures[m.id]
 		had.who = m
 		_place(had, m, dt)

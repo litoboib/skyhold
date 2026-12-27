@@ -2,6 +2,7 @@
 ## (js/regalia.js and js/atelier.js), all one mesh. Who has what is the rules' business: this only draws it.
 class_name Dress
 
+const Tables := preload("res://rules/core/tables.gd")
 const HUES := {
 	hair = [0, 0x39201a, 0x77402d, 0xc85927, 0xf5bd68, 0xe7e6e2, 0x22203e, 0xc66080],
 	dye = [0, 0x17c8bf, 0x467bff, 0xad63e3, 0xe93354, 0x50ab57, 0xffc549, 0xfff1d7],
@@ -34,6 +35,7 @@ const HELD := {
 
 var out := Shapes.new()
 var who: Dictionary
+var band := false  # in a battle their weapon wears a stone
 var _skin: Skin
 var _k := 1.0
 var _hold := Basis.IDENTITY  # how a held thing lies in the hand
@@ -49,9 +51,43 @@ static func hue(c: Dictionary, what: String) -> int:
 	return HUES[what][choice(c, what)]
 
 
-static func item(c: Dictionary, slot: String) -> String:
+static func worn(c: Dictionary, slot: String) -> Dictionary:
 	var i: Variant = c.eq.get(slot) if c.get("eq") else null
-	return "" if not i else String(i.get("b") if i.get("b") else i.k)
+	return i if i else {}
+
+
+# What it is, by its type or, from before there were types, its kind.
+static func _kind(i: Dictionary) -> String:
+	return "" if i.is_empty() else String(i.b if i.get("b") else i.k)
+
+
+## What is drawn for the thing in a slot: the usual piece for gear of the goblins (GEAR3D in js/gearmodels.js).
+static func item(c: Dictionary, slot: String) -> String:
+	var kind := _kind(worn(c, slot))
+	return _models().get(kind, {}).get("like", kind)
+
+
+static func _models() -> Dictionary:
+	return Tables.of("gearmodels").GEAR3D
+
+
+## The model of its own that the thing in a slot has (a line of GEAR3D), or {}.
+static func own(c: Dictionary, slot: String) -> Dictionary:
+	var line: Dictionary = _models().get(_kind(worn(c, slot)), {})
+	return line if line.get("pack") else {}
+
+
+## All that shows of what c wears: another key, another figure (outfitKey in js/regalia.js).
+static func key(c: Dictionary) -> String:
+	var out := String(c.cls if c.get("cls") else c.role)
+	for slot: String in ["main", "off", "head", "chest", "shoulder", "boots", "gloves", "necklace"]:
+		var i := worn(c, slot)
+		if i.is_empty():
+			out += "|"
+		else:
+			var saga: Variant = i.get("saga")
+			out += "|%s:%s:%s" % [_kind(i), i.get("g"), saga.get("title") if saga else ""]
+	return out
 
 
 ## k: how large the hand's own measure is; hold: how a held thing is turned in it.
@@ -95,10 +131,9 @@ func gold() -> int:
 
 func hold(slot: String, bone: String) -> void:
 	var key := item(who, slot)
-	if not key or not _on(bone, true):
+	if not key or own(who, slot) or not _on(bone, true):
 		return
-	var saga: Variant = who.eq[slot].get("saga")
-	var trim := gold() if saga and saga.get("title") else STEEL
+	var trim := gold() if _titled(slot) else STEEL
 	var role := _role()
 	if key.contains("bow"):
 		var long := 0.72 if key == "longbow" else (0.35 if key.contains("cross") else 0.55)
@@ -133,10 +168,28 @@ func hold(slot: String, bone: String) -> void:
 	if key in ["sickle", "dagger", "sword"]:
 		_gem(0.057, {tank = 0x5cacf1, sabotager = 0xdb657a}.get(role, 0xb784c8), 0, -0.138, 0)
 		_bar(0.078, 0.036, 0.078, gold(), 0, -0.093, 0)
-	# In a battle: a brass band with a stone in the colour of the weapon's quality (d3Adorn in js/delve3dpaint.js).
-	if slot == "main" and who.get("stone"):
-		_piece(Shapes.tube(0.063, 0.063, 0.11, 8), 0xdab770, 0, 0.125, 0)
-		out.add(Shapes.ball(0.049, 6, 4), Pen.hue(who.stone).srgb_to_linear(), _at * Shapes.put(0, 0.125, 0.054))
+	if slot == "main" and band:
+		_band()
+
+
+func _titled(slot: String) -> bool:
+	var saga: Variant = worn(who, slot).get("saga")
+	return saga != null and Fray.yes(saga.get("title"))
+
+
+# A brass band with a stone in the colour of the weapon's quality (d3Adorn in js/delve3dpaint.js).
+func _band() -> void:
+	var g: Variant = worn(who, "main").get("g")
+	var stone: String = "#ffba39" if _titled("main") else Tables.GRADE[g if g else "common"].col
+	_piece(Shapes.tube(0.063, 0.063, 0.11, 8), 0xdab770, 0, 0.125, 0)
+	out.add(Shapes.ball(0.049, 6, 4), Pen.hue(stone).srgb_to_linear(), _at * Shapes.put(0, 0.125, 0.054))
+
+
+## The band alone, for a weapon with a model of its own that lies so (at) in the hand.
+func band_at(bone: String, at: Transform3D) -> void:
+	if _on(bone):
+		out.bind = out.bind * Transform3D(Basis.from_scale(Vector3.ONE / _k), Vector3.ZERO) * at
+		_band()
 
 
 func _staff(key: String, h: float, trim: int, role: String) -> void:
@@ -178,8 +231,8 @@ func _clothes() -> void:
 			_piece(Shapes.tube(0.106, 0.148, 0.439, 10), hue(who, "dye") if hue(who, "dye") else 0xfff6db, 0, 0.207, 0)
 			_piece(Shapes.tube(0.148, 0.152, 0.036, 10), 0x187b5d, 0, 0.409, 0)
 			_piece(Shapes.tube(0.153, 0.153, 0.012, 10), trim, 0, 0.431, 0)
-	# (wt: how heavy the armour is, heavy, medium or light, from the rules' table)
-	var weight: Variant = eq.chest.get("wt") if not bare else null
+	# (heavy, medium or light, from the rules' table)
+	var weight: Variant = Tables.BASES.get(chest, {}).get("wt")
 	var col: int = {heavy = 0x617d9c, medium = 0x844930}.get(weight, 0x36567c)
 	var edge := trim if not bare and eq.chest.get("g") == "legendary" else 0xc6c0a3
 	var accent: int = ACCENT.get(role, trim)
@@ -194,7 +247,10 @@ func _clothes() -> void:
 		_bar(0.112, 0.27, 0.022, col, 0, -0.034, 0.148)
 		_bar(0.084, 0.255, 0.022, accent, 0, -0.028, 0.156)
 		_bar(0.041, 0.041, 0.023, trim, 0, -0.088, 0.169, 0.785)
-	if eq.get("shoulder") or role in ["tank", "Brawler"]:
+	if item(who, "necklace") == "teeth" and not own(who, "necklace"):
+		for i: int in [-2, -1, 0, 1, 2]:
+			_piece(Shapes.cone(0.02, 0.075, 5), 0xefe6cc, 0.055 * i, 0.03 + 0.012 * i * i, 0.2 - 0.012 * i * i, PI)
+	if not own(who, "shoulder") and (eq.get("shoulder") or role in ["tank", "Brawler"]):
 		for i: int in [-1, 1]:
 			_gem(0.111, STEEL if eq.get("shoulder") else col, 0.215 * i, 0.13, -0.025)
 			_piece(Shapes.tube(0.107, 0.115, 0.022, 8), trim, 0.215 * i, 0.105, -0.025, -0.2 * i)
@@ -219,7 +275,7 @@ func _clothes() -> void:
 	_on("Head")
 	if elf:
 		_elf(trim)
-	if not choice(who, "hideHead"):
+	if not choice(who, "hideHead") and not own(who, "head"):
 		_hat(role, accent, trim)
 
 

@@ -6,6 +6,7 @@ import vm from 'vm';
 import { dequantize, textureCompress } from '@gltf-transform/functions';
 import sharp from 'sharp';
 import { glbIO } from '../../../scripts/glb.mjs';
+import { addForearms } from '../../../js/forearms.js';
 
 const bytes = s => new Uint8Array(Buffer.from(s, 'base64'));
 const numbers = (s, k) => {
@@ -28,8 +29,65 @@ function inside(glb, tex) {
   head.writeUInt32LE(body.length, 12);
   return new Uint8Array(Buffer.concat([head, body, rest]));
 }
+// The men's forearms, which the packed art lacks: today's game makes them as it unpacks it (js/forearms.js). It is asked
+// for them with the skin's mesh as three.js would have read it, and what comes back goes into the file.
+function forearms(doc, buffer) {
+  const node = doc
+      .getRoot()
+      .listNodes()
+      .find(n => n.getMesh() && n.getName() === 'MI_Superhero_Male'),
+    skin = node?.getSkin();
+  if (!skin) return;
+  const T = globalThis.THREE,
+    prim = node.getMesh().listPrimitives()[0],
+    names = {
+      POSITION: 'position',
+      NORMAL: 'normal',
+      TEXCOORD_0: 'uv',
+      JOINTS_0: 'skinIndex',
+      WEIGHTS_0: 'skinWeight',
+    },
+    g = new T.BufferGeometry();
+  for (const [theirs, ours] of Object.entries(names)) {
+    const a = prim.getAttribute(theirs);
+    g.setAttribute(ours, new T.BufferAttribute(a.getArray(), a.getElementSize()));
+  }
+  g.setIndex(new T.BufferAttribute(prim.getIndices().getArray(), 1));
+  const bones = skin.listJoints().map(j => Object.assign(new T.Bone(), { name: j.getName() })),
+    back = skin.getInverseBindMatrices(),
+    mesh = new T.SkinnedMesh(g);
+  mesh.name = node.getName();
+  mesh.bind(
+    new T.Skeleton(
+      bones,
+      bones.map((_, i) => new T.Matrix4().fromArray(back.getElement(i, []))),
+    ),
+    new T.Matrix4(),
+  );
+  addForearms(mesh);
+  if (mesh.geometry === g) throw new Error('js/forearms.js made no forearms');
+  for (const theirs of prim.listSemantics()) {
+    const a = names[theirs] && mesh.geometry.attributes[names[theirs]];
+    prim.setAttribute(
+      theirs,
+      a
+        ? doc
+            .createAccessor()
+            .setType({ 2: 'VEC2', 3: 'VEC3', 4: 'VEC4' }[a.itemSize])
+            .setArray(a.array)
+            .setBuffer(buffer)
+        : null,
+    );
+  }
+  prim.setIndices(
+    doc.createAccessor().setArray(new Uint16Array(mesh.geometry.index.array)).setBuffer(buffer),
+  );
+}
 const SQUEEZED = ['EXT_meshopt_compression', 'KHR_mesh_quantization', 'EXT_texture_webp'];
 export async function write(root, to) {
+  globalThis.window = globalThis; // (where three.js puts itself)
+  vm.runInThisContext(fs.readFileSync(path.join(root, 'vendor/three.min.js'), 'utf8'));
+  delete globalThis.window;
   const box = vm.createContext({ window: {} });
   vm.runInContext(
     fs.readFileSync(path.join(root, 'js/assets3d.js'), 'utf8') + ';this.art = A3D',
@@ -95,10 +153,9 @@ export async function write(root, to) {
         );
       }
     }
-    await doc.transform(
-      dequantize({ pattern: /.*/ }),
-      textureCompress({ encoder: sharp, targetFormat: 'png' }),
-    );
+    await doc.transform(dequantize({ pattern: /.*/ }));
+    forearms(doc, buffer);
+    await doc.transform(textureCompress({ encoder: sharp, targetFormat: 'png' }));
     for (const e of doc.getRoot().listExtensionsUsed())
       if (SQUEEZED.includes(e.extensionName)) e.dispose();
     await io.write(path.join(to, name + '.glb'), doc);

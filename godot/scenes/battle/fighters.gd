@@ -55,6 +55,8 @@ func step(dt: float, gone: float) -> void:
 	for u: Dictionary in R.units:
 		var f := _get_or_make(u, false)
 		keep[Fray.id(u)] = true
+		if not _wait:
+			f.dressed()
 		f.step(dt, gone)
 		f.flow(dt)
 		f.visible = _seen(f.position, light)

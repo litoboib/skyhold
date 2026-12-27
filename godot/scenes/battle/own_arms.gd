@@ -45,15 +45,17 @@ static func of(pack: String) -> Array:
 ## [mesh, where it is, picture] of a thing. in_hand: turned to lie in one, its height along the thumb, its back or edge
 ## the way the arm points.
 static func pieces(id: String, in_hand: bool) -> Array:
-	if MADE.has(id):
-		return [[_shape(id), Transform3D.IDENTITY, null]]
-	var how: Dictionary = MODELS[id]
+	return [[_shape(id), Transform3D.IDENTITY, null]] if MADE.has(id) else model(MODELS[id], in_hand)
+
+
+## The same of a line like those of MODELS, or like those of GEAR3D in js/gearmodels.js (what champions win from them).
+static func model(how: Dictionary, in_hand: bool) -> Array:
 	var rig: Dictionary = Models.rigs()[how.pack]
 	var h: float = PACKED / rig.s
 	var k := 1.0 if how.get("flip") else -1.0
 	var turn := Basis(Vector3(0, k, 0), Vector3(0, 0, 1), Vector3(k, 0, 0)) * Basis(Vector3.BACK, how.get("roll", 0.0)) if in_hand else Basis.IDENTITY
 	var at := Transform3D(turn * Basis.from_scale(Vector3.ONE * (how.tall / h)), Vector3.ZERO)
-	at = at.translated_local(Vector3(-rig.cx - how.grip.x * h, -rig.y0 - how.grip.y * h, -rig.cz))
+	at = at.translated_local(Vector3(-rig.cx - how.grip[0] * h, -rig.y0 - how.grip[1] * h, -rig.cz))
 	return Models.parts(Models.at(how.pack)).map(func(p: Array) -> Array: return [p[0], at * (p[1] as Transform3D), p[2]])
 
 
