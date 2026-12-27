@@ -44,6 +44,8 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'),
     // The Blacksmith at the smithy in Stonebridge (assets/packs/town-npc-blacksmith.glb) stands
     // and nods: idle and agree.
     'npc-blacksmith-source': ['wait'],
+    // The Merchant by his goods cart on the Great Square stands and waves.
+    'npc-merchant-source': ['Running', 'Walking', 'Wave_for_Help_4'],
   });
 
 const io = await glbIO();

@@ -115,6 +115,7 @@ export function headsPlace(
     else if (SQF.figs.get(m)?.g.visible)
       add(m, (m.c.hero ? m.c.crest + ' ' : '') + m.c.name, titleOf(m), m.x, m.z);
   for (const p of SQ.keepers) {
+    if (!p.holder.visible) continue; // (gone home for the night)
     const { name, title } = keeperCalled(p.k);
     add(p, name, title, p.holder.position.x, p.holder.position.z);
   }
