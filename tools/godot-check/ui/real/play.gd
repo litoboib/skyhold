@@ -341,10 +341,6 @@ func fight(called: String, most := 600.0) -> void:
 		elif held and i % 8 == 7:
 			touch(page.wheel.big.get_global_rect().get_center(), false, 2)
 			held = false
-		if way and R.ex and stuck > 1:
-			# (Whoever walked into a monster struck at it, and needs a new touch to walk on.)
-			touch(home, false, 1)
-			way = Vector2.ZERO
 		if to != way:
 			if not way:
 				touch(home, true, 1)
