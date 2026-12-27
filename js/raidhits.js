@@ -6,10 +6,10 @@ import { itemWeight, loadInfo } from './pack.js';
 import { t } from './text.js';
 import { emit } from './hooks.js';
 import { SUPPORT } from './skills.js';
-import { ENCHANT } from './gear.js';
+import { ENCHANT, SETS } from './gear.js';
 import { RAID } from './dungeons.js';
 import { AILMENTS, FXCOL } from './monsters.js';
-import { rand } from './core.js';
+import { pick, rand } from './core.js';
 import { gradeName, newItem } from './inventory.js';
 import { relAdd, relV, remember } from './relationships.js';
 import { accOf, elMul, famOf, hitChance, kindOf } from './combat.js';
@@ -41,13 +41,16 @@ function leaveGear(g, gear) {
     raidToast(t('raid.foundGear', { item: gear.map(gradeName).join(', ') }));
 }
 /** Its own loot table (`loot` in js/monsters.js), each line thrown for by itself; in the goblin town the
- * troll and the warchief fill up to their `pieces` with ordinary gear. Goblins the warchief's horn
+ * troll and the warchief fill up to their `pieces` with ordinary gear or, now and
+ * then, a piece of a set (`hoard`). Goblins the warchief's horn
  * called carry nothing: he may call for ever. @param {any} g */
 function ownLoot(g) {
   if (g.called || (!R.mist && R.mode !== 'raid' && R.mode !== 'dungeon')) return;
-  const { loot = [], pieces = 0 } = kindOf(g),
-    got = loot.filter(l => rand() < l.p).map(l => newItem(R.LS, l.b));
-  while (!R.mist && R.mode === 'raid' && got.length < pieces) got.push(newItem(R.LS));
+  const { loot = [], pieces = 0, hoard } = kindOf(g),
+    of = (/** @type {string} */ set) => pick(SETS[set].pieces),
+    got = loot.filter(l => rand() < l.p).map(l => newItem(R.LS, l.set ? of(l.set) : l.b));
+  while (!R.mist && R.mode === 'raid' && got.length < pieces)
+    got.push(newItem(R.LS, hoard && rand() < hoard.p ? of(pick(hoard.sets)) : undefined));
   leaveGear(g, got);
 }
 export function raidHurtGob(g, d, u, kind) {

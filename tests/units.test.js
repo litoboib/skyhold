@@ -685,8 +685,10 @@ module.exports = {
     withPage(PHONE, async page => {
       await newGame(page, 0);
       await page.evaluate(() => {
-        S.champs[0].inv[0] = { ...newItem(5), g: 'rare' };
-        S.stash = [newItem(3), newItem(3)];
+        // (As long a description as there is: worn, runed, and one of a set.)
+        const long = { ...newItem(5, 'chief_belt'), g: 'legendary', r: 'fire', durability: 20 };
+        S.champs[0].inv[0] = long;
+        S.stash = [newItem(3), { ...long }];
         UI.view = 'game';
         UI.usel = 0;
         UI.utab = 'gear';

@@ -6,6 +6,7 @@
 // and moves is js/delve3dpose.js; the green flow of a heal over time js/delve3dflow.js.
 import { gradeOf } from './inventory.js';
 import { have } from './core.js';
+import { outfitKey } from './regalia.js';
 import { ctx2d } from './dom.js';
 import { kindOf, monLook } from './combat.js';
 import { R, RCOL, rdist } from './raid.js';
@@ -164,6 +165,7 @@ export function d3MakeFig(o, mon) {
   // A ring under champions, in their role's colour (the hero's own colour for the hero).
   if (!mon) {
     // Separate the resting pose from the skeleton and its ground-level markers.
+    f.outfit = outfitKey(o.c);
     f.rest = new THREE.Group();
     f.rest.add(f.o);
     g.add(f.rest);
@@ -233,6 +235,18 @@ function d3Guard(k) {
   f.ring.visible = false;
   return f;
 }
+// Champion u's figure f made anew where it stands: they have changed what they wear, or the model of
+// a piece they wear has come (js/wornmodels.js).
+function refit(u, f) {
+  have(D3);
+  const g = d3MakeFig(u, false);
+  for (const k of ['yaw', 'px', 'py', 'lg', 'recline', 'sat', 'stood']) g[k] = f[k];
+  g.o.rotation.y = f.o.rotation.y;
+  D3.scene.remove(f.g);
+  t3Free(f.g);
+  D3.figs.set(u, g);
+  return g;
+}
 export function d3Figures(dt, gdt) {
   have(D3);
   const view = D3;
@@ -246,6 +260,7 @@ export function d3Figures(dt, gdt) {
   R.units.forEach(u => {
     seen.add(u);
     let f = view.figs.get(u);
+    if (f && u.c && !u.dead && f.outfit !== outfitKey(u.c)) f = refit(u, f);
     if (!f) view.figs.set(u, (f = d3MakeFig(u, false)));
     d3Pose(u, f, dt, gdt);
     const sleeping = !!R.mist?.sleepUntil && !R.over && !u.dead;

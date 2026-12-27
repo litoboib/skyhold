@@ -123,9 +123,10 @@
 /* In a fight. */
 .rwheel > .rwb.pot,
 .rwb.potx {
-  width: 44px;
-  height: 44px;
-  margin: -22px 0 0 -22px;
+  --r: max(22px, 24 * var(--u)); /* (its half) */
+  width: calc(2 * var(--r));
+  height: calc(2 * var(--r));
+  margin: calc(-1 * var(--r)) 0 0 calc(-1 * var(--r));
 }
 .rwb.pot.manas {
   border-color: #3f7ae0;
@@ -139,11 +140,8 @@
   font-size: calc(13px * var(--ts, 1));
 }
 .rwb.potx {
-  left: -4px;
-  top: 67px;
-}
-.rwb.potx ~ .rmore {
-  right: calc(100% + 28px);
+  left: calc(92 * var(--u));
+  top: calc(-38 * var(--u));
 }
 .rpots ~ .rmore {
   display: none; /* (the potions laid out take its place) */
@@ -153,8 +151,8 @@
 }
 .rpotn {
   position: absolute;
-  left: 26px;
-  bottom: calc(100% + 1px);
+  left: calc(152 * var(--u));
+  bottom: calc(100% + 63 * var(--u));
   transform: translateX(-50%);
   color: #fff;
   font-size: min(12px * var(--ts, 1), 14px);
@@ -171,8 +169,8 @@
 }
 .rpots {
   position: absolute;
-  right: calc(100% + 48px);
-  top: -12px;
+  right: calc(100% + 4px);
+  top: calc(-62 * var(--u));
   display: grid;
   grid-template-columns: repeat(3, 62px);
   gap: 5px;
@@ -216,4 +214,19 @@
 .rpk em {
   font-style: normal;
   font-weight: 700;
+}
+/* On a low screen the potions are at the wheel's left (css/battle.css). */
+@media (max-height: 480px) {
+  .rwb.potx {
+    left: calc(-35 * var(--u));
+    top: calc(14 * var(--u));
+  }
+  .rpotn {
+    left: calc(17 * var(--u));
+    bottom: calc(100% + 11 * var(--u));
+  }
+  .rpots {
+    right: calc(100% + 64 * var(--u));
+    top: -12px;
+  }
 }
