@@ -249,7 +249,7 @@ function portalPanel() {
   // (What the page is for, choosing a level and going in, must be in sight on a phone: the
   // button comes right after the level, and the rest, whom you may meet too, below it.)
   if (full)
-    after = `${seenL(UI.sel) ? matchupHtml(L.name) : ''}<p class="pn">${(S.firstDone || []).includes(UI.sel) ? t('portal.claimed') : t('portal.reward', { relic: seenL(UI.sel) ? relicOf(UI.sel)[1] + ' ' + relicOf(UI.sel)[2] + ' ×' + relicAmt(UI.sel) : t('portal.unknownRelic') })}</p>${cap < S.unlocked && low ? `<p class="pn">${t('portal.cap', { level: cap, name: low.name, done: floorOf(low) ? t('portal.cleared', { level: floorOf(low) }) : t('portal.none') })}</p>` : ''}<p class="pn">${t('portal.growth')}</p><p class="pn">${t('portal.breaks', { left: `<b class="cdv">${left()}</b>` })}</p>`;
+    after = `${seenL(UI.sel) ? matchupHtml(L.name) : ''}<p class="pn">${(S.firstDone || []).includes(UI.sel) ? t('portal.claimed') : t('portal.reward', { relic: seenL(UI.sel) ? relicOf(UI.sel)[1] + ' ' + relicOf(UI.sel)[2] + ' ×' + relicAmt(UI.sel) : t('portal.unknownRelic') })}</p>${cap < S.unlocked && low ? `<p class="pn">${t('portal.cap', { level: cap, name: low.name, done: floorOf(low) ? t('portal.cleared', { level: floorOf(low) }) : t('portal.none') })}</p>` : ''}${UI.sel === RAID.level ? `<p class="pn">${t('portal.tougher')}</p>` : ''}<p class="pn">${t('portal.growth')}</p><p class="pn">${t('portal.breaks', { left: `<b class="cdv">${left()}</b>` })}</p>`;
   // Someone out in the Mist cannot fight here too: say who, and where to change the party.
   const gone = S.champs.filter(c => isOut(c.name));
   if (gone.length)

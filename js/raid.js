@@ -76,9 +76,21 @@ import { noWalls, seatAt } from './townwalls.js';
  * @typedef {{ region?: string, fed?: number, kits?: number, lantern?: boolean, frame?: boolean,
  *   contract?: string }} MistPack
  */
+/** How much stronger the goblin town's goblins are against this party: RAID.gobGrow, by the average of
+ * its champions' stars. @param {{ star: number }[]} team */
+export function goblinGrowth(team) {
+  const { from, hp, atk } = RAID.gobGrow,
+    stars = team.reduce((a, c) => a + c.star, 0) / (team.length || 1),
+    // (From `from` up to 2 stars they catch up.)
+    s = Math.min(hp.length, stars >= 2 ? stars : 1 + Math.max(0, stars - from) / (2 - from)) - 1,
+    i = Math.min(hp.length - 2, Math.floor(s)),
+    at = (/** @type {number[]} */ list) => list[i] + (list[i + 1] - list[i]) * (s - i);
+  return { hp: at(hp), atk: at(atk) };
+}
 /** @param {number} L @param {boolean | MistPack} [mist] */
 function startTown(L, mist = false) {
   const M = mon(L),
+    grown = mist ? { hp: 1, atk: 1 } : goblinGrowth(S.champs),
     map = mist ? noWalls(levelMap(L)) : levelMap(L); // (the Mist keeps the land, not the houses)
   // (Nor the Granary, so no troll lives there.)
   if (mist) map.camps.forEach((/** @type {any} */ k) => delete k.mini);
@@ -89,8 +101,8 @@ function startTown(L, mist = false) {
     map,
     mon: {
       name: t('raid.goblins'),
-      hp: M.hp * RAID.gobHp,
-      atk: M.atk * RAID.gobAtk,
+      hp: M.hp * RAID.gobHp * grown.hp,
+      atk: M.atk * RAID.gobAtk * grown.atk,
       def: Math.round(1.5 * Math.pow(1.1, L - 1) * DUNGEON.monDef),
       spd: RAID.gobSpeed,
       cd: RAID.gobCd,
