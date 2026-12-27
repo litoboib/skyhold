@@ -760,6 +760,7 @@ const TEXT := {
 	"raid.freed": "Level {level} cleared: the town is free! All {n} goblins were driven out. The champions return with {loot} and {drops} pieces of gear.",
 	"raid.cleared": "Level {level} cleared! The champions return with {loot} and a new piece of gear.",
 	"raid.beaten": "The party was beaten back after defeating {killed} of {n} {mon}. They bring home a quarter of the loot: {loot}.",
+	"raid.foundGear": "Found {item} · win to keep it",
 	"raid.gear": "Gear found, now in your stash (wear it from Inventory): {items}.",
 	"raid.heroic": "Heroic moments: {moments}",
 	"raid.play": "Play {name}",
