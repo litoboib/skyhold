@@ -14,6 +14,7 @@ const Gather := preload("res://rules/battle/gather.gd")
 const Burial := preload("res://rules/battle/burial.gd")
 const Contracts := preload("res://rules/battle/contracts.gd")
 const JoinTown := preload("res://rules/battle/jointown.gd")
+const Town := preload("res://rules/town/town.gd")
 const Mist := preload("res://rules/battle/mist.gd")
 const MistFoes := preload("res://rules/battle/mistfoes.gd")
 const Text := preload("res://rules/core/text.gd")
@@ -324,6 +325,9 @@ static func played(tale: Dictionary) -> Dictionary:
 			var key: String = name + ":" + (args[1].n if name == "gear" else str(args[0]))
 			heard[key] = heard.get(key, 0) + 1
 		Hooks.on(name, ears[name])
+	# (Every drawing of a screen sets the town right, as tidy() does in tests/rules/world.js.)
+	ears.redraw = Town.tidy
+	Hooks.on("redraw", ears.redraw)
 	var out := {steps = [], said = [], answers = [], shown = [], heard = heard}
 	Dice.with_dice(int(tale.seed) + 5000000, func() -> void:
 		begin(tale)

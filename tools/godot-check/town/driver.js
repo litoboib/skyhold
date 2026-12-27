@@ -441,6 +441,7 @@ module.exports = ({ seed, days, start, whole }) => {
     'fearful',
     'resident',
     'eqBonus',
+    'setBonus',
   ];
   // (A wish for a building names its plot, by number here and as text there.)
   const one_ = (n, c) =>

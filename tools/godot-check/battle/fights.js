@@ -137,6 +137,15 @@ const aTown = (seed, kind) => {
       equip(c, 0);
       c.inv[0] = null;
     }
+    // (Now and then a goblin set, three pieces of it or all five, as far as they may wear it.)
+    if (rnd(4) === 0) {
+      const set = pick(Object.values(SETS));
+      for (const b of set.pieces.slice(0, rnd(2) ? 5 : 3)) {
+        c.inv[0] = newItem(lvl, b);
+        equip(c, 0);
+        c.inv[0] = null;
+      }
+    }
     for (const k of Object.keys(CONSUMABLE)) if (rnd(3)) bagAdd(c, k, 1 + rnd(2));
     // (A name with a rare letter, which JavaScript counts as two; a weapon about to earn its title.)
     if (i < 2 && seed % 4 === 1) c.name += '𠮷'.repeat(1 + i);

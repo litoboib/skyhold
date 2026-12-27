@@ -68,10 +68,14 @@ static func stats(c: Dictionary) -> Dictionary:
 	var b: Dictionary = C.BASE[c.role]
 	var k: Dictionary = C.CLS.get(c.get("cls"), {hp = 1.0, atk = 1.0, def = 0.0})
 	var q := Inventory.eq_bonus(c)
+	var sets := Inventory.set_bonus(c)
 	var S := State.S
+	var hp: float = Num.jsround(b.hp * m * k.hp * (1.0 + Tables.WORKS.barracks * S.b.barracks)) + q.hp
+	var atk: float = Num.jsround(b.atk * m * k.atk * (1.0 + Tables.WORKS.forge * S.b.forge)) + q.atk
 	return {
-		hp = Num.jsround(b.hp * m * k.hp * (1.0 + Tables.WORKS.barracks * S.b.barracks)) + q.hp,
-		atk = Num.jsround(b.atk * m * k.atk * (1.0 + Tables.WORKS.forge * S.b.forge)) + q.atk,
+		# (A set always adds at least 1. A hair off, so that 5% of 100 is not 6.)
+		hp = hp + ceilf(hp * sets.hp - 1e-9),
+		atk = atk + ceilf(atk * sets.atk - 1e-9),
 		def = Num.jsround(b.def * m) + k.def + q.def,
 	}
 

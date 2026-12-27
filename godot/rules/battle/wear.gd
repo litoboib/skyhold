@@ -5,6 +5,7 @@ extends RefCounted
 const F := preload("res://rules/battle/fight.gd")
 const Num := preload("res://rules/core/num.gd")
 const Inventory := preload("res://rules/core/inventory.gd")
+const Units := preload("res://rules/core/units.gd")
 const Rel := preload("res://rules/core/relationships.gd")
 const State := preload("res://rules/core/state.gd")
 const Tables := preload("res://rules/core/tables.gd")
@@ -70,11 +71,11 @@ static func repair_field(r: F.Battle) -> bool:
 	for u in r.units:
 		if u.dead:
 			continue
-		var old := Inventory.eq_bonus(u.c)
+		var old := Units.stats(u.c)
 		for it: Dictionary in _equipped(u):
 			it.durability = 100.0
 			it.erase("lost")
-		var next := Inventory.eq_bonus(u.c)
+		var next := Units.stats(u.c)
 		var bond := Rel.bond_mul(u.c, party)
 		# Repairing armour can raise the health ceiling, never heal a wound.
 		u.max += Num.jsround((next.hp - old.hp) * bond)

@@ -98,19 +98,24 @@ static func _leave_gear(g: F.Body, gear: Array) -> void:
 
 
 ## Its own loot table (`loot` in js/monsters.js), each line thrown for by itself; in the goblin town the troll and the
-## warchief fill up to their `pieces` with ordinary gear. Goblins the warchief's horn called carry nothing: he may call for
-## ever.
+## warchief fill up to their `pieces` with ordinary gear or, now and then, a piece of a set (`hoard`). Goblins the
+## warchief's horn called carry nothing: he may call for ever.
 static func _own_loot(g: F.Body) -> void:
 	var R := F.R
 	if g.called or (not R.mist and R.mode != "raid" and R.mode != "dungeon"):
 		return
 	var kind := Combat.kind_of(g)
 	var got: Array = kind.get("loot", []).filter(func(l: Dictionary) -> bool: return Dice.rand() < l.p).map(
-		func(l: Dictionary) -> Dictionary: return Inventory.new_item(R.LS, l.b)
+		func(l: Dictionary) -> Dictionary: return Inventory.new_item(R.LS, _of_set(l.set) if l.get("set") else l.b)
 	)
 	while not R.mist and R.mode == "raid" and got.size() < kind.get("pieces", 0.0):
-		got.append(Inventory.new_item(R.LS))
+		var from_set: bool = kind.has("hoard") and Dice.rand() < kind.hoard.p
+		got.append(Inventory.new_item(R.LS, _of_set(Dice.pick(kind.hoard.sets)) if from_set else ""))
 	_leave_gear(g, got)
+
+
+static func _of_set(id: String) -> String:
+	return Dice.pick(Inventory.G.SETS[id].pieces)
 
 
 static func _slain(g: F.Body, u: F.Body) -> void:
