@@ -125,7 +125,7 @@ function strike(g, t, slow) {
         ? { k: 'bolt', x: g.x, y: g.y, x2: t.x, y2: t.y, t: 0.22, col: K.sc || '#b07cff' }
         : { k: 'arrow', x: g.x, y: g.y, x2: t.x, y2: t.y, t: 0.18, n: 1 },
     );
-  else emit('fx', 'lunge', g, t);
+  emit('fx', 'lunge', g, t);
   raidHurtUnit(
     t,
     monsterBlow(g, !(R.debuff.Silence > 0) && rand() < RAID.crit.foe ? RAID.crit.foeBlow : 1),

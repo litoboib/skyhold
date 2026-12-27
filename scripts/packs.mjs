@@ -44,6 +44,13 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'),
   TIGHT = /** @type {Record<string, { quality: number, tolerance: number }>} */ ({
     'granary-troll': { quality: 72, tolerance: 1e-3 },
   }),
+  // The widest a model's picture is kept: a goblin is small on the screen, and eight kinds of them
+  // at 1024 would take most of a phone's room for pictures.
+  WIDE = /** @type {Record<string, number>} */ ({ goblin: 512, 'goblin-archer': 512 }),
+  // Moves a model lacks, taken from another with the same bones: [whose, which].
+  BORROWS = /** @type {Record<string, [string, string][]>} */ ({
+    'goblin-archer': [['goblin', 'Idle']],
+  }),
   // Animations a model brings that the game never plays, left out to keep the download small.
   UNUSED = /** @type {Record<string, string[]>} */ ({
     'granary-troll': [
@@ -53,6 +60,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'),
     ],
     // The goblin: a jump, a slow charged blow and a second way to stand.
     goblin: ['Basic_Jump', 'Charged_Slash', 'Idle_03'],
+    'goblin-archer': ['Walk_Backward_with_Bow_inplace'],
     'tank-meshy': ['Left_Slash', 'Walk_Backward_with_Sword_Shield'],
     // The Blacksmith at the smithy in Stonebridge (assets/packs/town-npc-blacksmith.glb) stands
     // and nods: idle and agree.
@@ -103,11 +111,40 @@ function trisOf(doc) {
     }
   return tris;
 }
+// Copies animation `name` of model `from` onto the bones of the same names in doc.
+async function borrow(doc, from, name) {
+  const other = await io.read(path.join(src, from + '.glb')),
+    was = other
+      .getRoot()
+      .listAnimations()
+      .find(a => a.getName() === name),
+    bones = new Map(
+      doc
+        .getRoot()
+        .listNodes()
+        .map(n => [n.getName(), n]),
+    ),
+    buffer = doc.getRoot().listBuffers()[0],
+    a = doc.createAnimation(name),
+    copy = x => doc.createAccessor().setType(x.getType()).setArray(x.getArray().slice()).setNormalized(x.getNormalized()).setBuffer(buffer); // prettier-ignore
+  for (const c of was.listChannels()) {
+    const node = bones.get(c.getTargetNode()?.getName()),
+      s = c.getSampler();
+    if (!node || c.getTargetPath() === 'scale') continue;
+    if (c.getTargetPath() === 'translation' && !/hips$/i.test(node.getName())) continue;
+    const mine = doc.createAnimationSampler().setInterpolation(s.getInterpolation()).setInput(copy(s.getInput())).setOutput(copy(s.getOutput())); // prettier-ignore
+    a.addSampler(mine).addChannel(
+      doc.createAnimationChannel().setTargetNode(node).setTargetPath(c.getTargetPath()).setSampler(mine), // prettier-ignore
+    );
+  }
+}
 // One model, shrunk: the GLB to write and what it holds.
 async function shrink(file) {
   const doc = await io.read(file),
     unused = UNUSED[path.basename(file, '.glb')] || [];
   for (const a of doc.getRoot().listAnimations()) if (unused.includes(a.getName())) a.dispose();
+  for (const [from, name] of BORROWS[path.basename(file, '.glb')] || [])
+    await borrow(doc, from, name);
   still(doc);
   // Only the colour texture is used: the others are dropped before anything is written.
   for (const m of doc.getRoot().listMaterials()) {
@@ -118,6 +155,7 @@ async function shrink(file) {
   }
   // A model with more triangles than any should have is thinned to that many.
   const tight = TIGHT[path.basename(file, '.glb')],
+    wide = WIDE[path.basename(file, '.glb')] ?? 1024,
     has = trisOf(doc),
     thin = has > MOST_TRIS && [
       simplify({ simplifier: MeshoptSimplifier, ratio: MOST_TRIS / has, error: 0.01 }),
@@ -130,7 +168,7 @@ async function shrink(file) {
     textureCompress({
       encoder: sharp,
       targetFormat: 'webp',
-      resize: [1024, 1024],
+      resize: [wide, wide],
       quality: tight?.quality ?? 80,
     }),
     quantize(),

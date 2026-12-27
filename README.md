@@ -1024,7 +1024,7 @@ A champion can have a model of their own: `T3CUSTOM` in `js/town3drig.js` maps a
   across the ground are kept in place. Sizes (the art check, December 2026): a champion about
   4,000-6,000 triangles, one colour texture of 1024, facing +z, with "in place" walk and run.
   A monster wears one too: `pack` (its name) and `tall` in its look in `js/monsters.js`, its clips in
-  `T3CLIPS`; until the file has come it has the body its look names (the Granary Troll and the ordinary goblin; how they step, strike
+  `T3CLIPS`; until the file has come it has the body its look names (the Granary Troll, the goblin and the goblin archer; how they step, strike
   and fall: `js/trollview.js`, `js/ownmoves.js`).
   **These are not packed into the game.** `node scripts/packs.mjs` shrinks each one (only the
   colour texture, at most 1024, as WebP; the shape compressed) into `assets/packs/<name>.glb`
