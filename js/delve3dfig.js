@@ -11,7 +11,7 @@ import { kindOf, monLook } from './combat.js';
 import { R, RCOL, rdist } from './raid.js';
 import { sitDown } from './restview.js';
 import { shield3d } from './trickmarks.js';
-import { ownGear } from './ownmoves.js';
+import { ownGear } from './ownarms.js';
 import { T3 } from './town3d.js';
 import { t3Free } from './town3dfree.js';
 import { T3Q, t3Arm, t3Body, t3Hair, t3QFig, t3Size } from './town3dfig.js';
@@ -81,6 +81,7 @@ export function d3MakeFig(o, mon) {
     // (Not all of a band breathing as one.)
     if (mon) f.mixer.setTime(Math.random() * 2);
     g.add(pp.o);
+    if (mon && kindOf(o).trick === 'shield') f.o.add((f.shield = shield3d(1 / f.o.scale.x)));
     if (mon) ownGear(f);
   } else {
     have(T3.chars);

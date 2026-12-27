@@ -43,8 +43,9 @@ module.exports = {
         const at = g => ['aim', 'lay', 'cast', 'fuse'].filter(k => g[k]).join(),
           out = {};
         for (const k in MONSTER) {
-          // (A knight's shield is no trick to begin; the troll is a boss, whom a Snare only roots.)
-          if (!MONSTER[k].trick || ['shield', 'troll'].includes(MONSTER[k].trick)) continue;
+          // (A knight's shield is no trick to begin; the troll and the warchief are bosses, whom a Snare only roots.)
+          if (!MONSTER[k].trick || ['shield', 'troll', 'chief'].includes(MONSTER[k].trick))
+            continue;
           for (const early of [false, true]) {
             Object.assign(R, { gobs: [], snares: [], laid: [] });
             // Close enough for each trick, with another goblin beside it to chant for.

@@ -16,7 +16,16 @@ import { raidMoveTo, raidNearestGob } from './raidmove.js';
 import { raidHurtGob, raidHurtUnit } from './raidhits.js';
 import { ownTrick } from './goblintricks.js';
 import { daze } from './classskills.js';
-import { angle, dangerSpots, monsterBlow, onMap, skillBlow, slowed, spotOn } from './fightkit.js';
+import {
+  angle,
+  aheadOf,
+  dangerSpots,
+  monsterBlow,
+  onMap,
+  skillBlow,
+  slowed,
+  spotOn,
+} from './fightkit.js';
 import { delveShown } from './delve.js';
 import { dClear, dWalk } from './delvewalk.js';
 import { inSnare, silenced } from './supportskills.js';
@@ -95,10 +104,18 @@ export function stepOut(u, dt) {
 // The nearest spot just outside circle z that is in no other circle and can be walked to.
 function wayOut(u, z, zones) {
   const a = rdist(u, z) > 1 ? angle(z, u) : u.face + Math.PI,
-    far = z.radius + 6;
+    far = z.radius + 6,
+    free = (/** @type {{ x: number, y: number }} */ p) =>
+      onMap(p) && dWalk(p.x, p.y, true) && dClear(u, p) && !spotOn(p, zones);
+  // (Out of a half circle there is a second way: back past its straight side.)
+  if (z.half != null) {
+    const back = aheadOf(u, z) + 8,
+      p = { x: u.x - Math.cos(z.half) * back, y: u.y - Math.sin(z.half) * back };
+    if (back < far - rdist(u, z) && free(p)) return p;
+  }
   for (const turn of [0, 0.7, -0.7, 1.4, -1.4, 2.1, -2.1, Math.PI]) {
     const p = { x: z.x + Math.cos(a + turn) * far, y: z.y + Math.sin(a + turn) * far };
-    if (onMap(p) && dWalk(p.x, p.y, true) && dClear(u, p) && !spotOn(p, zones)) return p;
+    if (free(p)) return p;
   }
   return null;
 }

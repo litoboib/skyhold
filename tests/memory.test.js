@@ -154,6 +154,17 @@ module.exports = {
           startDungeon(1);
         });
         await shows(page, () => D3 && D3.R === R, 'the dungeon opens');
+        // Each kind of monster has a model of its own, which counts once it has been on the screen: the
+        // first visits show one of each, so that no kind is new on a later one.
+        if (first)
+          await page.evaluate(() => {
+            const kinds = [...new Map(R.gobs.map(g => [g.k, g])).values()],
+              { x, y } = R.lead;
+            kinds.forEach((g, i) =>
+              Object.assign(g, { x: x - 90 + (i % 5) * 45, y: y - 30 - Math.floor(i / 5) * 50 }),
+            );
+            R.fog.vis.fill(1);
+          });
         await look(page, first);
         await page.evaluate(() => raidFinish(false));
         await page.click('#rdone');

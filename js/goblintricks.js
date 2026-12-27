@@ -18,6 +18,7 @@ import { angle, monsterBlow, onStrip, turn } from './fightkit.js';
 import { byHand, teach } from './raidcasts.js';
 import { dClear, dWalk } from './delvewalk.js';
 import { trollStep } from './troll.js';
+import { chiefStep } from './warchief.js';
 
 // Distances are in level units, times in seconds, angles in radians.
 export const TRICK = {
@@ -52,6 +53,7 @@ export function ownTrick(g, dt, dazed) {
   else if (trick === 'snare') return kobold(g, dt, dazed);
   else if (trick === 'aim') return archer(g, dazed);
   else if (trick === 'troll') return trollStep(g, dt, dazed);
+  else if (trick === 'chief') return chiefStep(g, dt);
   return false;
 }
 /** Once in every step of a battle: the snares on the ground. */

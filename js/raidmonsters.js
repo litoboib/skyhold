@@ -12,6 +12,7 @@ import { dClear } from './delvewalk.js';
 import { monsterBlow, slowed } from './fightkit.js';
 import { inSnare } from './supportskills.js';
 import { trickStep } from './raidcasts.js';
+import { haste } from './warchief.js';
 import { raidAfflict, raidHurtGob, raidHurtUnit } from './raidhits.js';
 import { raidMoveTo, raidNearestGob } from './raidmove.js';
 import { fellUp } from './raidnews.js';
@@ -47,7 +48,7 @@ function invade(g, dt) {
 function heavyBlow(g, alive) {
   const zone = g.windup;
   g.windup = null;
-  g.cd = (g.mcd || R.mcd) / (R.debuff.Slow > 0 ? SUPPORT.Slow : 1);
+  g.cd = (g.mcd || R.mcd) / haste(g) / (R.debuff.Slow > 0 ? SUPPORT.Slow : 1);
   emit('fx', 'slam', zone.x, zone.y, zone.radius);
   const ail = g.boss && kindOf(g).inflict;
   for (const u of alive) {
@@ -163,7 +164,7 @@ export function monsterStep(g, alive, dt) {
   const t = g.tgt;
   if (!t || t.dead) return;
   const d = rdist(g, t);
-  const slow = slowed(g);
+  const slow = slowed(g) * haste(g);
   // Melee monsters close in; archers and casters attack from their range.
   if (R.ex && g.rng && d < 54 && !g.taunt) stepBack(g, t, d, slow, dt);
   if (d > reachOf(g)) {

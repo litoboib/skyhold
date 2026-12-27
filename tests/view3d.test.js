@@ -146,8 +146,9 @@ module.exports = {
       }));
       eq(r, { mode: 'defense', d3: true, on: true }, 'defense in 3D');
     }),
+  // (The warchief's own model wears an iron one: this is the body he has where that has not come.)
   "a boss's crown goes when they fall": () =>
-    withPage(async page => {
+    withPage({ init: () => (window.SKYHOLD_PACKS = {}) }, async page => {
       await newGame(page);
       await page.evaluate(() => {
         startDungeon(1);

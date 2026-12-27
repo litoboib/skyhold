@@ -162,6 +162,20 @@ const T3CLIPS = /** @type {Record<string, Record<string, string>>} */ ({
     ...{ idle: 'Idle', walk: 'Walking', run: 'Running' },
     shoot: 'Walk_Forward_with_Bow_Aimed',
   },
+  'goblin-powder': {
+    ...{ idle: 'Idle', walk: 'Walking', run: 'Running' },
+    ...{ attack: 'Right_Hand_Sword_Slash', crouch: 'idle_to_push_up' },
+  },
+  'goblin-shaman': {
+    ...{ idle: 'Idle', walk: 'Walking', run: 'Running' },
+    ...{ shoot: 'mage_soell_cast_6', chant: 'mage_soell_cast_3' },
+  },
+  'goblin-knight': { idle: 'Idle', walk: 'Walking', run: 'Running', attack: 'Charged_Slash' },
+  // (His own moves: js/warchiefview.js.)
+  'goblin-warchief': {
+    ...{ idle: 'Idle', walk: 'Walking', run: 'Running', attack: 'Attack' },
+    ...{ sweep: 'Axe_Spin_Attack', horn: 'Sword_Shout' },
+  },
   // (His own moves: js/trollview.js.)
   'granary-troll': {
     ...{ idle: 'Idle', walk: 'Walking', run: 'Run_02', attack: 'Shield_Push_Left' },

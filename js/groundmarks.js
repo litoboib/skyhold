@@ -47,14 +47,19 @@ function cracks(
 }
 // The warning before a heavy blow: scorched ground that fills from the middle and is full as the
 // blow lands. (With Animations off: filled from the start, a rim that closes tells the time.)
-/** @param {Ctx} x @param {{x: number, y: number, radius: number, end: number}} z */
+/** @param {Ctx} x @param {{x: number, y: number, radius: number, end: number, half?: number}} z */
 export function dangerMark(x, z) {
   const left = Math.max(0, z.end - R.t),
     q = clamp(1 - left / RAID.circle.time),
     moves = fxOn(),
     disc = (/** @type {number} */ r) => {
       x.beginPath();
-      x.arc(z.x, z.y, r, 0, Math.PI * 2);
+      // (A half circle, the warchief's sweep: closed along its straight side.)
+      if (z.half == null) x.arc(z.x, z.y, r, 0, Math.PI * 2);
+      else {
+        x.arc(z.x, z.y, r, z.half - Math.PI / 2, z.half + Math.PI / 2);
+        x.closePath();
+      }
     };
   x.fillStyle = 'rgba(58,6,6,.62)';
   disc(z.radius);
@@ -74,7 +79,8 @@ export function dangerMark(x, z) {
   if (moves) return;
   x.strokeStyle = '#ffdf9e';
   x.beginPath();
-  x.arc(z.x, z.y, z.radius - 5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * q);
+  const start = (z.half ?? 0) - Math.PI / 2;
+  x.arc(z.x, z.y, z.radius - 5, start, start + Math.PI * (z.half == null ? 2 : 1) * q);
   x.stroke();
 }
 // Where heavy blows have just landed: the broken ground, and a wave running out from it.
