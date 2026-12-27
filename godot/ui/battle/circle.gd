@@ -35,7 +35,7 @@ func put(to: Dictionary) -> void:
 		return
 	o = to
 	tooltip_text = o.get("name", "")
-	sign = said(sign, o.get("sign", ""), {size = 32 if o.kind == "big" else 22})
+	sign = said(sign, o.get("sign", ""), {size = 39 * size.x / 87 if o.kind == "big" else 24 * size.x / 51})
 	words = said(words, o.get("say", ""), {kind = "bold", size = 13, col = Color("a9d2ff") if o.get("dry") else Color.WHITE, shade = true})
 	count = said(count, str(int(o.count)) if o.get("count") else "", {kind = "bold", size = 13, shade = true})
 	for l: Label in [sign, words]:
@@ -134,7 +134,7 @@ func _draw() -> void:
 	var w := 3.0 if big else 2.0
 	draw_arc(mid, r - w / 2, 0, TAU, 64, ring, w, true)
 	if o.get("pic"):
-		var high := minf(52.8 * Iron.ts, 60) if big else (26.0 if o.kind == "pot" else minf(27.5 * Iron.ts, size.x - 14))
+		var high := size.x * (minf(0.74 * Iron.ts, 0.83) if big else 0.59 if o.kind == "pot" else minf(0.58 * Iron.ts, 0.71))
 		var t := Art.get_pic(o.pic, high)
 		if t:
 			var part := t.get_size() * (high / t.get_size().y)

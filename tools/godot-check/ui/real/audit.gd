@@ -217,17 +217,15 @@ func away() -> void:
 	ok("so it is in a defense, with a party in the Mist", was != file.call())
 
 
-# 9. The row of faces: whoever is played already.
+# 9. The row of faces: everyone but the one played.
 func faces() -> void:
 	g.Taps.act(g, "enter")
 	await rest(0.6)
 	var R: RefCounted = g.F.R
-	await press_at(g.stage.page.faces.get_child(1).get_global_rect().get_center())
-	ok("a face in the row is played", R.lead == R.units[1])
-	R.speed = 0.0
-	R.lead.home = {x = R.lead.x, y = R.lead.y}
-	await press_at(g.stage.page.faces.get_child(1).get_global_rect().get_center())
-	ok("the same once more changes nothing", R.lead == R.units[1] and R.lead.home != null)
+	for i: int in [1, 0]:
+		await press_at(g.stage.page.faces.get_child(0).get_global_rect().get_center())
+		ok("a face in the row is played" if i else "and in the same spot the one before", R.lead == R.units[i])
+		await rest(0.3)
 
 
 # 10. A monster tapped is struck at, and shows its card.

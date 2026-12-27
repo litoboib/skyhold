@@ -35,6 +35,7 @@ var map_button: Button
 var bar: HBoxContainer
 var buttons := {}
 var faces: HBoxContainer
+var seats := {}  # whose small portrait stands where: { of: their names, mine: who is played, at: [ places in units ] }
 var find: Find
 var again: Button
 var near: Button
@@ -115,7 +116,7 @@ func build() -> void:
 	wheel = Wheel.new()
 	wheel.asked.connect(ask)
 	hands.add_child(wheel)
-	wheel.position = size - Vector2(162, 224)
+	wheel.fit(size)
 	bar = K.row([], 5)
 	bar.add_child(K.gap())
 	faces = K.row([], 4)
@@ -289,27 +290,41 @@ func put_bar() -> void:
 		buttons[b.k].text = b.t
 		buttons[b.k].disabled = b.get("off", false)
 		buttons[b.k].tooltip_text = b.get("name", "")
-	var who: Array = state.units if state.get("switch") else []
-	if fresh("faces", who.map(func(u: Dictionary) -> Array: return [u.c.name, u.get("dead", false)])):
+	# (Everyone but the one you play; the fallen leave a gap, so that nobody else moves under the thumb.)
+	var who: Array = seated() if state.get("switch") else []
+	if fresh("faces", who.map(func(i: int) -> Array: return [i, state.units[i].c.name, state.units[i].get("dead", false)])):
 		K.clear(faces)
-		for i in who.size():
-			if who[i].get("dead"):
-				faces.add_child(K.gap(40, 40))
+		for i: int in who:
+			var one: Dictionary = state.units[i]
+			if one.get("dead"):
+				faces.add_child(K.gap(48, 48))
 				continue
-			var b := K.button("", asks("pick", {i = i, row = true}), {kind = "bare", fill = false, low = 40, name = t("raid.play", {name = who[i].c.name})})
-			b.custom_minimum_size = Vector2(40, 40)
-			var r := Round.make(who[i].c, 36)
+			var b := K.button("", asks("pick", {i = i, row = true}), {kind = "bare", fill = false, low = 48, name = t("raid.play", {name = one.c.name})})
+			b.custom_minimum_size = Vector2(48, 48)
+			var r := Round.make(one.c, 44)
 			b.add_child(r)
 			r.position = Vector2(2, 2)
-			b.set_meta("face", r)
+			b.set_meta("who", i)
 			faces.add_child(b)
-	for i in who.size():
-		if faces.get_child(i).has_meta("face"):
-			var r: Control = faces.get_child(i).get_meta("face")
-			r.chosen = who[i].get("sel", false)
-			r.modulate.a = 1.0 if r.chosen else 0.8
 	bar.size = Vector2(size.x - 16, 0)
 	bar.position = Vector2(8, size.y - 12 - bar.get_combined_minimum_size().y)
+
+
+# Whose portrait stands where in the corner: the one last played takes the place of the one who was tapped.
+func seated() -> Array:
+	var names: Array = state.units.map(func(x: Dictionary) -> String: return x.c.name)
+	var mine := -1
+	for i in state.units.size():
+		if state.units[i].get("sel"):
+			mine = i
+	if mine < 0:
+		return []
+	if seats.get("of") != names:
+		seats = {of = names, mine = mine, at = range(names.size()).filter(func(i: int) -> bool: return i != mine)}
+	elif seats.mine != mine:
+		seats.at[seats.at.find(mine)] = seats.mine
+		seats.mine = mine
+	return seats.at
 
 
 func put_news() -> void:
@@ -372,7 +387,7 @@ func lay() -> void:
 		top.position = Vector2(size.x - 8 - top_wide, 8)
 	var under := 14.0 + (top.size.y if top.visible else 34.0)
 	map_button.position = Vector2(size.x - 52, under)
-	near.position = Vector2(size.x - 76, size.y - 64 - (230 if wheel.visible else 74))
+	near.position = size - Vector2(64, 64) - (Vector2(12, 74) if not wheel.visible else Vector2(200, 60) if wheel.low else Vector2(225, 195))
 	if map_button.visible and near.position.y < map_button.position.y + 50:
 		near.position.x -= 52
 	var crowd: bool = state.units.size() > 5
@@ -395,7 +410,9 @@ func lay() -> void:
 		var little: bool = foe.visible or job.visible
 		l.add_theme_font_size_override("font_size", maxi(11, int(minf((12.0 if little else 14.0) * Iron.ts, size.x * (0.0175 if little else 0.023)))))
 		var edge := 112.0 if near.visible and near.position.x < size.x - 100 else 60.0
-		var most := minf(size.x - left - (170.0 if job.visible else edge), 540)
+		# (Under a job it comes down to where the potions are.)
+		var beside := maxf(170, wheel.reach()) if wheel.visible and wheel.low else 170.0
+		var most := minf(size.x - left - (beside if job.visible else edge), 540)
 		var f := l.get_theme_font("font")
 		var need := f.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x + 24
 		var wide := minf(most, need)
@@ -405,22 +422,21 @@ func lay() -> void:
 		var little := size.x < 760
 		if size.y <= 480:
 			# Between the portraits and the stick on the left, the skills on the right and the buttons below.
-			var x := minf(182.0 if little else 210.0, size.x - 458)
+			var x := minf(182.0 if little else 210.0, size.x - wheel.reach() - 232)  # (clear of the bars)
 			var y := 56.0 if little else 62.0
 			var room := size.y - y - (53 if little else 60)
 			find.position = Vector2(x, y)
-			# (With a row of further skills beside the wheel, short of that.)
-			var right := maxf(212, 162 - wheel.row.position.x + 6) if wheel.visible and wheel.row.visible else 212.0
-			find.size = Vector2(size.x - right - x, 0)
+			find.size = Vector2(size.x - wheel.reach() - x, 0)
 			find.size.y = minf(room, find.whole())
 			news.visible = false
 			job.visible = false
 		else:
 			var y := clampf(size.y - 468, 90, 172)
-			var wide := minf(size.x * 0.92, 516)
+			var right: float = maxf(size.x / 2 - 258, 224 * wheel.u)
+			var wide := minf(size.x - 62 - 224 * wheel.u, 516)
 			find.size = Vector2(wide, 0)
 			find.size.y = minf(size.y - y - 190, find.whole())
-			find.position = Vector2((size.x - 150 - wide) / 2, y)
+			find.position = Vector2(size.x - right - wide, y)
 
 
 func put_map() -> void:

@@ -1,6 +1,6 @@
 # What a review of 26 December 2026 found (docs/reviews/GODOT_REVIEW.md on codex/godot-review): each of these failed before
 # it was put right.
-# And what the owner asked for the day after (leads).  -- size=844x390 [only=jail,work,look,flat,lists,drawn,merchant,keepers,date,leads,dropped,tougher,troll,warchief]
+# And what the owner asked for the day after (leads).  -- size=844x390 [only=jail,work,look,flat,lists,drawn,merchant,keepers,date,leads,corner,dropped,tougher,troll,warchief]
 extends "audit.gd"
 
 const Check := preload("res://rules/town/savecheck.gd")
@@ -12,7 +12,7 @@ const Money := preload("res://rules/town/money.gd")
 
 
 func play() -> void:
-	for k: String in str(asked.get("only", "jail,work,look,flat,lists,drawn,merchant,keepers,date,leads,dropped,tougher,troll,warchief")).split(","):
+	for k: String in str(asked.get("only", "jail,work,look,flat,lists,drawn,merchant,keepers,date,leads,corner,dropped,tougher,troll,warchief")).split(","):
 		await fresh()
 		await call(k)
 
@@ -307,6 +307,33 @@ func leads() -> void:
 		touch(home, false, 1)
 		await game(0.3)
 		ok("the thumb lifts, and nobody leads them on", R.dest == null and g.fights.Stick._march == null)
+
+
+# The corner's small portraits: everyone but the one you play, who takes the place of the one tapped; the fallen leave a gap.
+func corner() -> void:
+	await fresh()
+	g.Taps.act(g, "enter")
+	await rest(0.5)
+	var R: RefCounted = g.F.R
+	for o: RefCounted in R.gobs:
+		o.spawnAt = INF
+	var page: Control = g.stage.page
+	var row := func() -> Array:
+		return page.faces.get_children().filter(func(c: Node) -> bool: return not c.is_queued_for_deletion()).map(func(c: Node) -> int: return c.get_meta("who", -1))
+	var spots := func() -> Array: return page.faces.get_children().filter(func(c: Node) -> bool: return not c.is_queued_for_deletion()).map(func(c: Control) -> Vector2: return c.get_global_rect().get_center())
+	ok("the corner shows all but the one played %s" % [row.call()], row.call() == [1, 2] and R.lead == R.units[0])
+	var at: Array = spots.call()
+	await press_at(at[1])
+	await until(func() -> bool: return R.lead == R.units[2] and row.call() == [1, 0])
+	ok("a tap plays that one, and the last one stands there instead %s" % [row.call()], R.lead == R.units[2] and row.call() == [1, 0] and spots.call() == at)
+	RaidHits.raid_fall(R.units[1], "")
+	await until(func() -> bool: return row.call() == [-1, 0])
+	ok("the fallen leave a gap %s" % [row.call()], row.call() == [-1, 0] and spots.call() == at)
+	var r := Rect2(Vector2.ZERO, page.size)
+	var w: Control = page.wheel
+	var all: Array = [w.big] + w.skills + [page.faces]
+	ok("the great button and the skills are on the screen, and none touches another", all.all(func(c: Control) -> bool: return r.encloses(c.get_global_rect())) and all.all(func(a: Control) -> bool:
+		return all.all(func(b: Control) -> bool: return a == b or (a.get_global_rect().get_center().distance_to(b.get_global_rect().get_center()) >= (a.size.x + b.size.x) / 2 if page.faces not in [a, b] else not a.get_global_rect().intersects(b.get_global_rect())))))
 
 
 # Gear a goblin leaves shows on the ground by its name, is spoken of, and is the party's once the battle is won.
