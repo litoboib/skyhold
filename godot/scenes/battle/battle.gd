@@ -22,6 +22,7 @@ var field := false  ## a town's defense, by day
 var time := 0.0
 var look := Vector3.INF
 var place: Node3D
+var goblins: GoblinProps
 var props: BattleProps
 var camp: Camp
 var fighters: Fighters
@@ -68,14 +69,18 @@ func show_battle(battle: Dictionary) -> void:
 	_seen_at = -1
 	fx = Fx.new()
 	_fog(true)
-	_placing = true
+	goblins = null
+	# The goblin wall and hall are far apart. Joining their shadows would
+	# submit both even halfway across town.
+	var has_props := GoblinProps.here()
+	_placing = not has_props
 	place = _part(HallsView.new(self) if not town else (FieldView.new(self) if field else RuinedTown.new(self)))
 	_placing = false
 	if _still:
 		_part(_shadow_of(Shapes.joined(_still)))
 		_still.clear()
-	if GoblinProps.here():
-		_part(GoblinProps.new(self))
+	if has_props:
+		goblins = _part(GoblinProps.new(self))
 	props = _part(BattleProps.new(self))
 	camp = _part(Camp.new(self))
 	marks = _part(FloorMarks.new(self))
@@ -216,7 +221,12 @@ func _light(at: Vector3) -> void:
 	else:
 		light.sky(back, Paint.light(sky_hue if town else Color.hex(0x3d4a7aff), HEMI[i]), Paint.light(Color.hex(0x1a0f08ff), HEMI[i]), Vector3.ZERO)
 		light.rim(Vector3(1.5, 6, -6), Paint.light(rim_hue, RIM[i]))
-		light.spot(at + Vector3(-2.5, 7, 3.5), at + Vector3(0, 0, -0.5), Paint.light(Color.hex(0xffd8a8ff), SPOT), 0.62, 0.85, 22)
+		var source := at + Vector3(-2.5, 7, 3.5)
+		var target := at + Vector3(0, 0, -0.5)
+		const ANGLE := 0.62
+		light.spot(source, target, Paint.light(Color.hex(0xffd8a8ff), SPOT), ANGLE, 0.85, 22)
+		if goblins:
+			goblins.step(source, (target - source).normalized(), ANGLE)
 	var lamp_at := at + Vector3(0, 1.7, 0)
 	var bright: float = LAMP * (1 + sin(R.t * 7) * 0.04)
 	if camp.visible:

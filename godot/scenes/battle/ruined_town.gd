@@ -8,6 +8,8 @@ const GRID := Vector2(28, 16)  ## and how large: more than the camera sees
 
 var _battle: BattleView
 var _grid: MeshInstance3D
+var _plane: PlaneMesh
+var _size := Vector2.ZERO
 var _m: Dictionary
 
 
@@ -28,16 +30,12 @@ func _init(of: BattleView) -> void:
 		return
 	_hall()
 	_wall()
-	var stones := Batch.new()
-	for i in range(0, _m.rubble.size(), 4):
-		var r: Dictionary = _m.rubble[i]
-		stones.add("bricks", r.x * Fray.S, 0, r.y * Fray.S, i % 4, Vector3.ONE * (0.3 + r.s * 0.05))
-	_stand(stones, {fogged = true})
 
 
 # The ground under the camera: a fine grid, for its light is worked out at the corners (GROUND in thing.gdshaderinc).
 func _ground(pic: Texture2D) -> void:
 	var p := PlaneMesh.new()
+	_plane = p
 	p.size = GRID
 	p.subdivide_width = int(GRID.x / STEP) - 1
 	p.subdivide_depth = int(GRID.y / STEP) - 1
@@ -49,7 +47,36 @@ func _ground(pic: Texture2D) -> void:
 
 ## The ground's grid lies under where the camera looks, moved by whole steps.
 func step(look: Vector3) -> void:
+	if _battle.goblins:
+		var size := get_viewport().get_visible_rect().size
+		if size != _size:
+			_size = size
+			_grid.mesh = _visible_ground(size)
 	_grid.position = (Vector3(look.x, 0, look.z - 1) / STEP).round() * STEP
+
+
+# The floor is a trapezoid on the ground. Keep the very same vertices and diagonals,
+# trimming whole runs of cells from each row. Leave room for snapping and camera shake.
+func _visible_ground(size: Vector2) -> ArrayMesh:
+	var a := _plane.get_mesh_arrays()
+	var indices: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	var kept := PackedInt32Array()
+	var cols := _plane.subdivide_width + 1
+	var half := Lens.half(size)
+	var margin := 2 * STEP
+	for row in _plane.subdivide_depth + 1:
+		# Grid centre is one unit north of the aim point. Rows start at the south edge.
+		var z := GRID.y / 2 - 1 - row * STEP
+		var depth := Lens.FAR - z * cos(Lens.EYE)
+		if absf(z) * sin(Lens.EYE) > half * depth + margin + STEP:
+			continue
+		var width := (depth + margin + STEP) * half * size.aspect() + margin
+		var trim := maxi(0, floori((GRID.x / 2 - width) / STEP))
+		kept.append_array(indices.slice((row * cols + trim) * 6, ((row + 1) * cols - trim) * 6))
+	a[Mesh.ARRAY_INDEX] = kept
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	return mesh
 
 
 # (Only round the ground, not under it.)

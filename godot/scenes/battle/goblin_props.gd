@@ -7,14 +7,20 @@ extends Node3D
 
 const POT := Vector2(-0.2, 0.12)  ## a yard's cooking pot
 
+var fires: Array
 var _battle: BattleView
-var _made := {}  # by name: [mesh, where it is in the model, paint]
+var _shadows := false
+var _last_source := Vector3.INF
+var _last_view: Array[Plane] = []
+var _groups: Array[Group] = []
+var _made := {}  # by name: [mesh, where it is in the model, paint, group]
 
 
 func _init(of: BattleView) -> void:
 	_battle = of
 	var m: Dictionary = Fray.R.map
 	var homes := _homes(m.houses)
+	fires = _fires(m, homes)
 	for i in homes.size():
 		_home(m.houses[i], homes[i], i)
 	# The warchief's throne, between his banners and his drums.
@@ -24,6 +30,20 @@ func _init(of: BattleView) -> void:
 	for side: float in [-1.0, 1.0]:
 		_put("greatbanner", seat, side * 1.05, -0.1, Vector3.ONE * 2.9)
 		_put("drum", seat, side * 0.75, 0.32, Vector3.ONE * 0.9, side)
+	# Bricks share a single material. A map-wide batch used to submit every brick twice.
+	for part: Array in Batch.kit().bricks:
+		var group := Group.new()
+		for i in range(0, m.rubble.size(), 4):
+			var r: Dictionary = m.rubble[i]
+			var size: Vector3 = Vector3.ONE * (0.3 + r.s * 0.05)
+			group.add(part[0], Transform3D(Basis.from_scale(size), Vector3(r.x * Fray.S, 0, r.y * Fray.S)) * part[1])
+		if group.places:
+			group.build(self, part[0], Paint.make({picture = part[2], crisp = true, fogged = true}))
+			_groups.append(group)
+	for own: Array in _made.values():
+		own[3].build(self, own[0], own[2])
+		_groups.append(own[3])
+	_made.clear()
 
 
 ## Whether this battle has them.
@@ -63,12 +83,11 @@ static func _within(h: Dictionary, f: Dictionary) -> bool:
 
 ## The map's fires (two to a house, in the houses' order), moved to where they suit what stands there: under a yard's
 ## pot, and at the corners of a tent. Copies: the map stays as it is.
-static func fires(m: Dictionary) -> Array:
+static func _fires(m: Dictionary, homes: Array[Dictionary]) -> Array:
 	var all := Fray.list(m, "fires")
 	var houses := Fray.list(m, "houses")
 	if not houses or all.size() != houses.size() * 2:
 		return all
-	var homes := _homes(houses)
 	var out := []
 	for i in all.size():
 		var f: Dictionary = all[i]
@@ -112,8 +131,90 @@ func _put(what: String, h: Dictionary, u: float, v: float, size: Vector3, turn :
 		var p: Array = Models.parts(Models.at("goblin-" + what))[0]
 		var rig: Dictionary = Models.rigs()["goblin-" + what]
 		var foot := Transform3D(Basis.IDENTITY, -Vector3(rig.cx, rig.y0, rig.cz))
-		_made[what] = [p[0], foot * (p[1] as Transform3D), Paint.make({picture = p[2], fogged = true, hole = true})]
+		_made[what] = [p[0], foot * (p[1] as Transform3D), Paint.make({picture = p[2], fogged = true, hole = true}), Group.new()]
 	var own: Array = _made[what]
 	var at := _spot(h, u, v) * Fray.S
 	var place := Transform3D(Basis(Vector3.UP, turn - h.rot) * Basis.from_scale(size), Vector3(at.x, 0, at.y))
-	_battle.thing(own[0], own[2], self, place * (own[1] as Transform3D))
+	own[3].add(own[0], place * (own[1] as Transform3D))
+
+
+# A separate instance list for each camera. A prop outside the picture can still cast into it.
+class Group:
+	var places: Array[Transform3D] = []
+	var boxes: Array[AABB] = []
+	var local: AABB
+	var body: MultiMesh
+	var shade: MultiMesh
+
+	func add(mesh: Mesh, at: Transform3D) -> void:
+		places.append(at)
+		boxes.append(at * mesh.get_aabb())
+
+	func build(host: Node, mesh: Mesh, paint: Material) -> void:
+		local = mesh.get_aabb()
+		var bounds := boxes[0]
+		for box in boxes:
+			bounds = bounds.merge(box)
+		body = _batch(host, bounds, mesh, paint, Paint.MAIN)
+		shade = _batch(host, bounds, mesh, Paint.shade(), Paint.SHADE)
+
+	func _batch(host: Node, bounds: AABB, mesh: Mesh, paint: Material, layer: int) -> MultiMesh:
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = mesh
+		mm.instance_count = places.size()
+		mm.custom_aabb = bounds
+		var node := MultiMeshInstance3D.new()
+		node.multimesh = mm
+		node.layers = layer
+		node.material_override = paint
+		host.add_child(node)
+		return mm
+
+
+# A plane tangent to the light cone, on the side nearest the box. Only reject a box
+# wholly outside it. Leave a border for the filtered shadow and the normal offset.
+func step(source: Vector3, axis: Vector3, angle: float) -> void:
+	if source == _last_source and _battle.planes == _last_view and _shadows == _battle.light.shadows:
+		return
+	_shadows = _battle.light.shadows
+	_last_source = source
+	_last_view = _battle.planes
+	var slope := tan(angle)
+	# Extend each side of the view towards the light. If the source is outside,
+	# pivot that plane about its ground line until it passes through the source.
+	# Anything outside the enlarged view casts beyond the picture, even at floor level.
+	var sides: Array[Plane] = []
+	for p in _last_view:
+		var lean := maxf(0, p.distance_to(source) / source.y)
+		sides.append(Plane(p.normal - Vector3.UP * lean, p.d + 0.15))
+
+	for group in _groups:
+		var seen := 0
+		var shadows := 0
+		for i in group.places.size():
+			var box := group.boxes[i]
+			var at := group.places[i]
+			if _inside(group.local, at, _last_view):
+				group.body.set_instance_transform(seen, at)
+				seen += 1
+			if not _shadows or not _inside(group.local, at, sides):
+				continue
+			var delta := box.get_center() - source
+			var normal := delta.slide(axis).normalized() - axis * slope
+			if normal.dot(at * group.local.get_support(-(at.basis.transposed() * normal)) - source) > 0.15:
+				continue
+			group.shade.set_instance_transform(shadows, at)
+			shadows += 1
+		group.body.visible_instance_count = seen
+		group.shade.visible_instance_count = shadows
+
+
+# Test the original oriented box. A rotated banner or barricade can have a much
+# wider world box, especially near a corner of the picture.
+static func _inside(box: AABB, at: Transform3D, sides: Array[Plane]) -> bool:
+	var axes := at.basis.transposed()
+	for side in sides:
+		if side.is_point_over(at * box.get_support(-(axes * side.normal))):
+			return false
+	return true
