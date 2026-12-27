@@ -163,6 +163,25 @@ module.exports = {
       eq(r.gather, [true, true], 'Gather leaves the leader to the thumb');
       eq(r.order, [false, true], 'an order the player gave ends the walk, as ever');
     }),
+  'the leader falls: the next one walks on under a thumb that stays down': () =>
+    withPage(phone, async page => {
+      await newGame(page);
+      await page.evaluate(start);
+      await hold(page);
+      await page.waitForFunction(() => R.t > 0.6);
+      // (As a blow would: the fight finds them with no health left.)
+      await page.evaluate(() => {
+        window.fell = R.lead;
+        Object.assign(window.fell, { hp: 0, dead: true });
+      });
+      await page.waitForFunction(() => R.lead !== window.fell);
+      const from = await page.evaluate(() => R.lead.y);
+      await page.waitForFunction(y => R.lead.y < y - 60, from, { timeout: LONG });
+      eq(await page.evaluate(() => !R.lead.dead && !!R.dest), true, 'still on their way');
+      await page.mouse.up();
+      await page.waitForFunction(() => !R.dest);
+    }),
+
   'a new leader walks at once under a thumb that stays down': () =>
     withPage(phone, async page => {
       await page.evaluate(start);
