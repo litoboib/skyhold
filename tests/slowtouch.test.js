@@ -4,12 +4,14 @@
 const { withPage, newGame, tapMadeAt, eq, ok } = require('./lib');
 
 const phone = { seed: 'slow', viewport: { width: 640, height: 360 }, touch: true };
-// The middle of what sel finds.
+// The middle of what sel finds, brought into sight. (Found, scrolled and measured in one go: the game may
+// draw its page anew between two steps, and the button found first is then no longer on it.)
 const mid = async (page, sel) => {
-  await page.locator(sel).scrollIntoViewIfNeeded();
+  await page.waitForSelector(sel);
   const at = await page.evaluate(sel => {
-    const b = document.querySelector(sel),
-      r = b.getBoundingClientRect(),
+    const b = document.querySelector(sel);
+    b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    const r = b.getBoundingClientRect(),
       at = { x: r.x + r.width / 2, y: r.y + r.height / 2 };
     return { ...at, on: b.contains(document.elementFromPoint(at.x, at.y)) };
   }, sel);
