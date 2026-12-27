@@ -4,6 +4,8 @@
 const { withPage, ok, eq } = require('./lib'),
   { party } = require('./party');
 
+// (Each battle stands still from its first moment, R.speed = 0: while a slow machine loads the models,
+// the goblins would fight on, and turn on someone the test has sent away.)
 module.exports = {
   'a goblin has its own model, a smaller one than a champion; the other kinds keep their body':
     () =>
@@ -13,6 +15,7 @@ module.exports = {
           await page.evaluate(p => {
             eval(`(${p})(1, 1)`);
             startDungeon(1);
+            R.speed = 0;
           }, String(party));
           await page.waitForFunction(() => D3 && D3.R === R && T3.rigs?.goblin);
           const r = await page.evaluate(() => {
@@ -80,6 +83,7 @@ module.exports = {
           await page.evaluate(p => {
             eval(`(${p})(1, 1)`);
             startDungeon(1);
+            R.speed = 0;
           }, String(party));
           await page.waitForFunction(() => D3 && D3.R === R && T3.rigs?.['goblin-archer']);
           const r = await page.evaluate(() => {
@@ -155,6 +159,7 @@ module.exports = {
           await page.evaluate(p => {
             eval(`(${p})(1, 1)`);
             startDungeon(1);
+            R.speed = 0;
           }, String(party));
           await page.waitForFunction(
             () =>
@@ -232,6 +237,7 @@ module.exports = {
           await page.evaluate(p => {
             eval(`(${p})(1, 1)`);
             startDungeon(1);
+            R.speed = 0;
           }, String(party));
           await page.waitForFunction(
             () =>
