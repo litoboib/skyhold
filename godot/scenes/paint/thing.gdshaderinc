@@ -73,6 +73,9 @@ varying float knows;
 #endif
 
 void vertex() {
+#ifdef BESIDE
+	UV.x = (UV.x + INSTANCE_CUSTOM.x) / BESIDE;
+#endif
 #ifdef JOINED
 	own = CUSTOM0.rgb;
 	wears = mod(CUSTOM0.a, 8.0);

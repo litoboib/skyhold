@@ -4,7 +4,9 @@
 class_name Town
 extends Node3D
 
-const FADES_NOT := ["bench", "lamp", "stair-grand", "stair-small", "lantern-post", "broken-fence", "mossy-stone"]
+const Places := preload("res://rules/town/townplaces.gd")
+## What hangs on a house wall or leans on it: gone while that house is seen through (js/square3dsight.js, LEANS).
+const LEANS := ["wall-lamp", "ladder"]
 const SUN := Vector3(-9, 22, 12)
 # (js/square3dlife.js: the sky, the light from it, the ground's, the sun's, how bright the lamps' halos are)
 const HOURS := {
@@ -44,7 +46,7 @@ var _caps: ShaderMaterial  # the lanterns on the market's posts
 var _crowds := {}
 var _walls: Array[Dictionary] = []
 var _unlit: Array[Array] = []  # paints that take no light, and darken with the hour here
-var _halos: ShaderMaterial
+var _halos: Array[ShaderMaterial] = []  # round the lamps, and round the crystals
 var _panes: Array[ShaderMaterial] = []
 var _lamps := PackedVector3Array()
 var _drawn_at := Vector3.INF
@@ -67,7 +69,10 @@ func _ready() -> void:
 	thing(Shapes.joined(_casts), Paint.shade()).layers = Paint.SHADE
 	for kind: String in data.placed:
 		_place(kind, data.placed[kind])
-	air = Air.new(self, _halos.get_shader_parameter("picture"))
+	for kind: String in LEANS:
+		if _crowds.has(kind):
+			_crowds[kind].lean(_crowds.values(), _walls)
+	air = Air.new(self, _halos[0].get_shader_parameter("picture"))
 	works = Works.new(self)
 	add_child(works)
 	add_child(fall)
@@ -132,8 +137,10 @@ func _still() -> void:
 			_casts.append(part)
 		var kind: String = note.paint.kind
 		if note.paint.add:
-			_halos = paint
-			_lamps = (part[0] as Mesh).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+			# (The crystals' come after the lamps', and light nothing by themselves.)
+			if _halos.is_empty():
+				_lamps = (part[0] as Mesh).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+			_halos.append(paint)
 		elif kind == "Basic" and not note.paint.transparent:
 			_caps = paint
 		elif kind == "Points" or (kind == "Basic" and note.paint.transparent):
@@ -170,7 +177,9 @@ func _place(kind: String, list: Array) -> void:
 	var crowd := Crowd.new()
 	add_child(crowd)
 	# (The forge's door faces away from the camera: the smith was a dark shape in the shade of a see-through house.)
-	crowd.setup(parts, spots, kind not in FADES_NOT, kind == "blacksmith", kind != "mossy-stone")
+	# (What is too low or too thin to hide anyone never fades.)
+	var slight: bool = kind in Places.SMALL or Places.hung(kind)
+	crowd.setup(parts, spots, not slight and not kind.begins_with("stair"), kind == "blacksmith", kind != "mossy-stone")
 	_crowds[kind] = crowd
 
 
@@ -209,7 +218,8 @@ func hour(now: String, sky := weather, sleeping := late) -> void:
 		var c: Vector4 = u[1]
 		var k: float = h[7]
 		(u[0] as ShaderMaterial).set_shader_parameter("tint", Vector4(c.x * k, c.y * k, c.z * k * (1.35 if now == "night" else 1.0), c.w))
-	_halos.set_shader_parameter("tint", Vector4(1, 1, 1, h[9]))
+	for halo in _halos:
+		halo.set_shader_parameter("tint", Vector4(1, 1, 1, h[9]))
 	if not _open or not Fray.moves:
 		level = h[8]
 	_glow()
@@ -290,14 +300,15 @@ func _pick(stands: Vector3) -> void:
 	var eye := stands + Vector3.UP
 	for crowd: Crowd in _crowds.values():
 		crowd.clear_sight(eye, camera.position)
-		crowd.draw(planes, light)
 	grass.draw(planes, zoom)
 	for w in _walls:
 		var back := (w.node as Node3D).global_transform.affine_inverse()
-		var hide := (w.box as AABB).intersects_segment(back * eye, back * camera.position) != null
+		var hide := Crowd.between(w.box, back * eye, back * camera.position)
 		if hide != w.hidden:
 			w.hidden = hide
 			(w.node as MeshInstance3D).material_override = w.through if hide else w.solid
+	for crowd: Crowd in _crowds.values():
+		crowd.draw(planes, light)
 
 
 # The two lamps nearest your champion light the street, flickering.

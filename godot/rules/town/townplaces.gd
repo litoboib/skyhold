@@ -9,6 +9,14 @@ const J = preload("js.gd")
 const St = preload("state.gd")
 const Words = preload("res://rules/core/text.gd")
 
+## The small models that stand along the streets (js/stonebridgespots.js, SMALL)...
+const SMALL := [
+	"bench", "lamp", "lantern-post", "broken-fence", "mossy-stone", "flower-box", "barrel", "trough",
+	"flower-bush", "pennants", "crystal-lamp", "picket", "cat-bench", "baskets", "potted-shrub", "wood-shed",
+	"goods-cart", "rowing-boat", "rose-gate", "sack", "ladder", "flat-rock", "tall-rock", "milestone",
+	"mooring-post",
+]
+
 ## The Stonebridge building each fixed place is in.
 const MOVED := {
 	"chamber": "inn",
@@ -166,3 +174,8 @@ static func props() -> Array:
 				one.merge(place_door(one))
 				out.append(one)
 	return out
+
+
+## ...and those that hang overhead: nobody walks into them.
+static func hung(model: String) -> bool:
+	return model.begins_with("sign-") or model == "wall-lamp"

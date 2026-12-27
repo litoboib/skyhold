@@ -15,6 +15,7 @@ var _hidden := {}  # copy -> its see-through things
 var _fades := false
 var _shadeless := false  # its shadow goes too while it is seen through
 var _throws := true  # whether it throws a shadow at all
+var _leans := {}  # copy -> what it leans on: [crowd, which copy], or a wall of the town's
 var _nodes := {}  # each crowd's node
 var _now := PackedInt32Array()
 var _thrown := PackedInt32Array()
@@ -89,6 +90,8 @@ func draw(planes: Array[Plane], light: Light) -> void:
 	var now := PackedInt32Array()
 	var thrown := PackedInt32Array()
 	for i in _spots.size():
+		if _leans.has(i) and _gone(_leans[i]):
+			continue
 		var at := _balls[i]
 		var r := _reach[i]
 		if _throws and not (_shadeless and _hidden.has(i)) and light.shades(at, r, planes):
@@ -121,12 +124,43 @@ func _fill(many: MultiMesh, which: PackedInt32Array, at: Transform3D, lit: bool)
 			many.set_instance_custom_data(k, Color(_lit[which[k]], 0, 0, 0))
 
 
+## Finds what each copy hangs on or leans against, among the other crowds and the town's walls: it goes when that is
+## seen through, or it would float.
+func lean(crowds: Array, walls: Array[Dictionary]) -> void:
+	for i in _balls.size():
+		var best := 1.0
+		for w in walls:
+			var far := _off((w.node as Node3D).transform * (w.box as AABB), _balls[i])
+			if far < best:
+				best = far
+				_leans[i] = w
+		for c: Crowd in crowds:
+			for k in c._boxes.size() if c._fades else 0:
+				var far := _off(c._boxes[k], _balls[i])
+				if far < best:
+					best = far
+					_leans[i] = [c, k]
+
+
+static func _gone(on: Variant) -> bool:
+	return on[0]._hidden.has(on[1]) if on is Array else on.hidden
+
+
+static func _off(box: AABB, p: Vector3) -> float:
+	return p.distance_to(p.clamp(box.position, box.end))
+
+
+## Whether a box stands between the champion and the camera. (Not with both inside it, beside a large hall: as today's.)
+static func between(box: AABB, eye: Vector3, from: Vector3) -> bool:
+	return box.intersects_segment(eye, from) != null and not (box.has_point(eye) and box.has_point(from))
+
+
 ## Copies that stand between the champion (eye) and the camera are seen through.
 func clear_sight(eye: Vector3, from: Vector3) -> void:
 	if not _fades:
 		return
 	for i in _boxes.size():
-		var hide := _boxes[i].intersects_segment(eye, from) != null
+		var hide := between(_boxes[i], eye, from)
 		if hide == _hidden.has(i):
 			continue
 		if hide:

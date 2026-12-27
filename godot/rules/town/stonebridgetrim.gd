@@ -28,7 +28,10 @@ const BANKS := [
 const STEEP := 0.6  # a bank wider than this is too steep to walk on
 ## The hanging signs: [x, z, what is painted on it].
 const SIGNPOSTS := [
-	[-22.5, -15.0, "mug"],
+	[-22.5, -15.0, "sign-tavern"],
+	[-36.09, 1.67, "sign-smith"],
+	[18.0, 3.5, "sign-apothecary"],
+	[2.31, -20.63, "sign-bakery"],
 	[25.24, 33.56, "coin"],
 	[16.85, 53.32, "bed"],
 	[-49.22, 1.2, "moon"],
@@ -50,7 +53,7 @@ const WASHING := [
 const GARDENS := [
 	[-36.0, -39.0, 0.785, 5.0, 3.0],
 	[-24.0, -25.0, 0.785, 5.0, 3.0],
-	[-21.0, 30.5, 0.785, 5.0, 3.0],
+	[-20.75, 30.25, 0.785, 5.0, 3.0],
 	[24.5, 41.0, 1.833, 5.0, 3.0],
 	[28.0, 13.5, 2.618, 5.0, 3.0],
 	[-33.0, 35.5, 0.262, 4.0, 2.6],
