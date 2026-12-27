@@ -42,6 +42,8 @@ module.exports = {
             houses: m.houses.length,
             // (A house that covers the middle of no cell would close nothing: none is that small.)
             closed: m.houses.filter(h => !dWalk(h.x, h.y)).length,
+            hall: m.solid.map(o => [o.what, dWalk(o.x, o.y)].join()),
+            shot: dClear({ x: 450, y: 300 }, { x: 450, y: 60 }),
             units: lost(R.units),
             gobs: lost(R.gobs),
             camps: lost(m.camps),
@@ -55,6 +57,12 @@ module.exports = {
           r.houses > 20 && r.closed === r.houses,
           `all ${r.houses} houses are closed: ${r.closed}`,
         );
+        eq(
+          r.hall,
+          ['hall', 'throne', 'banner', 'banner', 'drum', 'drum'].map(w => w + ',false'),
+          'the hall and what stands before it',
+        );
+        eq(r.shot, false, 'no shot flies through the hall');
         eq([r.units, r.gobs, r.camps, r.chests], [0, 0, 0, 0], 'out of reach');
         eq(r.reached, r.open, 'no open ground is walled in');
         eq(r.theme, 'town', 'and it is still the open town, not a hall');
@@ -319,7 +327,7 @@ module.exports = {
         S.res.food = 60;
         startDungeon(1, { fed: 7 });
         if (R.raf) cancelAnimationFrame(R.raf);
-        return [!!R.mist, !!R.map.grid, R.map.houses.length, dWalk(450, 1800), dClear({ x: 100, y: 100 }, { x: 800, y: 2200 })];
+        return [!!R.mist, !!R.map.grid || !!R.map.solid, R.map.houses.length, dWalk(450, 1800), dClear({ x: 100, y: 100 }, { x: 800, y: 2200 })];
       }`);
       eq(r, [true, false, 0, true, true]);
     }),

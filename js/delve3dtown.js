@@ -141,13 +141,33 @@ export function d3Town() {
     hg.rotation.y = -h.rot;
     ruins.add(hg);
   });
+  // The warchief's throne, banners and drums before the town hall.
+  const om = new THREE.MeshLambertMaterial({ map: d3Tex('planks'), color: 0x8a6248 });
+  for (const o of m.solid || []) {
+    if (o.what === 'hall') continue;
+    const w = o.w * T3S,
+      /** @type {(wide: number, tall: number, deep: number, x: number, y: number, z: number) => void} */
+      box = (wide, tall, deep, x, y, z) => {
+        const b = new THREE.Mesh(new THREE.BoxGeometry(wide, tall, deep), om);
+        b.position.set(o.x * T3S + x, y + tall / 2, o.y * T3S + z);
+        b.castShadow = b.receiveShadow = true;
+        ruins.add(b);
+      };
+    if (o.what === 'throne') {
+      box(w * 0.6, 0.6, 1, 0, 0, 0.2);
+      box(w * 0.6, 2, 0.25, 0, 0, -0.45);
+    } else if (o.what === 'banner') {
+      for (const side of [-1, 1]) box(0.14, 2.8, 0.14, side * w * 0.45, 0, 0);
+      box(w * 0.9, 1.1, 0.06, 0, 1.6, 0);
+    } else box(w * 0.8, 0.75, w * 0.8, 0, 0, 0);
+  }
   t3Merge(ruins); // hundreds of wall pieces, drawn as two
   D3.scene.add((D3.ruins = d3FogAll(ruins))); // (until js/goblinprops.js has its models)
   // The town hall at the north end, and the town wall with its broken gate at the south.
   const th = m.camps[m.camps.length - 1],
     b = t3Batch(),
     hx = th.x * T3S,
-    hz = (th.y - 175) * T3S;
+    hz = (th.y - 175) * T3S; // (townHall in js/townwalls.js)
   for (let i = 0; i < 6; i++)
     for (let z = 0; z < 2; z++) {
       const x = hx + (i - 2.5) * 1.08,
