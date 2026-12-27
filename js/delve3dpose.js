@@ -10,7 +10,7 @@ import { chillOf } from './woundmarks.js';
 import { trickGlow } from './castmarks.js';
 import { carryShield } from './trickmarks.js';
 import { d3BeastMove } from './beast3d.js';
-import { trollPose } from './trollview.js';
+import { trollMove, trollPose } from './trollview.js';
 import { d3OnScreen } from './delve3dfig.js';
 
 // The necromancer's dead have a green light in them: friends, not more goblins.
@@ -177,6 +177,7 @@ export function d3Pose(o, f, dt, gdt) {
     if (f.act[want] && f.cur === want) f.act[want].reset().play();
   } else if ((f.atkT -= gdt) > 0) want = f.cur;
   else want = !f.mon ? d3Gait(f, moved, gdt) : moved > 0.05 ? 'walk' : 'idle';
+  if (f.mon && f.own) want = trollMove(f, o, want);
   const prayer = !f.mon && o.beh === 'healer' ? healPose(o) : null;
   if (prayer) {
     want = f.act.heal ? 'heal' : 'shoot';

@@ -561,8 +561,8 @@ export const MONSTER = {
     e: '👑',
     d: 'Rules the goblins by being the meanest of them.',
   },
-  // The mini boss of the goblin town, in its Granary (js/troll.js). His body is a stand-in until the
-  // owner's own model comes. (Half the warchief's health: RAID.bossHp.)
+  // The mini boss of the goblin town, in its Granary (js/troll.js). The body and skin are for where
+  // his own model has not come: the one-file game, a slow line. (Half the warchief's health: RAID.bossHp.)
   granary_troll: {
     agi: 0,
     n: 'Granary Troll',
@@ -575,6 +575,8 @@ export const MONSTER = {
     size: 1.3,
     col: '#6f7d62',
     look: {
+      pack: 'granary-troll',
+      tall: 1.9,
       body: 'large',
       skin: 'zombie-masculine',
       s: 0.43,

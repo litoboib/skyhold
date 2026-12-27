@@ -86,6 +86,9 @@ interface MonsterLook {
   s?: number;
   /** How much wider than its body is made (a stand-in for a broad monster). */
   wide?: number;
+  /** Its own model (js/packs.js), and how tall it stands (a champion is 1.15). */
+  pack?: string;
+  tall?: number;
   tint?: number[];
   bone?: number;
   ghost?: number;

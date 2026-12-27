@@ -40,6 +40,11 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'),
   MOST_KB = 400,
   // Animations a model brings that the game never plays, left out to keep the download small.
   UNUSED = /** @type {Record<string, string[]>} */ ({
+    'granary-troll': [
+      // (js/trollview.js has the moves he makes.)
+      ...['Running', 'Slow_Orc_Walk', 'Female_Throwing_Stance_Charge', 'Shouting_Angrily'],
+      ...['Simple_Kick', 'Skill_03'],
+    ],
     'tank-meshy': ['Left_Slash', 'Walk_Backward_with_Sword_Shield'],
     // The Blacksmith at the smithy in Stonebridge (assets/packs/town-npc-blacksmith.glb) stands
     // and nods: idle and agree.
@@ -146,7 +151,8 @@ const listed = fs.readFileSync(path.join(root, 'js', 'packs.js'), 'utf8'),
     '(' + listed.slice(listed.indexOf('PACKS = ') + 8, listed.lastIndexOf('}') + 1) + ')',
   ),
   list = /** @type {Record<string, any>} */ ({}),
-  names = fs.existsSync(src) ? fs.readdirSync(src).filter(f => f.endsWith('.glb')) : [];
+  // (*-source.glb are the town's: scripts/townpacks.mjs, or --one for its people.)
+  names = fs.existsSync(src) ? fs.readdirSync(src).filter(f => /(?<!-source)\.glb$/.test(f)) : [];
 for (const f of fs.readdirSync(out).filter(f => f.endsWith('.glb'))) {
   const name = f.replace(/\.glb$/, '');
   if (!names.includes(f) && before[name]) list[name] = before[name];

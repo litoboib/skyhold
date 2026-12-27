@@ -6,13 +6,14 @@ const { withPage, ok, eq } = require('./lib'),
 
 // The troll awake in front of the party, the battle held still. `seen()` draws a picture and says
 // what is there: heights, his lean, and what was written over the battle.
-const scene = page =>
+const scene = (page, own = false) =>
   page
     .evaluate(party => {
       eval(`(${party})(1, 1)`);
       startDungeon(1);
     }, String(party))
     .then(() => page.waitForFunction(() => D3 && D3.R === R))
+    .then(() => own && page.waitForFunction(() => T3.rigs?.['granary-troll']))
     .then(() =>
       page.evaluate(() => {
         cancelAnimationFrame(R.raf);
@@ -50,27 +51,33 @@ const scene = page =>
             CanvasRenderingContext2D.prototype.fillText = write;
           }
           const f = D3.figs.get(troll),
-            [he, she] = [tall(troll), tall(u)];
+            he = tall(troll);
           return {
-            ...{ tall: he.y / CHAMPION, wide: Math.max(he.x, he.z) / Math.max(she.x, she.z) },
+            ...{ tall: he.y / CHAMPION, wide: Math.max(he.x, he.z) },
             ...{ lean: f.lean, crown: !!f.crown, named: words.includes('Granary Troll') },
           };
         };
       }),
     );
 
+// With his stand-in body (the one-file game has no other), and with his own model.
+const standIn = { init: () => (window.SKYHOLD_PACKS = {}) },
+  model = {
+    init: () => (window.SKYHOLD_PACKS = { 'granary-troll': '/assets/packs/granary-troll.glb' }),
+  };
+
 module.exports = {
   'he stands half as tall again as a champion and far broader, named, and wears no crown': () =>
-    withPage(async page => {
+    withPage(standIn, async page => {
       await scene(page);
       const r = await page.evaluate(() => seen());
       ok(r.tall > 1.5 && r.tall < 1.8, `${r.tall.toFixed(2)} times a champion's height`);
-      ok(r.wide > 1.6, `${r.wide.toFixed(2)} times as broad`);
+      ok(r.wide > 1, `${r.wide.toFixed(2)} broad (a champion with their arms down is about 0.6)`);
       eq([r.crown, r.named], [false, true], 'a crown, his name');
     }),
 
   'he rears back for a blow, bends over his stuck fists, and his sack flies': () =>
-    withPage(async page => {
+    withPage(standIn, async page => {
       await scene(page);
       const r = await page.evaluate(() => {
         const z = { x: troll.x, y: troll.y, radius: 60, from: R.t - 1.4, end: R.t + 0.3 };
@@ -100,5 +107,49 @@ module.exports = {
       });
       ok(r.back < -0.3 && r.down > 0.5 && Math.abs(r.up) < 0.05, JSON.stringify(r));
       eq(r.sack, [2, 2], 'the sack and its shadow, in 3D and flat');
+    }),
+
+  'his own model takes the stand-in’s place, and has a move for each thing he does': () =>
+    withPage(model, async page => {
+      await scene(page, true);
+      const r = await page.evaluate(() => {
+        const look = seen(3),
+          fig = () => D3.figs.get(troll),
+          out = {},
+          mark = { x: troll.x, y: troll.y, radius: 60, from: R.t - 1, end: R.t + 0.5 };
+        const now = (name, how) => {
+          Object.assign(troll, { windup: null, aim: null, charge: null, daze: 0, act: '' }, how);
+          seen(2);
+          out[name] = [fig().cur, Math.round(fig().act[fig().cur].time * 10) / 10];
+        };
+        troll.heads = 1;
+        now('idle', {});
+        now('slam', { windup: mark, act: 'slam' });
+        now('stuck', { daze: 2, act: 'slam' });
+        now('sack', { windup: mark, act: 'sack' });
+        now('charge', { aim: mark });
+        now('run', { aim: mark, charge: {} });
+        now('blow', { lgAt: R.t, lgA: 1 });
+        R.t += 5;
+        raidHurtGob(troll, 1e9, null, '');
+        seen(75);
+        R.t += 2; // (his last blow's flash is long over)
+        seen(2);
+        out.dead = [fig().cur, fig().still];
+        // One body in the battle, not two.
+        const bodies = D3.scene.children.filter(o => o === fig().g || o.children[0] === fig().o);
+        return { own: fig().own, look, out, bodies: bodies.length };
+      });
+      ok(r.own, 'his own model');
+      ok(r.look.tall > 1.4 && r.look.tall < 1.9, `${r.look.tall.toFixed(2)} champions tall`);
+      ok(r.look.named && !r.look.crown, 'named, no crown');
+      const { idle, slam, stuck, sack, charge, run, blow, dead } = r.out;
+      eq(
+        [idle[0], slam[0], stuck, sack[0], charge[0], run[0], blow[0], dead],
+        ['idle', 'slam', ['slam', 2.2], 'throw', 'roar', 'run', 'attack', ['death', true]],
+        JSON.stringify(r.out),
+      );
+      ok(slam[1] > 0.8 && slam[1] < 1.6 && sack[1] > 2.5, JSON.stringify(r.out));
+      eq(r.bodies, 1, 'bodies');
     }),
 };

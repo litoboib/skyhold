@@ -8,8 +8,53 @@ import { isTroll } from './troll.js';
 
 /** @typedef {CanvasRenderingContext2D} Ctx */
 
-// How far he leans, in radians: back as he gathers for a blow, forward with his fists in the ground.
+// How far he leans, in radians: back as he gathers for a blow, forward with his fists in the ground
+// (his stand-in body only: his own model has moves for these).
 const LEAN = { back: -0.38, down: 0.62, run: 0.3, dazed: -0.16, pace: 9 };
+// His own model's moves, each as [how much of the warning has passed, seconds into the clip]: the
+// fists go up at once, wait there, and are down as the circle is full.
+/** @type {Record<string, [number, number][]>} */
+const MOVES = {
+  slam: [[0, 0.1], [0.3, 0.8], [0.8, 1.35], [1, 2.05]], // prettier-ignore
+  throw: [[0, 0.5], [0.25, 1.2], [0.6, 2.75], [1, 4]], // prettier-ignore
+  roar: [[0, 0], [0.5, 0.65], [1, 1.05]], // prettier-ignore
+};
+// An ordinary blow: the swing alone, `from` seconds into its clip. PACE: how fast his feet go, so that
+// they keep step with the ground.
+const BLOW = { from: 0.9, pace: 1.7, time: 0.75 },
+  PACE = { walk: 0.75, run: 2 };
+const STUCK = { at: 2.2, up: 0.5 }; // his fists stay at `at`, and he rises in the last `up` seconds
+function along(/** @type {[number, number][]} */ keys, /** @type {number} */ q) {
+  const i = Math.max(1, keys.findIndex(k => k[0] >= q) || 1),
+    [a, b] = [keys[i - 1], keys[i]];
+  return a[1] + (b[1] - a[1]) * clamp((q - a[0]) / (b[0] - a[0]));
+}
+/** Which clip his own model plays now, set to the right moment of it. want: what a monster would.
+ * @param {any} f @param {any} g @param {string} want */
+export function trollMove(f, g, want) {
+  if (!isTroll(g) || g.dead) return want;
+  const z = g.windup,
+    way = (/** @type {any} */ w) => clamp((R.t - w.from) / (w.end - w.from));
+  let k = '',
+    at = 0;
+  if (z)
+    [k, at] = g.act === 'sack' ? ['throw', along(MOVES.throw, way(z))] : ['slam', along(MOVES.slam, way(z))]; // prettier-ignore
+  else if (g.charge) k = 'run';
+  else if (g.aim) [k, at] = ['roar', along(MOVES.roar, way(g.aim))];
+  else if (g.daze > 0 && g.act === 'slam')
+    [k, at] = ['slam', STUCK.at + Math.max(0, STUCK.up - g.daze) * 1.5];
+  else if (R.t - (g.lgAt ?? -9) < BLOW.time)
+    [k, at] = ['attack', BLOW.from + (R.t - g.lgAt) * BLOW.pace];
+  k ||= want;
+  if (k === 'walk' || k === 'run') f.act[k].setEffectiveTimeScale(PACE[k]);
+  if (k === want && k !== 'attack') return k;
+  f.atkT = 0;
+  if (k === 'run') return k;
+  f.act[k].setEffectiveTimeScale(0);
+  // (d3Play starts a clip from its beginning: the moment is set again with every picture.)
+  if (f.cur === k) f.act[k].time = at;
+  return k;
+}
 /** Each frame, after his figure f has moved: which way he faces and how he leans. @param {any} f
  * @param {any} g @param {number} dt */
 export function trollPose(f, g, dt) {
@@ -18,7 +63,8 @@ export function trollPose(f, g, dt) {
   if (!g.dead) {
     const z = g.windup;
     if (z || g.aim || g.daze > 0) f.yaw = Math.PI / 2 - g.heads;
-    if (z) to = LEAN.back * Math.min(1, ((R.t - z.from) / (z.end - z.from)) * 1.6);
+    if (f.own) to = g.daze > 0 && g.act !== 'slam' ? LEAN.dazed : 0;
+    else if (z) to = LEAN.back * Math.min(1, ((R.t - z.from) / (z.end - z.from)) * 1.6);
     else if (g.charge) to = LEAN.run;
     else if (g.aim) to = LEAN.back / 2;
     else if (g.daze > 0) to = g.act === 'slam' ? LEAN.down : LEAN.dazed;

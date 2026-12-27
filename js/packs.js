@@ -26,4 +26,19 @@ export const PACKS = {
     rigged: true,
     clips: ['Running', 'Walking', 'Charged_Spell_Cast_1', 'Dead', 'Idle_9'],
   },
+  'granary-troll': {
+    kb: 443,
+    tris: 11512,
+    rigged: true,
+    clips: [
+      'Walking',
+      'Charged_Ground_Slam',
+      'Female_Crouch_Pick_Throw_Forward',
+      'Idle',
+      'Run_02',
+      'Shield_Push_Left',
+      'Skill_01',
+      'Dead',
+    ],
+  },
 };
