@@ -25,9 +25,10 @@ import {
   prune,
   quantize,
   resample,
+  simplify,
   textureCompress,
 } from '@gltf-transform/functions';
-import { MeshoptEncoder } from 'meshoptimizer';
+import { MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 import sharp from 'sharp';
 import { glbIO } from './glb.mjs';
 
@@ -38,6 +39,11 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'),
   MOST_TRIS = 10000,
   // Above this many KB the download is heavy for one model.
   MOST_KB = 400,
+  // A model with many moves is squeezed a little harder, to stay within MOST_KB: its picture's quality,
+  // and how far a bone may stray from its move (a tenth of a degree).
+  TIGHT = /** @type {Record<string, { quality: number, tolerance: number }>} */ ({
+    'granary-troll': { quality: 72, tolerance: 1e-3 },
+  }),
   // Animations a model brings that the game never plays, left out to keep the download small.
   UNUSED = /** @type {Record<string, string[]>} */ ({
     'granary-troll': [
@@ -86,6 +92,15 @@ function still(doc) {
     }
   }
 }
+function trisOf(doc) {
+  let tris = 0;
+  for (const mesh of doc.getRoot().listMeshes())
+    for (const p of mesh.listPrimitives()) {
+      const idx = p.getIndices();
+      tris += (idx ? idx.getCount() : p.getAttribute('POSITION').getCount()) / 3;
+    }
+  return tris;
+}
 // One model, shrunk: the GLB to write and what it holds.
 async function shrink(file) {
   const doc = await io.read(file),
@@ -99,26 +114,32 @@ async function shrink(file) {
     m.setMetallicRoughnessTexture(null);
     m.setEmissiveTexture(null);
   }
+  // A model with more triangles than any should have is thinned to that many.
+  const tight = TIGHT[path.basename(file, '.glb')],
+    has = trisOf(doc),
+    thin = has > MOST_TRIS && [
+      simplify({ simplifier: MeshoptSimplifier, ratio: MOST_TRIS / has, error: 0.01 }),
+    ];
   await doc.transform(
     prune(),
     dedup(),
-    resample(),
-    textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [1024, 1024], quality: 80 }),
+    ...(thin || []),
+    resample(tight ? { tolerance: tight.tolerance } : {}),
+    textureCompress({
+      encoder: sharp,
+      targetFormat: 'webp',
+      resize: [1024, 1024],
+      quality: tight?.quality ?? 80,
+    }),
     quantize(),
     meshopt({ encoder: MeshoptEncoder, level: 'high' }),
   );
   const glb = Buffer.from(await io.writeBinary(doc));
-  let tris = 0;
-  for (const mesh of doc.getRoot().listMeshes())
-    for (const p of mesh.listPrimitives()) {
-      const idx = p.getIndices();
-      tris += (idx ? idx.getCount() : p.getAttribute('POSITION').getCount()) / 3;
-    }
   return {
     glb,
     info: {
       kb: Math.round(glb.length / 1024),
-      tris: Math.round(tris),
+      tris: Math.round(trisOf(doc)),
       rigged: doc.getRoot().listSkins().length > 0,
       clips: doc
         .getRoot()

@@ -27,8 +27,8 @@ export const PACKS = {
     clips: ['Running', 'Walking', 'Charged_Spell_Cast_1', 'Dead', 'Idle_9'],
   },
   'granary-troll': {
-    kb: 443,
-    tris: 11512,
+    kb: 395,
+    tris: 9996,
     rigged: true,
     clips: [
       'Walking',
