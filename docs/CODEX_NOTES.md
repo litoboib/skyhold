@@ -345,3 +345,64 @@ and the count of processors. The order the cases are listed in is on purpose and
 - codex-note-2026-12-23-2048-room-paths.md
 - codex-note-2026-12-23-2119-rings-waiting.md
 - codex-note-2026-12-23-2353-ring-measurements.md
+
+## Codex — level 1 goblin town rendering
+
+Measured against `claude/godot-ui` at `09829c5e`. **No real phone was tested.** Godot 4.8 stable, Compatibility renderer on Linux, Xvfb and Mesa llvmpipe (software rendering). Shadows on, 2× MSAA. These timings describe this machine only.
+
+All 27 views cost less in both measures. Peak draws fell from 61 to 38, meeting the 40-draw target everywhere. Peak triangles fell from 145,253 to 100,865. **11 of 27 views met 80,000 triangles.** Heap B at 844×390 is now the most expensive for triangles. The hall at that size takes the most draws. I kept the visible geometry and shadow detail intact.
+
+### What was expensive
+
+- Each goblin prop had its own mesh node and shadow duplicate. At the hall, hiding the prop group alone took the original 844×390 frame from 42 draws and 116,966 triangles to 20 and 81,795. In a separate diagnostic, turning off all shadows left 26 and 69,111. Those savings overlap. Both props and shadows remain enabled in the result.
+- One map-wide shadow mesh joined the hall, the far wall and every rubble pile (13,120 triangles). The rubble alone also sent 10,512 triangles to the main view. The moving floor sent all 22,400 triangles even on a narrow screen.
+- Identical props and bricks now share instances by model. The main camera and spotlight use separate lists. The shadow test keeps off-screen objects that can cast into the picture, with a margin for filtering. The lists are reused when the camera and light stay put. The wall and hall can drop out independently. Fire placement reuses the house layout.
+- The floor keeps its spacing, lighting samples and triangle diagonals. On viewport changes it trims rows to the camera footprint with a margin for snapping and shake. No lower-detail models, new assets or battle rule changes.
+
+### Standing views
+
+Each cell gives **draws / triangles**, before → after. Use `node tools/godot-check/scenes/halls.js <existing-output-folder> goblins` (seed 11). In a separate measurement script, load the resulting tape, call BattleView.show_battle on the initial state, then advance frames 0–8 in order. These are the three champions with enemies hidden, using the recording's fully explored map. Settle the camera with step(0.05, true), keep the battle overlay and omit trial buttons. Read the same two Performance monitors as Fight.numbers after three more frames.
+
+| Spot   | 640×360                    | 844×390                     | 840×640                    |
+| ------ | -------------------------- | --------------------------- | -------------------------- |
+| Ruin A | 49 / 123,494 → 36 / 82,987 | 49 / 123,894 → 36 / 85,303  | 47 / 123,521 → 34 / 80,682 |
+| Ruin B | 40 / 118,367 → 28 / 77,874 | 40 / 118,433 → 28 / 80,144  | 40 / 118,403 → 28 / 75,578 |
+| Tent A | 32 / 107,294 → 30 / 71,993 | 36 / 107,969 → 33 / 74,872  | 30 / 102,850 → 29 / 66,225 |
+| Tent B | 47 / 123,580 → 32 / 72,987 | 50 / 129,378 → 32 / 89,693  | 45 / 120,199 → 31 / 67,274 |
+| Yard A | 49 / 131,386 → 29 / 74,137 | 50 / 134,762 → 29 / 79,717  | 47 / 129,196 → 28 / 65,899 |
+| Yard B | 61 / 144,854 → 32 / 89,399 | 61 / 145,253 → 32 / 91,714  | 61 / 144,899 → 32 / 86,248 |
+| Heap A | 53 / 128,505 → 35 / 86,760 | 53 / 128,903 → 35 / 89,074  | 49 / 128,507 → 31 / 84,430 |
+| Heap B | 56 / 131,721 → 32 / 91,009 | 60 / 137,195 → 32 / 100,865 | 52 / 121,382 → 30 / 82,114 |
+| Hall   | 40 / 116,327 → 36 / 78,973 | 42 / 116,966 → 38 / 81,222  | 39 / 113,189 → 34 / 73,071 |
+
+### First crossing
+
+For each size I ran the original and changed project back to back with a warm graphics driver cache, in separate processes. Between successive recorded positions I moved each champion along a straight line in 12 equal steps, drawing all 96 frames. These are peak elapsed milliseconds, including rendering, and the peak time inside BattleView.step alone. This isolates scenery travel, without enemy AI, collision or pathfinding.
+
+| Size    | Slowest frame (ms) | Slowest scene step (ms) |
+| ------- | ------------------ | ----------------------- |
+| 640x360 | 490.39 → 341.7     | 6.34 → 11.5             |
+| 844x390 | 465.81 → 336.33    | 8.64 → 7.2              |
+| 840x640 | 435.94 → 787.39    | 8.11 → 9.98             |
+
+The two wide views had shorter peak frames. At 840×640 the peak got worse on this pass. A separate repeat at that size went the other way, from 595.48 to 444.09 ms per worst frame and 4.48 to 4.74 ms per worst scene step. I excluded overlapping benchmark runs from the repeat and opening measurements. There is no consistent improvement in the worst scene step. The new visibility checks cost CPU time while moving. Rendering accounts for most of the elapsed time on this software renderer.
+
+### First battle opening at 844×390
+
+Separate runs start with the original tape state before the first camera jump, with all 50 goblins. Each run uses a new Godot process. Timing starts when constructing BattleView after reading the tape. It ends after the second rendered frame, when the ground texture is available. The fresh runs have separate empty Mesa shader caches. Warm results are medians of three more runs per version.
+
+| Cache | Build scene (ms) | Through first draw (ms) | Ground ready (ms) |
+| ----- | ---------------- | ----------------------- | ----------------- |
+| Fresh | 237 → 297        | 10,644 → 9,694          | 11,074 → 10,109   |
+| Warm  | 220 → 155        | 1,753 → 2,068           | 1,944 → 2,379     |
+
+The fresh opening finished 964 ms sooner, but the warm median finished 435 ms later despite faster median scene construction. Warm ready times ranged from 1.75 to 3.57 seconds before and 2.04 to 3.58 after. Most of the wait came between the first step and first draw. These runs do not establish a reliable opening speedup.
+
+### Checks and limits
+
+- Compared all 27 pairs of RGB screenshots at the same coordinates and animation steps. The largest channel difference was 1 on a 0–255 scale. I found no visible scenery change. An extra opening comparison showed a different pose in a small group of goblins. This also varied between two runs of the original build.
+- The browser reference from halls.js at 844×390 ranged from 24 to 33 draws and approximately 50,000 to 67,000 triangles. The engines count their passes differently.
+- `node tools/godot-check/battle/battles.js` matched the browser at every step for town 20, stick 3, defense 3, street 3, mist 5, trip 2 and home 1. Dungeon tests stayed at level 1. `files.js` passed 39 checks and the separate death-note case.
+- `core.js` matched 390/400 on the first run during the bake, with differences in world time. It matched 400/400 and 10,000 dice when run alone without code or test changes. The browser checks set the world time but its clock can advance between reads.
+- `npm run lint`, `npm run types` and `npm run format:check` passed.
+- No phone, mobile GPU, export, battery, full menu-to-game delay, or sustained live combat frame rate was measured. Only the original trial map and the listed positions were compared. The replay and timing scripts stayed outside the repository.
