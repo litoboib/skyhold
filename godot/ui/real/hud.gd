@@ -473,7 +473,7 @@ static func map() -> Dictionary:
 		open = bits(m.grid) if m.has("rooms") and m.has("grid") else "", divide = split,
 		roads = [m.get("road"), m.get("eastRoad")].filter(func(x: Variant) -> bool: return Is.yes(x)).map(func(x: Array) -> Array: return x.map(xy)),
 		trees = m.get("trees", []).slice(0, 400).map(func(o: Dictionary) -> Array: return [o.x, o.y, o.get("s", 1.0)]),
-		houses = m.get("houses", []).map(func(o: Dictionary) -> Array: return [o.x, o.y, o.w, o.h, o.get("rot", 0.0)]),
+		houses = (m.get("houses", []) + m.get("solid", [])).map(func(o: Dictionary) -> Array: return [o.x, o.y, o.w, o.h, o.get("rot", 0.0)]),
 		doors = m.get("doors", []).map(func(o: Dictionary) -> Array: return [o.x, o.y, Is.yes(o.get("vert"))]),
 		chests = m.get("chests", []).filter(func(c: Dictionary) -> bool: return not c.get("open")).map(xy),
 		places = m.get("camps", []).filter(func(k: Dictionary) -> bool: return Is.yes(k.get("name"))).map(func(k: Dictionary) -> Dictionary: return {name = k.name, x = k.x, y = k.y}),
