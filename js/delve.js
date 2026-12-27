@@ -83,11 +83,19 @@ export const leaderOf = list =>
   list.find(u => u.name === S.walker) || list.find(u => (u.beh || u.role) === 'tank') || list[0];
 export const delveLeadPick = () => leaderOf(raidAlive()) || R.units[0];
 
+// After a leader's fall: whoever has the least of their health bar left, the first of the party if two
+// are alike (the owner, 27 December 2026: "switch to the next lowest health champion").
+const leadsOn = () => {
+  const alive = raidAlive();
+  return alive.length
+    ? alive.reduce((a, u) => (u.hp / u.max < a.hp / a.max ? u : a))
+    : delveLeadPick();
+};
 // Someone living always leads.
 export function delveLead() {
   if (R.lead && !R.lead.dead) return;
   const fell = R.lead;
-  R.lead = delveLeadPick();
+  R.lead = fell ? leadsOn() : delveLeadPick();
   R.lead.home = null;
   if (R.auto) return;
   // (One message for both: the second would hide that somebody died.)
