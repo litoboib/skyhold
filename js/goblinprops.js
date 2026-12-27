@@ -11,7 +11,17 @@ import { d3Fogged } from './delve3d.js';
 import { shadeOwn } from './shade3d.js';
 import { inHouse } from './townwalls.js';
 
-const NEEDS = ['ruin', 'tent', 'loot', 'banner', 'campfire', 'barricade'];
+const NEEDS = [
+  'ruin',
+  'tent',
+  'loot',
+  'banner',
+  'campfire',
+  'barricade',
+  'throne',
+  'greatbanner',
+  'drum',
+];
 /** @typedef {{ x: number, y: number, w: number, h: number, rot: number, camp: number }} House */
 /** @typedef {'ruin' | 'tent' | 'yard' | 'heap'} Kind */
 
@@ -107,11 +117,15 @@ function dress(view) {
       put('banner', h, 0.44, -0.3, same(1.8));
     } else put('loot', h, dx * 0.22, dy * 0.2, same(1.2), i);
   });
-  // Two banners stand at the town hall's door.
+  // The warchief's throne before the town hall, between his banners and his drums.
   const hall = view.R.map.camps.at(-1),
-    door = { x: hall.x, y: hall.y - 118, w: 100, h: 1, rot: 0, camp: hall.i };
-  put('banner', door, -0.55, 0, same(2.1));
-  put('banner', door, 0.8, 0, same(2.1));
+    /** @type {House} */
+    seat = { x: hall.x, y: hall.y - 118, w: 100, h: 100, rot: 0, camp: hall.i };
+  put('throne', seat, 0, 0, same(2.3));
+  for (const side of [-1, 1]) {
+    put('greatbanner', seat, side * 1.05, -0.1, same(2.9));
+    put('drum', seat, side * 0.75, 0.32, same(0.9), side);
+  }
   view.scene.remove(old);
   old.traverse((/** @type {any} */ x) => {
     x.geometry?.dispose();

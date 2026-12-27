@@ -1,6 +1,6 @@
 // What monsters with a model of their own carry: the goblin's dagger, the archer's bow, the knight's
-// sword and shield (models too, see MODELS; made here until those have come), the warchief's cleaver
-// and war horn (made here). Each
+// sword and shield, the warchief's cleaver and war horn (models too, see MODELS; made here until those
+// have come). Each
 // lies in the hand that holds it: along y the way the arm points, along z the thumb. One shape for
 // all who carry it. Only to be seen (js/ownmoves.js has their moves).
 import { T3 } from './town3d.js';
@@ -52,14 +52,17 @@ const ARMS = {
 };
 // Those with a model of their own (assets/packs): it stands upright, its back or edge to the left.
 // tall: how long it is in the hand; grip: where the hand holds it (to the side, up), as shares of its
-// height; flip: its edge is on the right; plus: what is still made here. Until it has come, the one
+// height; flip: its edge is on the right; roll: turned so far in the hand; plus: what is still made here. Until it has come, the one
 // above is carried.
-/** @typedef {{ pack: string, tall: number, grip: Spot, flip?: boolean, plus?: string }} Model */
+/** @typedef {{ pack: string, tall: number, grip: Spot, flip?: boolean, roll?: number, plus?: string }} Model */
 /** @type {Record<string, Model>} */
 const MODELS = {
   bow: { pack: 'goblin-bow', tall: 0.85, grip: [-0.08, 0.5], plus: 'string' },
   dagger: { pack: 'goblin-dagger', tall: 0.42, grip: [0, 0.22] },
   sword: { pack: 'goblin-sword', tall: 0.72, grip: [0, 0.2], flip: true },
+  cleaver: { pack: 'goblin-cleaver', tall: 1.5, grip: [-0.07, 0.25], flip: true },
+  // (It lies on its side, its mouthpiece to the left.)
+  horn: { pack: 'goblin-horn', tall: 0.29, grip: [-0.3, 0.35], flip: true, roll: 0.95 },
 };
 /** @type {Record<string, import('three').BufferGeometry>} */
 const made = {};
@@ -125,8 +128,8 @@ const CARRIES = {
   ],
 };
 /** A weapon's own model, turned to lie in a hand. @param {any} f @param {any} own a row of T3.rigs
- * @param {{ tall: number, grip: Spot, flip?: boolean }} how */
-function fromModel(f, own, { tall, grip, flip }, inHand = true) {
+ * @param {{ tall: number, grip: Spot, flip?: boolean, roll?: number }} how */
+function fromModel(f, own, { tall, grip, flip, roll }, inHand = true) {
   const o = own.scene.clone(),
     all = new THREE.Group(),
     h = 1.15 / own.s, // (js/town3dart.js measures every pack to 1.15 tall)
@@ -150,6 +153,7 @@ function fromModel(f, own, { tall, grip, flip }, inHand = true) {
       new THREE.Vector3(k, 0, 0),
     ),
   );
+  if (roll) all.rotateZ(roll);
   return all;
 }
 /** What a monster with its own model carries, put in its hands once; again if a weapon's own model

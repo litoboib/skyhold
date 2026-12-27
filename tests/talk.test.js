@@ -474,6 +474,8 @@ Object.assign(module.exports, {
       await square(page);
       const seen = await page.evaluate(async () => {
         cancelAnimationFrame(TW.raf); // (stepped by hand)
+        // (Three of them where so low a screen has room over their heads, whatever the hour.)
+        for (const [i, x, z] of [[2, 2.6, 0.9], [3, -3.4, 1.4], [4, 2.2, 2.4]]) Object.assign(men[i], { x, z: 11 + z }); // prettier-ignore
         CALLS.next = 1e9;
         HEADS.next = 0;
         // (What is asked is where the words stand. Five hundred pictures nobody looks at would keep a

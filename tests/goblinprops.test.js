@@ -8,7 +8,7 @@ module.exports = {
     withPage(
       {
         viewport: { width: 844, height: 390 },
-        init: "window.SKYHOLD_PACKS = Object.fromEntries(['ruin','tent','loot','banner','campfire','barricade'].map(n => ['goblin-' + n, '/assets/packs/goblin-' + n + '.glb']))",
+        init: "window.SKYHOLD_PACKS = Object.fromEntries(['ruin','tent','loot','banner','campfire','barricade','throne','greatbanner','drum'].map(n => ['goblin-' + n, '/assets/packs/goblin-' + n + '.glb']))",
       },
       async page => {
         await page.evaluate(p => {
