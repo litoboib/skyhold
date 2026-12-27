@@ -372,6 +372,8 @@ func warchief() -> void:
 		for m: RefCounted in R.units:
 			m.hp = m.max
 			m.atk = 0.0
+		if seen.has("horn") and not seen.has("called") and not him.cast and R.gobs.size() == before:
+			him.horns = 0  # (a tank nobody steers may break the horn off: he lifts it again)
 		him.hp = him.max * (1.0 if not seen.has("sweep") else 0.6 if not seen.has("called") else 0.2)
 		await process_frame
 		g.fights.mirror.fresh()
