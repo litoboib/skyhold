@@ -157,6 +157,7 @@ const T3CLIPS = /** @type {Record<string, Record<string, string>>} */ ({
   'tank-meshy': { idle: 'Idle_9', walk: 'Walking', attack: 'Right_Hand_Sword_Slash' },
   battlemage: { idle: 'Idle_9', walk: 'Walking', shoot: 'Charged_Spell_Cast_1' },
   'battlemage-petite': { idle: 'Idle_9', walk: 'Walking', shoot: 'Charged_Spell_Cast_1' },
+  goblin: { idle: 'Idle', walk: 'Walking', run: 'Running', attack: 'Right_Hand_Sword_Slash' },
   // (His own moves: js/trollview.js.)
   'granary-troll': {
     ...{ idle: 'Idle', walk: 'Walking', run: 'Run_02', attack: 'Shield_Push_Left' },

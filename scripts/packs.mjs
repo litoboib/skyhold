@@ -51,6 +51,8 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'),
       ...['Running', 'Slow_Orc_Walk', 'Female_Throwing_Stance_Charge', 'Shouting_Angrily'],
       ...['Simple_Kick', 'Skill_03'],
     ],
+    // The goblin: a jump, a slow charged blow and a second way to stand.
+    goblin: ['Basic_Jump', 'Charged_Slash', 'Idle_03'],
     'tank-meshy': ['Left_Slash', 'Walk_Backward_with_Sword_Shield'],
     // The Blacksmith at the smithy in Stonebridge (assets/packs/town-npc-blacksmith.glb) stands
     // and nods: idle and agree.
