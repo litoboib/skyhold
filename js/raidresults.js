@@ -85,9 +85,8 @@ function dungeonFinish(win) {
     loot.forEach(stashAdd);
     S.gear++;
     S.pop += 2;
-    for (let i = 0; i < (town ? RAID.drops : 1) + (R.spoils || 0); i++)
-      // (spoils: js/troll.js)
-      loot = loot.concat(drop(L));
+    // (The goblin town's gear falls from its goblins; a hall's is found at its end.)
+    if (!town) loot = loot.concat(drop(L));
     if (town) S.liberated = (S.liberated || 0) + 1;
     fc = claimRelic(L);
     up = climbFloor(team, L);
@@ -114,7 +113,6 @@ function dungeonFinish(win) {
       n: R.gobs.length,
       killed: R.killed,
       mon: R.mon.toLowerCase(),
-      drops: RAID.drops,
       loot: `🪵${g.wood} 🪨${g.stone}${crystals ? ' ◆' + crystals : ''}`,
     }),
     loot.length

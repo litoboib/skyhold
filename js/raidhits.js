@@ -24,23 +24,31 @@ import { note } from './mist.js';
 
 // Gear a fallen monster leaves. In the Mist it goes into the packs, if there is room; in a dungeon it
 // is the party's once the battle is won (js/raidresults.js). A town's defense and the street pay none.
-/** @param {any} g @param {any} gear */
+/** @param {any} g @param {any[]} gear */
 function leaveGear(g, gear) {
-  const name = gradeName(gear);
-  if (!R.mist) {
-    (R.gear ||= []).push(gear);
-    raidToast(t('raid.foundGear', { item: name }));
-  } else if (loadInfo(R).free < itemWeight(gear)) return raidToast(t('field.noGear', { name }));
-  else {
-    R.mist.gear.push(gear);
-    note(R, t('raid.mist.found', { item: name }));
+  for (const it of gear) {
+    if (!R.mist) (R.gear ||= []).push(it);
+    else if (loadInfo(R).free < itemWeight(it)) {
+      raidToast(t('field.noGear', { name: gradeName(it) }));
+      continue;
+    } else {
+      R.mist.gear.push(it);
+      note(R, t('raid.mist.found', { item: gradeName(it) }));
+    }
+    emit('gear', g, it);
   }
-  emit('gear', g, gear);
+  if (!R.mist && gear.length)
+    raidToast(t('raid.foundGear', { item: gear.map(gradeName).join(', ') }));
 }
-/** Its own loot table (`loot` in js/monsters.js), each line thrown for by itself. @param {any} g */
+/** Its own loot table (`loot` in js/monsters.js), each line thrown for by itself; in the goblin town the
+ * troll and the warchief fill up to their `pieces` with ordinary gear. Goblins the warchief's horn
+ * called carry nothing: he may call for ever. @param {any} g */
 function ownLoot(g) {
-  if (!R.mist && R.mode !== 'raid' && R.mode !== 'dungeon') return;
-  for (const { b, p } of kindOf(g).loot || []) if (rand() < p) leaveGear(g, newItem(R.LS, b));
+  if (g.called || (!R.mist && R.mode !== 'raid' && R.mode !== 'dungeon')) return;
+  const { loot = [], pieces = 0 } = kindOf(g),
+    got = loot.filter(l => rand() < l.p).map(l => newItem(R.LS, l.b));
+  while (!R.mist && R.mode === 'raid' && got.length < pieces) got.push(newItem(R.LS));
+  leaveGear(g, got);
 }
 export function raidHurtGob(g, d, u, kind) {
   if (g.dead) return;
@@ -90,7 +98,7 @@ export function raidHurtGob(g, d, u, kind) {
     if (R.mist) {
       R.mist.crystals += g.crystals;
       emit('loot', g, g.crystals);
-      if (rand() < 0.08) leaveGear(g, newItem(R.LS));
+      if (rand() < 0.08) leaveGear(g, [newItem(R.LS)]);
       if (g.boss) note(R, t('trip.slew', { name: kindOf(g).n }));
     }
     ownLoot(g);

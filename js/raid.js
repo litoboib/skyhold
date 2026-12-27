@@ -90,7 +90,8 @@ export function goblinGrowth(team) {
 /** @param {number} L @param {boolean | MistPack} [mist] */
 function startTown(L, mist = false) {
   const M = mon(L),
-    grown = mist ? { hp: 1, atk: 1 } : goblinGrowth(S.champs),
+    // (Nor on a new town's first journey: the owner, 27 December 2026.)
+    grown = mist || S.opening?.step === 'fight' ? { hp: 1, atk: 1 } : goblinGrowth(S.champs),
     map = mist ? noWalls(levelMap(L)) : levelMap(L); // (the Mist keeps the land, not the houses)
   // (Nor the Granary, so no troll lives there.)
   if (mist) map.camps.forEach((/** @type {any} */ k) => delete k.mini);

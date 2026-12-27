@@ -176,6 +176,8 @@ interface Monster {
   trick?: 'chant' | 'fuse' | 'shield' | 'snare' | 'aim' | 'troll' | 'chief';
   /** Its own loot table: item types (BASES) it may leave as it falls, and the chance (0 to 1) of each. */
   loot?: { b: string; p: number }[];
+  /** In the goblin town it leaves at least this many pieces, ordinary ones where its table gave none. */
+  pieces?: number;
 }
 /** A harmful effect a monster leaves on a champion (AILMENTS in js/monsters.js). */
 interface Ailment {
