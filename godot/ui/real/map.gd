@@ -4,6 +4,7 @@ extends RefCounted
 
 const C := preload("res://ui/real/tell.gd")
 const Ui := preload("res://ui/real/ui.gd")
+const Prefs := preload("res://ui/real/prefs.gd")
 const Work := preload("res://ui/real/work.gd")
 const Guild := preload("res://ui/real/guild.gd")
 const D := preload("res://rules/town/data.gd")
@@ -129,7 +130,7 @@ static func town() -> Dictionary:
 	else:
 		var wx: Dictionary = Weather.wx_now().w
 		out.foot = {weather = "%s %s" % [wx.e, wx.n], words = "⏳ " + C.said(t("bar.break", {left = "<b>%s</b>" % Defenses.left()})) if St.S.get("started") and St.S.get("clearedAt") else t("bar.tapPlot")}
-		if St.S.get("started") and Units.free_champions() and not St.busy:
+		if St.S.get("started") and Units.free_champions() and not St.busy and Prefs.solid():
 			out.foot.walk = t("bar.walk")
 	out.find = {list = [["", t("sbm.find")]] + landmarks().map(func(l: Array) -> Array: return [l[0], t(l[0])]), at = find}
 	var lines := Moments.doorstop_lines()

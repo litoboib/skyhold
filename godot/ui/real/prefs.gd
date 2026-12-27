@@ -37,6 +37,11 @@ static func keep() -> void:
 	Device.write(FILE, JSON.stringify(SET).to_utf8_buffer())
 
 
+## Whether the town and what is in it are shown in 3D ("3D view").
+static func solid() -> bool:
+	return SET.get("t3d", true) != false
+
+
 static func text_size() -> float:
 	var ts := float(SET.get("ts", 1))
 	for s: float in SIZES:

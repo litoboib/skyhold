@@ -2,6 +2,10 @@
 # tap did. None of it is saved. Places and lots are texts here ("lodge", "3"), as the rules want them.
 extends RefCounted
 
+const Prefs := preload("res://ui/real/prefs.gd")
+const St := preload("res://rules/town/state.gd")
+const Units := preload("res://rules/town/units.gd")
+
 static var view := "lobby"
 static var tab := "town"
 static var sel := 1.0  # the dungeon level picked at the portal
@@ -44,6 +48,12 @@ static var emsg := ""
 static var dmsg := ""
 static var promo_msg := ""
 static var lobby_note := ""
+
+
+## Whether the Town is the streets, and not its map (townView() in js/townwalk.js): chosen, with the 3D view on and
+## somebody to walk as who is not in jail.
+static func walks() -> bool:
+	return town == "walk" and Prefs.solid() and St.S.get("started", false) and not Units.free_champions().is_empty()
 
 
 ## A new game, or another town: nothing is picked.

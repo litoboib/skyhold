@@ -15,14 +15,16 @@ func build() -> void:
 	if state.get("why"):
 		three = K.col([three, K.words(state.why, {size = 12, col = Iron.MUTE})], 0)
 	all.append(three)
-	all.append(
-		pick(
-			"set.gfx",
-			"gfx",
-			[["auto", t("set.gfx.autoHere", {level = state.get("gfxHere", "Medium")})], ["low", t("set.gfx.low")], ["medium", t("set.gfx.medium")], ["high", t("set.gfx.high")]],
-			s.get("gfx", "auto") if s.get("gfx") else "auto"
-		)
+	var quality := pick(
+		"set.gfx",
+		"gfx",
+		[["auto", t("set.gfx.autoHere", {level = state.get("gfxHere", "Medium")})], ["low", t("set.gfx.low")], ["medium", t("set.gfx.medium")], ["high", t("set.gfx.high")]],
+		s.get("gfx", "auto") if s.get("gfx") else "auto"
 	)
+	if s.get("t3d", true) == false:
+		quality.get_child(1).disabled = true
+		quality.modulate.a = 0.5
+	all.append(quality)
 	all.append(pick("set.lead", "lead", [["tap", t("set.lead.tap")], ["self", t("set.lead.self")]], s.get("lead", "tap") if s.get("lead") else "tap"))
 	all.append(pick("set.text", "ts", [[1.0, t("set.text.normal")], [1.15, t("set.text.large")], [1.3, t("set.text.larger")]], float(s.get("ts", 1)) if s.get("ts") else 1.0))
 	var g := K.grid(all, 180, 4, 2)

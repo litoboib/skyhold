@@ -254,8 +254,9 @@ const TONES := {
 static var tailor := {}
 
 
-static func looks_open(c: Dictionary, then: Callable) -> void:
-	tailor = {c = c, look = (c.look if c.get("look") else {}).duplicate(), tab = "Hair", near = true, then = then}
+## creating: for someone who is only being made; what comes after sees to the save.
+static func looks_open(c: Dictionary, creating := false, then := Callable()) -> void:
+	tailor = {c = c, look = (c.look if c.get("look") else {}).duplicate(), tab = "Hair", near = true, creating = creating, then = then, why = ""}
 
 
 static func looks() -> Dictionary:
@@ -265,7 +266,7 @@ static func looks() -> Dictionary:
 		c.star = D.HERO.star
 	return {
 		c = C.who(c), name = c.name, near = tailor.near, tab = tailor.tab, tabs = RACKS.keys().map(func(k: String) -> Array: return [k, t("look.tab." + k)]),
-		racks = RACKS[tailor.tab].map(rack), note = t("look.outfitNote") if tailor.tab == "Outfit" else "",
+		racks = RACKS[tailor.tab].map(rack), note = t("look.outfitNote") if tailor.tab == "Outfit" else "", why = tailor.why,
 	}
 
 
@@ -306,13 +307,23 @@ static func looks_tap(what: String, with: Dictionary) -> bool:
 			return true
 		"apply":
 			var c: Dictionary = tailor.c
+			var old: Variant = c.get("look")
 			var plain: bool = tailor.look.values().all(func(n: float) -> bool: return n == 0)
 			if plain:
 				c.erase("look")
 			else:
 				c.look = tailor.look
+			# (Not saved, it is not worn either: the old look stays, and the page with the new one to try again.)
+			if not tailor.creating and J.has(St.all_c(), c) and not St.save():
+				if old:
+					c.look = old
+				else:
+					c.erase("look")
+				tailor.why = t("look.saveFail")
+				return false
 			var then: Callable = tailor.then
 			tailor = {}
-			then.call()
+			if then:
+				then.call()
 			return true
 	return false

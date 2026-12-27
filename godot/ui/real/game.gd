@@ -67,6 +67,7 @@ var question := {}  # { title, text, yes, no, then }
 var hero := false  # the page that makes a hero is open
 var skipped := {}  # the town whose player said "Not now" to that
 var since := -SOON  # when the question came up, or the tax question last changed
+var _building := false
 var _screen := ""
 var _shown := {}
 var _next := TICK
@@ -114,12 +115,15 @@ func _ready() -> void:
 				put_away())
 		JavaScriptBridge.get_interface("document").addEventListener("visibilitychange", _seen)
 	begin()
-	if solid:
-		_build_town()
+	build_town()
 
 
-# The 3D town takes a moment to put up: the start screen is seen first, and says so.
-func _build_town() -> void:
+## The 3D town takes a moment to put up: what is on the screen is seen first, and says so. Not made while the 3D view is
+## off in Settings.
+func build_town() -> void:
+	if not solid or not Prefs.solid() or streets or _building:
+		return
+	_building = true
 	var wait := K.panel("glass", K.words(C.t("sq.loading"), {size = 13, wrap = false}), [14, 6])
 	stage.add_child(wait)
 	wait.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 10)
@@ -136,6 +140,7 @@ func _build_town() -> void:
 	hold.queue_free()
 	wait.queue_free()
 	streets = town
+	_building = false
 	if fights.on() or rooms.on():
 		streets.make_room(true)
 		get_viewport().disable_3d = false
@@ -254,7 +259,7 @@ func _show_page() -> void:
 		stage.show_page("fallen", Start.empty())
 	elif step:
 		var state := Start.opening(step)
-		walks = state.look == "town" and streets != null
+		walks = state.look == "town" and streets != null and Prefs.solid()
 		stage.show_page("opening", state, walks)
 	else:
 		if Ui.tab == "homes" and not Homes.quarter_open():
@@ -280,7 +285,7 @@ func _show_page() -> void:
 				if Ui.tw_back and not Ui.msel:
 					Ui.tw_back = false
 					Ui.town = "walk"
-				walks = Ui.town == "walk" and streets != null and St.S.get("started", false)
+				walks = streets != null and Ui.walks()
 				if walks:
 					stage.show_page("street", streets.state(), true)
 				else:
@@ -454,7 +459,7 @@ func _process(dt: float) -> void:
 	_out(dt)
 	if _owed and _down.is_empty():
 		anew()
-	if not streets and Ui.view == "game" and Ui.tab == "town" and stage.shown[0] == "town" and Prefs.SET.get("anim", true):
+	if not (streets and Prefs.solid()) and Ui.view == "game" and Ui.tab == "town" and stage.shown[0] == "town" and Prefs.SET.get("anim", true):
 		_walk += dt
 		if _walk > 1.0 / 30:
 			var where: Dictionary = Map.stroll(_walk)
