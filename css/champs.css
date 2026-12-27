@@ -811,6 +811,12 @@
   flex: 1 1 calc(110px * var(--ts, 1));
   margin-top: 6px;
 }
+/* (Above its words: low, to leave them room, but no less than a thumb needs.) */
+.dright .pacts .cta {
+  min-height: 44px;
+  padding: 4px 6px;
+  font-size: calc(14px * var(--ts, 1));
+}
 /* On a champion's page (invview.js invHtml) the piece's words and buttons stay at the bottom of the
    screen while the bag and the stash scroll above them. */
 .gact {

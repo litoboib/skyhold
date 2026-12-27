@@ -302,7 +302,7 @@ function pickedActs(/** @type {Champion} */ c) {
     worn = wornFor(c, it);
   return `${
     it
-      ? itemLine(it, c) +
+      ? // (The buttons first: however long the words, they are in reach.)
         '<div class="pacts">' +
         repairButton([it], false) +
         (UI.isel?.src === 'inv'
@@ -314,6 +314,7 @@ function pickedActs(/** @type {Champion} */ c) {
             `<button class="cta" id="st2">${t(isPotion(it) ? 'inv.returnAll' : 'inv.toStash')}</button>`
           : `<button class="cta" id="gv">${t('inv.give', { name: c.name })}</button>`) +
         '</div>' +
+        itemLine(it, c) +
         (!isCon(it) && itemStats(it).regen ? invHint(t('inv.regenOne')) : '') +
         (worn ? invHint(t('inv.insteadOf', { name: gradeName(worn), stats: statTxt(worn) })) : '')
       : ''

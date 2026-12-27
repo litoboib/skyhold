@@ -86,7 +86,7 @@ function pickedHtml(/** @type {any} */ u, /** @type {any} */ it, /** @type {stri
         ? button('take', t('inv.give', { name: u.name }), !!why)
         : button('leave', t('packui.leave'), !!why));
   const how = isPotion(it) ? invHint(t('packui.potion', { name: u.name })) : '';
-  return `${itemLine(it, u.c)}${how}${acts && `<div class="pacts">${acts}</div>`}`;
+  return `${acts && `<div class="pacts">${acts}</div>`}${itemLine(it, u.c)}${how}`;
 }
 const supplies = () =>
   ['wood', 'stone', 'herbs', 'ore'].map(k => `<span>${RESI[k]} ${R.mist[k] || 0}</span>`).join('') +
