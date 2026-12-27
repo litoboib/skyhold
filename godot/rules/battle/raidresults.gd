@@ -94,6 +94,10 @@ static func _dungeon_finish(win: bool) -> void:
 	var up := ""
 	var loot := []
 	if win:
+		# What the fallen left, first.
+		loot = R.gear.duplicate()
+		for it: Dictionary in loot:
+			Inventory.stash_add(it)
 		S.gear += 1
 		S.pop += 2
 		for i in int(RAID.drops if town else 1.0) + R.spoils:  # (spoils: troll.gd)

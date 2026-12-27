@@ -2,6 +2,7 @@
 ## chest, with how many there are over it. A champion who comes near gathers them. Only to be seen: they are the
 ## party's from the moment they fall, so a heap nobody walks over is not lost. Every fallen monster leaves
 ## one crystal, for show (the owner, 27 December 2026): what the rules pay for it is told as it is gathered.
+## And gear one left: only its name, a little to the side.
 class_name Loot
 
 const NEAR := 48.0
@@ -28,12 +29,18 @@ func leave(at: Dictionary, wait: float) -> void:
 		_put(at, 0, wait, true)
 
 
+## A piece of gear a monster left, by its name.
+func gear(at: Dictionary, name: String, wait := 0.0) -> void:
+	_put({x = at.x + 16, y = at.y + 8}, 0, wait, true)
+	_heaps[-1].name = name
+
+
 func _put(at: Dictionary, n: int, wait: float, one: bool) -> void:
 	if _heaps.size() >= MOST:
 		# (Those without a number make way first.)
-		var i := _heaps.find_custom(func(l: Dictionary) -> bool: return not l.n)
+		var i := _heaps.find_custom(func(l: Dictionary) -> bool: return not l.n and not l.name)
 		_heaps.remove_at(maxi(i, 0))
-	_heaps.append({x = at.x, y = at.y, n = n, one = one, at = _now + wait, by = null, gone = 0.0})
+	_heaps.append({x = at.x, y = at.y, n = n, one = one, name = "", at = _now + wait, by = null, gone = 0.0})
 
 
 func step(gone: float) -> void:
@@ -55,7 +62,9 @@ func draw(x: Pen, scr: Callable, font: Font, text: float) -> void:
 				if not u.dead and Fray.apart(u, l) < NEAR:
 					l.by = u
 					l.gone = t
-					if l.n:
+					if l.name:
+						R.txt.append({x = u.x, y = u.y - 20, s = "+ " + l.name, col = "#ffd98a", t = 1.0})
+					elif l.n:
 						R.txt.append({x = u.x, y = u.y - 20, s = "+%d ◆" % l.n, col = "#9fe9ff", t = 1.0})
 					break
 		if not Fray.in_sight(l):
@@ -76,6 +85,11 @@ func draw(x: Pen, scr: Callable, font: Font, text: float) -> void:
 			var k := minf(1, (t - l.at) / 0.35)
 			p.y -= absf(cos(k * PI * 1.5)) * (1 - k) * tall * 0.9
 		x.alpha = shown
+		if l.name:
+			if not l.by:
+				_label(x, l.name, "#ffd98a", p.x, p.y, text, names, font)
+			x.alpha = 1
+			continue
 		x.soft = Pen.sunny(p.x, p.y, size * 1.15, [[0.0, Pen.hue("rgba(90,205,255,0.5)")], [1.0, Pen.hue("rgba(90,205,255,0)")]])
 		x.begin()
 		x.oval(p.x, p.y, size * 1.15, size * 0.65)
@@ -87,7 +101,7 @@ func draw(x: Pen, scr: Callable, font: Font, text: float) -> void:
 		if Fray.moves:
 			_twinkle(x, p.x, p.y - size * 0.4, size * 0.2, (t - l.at) * 0.8)
 		if not l.one and not l.by:
-			_label(x, l.n, p.x, p.y - size * 0.85 - text, text, names, font)
+			_label(x, words % l.n, "#c9f3ff", p.x, p.y - size * 0.85 - text, text, names, font)
 		x.alpha = 1
 
 
@@ -126,9 +140,8 @@ static func _twinkle(x: Pen, x0: float, y0: float, r: float, time: float) -> voi
 	x.lines([Vector2(x0 + side * r, y0 - r * k), Vector2(x0 + side * r, y0 + r * k)])
 
 
-# How many, on a small dark plate; heaps close together stack theirs.
-func _label(x: Pen, n: int, px: float, py: float, text: float, names: Array[Vector2], font: Font) -> void:
-	var s := words % n
+# How many, or what, on a small dark plate; heaps close together stack theirs.
+func _label(x: Pen, s: String, hue: String, px: float, py: float, text: float, names: Array[Vector2], font: Font) -> void:
 	var h := text * 1.55
 	var w := font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(text)).x + text
 	while names.any(func(o: Vector2) -> bool: return absf(o.x - px) < w and absf(o.y - py) < h):
@@ -136,4 +149,4 @@ func _label(x: Pen, n: int, px: float, py: float, text: float, names: Array[Vect
 	names.append(Vector2(px, py))
 	x.ink = Pen.hue("rgba(8,8,10,0.72)")
 	x.fill_rect(px - w / 2, py - h / 2, w, h)
-	x.words(s, px, py + 0.5, font, text, Pen.hue("#c9f3ff"))
+	x.words(s, px, py + 0.5, font, text, Pen.hue(hue))

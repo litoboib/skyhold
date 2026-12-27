@@ -319,9 +319,9 @@ static func played(tale: Dictionary) -> Dictionary:
 	Stick.steer(null)
 	var heard := {}
 	var ears := {}
-	for name: String in ["sound", "fx"]:
+	for name: String in ["sound", "fx", "gear"]:
 		ears[name] = func(...args: Array) -> void:
-			var key: String = name + ":" + str(args[0])
+			var key: String = name + ":" + (args[1].n if name == "gear" else str(args[0]))
 			heard[key] = heard.get(key, 0) + 1
 		Hooks.on(name, ears[name])
 	var out := {steps = [], said = [], answers = [], shown = [], heard = heard}

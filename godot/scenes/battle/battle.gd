@@ -1,6 +1,6 @@
 ## A battle in 3D (js/delve3d.js, js/delve3dframe.js): the level, its light, the fog over what nobody has seen,
 ## the fighters and everything drawn over them. show_battle() takes the battle as the rules hold it (a Dictionary with
-## the names of today's game); step() draws how it stands; heard() takes the rules' signals ("fx" and "loot").
+## the names of today's game); step() draws how it stands; heard() takes the rules' signals ("fx", "loot" and "gear").
 class_name BattleView
 extends Node3D
 
@@ -134,6 +134,8 @@ func heard(kind: String, args: Array) -> void:
 	if kind == "loot":
 		# (What a monster carried shows once it has fallen apart.)
 		over.loot.drop(args[0], args[1], Fighter.crystal_after(args[0]) if args[0].has("boss") else 0.0, args[0].has("boss"))
+	elif kind == "gear":  # (what fell, and its name)
+		over.loot.gear(args[0], args[1], Fighter.crystal_after(args[0]))
 	else:
 		fx.heard(kind, args)
 		over.heard(kind, args)

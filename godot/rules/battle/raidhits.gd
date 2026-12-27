@@ -77,6 +77,34 @@ static func raid_hurt_gob(g: F.Body, d: float, u: F.Body, kind: String) -> void:
 		_slain(g, u)
 
 
+## Gear a fallen monster leaves. In the Mist it goes into the packs, if there is room; in a dungeon it is the party's once
+## the battle is won (raidresults.gd). A town's defense and the street pay none.
+static func _leave_gear(g: F.Body, gear: Dictionary) -> void:
+	var R := F.R
+	var name := Inventory.grade_name(gear)
+	if not R.mist:
+		R.gear.append(gear)
+		RaidFight.raid_toast(Text.t("raid.foundGear", {item = name}))
+	elif Pack.load_info(R).free < Pack.item_weight(gear):
+		RaidFight.raid_toast(Text.t("field.noGear", {name = name}))
+		return
+	else:
+		R.mist.gear.append(gear)
+		Pack.repack(R)
+		Mist.note(R, Text.t("raid.mist.found", {item = name}))
+	Hooks.emit("gear", g, gear)
+
+
+## Its own loot table (`loot` in js/monsters.js), each line thrown for by itself.
+static func _own_loot(g: F.Body) -> void:
+	var R := F.R
+	if not R.mist and R.mode != "raid" and R.mode != "dungeon":
+		return
+	for line: Dictionary in Combat.kind_of(g).get("loot", []):
+		if Dice.rand() < line.p:
+			_leave_gear(g, Inventory.new_item(R.LS, line.b))
+
+
 static func _slain(g: F.Body, u: F.Body) -> void:
 	var R := F.R
 	g.dead = true
@@ -85,15 +113,10 @@ static func _slain(g: F.Body, u: F.Body) -> void:
 		R.mist.crystals += g.crystals
 		Hooks.emit("loot", g, g.crystals)
 		if Dice.rand() < 0.08:
-			var gear := Inventory.new_item(R.LS)
-			if Pack.load_info(R).free < Pack.item_weight(gear):
-				RaidFight.raid_toast(Text.t("field.noGear", {name = Inventory.grade_name(gear)}))
-			else:
-				R.mist.gear.append(gear)
-				Pack.repack(R)
-				Mist.note(R, Text.t("raid.mist.found", {item = Inventory.grade_name(gear)}))
+			_leave_gear(g, Inventory.new_item(R.LS))
 		if g.boss:
 			Mist.note(R, Text.t("trip.slew", {name = Combat.kind_of(g).n}))
+	_own_loot(g)
 	Troll.troll_fell(g)
 	ClassSkills.raise_by_chance(u, g)
 	R.fx.append({k = "puff", x = g.x, y = g.y, t = 0.5})

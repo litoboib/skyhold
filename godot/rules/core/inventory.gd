@@ -37,11 +37,11 @@ static func bases_of(k: String) -> Dictionary:
 	return got
 
 
-## A random piece of gear for dungeon level L.
-static func new_item(L: float) -> Dictionary:
-	var k := pick_w(Tables.GEAR, "drop")
+## A random piece of gear for dungeon level L. own: always this type, from a monster's own loot table.
+static func new_item(L: float, own := "") -> Dictionary:
+	var k: String = Tables.BASES[own].k if own else pick_w(Tables.GEAR, "drop")
 	var tb := bases_of(k)
-	var b := pick_w(tb, "w") if tb.size() else ""
+	var b := own if own else (pick_w(tb, "w") if tb.size() else "")
 	var a := Dice.rnd(G.QUALITY.size())
 	var g := pick_w(Tables.GRADE, "w", func(row: Dictionary) -> bool: return L >= row["from"])
 	var it := {k = k, p = 2.0 + L + a, n = G.QUALITY[a] + " " + (Tables.BASES[b].n if b else Tables.GEAR[k].n)}

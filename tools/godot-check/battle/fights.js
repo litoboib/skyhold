@@ -466,8 +466,11 @@ const played = (seed, kind, how, look = -9) => {
     heard = {},
     before = JSON.parse(JSON.stringify(S)),
     set = JSON.parse(JSON.stringify(SET)),
-    note = name => what => (heard[name + ':' + what] = (heard[name + ':' + what] || 0) + 1),
-    quiet = ['sound', 'fx'].map(n => {
+    note = name => (at, gear) => {
+      const key = name + ':' + (name === 'gear' ? gear.n : at);
+      heard[key] = (heard[key] || 0) + 1;
+    },
+    quiet = ['sound', 'fx', 'gear'].map(n => {
       const fn = note(n);
       on(n, fn);
       return fn;

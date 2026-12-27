@@ -280,6 +280,7 @@ class Battle:
 	var fog: Fog = null
 	var chests := []
 	var haul := 0.0
+	var gear := []  # what the fallen left, the party's once the battle is won (raidhits.gd, _own_loot)
 	var spoils := 0  # finds more for the win (troll.gd)
 	var trail: Variant = null
 	var formed := 0
