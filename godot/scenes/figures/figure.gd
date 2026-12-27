@@ -376,12 +376,8 @@ func _models(c: Dictionary, dress: Dress, hands: Dictionary, k := 1.0, stands :=
 			spot = Vector3(-0.03, 0.09, 0)
 		var at := Transform3D(turn * Basis.from_scale(Vector3.ONE * big), spot * k)
 		var lies := at * Transform3D(Basis(Vector3.UP, how.get("turn", 0.0) * PI / 2), Vector3.ZERO)
-		for p: Array in OwnArms.model(how, false):
+		for p: Array in OwnArms.model(how, false) + OwnArms.thread(how):
 			_in_hand.append([p[0], bone, lies * (p[1] as Transform3D), p[2], held])
-		if how.get("string"):
-			var s := Shapes.new()
-			s.add(Shapes.tube(0.006, 0.006, how.tall * 0.94, 5), Shapes.hue(0xd8cca8), Shapes.put(how.string * how.tall, 0, 0))
-			_in_hand.append([s.mesh(), bone, lies, null, true])
 		if slot == "main" and fights:
 			dress.band_at(bone, at)
 

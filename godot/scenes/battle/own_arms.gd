@@ -59,6 +59,15 @@ static func model(how: Dictionary, in_hand: bool) -> Array:
 	return Models.parts(Models.at(how.pack)).map(func(p: Array) -> Array: return [p[0], at * (p[1] as Transform3D), p[2]])
 
 
+## The string of a bow of GEAR3D, whose model has none: a list like that of model(), empty for other things.
+static func thread(how: Dictionary) -> Array:
+	if not how.get("string"):
+		return []
+	var s := Shapes.new()
+	s.add(Shapes.tube(0.006, 0.006, how.tall * 0.94, 5), Shapes.hue(0xd8cca8), Shapes.put(how.string * how.tall, 0, 0))
+	return [[s.mesh(), Transform3D.IDENTITY, null]]
+
+
 # One of MADE, all its parts in one: one shape for all who carry it.
 static func _shape(id: String) -> Mesh:
 	if not _made.has(id):
