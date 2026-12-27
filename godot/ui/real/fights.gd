@@ -76,6 +76,7 @@ func _ready() -> void:
 	Hooks.on("raid:hud", _hud)
 	Hooks.on("fx", _fx)
 	Hooks.on("loot", _loot)
+	Hooks.on("gear", _gear)
 
 
 func _exit_tree() -> void:
@@ -84,6 +85,7 @@ func _exit_tree() -> void:
 	Hooks.off("raid:hud", _hud)
 	Hooks.off("fx", _fx)
 	Hooks.off("loot", _loot)
+	Hooks.off("gear", _gear)
 
 
 ## Whether a battle is what the screen shows.
@@ -151,6 +153,12 @@ func _fx(kind: String, a: Variant = null, b: Variant = null, c: Variant = null, 
 func _loot(at: Variant, n: Variant) -> void:
 	if view and on():
 		view.heard("loot", [mirror.as_seen(at), n])
+
+
+# A piece of gear a monster left: only its name lies on the ground.
+func _gear(at: Variant, it: Variant) -> void:
+	if view and on():
+		view.heard("gear", [mirror.as_seen(at), Inv.grade_name(it)])
 
 
 func _hud(_full: Variant = null) -> void:

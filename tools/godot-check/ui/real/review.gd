@@ -1,6 +1,6 @@
 # What a review of 26 December 2026 found (docs/reviews/GODOT_REVIEW.md on codex/godot-review): each of these failed before
 # it was put right.
-# And what the owner asked for the day after (leads).  -- size=844x390 [only=jail,work,look,flat,lists,drawn,merchant,keepers,date,leads,tougher,troll,warchief]
+# And what the owner asked for the day after (leads).  -- size=844x390 [only=jail,work,look,flat,lists,drawn,merchant,keepers,date,leads,dropped,tougher,troll,warchief]
 extends "audit.gd"
 
 const Check := preload("res://rules/town/savecheck.gd")
@@ -12,7 +12,7 @@ const Money := preload("res://rules/town/money.gd")
 
 
 func play() -> void:
-	for k: String in str(asked.get("only", "jail,work,look,flat,lists,drawn,merchant,keepers,date,leads,tougher,troll,warchief")).split(","):
+	for k: String in str(asked.get("only", "jail,work,look,flat,lists,drawn,merchant,keepers,date,leads,dropped,tougher,troll,warchief")).split(","):
 		await fresh()
 		await call(k)
 
@@ -284,11 +284,10 @@ func leads() -> void:
 		g.Taps.act(g, "enter")
 		await rest(0.5)
 		var R: RefCounted = g.F.R
-		# (Or whoever leads next may be killed as well, and then another leads; or step into a kobold's snare, which holds
-		# them for two seconds.)
+		# (No monster is there yet: whoever leads next could be killed as well, step into a kobold's snare, or be stopped
+		# by one who stands in the way.)
 		for o: RefCounted in R.gobs:
-			o.atk = 0.0
-			o.layAt = INF
+			o.spawnAt = INF
 		var first: RefCounted = R.lead
 		var others: Array = R.units.filter(func(m: RefCounted) -> bool: return m != first)
 		var home: Vector2 = g.stage.page.hands.stick.global_position + g.stage.page.hands.stick.home_rect().get_center()
@@ -308,6 +307,44 @@ func leads() -> void:
 		touch(home, false, 1)
 		await game(0.3)
 		ok("the thumb lifts, and nobody leads them on", R.dest == null and g.fights.Stick._march == null)
+
+
+# Gear a goblin leaves shows on the ground by its name, is spoken of, and is the party's once the battle is won.
+func dropped() -> void:
+	await fresh()
+	g.Taps.act(g, "enter")
+	await rest(0.5)
+	var R: RefCounted = g.F.R
+	R.fog.vis.fill(1)
+	for o: RefCounted in R.gobs:
+		o.atk = 0.0
+	var one: RefCounted = R.gobs.filter(func(o: RefCounted) -> bool: return not o.boss)[0]
+	one.x = R.lead.x + 90
+	one.y = R.lead.y - 60
+	var had: int = S().stash.size() if S().has("stash") else 0
+	var it: Dictionary = load("res://rules/core/inventory.gd").new_item(R.LS, "goblin_shield")
+	var called: String = load("res://rules/core/inventory.gd").grade_name(it)
+	RaidHits.raid_hurt_gob(one, 99999.0, R.lead, "")
+	RaidHits._leave_gear(one, it)
+	ok("the battle says what was found (%s)" % R.msg, called in str(R.msg))
+	await game(2.0)
+	await shot("left")
+	var lies: Array = g.fights.view.over.loot._heaps.filter(func(l: Dictionary) -> bool: return l.get("name", "") == called)
+	ok("its name lies on the ground (%s)" % called, lies.size() == 1)
+	ok("it has a picture of its own in the stash", load("res://ui/made/drawings.gd").NAMES.has("item:goblin_shield"))
+	for o: RefCounted in R.gobs.duplicate():
+		if not o.dead:
+			RaidHits.raid_hurt_gob(o, 99999.0, R.lead, "")
+	await until(func() -> bool: return R.won or R.over)
+	ok("it comes home once the battle is won", R.won and R.gear.has(it))
+	await rest(0.3)
+	await press(T.t("raid.leave"))
+	await until(func() -> bool: return R.over)
+	await rest(0.8)
+	ok("what came of the battle names it", called in words_of(g.stage.over))
+	await shot("told")
+	var home: Array = S().get("stash", [])
+	ok("and lies in the stash (%d things, %d before)" % [home.size(), had], home.any(func(x: Dictionary) -> bool: return x.get("b") == "goblin_shield"))
 
 
 # The goblin town grows with the party's stars, and the portal's page says so on its own level alone.
