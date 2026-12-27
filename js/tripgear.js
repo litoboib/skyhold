@@ -3,18 +3,10 @@
 // fights. Each returns what to tell the player, or ''. Whatever they put on or take off counts in
 // the battle at once, but it never heals: health only falls, when what gave it comes off.
 import { save } from './core.js';
-import {
-  ensureInv,
-  eqBonus,
-  equip,
-  isCon,
-  rangedOf,
-  runeFx,
-  unequip,
-  useWhy,
-} from './inventory.js';
+import { ensureInv, equip, isCon, rangedOf, runeFx, unequip, useWhy } from './inventory.js';
 import { bondMul } from './relationships.js';
 import { t } from './text.js';
+import { stats } from './units.js';
 import { wearOff, wearOn } from './wear.js';
 
 /** Whether a monster is after the party. */
@@ -38,14 +30,14 @@ function refit(/** @type {any} */ r, /** @type {any} */ u, /** @type {() => stri
   const why = changeWhy(r, u);
   if (why) return why;
   ensureInv(u.c);
-  const was = eqBonus(u.c),
+  const was = stats(u.c),
     speed = 1 + runeFx(u.c).spd,
     before = new Set(Object.values(u.c.eq)),
     said = change(),
     after = new Set(Object.values(u.c.eq));
   for (const it of before) if (it && !after.has(it)) wearOff(r, it);
   for (const it of after) if (it && !before.has(it)) wearOn(r, it);
-  const now = eqBonus(u.c),
+  const now = stats(u.c),
     bond = bondMul(
       u.c,
       r.units.map((/** @type {any} */ x) => x.c),

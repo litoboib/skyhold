@@ -418,6 +418,10 @@ cost nothing in speed; they are there so everything has one place to find and ba
   (light, medium or heavy). The Ring, Pendant and Belt of renewal have `regen`: health that comes
   back every 5 seconds (`GEAR_REGEN`), fights included. Only the strongest piece worn works.
   A type with `drop: 0` comes only from a monster's own loot table (`loot` in `js/monsters.js`)
+- `SETS`: gear that belongs together (the ragged, the powder goblin's and the warchief's set, five
+  pieces each: head, shoulders, legs, boots, belt). Wearing 3 (`SET_SOME`) gives a small share of
+  health or attack, all 5 a little more. A monster leaves a random piece of a set (`set` in its
+  loot table); the troll and the warchief also have some among their sure pieces (`hoard`)
 - `WIELD`: the weapons (by item type) and armor weights each class or role can use, who dual wields,
   and the common, low-grade weapon each starts with (Worn Bow, Worn Staff, Worn Sword, ...).
   Champions from older saves who had no weapon get theirs once

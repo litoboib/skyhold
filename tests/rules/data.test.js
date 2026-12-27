@@ -72,6 +72,15 @@ module.exports = {
         for (const id in BASES)
           if (GEAR[BASES[id].k]?.grp && !usersOf({ k: BASES[id].k, b: id }).length)
             b.push('nobody can use ' + id);
+        for (const [id, set] of Object.entries(SETS)) {
+          const slots = set.pieces.map(p => BASES[p] && GEAR[BASES[p].k].slots[0]);
+          if (new Set(slots).size !== set.pieces.length || slots.includes(undefined))
+            b.push('set ' + id + ' cannot be worn whole');
+          if (set.pieces.some(p => BASES[p]?.drop !== 0)) b.push('set ' + id + ' drops anywhere');
+          for (const s in { ...set.some, ...set.all })
+            if (!['hp', 'atk'].includes(s) || !(set.all[s] > (set.some[s] || 0)))
+              b.push('set ' + id + ' ' + s);
+        }
         CLASSES.forEach(c => WIELD[c] || b.push('no WIELD for class ' + c));
         Object.keys(ROLE).forEach(r => r === 'damage' || WIELD[r] || b.push('no WIELD for ' + r));
         for (const [k, G] of Object.entries(GRADE))

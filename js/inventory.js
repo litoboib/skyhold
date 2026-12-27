@@ -14,6 +14,8 @@ import {
   GRADE,
   POTION,
   QUALITY,
+  SETS,
+  SET_SOME,
   STARTER_P,
   WIELD,
   WIELD_DEFAULT,
@@ -279,6 +281,25 @@ export function eqBonus(c) {
     const it = eq[s],
       R = it && ENCHANT.rune[it.r];
     if (R && R.per) q[R.stat] += Math.ceil(it.p * R.per);
+  }
+  return q;
+}
+// ---------- Sets (SETS in js/gear.js) ----------
+/** The set item it belongs to, and how many of its pieces champion c wears; null for other gear. */
+export function setOf(/** @type {any} */ it, /** @type {Champion | undefined} */ c) {
+  const set = Object.values(SETS).find(s => s.pieces.includes(it?.b));
+  if (!set) return null;
+  const worn = new Set(Object.values(c?.eq || {}).map(x => x?.b));
+  return { set, on: set.pieces.filter(b => worn.has(b)).length };
+}
+/** What c's sets add: shares of their whole health and attack. @param {Champion} c */
+export function setBonus(c) {
+  const q = { hp: 0, atk: 0 };
+  for (const set of Object.values(SETS)) {
+    const on = setOf({ b: set.pieces[0] }, c)?.on || 0,
+      add = on === set.pieces.length ? set.all : on >= SET_SOME ? set.some : {};
+    q.hp += add.hp || 0;
+    q.atk += add.atk || 0;
   }
   return q;
 }

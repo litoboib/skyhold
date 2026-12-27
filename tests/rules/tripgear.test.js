@@ -50,6 +50,41 @@ module.exports = {
       eq(r.back[1], r.low, 'health does not come back with the gear');
       eq([r.stronger, r.worn, r.hp], [true, 50, true], 'a better weapon');
     }),
+  'a set finished out there makes its wearer stronger at once, and no longer when it comes off':
+    () =>
+      withGame({ seed: 'set' }, async game => {
+        await game.found(3);
+        const r = await game.evaluate(() => {
+          const c = S.champs.find(x => x.role === 'tank') || S.champs[0];
+          ensureInv(c);
+          const put = b => ({ k: BASES[b].k, b, p: 20, n: b });
+          for (const b of ['ragged_boots', 'ragged_belt']) c.eq[GEAR[BASES[b].k].slots[0]] = put(b);
+          fight(1, {});
+          R.gobs.forEach(g => (g.aggro = false));
+          const u = R.units.find(x => x.c === c),
+            bond = u.max / stats(c).hp;
+          delete c.eq.pants;
+          delete c.eq.head;
+          const bare = stats(c);
+          c.inv[0] = put('ragged_hood');
+          const alone = eqBonus({ ...c, eq: { head: c.inv[0] } }).hp;
+          const max = u.max;
+          const said = tripEquip(R, u, 0);
+          const gain = u.max - max;
+          tripUnequip(R, u, 'head');
+          return {
+            said,
+            gain,
+            plain: Math.round(alone * bond),
+            back: u.max === max,
+            bare: bare.hp,
+          };
+        });
+        eq([r.said, r.back], ['', true], 'on and off again');
+        // (3% of all their health on top of what the hood gives by itself.)
+        ok(r.gain - r.plain >= Math.floor(r.bare * 0.03), JSON.stringify(r));
+      }),
+
   'gear put on out there counts exactly like the same gear worn from home': async () => {
     // Everyone in the party puts on runed gear, and the archer a crossbow: at home, or out there.
     const wear = async out => {

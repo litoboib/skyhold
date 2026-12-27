@@ -306,6 +306,94 @@ export const BASES = {
     d: 'Iron plates, spikes and a strip of fur.',
     drop: 0,
   },
+  ragged_wrap: {
+    k: 'shoulder',
+    n: 'Ragged shoulder wrap',
+    wt: 'light',
+    stat: LIGHT,
+    d: 'Sackcloth, scraps and one small skull.',
+    drop: 0,
+  },
+  ragged_legs: {
+    k: 'pants',
+    n: 'Ragged leg wraps',
+    wt: 'light',
+    stat: LIGHT,
+    d: 'More patch than cloth.',
+    drop: 0,
+  },
+  ragged_boots: {
+    k: 'boots',
+    n: 'Ragged boots',
+    wt: 'light',
+    stat: LIGHT,
+    d: 'Bound tight, and quiet.',
+    drop: 0,
+  },
+  ragged_belt: {
+    k: 'belt',
+    n: 'Ragged belt',
+    stat: LIGHT,
+    rd: 'ceil',
+    d: 'Rope, an iron ring and a few bones.',
+    drop: 0,
+  },
+  powder_guard: {
+    k: 'shoulder',
+    n: 'Powder shoulder guards',
+    wt: 'medium',
+    stat: MEDIUM,
+    d: 'Black with soot.',
+    drop: 0,
+  },
+  powder_legs: {
+    k: 'pants',
+    n: 'Powder leg guards',
+    wt: 'medium',
+    stat: MEDIUM,
+    d: 'Quilted thick against the blast.',
+    drop: 0,
+  },
+  powder_boots: {
+    k: 'boots',
+    n: 'Powder boots',
+    wt: 'medium',
+    stat: MEDIUM,
+    d: 'Burnt at the toes.',
+    drop: 0,
+  },
+  powder_belt: {
+    k: 'belt',
+    n: 'Powder belt',
+    stat: MEDIUM,
+    rd: 'ceil',
+    d: 'The pots on it are empty. Mostly.',
+    drop: 0,
+  },
+  chief_legs: {
+    k: 'pants',
+    n: 'Warchief’s leg guards',
+    wt: 'heavy',
+    stat: HEAVY,
+    d: 'Iron over leather, with a spike at the knee.',
+    drop: 0,
+  },
+  chief_boots: {
+    k: 'boots',
+    n: 'Warchief’s boots',
+    wt: 'heavy',
+    stat: HEAVY,
+    d: 'Made for kicking goblins.',
+    drop: 0,
+  },
+  chief_belt: {
+    k: 'belt',
+    n: 'Warchief’s belt',
+    stat: HEAVY,
+    rd: 'ceil',
+    d: 'The buckle snarls.',
+    drop: 0,
+  },
   tooth_necklace: { k: 'necklace', n: 'Bone necklace', d: 'A kobold’s lucky teeth.', drop: 0 },
   // Head.
   wizard_hat: {
@@ -463,6 +551,31 @@ export const BASES = {
     n: 'Charm bracelet',
     stat: { atk: 0.25, hp: 3.5 },
     rd: 'ceil',
+  },
+};
+// ---------- sets ----------
+// Gear that belongs together. Whoever wears `some` of a set's pieces is stronger, and a little more with
+// all of them (`all` instead of `some`, not on top): shares of their whole health and attack.
+export const SET_SOME = 3;
+/** @type {Record<string, GearSet>} */
+export const SETS = {
+  ragged: {
+    n: 'Ragged set',
+    pieces: ['ragged_hood', 'ragged_wrap', 'ragged_legs', 'ragged_boots', 'ragged_belt'],
+    some: { hp: 0.03, atk: 0.03 },
+    all: { hp: 0.05, atk: 0.05 },
+  },
+  powder: {
+    n: 'Powder goblin’s set',
+    pieces: ['blast_mask', 'powder_guard', 'powder_legs', 'powder_boots', 'powder_belt'],
+    some: { atk: 0.05 },
+    all: { atk: 0.08 },
+  },
+  chief: {
+    n: 'Warchief’s set',
+    pieces: ['chief_helm', 'chief_pauldrons', 'chief_legs', 'chief_boots', 'chief_belt'],
+    some: { hp: 0.05 },
+    all: { hp: 0.08 },
   },
 };
 // Armor weights, as shown on items.

@@ -31,6 +31,8 @@ export const GEAR3D = {
   blast_mask: { on: 'head', like: 'leather_cap' },
   chief_helm: { on: 'head', like: 'great_helm' },
   chief_pauldrons: { on: 'shoulders', like: 'plate_pauldrons' },
+  ragged_wrap: { on: 'shoulders', like: 'leather_mantle' },
+  powder_guard: { on: 'shoulders', like: 'chain_pauldrons' },
   tooth_necklace: { on: 'neck', like: 'teeth' },
 };
 /** The kind of gear an item is drawn as when its own model is not there. */

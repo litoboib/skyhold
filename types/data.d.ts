@@ -53,6 +53,13 @@ interface ItemBase {
   w?: number;
   drop?: number;
 }
+/** Pieces that belong together (SETS in js/gear.js). */
+interface GearSet {
+  n: string;
+  pieces: string[];
+  some: { hp?: number; atk?: number };
+  all: { hp?: number; atk?: number };
+}
 /** Who can wield and wear what (WIELD in js/gear.js). */
 interface Wield {
   /** Item types (BASES) or whole gear kinds. */
@@ -175,10 +182,12 @@ interface Monster {
   inflict?: [string, number];
   /** What only this kind does (js/raidcasts.js). */
   trick?: 'chant' | 'fuse' | 'shield' | 'snare' | 'aim' | 'troll' | 'chief';
-  /** Its own loot table: item types (BASES) it may leave as it falls, and the chance (0 to 1) of each. */
-  loot?: { b: string; p: number }[];
+  /** Its own loot table: item types (BASES), or any piece of a set (SETS), it may leave as it falls, and the chance (0 to 1) of each. */
+  loot?: { b?: string; set?: string; p: number }[];
   /** In the goblin town it leaves at least this many pieces, ordinary ones where its table gave none. */
   pieces?: number;
+  /** How often one of those is a piece of one of these sets instead. */
+  hoard?: { sets: string[]; p: number };
 }
 /** A harmful effect a monster leaves on a champion (AILMENTS in js/monsters.js). */
 interface Ailment {

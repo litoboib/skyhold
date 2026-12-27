@@ -4,7 +4,7 @@
 // slot to take it off, a piece in the bag or stash to read about it and equip, give or store it.
 // The rules are inventory.js's; the figure is fig3d.js's; the pictures of gear are itemart.js's.
 import { t } from './text.js';
-import { ARMOR_WT, CONSUMABLE, GEAR_REGEN, GRADE, SLOTS } from './gear.js';
+import { ARMOR_WT, CONSUMABLE, GEAR_REGEN, GRADE, SET_SOME, SLOTS } from './gear.js';
 import { RI, ROLE } from './champions.js';
 import { S } from './core.js';
 import { durability, repairCost, townRepair } from './wear.js';
@@ -35,6 +35,7 @@ import {
   toStash,
   two,
   unequip,
+  setOf,
   useWhy,
   usersOf,
   wornFor,
@@ -240,6 +241,23 @@ export const gradeCss = it => {
     : '';
 };
 /** @param {Champion} c */
+/** The set item it belongs to, what it gives and, with champion c, how many pieces they wear. */
+function setTxt(/** @type {any} */ it, /** @type {Champion | undefined} */ c) {
+  const s = setOf(it, c);
+  if (!s) return '';
+  const share = (/** @type {{ hp?: number, atk?: number }} */ add) =>
+    Object.entries(add)
+      .map(([k, v]) => t('inv.set.' + k, { n: Math.round(v * 100) }))
+      .join(', ');
+  return t(c ? 'inv.set.worn' : 'inv.set', {
+    set: s.set.n,
+    on: s.on,
+    n: s.set.pieces.length,
+    some: SET_SOME,
+    a: share(s.set.some),
+    b: share(s.set.all),
+  });
+}
 // One line about item it: name, grade, power, stats and notes; with champion c, also why they
 // cannot use it (if so) and, for a consumable, that it is drunk from their bag.
 /** @param {any} it @param {Champion} [c] */
@@ -248,8 +266,9 @@ export function itemLine(it, c) {
   if (isCon(it))
     return `<div style="${st}"><b>${itemIcon(it)} ${itemName(it)}</b> ×${it.q} · ${CONSUMABLE[it.k].d}${c ? ' ' + t('inv.fromBag', { name: c.name }) : ''}</div>`;
   const why = c ? useWhy(c, it) : '',
-    users = usersOf(it).join(', ');
-  return `<div style="${st}"><b>${itemIcon(it)} <span style="color:${gradeOf(it).col}">${it.n}</span></b>${it.saga ? ` · ${it.saga.title ? t('inv.legend') + ' · ' : ''}${t(it.saga.victories === 1 ? 'inv.victoryOne' : 'inv.victories', { n: it.saga.victories })} · ${it.saga.bearers.join(' → ')}${it.saga.heir ? ' · ' + t('inv.heirloom', { name: it.saga.heir }) : ''}` : ''} · ${gradeOf(it).n} · ${t('ench.power', { p: it.p })} · ${statTxt(it)} · ${t('wear.condition', { n: durability(it) })}${lowCondition(it) ? ' · ' + t('wear.low') : ''}${baseOf(it).wt ? ' · ' + ARMOR_WT[baseOf(it).wt] : ''}${gearOf(it.k).d ? ' · ' + gearOf(it.k).d : ''}${baseOf(it).d ? ' · ' + baseOf(it).d : ''}${users ? ' · ' + t('inv.users', { who: users }) : ''}${it.r ? ' · ' + runeTxt(it) : ''}${why ? ' · <b>' + why + '</b>' : ''}</div>`;
+    users = usersOf(it).join(', '),
+    set = setTxt(it, c);
+  return `<div style="${st}"><b>${itemIcon(it)} <span style="color:${gradeOf(it).col}">${it.n}</span></b>${it.saga ? ` · ${it.saga.title ? t('inv.legend') + ' · ' : ''}${t(it.saga.victories === 1 ? 'inv.victoryOne' : 'inv.victories', { n: it.saga.victories })} · ${it.saga.bearers.join(' → ')}${it.saga.heir ? ' · ' + t('inv.heirloom', { name: it.saga.heir }) : ''}` : ''} · ${gradeOf(it).n} · ${t('ench.power', { p: it.p })} · ${statTxt(it)} · ${t('wear.condition', { n: durability(it) })}${lowCondition(it) ? ' · ' + t('wear.low') : ''}${baseOf(it).wt ? ' · ' + ARMOR_WT[baseOf(it).wt] : ''}${gearOf(it.k).d ? ' · ' + gearOf(it.k).d : ''}${baseOf(it).d ? ' · ' + baseOf(it).d : ''}${set ? ' · <b>' + set + '</b>' : ''}${users ? ' · ' + t('inv.users', { who: users }) : ''}${it.r ? ' · ' + runeTxt(it) : ''}${why ? ' · <b>' + why + '</b>' : ''}</div>`;
 }
 // An equipment slot's button (tap to take the piece off).
 export function slotBtn(

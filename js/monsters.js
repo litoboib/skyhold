@@ -484,7 +484,7 @@ export const MONSTER = {
     look: { pack: 'goblin', tall: 0.95 },
     loot: [
       { b: 'goblin_dagger', p: 0.01 },
-      { b: 'ragged_hood', p: 0.01 },
+      { set: 'ragged', p: 0.015 },
     ],
     d: 'Small, mean and never alone.',
   },
@@ -512,7 +512,7 @@ export const MONSTER = {
     col: '#b03a2a',
     look: { s: 0.62, tint: [1.9, 0.6, 0.5], pack: 'goblin-powder', tall: 1 },
     trick: 'fuse',
-    loot: [{ b: 'blast_mask', p: 0.04 }],
+    loot: [{ set: 'powder', p: 0.08 }],
     d: 'Lights the keg on its back and runs at you. Shoot it early, or lead it into its friends.',
   },
   goblin_archer: {
@@ -583,10 +583,10 @@ export const MONSTER = {
     trick: 'chief',
     loot: [
       { b: 'chief_cleaver', p: 0.05 },
-      { b: 'chief_helm', p: 0.1 },
-      { b: 'chief_pauldrons', p: 0.1 },
+      { set: 'chief', p: 0.2 },
     ],
     pieces: 2,
+    hoard: { sets: ['chief'], p: 0.35 },
     d: 'Rules the goblins by being the meanest of them. Get behind him when he swings wide, and stop his war horn with Shield Bash.',
   },
   // The mini boss of the goblin town, in its Granary (js/troll.js). The body and skin are for where
@@ -615,6 +615,7 @@ export const MONSTER = {
     trick: 'troll',
     loot: [{ b: 'troll_maul', p: 0.15 }],
     pieces: 1,
+    hoard: { sets: ['ragged', 'powder'], p: 0.5 },
     d: 'The goblins feed it, and it guards what they stole. After it slams the ground its fists stick: strike then.',
   },
   // Wolves

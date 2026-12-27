@@ -148,4 +148,47 @@ module.exports = {
         eq(r.old, [true, false], 'weapons without a type');
         eq([r.cleaver, r.ring], [['Brawler', 'Tank'], []], 'whose it is, by name');
       }),
+
+  'a set gives a little with three pieces and a little more with all five, and says so': () =>
+    withGame(async game => {
+      const r = await game.evaluate(() => {
+        const out = {};
+        for (const id in SETS) {
+          const c = {
+              name: 'Setta',
+              role: 'tank',
+              star: 3,
+              tier: 1,
+              v: 1,
+              inv: [],
+              eq: {},
+              sc: 1,
+              sw: 1,
+            },
+            at = {};
+          for (let n = 0; n <= 5; n++) {
+            const own = n && SETS[id].pieces[n - 1];
+            if (own) c.eq[GEAR[BASES[own].k].slots[0]] = { k: BASES[own].k, b: own, p: 5, n: own };
+            const all = stats(c),
+              kept = SETS[id].pieces;
+            SETS[id].pieces = Array(5).fill('none');
+            const bare = stats(c);
+            SETS[id].pieces = kept;
+            at[n] = [all.hp - bare.hp, all.atk - bare.atk, all.def - bare.def, bare.hp, bare.atk];
+          }
+          out[id] = at;
+        }
+        return out;
+      });
+      for (const [id, some, all] of [
+        ['ragged', [0.03, 0.03], [0.05, 0.05]],
+        ['powder', [0, 0.05], [0, 0.08]],
+        ['chief', [0.05, 0], [0.08, 0]],
+      ])
+        for (let n = 0; n <= 5; n++) {
+          const [hp, atk, def, H, A] = r[id][n],
+            [h, a] = n === 5 ? all : n >= 3 ? some : [0, 0];
+          eq([hp, atk, def], [Math.ceil(H * h - 1e-9), Math.ceil(A * a - 1e-9), 0], id + ' ' + n);
+        }
+    }),
 };
