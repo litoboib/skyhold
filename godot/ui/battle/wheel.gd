@@ -18,11 +18,17 @@ const Circle := preload("res://ui/battle/circle.gd")
 const Iron := preload("res://ui/look/iron.gd")
 const K := preload("res://ui/kit.gd")
 const Words := preload("res://ui/words.gd")
-# Where each sits in the wheel's square, and how wide.
+# Where each sits in the wheel's square, and how wide, in units (u) that keep their share of the screen's height. The
+# owner's places and sizes, 27 December 2026; a low screen has no room for that above the great button: there the wheel
+# sits nearer the corner, with the potion at its left.
+const WIDE := 156.0
 const BIG := Vector2(112, 112)
-const SKILLS: Array[Vector2] = [Vector2(36, 128), Vector2(46, 74), Vector2(84, 38), Vector2(136, 30)]
-const POT := Vector2(26, 22)
-const SWAP := Vector2(-4, 67)
+const BIG_WIDE := 87.0
+const SKILLS: Array[Vector2] = [Vector2(27, 145), Vector2(27, 77), Vector2(77, 27), Vector2(145, 27)]
+const SKILL_WIDE := 51.0
+const POT := [Vector2(152, -38), Vector2(17, 14)]
+const SWAP := [Vector2(92, -38), Vector2(-35, 14)]
+const LOW := 480.0  # a screen this high or less is low
 # Aiming, in points from where the thumb landed.
 const TURN := 12.0  # a slash is turned from here on
 const OFF := 22.0  # an area comes out from here on; back inside, it is called off
@@ -33,6 +39,8 @@ const PEEK := 0.4  # held longer, and let go: that was only to look
 signal asked(what: String, with: Dictionary)
 
 var state := {}
+var u := 1.0  # a unit, in points
+var low := false
 var big := Circle.new()
 var skills: Array[Circle] = []
 var pot := Circle.new()
@@ -47,7 +55,6 @@ var aim := {}  # the finger that aims: { id, on, from, what, dir, off, out }
 
 
 func _init() -> void:
-	custom_minimum_size = Vector2(156, 156)
 	mouse_filter = MOUSE_FILTER_IGNORE
 	for c: Circle in [big, pot, swap]:
 		add(c, self)
@@ -55,10 +62,6 @@ func _init() -> void:
 		var c := Circle.new()
 		add(c, self)
 		skills.append(c)
-		place(c, SKILLS[i], 48)
-	place(big, BIG, 72)
-	place(pot, POT, 44)
-	place(swap, SWAP, 44)
 	size_name = K.bold("", {size = 12, mid = true, wrap = false, shade = true, col = Color.WHITE})
 	add_child(size_name)
 	size_name.add_theme_font_size_override("font_size", mini(14, Iron.px(12)))
@@ -71,6 +74,25 @@ func _init() -> void:
 func add(c: Circle, to: Node) -> void:
 	c.wheel = self
 	to.add_child(c)
+
+
+## Its place and measure on a page of that size.
+func fit(page: Vector2) -> void:
+	u = clampf(0.681 + 0.000504 * page.y, 0.863, 1.3)
+	low = page.y <= LOW
+	size = Vector2(WIDE, WIDE) * u
+	position = page - size - (Vector2(40 * u, 113 - 44 * u) if low else Vector2(61, 147) * u)
+	place(big, BIG * u, BIG_WIDE * u)
+	for i in 4:
+		place(skills[i], SKILLS[i] * u, SKILL_WIDE * u)
+	for c: Circle in [pot, swap]:
+		place(c, (POT if c == pot else SWAP)[int(low)] * u, 2 * maxf(22, 24 * u))
+	again()
+
+
+## How far in from the page's right side it reaches, potions and all, on a low screen.
+func reach() -> float:
+	return 255 * u + 6
 
 
 static func place(c: Control, mid: Vector2, wide: float) -> void:
@@ -96,7 +118,7 @@ func put(to: Dictionary) -> void:
 		pot.put(with_kind(p, "pot"))
 		size_name.text = p.get("size", "")
 		size_name.reset_size()
-		size_name.position = Vector2(POT.x - size_name.size.x / 2, POT.y - 23 - size_name.size.y)
+		size_name.position = Vector2(POT[int(low)].x * u - size_name.size.x / 2, (-11.0 if low else -63.0) * u - size_name.size.y)
 	open = open and several
 	swap.put({kind = "skill", sign = "✕" if open else "⇄", name = Words.t("potion.choose")})
 	lay_pots()
@@ -107,15 +129,15 @@ func put(to: Dictionary) -> void:
 		more.pop_back().queue_free()
 	while more.size() < rest.size():
 		var c := Circle.new()
-		c.custom_minimum_size = Vector2(43, 43)
 		add(c, line)
 		more.append(c)
 	for i in rest.size():
 		more[i].put(with_kind(rest[i], "pot" if rest[i].has("slot") else "skill"))
+		more[i].custom_minimum_size = Vector2(SKILL_WIDE, SKILL_WIDE) * u
 		more[i].held = is_held(more[i])
 	row.visible = rest.size() > 0 and not open
-	row.size = Vector2(minf(140, rest.size() * 48 - 5), 43)
-	row.position = Vector2(-row.size.x - (28 if swap.visible else 0), 156 - 50 - 43)
+	row.size = Vector2(minf(164 * u, rest.size() * (SKILL_WIDE * u + 5) - 5), SKILL_WIDE * u)
+	row.position = Vector2(-row.size.x - 4, (WIDE - 58 if low else WIDE + 14) * u - row.size.y)
 	big.queue_redraw()
 	queue_redraw()
 
@@ -162,7 +184,7 @@ func lay_pots() -> void:
 	pots.z_index = 4
 	add_child(pots)
 	pots.reset_size()
-	pots.position = Vector2(-48 - pots.size.x, -12)
+	pots.position = Vector2(-64 * u - pots.size.x, -12) if low else Vector2(-4 - pots.size.x, -62 * u)
 
 
 func choose(k: String) -> void:
@@ -172,6 +194,8 @@ func choose(k: String) -> void:
 
 
 func again() -> void:
+	if state.is_empty():
+		return
 	var s := state
 	state = {}
 	put(s)
@@ -299,7 +323,7 @@ func lost(c: Circle, id: int) -> void:
 func shake() -> void:
 	var t := create_tween()
 	for x: float in [-3, 3, -2, 0]:
-		t.tween_property(big, "position:x", BIG.x - 36 + x, 0.07)
+		t.tween_property(big, "position:x", BIG.x * u - big.size.x / 2 + x, 0.07)
 
 
 # The ring round the great button fills up until the next dash; the arrow under it tells of the slide.
@@ -307,11 +331,12 @@ func _draw() -> void:
 	var dash: String = state.get("dash", "none")
 	if dash == "none":
 		return
+	var ring := 49.5 * u - 2.5
 	if dash == "wait":
-		draw_arc(BIG, 40, 0, TAU, 64, Color(0.04, 0.06, 0.09, 0.75), 4, true)
-		draw_arc(BIG, 40, -PI / 2, -PI / 2 + TAU * clampf(state.get("full", 0.0), 0, 1), 64, Color("8fe3ff"), 4, true)
+		draw_arc(BIG * u, ring, 0, TAU, 64, Color(0.04, 0.06, 0.09, 0.75), 4, true)
+		draw_arc(BIG * u, ring, -PI / 2, -PI / 2 + TAU * clampf(state.get("full", 0.0), 0, 1), 64, Color("8fe3ff"), 4, true)
 	var c := Color("ffdb88") if state.get("danger") else Color("8fe3ff", 0.3 if dash == "wait" else 0.9)
-	var at := BIG + Vector2(0, 47)
+	var at := Vector2(98 * u + 13, 158 * u + 6)
 	var pts := PackedVector2Array([at + Vector2(-7, -4), at + Vector2(0, 3), at + Vector2(7, -4)])
 	draw_polyline(pts, Color(0, 0, 0, 0.6), 6, true)
 	draw_polyline(pts, c, 3, true)
