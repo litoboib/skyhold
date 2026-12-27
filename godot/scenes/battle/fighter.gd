@@ -24,6 +24,8 @@ var _was := Vector2.ZERO
 var _yaw := 0.0
 var _speed := 0.0
 var _stood := 0.0
+const HOLDS := Vector3(0.24, 0.58, 0.2)  ## where the knight's hand is as it guards
+const BEFORE := Transform3D(Basis(Vector3.UP, 0.3), Vector3(0.1, 0, 0.06))  ## and its shield from there: to his left, turned out a little
 var _now := "idle"
 var _struck: Variant = null
 var _busy := 0.0
@@ -37,6 +39,9 @@ var _recline := -1.0
 var _sat := 0.0
 var _whirled := false
 var _shield: Node3D
+var _guards := 1.0  # how far the knight's arm holds its shield up
+var _flat := 0.0  # and how far it has come to lie on the ground
+var _grip := Transform3D.IDENTITY  # how the shield lies in that hand
 var _crown: MeshInstance3D
 var _flow: Node3D
 var _flows := 0.0
@@ -150,7 +155,7 @@ func _keg() -> void:
 		s.add(Shapes.tube(0.02, 0.02, 0.16, 5), Shapes.hue(0xe8d8a0), at.call(0.28)), {}, _figure)
 
 
-# The knight's shield, held before it: a big round one of boards with an iron rim and boss.
+# The knight's shield: its own on its left arm (_brace), else one held before it, a big round one of boards with an iron rim and boss.
 func _board() -> void:
 	if _pack:
 		_shield = Node3D.new()
@@ -159,7 +164,6 @@ func _board() -> void:
 			var paint := Paint.make({picture = p[2], open = true, glow = Vector3.ONE * 1e-6})
 			_battle.thing(p[0], paint, _shield, p[1])
 			_figure.wears(paint)
-		_shield.position = Vector3(0, 0.62, 0.44)
 		return
 	var m := _extra(func(s: Shapes) -> void:
 		for d: Array in [[0.47, 0.06, 0x616c77, 0.0], [0.39, 0.05, 0x5c4026, 0.02], [0.13, 0.1, 0x8f9aa5, 0.05]]:
@@ -219,6 +223,8 @@ func step(dt: float, gone: float) -> void:
 	if _crown:
 		_crown.visible = not o.dead
 	_act(moved, gone)
+	if _shield and _pack:
+		_brace(gone)
 	if monster and o.dead and settled and _figure.done():
 		_still = true
 	if not monster:
@@ -233,11 +239,30 @@ func step(dt: float, gone: float) -> void:
 
 
 func _carry() -> void:
-	# (It is not in a hand: it goes when its bearer falls.)
-	_shield.visible = not o.dead
 	if o.get("guard") != null and not o.dead:
 		_yaw = PI / 2 - o.guard
+	if _pack:
+		return
+	# (It is not in a hand: it goes when its bearer falls.)
+	_shield.visible = not o.dead
 	_shield.rotation.x = 1.2 if Fray.num(o, "daze") > 0 else 0.0
+
+
+# The shield on the knight's arm: held up before it, upright, so that its safe side shows; dazed or fallen, the arm goes
+# its own way and the shield with it.
+func _brace(gone: float) -> void:
+	var up := 0.0 if o.dead or Fray.num(o, "daze") > 0 else 1.0
+	_guards = move_toward(_guards, up, gone * 5) if Fray.moves else up
+	_figure.reach("off", HOLDS, smoothstep(0, 1, _guards))
+	var hand := _figure.hand_at("off")
+	if _guards >= 1:
+		_grip = hand.affine_inverse() * Transform3D(Basis.IDENTITY, hand.origin) * BEFORE
+	_shield.transform = hand * _grip
+	# (Fallen, it comes to lie flat under that hand.)
+	_flat = move_toward(_flat, 1, gone * 1.2) if o.dead and Fray.moves else (1.0 if o.dead else 0.0)
+	if _flat:
+		var ground := Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3(hand.origin.x, 0.05, hand.origin.z))
+		_shield.transform = _shield.transform.interpolate_with(ground, smoothstep(0, 1, _flat))
 
 
 # Struck: a monster turns white for a few frames, one of the party has a short warm flash. A cold blue cast while chilled, and the light of a trick.

@@ -548,6 +548,53 @@ func sit(k: float) -> void:
 	_bend("Head", 0.12 * k)
 
 
+## Where a hand (main or off) is, in this node's measure.
+func hand_at(which: String) -> Transform3D:
+	return _from_bones() * bones.get_bone_global_pose(bones.find_bone(_hand(HANDS[which]))).orthonormalized()
+
+
+## Stretches the arm of a hand to this spot (in this node's measure), its elbow out and down. k: how far, 0 to 1.
+## Over whatever they do: call it after move().
+func reach(which: String, spot: Vector3, k: float) -> void:
+	if k <= 0:
+		return
+	var hand := bones.find_bone(_hand(HANDS[which]))
+	var fore := bones.get_bone_parent(hand)
+	var upper := bones.get_bone_parent(fore)
+	var from := bones.get_bone_global_pose(upper).origin
+	var elbow := bones.get_bone_global_pose(fore).origin
+	var a := from.distance_to(elbow)
+	var b := elbow.distance_to(bones.get_bone_global_pose(hand).origin)
+	var into := _from_bones().affine_inverse()
+	var way := into * spot - from
+	var far := clampf(way.length(), absf(a - b) * 1.01, (a + b) * 0.99)
+	way = way.normalized()
+	var out := into.basis * Vector3(0.6 if which == "off" else -0.6, -1, -0.2)
+	out = (out - way * out.dot(way)).normalized()
+	var along := (a * a + far * far - b * b) / (2 * far)
+	_swing(upper, fore, from + way * along + out * sqrt(maxf(0, a * a - along * along)), k)
+	_swing(fore, hand, from + way * far, k)
+
+
+# Turns a bone so that the next one lies toward this spot (in the skeleton's measure).
+func _swing(bone: int, next: int, spot: Vector3, k: float) -> void:
+	var lies := bones.get_bone_global_pose(bone)
+	var by := Quaternion((bones.get_bone_global_pose(next).origin - lies.origin).normalized(), (spot - lies.origin).normalized())
+	var up := bones.get_bone_global_pose(bones.get_bone_parent(bone)).basis.get_rotation_quaternion()
+	var to := up.inverse() * by * lies.basis.get_rotation_quaternion()
+	bones.set_bone_pose_rotation(bone, bones.get_bone_pose_rotation(bone).slerp(to, k))
+
+
+# From the skeleton's measure to this node's.
+func _from_bones() -> Transform3D:
+	var at := Transform3D.IDENTITY
+	var node: Node3D = bones
+	while node != self:
+		at = node.transform * at
+		node = node.get_parent()
+	return at
+
+
 # Bends a joint forward, whichever way its bone lies.
 func _bend(bone: String, by: float) -> void:
 	var i := bones.find_bone(bone)
