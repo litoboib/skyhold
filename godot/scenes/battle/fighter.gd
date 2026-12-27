@@ -15,6 +15,7 @@ var ringed := false
 var _battle: BattleView
 var _figure: Figure
 var _beast: Beast
+static var _bow_made: Mesh
 var _pack := ""  # a monster's own model
 var _sway := 0.0
 var _size := 1.0
@@ -39,6 +40,23 @@ var _crown: MeshInstance3D
 var _flow: Node3D
 var _flows := 0.0
 var _lean := Node3D.new()  # what bows and lies down; the ring stays on the ground
+
+
+# A goblin's bow: a bent stick and its string, in the plane of a hand that holds it (along y the way the arm points,
+# along z the thumb), one shape for all of them.
+static func _bow_shape() -> Mesh:
+	if not _bow_made:
+		var s := Shapes.new()
+		var ends := [Vector2(-0.13, 0.4), Vector2(0, 0.22), Vector2(0.04, 0), Vector2(0, -0.22), Vector2(-0.13, -0.4)]
+		var rod := func(p: Vector2, q: Vector2, r: float, c: Color) -> void:
+			var from := Vector3(0, p.x, p.y)
+			var way := Vector3(0, q.x, q.y) - from
+			s.add(Shapes.tube(r, r, way.length(), 5), c, Transform3D(Basis(Quaternion(Vector3.UP, way.normalized())), from + way / 2))
+		for i in range(1, ends.size()):
+			rod.call(ends[i - 1], ends[i], 0.022, Color(0.3, 0.17, 0.08))
+		rod.call(ends[0], ends[4], 0.006, Color(0.75, 0.7, 0.55))
+		_bow_made = s.mesh()
+	return _bow_made
 
 
 static func by_hex(hex: int) -> Color:
@@ -87,7 +105,7 @@ func _monster() -> void:
 		_figure = Figure.new()
 		_figure.mixed = 0.12
 		_lean.add_child(_figure)
-		_figure.setup_own(_pack, Models.rigs()[_pack], float(look.get("tall", CHAMPION)) / CHAMPION)
+		_figure.setup_own(_pack, Models.rigs()[_pack], float(look.get("tall", CHAMPION)) / CHAMPION, _bow_shape() if OwnMoves.MOVES.get(_pack, {}).get("bow") else null)
 		return
 	var tall: float = look.get("s", 1.0)
 	_figure = Figure.new()
@@ -168,6 +186,9 @@ func step(dt: float, gone: float) -> void:
 		_yaw = atan2(cos(o.lgA), sin(o.lgA))
 	if _shield:
 		_carry()
+	# (An archer aiming along its red line looks down it.)
+	if _pack and not o.dead and OwnMoves.MOVES.get(_pack, {}).get("bow") and o.get("aim"):
+		_yaw = PI / 2 - o.aim.a
 	if _pack and OwnMoves.is_troll(o):
 		_loom(gone)
 	var body: Node3D = _figure if _figure else _beast

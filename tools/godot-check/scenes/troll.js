@@ -6,19 +6,21 @@ const { fightPage, keep, run } = require('./writer.js'),
   [pictures] = process.argv.slice(2);
 run(async () => {
   const page = await fightPage();
-  await page.waitForFunction(() => T3.rigs['granary-troll'] && T3.rigs.goblin);
+  await page.waitForFunction(() => Object.keys(PACKS).every(n => T3.rigs[n]));
   const got = await page.evaluate(pictures => {
     const EVERY = 4,
       STEP = 1 / 60,
       troll = R.gobs.find(g => g.mini);
-    // (Before the record begins: they stand near him, and everyone lasts. Two goblins stand by, the rest are gone.)
-    const near = R.gobs
-      .filter(g => g !== troll && g.k === 'goblin')
-      .sort((a, b) => rdist(a, troll) - rdist(b, troll))
-      .slice(0, 2);
+    // (Before the record begins: they stand near him, and everyone lasts. A goblin and an archer stand by, the rest are gone.)
+    const near = ['goblin', 'goblin-archer'].map(
+      pack =>
+        R.gobs
+          .filter(g => MONSTER[g.k]?.look?.pack === pack)
+          .sort((a, b) => rdist(a, troll) - rdist(b, troll))[0],
+    );
     R.gobs = [troll, ...near];
     near.forEach((g, i) => Object.assign(g, { x: troll.x + (i ? 45 : -45), y: troll.y + 25 }));
-    for (const g of near) g.hp = g.max *= 3;
+    for (const g of near) g.hp = g.max *= 40;
     R.units.forEach((u, i) => {
       Object.assign(u, { x: troll.x - 30 + i * 30, y: troll.y + [90, 130, 170][i] });
       u.hp = u.max *= 12;

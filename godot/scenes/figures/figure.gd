@@ -93,9 +93,10 @@ func setup_model(path: String, clips: Dictionary, size: float, up: float, bright
 
 
 ## A monster with a model of its own, so many times as tall as a champion. rig: its size and moves (Models.rigs()).
-func setup_own(kind: String, rig: Dictionary, size: float) -> void:
+## left: what it holds in its left hand, as large as it is to be.
+func setup_own(kind: String, rig: Dictionary, size: float, left: Mesh = null) -> void:
 	fights = true
-	_own({}, kind, rig)
+	_own({left = left, size = size}, kind, rig)
 	body.scale = Vector3.ONE * size
 	_ready_to_move(randf() * 2)
 
@@ -159,6 +160,9 @@ func _own(c: Dictionary, kind: String, rig: Dictionary) -> void:
 		_wear(m, {picture = (m.mesh.surface_get_material(0) as BaseMaterial3D).albedo_texture})
 	var skin := _solid[0].skin
 	var hands := {main = _hand("RightHand"), off = _hand("LeftHand")}
+	if c.get("left") and hands.off:
+		var s: float = 1 / (_reach(bones) * bones.get_bone_global_rest(bones.find_bone(hands.off)).basis.get_scale().x * c.size)
+		_in_hand.append([c.left, hands.off, Transform3D(Basis.from_scale(Vector3.ONE * s), Vector3(0, 0.07 * s, 0)), null])
 	var right := bones.find_bone(hands.main)
 	if right < 0 or not c.get("eq"):
 		_finish(true)

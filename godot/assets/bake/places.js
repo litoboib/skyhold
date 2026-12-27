@@ -24,6 +24,7 @@ const PLACES = {
   'shared/monsters': [
     'feminine.glb',
     'goblin.glb',
+    'goblin-archer.glb',
     'granary-troll.glb',
     'large.glb',
     'medium.glb',

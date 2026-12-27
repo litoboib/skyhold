@@ -3,10 +3,12 @@
 ## to be seen.
 class_name OwnMoves
 
-## How far its feet go in a second of its walk and its run, its swing (`from` seconds into the clip, `pace` times as
-## fast, for `time` seconds) and its fall.
+## How far its feet go in a second of its walk and its run, its blow (`from` seconds into the clip, `pace` times as
+## fast, for `time` seconds) and its fall. bow: it carries one, and its `shoot` clip is held at that moment while it aims
+## and as it shoots.
 const MOVES := {
-	goblin = {walk = 0.8, run = 2.3, blow = {from = 0.36, pace = 1.3, time = 0.5}, fall = {from = 1.0, pace = 1.6}},
+	"goblin": {walk = 0.8, run = 2.3, blow = {from = 0.36, pace = 1.3, time = 0.5}, fall = {from = 1.0, pace = 1.6}},
+	"goblin-archer": {walk = 0.8, run = 2.3, blow = {from = 0.45, pace = 0.0, time = 0.5}, fall = {from = 1.0, pace = 1.6}, bow = true},
 }
 const RUNS := 1.5  ## from this many times its walk it runs
 const LEAN := {dazed = -0.16, pace = 9.0}
@@ -37,8 +39,9 @@ static func now(g: Dictionary, pack: String, want: String, speed: float) -> Dict
 	if g.dead:
 		return {what = "death", speed = its.fall.pace, from = its.fall.from}
 	var since: float = Fray.R.t - Fray.num(g, "lgAt", -9)
-	if since < its.blow.time:
-		return {what = "attack", at = its.blow.from + since * its.blow.pace}
+	var bow: bool = its.get("bow", false)
+	if since < its.blow.time or (bow and Fray.yes(g.get("aim"))):
+		return {what = "shoot" if bow else "attack", at = its.blow.from + since * its.blow.pace}
 	if want != "walk":
 		return {what = "idle", speed = 1.0}
 	var k := "run" if speed > its.walk * RUNS else "walk"
