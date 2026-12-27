@@ -28,11 +28,29 @@ const Trip := preload("res://rules/battle/trip.gd")
 const TripMind := preload("res://rules/battle/tripmind.gd")
 
 
+## How much stronger the goblin town's goblins are against this party: RAID.gobGrow, by the average of its champions'
+## stars.
+static func goblin_growth(team: Array) -> Dictionary:
+	var grow: Dictionary = Tables.RAID.gobGrow
+	var from: float = grow.from
+	var most: int = grow.hp.size()
+	var stars := 0.0
+	for c: Dictionary in team:
+		stars += c.star
+	stars /= maxi(1, team.size())
+	# (From `from` up to 2 stars they catch up.)
+	var s := minf(most, stars if stars >= 2 else 1 + maxf(0, stars - from) / (2 - from)) - 1
+	var i := mini(most - 2, floori(s))
+	var at := func(list: Array) -> float: return list[i] + (list[i + 1] - list[i]) * (s - i)
+	return {hp = at.call(grow.hp), atk = at.call(grow.atk)}
+
+
 ## The goblin-held town, liberated district by district. It counts as a dungeon level for climbing, unlocking and
 ## first-clear relics.
 static func _start_town(L: float, mist: Variant) -> void:
 	var RAID := Tables.RAID
 	var M := Combat.mon(L)
+	var grown := {hp = 1.0, atk = 1.0} if mist != null else goblin_growth(State.S.champs)
 	var map := RaidMap.level_map(L)
 	if mist != null:
 		TownWalls.no_walls(map)  # (the Mist keeps the land, not the houses)
@@ -41,7 +59,7 @@ static func _start_town(L: float, mist: Variant) -> void:
 	start_battle({
 		mode = "raid", L = L, map = map, mist = mist,
 		mon = {
-			name = Text.t("raid.goblins"), hp = M.hp * RAID.gobHp, atk = M.atk * RAID.gobAtk, def = _armor(L),
+			name = Text.t("raid.goblins"), hp = M.hp * RAID.gobHp * grown.hp, atk = M.atk * RAID.gobAtk * grown.atk, def = _armor(L),
 			spd = RAID.gobSpeed, cd = RAID.gobCd,
 		},
 		boss = {hp = RAID.bossHp, atk = RAID.bossAtk},

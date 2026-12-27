@@ -6,6 +6,8 @@ const fs = require('fs'),
 const ROOT = path.join(__dirname, '../../..');
 // [which battles, which of them (as in battles.js), file, what stands there, what is put in its place]
 const FAULTS = [
+  ['town', 16, 'raid', 'stars >= 2 else', 'stars >= 1 else'],
+  ['town', 40, 'townwalls', '["drum", 75', '["drum", 45'],
   ['town', 16, 'warchief', 'r = 70.0', 'r = 72.0'],
   ['town', 16, 'warchief', 'n = 2, call', 'n = 3, call'],
   ['town', 16, 'warchief', 'haste = 1.3', 'haste = 1.25'],
