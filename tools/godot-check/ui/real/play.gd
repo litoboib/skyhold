@@ -28,6 +28,7 @@ func _initialize() -> void:
 	root.size = Vector2i(int(s[0]), int(s[1]))
 	seed(7)
 	RenderingServer.render_loop_enabled = false
+	Quality.adapts = false  # (this machine is slow: Auto would step down)
 	# (A town of its own for each run, or two at once would find each other's saves.)
 	Device.folder = "user://play%s" % asked.size + ("" if asked.has("part") else "-%d" % OS.get_process_id())
 	DirAccess.make_dir_recursive_absolute(Device.folder)

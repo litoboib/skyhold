@@ -26,6 +26,7 @@ const Trips := preload("res://ui/real/trips.gd")
 const Stage := preload("res://ui/stage.gd")
 const K := preload("res://ui/kit.gd")
 const Iron := preload("res://ui/look/iron.gd")
+const Pick := preload("res://ui/look/pick.gd")
 
 const St := preload("res://rules/town/state.gd")
 const Hooks := preload("res://rules/core/hooks.gd")
@@ -453,7 +454,7 @@ func _process(dt: float) -> void:
 	if _catching():
 		return
 	_out(dt)
-	if _owed and _down.is_empty():
+	if _owed and _hands_off():
 		anew()
 	if not streets and Ui.view == "game" and Ui.tab == "town" and stage.shown[0] == "town" and Prefs.SET.get("anim", true):
 		_walk += dt
@@ -490,10 +491,15 @@ func tick() -> void:
 		return
 	if hours() or Ui.tab == "wild" or weather() != _weather or Ui.view == "lobby" or stage.shown[0] == "town":
 		# (Never from under a finger: it waits until that lifts, or for the next half minute.)
-		if _down.is_empty() or _owed:
+		if _hands_off() or (_owed and not Pick.is_open()):
 			anew()
 		else:
 			_owed = true
+
+
+# No finger is down, and no list is open to choose from.
+func _hands_off() -> bool:
+	return _down.is_empty() and not Pick.is_open()
 
 
 func anew() -> void:

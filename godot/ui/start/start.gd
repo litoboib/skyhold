@@ -4,6 +4,7 @@
 # written down: if the game closed by itself, the next start says how far it came, and waits.
 extends CanvasLayer
 
+const Prefs := preload("res://ui/real/prefs.gd")
 const MAIN := "res://scenes/main.tscn"
 const NOTE := "user://start.json"
 const LOG := "user://logs/godot.log"
@@ -82,6 +83,7 @@ func _ready() -> void:
 	_chip.position.x -= 40
 	_chip.visible = false
 	_chip.pressed.connect(func() -> void: _open("Back to the game"))
+	Prefs.trial = _drawn
 	facts = _facts()
 	facts += "Limits: " + _limits()
 	var last := _last()
@@ -91,6 +93,14 @@ func _ready() -> void:
 		await _go.pressed
 		steps = []
 	await _begin()
+
+
+# How sharp the phone draws, for the settings page.
+static func _drawn() -> String:
+	var w: Window = (Engine.get_main_loop() as SceneTree).root
+	return "Drawn: %s, screen %d x %d, density %d, scale %.3f (Godot %.3f), 3D at %.3f, %d pictures a second" % [
+		Quality.level(), w.size.x, w.size.y, DisplayServer.screen_get_dpi(), Quality.dots_a_point(), DisplayServer.screen_get_scale(), w.scaling_3d_scale, Engine.get_frames_per_second()
+	]
 
 
 func _facts() -> String:

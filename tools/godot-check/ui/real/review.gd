@@ -1,6 +1,6 @@
 # What a review of 26 December 2026 found (docs/reviews/GODOT_REVIEW.md on codex/godot-review): each of these failed before
 # it was put right.
-# And what the owner asked for the day after (leads).  -- size=844x390 [only=jail,work,look,flat,date,leads]
+# And what the owner asked for the day after (leads).  -- size=844x390 [only=jail,work,look,flat,lists,drawn,date,leads]
 extends "audit.gd"
 
 const Check := preload("res://rules/town/savecheck.gd")
@@ -11,7 +11,7 @@ const Money := preload("res://rules/town/money.gd")
 
 
 func play() -> void:
-	for k: String in str(asked.get("only", "jail,work,look,flat,date,leads")).split(","):
+	for k: String in str(asked.get("only", "jail,work,look,flat,lists,drawn,date,leads")).split(","):
 		await fresh()
 		await call(k)
 
@@ -103,15 +103,26 @@ func look() -> void:
 	ok("called off, the look is as it was (%s, %s)" % [c.look, g.stage.shown_over[0]], c.look.hair == 2.0 and g.stage.shown_over[0] != "looks")
 
 
-# 5. Settings has no switch for the 3D view (the owner, 27 December 2026), nor a quality while nothing draws by it. Who had
-# it off in a trial gets 3D back. Where there are no streets, or nobody to walk them, the town is its map.
+# 5. Settings has no switch for the 3D view (the owner, 27 December 2026), and its graphics quality
+# works. Who had it off in a trial gets 3D back. Where there are no streets, or nobody to walk them, the town is its map.
 func flat() -> void:
 	g.over = "settings"
 	g._show_over()
 	await rest(0.2)
 	var says: Array = g.stage.over.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
-	ok("settings offers no 3D view and no graphics quality", T.t("set.anim") in says and not T.t("set.3d") in says and not T.t("set.gfx") in says)
+	ok("settings offers a graphics quality, and no 3D view", T.t("set.gfx") in says and not T.t("set.3d") in says)
 	await shot("settings")
+	var auto: String = Quality.level()
+	ok("it is Auto, and says what that is here (%s)" % Quality.here(), quality().text == T.t("set.gfx.autoHere", {level = Quality.here()}))
+	for to: Array in [["low", "Low"], ["high", "High"], ["auto", ""]]:
+		await press_at(quality().get_global_rect().get_center())
+		await rest(0.2)
+		var words: String = T.t("set.gfx." + to[0]) if to[1] else T.t("set.gfx.autoHere", {level = Quality.here()})
+		var one: Button = root.find_children("PickList", "Control", true, false)[0].find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == words)[0]
+		await press_at(one.get_global_rect().get_center())
+		await rest(0.3)
+		var is_now: String = to[0] if to[1] else auto
+		ok("“%s” is drawn by (%s, shadows %d) and kept" % [words, Quality.level(), Quality.shadow(4096)], Quality.level() == is_now and quality().text == words and Prefs.SET.get("gfx") == (to[0] if to[1] else null))
 	await press(T.t("set.done"))
 	Device.write(Prefs.FILE, JSON.stringify({t3d = false, sfx = 35.0}).to_utf8_buffer())
 	St().save()
@@ -133,6 +144,72 @@ func flat() -> void:
 	await rest(0.3)
 	await ready_town(3)
 	ok("where there are no streets the town is its map, with no button to them", g.streets == null and g.stage.shown[0] == "town" and find(T.t("bar.walk")) == null)
+
+
+func quality() -> Button:
+	return boxes(g.stage.over)[0]
+
+
+# The boxes with a list to choose from.
+static func boxes(at: Node) -> Array:
+	return at.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.has_method("show_list"))
+
+
+# What is tapped in a list is chosen. (The tap once closed the list and chose nothing, in every trial up to the tenth.)
+func lists() -> void:
+	g.over = "settings"
+	g._show_over()
+	await rest(0.2)
+	for i in boxes(g.stage.over).size():
+		var b: Button = boxes(g.stage.over)[i]
+		var p: Node = b.get_parent()
+		while p is Control:
+			if p is ScrollContainer:
+				p.ensure_control_visible(b)
+			p = p.get_parent()
+		await rest(0.2)
+		await press_at(b.get_global_rect().get_center())
+		var one: Button = root.find_children("PickList", "Control", true, false)[0].find_children("*", "Button", true, false)[1]
+		var words := one.text
+		await press_at(one.get_global_rect().get_center())
+		ok("“%s”, tapped in its list, is chosen" % words, boxes(g.stage.over)[i].text == words)
+	for k: String in ["gfx", "lead", "ts"]:
+		Prefs.SET.erase(k)
+	Prefs.draws()
+	g.stage.set_text_size(1.0)
+	await rest(0.6)  # (a tap this soon after the page is drawn anew does nothing)
+	await press(T.t("set.done"))
+	ok("settings is closed", g.stage.shown_over[0] == "")
+	g.Ui.town = "map"
+	g.draw()
+	await rest(0.3)
+	var find_box: Button = boxes(g.stage.page)[0]
+	await press_at(find_box.get_global_rect().get_center())
+	g._next = 0.0
+	await rest(0.2)
+	ok("the town's half minute does not close the open list", g._owed)
+	var place: Button = root.find_children("PickList", "Control", true, false)[0].find_children("*", "Button", true, false)[1]
+	var name := place.text
+	await press_at(place.get_global_rect().get_center())
+	ok("and so is a landmark on the map (%s)" % name, boxes(g.stage.page)[0].text == name)
+
+
+# The quality changes while the town, a room or a battle is on the screen.
+func drawn() -> void:
+	for where: String in ["town", "room", "battle"]:
+		if where == "room":
+			g.rooms.enter("lodge")
+			g.draw()
+		elif where == "battle":
+			g.rooms.leave()
+			g.Taps.act(g, "enter")
+		await rest(0.6)
+		for level: String in ["high", "medium", "low", "high"]:
+			Prefs.put("gfx", level)
+			await rest(0.3)
+			await shot("%s at %s" % [where, level])
+			ok("%s at %s: sharpness %.2f, shadows %d, %d pictures a second at most" % [where, level, root.scaling_3d_scale, Quality.shadow(4096), Engine.max_fps], Quality.level() == level and Engine.max_fps == (30 if level == "low" else 0))
+	Prefs.put("gfx", "auto")
 
 
 # 6. News from a day no calendar has.

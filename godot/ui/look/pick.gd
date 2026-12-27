@@ -6,6 +6,7 @@ const K := preload("res://ui/kit.gd")
 var list := []  # [[value, words], ...]
 var chosen: Callable
 var open: Control
+static var shown: Control  # the list that is open, if one is
 
 
 static func make(choices: Array, now: Variant, then: Callable) -> Button:
@@ -38,6 +39,7 @@ func show_list() -> void:
 	if open:
 		return shut()
 	open = Control.new()
+	shown = open
 	open.name = "PickList"
 	open.theme = Iron.theme()
 	open.top_level = true
@@ -57,6 +59,7 @@ func show_list() -> void:
 		rows.append(K.button(c[1], choose.bind(c[0]), {kind = "choice", on = c[0] == get_meta("now")}))
 	var s := K.scroll(K.col(rows, 4))
 	var p := K.panel("slab_plain", s, 6)
+	p.mouse_filter = Control.MOUSE_FILTER_STOP  # (a tap in the list is not one beside it, which closes it)
 	open.add_child(p)
 	var here := get_global_rect()
 	var high := minf(all.y - 16, list.size() * (K.THUMB + 4) + 12)
@@ -67,6 +70,11 @@ func show_list() -> void:
 func choose(v: Variant) -> void:
 	shut()
 	chosen.call(v)
+
+
+## Whether a list is open: the page under it is not drawn anew meanwhile.
+static func is_open() -> bool:
+	return is_instance_valid(shown) and shown.is_inside_tree() and not shown.is_queued_for_deletion()
 
 
 func shut() -> void:
