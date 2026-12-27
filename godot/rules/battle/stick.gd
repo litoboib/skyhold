@@ -1,8 +1,8 @@
 ## Leading the party with a held stick or held keys (the march in js/keys.js), in the dungeon, the Mist and the street. A
 ## steady thumb says nothing new, so the short step ahead is renewed here, in battle time. While anyone casts or dodges the
 ## march waits, touching nothing, and then goes on by itself; whoever leads now is the one who walks. A fight that begins
-## stops the step they were on and no more: the thumb still down walks on. A new order or a leader's death ends it: then it
-## takes a new touch.
+## stops the step they were on and no more: the thumb still down walks on. When whoever leads falls, the next one walks on
+## (the owner, 27 December 2026). A new order ends it: then it takes a new touch.
 ##   steer([x, y])   the thumb points that way (one long); steer(null): it lifted
 ##   picture()       in every picture, before the battle's step
 ##   go_on()         after a dash the player steered
@@ -23,7 +23,6 @@ class March:
 	var orders := []
 	var dest: Variant
 	var own := false  # R.dest is this march's. (An order from elsewhere may have set another: that one stays.)
-	var walked := false
 	var auto := false
 	var fought := false
 	var last := -INF
@@ -80,7 +79,7 @@ static func _start() -> void:
 static func _taken(m: March) -> bool:
 	var R := F.R
 	var auto: bool = R.mist != null and R.mist.get("auto", false)
-	if (m.walked and m.leader and m.leader.dead) or (auto and not m.auto):
+	if auto and not m.auto:
 		return true
 	if R.dest != null and not is_same(R.dest, m.dest) and not m.auto:
 		return true
@@ -123,7 +122,7 @@ static func picture() -> void:
 		m.dest = R.dest
 		m.leader = R.lead
 		m.last = -INF
-	elif m.own and R.dest == null and not is_same(R.came, m.dest):
+	elif m.own and R.dest == null and R.lead == m.leader and not is_same(R.came, m.dest):
 		_end(true)
 	# (A step already done: this phone draws few pictures, or hung for a moment.)
 	elif R.t - m.last >= EVERY or R.lead != m.leader or R.dest == null:
@@ -135,7 +134,6 @@ static func picture() -> void:
 			return
 		m.dest = R.dest
 		m.own = true
-		m.walked = true
 		m.auto = false
 		m.orders = []
 		m.leader = R.lead

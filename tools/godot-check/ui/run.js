@@ -137,7 +137,11 @@ const play = async (size, called = 'play', more = []) => {
   const script = path.resolve(__dirname, `real/${called}.gd`),
     game = ['--path', path.join(root, 'godot'), '-s', script];
   const { code, said } = await show(size, [`size=${size}`, 'days=3', ...more], game);
-  return { code: code || /SCRIPT ERROR/.test(said) ? 1 : 0, said };
+  // (Any error is a fault: the phone counts them all. What Godot has left over as it closes is not one.)
+  const faults = said
+    .split('\n')
+    .filter(l => /ERROR/.test(l) && !/leaked|still in use at exit/.test(l));
+  return { code: code || faults.length ? 1 : 0, said };
 };
 // The real game as a web page. The game file goes packed (half as large), and the page unpacks it as it comes.
 function town(folder) {

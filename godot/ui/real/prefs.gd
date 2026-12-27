@@ -7,6 +7,8 @@ const Drift := preload("res://ui/look/drift.gd")
 const FILE := "settings.json"
 const SIZES := [1.0, 1.15, 1.3]
 
+## A trial build says here what a photo of the settings should show of the phone (ui/start/start.gd).
+static var trial := Callable()
 static var SET := {master = 80.0, music = 60.0, sfx = 80.0, muted = false, anim = true}
 
 
@@ -19,6 +21,12 @@ static func bring() -> void:
 			had.erase("t3d")
 			SET.merge(had, true)
 	_moving()
+	draws()
+
+
+## How good the 3D views are drawn (scenes/paint/quality.gd): as chosen, or by what this device keeps up with.
+static func draws() -> void:
+	Quality.set_level(str(SET.get("gfx", "auto")))
 
 
 # Animations on or off: of the screens, and of the battles' 3D view.
@@ -32,6 +40,8 @@ static func put(key: String, value: Variant) -> void:
 	if key == "gfx" and str(value) == "auto" or key == "lead" and str(value) == "tap":
 		SET.erase(key)
 	_moving()
+	if key == "gfx":
+		draws()
 	keep()
 
 
@@ -48,4 +58,4 @@ static func text_size() -> float:
 
 
 static func page() -> Dictionary:
-	return {set = SET, version = str(ProjectSettings.get_setting("application/config/version", "")), errors = 0}
+	return {set = SET, gfxHere = Quality.here(), trial = trial.call() if trial else "", version = str(ProjectSettings.get_setting("application/config/version", "")), errors = 0}

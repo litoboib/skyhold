@@ -1,5 +1,5 @@
 # Settings (js/settingsview.js), two columns.
-# state: { set: { master, music, sfx, muted, anim, gfx, lead, ts }, gfxHere, version, errors }
+# state: { set: { master, music, sfx, muted, anim, gfx, lead, ts }, gfxHere, version, errors, trial: words }
 # Asks "set" { key, value }, "errors_copy", "errors_clear", "close".
 extends "res://ui/pages/dialog.gd"
 
@@ -11,7 +11,6 @@ func build() -> void:
 	var all: Array = [volume("master", "set.master"), volume("music", "set.music"), volume("sfx", "set.sfx")]
 	all.append(tick("set.mute", s.get("muted", false), "muted"))
 	all.append(tick("set.anim", s.get("anim", true) != false, "anim"))
-	# (Shown once something draws by it: until then the game does not say how good it draws here.)
 	if state.get("gfxHere"):
 		all.append(
 			pick(
@@ -27,6 +26,8 @@ func build() -> void:
 	g.least = 200
 	g.across = 20
 	var rest: Array = [K.words(t("set.musicLater"), {size = 13, col = Iron.MUTE}), K.words(t("set.version", {v = state.get("version", "")}), {size = 13, col = Iron.MUTE})]
+	if state.get("trial"):
+		rest.append(K.words(state.trial, {size = 13, col = Iron.MUTE}))
 	if state.get("errors", 0):
 		rest.append(K.words(t("set.errors") + ": " + str(state.errors)))
 		rest.append(K.row([K.go(t("set.errors.copy"), asks("errors_copy")), K.go(t("set.errors.clear"), asks("errors_clear"))]))
