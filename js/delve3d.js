@@ -73,7 +73,12 @@ export function d3Fogged(base, cut) {
       'varying vec3 vFogW;\n' +
       sh.vertexShader.replace(
         '#include <project_vertex>',
-        '#include <project_vertex>\nvFogW = (modelMatrix * vec4(transformed, 1.0)).xyz;',
+        `#include <project_vertex>
+        vec4 fogAt = vec4(transformed, 1.0);
+        #ifdef USE_INSTANCING
+          fogAt = instanceMatrix * fogAt;
+        #endif
+        vFogW = (modelMatrix * fogAt).xyz;`,
       );
     sh.fragmentShader =
       'uniform sampler2D uFog;\nuniform vec4 uFogInfo;\nuniform vec3 uLead;\nvarying vec3 vFogW;\n' +

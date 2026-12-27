@@ -8,7 +8,7 @@ import { fxOffset, fxOn } from './fx.js';
 import { hitFlash } from './hitfx.js';
 import { chillOf } from './woundmarks.js';
 import { trickGlow } from './castmarks.js';
-import { carryShield } from './trickmarks.js';
+import { carryShield, shieldInHand } from './trickmarks.js';
 import { d3BeastMove } from './beast3d.js';
 import { ownMove } from './ownmoves.js';
 import { trollPose } from './trollview.js';
@@ -190,7 +190,10 @@ export function d3Pose(o, f, dt, gdt) {
   } else f.prayer = null;
   d3Play(f, want);
   f.owed = (f.owed || 0) + gdt;
-  if (!f.mon || d3OnScreen(f, o.boss ? 1.6 : 1)) d3Catch(f);
+  if (!f.mon || d3OnScreen(f, o.boss ? 1.6 : 1)) {
+    d3Catch(f);
+    shieldInHand(f);
+  }
   if (f.mon && o.dead && f.act.death.paused && Math.abs(d) < 0.001 && d3Settled(o, f)) d3Rest(f);
   if (!f.mon && f.swing && f.g) {
     const phase = o.dead || f.atkT <= 0 ? 0 : Math.sin((Math.PI * f.atkT) / f.swing);

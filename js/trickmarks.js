@@ -165,3 +165,15 @@ export function carryShield(f, g) {
   if (g.guard != null && !g.dead) f.yaw = Math.PI / 2 - g.guard;
   f.shield.rotation.x = g.daze > 0 ? 1.2 : 0;
 }
+/** After its bones have moved: one with a model of its own holds the shield in its left hand (the
+ * owner, 27 December 2026), its face still to the side it covers. @param {any} f */
+export function shieldInHand(f) {
+  if (!f.shield?.visible || !f.own) return;
+  const hand = (f.shieldHand ||= f.o.getObjectByName('mixamorigLeftHand'));
+  if (!hand) return;
+  hand.updateWorldMatrix(true, false);
+  const at = f.shield.position.setFromMatrixPosition(hand.matrixWorld);
+  f.o.worldToLocal(at);
+  at.z += 0.1 * f.shield.scale.x; // (the hand is behind the boards)
+  f.shield.rotation.y = 0.3; // a little to his left, where the arm is
+}

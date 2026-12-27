@@ -271,8 +271,10 @@ module.exports = {
             const give = URL.createObjectURL;
             /** @type {any} */ (window).pictures = 0;
             URL.createObjectURL = what => {
-              // (Not the menus' little drawings, which are files with a name: js/pictos.js.)
-              if (!(what instanceof File)) /** @type {any} */ (window).pictures++;
+              // (A portrait is a PNG with no name: not the menus' little drawings, js/pictos.js, nor the
+              // pictures inside the models still coming in.)
+              if (!(what instanceof File) && what.type === 'image/png')
+                /** @type {any} */ (window).pictures++;
               return give.call(URL, what);
             };
           },

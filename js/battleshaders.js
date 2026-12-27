@@ -2,6 +2,7 @@
 // something needs it, and the picture waits: so everything a battle can come to need is asked for
 // at once, on the page before it (js/ahead.js), or, by a battle entered without that, as it opens
 // (js/delve3dframe.js). Something new in battles with a shader of its own is added to askShaders().
+import { goblinDress } from './goblinprops.js';
 import { S, have } from './core.js';
 import { famOf, mon } from './combat.js';
 import { D3, d3Build, d3Dispose } from './delve3d.js';
@@ -103,6 +104,7 @@ function sceneOnce(/** @type {string} */ to, /** @type {number} */ L) {
     });
   try {
     d3Build(battle);
+    goblinDress(D3); // (the goblin town's props, if they have come)
     const party = S.champs.map(c => d3MakeFig({ c, x: 0, y: 0 }, false));
     monsters.forEach(g => d3MakeFig({ ...g, x: 0, y: 0 }, true));
     have(T3);

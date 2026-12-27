@@ -957,7 +957,8 @@ The lighting is moody: warm orange pools around torches and the party's lantern,
 light from behind that outlines champions and monsters, a soft glow over each torch, and deep
 dark corners (strengths in `LIGHT`, js/delve3d.js; the glow and corners in `d3Mood`). A
 wall between the camera and your leader opens a hole so you never lose sight of them. Level 1 is
-the goblin town: ruined houses, camp fires that go out as you free each camp, the town hall at the
+the goblin town: burnt corners of houses, hide tents and yards with a cooking pot and stolen goods (the
+owner's models, `js/goblinprops.js`; plain broken walls until they have come), camp fires that go out as you free each camp, the town hall at the
 north end, and the broken town wall behind you.
 
 Monsters are the same animated bodies in monster skins, tinted and sized by kind (`look` in
@@ -1291,6 +1292,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   raidskills.js     What champions do in a fight: skills, spells, wall and taunt
   raidheals.js      Healers' heals: the bubble, whom a heal reaches and what it gives
   classskills.js    Rules: each class's own skills, what one element alone does, the necromancer's dead, Cleanse
+  goblinprops.js    The goblin town's props in 3D: what stands on each closed spot, its fires, which are drawn
   townwalls.js      Rules: the goblin town's houses as closed ground; where one of a pack may stand
   classpick.js      Rules: whom such a skill would take now, asked by the skill and by its held button
   classtables.js    Data: the numbers of those skills
