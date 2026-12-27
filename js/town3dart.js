@@ -1,5 +1,6 @@
 // Unpacking the 3D art for every view: the kit, the figures and their moves from js/assets3d.js,
 // and champions' own models from assets/packs/ (js/town3d.js asks for it as the renderer is made).
+import { addForearms } from './forearms.js';
 import { allC, have } from './core.js';
 import { rigOf, t3RigClips } from './town3drig.js';
 import { SQV } from './square3d.js';
@@ -148,6 +149,7 @@ export function t3LoadAll() {
     chars = Object.entries(A3D.chars).map(([n, s]) =>
       parse(s).then(g => {
         view.chars = view.chars || {};
+        addForearms(g.scene);
         view.chars[n] = g.scene;
       }),
     );

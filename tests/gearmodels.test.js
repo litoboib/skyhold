@@ -352,4 +352,51 @@ module.exports = {
           await page.waitForFunction(() => ownOn(D3.figs.get(R.units[0]).g).length === 1);
         },
       ),
+
+  'every usual body has its arms whole, from the sleeve to the hand': () =>
+    withPage({ init: files() }, async page => {
+      await newGame(page, 1);
+      await page.evaluate(() => t3Ensure());
+      await wait3d(page);
+      // Along each forearm, in ten parts from elbow to wrist, there is something to see in each.
+      const gaps = await page.evaluate(() => {
+        const out = [];
+        for (const body of ['q-male-peasant', 'q-female-peasant'])
+          for (const side of ['l', 'r']) {
+            const o = T3.chars[body],
+              seen = new Set();
+            o.traverse(x => {
+              if (!x.isSkinnedMesh) return;
+              const { bones, boneInverses } = x.skeleton,
+                home = name =>
+                  new THREE.Vector3().setFromMatrixPosition(
+                    boneInverses[bones.findIndex(b => b.name === name + side)].clone().invert(),
+                  ),
+                a = home('lowerarm_'),
+                d = home('hand_').sub(a),
+                ps = x.geometry.attributes.position,
+                ix = x.geometry.index,
+                at = i =>
+                  new THREE.Vector3()
+                    .fromBufferAttribute(ps, ix.getX(i))
+                    .applyMatrix4(x.bindMatrix)
+                    .sub(a);
+              for (let i = 0; i < ix.count; i += 3) {
+                const t = [at(i), at(i + 1), at(i + 2)].map(v => [
+                  v.dot(d) / d.lengthSq(),
+                  v.length() / d.length(),
+                ]);
+                if (t.some(([, far]) => far > 1.3)) continue;
+                const lo = Math.min(...t.map(v => v[0])),
+                  hi = Math.max(...t.map(v => v[0]));
+                for (let k = 0; k < 10; k++)
+                  if (lo <= (k + 0.5) / 10 && hi >= (k + 0.5) / 10) seen.add(k);
+              }
+            });
+            if (seen.size < 10) out.push(`${body} ${side}: ${[...seen].sort()}`);
+          }
+        return out;
+      });
+      eq(gaps, [], 'gaps in an arm');
+    }),
 };
