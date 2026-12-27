@@ -60,7 +60,7 @@ const crystals = Object.fromEntries(
 );
 module.exports = {
   ...crystals,
-  'a goblin knight’s shield lies where he fell, under its name, until a champion comes near': () =>
+  'a goblin knight’s shield is named where he fell until a champion comes near': () =>
     withPage({ viewport: { width: 844, height: 390 }, seed: 'loot' }, async page => {
       await newGame(page, 4);
       await page.evaluate(() => {

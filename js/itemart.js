@@ -533,13 +533,11 @@ export const svgPic = (
   /** @type {string} */ drawn,
   /** @type {number} */ high,
 ) => img(svgSrc(stuff, drawn, high));
-/** An item's picture, as an address. */
-export function itemSrc(/** @type {any} */ it) {
-  const [kind, a, b, c = 'wood'] = lookOf(it);
-  return picture(kind, [a, b, c], STONE[it.b]);
-}
 /** An item's picture, as HTML. */
-export const itemPic = (/** @type {any} */ it) => img(itemSrc(it));
+export function itemPic(/** @type {any} */ it) {
+  const [kind, a, b, c = 'wood'] = lookOf(it);
+  return img(picture(kind, [a, b, c], STONE[it.b]));
+}
 /** What goes in an empty slot, as a dark engraving. */
 export function slotPic(/** @type {string} */ slot) {
   /** @type {Record<string, string>} */
