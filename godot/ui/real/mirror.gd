@@ -99,6 +99,10 @@ func _foe(b: F.Body, d: Dictionary) -> void:
 	d.k = b.k
 	d.family = b.family
 	d.boss = b.boss
+	d.mini = b.mini
+	d.act = b.act
+	d.charge = b.charge
+	d.heads = _known(b.heads)
 	d.camp = b.camp
 	d.aggro = b.aggro
 	d.spawnAt = b.spawnAt

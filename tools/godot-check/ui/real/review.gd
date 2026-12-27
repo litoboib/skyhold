@@ -1,6 +1,6 @@
 # What a review of 26 December 2026 found (docs/reviews/GODOT_REVIEW.md on codex/godot-review): each of these failed before
 # it was put right.
-# And what the owner asked for the day after (leads).  -- size=844x390 [only=jail,work,look,flat,lists,drawn,merchant,date,leads]
+# And what the owner asked for the day after (leads).  -- size=844x390 [only=jail,work,look,flat,lists,drawn,merchant,date,leads,troll]
 extends "audit.gd"
 
 const Check := preload("res://rules/town/savecheck.gd")
@@ -12,7 +12,7 @@ const Money := preload("res://rules/town/money.gd")
 
 
 func play() -> void:
-	for k: String in str(asked.get("only", "jail,work,look,flat,lists,drawn,merchant,date,leads")).split(","):
+	for k: String in str(asked.get("only", "jail,work,look,flat,lists,drawn,merchant,date,leads,troll")).split(","):
 		await fresh()
 		await call(k)
 
@@ -271,3 +271,44 @@ func leads() -> void:
 		touch(home, false, 1)
 		await game(0.3)
 		ok("the thumb lifts, and nobody leads them on", R.dest == null and g.fights.Stick._march == null)
+
+
+# The Granary Troll, a smaller boss: each of his three moves comes to the picture as the rules have it, and his card has
+# no crown (that is the warchief's).
+func troll() -> void:
+	g.Taps.act(g, "enter")
+	await rest(0.5)
+	var R: RefCounted = g.F.R
+	var him: RefCounted = R.gobs.filter(func(o: RefCounted) -> bool: return o.mini)[0]
+	var lead: RefCounted = R.lead
+	for o: RefCounted in R.gobs:
+		if o != him:
+			o.dead = true
+	him.x = lead.x + 60
+	him.y = lead.y - 90
+	him.spawnAt = 0.0
+	him.aggro = true
+	R.fog.vis.fill(1)
+	var moves := {}
+	for i in 900:
+		for m: RefCounted in R.units:
+			m.hp = m.max
+		him.hp = him.max * (0.4 if moves.has("sack") else 1.0)  # (he charges only once below half)
+		await process_frame
+		if moves and i % 60 == 0 and not (him.windup or him.charge or him.aim or him.daze > 0):
+			# (Close by he only slams: the other two are for whoever stands further off.)
+			him.x = R.lead.x
+			him.y = R.lead.y - 150
+			him.next.any = 0.0
+		var act: String = him.act if him.windup or him.charge or him.aim else ""
+		var seen: Dictionary = g.fights.mirror.of(him)
+		if act and not moves.has(act) and seen.act == act:
+			moves[act] = seen.mini and is_same(seen.charge, him.charge) and seen.heads == him.heads
+			await rest(0.15)
+			await shot("troll " + act)
+		if moves.size() == 3:
+			break
+	ok("the troll's slam, sack and charge are drawn as the rules have them %s" % moves, moves.size() == 3 and not moves.values().has(false))
+	var Hud: GDScript = load("res://ui/real/hud.gd")
+	var chief: RefCounted = R.gobs.filter(func(o: RefCounted) -> bool: return o.boss and not o.mini)[0]
+	ok("his card has no crown, the warchief's has one (%s; %s)" % [Hud.foe(him).title, Hud.foe(chief).title], not "👑" in Hud.foe(him).title and Hud.foe(chief).title.ends_with("👑"))
