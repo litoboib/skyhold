@@ -80,6 +80,9 @@ function dungeonFinish(win) {
     up = '';
   let loot = [];
   if (win) {
+    // What the fallen left (ownLoot in js/raidhits.js), first.
+    loot = R.gear || [];
+    loot.forEach(stashAdd);
     S.gear++;
     S.pop += 2;
     for (let i = 0; i < (town ? RAID.drops : 1) + (R.spoils || 0); i++)

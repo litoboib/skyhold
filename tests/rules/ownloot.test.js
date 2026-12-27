@@ -1,0 +1,96 @@
+// A monster's own loot table (`loot` in js/monsters.js): what it alone may leave as it falls
+// (ownLoot in js/raidhits.js). The goblin knight's shield, the owner's word of 27 December 2026.
+const { withGame, ok, eq } = require('./lib'),
+  { party } = require('../party');
+
+/** Runs body in a goblin town battle with a knight in it: `knight`, and hit(g) fells it. */
+const inTown = body => `() => {
+  (${party})(1, 1);
+  startDungeon(1);
+  const knight = Object.assign(R.gobs[0], { k: 'goblin_knight' }), L = R.lead,
+    hit = g => { g.hp = 1; raidHurtGob(g, 50, L, 'burst'); },
+    own = it => it.b === 'goblin_shield',
+    line = MONSTER.goblin_knight?.loot?.[0];
+  ${body}
+}`;
+
+module.exports = {
+  'every line of a monster’s own loot table names gear there is, with a fair chance': () =>
+    withGame({ seed: 'loot' }, async game => {
+      const r = await game.evaluate(() => {
+        const rows = Object.values(MONSTER).flatMap(k => k.loot || []);
+        return {
+          rows,
+          good: rows.every(l => BASES[l.b] && l.p > 0 && l.p <= 1),
+          // Nothing else pays a type that is won from its bearer.
+          other: Array.from({ length: 4000 }, () => newItem(1)).filter(
+            it => it.b === 'goblin_shield',
+          ).length,
+        };
+      });
+      ok(r.good && r.rows.length, 'lines: ' + JSON.stringify(r.rows));
+      eq(r.other, 0, 'no such shield from anything else');
+    }),
+
+  'a goblin knight leaves his shield about once in twenty, and it is as strong as other loot': () =>
+    withGame({ seed: 'loot' }, async game => {
+      const r = await game.evaluate(
+        inTown(`
+        let n = 0;
+        for (let i = 0; i < 4000; i++) { knight.dead = false; hit(knight); }
+        const got = R.gear || [];
+        const plain = Array.from({ length: 4000 }, () => newItem(1).p);
+        return { p: got.length / 4000, all: got.every(own), pow: [Math.min(...got.map(i => i.p)), Math.max(...got.map(i => i.p))],
+          plain: [Math.min(...plain), Math.max(...plain)], name: gradeName(got[0]) };`),
+      );
+      ok(Math.abs(r.p - 0.05) < 0.015, 'share ' + r.p);
+      ok(r.all, 'only his shield');
+      eq(r.pow, r.plain, 'the same power as other gear of the level');
+      ok(/Goblin knight’s shield$/.test(r.name), r.name);
+    }),
+
+  'the shield is the party’s once the battle is won, once, and not if it is lost': () =>
+    withGame({ seed: 'loot' }, async game => {
+      const play = win =>
+        game.evaluate(
+          inTown(`
+          line.p = 1;
+          S.stash = [];
+          hit(knight);
+          const before = S.stash.filter(own).length, waits = R.gear.length;
+          if (${win}) R.gobs.forEach(g => (g.dead = true));
+          else R.units.forEach(u => Object.assign(u, { hp: 0, dead: true }));
+          raidFinish(${win});
+
+          return { before, waits, after: S.stash.filter(own).length, said: R.result.includes('Goblin knight’s shield'),
+            tank: canUse({ role: 'tank' }, 'shield'), mage: canUse({ role: 'damage', cls: 'Mage' }, 'shield') };`),
+        );
+      const won = await play(true);
+      eq([won.before, won.waits, won.after, won.said], [0, 1, 1, true], 'won');
+      eq([won.tank, won.mage], [true, false], 'who can hold it');
+      const lost = await play(false);
+      eq([lost.before, lost.after, lost.said], [0, 0, false], 'lost');
+    }),
+
+  'in the Mist it goes into the packs when there is room; a town’s defense pays none': () =>
+    withGame({ seed: 'loot' }, async game => {
+      const r = await game.evaluate(`() => {
+        (${party})(1, 1);
+        S.res.food = S.res.wood = 500;
+        startDungeon(1, true);
+        MONSTER.goblin_knight.loot[0].p = 1;
+        const L = R.lead, shields = () => R.mist.gear.filter(i => i.b === 'goblin_shield').length;
+        const fell = g => { Object.assign(g, { k: 'goblin_knight', hp: 1 }); raidHurtGob(g, 50, L, 'burst'); };
+        fell(R.gobs[0]);
+        const packed = shields();
+        for (let i = 1; i < R.gobs.length && loadInfo(R).free >= 1; i++) fell(R.gobs[i]);
+        const load = loadInfo(R);
+        const over = load.free < 0;
+        R.mist = undefined; R.mode = 'defense'; R.gear = undefined;
+        const g = R.gobs.find(g => !g.dead) || Object.assign(R.gobs[0], { dead: false });
+        fell(g);
+        return { packed, over, defense: (R.gear || []).length };
+      }`);
+      eq(r, { packed: 1, over: false, defense: 0 }, 'packs and defense');
+    }),
+};

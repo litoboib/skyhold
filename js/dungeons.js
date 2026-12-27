@@ -24,8 +24,9 @@ export const RAID = {
   bossAtk: 2.5,
   // The goblins grow with the party's stars (the owner, 27 December 2026: "Tougher as the stars go
   // up"): their health and attack, the troll's and the warchief's too, times this at an average
-  // of 1, 2, 3... stars. The party a town begins with (a 2-star main character and two 1-star
-  // friends: an average of `from`) still meets them as they were. The Mist's goblins do not grow.
+  // of 1, 2, 3... stars; up to an average of `from` (a 2-star and two 1-star champions) they are as
+  // they were. The opening's party (OPENING: 4, 1 and 1 stars, an average of 2) meets them grown:
+  // it still wins, but loses someone more often. The Mist's goblins do not grow.
   gobGrow: { from: 4 / 3, hp: [1, 1.3, 1.75, 2.75, 4.3], atk: [1, 1.5, 2.4, 3.75, 5.9] },
   gobSpeed: 70,
   gobCd: 1.1, // seconds between goblin attacks

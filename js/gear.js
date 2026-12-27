@@ -227,6 +227,14 @@ export const BASES = {
     d: 'A wall to hide behind.',
     drop: 0.6,
   },
+  // Only from a goblin knight that falls (its `loot` in js/monsters.js).
+  goblin_shield: {
+    k: 'shield',
+    n: 'Goblin knight’s shield',
+    stat: { def: 0.6, hp: 2 },
+    d: 'Spiked iron and old boards, won from its bearer.',
+    drop: 0,
+  },
   // Head.
   wizard_hat: {
     k: 'head',

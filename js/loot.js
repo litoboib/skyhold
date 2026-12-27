@@ -1,5 +1,6 @@
-// Crystals on the ground in a battle: a glittering heap where the monster that carried them fell,
-// or by an opened chest, with how many there are over it. A champion who comes near gathers them.
+// Loot on the ground in a battle: crystals, a glittering heap where the monster that carried them
+// fell, or by an opened chest, with how many there are over it; and gear a monster left, only its
+// name (the owner, 27 December 2026). A champion who comes near gathers them.
 // Only to be seen: they are the party's from the moment they fall (js/raidfight.js), so a heap
 // nobody walks over is not lost.
 import { t } from './text.js';
@@ -7,6 +8,7 @@ import { on } from './hooks.js';
 import { SET } from './settings.js';
 import { R, rdist } from './raid.js';
 import { delveShown } from './delve.js';
+import { gradeName } from './inventory.js';
 
 const LOOT = {
   near: 48, // a champion this close gathers them...
@@ -24,13 +26,18 @@ const HEAP = [
   [0.2, 0.11, 0.24, 0.75],
 ];
 
-on('loot', (/** @type {{x: number, y: number}} */ at, /** @type {number} */ n) => {
+/** @param {{x: number, y: number}} at @param {{ n: number } | { gear: any }} what */
+function lay(at, what) {
   const screen = document.getElementById('raid');
-  if (!R || R.auto || !n || !screen || screen.hidden) return;
+  if (!R || R.auto || !screen || screen.hidden) return;
   R.loot = (R.loot || []).slice(1 - LOOT.most);
-  R.loot.push({ x: at.x, y: at.y, n, at: R.t, by: null, gone: 0 });
-});
-
+  R.loot.push({ x: at.x, y: at.y, at: R.t, by: null, gone: 0, ...what });
+}
+on('loot', (/** @type {Spot} */ at, /** @type {number} */ n) => void (n && lay(at, { n })));
+on('gear', (/** @type {Spot} */ at, /** @type {any} */ gear) =>
+  // (A little to the side, so that its crystals lie beside it.)
+  lay({ x: at.x + 16, y: at.y + 8 }, { gear }),
+);
 /** @typedef {{x: number, y: number, ok?: boolean}} Spot */
 /**
  * Draws the heaps in sight. up: a spot of the level (and a height above it, in the size of the 3D
@@ -50,7 +57,14 @@ export function lootDraw(x, up, text = 12) {
     if (!l.by && R.t - l.at > LOOT.lie) {
       l.by = R.units.find((/** @type {any} */ u) => !u.dead && rdist(u, l) < LOOT.near) || null;
       l.gone = R.t;
-      if (l.by) R.txt.push({ x: l.by.x, y: l.by.y - 20, s: `+${l.n} ◆`, col: '#9fe9ff', t: 1 });
+      if (l.by)
+        R.txt.push({
+          x: l.by.x,
+          y: l.by.y - 20,
+          s: l.gear ? '+ ' + gradeName(l.gear) : `+${l.n} ◆`,
+          col: l.gear ? '#ffd98a' : '#9fe9ff',
+          t: 1,
+        });
     }
     if (!delveShown(l)) continue;
     const foot = up(l.x, 0, l.y),
@@ -71,6 +85,10 @@ export function lootDraw(x, up, text = 12) {
       // They drop with a small bounce.
       const k = Math.min(1, (R.t - l.at) / 0.35);
       py -= Math.abs(Math.cos(k * Math.PI * 1.5)) * (1 - k) * tall * 0.9;
+    }
+    if (l.gear) {
+      if (!l.by) label(x, l, px, py, text, names, shown);
+      continue;
     }
     x.save();
     x.globalAlpha = Math.max(0, shown);
@@ -149,14 +167,14 @@ function twinkle(
 // How many, on a small dark plate; heaps close together stack theirs.
 function label(
   /** @type {CanvasRenderingContext2D} */ x,
-  /** @type {{n: number}} */ l,
+  /** @type {{n: number, gear?: any}} */ l,
   /** @type {number} */ px,
   /** @type {number} */ py,
   /** @type {number} */ text,
   /** @type {{x: number, y: number}[]} */ names,
   /** @type {number} */ shown,
 ) {
-  const words = t('raid.crystals', { n: l.n }),
+  const words = l.gear ? gradeName(l.gear) : t('raid.crystals', { n: l.n }),
     h = text * 1.55;
   x.font = `600 ${text}px Nunito, system-ui, sans-serif`;
   const w = x.measureText(words).width + text;
@@ -165,7 +183,7 @@ function label(
   x.globalAlpha = Math.max(0, shown);
   x.fillStyle = 'rgba(8,8,10,0.72)';
   x.fillRect(px - w / 2, py - h / 2, w, h);
-  x.fillStyle = '#c9f3ff';
+  x.fillStyle = l.gear ? '#ffd98a' : '#c9f3ff';
   x.textAlign = 'center';
   x.textBaseline = 'middle';
   x.fillText(words, px, py + 0.5);
