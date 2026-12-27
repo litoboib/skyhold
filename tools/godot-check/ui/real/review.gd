@@ -1,6 +1,6 @@
 # What a review of 26 December 2026 found (docs/reviews/GODOT_REVIEW.md on codex/godot-review): each of these failed before
 # it was put right.
-# And what the owner asked for the day after (leads).  -- size=844x390 [only=jail,work,look,flat,lists,drawn,merchant,keepers,date,leads,troll,warchief]
+# And what the owner asked for the day after (leads).  -- size=844x390 [only=jail,work,look,flat,lists,drawn,merchant,keepers,date,leads,tougher,troll,warchief]
 extends "audit.gd"
 
 const Check := preload("res://rules/town/savecheck.gd")
@@ -12,7 +12,7 @@ const Money := preload("res://rules/town/money.gd")
 
 
 func play() -> void:
-	for k: String in str(asked.get("only", "jail,work,look,flat,lists,drawn,merchant,keepers,date,leads,troll,warchief")).split(","):
+	for k: String in str(asked.get("only", "jail,work,look,flat,lists,drawn,merchant,keepers,date,leads,tougher,troll,warchief")).split(","):
 		await fresh()
 		await call(k)
 
@@ -308,6 +308,24 @@ func leads() -> void:
 		touch(home, false, 1)
 		await game(0.3)
 		ok("the thumb lifts, and nobody leads them on", R.dest == null and g.fights.Stick._march == null)
+
+
+# The goblin town grows with the party's stars, and the portal's page says so on its own level alone.
+func tougher() -> void:
+	var page := str(load("res://ui/real/map.gd").portal())
+	ok("the portal's page says the goblins grow", load("res://ui/real/tell.gd").t("portal.tougher") in page)
+	var had: Array = S().champs.map(func(c: Dictionary) -> float: return c.star)
+	var was := []
+	for stars: float in [1.0, 2.0, 3.0]:
+		await fresh()
+		for c: Dictionary in S().champs:
+			c.star = stars
+		g.Taps.act(g, "enter")
+		await rest(0.5)
+		var one: RefCounted = g.F.R.gobs.filter(func(o: RefCounted) -> bool: return o.k == "goblin")[0]
+		was.append([one.max, one.atk])
+	print("  a goblin's health and blow by stars: ", was)
+	ok("goblins are stronger at two stars, and again at three (%d champions, stars %s before)" % [had.size(), had], was[1][0] > was[0][0] and was[1][1] > was[0][1] and was[2][0] > was[1][0] and was[2][1] > was[1][1])
 
 
 # The Granary Troll, a smaller boss: each of his three moves comes to the picture as the rules have it, and his card has
