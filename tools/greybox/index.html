@@ -1509,8 +1509,8 @@
         stone: { url: window.MOSSY_STONE_GLB || 'mossy-stone.glb', wide: 0.4 },
       };
       // (the cared-for things, by the names of their models)
-      for (const [name, { wide, tall }] of Object.entries(DRESS.things))
-        PROPS[name] = { url: name + '.glb', wide, tall };
+      for (const [name, { wide, tall, tint }] of Object.entries(DRESS.things))
+        PROPS[name] = { url: name + '.glb', wide, tall, tint };
       PROPS.picket = { url: 'picket.glb' };
       PROPS['rose-gate'] = { url: 'rose-gate.glb', tall: 2.1 };
       for (const [name] of signSpots()) PROPS[name] = { url: name + '.glb', tall: SIGN.size };

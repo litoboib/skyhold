@@ -45,6 +45,8 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'),
     small: { tris: 1100, px: 256, off: 0.03 },
     // The same, with loaves and apples to keep round.
     baskets: { tris: 2000, px: 256, off: 0.03 },
+    // A bridge carved a finger deep: most of its shape is that.
+    carved: { tris: 3000, px: 256, off: 0.004 },
     // Knee-high at most, and dozens of them in view at once.
     stone: { tris: 120, px: 256, off: 0.1 },
     // Already as light as they should be (scripts/bake3d.py).
@@ -74,7 +76,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'),
                 ? 'prop'
                 : /^(pennants|flower-bush)/.test(n)
                   ? 'sticks'
-                  : /^(broken-fence|picket|wall-lamp|lantern-post|barrel|potted-shrub|sign-|sack|ladder|flat-rock|tall-rock)/.test(
+                  : /^(broken-fence|picket|wall-lamp|lantern-post|barrel|potted-shrub|sign-|sack|ladder|flat-rock|tall-rock|mooring-post)/.test(
                         n,
                       )
                     ? 'small'
@@ -82,7 +84,9 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'),
                       ? 'stone'
                       : n === 'baskets'
                         ? n
-                        : 'building';
+                        : n === 'milestone'
+                          ? 'carved'
+                          : 'building';
 
 // The largest a file may be: a little under the app's limit (tests/budget.test.js: 400 KB).
 const LIMIT = 390 * 1024;

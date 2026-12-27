@@ -325,6 +325,27 @@ export const DRESS = {
         [-45.5, 16, 2.6],
       ],
     },
+    // Milestones with the town's bridge carved on both faces, by the roads to the gates (the West Gate's
+    // has the Budget Inn's sign there). Toned down (tint) to the town's own stone.
+    milestone: {
+      tall: 0.9,
+      tint: 0.62,
+      spots: [
+        [44.25, 0.55, 0.2],
+        [-2.25, 51, 0.35],
+        [36.5, -38, -0.75],
+      ],
+    },
+    // Mooring posts by the River Gate: beside its road, by the rowing boat and in the loading yard.
+    'mooring-post': {
+      tall: 0.75,
+      spots: [
+        [53, -4, -0.3],
+        [50.75, 1.3, 0.3],
+        [49.75, -7, 0.2],
+        [48.75, 15.5, -0.4],
+      ],
+    },
     // Pennants strung over the streets from post to post, high enough to walk under.
     pennants: {
       wide: 5.2,
