@@ -145,6 +145,11 @@ const NAME = {
         }, {}),
       )})`,
     );
+  const big = all.reduce((o, { a }) => {
+    for (const k in a.troll) o[k] = (o[k] || 0) + a.troll[k];
+    return o;
+  }, {});
+  if (Object.keys(big).length) console.log(`(the Granary Troll: ${list(big)})`);
   const slashes = a =>
     a.asked.filter(q => q[1].id === 'c:sweep' && q[1].dir != null && q[2] === '').length;
   console.log(

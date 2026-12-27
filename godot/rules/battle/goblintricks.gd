@@ -19,6 +19,7 @@ const RaidCasts := preload("res://rules/battle/raidcasts.gd")
 const RaidFight := preload("res://rules/battle/raidfight.gd")
 const RaidHits := preload("res://rules/battle/raidhits.gd")
 const RaidMove := preload("res://rules/battle/raidmove.gd")
+const Troll := preload("res://rules/battle/troll.gd")
 ## Distances are in level units, times in seconds, angles in radians. (What each number does: js/goblintricks.js.)
 const TRICK := {
 	late = [0.4, 0.65],
@@ -43,6 +44,8 @@ static func own_trick(g: F.Body, dt: float, dazed: bool) -> bool:
 			return _kobold(g, dt, dazed)
 		"aim":
 			return _archer(g, dazed)
+		"troll":
+			return Troll.troll_step(g, dt, dazed)
 	return false
 
 
@@ -276,31 +279,36 @@ static func _archer(g: F.Body, dazed: bool) -> bool:
 			busy += 1
 	if busy >= A.most:
 		return false
-	var a := Kit.angle(g, foe)
-	var c := Num.cs(a)
-	var s := Num.sn(a)
-	var far := F.rdist(g, foe)
-	while far < A.far and DelveWalk.d_walk(g.x + c * (far + 10), g.y + s * (far + 10)):
-		far += 10
-	# Those who keep clear of red circles (step_out, the dash) see the line as a row of small ones.
-	var from := R.t
-	var end: float = R.t + A.time
-	var line := {}
-	var zones := []
-	var d := 0.0
-	while d < far + A.wide:
-		var x := g.x + c * d
-		var y := g.y + s * d
-		zones.append({
-			x = x, y = y, windup = {x = x, y = y, radius = A.wide, from = from, end = end, line = line}
-		})
-		d += A.wide * 0.8
-	g.aim = {a = a, far = far, x = g.x, y = g.y, from = from, end = end, zones = zones}
-	g.face = a
+	g.aim = line_along(g, Kit.angle(g, foe), F.rdist(g, foe), A)
+	g.face = g.aim.a
 	if not R.auto:
 		Hooks.emit("sound", "draw")
 	RaidCasts.teach("raid.teach.aimed")
 	return true
+
+
+## A red line from g at angle a, at least `far` long, on to the first wall or as far as by.far; it shows for by.time and
+## is by.wide to each side.
+static func line_along(g: F.Body, a: float, far: float, by: Dictionary) -> Dictionary:
+	var R := F.R
+	var c := Num.cs(a)
+	var s := Num.sn(a)
+	while far < by.far and DelveWalk.d_walk(g.x + c * (far + 10), g.y + s * (far + 10)):
+		far += 10
+	# Those who keep clear of red circles (step_out, the dash) see the line as a row of small ones.
+	var from := R.t
+	var end: float = R.t + by.time
+	var line := {}
+	var zones := []
+	var d := 0.0
+	while d < far + by.wide:
+		var x := g.x + c * d
+		var y := g.y + s * d
+		zones.append({
+			x = x, y = y, windup = {x = x, y = y, radius = by.wide, from = from, end = end, line = line}
+		})
+		d += by.wide * 0.8
+	return {a = a, far = far, x = g.x, y = g.y, from = from, end = end, zones = zones, wide = by.wide}
 
 
 ## The lines being aimed along, as rows of circles to keep out of.
@@ -314,7 +322,7 @@ static func line_zones() -> Array:
 
 ## Whether o stands on the line that is being aimed along (l: monster.aim).
 static func on_line(l: Dictionary, o: Variant) -> bool:
-	return Kit.on_strip(o, l, l.a, TRICK.aim.wide, l.far + 6)
+	return Kit.on_strip(o, l, l.a, l.wide, l.far + 6)
 
 
 static func _loose(g: F.Body) -> void:
@@ -327,6 +335,7 @@ static func _loose(g: F.Body) -> void:
 	R.fx.append({
 		k = "arrow", x = l.x, y = l.y, x2 = l.x + Num.cs(l.a) * l.far, y2 = l.y + Num.sn(l.a) * l.far, t = 0.18, n = 3
 	})
+	Hooks.emit("fx", "lunge", g, {x = l.x + Num.cs(l.a) * l.far, y = l.y + Num.sn(l.a) * l.far})
 	if not R.auto:
 		Hooks.emit("sound", "loosed")
 	# (Whoever is dashing: where they are going to, as with a circle.)

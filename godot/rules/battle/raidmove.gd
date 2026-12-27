@@ -33,11 +33,11 @@ static func _wake(g: F.Body, woke: Array[F.Body]) -> void:
 
 
 ## Monster w has noticed the party: it wakes with its own pack, and any sleeping monster within RAID.packCall of one
-## of them joins in. (Bosses and dungeon-break waves wake their whole camp.)
+## of them joins in. (Bosses and dungeon-break waves wake their whole camp; a mini boss only those who stand near.)
 static func raid_wake(w: F.Body) -> void:
 	var R := F.R
 	var woke: Array[F.Body] = []
-	var whole := w.boss or w.pack < 0 or R.mode == "defense"
+	var whole := not w.mini and (w.boss or w.pack < 0 or R.mode == "defense")
 	for g in R.gobs:
 		if (
 			g.camp == w.camp and (whole or g.pack == w.pack)

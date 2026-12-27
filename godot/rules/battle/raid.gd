@@ -36,6 +36,8 @@ static func _start_town(L: float, mist: Variant) -> void:
 	var map := RaidMap.level_map(L)
 	if mist != null:
 		TownWalls.no_walls(map)  # (the Mist keeps the land, not the houses)
+		for k: Dictionary in map.camps:
+			k.erase("mini")  # (nor the Granary, so no troll lives there)
 	start_battle({
 		mode = "raid", L = L, map = map, mist = mist,
 		mon = {
@@ -237,7 +239,8 @@ static func _camp(k: Dictionary, map: Dictionary, cfg: Dictionary, gobs: Array[F
 	var sizes := RaidMap.pack_sizes(k)
 	var spots := RaidMap.pack_spots(map, k, maxi(1, sizes.size()))
 	var places := []  # [which pack, which seat in it]
-	if k.get("boss"):
+	var mini: bool = k.get("mini", 0) != 0  # (a boss too, a smaller one: troll.gd)
+	if k.get("boss") or mini:
 		places.append([-1, 0])
 	for i in sizes.size():
 		for seat in int(sizes[i]):
@@ -250,8 +253,10 @@ static func _camp(k: Dictionary, map: Dictionary, cfg: Dictionary, gobs: Array[F
 		var at := TownWalls.seat_at(map, P, a, r)
 		# Each monster is one kind from its family's roster, with its own health, attack, armor, speed, attack rate and reach.
 		var g := F.Body.new()
-		g.k = fam.boss if boss else Combat.roll_kind(fam)
+		g.k = fam.mini if boss and mini else fam.boss if boss else Combat.roll_kind(fam)
 		var K := Combat.kind_of(g)
+		# What a boss is above its kind; a mini boss's kind says it all.
+		var big: Dictionary = cfg.boss if boss and not mini else {hp = 1.0, atk = 1.0}
 		g.x = at.x
 		g.y = at.y
 		g.hx = at.x
@@ -260,9 +265,9 @@ static func _camp(k: Dictionary, map: Dictionary, cfg: Dictionary, gobs: Array[F
 		g.wing = (gobs.size() % 3) - 1
 		g.captain = gobs.size() % 9 == 0
 		g.agi = Combat.agi_of(g.k, M.name)
-		g.hp = M.hp * (cfg.boss.hp if boss else 1.0) * K.get("hp", 1.0)
+		g.hp = M.hp * big.hp * K.get("hp", 1.0)
 		g.max = g.hp
-		g.atk = M.atk * (cfg.boss.atk if boss else 1.0) * K.get("atk", 1.0)
+		g.atk = M.atk * big.atk * K.get("atk", 1.0)
 		g.def = Num.jsround(M.def * K.get("def", 1.0))
 		g.spd = M.spd * (0.8 if boss else 0.9 + Dice.rand() * 0.2) * K.get("spd", 1.0)
 		g.mcd = M.cd * K.get("cd", 1.0)
@@ -270,6 +275,7 @@ static func _camp(k: Dictionary, map: Dictionary, cfg: Dictionary, gobs: Array[F
 		g.camp = k.i
 		g.spawnAt = k.get("at", 0.0)
 		g.boss = boss
+		g.mini = boss and mini
 		g.cd = Dice.rand()
 		g.wob = Dice.rand() * 6
 		gobs.append(g)

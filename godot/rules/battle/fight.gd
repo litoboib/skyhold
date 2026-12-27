@@ -134,6 +134,7 @@ class Body:
 	var k := ""  # its kind (Tables.MONSTER)
 	var family := ""  # in the Mist, where two meet; else R.mon
 	var boss := false
+	var mini := false  # a boss too, a smaller one (troll.gd)
 	var captain := false
 	var camp := 0
 	var pack := -1
@@ -169,6 +170,10 @@ class Body:
 	var lurk := 0.0
 	var aim: Variant = null  # the line it aims along
 	var aimNext := NAN  # when it aims next (aimAt there)
+	var next := {}  # when the troll may do each of his moves again
+	var act := ""  # the move he is at: slam, sack, charge
+	var thrown := false
+	var charge: Variant = null  # his run: {hit, left}
 	var gateT := 0.0
 	var breach := false
 	var risen := false
@@ -196,6 +201,7 @@ class Body:
 		gash = null
 		windup = null
 		aim = null
+		charge = null
 		dots = []
 		ails = []
 		hots = []
@@ -270,6 +276,7 @@ class Battle:
 	var fog: Fog = null
 	var chests := []
 	var haul := 0.0
+	var spoils := 0  # finds more for the win (troll.gd)
 	var trail: Variant = null
 	var formed := 0
 	var fightWas := false

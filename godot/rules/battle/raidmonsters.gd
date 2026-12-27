@@ -19,6 +19,13 @@ const RaidNews := preload("res://rules/battle/raidnews.gd")
 const SupportSkills := preload("res://rules/battle/supportskills.gd")
 
 
+## A warning locks onto a point. Moving out works even without a dash. (Not over the news of a death, nor after it: by
+## then the circle has gone off.)
+static func warn_circle() -> void:
+	if not RaidNews.fell_up(F.R):
+		RaidFight.raid_toast(Text.t("raid.circle"))
+
+
 static func _bleed_on(g: F.Body, dt: float) -> void:
 	for d: Dictionary in g.dots.duplicate():
 		d.left -= dt
@@ -114,10 +121,7 @@ static func _wind_up(g: F.Body, t: F.Body) -> void:
 	}
 	g.warned = true
 	if not R.auto:
-		# A warning locks onto a point. Moving out works even without a dash. (Not over the news of a death, nor after it: by
-		# then the circle has gone off.)
-		if not RaidNews.fell_up(R):
-			RaidFight.raid_toast(Text.t("raid.circle"))
+		warn_circle()
 		Hooks.emit("sound", "warn")
 
 
@@ -126,11 +130,12 @@ static func _strike(g: F.Body, t: F.Body, slow: float) -> void:
 	var CRIT: Dictionary = Tables.RAID.crit
 	var K := Combat.kind_of(g)
 	if not g.rng:
-		Hooks.emit("fx", "lunge", g, t)
+		pass
 	elif K.get("shot") == "bolt":
 		R.fx.append({k = "bolt", x = g.x, y = g.y, x2 = t.x, y2 = t.y, t = 0.22, col = K.get("sc", "#b07cff")})
 	else:
 		R.fx.append({k = "arrow", x = g.x, y = g.y, x2 = t.x, y2 = t.y, t = 0.18, n = 1})
+	Hooks.emit("fx", "lunge", g, t)
 	var hard: bool = not R.debuff.get("Silence", 0.0) > 0 and Dice.rand() < CRIT.foe
 	RaidHits.raid_hurt_unit(t, Kit.monster_blow(g, CRIT.foeBlow if hard else 1.0), g)
 	# Some monsters' hits leave an ailment (a dire wolf's bite may make them bleed).
@@ -199,7 +204,7 @@ static func monster_step(g: F.Body, alive: Array, dt: float) -> void:
 	if d > RaidFight.reach_of(g):
 		_close_on(g, t, d, slow, dt)
 	elif g.cd <= 0:
-		if R.ex and not t.clone and (g.boss or (g.captain and not g.warned)):
+		if R.ex and not t.clone and ((g.boss and not g.mini) or (g.captain and not g.warned)):
 			_wind_up(g, t)
 		else:
 			_strike(g, t, slow)

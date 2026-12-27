@@ -472,6 +472,10 @@ const played = (seed, kind, how, look = -9) => {
       on(n, fn);
       return fn;
     });
+  // (How often the Granary Troll did what, so that the check can say what it has seen.)
+  const troll = {},
+    big = { act: null, daze: 0, hp: 0 },
+    did = k => (troll[k] = (troll[k] || 0) + 1);
   const met = [],
     marks = new WeakSet();
   let last = 0;
@@ -531,6 +535,16 @@ const played = (seed, kind, how, look = -9) => {
             marks.add(f);
             note('mark')([f.k, f.as, f.col, f.el, f.foe ? 'foe' : ''].map(v => v || '').join());
           }
+        const g = r.gobs.find(isTroll);
+        if (g) {
+          const act = g.charge ? 'run' : g.aim ? 'charge' : g.windup ? g.act : null,
+            daze = g.daze || 0;
+          if (act !== big.act && act) did(act);
+          if (daze > big.daze) did(big.act === 'run' ? 'crash' : 'stuck');
+          if (daze && g.hp < big.hp) did('blow while down');
+          if (g.dead && big.hp > 0) did('fell');
+          Object.assign(big, { act, daze, hp: g.hp });
+        }
         steps.push(picture());
         if (i % (how.clock ? 20 : 250) === 0) said.push([i, JSON.parse(JSON.stringify(glance()))]);
         if (Math.abs(i - look) < 3) shown.push([i, everybody()]);
@@ -542,7 +556,7 @@ const played = (seed, kind, how, look = -9) => {
   });
   void quiet;
   const tale = {
-    ...{ kind, how, before, set, asked, steps, said, heard, shown, look, seed },
+    ...{ kind, how, before, set, asked, steps, said, heard, shown, look, seed, troll },
     end: {
       over: r.over,
       won: !!r.won,

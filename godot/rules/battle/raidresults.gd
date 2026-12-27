@@ -96,7 +96,7 @@ static func _dungeon_finish(win: bool) -> void:
 	if win:
 		S.gear += 1
 		S.pop += 2
-		for i in int(RAID.drops if town else 1.0):
+		for i in int(RAID.drops if town else 1.0) + R.spoils:  # (spoils: troll.gd)
 			loot += Inventory.drop(L)
 		if town:
 			S.liberated = S.get("liberated", 0.0) + 1

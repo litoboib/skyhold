@@ -16,6 +16,7 @@ const ClassSkills := preload("res://rules/battle/classskills.gd")
 const GoblinTricks := preload("res://rules/battle/goblintricks.gd")
 const RaidFight := preload("res://rules/battle/raidfight.gd")
 const RaidMove := preload("res://rules/battle/raidmove.gd")
+const Troll := preload("res://rules/battle/troll.gd")
 const FindLast := preload("res://rules/battle/findlast.gd")
 const Pack := preload("res://rules/battle/pack.gd")
 const Mist := preload("res://rules/battle/mist.gd")
@@ -56,7 +57,7 @@ static func raid_hurt_gob(g: F.Body, d: float, u: F.Body, kind: String) -> void:
 				Hooks.emit("sound", "linked")
 		g.lastHit = {u = u, at = R.t}
 	if kind == "" or kind == "crit":
-		d = GoblinTricks.past_shield(g, d, u)
+		d = GoblinTricks.past_shield(g, d, u) * Troll.open_to(g)
 	SelfHeal.leech_hit(u, g, d, kind)
 	g.hp -= d
 	g.hitT = 0.15
@@ -93,6 +94,7 @@ static func _slain(g: F.Body, u: F.Body) -> void:
 				Mist.note(R, Text.t("raid.mist.found", {item = Inventory.grade_name(gear)}))
 		if g.boss:
 			Mist.note(R, Text.t("trip.slew", {name = Combat.kind_of(g).n}))
+	Troll.troll_fell(g)
 	ClassSkills.raise_by_chance(u, g)
 	R.fx.append({k = "puff", x = g.x, y = g.y, t = 0.5})
 	Hooks.emit("fx", "burst", g.x, g.y, _fxcol(g), 26 if g.boss else 9, 120 if g.boss else 70)
