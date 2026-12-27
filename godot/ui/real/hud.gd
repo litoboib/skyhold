@@ -365,7 +365,7 @@ static func foe(g: F.Body) -> Dictionary:
 		rows.append([t("mon.inflict"), t("mon.inflictV", {ail = Tables.AILMENTS[K.inflict[0]].n, p = roundf(K.inflict[1] * 100)})])
 	var name: String = g.elite if g.elite else K.get("n", "") if K.get("n") else fam.n
 	return {
-		title = "%s %s%s%s" % [K.e if K.get("e") else fam.e, name, " · ◆ " + J.num(g.crystals) if R.mist and g.crystals else "", " 👑" if g.boss else ""],
+		title = "%s %s%s%s" % [K.e if K.get("e") else fam.e, name, " · ◆ " + J.num(g.crystals) if R.mist and g.crystals else "", " 👑" if g.boss and not g.mini else ""],
 		sub = C.bare(sub), hp = maxf(0, g.hp), max = g.max, rows = rows,
 	}
 

@@ -91,6 +91,8 @@ func _draw() -> void:
 		var said: Array = [[h.t, Color.WHITE if h.get("you") else (Color("f6e6c8") if h.get("door") else Color("c4e2f2"))]]
 		if h.get("post"):
 			said.append(["[%s]" % h.post, Color("e8c08a")])
+		if not h.t:
+			said.pop_front()  # (known by their post alone)
 		var wide := 0.0
 		for s: Array in said:
 			wide = maxf(wide, f.get_string_size(s[0], HORIZONTAL_ALIGNMENT_LEFT, -1, px).x)
