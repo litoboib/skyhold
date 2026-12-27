@@ -584,7 +584,17 @@ module.exports = {
       await intoTown(page);
       // (The single file has no models: there the drawn trader stands by the cart.)
       if (process.env.TEST_DIST) return noErrors(page);
-      await page.waitForFunction(() => SQ.keepers.some(p => p.k.model === 'npc-merchant'));
+      // (Your champion comes into town within his sight, so by day he waves at once: at whatever hour
+      // this runs, that greeting is seen here, and is over before he is looked at from afar.)
+      await page.evaluate(() => {
+        const noon = new Date(worldNow());
+        noon.setHours(12);
+        S.hapT = +noon;
+        setWorld(+noon);
+      });
+      await page.waitForFunction(() =>
+        SQ.keepers.some(p => p.k.model === 'npc-merchant' && p.act.hello.isRunning()),
+      );
       const seen = await page.evaluate(() => {
         const p = SQ.keepers.find(p => p.k.model === 'npc-merchant'),
           { x, z } = p.holder.position,
@@ -605,6 +615,7 @@ module.exports = {
               waves: p.act.hello.isRunning(),
             };
           };
+        p.mixer.update(p.act.hello.getClip().duration + 1); // (the greeting ends)
         return {
           far: visit(5.5, 12),
           near: visit(3.5, 12),

@@ -26,6 +26,12 @@ export const PACKS = {
     rigged: true,
     clips: ['Running', 'Walking', 'Charged_Spell_Cast_1', 'Dead', 'Idle_9'],
   },
+  goblin: {
+    kb: 347,
+    tris: 4900,
+    rigged: true,
+    clips: ['Running', 'Walking', 'Dead', 'Idle', 'Right_Hand_Sword_Slash'],
+  },
   'granary-troll': {
     kb: 395,
     tris: 9996,

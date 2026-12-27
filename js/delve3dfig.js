@@ -77,6 +77,8 @@ export function d3MakeFig(o, mon) {
     f.act = pp.act;
     f.act.idle.play();
     f.cur = 'idle';
+    // (Not all of a band breathing as one.)
+    if (mon) f.mixer.setTime(Math.random() * 2);
     g.add(pp.o);
   } else {
     have(T3.chars);

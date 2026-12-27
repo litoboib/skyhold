@@ -477,7 +477,13 @@ export const MONSTER = {
     inflict: ['chill', 0.35],
   },
   // Goblins
-  goblin: { n: 'Goblin', e: '👺', d: 'Small, mean and never alone.' },
+  // (The other goblins keep the family's body until each has a model of its own.)
+  goblin: {
+    n: 'Goblin',
+    e: '👺',
+    look: { pack: 'goblin', tall: 0.95 },
+    d: 'Small, mean and never alone.',
+  },
   kobold: {
     agi: 20,
     n: 'Kobold',
