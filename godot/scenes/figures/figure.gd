@@ -27,6 +27,10 @@ var body: Node3D
 var _player: AnimationPlayer
 var _clips := {}
 var _now := ""
+var _copies: Array = []
+var _full: Mesh
+var _shadow: MeshInstance3D
+static var _armed := {}
 var _solid: Array[MeshInstance3D] = []
 var _over := Vector4.ONE  # what tint() and gleam() said last, and to how many paints
 var _gleam := Vector3.ZERO
@@ -96,10 +100,10 @@ func setup_model(path: String, clips: Dictionary, size: float, up: float, bright
 
 ## A monster with a model of its own, so many times as tall as a champion. rig: its size and moves (Models.rigs()).
 ## arms: what it holds (OwnArms.of()).
-func setup_own(kind: String, rig: Dictionary, size: float, arms := []) -> void:
+func setup_own(kind: String, rig: Dictionary, size: float, arms := [], crowd := false) -> void:
 	fights = true
 	_big = size
-	_own({arms = arms}, kind, rig)
+	_own({arms = arms, crowd = crowd}, kind, rig)
 	body.scale = Vector3.ONE * size
 	_ready_to_move(randf() * 2)
 
@@ -162,6 +166,8 @@ func _own(c: Dictionary, kind: String, rig: Dictionary) -> void:
 	for m in _solid:
 		_wear(m, {picture = (m.mesh.surface_get_material(0) as BaseMaterial3D).albedo_texture})
 	var skin := _solid[0].skin
+	if c.get("crowd") and _solid.size() == 1:
+		_copies = CrowdMesh.load_for(kind, _solid[0].mesh)
 	var hands := {main = _hand(HANDS.main), off = _hand(HANDS.off)}
 	for a: Dictionary in c.get("arms", []):
 		_in_hand.append([a.mesh, hands[a.hand], lies(a), a.picture])
@@ -359,13 +365,52 @@ func _finish(casts: bool) -> void:
 			s.skeleton = s.get_path_to(bones)
 		return
 	var first := _solid[0]
+	if _copies and _in_hand:
+		# Each packed goblin kind has a fixed loadout. Share its geometry,
+		# while every fighter still has its own skeleton and paints.
+		if not _armed.has(first.mesh):
+			_armed[first.mesh] = []
+			_arm_copies(first)
+		_copies = _armed[first.mesh]
 	if _solid.size() > 1 or _in_hand:
 		_join(first)
 	var what: Dictionary = _whats[first]
 	what.casts = casts
 	first.layers = Paint.MAIN | Paint.SHADE if casts else Paint.MAIN
 	_paint(first, what)
+	if _copies and casts:
+		_full = first.mesh
+		_shadow = MeshInstance3D.new()
+		_shadow.mesh = _copies[0]
+		_shadow.skin = first.skin
+		_shadow.transform = first.transform
+		_shadow.layers = Paint.SHADE
+		_shadow.material_override = first.material_override
+		first.get_parent().add_child(_shadow)
+		_shadow.skeleton = _shadow.get_path_to(bones)
+		_shadow.visible = false
 	_whats.clear()
+
+
+func has_crowd_mesh() -> bool:
+	return _shadow != null
+
+
+## Up close the original draws into both views again. Elsewhere even a
+## full-sized body can use a simpler shadow, with the same melt and pose.
+func crowd_detail(small: bool, near_party: bool) -> void:
+	var main := _solid[0]
+	main.mesh = _copies[1] if small else _full
+	main.layers = Paint.MAIN | Paint.SHADE if near_party else Paint.MAIN
+	_shadow.visible = not near_party
+
+
+func _arm_copies(first: MeshInstance3D) -> void:
+	for mesh: Mesh in _copies:
+		var j := Joined.new()
+		j.add(mesh, Transform3D.IDENTITY, _whats[first].picture, Vector4.ONE, false)
+		_add_hands(first, j)
+		_armed[first.mesh].append(j.mesh())
 
 
 # (No shadow falls on a champion: they must stand out wherever they are.)
@@ -386,12 +431,7 @@ func _join(first: MeshInstance3D) -> void:
 		# (Each part is stored in a measure of its own, which its skin undoes: all go into the first one's.)
 		var fit := first.skin.get_bind_pose(0).affine_inverse() * m.skin.get_bind_pose(0)
 		j.add(m.mesh, fit, _whats[m].get("picture"), _whats[m].get("tint", Vector4.ONE), m in _held)
-	for h in _in_hand:
-		var bone := bones.find_bone(h[1])
-		for i in first.skin.get_bind_count():
-			if first.skin.get_bind_bone(i) == bone or first.skin.get_bind_name(i) == h[1]:
-				j.add(h[0], first.skin.get_bind_pose(i).affine_inverse() * (h[2] as Transform3D), h[3], Vector4.ONE, true, i)
-				break
+	_add_hands(first, j)
 	first.mesh = j.mesh()
 	for m in _solid:
 		if m != first:
@@ -399,6 +439,15 @@ func _join(first: MeshInstance3D) -> void:
 	_solid = [first]
 	_held.clear()
 	_whats[first] = {joined = j.pictures}
+
+
+func _add_hands(first: MeshInstance3D, j: Joined) -> void:
+	for h in _in_hand:
+		var bone := bones.find_bone(h[1])
+		for i in first.skin.get_bind_count():
+			if first.skin.get_bind_bone(i) == bone or first.skin.get_bind_name(i) == h[1]:
+				j.add(h[0], first.skin.get_bind_pose(i).affine_inverse() * (h[2] as Transform3D), h[3], Vector4.ONE, true, i)
+				break
 
 
 # Champions move under the game's control: the hips keep their height but not any drift over the ground.

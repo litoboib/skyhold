@@ -455,3 +455,51 @@ A separate headless sweep moved the camera and light together along a curved pat
 This pass repeated the standing comparisons at all three sizes and timed opening and movement only at 844×390. I did not time a fresh shader cache again, profile a hardware GPU, play beyond level 1 or measure sustained combat. No changes to fighters, lighting quality, game rules or assets.
 
 The follow-up passed `npm run lint`, `npm run types`, `npm run format:check`, Godot core (400/400), files (39/39 plus the death note) and every battle comparison listed above, including the 99,200-step trip.
+
+## Level 1 goblin crowd
+
+Based on `claude/godot-scenes` at `486472ee`. The 20-goblin group fell from 222,224 to 141,646 triangles (36% less). The entire frame fell from 318,646 to 238,068 (25% less). Draws were unchanged. **No real phone was tested.**
+
+### Measuring the fighters
+
+Godot 4.8 stable, Compatibility renderer, Linux software rendering at 844×390, High, normal 45° battle camera. I staged fixed positions in the battle renderer using the previous seed 11 level 1 recording. This isolates the cost of visible fighters from the AI's choice of path. Three champions stand at y = 780, x = 395, 460 and 525. Each row of five starts at x = 336 in steps of 62. Rows start at y = 600 in steps of 44. The columns are goblin, archer, shaman, powder goblin and knight. All were awake, targeting a champion, and in view. There was no change to the battle rules.
+
+At each stop I measured the frame, then excluded only the goblins' shadow layers and finally their bodies too. The differences include the equipment they carry. Champions and scenery remain in the frame throughout. Each cell is **draws / triangles**.
+
+| Awake | Original bodies | Original shadows | Lighter shadows alone | Final bodies | Final shadows | Whole frame before → after  |
+| ----- | --------------- | ---------------- | --------------------- | ------------ | ------------- | --------------------------- |
+| 5     | 6 / 27,778      | 6 / 27,778       | 6 / 8,750             | 6 / 19,098   | 6 / 8,750     | 43 / 151,966 → 43 / 124,258 |
+| 10    | 12 / 55,556     | 12 / 55,556      | 12 / 17,500           | 12 / 26,536  | 12 / 17,500   | 55 / 207,526 → 55 / 140,450 |
+| 20    | 24 / 111,112    | 24 / 111,112     | 24 / 35,000           | 24 / 76,244  | 24 / 65,402   | 79 / 318,646 → 79 / 238,068 |
+
+The shadow-only experiment kept all bodies original. Its 20-goblin frame used 242,534 triangles. In the final pass eight nearby goblins kept full shadows as well as full bodies. Medium matched High for the crowd counts. Low drew zero shadow triangles and used 44 draws / 131,089 triangles for the full 20-goblin frame.
+
+### Detail, animation and cost
+
+- The bake reads the five unpacked GLBs from the game's packs before texture splitting. It writes compact lists of original corners and new triangles. Godot matches corners by position and UV to recover the original normals, bones and weights even if import reordered vertices. The meshes share the skeleton, paints and animations. Held items keep the same geometry. Each lighter body has 1,998–2,000 triangles and each shadow 1,090–1,100 before equipment.
+- Within 100 map units of a living champion on entry the original model draws both passes. Farther away the shadow is light. The body is light if its projected height is under 42 pixels or more than five live monsters are in sight. At 80 units it returns to full detail and stays full until out of view. The warchief, Granary Troll and champions have no reduced variants.
+- All five types together up close matched the original RGB screenshot exactly. At 81 → 80 → 81 → 79 → 58 units the test goblin including its dagger drew 2,530 → 5,432 → 5,432 → 5,432 → 5,432 body triangles. I saw no distracting jump at normal size. Some distant edges and shadows differ. This is a discrete switch, so it can be seen in a frame comparison.
+- Off-screen animation already defers advances. I kept the existing rate and made the first visible frame catch up immediately. After ten steps out of view an ordinary goblin had 0.45 seconds pending and zero on return. The three crowd counts and screenshots stayed unchanged after that step.
+- Five generated files total **328,584 bytes** before packaging. No new textures. At 20 goblins the renderer reported 15,948,486 → 17,854,194 bytes of buffers (**+1,905,708 bytes**, about 1.82 MiB) with 24,250,401 bytes of textures in both. This is a renderer counter rather than a measurement of phone memory. No mobile export, frame-rate claim or sustained combat test.
+
+### Standing views and limits
+
+Fresh seed 11 recording from `tools/godot-check/scenes/halls.js` on the branch above. Each cell gives draws / triangles, identical before and after. All 27 RGB screenshot pairs matched. The standing script clears enemies at line 41. Changing goblin models cannot lower these counts. I stopped at the fighter changes to preserve the full champions and scenery. The worst view is 19,309 triangles over budget. All 27 meet the 40-draw target and 15 meet both targets.
+
+| Spot   | 640×360     | 844×390     | 840×640     |
+| ------ | ----------- | ----------- | ----------- |
+| Ruin A | 36 / 81,675 | 36 / 83,747 | 34 / 79,666 |
+| Ruin B | 28 / 76,562 | 28 / 78,588 | 28 / 74,562 |
+| Tent A | 30 / 70,681 | 33 / 73,316 | 29 / 65,209 |
+| Tent B | 32 / 71,675 | 32 / 88,137 | 31 / 66,258 |
+| Yard A | 29 / 72,825 | 29 / 78,161 | 28 / 64,883 |
+| Yard B | 32 / 88,087 | 32 / 90,158 | 32 / 85,232 |
+| Heap A | 35 / 85,448 | 35 / 87,518 | 31 / 83,414 |
+| Heap B | 32 / 89,697 | 32 / 99,309 | 30 / 81,098 |
+| Hall   | 36 / 77,661 | 38 / 79,666 | 34 / 72,055 |
+
+### Checks
+
+- Godot 4.8 and JavaScript matched at every step in town (20 fights, 110,953 steps), stick (3), defense (3), street (3), Mist (5), timed trips (2) and the seven-day trip (1, 99,200 steps). Core matched 400/400 and 10,000 dice. The file checks passed 39/39 plus the death note.
+- Lint, types and format checks passed. The full bake reproduced all five binaries byte for byte. A browser town timeout under load cleared on an isolated retry. Godot checks used a writable home directory after the initial sandbox path failed.
+- The separate full `npm test` suite was started and was still running when these measurements were recorded.
