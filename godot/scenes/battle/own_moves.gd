@@ -5,10 +5,15 @@ class_name OwnMoves
 
 ## How far its feet go in a second of its walk and its run, its blow (`from` seconds into the clip, `pace` times as
 ## fast, for `time` seconds) and its fall. bow: it carries one, and its `shoot` clip is held at that moment while it aims
-## and as it shoots.
+## and as it shoots. chant: where its `chant` clip is as a chant begins, once its hands are up, and as it ends. crouch: how
+## far into its `crouch` clip the powder goblin curls up on its circle, its keg on top.
 const MOVES := {
 	"goblin": {walk = 0.8, run = 2.3, blow = {from = 0.36, pace = 1.3, time = 0.5}, fall = {from = 1.0, pace = 1.6}},
 	"goblin-archer": {walk = 0.8, run = 2.3, blow = {from = 0.45, pace = 0.0, time = 0.5}, fall = {from = 1.0, pace = 1.6}, bow = true},
+	"goblin-powder": {walk = 0.8, run = 2.3, blow = {from = 0.36, pace = 1.3, time = 0.5}, fall = {from = 1.0, pace = 1.6}, crouch = 1.3},
+	"goblin-shaman": {walk = 0.8, run = 2.3, blow = {from = 1.05, pace = 1.3, time = 0.5}, fall = {from = 1.0, pace = 1.6}, chant = [0.4, 1.3, 2.4]},
+	"goblin-knight": {walk = 0.9, run = 2.6, blow = {from = 0.45, pace = 1.2, time = 0.5}, fall = {from = 1.0, pace = 1.6}},
+	"goblin-warchief": {walk = 1.3, run = 3.7, blow = {from = 0.7, pace = 1.6, time = 0.6}, fall = {from = 1.0, pace = 1.6}},
 }
 const RUNS := 1.5  ## from this many times its walk it runs
 const LEAN := {dazed = -0.16, pace = 9.0}
@@ -19,6 +24,14 @@ const TROLL := {
 	throw = [[0.0, 0.5], [0.25, 1.2], [0.6, 2.75], [1.0, 4.0]],
 	roar = [[0.0, 0.0], [0.5, 0.65], [1.0, 1.05]],
 }
+## The warchief's, the same way (js/warchiefview.js). THROUGH: how fast the clip goes on once the blow has landed, and for
+## how long.
+const CHIEF := {
+	attack = [[0.0, 0.1], [0.4, 0.6], [0.85, 0.78], [1.0, 1.1]],
+	sweep = [[0.0, 0.05], [0.5, 0.45], [0.85, 0.62], [1.0, 0.95]],
+	horn = [[0.0, 0.6], [0.2, 1.5], [1.0, 2.2]],
+}
+const THROUGH := {pace = 1.0, time = 0.55}
 const BLOW := {from = 0.9, pace = 1.7, time = 0.75}
 const PACE := {walk = 0.75, run = 2.0}
 const STUCK := {at = 2.2, up = 0.5}  ## his fists stay at `at`, and he rises in the last `up` seconds
@@ -28,9 +41,42 @@ static func is_troll(g: Dictionary) -> bool:
 	return Fray.kind_of(g).get("trick", "") == "troll"
 
 
+static func is_chief(g: Dictionary) -> bool:
+	return Fray.kind_of(g).get("trick", "") == "chief"
+
+
+## Keeps in `blow` what the warchief strikes at, and when it lands: {what, end, heads}.
+static func strike(g: Dictionary, blow: Dictionary) -> void:
+	var z: Variant = g.get("cast") if g.get("cast") else g.get("windup")
+	if not z:
+		return
+	blow.end = z.end
+	if g.get("cast"):
+		blow.what = "horn"
+		blow.heads = atan2(g.tgt.y - g.y, g.tgt.x - g.x) if g.get("tgt") else blow.get("heads", Fray.num(g, "face"))
+	else:
+		blow.what = "attack" if z.get("half") == null else "sweep"
+		blow.heads = atan2(z.y - g.y, z.x - g.x) if z.get("half") == null else z.half
+
+
+## Whether he is at it, or it is still going through before he stands up again.
+static func striking(g: Dictionary, blow: Dictionary) -> bool:
+	if g.get("cast") or g.get("windup"):
+		return true
+	var since: float = Fray.R.t - blow.get("end", -9.0)
+	return since >= 0 and since <= THROUGH.time and blow.what != "horn"
+
+
+static func _chief(g: Dictionary, blow: Dictionary) -> Dictionary:
+	var z: Variant = g.get("cast") if g.get("cast") else g.get("windup")
+	if z:
+		return {what = blow.what, at = _along(CHIEF[blow.what], Fray.unit((Fray.R.t - z.from) / (z.end - z.from)))}
+	return {what = blow.what, at = CHIEF[blow.what][-1][1] + (Fray.R.t - blow.end) * THROUGH.pace}
+
+
 ## Which clip it plays now: {what, speed}, or {what, at} for one held at a moment of it. speed: how fast it goes over
-## the ground, in 3D units a second.
-static func now(g: Dictionary, pack: String, want: String, speed: float) -> Dictionary:
+## the ground, in 3D units a second. blow: what strike() keeps.
+static func now(g: Dictionary, pack: String, want: String, speed: float, blow := {}) -> Dictionary:
 	if is_troll(g):
 		return _troll(g, want)
 	var its: Dictionary = MOVES.get(pack, {})
@@ -38,10 +84,17 @@ static func now(g: Dictionary, pack: String, want: String, speed: float) -> Dict
 		return {what = want, speed = 1.0}
 	if g.dead:
 		return {what = "death", speed = its.fall.pace, from = its.fall.from}
+	if is_chief(g) and striking(g, blow):
+		return _chief(g, blow)
+	if its.has("crouch") and g.get("fuse") and g.get("windup"):
+		return {what = "crouch", at = its.crouch * Fray.unit((Fray.R.t - g.windup.from) / 0.5)}
+	if its.has("chant") and g.get("cast"):
+		var q: float = (Fray.R.t - g.cast.from) / (g.cast.end - g.cast.from)
+		return {what = "chant", at = _along([[0.0, its.chant[0]], [0.2, its.chant[1]], [1.0, its.chant[2]]], q)}
 	var since: float = Fray.R.t - Fray.num(g, "lgAt", -9)
 	var bow: bool = its.get("bow", false)
 	if since < its.blow.time or (bow and Fray.yes(g.get("aim"))):
-		return {what = "shoot" if bow else "attack", at = its.blow.from + since * its.blow.pace}
+		return {what = "shoot" if Fray.num(g, "rng") > 0 else "attack", at = its.blow.from + since * its.blow.pace}
 	if want != "walk":
 		return {what = "idle", speed = 1.0}
 	var k := "run" if speed > its.walk * RUNS else "walk"

@@ -15,8 +15,9 @@ var ringed := false
 var _battle: BattleView
 var _figure: Figure
 var _beast: Beast
-static var _bow_made: Mesh
-var _pack := ""  # a monster's own model
+var _pack := ""
+var _horn: Array[Array] = []  # [what he holds, whether only while he blows his horn]
+var _blow := {}  # the warchief's last: {what, end, heads}  # a monster's own model
 var _sway := 0.0
 var _size := 1.0
 var _was := Vector2.ZERO
@@ -40,23 +41,6 @@ var _crown: MeshInstance3D
 var _flow: Node3D
 var _flows := 0.0
 var _lean := Node3D.new()  # what bows and lies down; the ring stays on the ground
-
-
-# A goblin's bow: a bent stick and its string, in the plane of a hand that holds it (along y the way the arm points,
-# along z the thumb), one shape for all of them.
-static func _bow_shape() -> Mesh:
-	if not _bow_made:
-		var s := Shapes.new()
-		var ends := [Vector2(-0.13, 0.4), Vector2(0, 0.22), Vector2(0.04, 0), Vector2(0, -0.22), Vector2(-0.13, -0.4)]
-		var rod := func(p: Vector2, q: Vector2, r: float, c: Color) -> void:
-			var from := Vector3(0, p.x, p.y)
-			var way := Vector3(0, q.x, q.y) - from
-			s.add(Shapes.tube(r, r, way.length(), 5), c, Transform3D(Basis(Quaternion(Vector3.UP, way.normalized())), from + way / 2))
-		for i in range(1, ends.size()):
-			rod.call(ends[i - 1], ends[i], 0.022, Color(0.3, 0.17, 0.08))
-		rod.call(ends[0], ends[4], 0.006, Color(0.75, 0.7, 0.55))
-		_bow_made = s.mesh()
-	return _bow_made
 
 
 static func by_hex(hex: int) -> Color:
@@ -105,7 +89,16 @@ func _monster() -> void:
 		_figure = Figure.new()
 		_figure.mixed = 0.12
 		_lean.add_child(_figure)
-		_figure.setup_own(_pack, Models.rigs()[_pack], float(look.get("tall", CHAMPION)) / CHAMPION, _bow_shape() if OwnMoves.MOVES.get(_pack, {}).get("bow") else null)
+		_figure.setup_own(_pack, Models.rigs()[_pack], float(look.get("tall", CHAMPION)) / CHAMPION, OwnArms.of(_pack).filter(func(a: Dictionary) -> bool: return a.horn == null))
+		for a in OwnArms.of(_pack).filter(func(a: Dictionary) -> bool: return a.horn != null):
+			var paint := Paint.make({corners = true, open = true, glow = Vector3.ONE * 1e-6})
+			var hand := _figure.in_hand(a.hand)
+			_battle.thing(a.mesh, paint, hand, _figure.lies(a))
+			_figure.wears(paint)
+			hand.visible = not a.horn
+			_horn.append([hand, a.horn])
+		if kind.get("trick") == "shield":
+			_board()
 		return
 	var tall: float = look.get("s", 1.0)
 	_figure = Figure.new()
@@ -159,6 +152,15 @@ func _keg() -> void:
 
 # The knight's shield, held before it: a big round one of boards with an iron rim and boss.
 func _board() -> void:
+	if _pack:
+		_shield = Node3D.new()
+		_figure.add_child(_shield)
+		for p in OwnArms.pieces("shield", false):
+			var paint := Paint.make({picture = p[2], open = true, glow = Vector3.ONE * 1e-6})
+			_battle.thing(p[0], paint, _shield, p[1])
+			_figure.wears(paint)
+		_shield.position = Vector3(0, 0.62, 0.44)
+		return
 	var m := _extra(func(s: Shapes) -> void:
 		for d: Array in [[0.47, 0.06, 0x616c77, 0.0], [0.39, 0.05, 0x5c4026, 0.02], [0.13, 0.1, 0x8f9aa5, 0.05]]:
 			s.add(Shapes.tube(d[0], d[0], d[1], 14), Shapes.hue(d[2]), Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(0, 0, d[3]))), {}, _figure)
@@ -191,6 +193,10 @@ func step(dt: float, gone: float) -> void:
 		_yaw = PI / 2 - o.aim.a
 	if _pack and OwnMoves.is_troll(o):
 		_loom(gone)
+	elif _pack and OwnMoves.is_chief(o):
+		_lead()
+	elif _pack and o.get("cast") and o.get("tgt") and not o.dead:
+		_yaw = atan2(o.tgt.x - o.x, o.tgt.y - o.y)
 	var body: Node3D = _figure if _figure else _beast
 	var calm: bool = not monster and o.get("state") in ["idle", "march", "lead"]
 	var to := _yaw if monster else _gaze(gone)
@@ -353,7 +359,7 @@ func _act_own(want: String, moved: float, gone: float) -> void:
 		# (Put down somewhere else, it did not run there.)
 		var v := minf(moved * Fray.S / gone, 2.3 * 1.5)
 		_speed = _speed + (v - _speed) * minf(1, gone / GAIT.smooth) if _speed else v
-	var move := OwnMoves.now(o, _pack, want, _speed)
+	var move := OwnMoves.now(o, _pack, want, _speed, _blow)
 	if move.what != _now:
 		_catch_up()
 	if move.what != "walk" and move.what != "run":
@@ -379,6 +385,15 @@ func _loom(gone: float) -> void:
 	var to := OwnMoves.lean(o)
 	_sway += (to - _sway) * (minf(1, gone * OwnMoves.LEAN.pace) if Fray.moves else 1.0)
 	_lean.basis = Basis.from_euler(Vector3(_sway * cos(_yaw), 0, -_sway * sin(_yaw)), EULER_ORDER_XYZ)
+
+
+# The warchief faces what he strikes at, until the blow has gone through; and what he holds goes from hand to hand.
+func _lead() -> void:
+	for h in _horn:
+		h[0].visible = Fray.yes(o.get("cast")) == h[1]
+	OwnMoves.strike(o, _blow)
+	if not o.dead and OwnMoves.striking(o, _blow):
+		_yaw = PI / 2 - _blow.heads
 
 
 # A figure off the screen does not move its limbs: the time that goes by is kept, and made up for in one go.

@@ -17,6 +17,7 @@ const RaidHits := preload("res://rules/battle/raidhits.gd")
 const RaidMove := preload("res://rules/battle/raidmove.gd")
 const RaidNews := preload("res://rules/battle/raidnews.gd")
 const SupportSkills := preload("res://rules/battle/supportskills.gd")
+const Warchief := preload("res://rules/battle/warchief.gd")
 
 
 ## A warning locks onto a point. Moving out works even without a dash. (Not over the news of a death, nor after it: by
@@ -59,7 +60,7 @@ static func _heavy_blow(g: F.Body, alive: Array) -> void:
 	var C: Dictionary = Tables.RAID.circle
 	var zone: Dictionary = g.windup
 	g.windup = null
-	g.cd = (g.mcd if g.mcd else R.mcd) / (Tables.SUPPORT.Slow if R.debuff.get("Slow", 0.0) > 0 else 1.0)
+	g.cd = (g.mcd if g.mcd else R.mcd) / Warchief.haste(g) / (Tables.SUPPORT.Slow if R.debuff.get("Slow", 0.0) > 0 else 1.0)
 	Hooks.emit("fx", "slam", zone.x, zone.y, zone.radius)
 	var ail: Variant = Combat.kind_of(g).get("inflict") if g.boss else null
 	for u: F.Body in alive:
@@ -151,7 +152,9 @@ static func monsters_step(alive: Array, dt: float) -> void:
 	var R := F.R
 	var t := R.t
 	var marching := R.mode == "defense"
-	for g in R.gobs:
+	# (Those the warchief's horn calls meanwhile have no turn yet.)
+	for i in R.gobs.size():
+		var g := R.gobs[i]
 		if g.dead or t < g.spawnAt:
 			continue
 		if g.aggro or g.dots or marching:
@@ -197,7 +200,7 @@ static func monster_step(g: F.Body, alive: Array, dt: float) -> void:
 	if not t or t.dead:
 		return
 	var d := F.rdist(g, t)
-	var slow := Kit.slowed(g)
+	var slow := Kit.slowed(g) * Warchief.haste(g)
 	# Melee monsters close in; archers and casters attack from their range.
 	if R.ex and g.rng and d < 54 and not g.taunt:
 		_step_back(g, t, d, slow, dt)

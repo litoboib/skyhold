@@ -20,6 +20,7 @@ const RaidFight := preload("res://rules/battle/raidfight.gd")
 const RaidHits := preload("res://rules/battle/raidhits.gd")
 const RaidMove := preload("res://rules/battle/raidmove.gd")
 const Troll := preload("res://rules/battle/troll.gd")
+const Warchief := preload("res://rules/battle/warchief.gd")
 ## Distances are in level units, times in seconds, angles in radians. (What each number does: js/goblintricks.js.)
 const TRICK := {
 	late = [0.4, 0.65],
@@ -46,6 +47,8 @@ static func own_trick(g: F.Body, dt: float, dazed: bool) -> bool:
 			return _archer(g, dazed)
 		"troll":
 			return Troll.troll_step(g, dt, dazed)
+		"chief":
+			return Warchief.chief_step(g)
 	return false
 
 

@@ -49,7 +49,7 @@ static func in_danger(u: F.Body) -> bool:
 static func away_from(u: F.Body) -> float:
 	# (From the monster itself, not from the middle of its circle.)
 	for g: Variant in RaidMove.danger_zones():
-		if F.rdist(u, g.windup) < g.windup.radius:
+		if Kit.in_zone(u, g.windup):
 			return Kit.angle(g, u)
 	var g := RaidMove.raid_nearest_gob(u, RaidFight.raid_aggro())
 	return Kit.angle(g, u) if g else NAN

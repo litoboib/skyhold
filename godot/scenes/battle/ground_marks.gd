@@ -37,14 +37,14 @@ static func danger(x: Pen, z: Dictionary) -> void:
 	var left := maxf(0, z.end - Fray.R.t)
 	var q := Fray.unit(1 - left / Tables.RAID.circle.time)
 	x.ink = Pen.hue("rgba(58,6,6,.62)")
-	x.ring(z.x, z.y, z.radius)
+	_disc(x, z, z.radius)
 	x.fill()
 	x.ink = Pen.hue("rgba(176,36,16,.52)")
-	x.ring(z.x, z.y, z.radius * q if Fray.moves else z.radius - 5)
+	_disc(x, z, z.radius * q if Fray.moves else z.radius - 5)
 	x.fill()
 	x.line = Pen.hue("rgba(16,3,3,.75)")
 	x.wide = 6
-	x.ring(z.x, z.y, z.radius)
+	_disc(x, z, z.radius)
 	x.stroke()
 	var last := Fray.moves and left < 0.3
 	x.line = Pen.hue("#ffc27a" if last else "#f0502e")
@@ -53,8 +53,19 @@ static func danger(x: Pen, z: Dictionary) -> void:
 	if Fray.moves:
 		return
 	x.line = Pen.hue("#ffdf9e")
-	x.ring(z.x, z.y, z.radius - 5, -PI / 2, -PI / 2 + TAU * q)
+	var half: Variant = z.get("half")
+	var from: float = (half if half != null else 0.0) - PI / 2
+	x.ring(z.x, z.y, z.radius - 5, from, from + (TAU if half == null else PI) * q)
 	x.stroke()
+
+
+# (A half circle, the warchief's sweep: closed along its straight side.)
+static func _disc(x: Pen, z: Dictionary, r: float) -> void:
+	if z.get("half") == null:
+		x.ring(z.x, z.y, r)
+		return
+	x.ring(z.x, z.y, r, z.half - PI / 2, z.half + PI / 2)
+	x.shut()
 
 
 ## Where heavy blows have just landed: the broken ground, and a wave running out from it.

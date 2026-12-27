@@ -472,9 +472,10 @@ const played = (seed, kind, how, look = -9) => {
       on(n, fn);
       return fn;
     });
-  // (How often the Granary Troll did what, so that the check can say what it has seen.)
+  // (How often the Granary Troll and the warchief did what, so that the check can say what it has seen.)
   const troll = {},
     big = { act: null, daze: 0, hp: 0 },
+    lord = { act: null, rage: false, dead: false },
     did = k => (troll[k] = (troll[k] || 0) + 1);
   const met = [],
     marks = new WeakSet();
@@ -544,6 +545,24 @@ const played = (seed, kind, how, look = -9) => {
           if (daze && g.hp < big.hp) did('blow while down');
           if (g.dead && big.hp > 0) did('fell');
           Object.assign(big, { act, daze, hp: g.hp });
+        }
+        const b = r.gobs.find(isChief);
+        if (b) {
+          const act = b.cast
+            ? 'horn'
+            : b.windup
+              ? b.windup.half == null
+                ? 'chop'
+                : 'sweep'
+              : null;
+          if (act !== lord.act && act) did('warchief ' + act);
+          if (b.rage && !lord.rage) did('warchief rage');
+          if (b.dead && !lord.dead) did('warchief fell');
+          Object.assign(lord, { act, rage: b.rage, dead: b.dead });
+          troll['goblins called'] = Math.max(
+            troll['goblins called'] || 0,
+            r.gobs.filter(o => o.called).length,
+          );
         }
         steps.push(picture());
         if (i % (how.clock ? 20 : 250) === 0) said.push([i, JSON.parse(JSON.stringify(glance()))]);

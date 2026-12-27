@@ -108,6 +108,8 @@ static func glow(g: Dictionary) -> Vector3:
 		return Vector3(0.45, 0.14, 0) * beat
 	if g.get("aim"):
 		return Vector3(0.34 * beat, 0.05 * beat, 0.02)
+	if g.get("rage"):
+		return Vector3(0.4 * beat, 0.05 * beat, 0.02)
 	return Vector3(0.2, 0.02, 0.01) if Fray.num(g, "fury") > 0 else Vector3.ZERO
 
 

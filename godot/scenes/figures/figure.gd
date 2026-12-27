@@ -7,6 +7,7 @@ const TALL := 1.3 / 1.8  ## the usual bodies are 1.8 m tall; champions stand 1.3
 const ROLES := {tank = 0x5b7fb8, healer = 0x3fa86a, damage = 0xc4553c, enhancer = 0xd9a43a, sabotager = 0x8a5bb8}
 const HAIR := [0x3b2a1e, 0x5e3d22, 0x1f1a17, 0xa87d43, 0x7a3318, 0x8a8478]
 const BUILDS := [Vector3.ONE, Vector3(0.84, 1.07, 0.88), Vector3(1.16, 0.89, 1.14), Vector3(1.25, 1.04, 1.17)]
+const HANDS := {main = "RightHand", off = "LeftHand"}
 const STEADY := ["idle", "walk", "run"]
 
 ## The models a class or a role wears (MODELS in js/champions.js; T3ROLE in js/town3drig.js).
@@ -38,6 +39,7 @@ var _pose := ""
 var _posed := 0.0
 var _rest: Transform3D
 var _sits := false
+var _big := 1.0  # how many times as tall as a champion (setup_own)
 static var _faces := {}
 static var _kit := {}
 
@@ -93,10 +95,11 @@ func setup_model(path: String, clips: Dictionary, size: float, up: float, bright
 
 
 ## A monster with a model of its own, so many times as tall as a champion. rig: its size and moves (Models.rigs()).
-## left: what it holds in its left hand, as large as it is to be.
-func setup_own(kind: String, rig: Dictionary, size: float, left: Mesh = null) -> void:
+## arms: what it holds (OwnArms.of()).
+func setup_own(kind: String, rig: Dictionary, size: float, arms := []) -> void:
 	fights = true
-	_own({left = left, size = size}, kind, rig)
+	_big = size
+	_own({arms = arms}, kind, rig)
 	body.scale = Vector3.ONE * size
 	_ready_to_move(randf() * 2)
 
@@ -159,10 +162,9 @@ func _own(c: Dictionary, kind: String, rig: Dictionary) -> void:
 	for m in _solid:
 		_wear(m, {picture = (m.mesh.surface_get_material(0) as BaseMaterial3D).albedo_texture})
 	var skin := _solid[0].skin
-	var hands := {main = _hand("RightHand"), off = _hand("LeftHand")}
-	if c.get("left") and hands.off:
-		var s: float = 1 / (_reach(bones) * bones.get_bone_global_rest(bones.find_bone(hands.off)).basis.get_scale().x * c.size)
-		_in_hand.append([c.left, hands.off, Transform3D(Basis.from_scale(Vector3.ONE * s), Vector3(0, 0.07 * s, 0)), null])
+	var hands := {main = _hand(HANDS.main), off = _hand(HANDS.off)}
+	for a: Dictionary in c.get("arms", []):
+		_in_hand.append([a.mesh, hands[a.hand], lies(a), a.picture])
 	var right := bones.find_bone(hands.main)
 	if right < 0 or not c.get("eq"):
 		_finish(true)
@@ -185,6 +187,28 @@ func _hand(which: String) -> String:
 		if bones.get_bone_name(i).begins_with("mixamorig") and bones.get_bone_name(i).ends_with(which):
 			return bones.get_bone_name(i)
 	return ""
+
+
+## How something of OwnArms.of() lies in the hand that holds it, as large as it is to be.
+func lies(a: Dictionary) -> Transform3D:
+	var hand := bones.find_bone(_hand(HANDS[a.hand]))
+	var s: float = 1 / (_reach(bones) * bones.get_bone_global_rest(hand).basis.get_scale().x * _big)
+	return Transform3D(Basis.from_scale(Vector3.ONE * s), Vector3(0, 0.07 * s, 0)) * (a.at as Transform3D)
+
+
+## A place that goes with a hand (main or off), for something held only now and then.
+func in_hand(which: String) -> Node3D:
+	var at := BoneAttachment3D.new()
+	bones.add_child(at)
+	at.bone_name = _hand(HANDS[which])
+	var holder := Node3D.new()
+	at.add_child(holder)
+	return holder
+
+
+## This paint lights up and darkens with the rest of them.
+func wears(paint: ShaderMaterial) -> void:
+	_paints.append(paint)
 
 
 # How large something in this node's measure shows in the body's.

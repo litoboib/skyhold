@@ -174,6 +174,10 @@ class Body:
 	var act := ""  # the move he is at: slam, sack, charge
 	var thrown := false
 	var charge: Variant = null  # his run: {hit, left}
+	var sweepAt := NAN  # when the warchief may sweep again (warchief.gd)
+	var horns := 0  # how often he has lifted his horn
+	var rage := false
+	var called := false  # by that horn
 	var gateT := 0.0
 	var breach := false
 	var risen := false

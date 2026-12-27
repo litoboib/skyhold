@@ -180,7 +180,7 @@ static func _refill(r: F.Battle) -> void:
 	var lonely := func(x: float, y: float) -> bool:
 		return r.units.all(func(u: F.Body) -> bool: return u.dead or Num.hyp(u.x - x, u.y - y) >= REFILL.far)
 	for g in r.gobs:
-		if not g.dead or g.boss or g.elite:
+		if not g.dead or g.boss or g.elite or g.called:  # (called: by the warchief's horn)
 			continue
 		if is_nan(g.downAt):
 			g.downAt = r.t

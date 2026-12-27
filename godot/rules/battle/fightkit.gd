@@ -40,7 +40,7 @@ static func on_strip(o: Variant, from: Variant, a: float, wide: float, far := IN
 	return on > 0 and on < far and absf(dy * Num.cs(a) - dx * Num.sn(a)) < wide
 
 
-## The circles about to be struck: {x, y, radius, from, end}. (An archer's line is a row of them.)
+## The circles about to be struck: {x, y, radius, from, end}, half ones with `half`. (An archer's line is a row of them.)
 static func danger_spots() -> Array:
 	var got := []
 	for g: Variant in RaidMove.danger_zones():
@@ -51,9 +51,20 @@ static func danger_spots() -> Array:
 ## The first of these circles that holds p, or comes within `room` of it, or null.
 static func spot_on(p: Variant, spots: Array, room := 0.0) -> Variant:
 	for z: Dictionary in spots:
-		if F.rdist(p, z) < z.radius + room:
+		if in_zone(p, z, room):
 			return z
 	return null
+
+
+## Whether p is on red mark z, or within `room` of it. A half circle (z.half: which way it lies) ends at the line through
+## its middle.
+static func in_zone(p: Variant, z: Dictionary, room := 0.0) -> bool:
+	return F.rdist(p, z) < z.radius + room and (z.get("half") == null or ahead_of(p, z) > -room)
+
+
+## How far p stands before the straight side of half circle z (less than none: behind it).
+static func ahead_of(p: Variant, z: Dictionary) -> float:
+	return (p.x - z.x) * Num.cs(z.half) + (p.y - z.y) * Num.sn(z.half)
 
 
 ## One blow of a skill: `pow` times champion u's attack on monster g, its armor taken off.

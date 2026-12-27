@@ -128,12 +128,20 @@ static func step_out(u: F.Body, dt: float) -> bool:
 static func _way_out(u: F.Body, z: Dictionary, zones: Array) -> Variant:
 	var a := Kit.angle(z, u) if F.rdist(u, z) > 1 else u.face + PI
 	var far: float = z.radius + 6
-	for turn: float in [0.0, 0.7, -0.7, 1.4, -1.4, 2.1, -2.1, PI]:
-		var p := {x = z.x + Num.cs(a + turn) * far, y = z.y + Num.sn(a + turn) * far}
-		if (
+	var free := func(p: Dictionary) -> bool:
+		return (
 			Kit.on_map(p) and DelveWalk.d_walk(p.x, p.y, true) and DelveWalk.d_clear(u, p)
 			and not Kit.spot_on(p, zones)
-		):
+		)
+	# (Out of a half circle there is a second way: back past its straight side.)
+	if z.get("half") != null:
+		var back := Kit.ahead_of(u, z) + 8
+		var p := {x = u.x - Num.cs(z.half) * back, y = u.y - Num.sn(z.half) * back}
+		if back < far - F.rdist(u, z) and free.call(p):
+			return p
+	for turn: float in [0.0, 0.7, -0.7, 1.4, -1.4, 2.1, -2.1, PI]:
+		var p := {x = z.x + Num.cs(a + turn) * far, y = z.y + Num.sn(a + turn) * far}
+		if free.call(p):
 			return p
 	return null
 
