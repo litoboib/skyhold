@@ -103,6 +103,8 @@ func _foe(b: F.Body, d: Dictionary) -> void:
 	d.act = b.act
 	d.charge = b.charge
 	d.heads = _known(b.heads)
+	d.rage = b.rage
+	d.tgt = of(b.tgt) if b.tgt else null
 	d.camp = b.camp
 	d.aggro = b.aggro
 	d.spawnAt = b.spawnAt

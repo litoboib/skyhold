@@ -183,6 +183,10 @@ func cut() -> void:
 	for o: RefCounted in g.F.R.gobs:  # (so that someone surely falls)
 		o.atk *= 20
 	var r: RefCounted = g.F.R
+	for u: RefCounted in r.units:  # (and only one: with the whole party gone, nobody is home for what is played after)
+		if u != r.lead:
+			u.max *= 10000
+			u.hp = u.max
 	var home: Vector2 = g.stage.page.hands.stick.global_position + g.stage.page.hands.stick.home_rect().get_center()
 	touch(home, true, 1)
 	slide(home + Vector2(0, -40), Vector2(0, -40), 1)

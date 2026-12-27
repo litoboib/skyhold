@@ -1,6 +1,6 @@
 # What a review of 26 December 2026 found (docs/reviews/GODOT_REVIEW.md on codex/godot-review): each of these failed before
 # it was put right.
-# And what the owner asked for the day after (leads).  -- size=844x390 [only=jail,work,look,flat,lists,drawn,merchant,date,leads,troll]
+# And what the owner asked for the day after (leads).  -- size=844x390 [only=jail,work,look,flat,lists,drawn,merchant,date,leads,troll,warchief]
 extends "audit.gd"
 
 const Check := preload("res://rules/town/savecheck.gd")
@@ -12,7 +12,7 @@ const Money := preload("res://rules/town/money.gd")
 
 
 func play() -> void:
-	for k: String in str(asked.get("only", "jail,work,look,flat,lists,drawn,merchant,date,leads,troll")).split(","):
+	for k: String in str(asked.get("only", "jail,work,look,flat,lists,drawn,merchant,date,leads,troll,warchief")).split(","):
 		await fresh()
 		await call(k)
 
@@ -206,6 +206,10 @@ func merchant() -> void:
 		Clock.set_world(Clock.world_now() + fposmod(hour - Hours.hour_of(Clock.world_now()), 24) * 3600000.0)
 		st.stand(spot)
 		await rest(0.15)
+		var to := Time.get_ticks_msec() + 3000
+		while st.town.phase != g.Weather.wx_now().phase and Time.get_ticks_msec() < to:
+			await process_frame
+		await rest()  # (the town looks at the clock now and then)
 		var named: Array = st._keepers().filter(func(k: Dictionary) -> bool: return k.k == "")
 		var bodies: Array = st.town.folk._keepers.filter(func(k: Dictionary) -> bool: return k.days)
 		var there: bool = hour >= 7 and hour < 18
@@ -312,3 +316,50 @@ func troll() -> void:
 	var Hud: GDScript = load("res://ui/real/hud.gd")
 	var chief: RefCounted = R.gobs.filter(func(o: RefCounted) -> bool: return o.boss and not o.mini)[0]
 	ok("his card has no crown, the warchief's has one (%s; %s)" % [Hud.foe(him).title, Hud.foe(chief).title], not "👑" in Hud.foe(him).title and Hud.foe(chief).title.ends_with("👑"))
+
+
+# The goblin warchief: his wide sweep, his horn and those it calls, and his rage come to the picture and to the count.
+func warchief() -> void:
+	g.Taps.act(g, "enter")
+	await rest(0.5)
+	var R: RefCounted = g.F.R
+	var him: RefCounted = R.gobs.filter(func(o: RefCounted) -> bool: return o.boss and not o.mini)[0]
+	for o: RefCounted in R.gobs:
+		if o != him:
+			o.dead = true
+	him.x = R.lead.x + 20
+	him.y = R.lead.y - 40
+	him.spawnAt = 0.0
+	him.aggro = true
+	R.fog.vis.fill(1)
+	var seen := {}
+	var wrong := []
+	var before: int = R.gobs.size()
+	for i in 1500:
+		for m: RefCounted in R.units:
+			m.hp = m.max
+			m.atk = 0.0
+		him.hp = him.max * (1.0 if not seen.has("sweep") else 0.6 if not seen.has("called") else 0.2)
+		await process_frame
+		g.fights.mirror.fresh()
+		var it: Dictionary = g.fights.mirror.of(him)
+		if it.rage != him.rage or (it.tgt != null) != (him.tgt != null) or (him.tgt and not is_same(it.tgt, g.fights.mirror.of(him.tgt))):
+			wrong.append(i)
+		var does := ""
+		if him.cast:
+			does = "horn"
+		elif him.windup and him.windup.get("half") != null:
+			does = "sweep"
+		elif him.rage:
+			does = "rage"
+		elif R.gobs.size() > before:
+			does = "called"
+		if does and not seen.has(does):
+			seen[does] = true
+			await rest(0.4)
+			await shot("warchief " + does)
+		if seen.size() == 4:
+			break
+	ok("the warchief sweeps, blows his horn, is answered and rages %s" % [seen.keys()], seen.size() == 4)
+	ok("he is drawn as the rules have him %s" % [wrong.slice(0, 3)], wrong.is_empty())
+	ok("the count has those he called (%d now, %d before)" % [R.gobs.size(), before], R.gobs.size() > before and ("/%d" % R.gobs.size()) in words_of(g.stage.page).replace(" ", ""))

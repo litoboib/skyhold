@@ -40,11 +40,13 @@ const TripSave := preload("res://rules/battle/tripsave.gd")
 const LOOK := 0.1  # seconds between two looks at what lies over the battle
 const REACH := 26.0  # how near a finger must be to a champion
 const FOE := 24.0  # ... and to a monster
+const SPECK := 0.03  # how large, beside their own size
 const SOON := 600  # ms: how long the answers of a card that came up in the field wait
 
 var g: Node  # game.gd
 var view: BattleView
 var mirror: Mirror
+var _specks: Variant = null  # the monsters drawn once as the battle opens; null: not yet
 var _pushed := 0.0  # seconds since the stick last sent a champion on whom nobody leads
 var _sent: Variant = null  # the order of its last step
 var pack: PackPage = null  # the pack of a party in the Mist, while it is open
@@ -122,6 +124,7 @@ func _drop() -> void:
 	_over = false
 	_look = 0.0
 	mirror = null
+	_specks = null
 	if view:
 		view.queue_free()
 		remove_child(view)
@@ -246,6 +249,18 @@ func _run(R: F.Battle, dt: float) -> void:
 			return
 
 
+# One of every kind of monster stands ready, unseen (scenes/battle/fighters.gd). A phone makes ready what it draws the first
+# time it draws it, and stood still a moment as a new kind came into sight: so each is in the battle's first picture, a speck
+# where the leader stands.
+func _draw_once() -> void:
+	_specks = view.fighters.get_children().filter(func(f: Node) -> bool: return f is Fighter and f.monster and not f.visible)
+	var u: F.Body = _r.lead if _r.lead else _r.units[0]
+	for f: Node3D in _specks:
+		f.position = Vector3(u.x * Fray.S, 0.4, u.y * Fray.S)
+		f.scale = Vector3.ONE * SPECK
+		f.visible = true
+
+
 func _paint(dt: float) -> void:
 	mirror.fresh()
 	mirror.it.pv = _aimed()
@@ -253,7 +268,15 @@ func _paint(dt: float) -> void:
 	view.over.said = Rect2(g.stage.page.top.global_position, g.stage.page.top.size) if g.stage.shown[0] == "battle" and g.stage.page.top and g.stage.page.top.visible else Rect2()
 	aimed.pv = pv
 	aimed.step()
+	if _specks:
+		for f: Node3D in _specks:
+			if is_instance_valid(f):
+				f.visible = false
+				f.scale = Vector3.ONE
+		_specks = []
 	view.step(dt)
+	if _specks == null:
+		_draw_once()
 
 
 # What the player is aiming, as the view draws it: how far it reaches. (Whom it would strike: aimed.gd.)
