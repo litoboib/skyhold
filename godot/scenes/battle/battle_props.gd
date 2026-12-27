@@ -25,7 +25,7 @@ func _init(of: BattleView) -> void:
 			_heap(c)
 		else:
 			_chest(c)
-	_fires = Fray.list(m, "fires") + (of.place.fires if of.field else [])
+	_fires = GoblinProps.fires(m) + (of.place.fires if of.field else [])
 	if _fires:
 		_fire()
 

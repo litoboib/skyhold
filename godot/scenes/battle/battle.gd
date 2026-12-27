@@ -74,6 +74,8 @@ func show_battle(battle: Dictionary) -> void:
 	if _still:
 		_part(_shadow_of(Shapes.joined(_still)))
 		_still.clear()
+	if GoblinProps.here():
+		_part(GoblinProps.new(self))
 	props = _part(BattleProps.new(self))
 	camp = _part(Camp.new(self))
 	marks = _part(FloorMarks.new(self))

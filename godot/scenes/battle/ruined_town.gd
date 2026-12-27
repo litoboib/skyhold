@@ -1,5 +1,5 @@
-## The place of a battle in the open (js/delve3dtown.js): the goblin-held town by night, its roofless ruins, the
-## town hall and the wall; or the Mist's woods and ice.
+## The place of a battle in the open (js/delve3dtown.js): the goblin-held town by night, its town
+## hall and its wall (goblin_props.gd has what stands where its houses were); or the Mist's woods and ice.
 class_name RuinedTown
 extends Node3D
 
@@ -26,7 +26,6 @@ func _init(of: BattleView) -> void:
 		of.sky_hue = Color.hex(0x94bbefff if frost else 0x83ada3ff)
 		of.rim_hue = Color.hex(0xd6faffff if frost else 0x87ddc7ff)
 		return
-	_ruins()
 	_hall()
 	_wall()
 	var stones := Batch.new()
@@ -64,14 +63,22 @@ func _heath(paint: Material) -> void:
 		_battle.thing(p, paint, self, Transform3D(Basis.IDENTITY, Vector3(mid.x, -0.03, mid.y)), false)
 
 
-# The floors of the houses, burnt black.
+# The ground where the houses were: burnt, darkest in the middle, with a soft and rounded edge.
 func _floors(x: Pen) -> void:
 	for h: Dictionary in _m.houses if not Fray.R.get("mist") else []:
 		x.save()
 		x.shift(h.x, h.y)
 		x.turn(h.rot)
-		x.ink = Pen.hue("#241d18")
-		x.fill_rect(-h.w / 2, -h.h / 2, h.w, h.h)
+		x.ink = Pen.hue("#241d1840")
+		for o in range(12, -9, -3):
+			var r := 14.0 + o
+			var far := Vector2(h.w / 2 + o - r, h.h / 2 + o - r)
+			x.begin()
+			for q in 4:
+				var a := q * PI / 2
+				x.arc(far.x * (1 if q in [0, 3] else -1), far.y * (1 if q < 2 else -1), r, a, a + PI / 2)
+			x.shut()
+			x.fill()
 		x.restore()
 
 
@@ -84,32 +91,6 @@ func _stand(b: Batch, how: Dictionary, apart := false) -> void:
 		box = (p[0] as Mesh).get_aabb().merge(box) if box.size else (p[0] as Mesh).get_aabb()
 	if apart:
 		_battle.apart(node, box)
-
-
-# Broken stone walls of uneven height, and a charred beam or two.
-func _ruins() -> void:
-	var rnd := Fray.dice(99)
-	var stone := Shapes.new()
-	var beams := Shapes.new()
-	for h: Dictionary in _m.houses:
-		var w: float = h.w * Fray.S
-		var d: float = h.h * Fray.S
-		var place := Transform3D(Basis(Vector3.UP, -h.rot), Vector3(h.x * Fray.S, 0, h.y * Fray.S))
-		for side: Array in [[0.0, -d / 2, w, false], [0.0, d / 2, w, false], [-w / 2, 0.0, d, true], [w / 2, 0.0, d, true]]:
-			var long: float = side[2]
-			var t := -long / 2
-			while t < long / 2 - 0.01:
-				var high: float = 0.0 if rnd.call() < 0.25 else 0.15 + rnd.call() * 0.85 * (1 - h.br * 0.5)
-				if high:
-					var l := minf(0.5, long / 2 - t)
-					var at := Vector3(side[0] if side[3] else t + l / 2, high / 2, t + l / 2 if side[3] else side[1])
-					stone.add(Shapes.box(0.16 if side[3] else l, high, l if side[3] else 0.16), Color.WHITE, place * Transform3D(Basis.IDENTITY, at))
-				t += 0.5
-		for i in 2:
-			var turn := Basis.from_euler(Vector3(0.2, 0.3 * (i - 0.5), 0.35 if i else -0.35), EULER_ORDER_XYZ)
-			beams.add(Shapes.box(w * 0.9, 0.08, 0.1), Color.WHITE, place * Transform3D(turn, Vector3(0, 0.25 + i * 0.3, (i - 0.5) * d * 0.4)))
-	_battle.thing(stone.mesh(), _battle.stone("cobblestone", 0x7a7068, {fogged = true}), self)
-	_battle.thing(beams.mesh(), _battle.stone("planks", 0x3a2a20, {fogged = true}), self)
 
 
 # The town hall at the north end still stands.

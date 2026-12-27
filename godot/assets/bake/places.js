@@ -26,7 +26,9 @@ const PLACES = {
     'goblin.glb',
     'goblin-archer.glb',
     'goblin-bow.glb',
+    'goblin-cleaver.glb',
     'goblin-dagger.glb',
+    'goblin-horn.glb',
     'goblin-knight.glb',
     'goblin-powder.glb',
     'goblin-shaman.glb',
@@ -44,11 +46,20 @@ const PLACES = {
   ],
   // (what is held in the hand)
   'shared/gear': ['held.glb'],
-  // (kit: walls, roofs and furniture that battles are built of; pieces and shell: the rooms')
+  // (goblin-...: what stands in a town the goblins hold; kit: walls, roofs and furniture that battles are built of; pieces and shell: the rooms')
   'shared/props': [
     'kit.glb',
     'pieces.glb',
     'shell.glb',
+    'goblin-banner.glb',
+    'goblin-barricade.glb',
+    'goblin-campfire.glb',
+    'goblin-drum.glb',
+    'goblin-greatbanner.glb',
+    'goblin-loot.glb',
+    'goblin-ruin.glb',
+    'goblin-tent.glb',
+    'goblin-throne.glb',
     'rooms.json',
     'cobblestone.png',
     'cobblestoneAlternative.png',
@@ -117,6 +128,7 @@ const PLACES = {
   // (trades: the smith at the anvil)
   'stonebridge/characters': [
     'town-npc-blacksmith.glb',
+    'town-npc-enchanter.glb',
     'town-npc-guild-master.glb',
     'town-npc-merchant.glb',
     'trades.glb',

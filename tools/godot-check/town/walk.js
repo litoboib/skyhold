@@ -80,9 +80,9 @@ const ask = `async ({ seed, data, root, lifted }) => {
       const model = where[q.key]?.model, k = model && !(q.p && q.p.hp <= 0) && L.KEEPERS.find(k => k.at === model);
       if (!k) return null;
       // (keeperSpot in js/square3dkeepers.js, with three.js's own sums written out)
-      const m = sp.placedAt(model), b = PLACES.models[model].box,
-        x = (b[0] + b[3]) / 2 + ((b[3] - b[0]) / 2) * k.spot[0], z = (b[2] + b[5]) / 2 + ((b[5] - b[2]) / 2) * k.spot[1];
-      return [L.keeperCalled(k), { x: m[0] * x + m[6] * z + m[9], z: m[2] * x + m[8] * z + m[11], yaw: Math.atan2(m[6], m[8]) },
+      const m = sp.placedAt(model), b = PLACES.models[model].box, [across, along] = k.spot || [0, 0],
+        x = (b[0] + b[3]) / 2 + ((b[3] - b[0]) / 2) * across, z = (b[2] + b[5]) / 2 + ((b[5] - b[2]) / 2) * along;
+      return [L.keeperCalled(k), k.stand ? { x: k.stand[0], z: k.stand[1], yaw: k.stand[2] } : { x: m[0] * x + m[6] * z + m[9], z: m[2] * x + m[8] * z + m[11], yaw: Math.atan2(m[6], m[8]) },
         L.keeperWords(k, 'line', q), L.keeperWords(k, 'says', q)];
     }));
     add('baker', [], L.SPOTS.map(([d, r]) => sb.at(d, r)).find(([x, z]) => !bl.blocked(x, z)) || [0, 8]);

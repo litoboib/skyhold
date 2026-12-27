@@ -96,7 +96,7 @@ func _monster() -> void:
 		_lean.add_child(_figure)
 		_figure.setup_own(_pack, Models.rigs()[_pack], float(look.get("tall", CHAMPION)) / CHAMPION, OwnArms.of(_pack).filter(func(a: Dictionary) -> bool: return a.horn == null))
 		for a in OwnArms.of(_pack).filter(func(a: Dictionary) -> bool: return a.horn != null):
-			var paint := Paint.make({corners = true, open = true, glow = Vector3.ONE * 1e-6})
+			var paint := Paint.make({picture = a.picture, open = true, glow = Vector3.ONE * 1e-6})
 			var hand := _figure.in_hand(a.hand)
 			_battle.thing(a.mesh, paint, hand, _figure.lies(a))
 			_figure.wears(paint)

@@ -13,9 +13,10 @@ const Words = preload("res://rules/core/text.gd")
 
 ## at: the building they stand in. spot: where in it, across and along its open front, as parts of its half width
 ## and half depth (0, 0 its middle; 0, 1 its front edge). greet: how near your champion must come. name, title,
-## stand: a spot of their own out of doors, [x, z, yaw], for one with no building (at: ""); hours: from when to when they are
+## stand: a spot of their own out of doors, [x, z, yaw], for one with no building (at: ""), or who keeps one
+## from beside it; hours: from when to when they are
 ## there (else always). line (when you talk to them), says (as you pass): keys of the wording; busy: line when their building has
-## workers; forge: both when it is the Forge. model: their own body; look: one drawn as a townsperson.
+## workers; forge: both when it is the Forge. model: their own body, tall: its height as a share of your champion's; look: one drawn as a townsperson.
 const KEEPERS := [
 	{
 		"model": "npc-guild-master", "brightness": 2.25, "at": "explorers-guild", "spot": [-0.44, 1.13], "greet": 4.0,
@@ -27,6 +28,11 @@ const KEEPERS := [
 		"name": "sq.name.smith", "title": "sq.title.smith", "line": "sq.keeper.smith", "says": "sq.call.smith",
 		"busy": "sq.keeper.smith.busy", "forge": {"line": "sq.keeper.smith.forge", "says": "sq.call.smith.forge"},
 		"idle": "idle", "hello": "agree",
+	},
+	{
+		"model": "npc-enchanter", "brightness": 3.0, "tall": 1.1, "at": "enchanter", "stand": [-34.6, 14.3, 0.4], "greet": 4.0,
+		"title": "sq.title.enchanter", "line": "sq.keeper.enchanter", "says": "sq.call.enchanter",
+		"idle": "Idle_3", "hello": "Big_Wave_Hello",
 	},
 	{
 		"model": "npc-merchant", "brightness": 2.0, "at": "", "stand": [2.45 + 1.035 * sin(-2.806), 12.6 + 1.035 * cos(-2.806), -2.806 + PI],
