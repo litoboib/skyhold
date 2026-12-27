@@ -72,6 +72,9 @@ module.exports = {
         for (const id in BASES)
           if (GEAR[BASES[id].k]?.grp && !usersOf({ k: BASES[id].k, b: id }).length)
             b.push('nobody can use ' + id);
+        // (An item's line shows both: its kind's words, then its own.)
+        for (const id in BASES)
+          if (BASES[id].d && BASES[id].d === GEAR[BASES[id].k]?.d) b.push(id + ' says it twice');
         for (const [id, set] of Object.entries(SETS)) {
           const slots = set.pieces.map(p => BASES[p] && GEAR[BASES[p].k].slots[0]);
           if (new Set(slots).size !== set.pieces.length || slots.includes(undefined))

@@ -247,7 +247,7 @@ export const BASES = {
     d: 'A log, eight spikes and no manners.',
     drop: 0,
   },
-  goblin_bow: { k: 'bow', n: 'Goblin bow', d: 'Two quick shots per attack.', drop: 0 },
+  goblin_bow: { k: 'bow', n: 'Goblin bow', d: 'Bone, sinew and spite.', drop: 0 },
   shaman_staff: {
     k: 'weapon2h',
     n: 'Shaman’s staff',
