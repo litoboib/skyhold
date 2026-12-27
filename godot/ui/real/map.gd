@@ -387,6 +387,8 @@ static func portal() -> Dictionary:
 					low = c
 			var done: float = CoreUnits.floor_of(low)
 			after.append(note(t("portal.cap", {level = cap, name = low.name, done = t("portal.cleared", {level = done}) if done else t("portal.none")})))
+		if l == Tables.RAID.level:
+			after.append(note(t("portal.tougher")))
 		after.append(note(t("portal.growth")))
 		after.append(note(t("portal.breaks", {left = "<b>%s</b>" % Defenses.left()})))
 	var way := t("portal.busy" if St.busy else "portal.liberate" if raid else "portal.enterUnknown" if not known else "portal.breakthrough" if hard else "portal.enter")
