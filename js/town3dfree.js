@@ -45,6 +45,9 @@ export function t3Free(root) {
     const l = /** @type {Partial<import('three').Light>} */ (x);
     if (l.isLight) return /** @type {import('three').Light} */ (x).dispose();
     // Each animated figure has a skeleton of its own, kept as a small texture of its bones.
+    // (Copies of one shape: the list of where each stands.)
+    const many = /** @type {Partial<import('three').InstancedMesh>} */ (x);
+    if (many.isInstancedMesh) /** @type {import('three').InstancedMesh} */ (x).dispose();
     const sk = /** @type {Partial<import('three').SkinnedMesh>} */ (x);
     if (sk.isSkinnedMesh && sk.skeleton) sk.skeleton.dispose();
     const o = /** @type {Partial<import('three').Mesh>} */ (x);

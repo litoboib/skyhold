@@ -91,6 +91,9 @@ interface Delve3D {
   apart: { g: Obj3; box: import('three').Box3 }[];
   /** the party's rings, bands and stones (js/delve3dpaint.js) */
   trinkets: any;
+  /** The goblin town's made ruins, until the props come (js/goblinprops.js); then the props. */
+  ruins?: any;
+  props?: any;
   banners: any[];
   /** what the opening's street does each frame (js/openingstreet3d.js) */
   step?: (look: Vec3) => void;

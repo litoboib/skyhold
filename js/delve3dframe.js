@@ -1,6 +1,7 @@
 // Dungeons in 3D, part 3 of 3 (js/delve3d.js starts it): every frame, the camera, fog of war,
 // figures and torches move, and taps on the screen become dungeon positions. What is drawn flat over
 // it is js/delve3doverlay.js; its fires, shadows and mood js/delve3dlight.js.
+import { goblinDress } from './goblinprops.js';
 import { have } from './core.js';
 import { T3S, boxSize } from './dom.js';
 import { R, rclamp } from './raid.js';
@@ -143,6 +144,7 @@ export function d3Draw() {
   });
   d3Figures(dt, gdt);
   d3Fires(view);
+  goblinDress(view);
   d3Decal(look);
   // (three.js would work out everything's place while drawing: too late for what champions wear)
   d3Places();

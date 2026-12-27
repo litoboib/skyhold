@@ -39,8 +39,13 @@ export function d3Town() {
         g.save();
         g.translate(h.x, h.y);
         g.rotate(h.rot);
-        g.fillStyle = '#241d18';
-        g.fillRect(-h.w / 2, -h.h / 2, h.w, h.h);
+        // Burnt ground, darkest in the middle, with a soft and rounded edge.
+        g.fillStyle = '#241d1840';
+        for (let o = 12; o >= -8; o -= 3) {
+          g.beginPath();
+          g.roundRect(-h.w / 2 - o, -h.h / 2 - o, h.w + o * 2, h.h + o * 2, 14 + o);
+          g.fill();
+        }
         g.restore();
       }),
     );
@@ -137,7 +142,7 @@ export function d3Town() {
     ruins.add(hg);
   });
   t3Merge(ruins); // hundreds of wall pieces, drawn as two
-  D3.scene.add(d3FogAll(ruins));
+  D3.scene.add((D3.ruins = d3FogAll(ruins))); // (until js/goblinprops.js has its models)
   // The town hall at the north end, and the town wall with its broken gate at the south.
   const th = m.camps[m.camps.length - 1],
     b = t3Batch(),

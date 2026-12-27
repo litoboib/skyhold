@@ -48,6 +48,12 @@ export const PACKS = {
   },
   'goblin-shield': { kb: 23, tris: 946, rigged: false, clips: [] },
   'goblin-sword': { kb: 21, tris: 784, rigged: false, clips: [] },
+  'goblin-ruin': { kb: 59, tris: 2912, rigged: false, clips: [] },
+  'goblin-tent': { kb: 43, tris: 1988, rigged: false, clips: [] },
+  'goblin-loot': { kb: 27, tris: 1440, rigged: false, clips: [] },
+  'goblin-banner': { kb: 19, tris: 594, rigged: false, clips: [] },
+  'goblin-campfire': { kb: 22, tris: 985, rigged: false, clips: [] },
+  'goblin-barricade': { kb: 22, tris: 894, rigged: false, clips: [] },
   'goblin-shaman': {
     kb: 212,
     tris: 4836,
