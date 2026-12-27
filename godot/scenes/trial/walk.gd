@@ -54,6 +54,7 @@ func _ready() -> void:
 	if FileAccess.file_exists(file) and asked.get("folk", "1") == "1":
 		record = JSON.parse_string(FileAccess.get_file_as_string(file))
 	get_viewport().scaling_3d_scale = float(asked.get("sharp", "1"))
+	Asked.levels(asked, get_tree())
 	get_viewport().msaa_3d = int(asked.get("smooth", "1")) as Viewport.MSAA
 	if asked.has("lots"):
 		town.lots.show_lots(asked.lots.split(","))

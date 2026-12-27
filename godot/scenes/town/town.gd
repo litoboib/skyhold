@@ -58,6 +58,8 @@ func _ready() -> void:
 	data = Models.json(place + "/town.json")
 	ground = Ground.new(data.grid, place)
 	add_child(light)
+	light.finest = 2048
+	add_to_group("quality")
 	camera.near = 0.5
 	camera.far = 120
 	camera.cull_mask = Paint.MAIN
@@ -90,6 +92,10 @@ func _ready() -> void:
 	none.fill("empty")
 	hour("day")
 	lots.show_lots(none)
+
+
+func renew_quality() -> void:
+	_drawn_at = Vector3.INF
 
 
 ## The file of a model of this town, by its name.
@@ -180,6 +186,7 @@ func _place(kind: String, list: Array) -> void:
 	# (What is too low or too thin to hide anyone never fades.)
 	var slight: bool = kind in Places.SMALL or Places.hung(kind)
 	crowd.setup(parts, spots, not slight and not kind.begins_with("stair"), kind == "blacksmith", kind != "mossy-stone")
+	crowd.litter = kind == "mossy-stone"
 	_crowds[kind] = crowd
 
 
@@ -262,6 +269,8 @@ static func bedtime(x: float, z: float) -> float:
 func follow(x: float, z: float, dt: float) -> void:
 	time += dt
 	_open = true
+	if dt:  # (else it is the start screen that goes round the town)
+		Quality.drawn("town")
 	if level != HOURS[phase][8]:
 		level = move_toward(level, HOURS[phase][8], dt * 0.35)
 		_glow()

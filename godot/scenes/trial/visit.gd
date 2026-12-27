@@ -55,6 +55,7 @@ func _ready() -> void:
 	])
 	layer.add_child(box)
 	get_viewport().scaling_3d_scale = float(asked.get("sharp", "1"))
+	Asked.levels(asked, get_tree())
 	get_viewport().msaa_3d = int(asked.get("smooth", "1")) as Viewport.MSAA
 	for i in _visits.size():
 		if _visits[i].name == asked.get("room"):

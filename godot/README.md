@@ -36,6 +36,11 @@ the signals `fx` and `loot`, `pick(finger)` says where a finger points; `over.ne
 `js/fx.js` also writes on fighters. How monsters look comes from `assets/made/shared/monsters/looks.json`; sizes and times of the marks on the
 ground, and how far a lantern shows, are read from the rules' own tables (`rules/core/tables.gd`, `goblintricks.gd`).
 
+**Graphics quality** (`scenes/paint/quality.gd`, today's `js/town3dgfx.js`): `Quality.set_level("auto")` (low, medium,
+high) once the game starts and at each change; `Quality.here()` is what Auto comes to on this device. Nothing is held
+back until it is called. `Quality.adapts = false` stops Auto from stepping down, for checks on a slow machine. Check:
+`godot --headless --path godot -s ../tools/godot-check/scenes/quality.gd`. The trials take `quality=low`.
+
 **One camera** (`scenes/paint/lens.gd`, today's `CAM3`): how far down it looks, how far off it stands and where a
 champion is in the picture, for the town, battles, the Mist and rooms alike. `Lens.ZOOM`: how far the town's may be
 pulled back, and where it starts. A room is shown whole, from high up, only while furnishing.

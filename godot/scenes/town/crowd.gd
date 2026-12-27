@@ -5,6 +5,7 @@ extends Node3D
 
 const FADED := 0.18  ## how much is left of a thing between you and the camera
 
+var litter := false  ## little and many: every other one is left out where the quality is Low
 var _parts: Array[Dictionary] = []  # mesh, where it is in the model, its two crowds, its see-through paint
 var _spots: Array[Transform3D] = []
 var _balls := PackedVector3Array()
@@ -89,7 +90,7 @@ func spot(copy: int) -> Vector3:
 func draw(planes: Array[Plane], light: Light) -> void:
 	var now := PackedInt32Array()
 	var thrown := PackedInt32Array()
-	for i in _spots.size():
+	for i in range(0, _spots.size(), 2 if litter and Quality.sparse() else 1):
 		if _leans.has(i) and _gone(_leans[i]):
 			continue
 		var at := _balls[i]
