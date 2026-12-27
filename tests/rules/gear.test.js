@@ -79,16 +79,20 @@ module.exports = {
           }
           return c;
         };
-        const it = newItem(4);
+        const some = Array.from({ length: 2000 }, () => newItem(4)),
+          // (Types only one monster has do not count: an ordinary bow has no type.)
+          types = new Set(
+            Object.values(BASES)
+              .filter(B => B.drop !== 0)
+              .map(B => B.k),
+          );
         return {
           L1: g(1),
           L3: g(3),
           L15: g(15),
-          named: /^(Worn|Sturdy|Fine|Runed|Gleaming) /.test(it.n),
-          typed:
-            Object.values(GEAR).every((G, i) => true) &&
-            (!!it.b || !Object.keys(BASES).some(b => BASES[b].k === it.k)),
-          power: it.p >= 6 && it.p <= 10,
+          named: some.every(it => /^(Worn|Sturdy|Fine|Runed|Gleaming) /.test(it.n)),
+          typed: some.every(it => !!it.b === types.has(it.k)),
+          power: some.every(it => it.p >= 6 && it.p <= 10),
           rareStats: itemStats({ k: 'chest', b: 'chain_shirt', p: 10, g: 'rare' }).hp,
         };
       });
@@ -98,5 +102,97 @@ module.exports = {
       ok(r.L15.legendary > 30 && r.L15.legendary < 160, 'about 0.4% legendary from level 15');
       ok(r.named && r.typed && r.power, 'drop naming, type or power');
       eq(r.rareStats, 52, 'a rare chain shirt of power 10 gives 52 health');
+    }),
+
+  'each class holds only the weapons on its list; one held from before stays until it is taken off':
+    () =>
+      withGame(async game => {
+        const r = await game.evaluate(() => {
+          const can = (role, cls) =>
+              Object.keys(BASES)
+                .filter(
+                  b =>
+                    GEAR[BASES[b].k].grp && canUse({ role, cls }, BASES[b].k, { k: BASES[b].k, b }),
+                )
+                .sort()
+                .join(' '),
+            c = {
+              name: 'Kept',
+              star: 1,
+              role: 'healer',
+              cls: null,
+              eq: { main: { k: 'weapon2h', b: 'greataxe', p: 9, n: 'Old axe' } },
+              inv: Array(10).fill(null),
+            };
+          ensureInv(c);
+          const held = c.eq.main.b,
+            adds = eqBonus(c).atk > 9;
+          unequip(c, 'main');
+          const at = c.inv.findIndex(x => x?.b === 'greataxe');
+          return {
+            mage: can('damage', 'Mage'),
+            sin: can('damage', 'Assassin'),
+            archer: can('damage', 'Archer'),
+            sab: can('sabotager'),
+            kept: [held, adds, equip(c, at) !== '', c.eq.main || null],
+            // An item from before item types goes by its kind.
+            old: [
+              canUse({ role: 'damage', cls: 'Brawler' }, 'weapon2h'),
+              canUse({ role: 'damage', cls: 'Assassin' }, 'weapon2h'),
+            ],
+            cleaver: usersOf({ k: 'weapon2h', b: 'chief_cleaver' }),
+            ring: usersOf({ k: 'ring', b: 'ring' }),
+          };
+        });
+        eq(r.mage, 'shaman_staff staff wand', 'a mage');
+        eq(r.sin, 'dagger goblin_dagger goblin_sword sword', 'an assassin');
+        eq(r.archer, 'goblin_bow', 'an archer, of the item types');
+        eq(r.sab, 'dagger goblin_dagger sickle spear', 'a saboteur');
+        eq(r.kept, ['greataxe', true, true, null], 'an old weapon is kept, but not taken up again');
+        eq(r.old, [true, false], 'weapons without a type');
+        eq([r.cleaver, r.ring], [['Brawler', 'Tank'], []], 'whose it is, by name');
+      }),
+
+  'a set gives a little with three pieces and a little more with all five, and says so': () =>
+    withGame(async game => {
+      const r = await game.evaluate(() => {
+        const out = {};
+        for (const id in SETS) {
+          const c = {
+              name: 'Setta',
+              role: 'tank',
+              star: 3,
+              tier: 1,
+              v: 1,
+              inv: [],
+              eq: {},
+              sc: 1,
+              sw: 1,
+            },
+            at = {};
+          for (let n = 0; n <= 5; n++) {
+            const own = n && SETS[id].pieces[n - 1];
+            if (own) c.eq[GEAR[BASES[own].k].slots[0]] = { k: BASES[own].k, b: own, p: 5, n: own };
+            const all = stats(c),
+              kept = SETS[id].pieces;
+            SETS[id].pieces = Array(5).fill('none');
+            const bare = stats(c);
+            SETS[id].pieces = kept;
+            at[n] = [all.hp - bare.hp, all.atk - bare.atk, all.def - bare.def, bare.hp, bare.atk];
+          }
+          out[id] = at;
+        }
+        return out;
+      });
+      for (const [id, some, all] of [
+        ['ragged', [0.03, 0.03], [0.05, 0.05]],
+        ['powder', [0, 0.05], [0, 0.08]],
+        ['chief', [0.05, 0], [0.08, 0]],
+      ])
+        for (let n = 0; n <= 5; n++) {
+          const [hp, atk, def, H, A] = r[id][n],
+            [h, a] = n === 5 ? all : n >= 3 ? some : [0, 0];
+          eq([hp, atk, def], [Math.ceil(H * h - 1e-9), Math.ceil(A * a - 1e-9), 0], id + ' ' + n);
+        }
     }),
 };

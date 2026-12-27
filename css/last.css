@@ -123,13 +123,13 @@
   bottom: 74px;
 }
 .rwrap > .rwheel:not([hidden]) ~ .nbub {
-  bottom: 230px;
+  right: 225px; /* beside the wheel, over the rest of the bag */
+  bottom: 195px;
 }
-/* On a phone held sideways there is no room above the wheel: beside it. */
-@media (max-height: 460px) {
+@media (max-height: 480px) {
   .rwrap > .rwheel:not([hidden]) ~ .nbub {
-    right: 170px;
-    bottom: 74px;
+    right: 200px;
+    bottom: 60px; /* (under the rest of the bag) */
   }
 }
 /* The button for what is near waits while a panel or the furniture row needs its spot. */

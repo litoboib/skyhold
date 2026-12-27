@@ -2,8 +2,9 @@
 import { RUN } from './core.js';
 import { COST } from './economy.js';
 import { townPay } from './money.js';
-import { durability, eqBonus, isCon } from './inventory.js';
+import { durability, isCon } from './inventory.js';
 import { bondMul } from './relationships.js';
+import { stats } from './units.js';
 export { durability };
 
 const gear = items => items.filter(it => it && !isCon(it));
@@ -45,12 +46,12 @@ export function repairField(r) {
   const party = r.units.map(u => u.c);
   for (const u of r.units) {
     if (u.dead) continue;
-    const old = eqBonus(u.c);
+    const old = stats(u.c);
     for (const it of equipped(u)) {
       it.durability = 100;
       delete it.lost;
     }
-    const next = eqBonus(u.c);
+    const next = stats(u.c);
     const bond = bondMul(u.c, party);
     // Repairing armour can raise the health ceiling, never heal a wound.
     u.max += Math.round((next.hp - old.hp) * bond);

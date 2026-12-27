@@ -115,6 +115,8 @@ function slab(/** @type {Spot[]} */ rim, /** @type {number} */ thick) {
 }
 // The knight's shield, in place of the one made in js/trickmarks.js: it follows his left hand (shieldInHand there).
 const SHIELD = { pack: 'goblin-shield', tall: 0.96, grip: /** @type {Spot} */ ([0, 0.5]) };
+/** The models monsters carry: they come with the battles' others, whoever wears them. */
+export const MONSTERS_CARRY = new Set([...Object.values(MODELS), SHIELD].map(m => m.pack));
 /** Who carries what, in which hand. horn: only while he blows it, his cleaver in the other hand.
  * @type {Record<string, { id: string, hand: 'Left' | 'Right', horn?: boolean }[]>} */
 const CARRIES = {
@@ -129,7 +131,7 @@ const CARRIES = {
 };
 /** A weapon's own model, turned to lie in a hand. @param {any} f @param {any} own a row of T3.rigs
  * @param {{ tall: number, grip: Spot, flip?: boolean, roll?: number }} how */
-function fromModel(f, own, { tall, grip, flip, roll }, inHand = true) {
+export function fromModel(f, own, { tall, grip, flip, roll }, inHand = true) {
   const o = own.scene.clone(),
     all = new THREE.Group(),
     h = 1.15 / own.s, // (js/town3dart.js measures every pack to 1.15 tall)

@@ -1,5 +1,5 @@
-// The champions' small portraits under the big attack button, for the right thumb: a tap on one
-// plays that champion (js/switchview.js). On both sideways phones they keep clear of the wheel, of
+// The small portraits at the bottom right, for the right thumb: everyone but the champion played; a
+// tap on one plays that champion, who changes places with the last one (js/switchview.js). On both sideways phones they keep clear of the wheel, of
 // the dash's arrow and of the row's other buttons, and are big enough for a thumb.
 const { withPage, newGame, eq, ok } = require('./lib'),
   { party } = require('./party');
@@ -23,9 +23,7 @@ const boxes = page =>
       ]
         .filter(e => e.getClientRects().length)
         .map(box),
-      on: [...document.querySelectorAll('#rswitch button')].map(b =>
-        b.getAttribute('aria-pressed'),
-      ),
+      who: [...document.querySelectorAll('#rswitch button')].map(b => Number(b.dataset.rsw)),
       lead: R.units.indexOf(R.lead),
       big: box(document.querySelector('#rwheel .rwb.big')),
     };
@@ -35,7 +33,7 @@ const across = m => [m[0], m[2]];
 const apart = (a, b) => a[2] <= b[0] || b[2] <= a[0] || a[3] <= b[1] || b[3] <= a[1];
 
 module.exports = {
-  'a tap on a portrait under the attack button plays that champion, on both sideways phones':
+  'a tap on a portrait at the bottom right plays that champion, on both sideways phones':
     async () => {
       for (const [width, height] of sizes)
         await withPage({ seed: 'switch', viewport: { width, height }, touch: true }, async page => {
@@ -50,22 +48,22 @@ module.exports = {
           });
           await page.waitForSelector('#rswitch button');
           const b = await boxes(page);
-          eq([b.mine.length, b.on, b.lead], [3, ['true', 'false', 'false'], 0], size + ': three');
+          eq([b.who, b.lead], [[1, 2], 0], size + ': all but the one played');
           for (const m of b.mine) {
-            ok(m[2] - m[0] >= 40 && m[3] - m[1] >= 40, size + ': big enough for a thumb');
+            ok(m[2] - m[0] >= 48 && m[3] - m[1] >= 48, size + ': big enough for a thumb');
             ok(m[0] >= 0 && m[2] <= width && m[3] <= height, size + ': on the screen');
             ok(m[1] >= b.big[3] && m[2] > b.big[0] - 60, size + ': under the attack button');
             for (const o of b.others) ok(apart(m, o), `${size}: clear of ${o} (${m})`);
           }
-          ok(apart(b.mine[0], b.mine[1]) && apart(b.mine[1], b.mine[2]), size + ': apart');
-          // The third one: theirs to play now, and the same spot again changes nothing.
-          await page.tap('#rswitch button:nth-child(3)');
+          ok(apart(b.mine[0], b.mine[1]), size + ': apart');
+          // The third one is theirs to play now, and the first stands in the same spot.
+          await page.tap('[data-rsw="2"]');
           await page.waitForFunction(() => R.lead === R.units[2]);
-          await page.tap('#rswitch button:nth-child(3)');
+          await page.waitForSelector('#rswitch [data-rsw="0"]');
           const c = await boxes(page);
           eq(
-            [c.on, c.lead, c.mine.map(across)],
-            [['false', 'false', 'true'], 2, b.mine.map(across)],
+            [c.who, c.lead, c.mine.map(across)],
+            [[1, 0], 2, b.mine.map(across)],
             size + ': the third',
           );
           // One who has fallen leaves a gap: the others stay where the thumb knows them.
@@ -74,12 +72,8 @@ module.exports = {
             raidHud(true);
           });
           const d = await boxes(page);
-          eq(
-            d.mine.map(across),
-            [b.mine[0], b.mine[2]].map(across),
-            size + ': the fallen leave a gap',
-          );
-          await page.tap('#rswitch button:nth-child(1)');
+          eq(d.mine.map(across), [across(b.mine[1])], size + ': the fallen leave a gap');
+          await page.tap('[data-rsw="0"]');
           await page.waitForFunction(() => R.lead === R.units[0]);
           // Alone, there is nobody to change to.
           await page.evaluate(() => {

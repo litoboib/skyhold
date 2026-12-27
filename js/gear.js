@@ -25,7 +25,7 @@ export const SLOTS = [
 
 // ---------- gear kinds ----------
 // e: icon. n: name (for items from before item types; drops take a type from BASES). grp: the wield group a weapon or
-// shield belongs to (WIELD below says which groups each class can use; gear with no grp, such as
+// shield belongs to (WIELD below says which weapons each class can use; gear with no grp, such as
 // armor and jewelry, anyone can wear). hands: 2 takes the off hand too. slots: where it can go,
 // first free one used. off: a one-handed weapon dual wielders may also put in the off hand.
 // stat: what each point of power gives, rounded with rd ('round' by default, or 'ceil').
@@ -306,6 +306,94 @@ export const BASES = {
     d: 'Iron plates, spikes and a strip of fur.',
     drop: 0,
   },
+  ragged_wrap: {
+    k: 'shoulder',
+    n: 'Ragged shoulder wrap',
+    wt: 'light',
+    stat: LIGHT,
+    d: 'Sackcloth, scraps and one small skull.',
+    drop: 0,
+  },
+  ragged_legs: {
+    k: 'pants',
+    n: 'Ragged leg wraps',
+    wt: 'light',
+    stat: LIGHT,
+    d: 'More patch than cloth.',
+    drop: 0,
+  },
+  ragged_boots: {
+    k: 'boots',
+    n: 'Ragged boots',
+    wt: 'light',
+    stat: LIGHT,
+    d: 'Bound tight, and quiet.',
+    drop: 0,
+  },
+  ragged_belt: {
+    k: 'belt',
+    n: 'Ragged belt',
+    stat: LIGHT,
+    rd: 'ceil',
+    d: 'Rope, an iron ring and a few bones.',
+    drop: 0,
+  },
+  powder_guard: {
+    k: 'shoulder',
+    n: 'Powder shoulder guards',
+    wt: 'medium',
+    stat: MEDIUM,
+    d: 'Black with soot.',
+    drop: 0,
+  },
+  powder_legs: {
+    k: 'pants',
+    n: 'Powder leg guards',
+    wt: 'medium',
+    stat: MEDIUM,
+    d: 'Quilted thick against the blast.',
+    drop: 0,
+  },
+  powder_boots: {
+    k: 'boots',
+    n: 'Powder boots',
+    wt: 'medium',
+    stat: MEDIUM,
+    d: 'Burnt at the toes.',
+    drop: 0,
+  },
+  powder_belt: {
+    k: 'belt',
+    n: 'Powder belt',
+    stat: MEDIUM,
+    rd: 'ceil',
+    d: 'The pots on it are empty. Mostly.',
+    drop: 0,
+  },
+  chief_legs: {
+    k: 'pants',
+    n: 'Warchief’s leg guards',
+    wt: 'heavy',
+    stat: HEAVY,
+    d: 'Iron over leather, with a spike at the knee.',
+    drop: 0,
+  },
+  chief_boots: {
+    k: 'boots',
+    n: 'Warchief’s boots',
+    wt: 'heavy',
+    stat: HEAVY,
+    d: 'Made for kicking goblins.',
+    drop: 0,
+  },
+  chief_belt: {
+    k: 'belt',
+    n: 'Warchief’s belt',
+    stat: HEAVY,
+    rd: 'ceil',
+    d: 'The buckle snarls.',
+    drop: 0,
+  },
   tooth_necklace: { k: 'necklace', n: 'Bone necklace', d: 'A kobold’s lucky teeth.', drop: 0 },
   // Head.
   wizard_hat: {
@@ -465,29 +553,112 @@ export const BASES = {
     rd: 'ceil',
   },
 };
+// ---------- sets ----------
+// Gear that belongs together. Whoever wears `some` of a set's pieces is stronger, and a little more with
+// all of them (`all` instead of `some`, not on top): shares of their whole health and attack.
+export const SET_SOME = 3;
+/** @type {Record<string, GearSet>} */
+export const SETS = {
+  ragged: {
+    n: 'Ragged set',
+    pieces: ['ragged_hood', 'ragged_wrap', 'ragged_legs', 'ragged_boots', 'ragged_belt'],
+    some: { hp: 0.03, atk: 0.03 },
+    all: { hp: 0.05, atk: 0.05 },
+  },
+  powder: {
+    n: 'Powder goblin’s set',
+    pieces: ['blast_mask', 'powder_guard', 'powder_legs', 'powder_boots', 'powder_belt'],
+    some: { atk: 0.05 },
+    all: { atk: 0.08 },
+  },
+  chief: {
+    n: 'Warchief’s set',
+    pieces: ['chief_helm', 'chief_pauldrons', 'chief_legs', 'chief_boots', 'chief_belt'],
+    some: { hp: 0.05 },
+    all: { hp: 0.08 },
+  },
+};
 // Armor weights, as shown on items.
 export const ARMOR_WT = { light: 'Light armor', medium: 'Medium armor', heavy: 'Heavy armor' };
 
 // ---------- who wields what ----------
-// By class for damage dealers, by role for everyone else. g: the weapon groups (GEAR grp) they
-// can equip. armor: the armor weights they can wear. dual: may hold a second one-handed weapon
+// By class for damage dealers, by role for everyone else (the owner's list, 27 December 2026).
+// w: the weapons and shields they can equip: item types (BASES) or, for bows and shields, whole
+// gear kinds. armor: the armor weights they can wear. dual: may hold a second one-handed weapon
 // in the off hand. start: the common, low-grade weapon they are summoned with: an item type
 // (BASES) or, for weapons with no types, a gear kind; it is named "Worn <name>".
 /** @type {Record<string, Wield>} */
 export const WIELD = {
-  Archer: { g: ['ranged'], armor: ['light', 'medium'], start: 'bow' },
-  Mage: { g: ['2h'], armor: ['light'], start: 'staff' },
-  Necromancer: { g: ['2h'], armor: ['light'], start: 'bone_staff' },
-  Brawler: { g: ['1h', '2h'], armor: ['light', 'medium'], dual: true, start: 'knuckles' },
-  Assassin: { g: ['1h'], armor: ['light'], dual: true, start: 'dagger' },
-  tank: { g: ['1h', '2h', 'shield'], armor: ['light', 'medium', 'heavy'], start: 'sword' },
-  healer: { g: ['1h', '2h', 'shield'], armor: ['light', 'medium'], start: 'mace' },
-  enhancer: { g: ['1h', '2h'], armor: ['light', 'medium'], start: 'wand' },
-  sabotager: { g: ['1h', '2h'], armor: ['light'], start: 'sickle' },
+  Archer: {
+    w: ['bow', 'longbow', 'hcrossbow', 'dcrossbow'],
+    armor: ['light', 'medium'],
+    start: 'bow',
+  },
+  Mage: { w: ['staff', 'wand', 'shaman_staff'], armor: ['light'], start: 'staff' },
+  Necromancer: {
+    w: ['bone_staff', 'staff', 'shaman_staff'],
+    armor: ['light'],
+    start: 'bone_staff',
+  },
+  Brawler: {
+    w: [
+      'knuckles',
+      'axe',
+      'mace',
+      'warhammer',
+      'greataxe',
+      'spiked_club',
+      'troll_maul',
+      'chief_cleaver',
+    ],
+    armor: ['light', 'medium'],
+    dual: true,
+    start: 'knuckles',
+  },
+  Assassin: {
+    w: ['dagger', 'sword', 'goblin_dagger', 'goblin_sword'],
+    armor: ['light'],
+    dual: true,
+    start: 'dagger',
+  },
+  tank: {
+    w: [
+      'sword',
+      'axe',
+      'mace',
+      'spear',
+      'greatsword',
+      'warhammer',
+      'greataxe',
+      'halberd',
+      'shield',
+      'goblin_sword',
+      'spiked_club',
+      'troll_maul',
+      'chief_cleaver',
+    ],
+    armor: ['light', 'medium', 'heavy'],
+    start: 'sword',
+  },
+  healer: {
+    w: ['mace', 'staff', 'wand', 'shaman_staff', 'shield'],
+    armor: ['light', 'medium'],
+    start: 'mace',
+  },
+  enhancer: { w: ['wand', 'staff', 'shaman_staff'], armor: ['light', 'medium'], start: 'wand' },
+  sabotager: {
+    w: ['sickle', 'dagger', 'spear', 'goblin_dagger'],
+    armor: ['light'],
+    start: 'sickle',
+  },
 };
 // For a damage dealer whose class is not in WIELD.
 /** @type {Wield} */
-export const WIELD_DEFAULT = { g: ['1h'], armor: ['light', 'medium'], start: 'sword' };
+export const WIELD_DEFAULT = {
+  w: ['sword', 'axe', 'mace', 'spear', 'dagger'],
+  armor: ['light', 'medium'],
+  start: 'sword',
+};
 // Power of the starting weapon and clothes: below anything the first dungeon level drops.
 export const STARTER_P = 2;
 // The clothes every new champion is summoned wearing: [slot, item type (BASES)].
