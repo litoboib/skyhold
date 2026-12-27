@@ -1765,6 +1765,7 @@ export const TEXT = {
   'sq.title.guild': 'Guild Master',
   'sq.title.inn': 'Innkeeper',
   'sq.title.baker': 'Baker',
+  'sq.title.merchant': 'Merchant',
   // The doorstop, a morning after the bells (docs/proposals/STORY_LINES.md, 4 C).
   'sq.baker': 'Orrin, the baker',
   'sq.loaf.1': 'You are the one from the portal! I missed all of it. I was baking.',
