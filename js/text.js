@@ -497,6 +497,7 @@ export const TEXT = {
   'portal.matchup': '{fam} are weak to {weak} and resist {resist}.',
   'portal.mages': 'Your mages: {list}',
   'portal.meet': 'You may meet: {list}.',
+  'portal.tougher': 'The more stars your party has, the tougher the goblins are.',
   'portal.growth': 'Champions gain a level each time they win on their next uncleared level.',
   'portal.breaks': 'Dungeon breaks in {left}',
   'portal.busy': 'Champions are fighting',

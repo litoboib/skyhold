@@ -11,23 +11,23 @@
   },
   "1:2": {
     "n": 180,
-    "wins": 0.994,
-    "deaths": 0.02,
-    "secs": 210,
-    "cleared": 1,
-    "hurt": 2.3,
-    "deathsSpread": 0.22,
-    "secsSpread": 27
+    "wins": 0.906,
+    "deaths": 0.35,
+    "secs": 346,
+    "cleared": 0.98,
+    "hurt": 5.5,
+    "deathsSpread": 0.9,
+    "secsSpread": 176
   },
   "1:3": {
     "n": 180,
-    "wins": 1,
-    "deaths": 0,
-    "secs": 144,
+    "wins": 0.961,
+    "deaths": 0.18,
+    "secs": 293,
     "cleared": 1,
-    "hurt": 0.8,
-    "deathsSpread": 0,
-    "secsSpread": 16
+    "hurt": 4.8,
+    "deathsSpread": 0.64,
+    "secsSpread": 144
   },
   "1:1:Archer:person": {
     "n": 180,
