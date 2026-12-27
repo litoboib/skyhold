@@ -206,7 +206,8 @@ module.exports = {
     }),
 
   'who cannot pay for a bed is offered only work that is free': () =>
-    withPage(low('month-poor'), async page => {
+    // (In the morning: with a new night just begun, nobody has been asked for its price yet.)
+    withPage({ ...low('month-poor'), clock: true }, async page => {
       await newGame(page, 2);
       const says = await page.evaluate(() => {
         SET.town = 'map';

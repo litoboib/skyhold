@@ -137,7 +137,8 @@ function i3Fit(W, H, top, bot, right) {
   I3.dist = dist;
 }
 // Each frame: the game's own camera on you as you walk about the room (js/town3dcam.js), in the
-// middle of the part of the screen that is free; the whole room while building.
+// middle of the part of the screen that is free. The whole room while building, and as you come in,
+// until you take a step: on a low screen little but the floor by the door would show.
 function i3Follow(dt, W, H, top, bot, right) {
   have(I3);
   have(I3.dist); // set by i3Fit, just before
@@ -149,20 +150,24 @@ function i3Follow(dt, W, H, top, bot, right) {
     side = Math.max(0, wide / 2 + 0.6 - ((CAM3.span / 2) * (W - right)) / Math.min(W, H)),
     clamp = (/** @type {number} */ v, /** @type {number} */ lo, /** @type {number} */ hi) =>
       Math.max(lo, Math.min(hi, v)),
-    to = IN.build
-      ? { x: wide / 2, z: ((IH + 40) / 2) * T3S, d: I3.dist, rise: I3.rise || 0 }
-      : {
-          x: wide / 2 + clamp((you ? you.x * T3S : wide / 2) - wide / 2, -side, side),
-          z: clamp(
-            (you ? you.y * T3S : deep / 2) - camBody(),
-            I3BACK + 1.5,
-            Math.max(I3BACK + 1.5, deep + 0.6 - camSouth(W, H)),
-          ),
-          d: camDist(),
-          rise: (bot - top) / 2,
-        },
+    from = (I3.from ||= you ? { x: you.x, y: you.y } : { x: 0, y: 0 }),
+    stood = !I3.walked && !!you && Math.hypot(you.x - from.x, you.y - from.y) < 6,
+    to =
+      IN.build || stood
+        ? { x: wide / 2, z: ((IH + 40) / 2) * T3S, d: I3.dist, rise: I3.rise || 0 }
+        : {
+            x: wide / 2 + clamp((you ? you.x * T3S : wide / 2) - wide / 2, -side, side),
+            z: clamp(
+              (you ? you.y * T3S : deep / 2) - camBody(),
+              I3BACK + 1.5,
+              Math.max(I3BACK + 1.5, deep + 0.6 - camSouth(W, H)),
+            ),
+            d: camDist(),
+            rise: (bot - top) / 2,
+          },
     k = I3.look ? Math.min(1, dt * 4) : 1,
     look = (I3.look ||= { ...to });
+  if (!stood) I3.walked = true;
   look.x += (to.x - look.x) * k;
   look.z += (to.z - look.z) * k;
   look.d += (to.d - look.d) * k;

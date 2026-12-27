@@ -51,7 +51,7 @@ const compare = () => {
       let n = 0;
       // Houses with lit windows are drawn as one and the dark ones as another, from the same shape:
       // each takes only its own (given every house, both would draw each house, one over the other).
-      const { lit } = crowds.find(c => c.meshes.includes(o)),
+      const { lit, hung, copies: placed } = crowds.find(c => c.meshes.includes(o)),
         glows = c => {
           let on = false;
           c.traverse(p => (on ||= !!p.material?.emissiveMap && p.material.emissiveIntensity > 0));
@@ -63,6 +63,8 @@ const compare = () => {
         c.traverse(p => {
           if (p.geometry !== o.geometry || p.isInstancedMesh || c.visible) return;
           if (lit !== null && lit !== glows(c)) return;
+          // (a lamp on the wall of a faded house is gone with it)
+          if (hung && wallGone(placed.find(q => q.o === c))) return;
           o.setMatrixAt(n++, new THREE.Matrix4().multiplyMatrices(c.matrix, o.userData.part));
         });
       o.instanceMatrix.needsUpdate = true;

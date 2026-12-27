@@ -31,6 +31,12 @@ export const WAITS = /** @type {Record<string, string>} */ ({
 // usual camera (south of it), which would see the ring edge on and its glow hardly at all.
 export const PORTAL = { deg: 272, r: 13.5, turn: -0.8 };
 
+/** The owner's small models that stand along the streets (js/stonebridgedress.js), by name... */
+export const SMALL =
+  /^(bench|lamp|lantern-post|broken-fence|mossy-stone|flower-box|barrel|trough|flower-bush|pennants|crystal-lamp|picket|cat-bench|baskets|potted-shrub|wood-shed|goods-cart|rowing-boat|rose-gate|sack|ladder|flat-rock|tall-rock|milestone|mooring-post)$/;
+/** ...and those that hang overhead: nobody walks into them. */
+export const HUNG = /^(sign-|wall-lamp$)/;
+
 /** The first placement of a model in the town (its 12 matrix numbers), or null. */
 export function placedAt(/** @type {string} */ name) {
   const m = PLACES.placed.find(p => p[0] === name);

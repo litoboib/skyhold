@@ -15,6 +15,22 @@ import { townFall } from './square3dfall.js';
 
 // Where the lantern is on the wooden post's model: across and up (its middle is 0, 0).
 export const LANTERN = [-0.135, 0.095];
+// Where the crystal hangs in the crystal lamps, as parts of the model's width and height.
+const CRYSTAL = /** @type {Record<string, number[]>} */ ({
+  'crystal-lamp': [0.8, 0.54],
+  'wall-lamp': [0.73, 0.31],
+});
+/** Where a placed crystal lamp's light is, [x, y, z] (null: it is no crystal lamp).
+ * @param {string} name @param {number[]} m */
+export function crystalAt(name, m) {
+  if (!CRYSTAL[name]) return null;
+  const [a, b] = CRYSTAL[name],
+    box = PLACES.models[name].box,
+    x = box[0] + a * (box[3] - box[0]),
+    y = box[1] + b * (box[4] - box[1]),
+    z = (box[2] + box[5]) / 2;
+  return [0, 1, 2].map(i => m[i] * x + m[i + 3] * y + m[i + 6] * z + m[i + 9]);
+}
 
 // How big the fountain stands, against the size its water was first drawn for (two thirds: the
 // owner's choice, 26 December 2026; its stone follows from the grey box, FOUNTAIN).
@@ -71,7 +87,8 @@ export function squareLife(scene, hemi, sun) {
     flowers = [],
     pots = [],
     bands = [],
-    lamps = [];
+    lamps = [],
+    crystals = [];
   function plant(x, z, h, r) {
     for (let i = 0; i < 26; i++) {
       const a = i * 2.4,
@@ -93,6 +110,8 @@ export function squareLife(scene, hemi, sun) {
       const h = bounds[4] - bounds[1];
       lamps.push([x - m[0] * 0.07 * h, m[10] + m[4] * (bounds[1] + 0.72 * h), z - m[2] * 0.07 * h]);
     }
+    const crystal = crystalAt(name, m);
+    if (crystal) crystals.push(crystal);
     // (the wooden post hangs its lantern from an arm, in the model's own space)
     if (name === 'lantern-post') {
       const [lx, ly] = LANTERN;
@@ -140,27 +159,31 @@ export function squareLife(scene, hemi, sun) {
   }
   dots(bushes, leaf, 0.49, 0xffffff);
   dots(flowers, bloom, 0.145, 0xffcfbd);
-  const glow = t3DrawnTex(64, 64, g => {
-    const gradient = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-    gradient.addColorStop(0, '#fffdea');
-    gradient.addColorStop(0.22, '#ffc26499');
-    gradient.addColorStop(1, '#ff742300');
-    g.fillStyle = gradient;
-    g.fillRect(0, 0, 64, 64);
-  });
+  const glowing = (/** @type {string[]} */ ...hues) =>
+      t3DrawnTex(64, 64, g => {
+        const gradient = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+        [0, 0.22, 1].forEach((far, i) => gradient.addColorStop(far, hues[i]));
+        g.fillStyle = gradient;
+        g.fillRect(0, 0, 64, 64);
+      }),
+    glow = glowing('#fffdea', '#ffc26499', '#ff742300');
   // The sconces share the same two nearby lights as the rest of town.
   for (const { deg } of SB.streets) {
     const [x, z] = at(deg, DRAWN[0].r - 1.02),
       [u, v] = at(deg + 90, 1.87);
     for (const side of [-1, 1]) lamps.push([x + side * u, heightAt(x, z) + 2.52, z + side * v]);
   }
-  const halos = dots(lamps.flat(), glow, 2.2, 0xffffff);
-  Object.assign(halos.material, {
-    transparent: true,
-    depthWrite: false,
-    alphaTest: 0,
-    blending: THREE.AdditiveBlending,
-  });
+  const halos = [
+    dots(lamps.flat(), glow, 2.2, 0xffffff),
+    dots(crystals.flat(), glowing('#eafcff', '#64c2ff99', '#2374ff00'), 1.8, 0xffffff),
+  ];
+  for (const h of halos)
+    Object.assign(h.material, {
+      transparent: true,
+      depthWrite: false,
+      alphaTest: 0,
+      blending: THREE.AdditiveBlending,
+    });
   const lights = [new THREE.PointLight(0xffa451, 4, 6.5), new THREE.PointLight(0xffa451, 4, 6.5)];
   scene.add(...lights);
   // (its numbers are those of the fountain at its first, larger size)
@@ -205,7 +228,7 @@ export function squareLife(scene, hemi, sun) {
   const basin = new THREE.Sphere(new THREE.Vector3(0, 4 * BASIN, 0), 4 * BASIN);
   // Leaves, flowers and water take no light of their own accord: they darken with the hour here.
   const unlit = scene.children
-    .filter(o => (o.isPoints && o !== halos) || o === water || o === waves)
+    .filter(o => (o.isPoints && !halos.includes(o)) || o === water || o === waves)
     .map(o => ({ color: o.material.color, day: o.material.color.clone() }));
   let phase = '',
     hazeStart = 0,
@@ -240,7 +263,7 @@ export function squareLife(scene, hemi, sun) {
       hazeStart = misty ? -2.8 : wet ? -1.3 : -0.35;
       hazeDepth = misty ? 12 : wet ? 16 : night || twilight ? 18 : 23;
       scene.fog.color.copy(scene.background);
-      halos.material.opacity = night ? 1 : twilight ? 0.8 : 0.42;
+      for (const h of halos) h.material.opacity = night ? 1 : twilight ? 0.8 : 0.42;
     }
     // Keep the player and the near paving legible at any zoom. In the rain,
     // the far roofs fade sooner than on a clear day.

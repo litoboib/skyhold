@@ -317,13 +317,15 @@ export const asideNext = (dx, dy) =>
   rdist({ x: R.lead.x + dx, y: R.lead.y + dy }, (R.dest && R.lead.from) || R.lead) <= DELVE.aside;
 // A tap on the ground with no champion selected: the whole party acts.
 // things: only monsters, chests and doors answer (a tap on the map); else open ground leads the
-// party there too (the stick and the arrow keys). 'use': the nearby button's chest or door,
-// never a monster standing by it.
-export function delveTap(x, y, things = /** @type {boolean | 'use'} */ (false)) {
+// party there too. 'use': the nearby button's chest or door, never a monster standing by it.
+// 'step': the stick and the arrow keys, which only ever walk. (A monster a step ahead took it for an
+// order to attack that one, and whoever led a tank stood still until the thumb lifted.)
+export function delveTap(x, y, things = /** @type {boolean | 'use' | 'step'} */ (false)) {
   const p = { x, y },
     al = raidAlive(),
     g =
       things !== 'use' &&
+      things !== 'step' &&
       raidNearestGob(
         p,
         R.gobs.filter(o => !o.dead && R.t >= o.spawnAt && delveShown(o)),
@@ -342,7 +344,7 @@ export function delveTap(x, y, things = /** @type {boolean | 'use'} */ (false)) 
   const ch = (R.map.chests || []).find(c => !c.open && rdist(c, p) < 30 && delveSeen(c)),
     dr = (R.map.doors || []).find(d => !d.open && rdist(d, p) < 36 && delveSeen(d)),
     to = dSnap((ch || dr || p).x, (ch || dr || p).y, true);
-  if (things && !ch && !dr) return;
+  if (things && things !== 'step' && !ch && !dr) return;
   if (!to) return raidToast(t('raid.noWay'));
   const L = R.lead;
   if (R.map.grid && !dPath(L, to.x, to.y)) return raidToast(t('raid.noWay'));

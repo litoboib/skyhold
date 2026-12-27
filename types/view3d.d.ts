@@ -155,6 +155,9 @@ interface Inside3D {
   /** how far the camera stands, and where it looks (eased) */
   dist?: number;
   look?: { x: number; z: number; d: number; rise: number };
+  /** where you came in, and whether you have taken a step since (js/inside3dframe.js) */
+  from?: { x: number; y: number };
+  walked?: boolean;
   /** how many pixels the picture moves down to have the whole room in the free part of the screen */
   rise?: number;
   /** figures' places on the screen this frame, for names and taps */

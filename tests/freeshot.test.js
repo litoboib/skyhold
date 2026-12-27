@@ -1,7 +1,7 @@
 // Two thumbs on a sideways phone, leading an Archer through a dungeon: the left on the stick, the
 // right holding the big attack button. They walk and shoot at once, the way they faced as the button
 // went down; a slide down on the button is still the dash. (The rules: tests/rules/freeshot.test.js.)
-/* global A, hurt */ // (the field makes them, inside the game)
+/* global A, T, hurt */ // (the field makes them, inside the game)
 const { withPage, newGame, eq, ok } = require('./lib'),
   { party } = require('./party');
 
@@ -99,6 +99,36 @@ module.exports = {
         then[0],
         size + ': nothing shot once the button is let go',
       );
+      await touch('touchEnd', up);
+    },
+  ),
+
+  'the stick only walks: a tank who swings beside a goblin walks on past it': onPhones(
+    async (page, { touch, at }, size) => {
+      await page.evaluate(() => {
+        // The tank leads instead, with a goblin close by on either side of the way north.
+        const T = R.units.find(u => u.beh === 'tank');
+        Object.assign(T, { dead: false, hp: T.max, x: 600, y: 1000, cd: 0, order: null });
+        Object.assign(A, { dead: true, hp: 0, x: 100, y: 100 });
+        raidSelect(T);
+        R.gobs.forEach((g, i) =>
+          Object.assign(g, { x: 600 + (i % 2 ? 17 : -17), y: 985 - i * 20 }),
+        );
+        window.T = T;
+        raidHud(true);
+      });
+      ok(await page.evaluate(() => R.lead === T && !aimsOwn(T)), size + ': the tank leads');
+      const thumb = await at('#raid .stick-home', 1),
+        up = { ...thumb, y: thumb.y - 40 },
+        big = await at('#rwheel .rwb.big', 0);
+      await touch('touchStart', big);
+      await page.waitForFunction(() => R.fire?.held && hurt() > 0);
+      await touch('touchStart', big, thumb);
+      await touch('touchMove', big, up);
+      await page.waitForFunction(() => T.y < 900 || T.order);
+      await touch('touchEnd', big);
+      await page.waitForFunction(() => T.y < 820 || T.order);
+      eq(await page.evaluate(() => T.order?.k || ''), '', size + ': nobody sent them at a goblin');
       await touch('touchEnd', up);
     },
   ),

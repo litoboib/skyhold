@@ -3,6 +3,7 @@
 
 import { clearSigns } from './square3dnight.js';
 import { inSight, shadeOwn, shadeSeen } from './shade3d.js';
+import { HUNG, SMALL } from './stonebridgespots.js';
 import { SQ } from './square3d.js';
 import { sparse } from './square3dclutter.js';
 
@@ -10,16 +11,18 @@ import { sparse } from './square3dclutter.js';
 // (the number of separate things to draw is the main cost on phones); a copy that must fade is
 // drawn on its own meanwhile. So are the houses: those with lit windows (js/square3dnight.js) in one
 // go and those that are dark in another.
-export const CROWD =
-  /^(bench|lamp|tree-|market-stall|terrace-wall|house-|stair-small|mossy-stone|lantern-post|broken-fence)/;
+const MANY = /^(tree-|market-stall|terrace-wall|house-|stair-small)/;
+export const crowded = (/** @type {string} */ name) => MANY.test(name) || slight(name);
 // Little and many, low on the ground: they throw no shadow, and Low draws every other one.
 const LITTER = /^mossy-stone$/;
+// What hangs on a house wall or leans on it: gone while that house is seen through.
+const LEANS = /^(wall-lamp|ladder)$/;
 // What is too low or too thin to hide anyone: it never fades.
-export const SLIGHT = /^(bench|lamp|lantern-post|broken-fence|mossy-stone)$/;
+export const slight = (/** @type {string} */ name) => SMALL.test(name) || HUNG.test(name);
 /** seen: how many of the copies drawn (now, by number) are in view; the rest only cast shadows.
  * lit: only the copies whose windows are lit, or only the dark ones (null: they have none).
- * @type {{ meshes: any[], copies: { o: any, at: any, ball: any, panes: any }[], now: number[],
- *   seen: number, lit: boolean | null, litter: boolean }[]} */
+ * @type {{ meshes: any[], copies: { o: any, at: any, ball: any, panes: any, wall?: any }[], now: number[],
+ *   seen: number, lit: boolean | null, litter: boolean, hung: boolean }[]} */
 export const crowds = [];
 let crowdAt = /** @type {any} */ (null);
 /** Draws every copy of a model together from now on. Returns the things that do. */
@@ -34,7 +37,7 @@ export function crowdAdd(scene, model, placed, name = '') {
       panes: panes < 0 ? null : partsOf(o)[panes].material,
     }));
   const own = (panes < 0 ? [null] : [false, true]).map(lit =>
-    crowd(scene, parts, copies, lit, LITTER.test(name)),
+    crowd(scene, parts, copies, lit, LITTER.test(name), LEANS.test(name)),
   );
   crowds.push(...own);
   return own.flatMap(c => c.meshes);
@@ -52,6 +55,7 @@ function crowd(
   /** @type {typeof crowds[number]['copies']} */ copies,
   /** @type {boolean | null} */ lit,
   /** @type {boolean} */ litter,
+  /** @type {boolean} */ hung,
 ) {
   const c = /** @type {typeof crowds[number]} */ ({
     meshes: parts.map(p => {
@@ -72,8 +76,19 @@ function crowd(
     seen: -1,
     lit,
     litter,
+    hung,
   });
   return c;
+}
+// Whether the house a lamp hangs on is faded now: the lamp goes with it, or it would float.
+export function wallGone(/** @type {typeof crowds[number]['copies'][number]} */ p) {
+  if (!p.wall) {
+    // (A lantern hangs close by its wall; the middle of a ladder is a step away from it.)
+    const far = (/** @type {any} */ o) => (o.box ? o.box.distanceToPoint(p.ball.center) : 9);
+    const near = obstacles.reduce((a, b) => (far(b) < far(a) ? b : a), {});
+    if (far(near) < 1) p.wall = near;
+  }
+  return !!p.wall?.hidden;
 }
 // Which copies are drawn now: those in view, then those whose shadow alone may fall into it.
 export function crowdDraw() {
@@ -87,6 +102,7 @@ export function crowdDraw() {
     c.copies.forEach((p, i) => {
       p.o.visible = alone.has(p.o);
       if (p.o.visible) return;
+      if (c.hung && wallGone(p)) return;
       if (c.litter && low && i % 2) return;
       if (c.lit !== null && c.lit !== p.panes.emissiveIntensity > 0) return;
       if (c.lit) glow = p.panes.emissiveIntensity;
@@ -116,7 +132,7 @@ export const obstacles = [];
 // 2026: the forge only).
 const SHADELESS = ['blacksmith'];
 export function registerPlace(o, name, wall = false) {
-  if (name.startsWith('stair') || SLIGHT.test(name)) return;
+  if (name.startsWith('stair') || slight(name)) return;
   const mats = [],
     shades = /** @type {any[]} */ ([]); // (what throws the shadow that goes)
   o.traverse(p => {
