@@ -110,7 +110,7 @@ function slab(/** @type {Spot[]} */ rim, /** @type {number} */ thick) {
   geo.computeVertexNormals();
   return geo;
 }
-// The knight's shield, in place of the one made in js/trickmarks.js: it stays before him, not in a hand.
+// The knight's shield, in place of the one made in js/trickmarks.js: it follows his left hand (shieldInHand there).
 const SHIELD = { pack: 'goblin-shield', tall: 0.96, grip: /** @type {Spot} */ ([0, 0.5]) };
 /** Who carries what, in which hand. horn: only while he blows it, his cleaver in the other hand.
  * @type {Record<string, { id: string, hand: 'Left' | 'Right', horn?: boolean }[]>} */
