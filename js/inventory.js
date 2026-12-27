@@ -27,11 +27,11 @@ function pickW(tab, f, ok = _ => true) {
   for (const k of ks) if ((r -= tab[k][f]) < 0) return k;
   return ks[ks.length - 1];
 }
-// The item types (BASES) a gear kind comes as, as a table for pickW.
+// The item types (BASES) a gear kind drops as, as a table for pickW. (Not those only one monster has.)
 const basesOf = k =>
   Object.fromEntries(
     Object.entries(BASES)
-      .filter(([, B]) => B.k === k)
+      .filter(([, B]) => B.k === k && B.drop !== 0)
       .map(([id, B]) => [id, { w: B.drop ?? 1 }]),
   );
 // A random piece of gear for dungeon level L: a kind, then one of its types, a quality and grade.

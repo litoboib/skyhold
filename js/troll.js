@@ -185,10 +185,9 @@ const onLand = (
   g.x + dx * edge < R.map.w &&
   g.y + dy * edge > 0 &&
   g.y + dy * edge < R.map.h;
-/** He has fallen: what he guarded is the party's, once the town is won (js/raidresults.js). */
+/** He has fallen: the crystals he guarded are the party's, once the town is won (js/raidresults.js). */
 export function trollFell(/** @type {any} */ g) {
   if (!isTroll(g) || R.mode !== 'raid') return;
-  R.spoils = (R.spoils || 0) + 1;
   const n = Math.floor(winPays(R.LS) * TROLL.crystals);
   if (!n) return;
   R.haul = (R.haul || 0) + n;
