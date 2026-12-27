@@ -14,7 +14,7 @@ import { shield3d } from './trickmarks.js';
 import { T3 } from './town3d.js';
 import { t3Free } from './town3dfree.js';
 import { T3Q, t3Arm, t3Body, t3Hair, t3QFig, t3Size } from './town3dfig.js';
-import { t3CustomOf, t3Own } from './town3drig.js';
+import { hasOwn, t3CustomOf, t3Monster, t3Own } from './town3drig.js';
 import { D3, d3Vis } from './delve3d.js';
 import { d3Suit } from './delve3dpaint.js';
 import { d3Beast } from './beast3d.js';
@@ -56,8 +56,8 @@ function d3MonSkin(t) {
 export function d3MakeFig(o, mon) {
   have(D3);
   have(T3);
-  const custom = !mon && t3CustomOf(o.c) ? t3Own(o.c) : null,
-    t = mon ? monLook(o) : null,
+  const t = mon ? monLook(o) : null,
+    custom = mon ? t3Monster(t) : t3CustomOf(o.c) ? t3Own(o.c) : null,
     g = new THREE.Group(),
     f = { g, mon, t, px: o.x, py: o.y, yaw: 0, cur: '', lg: o.lgAt, dead: false };
   if (t && t.wolf) {
@@ -67,9 +67,10 @@ export function d3MakeFig(o, mon) {
     g.add(f.wolf);
     g.scale.setScalar((look.size ?? 1) * (o.boss ? 1.5 : 1));
   } else if (custom) {
-    // A champion with a model of their own.
+    // A champion, or a monster, with a model of their own.
     const pp = custom;
     have(pp);
+    f.own = true;
     f.o = pp.o;
     f.mats = pp.mats;
     f.mixer = pp.mixer;
@@ -120,6 +121,7 @@ export function d3MakeFig(o, mon) {
       f.mats = [mat];
     }
     m.scale.setScalar((t ? (t.s ?? 1) : T3Q * t3Size(o.c)) * (o.boss ? 1.5 : 1));
+    if (t?.wide) m.scale.set(m.scale.x * t.wide, m.scale.y, m.scale.z * t.wide);
     f.o = m;
     f.mixer = new THREE.AnimationMixer(m);
     f.act = {};
@@ -139,7 +141,7 @@ export function d3MakeFig(o, mon) {
     g.add(m);
     if (mon && kindOf(o).trick === 'fuse') m.add(d3Keg(1 / m.scale.x));
     if (mon && kindOf(o).trick === 'shield') m.add((f.shield = shield3d(1 / m.scale.x)));
-    if (o.boss) {
+    if (o.boss && !o.mini) {
       // A crown of gold over the boss.
       const crown = new THREE.Mesh(
         new THREE.CylinderGeometry(0.16, 0.13, 0.12, 6, 1, true),
@@ -276,6 +278,11 @@ export function d3Figures(dt, gdt) {
     const show = R.t >= g.spawnAt && d3Vis(g);
     let f = view.figs.get(g);
     if (!f && !show) return;
+    // (Its own model has come since: it takes the stand-in's place.)
+    if (f && !f.own && !g.dead && hasOwn(f.t)) {
+      view.scene.remove(f.g);
+      f = null;
+    }
     if (!f) view.figs.set(g, (f = d3MakeFig(g, true)));
     seen.add(g);
     if (show) d3Pose(g, f, dt, gdt);

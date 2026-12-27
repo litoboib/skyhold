@@ -301,7 +301,7 @@ module.exports = {
             startDungeon(1);
             if (R.raf) cancelAnimationFrame(R.raf);
             const u = R.units[0],
-              boss = R.gobs.find(g => g.boss),
+              boss = R.gobs.find(g => g.boss && !g.mini),
               hall = R.gobs.filter(g => g.camp === boss.camp);
             R.gobs = hall;
             R.map.camps.forEach(k => (k.freed = k.i !== boss.camp));

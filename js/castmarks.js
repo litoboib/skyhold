@@ -5,6 +5,7 @@
 import { R } from './raid.js';
 import { RAID } from './dungeons.js';
 import { kindOf } from './combat.js';
+import { trollName } from './trollview.js';
 import { clock, scatterBy } from './drawkit.js';
 
 /** @typedef {CanvasRenderingContext2D} Ctx */
@@ -21,7 +22,7 @@ export const urgent = g => !!(g.cast || g.fuse || g.aim);
 /** The boss's health, wider than the others' and framed in gold.
  * @param {Ctx} x @param {any} g @param {{x: number, y: number}} p */
 export function bossBar(x, g, p, size = 1) {
-  const w = 58 * size,
+  const w = (g.mini ? 84 : 58) * size,
     h = 7 * size;
   x.fillStyle = '#0b0605';
   x.fillRect(p.x - w / 2 - 2, p.y - 2, w + 4, h + 4);
@@ -30,6 +31,7 @@ export function bossBar(x, g, p, size = 1) {
   x.strokeStyle = '#ffcf5a';
   x.lineWidth = 1.6;
   x.strokeRect(p.x - w / 2 - 2, p.y - 2, w + 4, h + 4);
+  trollName(x, g, p, size);
 }
 /**
  * Over monster g: p is just above its head, keg where the powder goblin's keg stands on the screen.

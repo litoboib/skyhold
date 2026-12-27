@@ -95,7 +95,11 @@ function sceneOnce(/** @type {string} */ to, /** @type {number} */ L) {
     pictures = new Set(),
     monsters = families.flatMap(family => {
       const F = famOf(family);
-      return [...F.roster.map(([k]) => ({ k, family })), { k: F.boss, family, boss: true }];
+      return [
+        ...F.roster.map(([k]) => ({ k, family })),
+        { k: F.boss, family, boss: true },
+        ...(F.mini ? [{ k: F.mini, family, boss: true, mini: true }] : []),
+      ];
     });
   try {
     d3Build(battle);

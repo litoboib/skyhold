@@ -5,6 +5,7 @@ import { R } from './raid.js';
 import { raidDrawSweep } from './raidcontrol.js';
 import { boltMark, clawMark, dustPuff, slashMark } from './hitfx.js';
 import { fallMarks, ringMark } from './groundmarks.js';
+import { sackMark } from './trollview.js';
 import { underfoot } from './classskillsfx.js';
 
 // Arrows, bolts, beams, slashes, claws, rings, heals and puffs, in level coordinates.
@@ -35,6 +36,7 @@ export function raidDrawFx(x) {
       if (!underfoot(f)) ringMark(x, f);
       fallMarks(x, f, flat);
     } else if (f.k === 'heal') drawHeal(x, f.x, f.y, f.t);
+    else if (f.k === 'sack') sackMark(x, f, flat, 0.8);
     else if (f.k === 'puff') dustPuff(x, f.x, f.y, f.t, 0.8);
   });
 }

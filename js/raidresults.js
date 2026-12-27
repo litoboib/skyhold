@@ -82,7 +82,9 @@ function dungeonFinish(win) {
   if (win) {
     S.gear++;
     S.pop += 2;
-    for (let i = 0; i < (town ? RAID.drops : 1); i++) loot = loot.concat(drop(L));
+    for (let i = 0; i < (town ? RAID.drops : 1) + (R.spoils || 0); i++)
+      // (spoils: js/troll.js)
+      loot = loot.concat(drop(L));
     if (town) S.liberated = (S.liberated || 0) + 1;
     fc = claimRelic(L);
     up = climbFloor(team, L);

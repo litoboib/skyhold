@@ -9,6 +9,7 @@ import { raidDrawRings, raidDrawSweep } from './raidcontrol.js';
 import { raidUnitMarks } from './raidunitmarks.js';
 import { fallMarks, ringMark } from './groundmarks.js';
 import { underfoot } from './classskillsfx.js';
+import { sackMark } from './trollview.js';
 import { bossBar, crowded, trickMarks, urgent } from './castmarks.js';
 import { SET } from './settings.js';
 import { lootDraw } from './loot.js';
@@ -277,7 +278,7 @@ export function d3Overlay(W, H) {
     // height of Kenney's.
     const t = monLook(g),
       tall = t.body?.startsWith('q-') ? 1.7 : 3.4,
-      h = (t.wolf ? 0.9 : (t.s ?? 1) * tall) * (g.boss ? 1.5 : 1) + 0.2,
+      h = (t.wolf ? 0.9 : (t.s ?? 1) * tall) * (g.boss ? 1.5 : 1) + (g.mini ? 0.45 : 0.2),
       p = scr(g.x, h, g.y);
     shown.push({ o: g, p, foot: scr(g.x, 0, g.y), mid: scr(g.x, h / 2, g.y) });
     if (!p.ok) return;
@@ -335,6 +336,7 @@ export function d3Overlay(W, H) {
       const p = scr(f.x, 1.1, f.y);
       if (p.ok) drawHeal(x, p.x, p.y, f.t);
     } else if (f.k === 'ring') fallMarks(x, f, scr);
+    else if (f.k === 'sack') sackMark(x, f, scr, 1.3);
     else if (f.k === 'puff') {
       const p = scr(f.x, 0.2, f.y);
       dustPuff(x, p.x, p.y, f.t, 1.3);

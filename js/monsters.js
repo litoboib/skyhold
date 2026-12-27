@@ -13,6 +13,7 @@
 // the 3D view draws them (see MONSTER below). spd: walking speed. cd: seconds between attacks.
 // hp, atk: multiply the level's base. agi: agility, how many points of a champion's ranged
 // accuracy it dodges (a shot hits with accuracy - agility percent chance). boss: the kind that guards bottleneck levels.
+// mini: a smaller boss of its own, where a camp has one.
 // roster: [kind, weight] pairs: how often each kind turns up among the family's monsters.
 /** @type {Record<string, Family>} */
 export const FAMILY = {
@@ -73,6 +74,7 @@ export const FAMILY = {
     atk: 1,
     agi: 10,
     boss: 'goblin_warchief',
+    mini: 'granary_troll',
     roster: [
       ['goblin', 6],
       ['kobold', 2],
@@ -558,6 +560,31 @@ export const MONSTER = {
     n: 'Goblin warchief',
     e: '👑',
     d: 'Rules the goblins by being the meanest of them.',
+  },
+  // The mini boss of the goblin town, in its Granary (js/troll.js). The body and skin are for where
+  // his own model has not come: the one-file game, a slow line. (Half the warchief's health: RAID.bossHp.)
+  granary_troll: {
+    agi: 0,
+    n: 'Granary Troll',
+    e: '🧌',
+    hp: 6,
+    atk: 1.4,
+    def: 1.5,
+    spd: 0.75,
+    cd: 1.4,
+    size: 1.3,
+    col: '#6f7d62',
+    look: {
+      pack: 'granary-troll',
+      tall: 1.9,
+      body: 'large',
+      skin: 'zombie-masculine',
+      s: 0.43,
+      wide: 1.45,
+      tint: [0.62, 0.74, 0.55],
+    },
+    trick: 'troll',
+    d: 'The goblins feed it, and it guards what they stole. After it slams the ground its fists stick: strike then.',
   },
   // Wolves
   wolf: { n: 'Wolf', e: '🐺', d: 'Hunts in packs.' },
