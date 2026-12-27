@@ -10,6 +10,8 @@ import { chillOf } from './woundmarks.js';
 import { trickGlow } from './castmarks.js';
 import { carryShield } from './trickmarks.js';
 import { d3BeastMove } from './beast3d.js';
+import { ownMove } from './ownmoves.js';
+import { trollPose } from './trollview.js';
 import { d3OnScreen } from './delve3dfig.js';
 
 // The necromancer's dead have a green light in them: friends, not more goblins.
@@ -117,6 +119,7 @@ export function d3Pose(o, f, dt, gdt) {
   else if (o.lgAt != null && R.t - o.lgAt < 0.4)
     f.yaw = Math.atan2(Math.cos(o.lgA), Math.sin(o.lgA));
   carryShield(f, o);
+  if (f.mon) trollPose(f, o, gdt);
   const body = f.o || f.wolf,
     calm = !f.mon && ['idle', 'march', 'lead'].includes(o.state),
     yaw = f.mon ? f.yaw : d3Gaze(o, f, gdt);
@@ -175,6 +178,7 @@ export function d3Pose(o, f, dt, gdt) {
     if (f.act[want] && f.cur === want) f.act[want].reset().play();
   } else if ((f.atkT -= gdt) > 0) want = f.cur;
   else want = !f.mon ? d3Gait(f, moved, gdt) : moved > 0.05 ? 'walk' : 'idle';
+  if (f.mon && f.own) want = ownMove(f, o, want, moved, gdt);
   const prayer = !f.mon && o.beh === 'healer' ? healPose(o) : null;
   if (prayer) {
     want = f.act.heal ? 'heal' : 'shoot';

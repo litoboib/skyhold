@@ -84,6 +84,11 @@ interface MonsterLook {
   body?: string;
   skin?: string;
   s?: number;
+  /** How much wider than its body is made (a stand-in for a broad monster). */
+  wide?: number;
+  /** Its own model (js/packs.js), and how tall it stands (a champion is 1.15). */
+  pack?: string;
+  tall?: number;
   tint?: number[];
   bone?: number;
   ghost?: number;
@@ -141,6 +146,8 @@ interface Family {
   agi: number;
   size?: number;
   boss: string;
+  /** the kind of its mini boss */
+  mini?: string;
   roster: [string, number][];
 }
 /** A kind of monster (MONSTER in js/monsters.js): multipliers on its family's numbers. */
@@ -166,7 +173,7 @@ interface Monster {
   /** A harmful effect its hits may leave (AILMENTS) and the chance per hit. */
   inflict?: [string, number];
   /** What only this kind does (js/raidcasts.js). */
-  trick?: 'chant' | 'fuse' | 'shield' | 'snare' | 'aim';
+  trick?: 'chant' | 'fuse' | 'shield' | 'snare' | 'aim' | 'troll';
 }
 /** A harmful effect a monster leaves on a champion (AILMENTS in js/monsters.js). */
 interface Ailment {

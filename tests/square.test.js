@@ -370,7 +370,7 @@ module.exports = {
       else
         eq(
           [got.loading, got.loaded, got.standIns],
-          [58, 58, 0],
+          [59, 59, 0],
           'town models, portal, Barracks and both keepers loaded',
         );
       if (!process.env.TEST_DIST)
@@ -579,6 +579,59 @@ module.exports = {
       noErrors(page);
     }),
 
+  'the Merchant stands by his goods cart by day, waves, and goes home at night': () =>
+    withPage(async page => {
+      await intoTown(page);
+      // (The single file has no models: there the drawn trader stands by the cart.)
+      if (process.env.TEST_DIST) return noErrors(page);
+      // (Your champion comes into town within his sight, so by day he waves at once: at whatever hour
+      // this runs, that greeting is seen here, and is over before he is looked at from afar.)
+      await page.evaluate(() => {
+        const noon = new Date(worldNow());
+        noon.setHours(12);
+        S.hapT = +noon;
+        setWorld(+noon);
+      });
+      await page.waitForFunction(() =>
+        SQ.keepers.some(p => p.k.model === 'npc-merchant' && p.act.hello.isRunning()),
+      );
+      const seen = await page.evaluate(() => {
+        const p = SQ.keepers.find(p => p.k.model === 'npc-merchant'),
+          { x, z } = p.holder.position,
+          height = o => new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3()).y,
+          visit = (from, h) => {
+            const date = new Date(worldNow());
+            date.setHours(h);
+            S.hapT = +date;
+            setWorld(+date);
+            sqStand(x, z + from);
+            SQ.look.set(x, heightAt(x, z + from), z + from);
+            sqFrame(0);
+            headsPlace(SQ.cam, 844, 390);
+            return {
+              there: p.holder.visible,
+              drawn: SQ.scene.getObjectByName('merchant').visible,
+              named: HEADS.list.some(h => h.title === 'Merchant'),
+              waves: p.act.hello.isRunning(),
+            };
+          };
+        p.mixer.update(p.act.hello.getClip().duration + 1); // (the greeting ends)
+        return {
+          far: visit(5.5, 12),
+          near: visit(3.5, 12),
+          night: visit(3.5, 22),
+          clips: [p.act.idle.getClip().name, p.act.hello.getClip().name],
+          scale: height(p.holder) / height(SQ.fig.g),
+        };
+      });
+      eq(seen.far, { there: true, drawn: false, named: true, waves: false }, 'by day, from afar');
+      eq(seen.near, { there: true, drawn: false, named: true, waves: true }, 'by day, close by');
+      eq([seen.night.there, seen.night.drawn, seen.night.named], [false, false, false], 'at night');
+      eq(seen.clips, ['Idle_4', 'Wave_One_Hand'], 'his own animations');
+      ok(Math.abs(seen.scale - 1) < 0.15, 'as tall as your champion: ' + seen.scale);
+      noErrors(page);
+    }),
+
   'the blacksmith keeps the smithy and greets your champion': () =>
     withPage(async page => {
       await intoTown(page);
@@ -592,8 +645,8 @@ module.exports = {
         return noErrors(page);
       }
       // Downloads can finish in either order, including after the loading screen closes.
-      // (With them the innkeeper, who needs no download.)
-      await page.waitForFunction(() => SQ.keepers.length === 3, null, { timeout: 60000 });
+      // (With them the innkeeper, who needs no download, and the Merchant by his cart.)
+      await page.waitForFunction(() => SQ.keepers.length === 4, null, { timeout: 60000 });
       const at = await page.evaluate(() => {
         const p = SQ.keepers.find(p => p.k.at === 'blacksmith');
         return {
@@ -606,7 +659,7 @@ module.exports = {
           you: new THREE.Box3().setFromObject(SQ.fig.g).getSize(new THREE.Vector3()).y,
         };
       });
-      eq([at.n, at.model, at.idle], [3, 'npc-blacksmith', true], 'the blacksmith stands');
+      eq([at.n, at.model, at.idle], [4, 'npc-blacksmith', true], 'the blacksmith stands');
       ok(
         Math.abs(at.tall - at.you) < 0.15 * at.you,
         'as tall as your champion: ' + JSON.stringify(at),

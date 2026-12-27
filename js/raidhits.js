@@ -17,6 +17,7 @@ import { R, RCOL, rdist } from './raid.js';
 import { leechHit } from './selfheal.js';
 import { gritted, openWound, raiseByChance } from './classskills.js';
 import { pastShield } from './goblintricks.js';
+import { openTo, trollFell } from './troll.js';
 import { raidAlive, raidToast } from './raidfight.js';
 import { raidWake } from './raidmove.js';
 import { note } from './mist.js';
@@ -46,7 +47,7 @@ export function raidHurtGob(g, d, u, kind) {
     }
     g.lastHit = { u, at: R.t };
   }
-  if (kind === '' || kind === 'crit') d = pastShield(g, d, u);
+  if (kind === '' || kind === 'crit') d = pastShield(g, d, u) * openTo(g);
   leechHit(u, g, d, kind);
   g.hp -= d;
   g.hitT = 0.15;
@@ -80,6 +81,7 @@ export function raidHurtGob(g, d, u, kind) {
       }
       if (g.boss) note(R, t('trip.slew', { name: kindOf(g).n }));
     }
+    trollFell(g);
     raiseByChance(u, g);
     R.fx.push({ k: 'puff', x: g.x, y: g.y, t: 0.5 });
     emit(

@@ -47,11 +47,13 @@ export const raidToast = m => tell(R, m);
 // fight it hand to hand were pushed out of each other's reach, and stood there for ever.
 const APART = 18,
   BOSS_APART = 26,
+  MINI_APART = 32, // (the Granary Troll is twice as wide as a champion)
   // Seconds in which bodies standing in each other are pushed clear. By battle time, not by
   // picture: a phone that draws more often must not push a champion out of reach more often.
   PUSH = 0.05;
+const room = o => (o.mini ? MINI_APART : o.boss ? BOSS_APART : APART);
 /** How much further off monster g is reached, and reaches, hand to hand. */
-export const wider = g => (g.boss ? BOSS_APART - APART : 0);
+export const wider = g => room(g) - APART;
 /** How far monster g's attacks reach: its shooting range, or hand to hand. */
 export const reachOf = g => g.rng || 22 + wider(g);
 // Who the party marches behind: the tank, else the first still standing.
@@ -185,9 +187,11 @@ function spreadBodies(alive, fighting, dt) {
         dx = b.x - a.x,
         dy = b.y - a.y,
         d = Math.hypot(dx, dy),
-        m = (a.boss || b.boss ? BOSS_APART : APART) - d;
+        m = Math.max(room(a), room(b)) - d;
       // On the march, champions slip past each other in narrow corridors.
       if (marching && a.c && b.c) continue;
+      // Nobody's body stops the troll at his run (js/troll.js).
+      if (a.charge || b.charge) continue;
       if (m > 0 && d > 0.01) {
         const px = (dx / d) * m * push,
           py = (dy / d) * m * push;

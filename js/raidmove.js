@@ -14,7 +14,8 @@ import { DASH, dashFree } from './dash.js';
 
 // Monster w has noticed the party: it wakes with its own pack, and any sleeping monster standing
 // within RAID.packCall of one of them joins in. The rest of the room sleeps on, so a careful
-// party can pull one pack at a time. (Bosses and dungeon-break waves wake their whole camp.)
+// party can pull one pack at a time. (Bosses and dungeon-break waves wake their whole camp; a mini boss only those who
+// stand near it.)
 export function raidWake(w) {
   const woke = [],
     wake = g => {
@@ -25,7 +26,7 @@ export function raidWake(w) {
       const near = raidAlive().reduce((a, u) => (!a || rdist(u, g) < rdist(a, g) ? u : a), null);
       if (near) g.threat.set(near, 5);
     };
-  const whole = w.boss || w.pack == null || w.pack < 0 || R.mode === 'defense';
+  const whole = !w.mini && (w.boss || w.pack == null || w.pack < 0 || R.mode === 'defense');
   // In the Mist, scouts and bosses may be a long way from their pack.
   R.gobs.forEach(
     g =>

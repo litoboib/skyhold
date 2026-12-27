@@ -53,6 +53,37 @@ module.exports = {
       ok(r.same, 'and it stays for its three seconds');
       ok(news !== r.circle, 'the warning is another message');
     }),
+  'after a leader falls, the living one with the shortest health bar leads': () =>
+    withGame({ seed: 'fell' }, async game => {
+      const leads = await game.evaluate(() => {
+        S.heroAsked = true;
+        SET.t3d = false;
+        for (let i = 0; i < 4; i++) summon();
+        fight(1);
+        if (R.raf) cancelAnimationFrame(R.raf);
+        R.gobs = [];
+        // How full each one's bar is, and how large. (The shortest has the most health in numbers.)
+        const after = (...bars) => {
+          R.units.forEach((u, i) =>
+            Object.assign(u, { dead: false, max: bars[i][1], hp: bars[i][0] * bars[i][1] }),
+          );
+          R.lead = R.units[0];
+          Object.assign(R.lead, { hp: 0, dead: true });
+          delveLead();
+          return R.units.indexOf(R.lead);
+        };
+        return {
+          shortest: after([1, 100], [0.9, 50], [0.4, 400], [0.7, 60]),
+          alike: after([1, 100], [0.5, 100], [0.5, 40], [0.8, 60]),
+          chosen: (R.units[0].dead = false) || (delveLead(), R.units.indexOf(R.lead)),
+        };
+      });
+      eq(
+        leads,
+        { shortest: 2, alike: 1, chosen: 1 },
+        'who leads (and nobody takes over a living leader)',
+      );
+    }),
   'other news waits until the fall has been read, then shows': () =>
     withGame({ seed: 'fell' }, async game => {
       await game.evaluate(fallen);

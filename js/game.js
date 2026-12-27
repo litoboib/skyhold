@@ -117,6 +117,9 @@ import * as m_classskills from './classskills.js';
 import * as m_supportskills from './supportskills.js';
 import * as m_raidcasts from './raidcasts.js';
 import * as m_goblintricks from './goblintricks.js';
+import * as m_troll from './troll.js';
+import * as m_trollview from './trollview.js';
+import * as m_ownmoves from './ownmoves.js';
 import * as m_fightkit from './fightkit.js';
 import * as m_gather from './gather.js';
 import * as m_aim from './aim.js';
@@ -414,6 +417,9 @@ for (const m of [
   m_supportskills,
   m_raidcasts,
   m_goblintricks,
+  m_troll,
+  m_trollview,
+  m_ownmoves,
   m_fightkit,
   m_gather,
   m_aim,

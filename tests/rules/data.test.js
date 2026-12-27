@@ -88,12 +88,17 @@ module.exports = {
         for (const [f, F] of Object.entries(FAMILY)) {
           if (!ELS[F.weak] || !ELS[F.resist]) b.push(f + ' elements');
           if (!MONSTER[F.boss]) b.push(f + ' boss ' + F.boss);
+          if (F.mini && !MONSTER[F.mini]) b.push(f + ' mini boss ' + F.mini);
           F.roster.forEach(([k, w]) => (MONSTER[k] && w > 0) || b.push(f + ' roster ' + k));
           if (!['ears', 'tusks', 'wolf', 'bones', 'ghost'].includes(F.draw)) b.push(f + ' draw');
         }
         for (const [k, M] of Object.entries(MONSTER)) {
           if (M.rng && !['arrow', 'bolt'].includes(M.shot)) b.push(k + ' shoots nothing');
-          if (!Object.values(FAMILY).some(F => F.boss === k || F.roster.some(r => r[0] === k)))
+          if (
+            !Object.values(FAMILY).some(
+              F => F.boss === k || F.mini === k || F.roster.some(r => r[0] === k),
+            )
+          )
             b.push(k + ' is in no family');
         }
         DEPTHS.forEach((d, i) => {

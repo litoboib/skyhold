@@ -127,7 +127,9 @@ const FIXTURES = ['portal', 'barracks'];
 function farFrom(/** @type {string} */ name, /** @type {Record<string, number[][]>} */ byKind) {
   if (name === 'portal') return 0;
   if (name === 'barracks') return S.plots?.some(p => p && p.k === name) ? 0 : Infinity;
-  const at = KEEPERS.find(k => k.model === name)?.at || name;
+  const keeper = KEEPERS.find(k => k.model === name),
+    at = keeper?.at || name;
+  if (keeper?.stand) return Math.hypot(keeper.stand[0] - SQ.x, keeper.stand[1] - SQ.z);
   return Math.min(...byKind[at].map(m => Math.hypot(m[9] - SQ.x, m[11] - SQ.z)));
 }
 /** Fetches the town's models while the player is still on the start screen. */
@@ -335,7 +337,7 @@ export function sqBuild() {
 function sqModels(/** @type {Record<string, number[][]>} */ byKind) {
   const names = Object.keys(byKind).filter(n => townUrl(n)),
     fixtures = FIXTURES.filter(n => townUrl(n)),
-    keepers = KEEPERS.filter(k => k.model && townUrl(k.model) && byKind[k.at]);
+    keepers = KEEPERS.filter(k => k.model && townUrl(k.model) && (k.stand || byKind[k.at || '']));
   SQ.loading = names.length + keepers.length + fixtures.length;
   SQ.loaded = SQ.near = SQ.nearLoaded = 0;
   if (!SQ.loading) return sqLoadShow();
@@ -448,7 +450,7 @@ function sqModels(/** @type {Record<string, number[][]>} */ byKind) {
       if (stairs.delete(name) && !stairs.size) SQ.steps.visible = false;
     });
   for (const k of keepers)
-    fetchIn(/** @type {string} */ (k.model), g => sqKeeper(k, g, byKind[k.at][0]));
+    fetchIn(/** @type {string} */ (k.model), g => sqKeeper(k, g, byKind[k.at || '']?.[0] || []));
   sqLoadShow(); // (how many it waits for is known only now)
 }
 // The loading screen: shown until every model near your champion has come (or been given up on).

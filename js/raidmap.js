@@ -60,10 +60,10 @@ export const levelMap = (/** @type {number} */ L) =>
     : delveMap(L, mon(L).count);
 
 // How camp k's monsters split into packs: random sizes from RAID.packMin to RAID.packMax
-// (the boss stands alone), so a room may hold a lone monster, a pair and a big group.
+// (the boss, or a mini boss, stands alone), so a room may hold a lone monster, a pair and a big group.
 export function packSizes(k) {
   const sizes = [];
-  for (let left = k.n - (k.boss ? 1 : 0); left > 0;) {
+  for (let left = k.n - (k.boss || k.mini ? 1 : 0); left > 0;) {
     const s = Math.min(left, RAID.packMin + Math.floor(rand() * (RAID.packMax - RAID.packMin + 1)));
     sizes.push(s);
     left -= s;

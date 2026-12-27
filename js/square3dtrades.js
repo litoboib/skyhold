@@ -182,6 +182,11 @@ export function streetTrades(scene) {
     if (tfxOn()) time += dt;
     for (const { mesh, pose } of stations) {
       const { x, z } = mesh.position;
+      // (The owner's own Merchant, once his model has come, in place of this one: js/square3dkeepers.js.)
+      if (mesh.name === 'merchant' && SQ.keepers.some(p => p.k.model === 'npc-merchant')) {
+        mesh.visible = false;
+        continue;
+      }
       mesh.visible = hour >= 7 && hour < 18 && (SQ.x - x) ** 2 + (SQ.z - z) ** 2 < 18 ** 2;
       if (mesh.visible) pose(time);
     }

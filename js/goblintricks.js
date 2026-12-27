@@ -17,6 +17,7 @@ import { raidHurtUnit, raidStrike } from './raidhits.js';
 import { angle, monsterBlow, onStrip, turn } from './fightkit.js';
 import { byHand, teach } from './raidcasts.js';
 import { dClear, dWalk } from './delvewalk.js';
+import { trollStep } from './troll.js';
 
 // Distances are in level units, times in seconds, angles in radians.
 export const TRICK = {
@@ -50,6 +51,7 @@ export function ownTrick(g, dt, dazed) {
   if (trick === 'shield') guard(g, dt, dazed);
   else if (trick === 'snare') return kobold(g, dt, dazed);
   else if (trick === 'aim') return archer(g, dazed);
+  else if (trick === 'troll') return trollStep(g, dt, dazed);
   return false;
 }
 /** Once in every step of a battle: the snares on the ground. */
@@ -235,30 +237,35 @@ function archer(g, dazed) {
   g.aimAt ??= R.t + A.first;
   if (R.t < g.aimAt || rdist(g, foe) > g.rng + 10 || !dClear(g, foe)) return false;
   if (R.gobs.filter(o => o.aim && !o.dead).length >= A.most) return false;
-  const a = angle(g, foe);
-  let far = rdist(g, foe);
-  while (far < A.far && dWalk(g.x + Math.cos(a) * (far + 10), g.y + Math.sin(a) * (far + 10)))
-    far += 10;
-  // Those who keep clear of red circles (stepOut, the dash) see the line as a row of small ones.
-  const from = R.t,
-    end = R.t + A.time,
-    line = {},
-    zones = [];
-  for (let d = 0; d < far + A.wide; d += A.wide * 0.8) {
-    const at = { x: g.x + Math.cos(a) * d, y: g.y + Math.sin(a) * d };
-    zones.push({ ...at, windup: { ...at, radius: A.wide, from, end, line } });
-  }
-  g.aim = { a, far, x: g.x, y: g.y, from, end, zones };
-  g.face = a;
+  g.aim = lineAlong(g, angle(g, foe), rdist(g, foe), A);
+  g.face = g.aim.a;
   if (!R.auto) emit('sound', 'draw');
   teach('raid.teach.aimed');
   return true;
+}
+/** A red line from g at angle a, at least `from` long, on to the first wall or as far as by.far; it
+ * shows for by.time and is by.wide to each side. @param {any} g @param {number} a @param {number} from
+ * @param {{ far: number, wide: number, time: number }} by */
+export function lineAlong(g, a, from, by) {
+  let far = from;
+  while (far < by.far && dWalk(g.x + Math.cos(a) * (far + 10), g.y + Math.sin(a) * (far + 10)))
+    far += 10;
+  // Those who keep clear of red circles (stepOut, the dash) see the line as a row of small ones.
+  const start = R.t,
+    end = R.t + by.time,
+    line = {},
+    zones = [];
+  for (let d = 0; d < far + by.wide; d += by.wide * 0.8) {
+    const at = { x: g.x + Math.cos(a) * d, y: g.y + Math.sin(a) * d };
+    zones.push({ ...at, windup: { ...at, radius: by.wide, from: start, end, line } });
+  }
+  return { a, far, x: g.x, y: g.y, from: start, end, zones, wide: by.wide };
 }
 /** The lines being aimed along, as rows of circles to keep out of. */
 export const lineZones = () => R.gobs.flatMap(g => (g.aim && !g.dead ? g.aim.zones : []));
 /** Whether o stands on the line that is being aimed along (l: monster.aim). */
 export function onLine(l, o) {
-  return onStrip(o, l, l.a, TRICK.aim.wide, l.far + 6);
+  return onStrip(o, l, l.a, l.wide, l.far + 6);
 }
 function loose(g) {
   const l = g.aim,

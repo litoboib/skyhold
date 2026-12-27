@@ -239,7 +239,7 @@ module.exports = {
         const resting = bones(),
           later = programs.length - first;
         // The boss comes into view, with nothing seen of him before.
-        const boss = R.gobs.find(g => g.boss);
+        const boss = R.gobs.find(g => g.boss && !g.mini);
         Object.assign(boss, { x: R.lead.x + 20, y: R.lead.y - 30, spawnAt: 0 });
         for (let i = 0; i < 3; i++) bones();
         const seen = !!D3.figs.get(boss)?.g.visible;

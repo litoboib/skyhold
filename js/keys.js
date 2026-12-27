@@ -118,10 +118,11 @@ function keyWalk() {
 // casts or dodges the march waits, touching nothing, and then goes on by itself; whoever leads
 // now is the one who walks. A fight that begins stops the step they were on (js/delve.js) and no
 // more: the thumb still down walks on (the owner, 25 December 2026: a shot that woke a pack left
-// them standing). A new order or a leader's death ends it: then it takes a new touch or key press.
+// them standing), and so does whoever leads after one who fell (the owner, 27 December 2026). A new
+// order ends it: then it takes a new touch or key press.
 const STRIDE = 48; // how far ahead each step of a march is ordered
 const MARCH_EVERY = 0.2; // seconds between a march's steps
-/** @type {{ raid: any, leader: any, orders: any[], dest: any, own: boolean, walked: boolean,
+/** @type {{ raid: any, leader: any, orders: any[], dest: any, own: boolean,
  *   auto: boolean, fought: boolean, last: number, gone?: () => void } | null} */
 let march = null;
 let marchFrame = 0;
@@ -141,7 +142,6 @@ function startMarch(gone) {
     orders: R.units.map(u => u.order),
     dest: R.dest,
     own: false,
-    walked: false,
     auto: !!R.mist?.auto,
     fought: !!R.fightWas,
     last: -Infinity,
@@ -152,7 +152,6 @@ function startMarch(gone) {
 // Whether something else has taken the party over since the last look.
 function marchTaken(m) {
   return (
-    (m.walked && m.leader?.dead) ||
     (!!R.mist?.auto && !m.auto) ||
     (R.dest && R.dest !== m.dest && !m.auto) ||
     // (Gather tells the others what to do, and leaves the leader to the player: js/gather.js.)
@@ -175,6 +174,7 @@ function marchStep() {
   m.fought = !!R.fightWas;
   if (
     ambush ||
+    R.lead.dead || // (until the next of them leads: js/delve.js, delveLead)
     busy(R.lead) ||
     (R.units.some(busy) && !asideNext(dir[0] * STRIDE, dir[1] * STRIDE))
   ) {
@@ -184,14 +184,14 @@ function marchStep() {
     m.dest = R.dest;
     m.leader = R.lead;
     m.last = -Infinity;
-  } else if (m.own && !R.dest && R.came !== m.dest) return endMarch(true);
+  } else if (m.own && !R.dest && R.lead === m.leader && R.came !== m.dest) return endMarch(true);
   // (A step already done: this phone draws few pictures, or hung for a moment.)
   else if (R.t - m.last >= MARCH_EVERY || R.lead !== m.leader || !R.dest) {
     const before = R.dest;
     raidNudge(dir[0], dir[1]);
     // Reaching a monster can issue a focus order instead of a new destination.
     if (!R.dest || before === R.dest) return endMarch(true);
-    Object.assign(m, { dest: R.dest, own: true, walked: true, auto: false, orders: [] });
+    Object.assign(m, { dest: R.dest, own: true, auto: false, orders: [] });
     m.leader = R.lead;
     m.last = R.t;
   }

@@ -157,6 +157,13 @@ const T3CLIPS = /** @type {Record<string, Record<string, string>>} */ ({
   'tank-meshy': { idle: 'Idle_9', walk: 'Walking', attack: 'Right_Hand_Sword_Slash' },
   battlemage: { idle: 'Idle_9', walk: 'Walking', shoot: 'Charged_Spell_Cast_1' },
   'battlemage-petite': { idle: 'Idle_9', walk: 'Walking', shoot: 'Charged_Spell_Cast_1' },
+  goblin: { idle: 'Idle', walk: 'Walking', run: 'Running', attack: 'Right_Hand_Sword_Slash' },
+  // (His own moves: js/trollview.js.)
+  'granary-troll': {
+    ...{ idle: 'Idle', walk: 'Walking', run: 'Run_02', attack: 'Shield_Push_Left' },
+    ...{ slam: 'Charged_Ground_Slam', throw: 'Female_Crouch_Pick_Throw_Forward' },
+    roar: 'Skill_01',
+  },
 });
 /** @returns {Record<string, import('three').AnimationClip | null>} */
 export function t3RigClips(anims, model = '') {
@@ -165,6 +172,7 @@ export function t3RigClips(anims, model = '') {
       (own[k] && anims.find(a => a.name === own[k])) || anims.find(a => re.test(a.name)),
     c = /** @type {Record<string, any>} */ ({});
   for (const k in T3RIGNAMES) c[k] = pick(k, T3RIGNAMES[k]);
+  for (const k in own) c[k] ||= anims.find(a => a.name === own[k]);
   c.shoot = c.shoot || c.attack;
   c.attack = c.attack || c.shoot;
   c.walk = c.walk || c.run;
@@ -188,7 +196,8 @@ export function t3RigClips(anims, model = '') {
 }
 // A figure for champion c from rigged model k: its own materials (lit like the rest of the
 // game), sized to the other champions, feet on the ground, with an action for each name.
-function t3Rigged(c, k) {
+// (No champion: a monster with a model of its own, t3Monster.)
+function t3Rigged(/** @type {any} */ c, k) {
   have(T3);
   have(T3.rigs);
   const rig = T3.rigs[k],
@@ -218,9 +227,9 @@ function t3Rigged(c, k) {
   inner.position.set(-rig.cx * rig.s, -rig.y0 * rig.s, -rig.cz * rig.s);
   inner.add(m);
   o.add(inner);
-  applyBuild(o, c);
+  if (c) applyBuild(o, c);
   // Weapon and shield in a Meshy or Mixamo skeleton's hands, sized as the usual figure holds them.
-  const hand = m.getObjectByName('mixamorigRightHand');
+  const hand = c && m.getObjectByName('mixamorigRightHand');
   if (hand && m.getObjectByName('mixamorigLeftHand')) {
     o.updateMatrixWorld(true);
     const ws = hand.getWorldScale(new THREE.Vector3()).x / o.getWorldScale(new THREE.Vector3()).x;
@@ -254,7 +263,7 @@ function t3Rigged(c, k) {
     }
     act[n] = a;
   });
-  if (c.role === 'healer' && rig.clips.heal) {
+  if (c?.role === 'healer' && rig.clips.heal) {
     const a = mixer.clipAction(rig.clips.heal);
     a.setLoop(THREE.LoopOnce, 1);
     a.clampWhenFinished = true;
@@ -262,6 +271,19 @@ function t3Rigged(c, k) {
   }
   return { o, mixer, act, mats };
 }
+/** A monster's own model, as tall as its look says, once its file has come (js/packs.js); until then
+ * null, and it has a stand-in body. @param {any} t its look (types/data.d.ts) */
+export function t3Monster(t) {
+  if (!hasOwn(t)) return null;
+  const f = t3Rigged(null, t.pack),
+    { clips } = /** @type {any} */ (T3).rigs[t.pack];
+  f.o.scale.setScalar((t.tall ?? CHAMPION) / CHAMPION);
+  // The moves only it has.
+  for (const k in clips) if (!f.act[k] && clips[k]) f.act[k] = f.mixer.clipAction(clips[k]);
+  return f;
+}
+const CHAMPION = 1.15; // (how tall every model of js/packs.js is made: js/town3dart.js)
+export const hasOwn = (/** @type {any} */ t) => !!(t?.pack && T3?.rigs?.[t.pack]);
 // A champion's own figure, whichever kind their model is (null if they have none).
 export function t3Own(c) {
   const k = t3CustomOf(c);

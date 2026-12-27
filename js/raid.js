@@ -80,6 +80,8 @@ import { noWalls, seatAt } from './townwalls.js';
 function startTown(L, mist = false) {
   const M = mon(L),
     map = mist ? noWalls(levelMap(L)) : levelMap(L); // (the Mist keeps the land, not the houses)
+  // (Nor the Granary, so no troll lives there.)
+  if (mist) map.camps.forEach((/** @type {any} */ k) => delete k.mini);
   startBattle({
     mode: 'raid',
     mist,
@@ -204,9 +206,10 @@ export function startBattle(cfg) {
       packOf = sizes.flatMap((n, i) => Array(n).fill(i)),
       seat = sizes.flatMap(n => [...Array(n).keys()]);
     for (let j = 0; j < k.n; j++) {
-      const boss = k.boss && j === 0,
+      const mini = !!k.mini && j === 0, // (a boss too, a smaller one: js/troll.js)
+        boss = (k.boss || mini) && j === 0,
         // Packs of random size spread over the camp's room (packSizes, packSpots).
-        m = j - (k.boss ? 1 : 0),
+        m = j - (k.boss || k.mini ? 1 : 0),
         pk = boss ? -1 : packOf[m] % spots.length,
         P = boss ? { x: k.x, y: k.y } : spots[pk],
         a = rand() * Math.PI * 2,
@@ -215,7 +218,9 @@ export function startBattle(cfg) {
         { x: hx, y: hy } = seatAt(map, P, a, r),
         // Each monster is one kind from its family's roster (js/monsters.js), with its own
         // health, attack, armor, speed, attack rate and reach.
-        kk = boss ? famOf(M.name).boss : rollKind(famOf(M.name)),
+        kk = mini ? famOf(M.name).mini : boss ? famOf(M.name).boss : rollKind(famOf(M.name)),
+        // What a boss is above its kind; a mini boss's kind says it all.
+        big = boss && !mini ? cfg.boss : { hp: 1, atk: 1 },
         K = kindOf({ k: kk });
       gobs.push({
         k: kk,
@@ -227,9 +232,9 @@ export function startBattle(cfg) {
         wing: (gobs.length % 3) - 1,
         captain: gobs.length % 9 === 0,
         agi: agiOf(kk, M.name),
-        hp: M.hp * (boss ? cfg.boss.hp : 1) * (K.hp || 1),
-        max: M.hp * (boss ? cfg.boss.hp : 1) * (K.hp || 1),
-        atk: M.atk * (boss ? cfg.boss.atk : 1) * (K.atk || 1),
+        hp: M.hp * big.hp * (K.hp || 1),
+        max: M.hp * big.hp * (K.hp || 1),
+        atk: M.atk * big.atk * (K.atk || 1),
         def: Math.round(M.def * (K.def || 1)),
         spd: M.spd * (boss ? 0.8 : 0.9 + rand() * 0.2) * (K.spd || 1),
         mcd: M.cd * (K.cd || 1),
@@ -237,6 +242,7 @@ export function startBattle(cfg) {
         camp: k.i,
         spawnAt: k.at || 0,
         boss,
+        ...(mini && { mini }),
         aggro: false,
         tgt: null,
         taunt: 0,
