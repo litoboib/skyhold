@@ -1776,6 +1776,7 @@ export const TEXT = {
   'sq.title.inn': 'Innkeeper',
   'sq.title.baker': 'Baker',
   'sq.title.merchant': 'Merchant',
+  'sq.title.enchanter': 'Enchanter',
   // The doorstop, a morning after the bells (docs/proposals/STORY_LINES.md, 4 C).
   'sq.baker': 'Orrin, the baker',
   'sq.loaf.1': 'You are the one from the portal! I missed all of it. I was baking.',
@@ -1794,10 +1795,13 @@ export const TEXT = {
   'sq.keeper.guild':
     'Welcome to the Explorers’ Guild. The big crystals are out in the Mist. Planning a trip?',
   'sq.keeper.inn': 'Beds upstairs, soup on the fire. The stable is free, and worth every crystal.',
+  'sq.keeper.enchanter':
+    'The synthesizer turns champions into star essence. They do not come back, so think it over.',
   // What someone calls out to you as you come up to them.
   'sq.call.inn': 'Come in, come in. Wipe your boots.',
   'sq.call.smith': 'Come in, the forge is hot. Is your weapon holding up?',
   'sq.call.smith.forge': 'Come in, the forge is hot. Are those blades still keen?',
+  'sq.call.enchanter': 'Ah, a visitor! Touch nothing blue. Or green.',
   'sq.call.guild': 'There you are! Shall we plan a trip into the Mist?',
   'sq.call.hello': 'Hello, {name}. Still in one piece?',
   'sq.call.friend': '{name}! Good to see you. Stop and talk a while?',

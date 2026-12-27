@@ -44,6 +44,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'),
   TIGHT = /** @type {Record<string, { quality: number, tolerance: number }>} */ ({
     'granary-troll': { quality: 72, tolerance: 1e-3 },
     'goblin-warchief': { quality: 68, tolerance: 2e-3 },
+    'npc-enchanter-source': { quality: 74, tolerance: 1e-3 },
   }),
   // The widest a model's picture is kept: a goblin is small on the screen, and eight kinds of them
   // at 1024 would take most of a phone's room for pictures.
@@ -95,6 +96,8 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'),
     'npc-blacksmith-source': ['wait'],
     // The Merchant by his goods cart on the Great Square stands and waves.
     'npc-merchant-source': ['Running', 'Walking', 'Wave_for_Help_4'],
+    // The Enchanter before his shop stands and waves.
+    'npc-enchanter-source': ['Running', 'Walking', 'Confused_Scratch', 'Dead', 'Funky_Walk'],
   });
 
 const io = await glbIO();

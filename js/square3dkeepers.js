@@ -32,10 +32,12 @@ const byCart = (/** @type {readonly number[]} */ [x, z, yaw]) => [
 // they greet with when your champion comes within greet units; their post (title), what they say
 // when you talk to them (line) and what they call out as you pass (says), by their keys in
 // js/text.js; busy: line when their building has workers, forge: both when it is the Forge. name: a personal name's key, once the owner has chosen one.
-// stand: a spot of their own out of doors, [x, z, yaw], for one with no building; hours: from when to
+// stand: a spot of their own out of doors, [x, z, yaw], for one with no building, or who
+// keeps one from beside it; hours: from when to
 // when they are there (else always).
+// tall: their height, as a share of your champion's.
 // One without a model of their own is drawn as a townsperson, from the game's own figures (look).
-/** @type {{ model?: string, look?: any, brightness?: number, at?: string, spot?: number[],
+/** @type {{ model?: string, look?: any, brightness?: number, tall?: number, at?: string, spot?: number[],
  *   stand?: number[], hours?: number[], idle: string,
  *   hello: string, greet: number, name?: string, title: string, line?: string, says?: string, busy?: string,
  *   forge?: { line: string, says: string } }[]} */
@@ -67,6 +69,19 @@ export const KEEPERS = [
     spot: [-0.35, 0.72],
     idle: 'idle',
     hello: 'agree',
+    greet: 4,
+  },
+  {
+    model: 'npc-enchanter',
+    title: 'sq.title.enchanter',
+    line: 'sq.keeper.enchanter',
+    says: 'sq.call.enchanter',
+    brightness: 3, // (he stands in the houses' shadow)
+    tall: 1.1, // (his hat stands over his head)
+    at: 'enchanter',
+    stand: [-34.6, 14.3, 0.4], // (on the open paving by his shop, clear of its lamps)
+    idle: 'Idle_3',
+    hello: 'Big_Wave_Hello',
     greet: 4,
   },
   {
@@ -171,7 +186,7 @@ export function sqKeeper(
   o.updateMatrixWorld(true);
   const own = new THREE.Box3().setFromObject(o),
     tall = new THREE.Box3().setFromObject(SQ.fig ? SQ.fig.g : o),
-    h = tall.isEmpty() ? 1.75 : tall.max.y - tall.min.y,
+    h = (k.tall ?? 1) * (tall.isEmpty() ? 1.75 : tall.max.y - tall.min.y),
     holder = new THREE.Group();
   o.scale.setScalar(h / (own.max.y - own.min.y || 1));
   o.position.y = -own.min.y * o.scale.y;
