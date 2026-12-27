@@ -1,5 +1,6 @@
 // A battle's 3D scene: the things that change as a level is explored (doors, chests, torches and
 // fires), and the flame's picture. Called by d3Build (js/delve3d.js).
+import { goblinFires } from './goblinprops.js';
 import { have } from './core.js';
 import { T3S } from './dom.js';
 import { DCELL } from './delvewalk.js';
@@ -87,7 +88,9 @@ export function d3Props() {
   // Flames: on a torch on the wall underground, on the ground among the ruins in the town.
   // Dozens burn at once, so all the flames are one mesh and all that carries them is another;
   // d3Fires (js/delve3dframe.js) puts in only the burning ones the party has found.
-  view.fires = m.fires.concat(view.extraFires || []).map(f => ({ f, on: false }));
+  view.fires = goblinFires(m)
+    .concat(view.extraFires || [])
+    .map(f => ({ f, on: false }));
   const n = view.fires.length;
   if (!n) return;
   const stick = view.town

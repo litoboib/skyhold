@@ -283,6 +283,14 @@ module.exports = {
             out.chant = pose(shaman, 5);
             shaman.cast = null;
             out.knight = [!!D3.figs.get(knight).shield, has(knight, 'sword')];
+            {
+              const f = D3.figs.get(knight),
+                at = o => o.getWorldPosition(new THREE.Vector3());
+              pose(knight, 2);
+              f.g.updateMatrixWorld(true);
+              out.held =
+                at(f.shield).distanceTo(at(f.o.getObjectByName('mixamorigLeftHand'))) < 0.2;
+            }
             Object.assign(knight, { lgAt: R.t, lgA: 0 });
             out.strikes = pose(knight, 3);
             out.cleaver = has(chief, 'cleaver');
@@ -302,7 +310,7 @@ module.exports = {
           });
           eq(r, {
             ...{ own: [true, true, true], stand: ['idle', 'idle', 'idle'], chant: 'chant' },
-            ...{ knight: [true, [true]], strikes: 'attack' },
+            ...{ knight: [true, [true]], held: true, strikes: 'attack' },
             ...{ cleaver: [false, true], chop: 'attack', sweep: 'sweep' },
             ...{ through: 'sweep', after: 'idle' },
             ...{ horn: ['horn', [true, false], [true]], down: ['idle', [false]] },

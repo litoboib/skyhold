@@ -370,8 +370,8 @@ module.exports = {
       else
         eq(
           [got.loading, got.loaded, got.standIns],
-          [59, 59, 0],
-          'town models, portal, Barracks and both keepers loaded',
+          [60, 60, 0],
+          'town models, portal, Barracks and all keepers loaded',
         );
       if (!process.env.TEST_DIST)
         eq(
@@ -632,6 +632,46 @@ module.exports = {
       noErrors(page);
     }),
 
+  'the Enchanter stands in the open by his shop, waves, and speaks for it': () =>
+    withPage(async page => {
+      await intoTown(page);
+      // (The single file has no models.)
+      if (process.env.TEST_DIST) return noErrors(page);
+      await page.waitForFunction(() => SQ.keepers.some(p => p.k.model === 'npc-enchanter'));
+      const seen = await page.evaluate(() => {
+        const p = SQ.keepers.find(p => p.k.model === 'npc-enchanter'),
+          { x, z } = p.holder.position,
+          shop = SBP.list.find(p => p.q?.key === 'synth'),
+          height = o => new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3()).y,
+          tall = height(p.holder) / height(SQ.fig.g),
+          visit = from => {
+            sqStand(x + 0.3, z + from);
+            SQ.look.set(SQ.x, heightAt(SQ.x, SQ.z), SQ.z);
+            sqFrame(0);
+            headsPlace(SQ.cam, 844, 390);
+            return p.act.hello.isRunning();
+          };
+        visit(6);
+        p.mixer.update(p.act.hello.getClip().duration + 1); // (a greeting on the way in ends)
+        return {
+          waves: [visit(6), visit(2.5)],
+          named: HEADS.list.some(h => h.title === 'Enchanter'),
+          clips: [p.act.idle.getClip().name, p.act.hello.getClip().name],
+          open: !blocked(x, z),
+          door: Math.hypot(shop.door[0] - x, shop.door[1] - z) < p.k.greet,
+          speaks: keeperOf(shop.q) === p,
+          tall: tall > 1 && tall < 1.25,
+        };
+      });
+      eq(seen, {
+        waves: [false, true],
+        named: true,
+        clips: ['Idle_3', 'Big_Wave_Hello'],
+        ...{ open: true, door: true, speaks: true, tall: true },
+      });
+      noErrors(page);
+    }),
+
   'the blacksmith keeps the smithy and greets your champion': () =>
     withPage(async page => {
       await intoTown(page);
@@ -645,8 +685,8 @@ module.exports = {
         return noErrors(page);
       }
       // Downloads can finish in either order, including after the loading screen closes.
-      // (With them the innkeeper, who needs no download, and the Merchant by his cart.)
-      await page.waitForFunction(() => SQ.keepers.length === 4, null, { timeout: 60000 });
+      // (With them the innkeeper, who needs no download, the Merchant and the Enchanter.)
+      await page.waitForFunction(() => SQ.keepers.length === 5, null, { timeout: 60000 });
       const at = await page.evaluate(() => {
         const p = SQ.keepers.find(p => p.k.at === 'blacksmith');
         return {
@@ -659,7 +699,7 @@ module.exports = {
           you: new THREE.Box3().setFromObject(SQ.fig.g).getSize(new THREE.Vector3()).y,
         };
       });
-      eq([at.n, at.model, at.idle], [4, 'npc-blacksmith', true], 'the blacksmith stands');
+      eq([at.n, at.model, at.idle], [5, 'npc-blacksmith', true], 'the blacksmith stands');
       ok(
         Math.abs(at.tall - at.you) < 0.15 * at.you,
         'as tall as your champion: ' + JSON.stringify(at),

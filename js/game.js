@@ -111,6 +111,7 @@ import * as m_classskillsfx from './classskillsfx.js';
 import * as m_classskillsover from './classskillsover.js';
 import * as m_classskillsound from './classskillsound.js';
 import * as m_classpick from './classpick.js';
+import * as m_goblinprops from './goblinprops.js';
 import * as m_townwalls from './townwalls.js';
 import * as m_supportpick from './supportpick.js';
 import * as m_classskills from './classskills.js';
@@ -414,6 +415,7 @@ for (const m of [
   m_classskillsover,
   m_classskillsound,
   m_classpick,
+  m_goblinprops,
   m_townwalls,
   m_supportpick,
   m_classskills,
