@@ -23,6 +23,8 @@ const PLACES = {
   ],
   'shared/monsters': [
     'feminine.glb',
+    'goblin.glb',
+    'granary-troll.glb',
     'large.glb',
     'medium.glb',
     'q-imp.glb',
@@ -103,8 +105,13 @@ const PLACES = {
     'shutter.glb',
     'walls.glb',
   ],
-  // (trades: the smith at the anvil and the merchant with the cart)
-  'stonebridge/characters': ['town-npc-blacksmith.glb', 'town-npc-guild-master.glb', 'trades.glb'],
+  // (trades: the smith at the anvil)
+  'stonebridge/characters': [
+    'town-npc-blacksmith.glb',
+    'town-npc-guild-master.glb',
+    'town-npc-merchant.glb',
+    'trades.glb',
+  ],
   // (still: the ground and all that is built in code; pools: the light on the ground at night)
   'stonebridge/props': [
     'town-fountain.glb',

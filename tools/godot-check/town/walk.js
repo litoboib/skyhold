@@ -18,6 +18,7 @@ function piece(name, from, to) {
 const lifted = () => `
   ${piece('square3dplaces', 'const PROP_OF', '/**')}
   ${piece('doorstopview', 'const BAKER', 'NEAR = 3').replace(/,\s*$/, ';')}
+  ${piece('square3dkeepers', 'const byCart', '// The people who keep')}
   ${piece('square3dkeepers', 'export const KEEPERS', '/** Where shopkeeper k')}
   ${piece('square3dkeepers', 'export const keeperCalled', '/** As a champion')}
   ${piece('square3dkeepers', 'export function keeperWords', '/** The shopkeeper who speaks')}
@@ -29,13 +30,13 @@ const ask = `async ({ seed, data, root, lifted }) => {
     [sb, gr, bl, tr, wa, ro, bu, sp, tp] = await Promise.all(['stonebridge', 'stonebridgeground', 'stonebridgeblock',
       'stonebridgetrim', 'stonebridgewalk', 'stonebridgeroute', 'stonebridgebuilt', 'stonebridgespots', 'townplaces'].map(from)),
     { PLACES } = await from('stonebridgeplaces'), { SOLIDS } = await from('stonebridgesolids'),
-    L = new Function('t', 'BLD', 'WORKS', 'S', lifted)(t, BLD, WORKS, { get b() { return S.b; } }),
+    L = new Function('t', 'BLD', 'WORKS', 'CARTS', 'S', lifted)(t, BLD, WORKS, sb.CARTS, { get b() { return S.b; } }),
     dice = seededRng(seed + 1), num = (a, b) => a + dice() * (b - a), any = l => l[Math.floor(dice() * l.length)],
     round = (v, to = 1000) => Math.round(v * to) / to,
     out = [], add = (what, args, said) => out.push([what, args, said]);
   if (data) {
     add('data', [], {
-      ROWS: sb.ROWS, CARTS: sb.CARTS, KEEPERS: L.KEEPERS, BAKER: L.BAKER, SPOTS: L.SPOTS, BANKS: tr.BANKS,
+      ROWS: sb.ROWS, CARTS: sb.CARTS, KEEPERS: L.KEEPERS.map(k => ({ ...k, at: k.at || '' })), BAKER: L.BAKER, SPOTS: L.SPOTS, BANKS: tr.BANKS,
       SIGNPOSTS: tr.SIGNPOSTS, WASHING: tr.WASHING, GARDENS: tr.GARDENS,
       PROPS: tp.TPROPS.map(p => ({ k: p.k, e: p.e, says: ['dawn', 'day', 'dusk', 'night'].map(h => p[h] ?? p.say) })),
       STAIRS: gr.STAIRS.filter(gr.stairThere).map(({ kind, ...s }) => s),
@@ -76,7 +77,7 @@ const ask = `async ({ seed, data, root, lifted }) => {
     S.b = { forge: round(num(0, 1)) };
     const where = sp.placeSpots(plots);
     add('keepers', [plots, S.b.forge], tp.twPlaces().map(q => {
-      const model = where[q.key]?.model, k = !(q.p && q.p.hp <= 0) && L.KEEPERS.find(k => k.at === model);
+      const model = where[q.key]?.model, k = model && !(q.p && q.p.hp <= 0) && L.KEEPERS.find(k => k.at === model);
       if (!k) return null;
       // (keeperSpot in js/square3dkeepers.js, with three.js's own sums written out)
       const m = sp.placedAt(model), b = PLACES.models[model].box,

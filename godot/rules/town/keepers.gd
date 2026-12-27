@@ -13,7 +13,8 @@ const Words = preload("res://rules/core/text.gd")
 
 ## at: the building they stand in. spot: where in it, across and along its open front, as parts of its half width
 ## and half depth (0, 0 its middle; 0, 1 its front edge). greet: how near your champion must come. name, title,
-## line (when you talk to them), says (as you pass): keys of the wording; busy: line when their building has
+## stand: a spot of their own out of doors, [x, z, yaw], for one with no building (at: ""); hours: from when to when they are
+## there (else always). line (when you talk to them), says (as you pass): keys of the wording; busy: line when their building has
 ## workers; forge: both when it is the Forge. model: their own body; look: one drawn as a townsperson.
 const KEEPERS := [
 	{
@@ -26,6 +27,10 @@ const KEEPERS := [
 		"name": "sq.name.smith", "title": "sq.title.smith", "line": "sq.keeper.smith", "says": "sq.call.smith",
 		"busy": "sq.keeper.smith.busy", "forge": {"line": "sq.keeper.smith.forge", "says": "sq.call.smith.forge"},
 		"idle": "idle", "hello": "agree",
+	},
+	{
+		"model": "npc-merchant", "brightness": 2.0, "at": "", "stand": [2.45 + 1.035 * sin(-2.806), 12.6 + 1.035 * cos(-2.806), -2.806 + PI],
+		"hours": [7.0, 18.0], "greet": 4.0, "title": "sq.title.merchant", "idle": "Idle_4", "hello": "Wave_One_Hand",
 	},
 	{
 		"look": {"role": "damage", "col": "#a65a48", "look": {"frame": 2.0, "cut": 3.0, "hair": 4.0, "skin": 1.0}},
@@ -54,6 +59,8 @@ static func keeper_of(place: Dictionary) -> Dictionary:
 
 ## Where shopkeeper k stands, and which way they look: { x, z, yaw }; {} if their building is not in town.
 static func keeper_spot(k: Dictionary) -> Dictionary:
+	if k.has("stand"):
+		return {"x": k.stand[0], "z": k.stand[1], "yaw": k.stand[2]}
 	var m: Variant = Places.placed_at(k.at)
 	if m == null:
 		return {}
@@ -65,6 +72,11 @@ static func keeper_spot(k: Dictionary) -> Dictionary:
 		"z": m[2] * x + m[8] * z + m[11],
 		"yaw": atan2(m[6], m[8]),
 	}
+
+
+## Whether shopkeeper k is there at this hour of the day.
+static func is_there(k: Dictionary, hour: float) -> bool:
+	return not k.has("hours") or (hour >= k.hours[0] and hour < k.hours[1])
 
 
 ## What a shopkeeper is called, in words: their own name, and their post.

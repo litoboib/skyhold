@@ -13,14 +13,18 @@ static func urgent(g: Dictionary) -> bool:
 
 
 ## The boss's health, wider than the others' and framed in gold.
-static func boss_bar(x: Pen, g: Dictionary, p: Vector2) -> void:
+static func boss_bar(x: Pen, g: Dictionary, p: Vector2, font: Font) -> void:
+	var mini_boss := Fray.yes(g.get("mini"))
+	var half := 42.0 if mini_boss else 29.0
 	x.ink = Pen.hue("#0b0605")
-	x.fill_rect(p.x - 31, p.y - 2, 62, 11)
+	x.fill_rect(p.x - half - 2, p.y - 2, half * 2 + 4, 11)
 	x.ink = Pen.hue("#e2392f")
-	x.fill_rect(p.x - 29, p.y, 58 * maxf(0, g.hp / g.max), 7)
+	x.fill_rect(p.x - half, p.y, half * 2 * maxf(0, g.hp / g.max), 7)
 	x.line = Pen.hue("#ffcf5a")
 	x.wide = 1.6
-	x.stroke_rect(p.x - 31, p.y - 2, 62, 11)
+	x.stroke_rect(p.x - half - 2, p.y - 2, half * 2 + 4, 11)
+	if mini_boss:
+		x.words(Fray.kind_of(g).get("n", ""), p.x, p.y - 6 - 4.5 * Fray.writing, font, 13 * Fray.writing, Pen.hue("#ffde78" if Fray.num(g, "daze") > 0 else "#f3dfae"), 3.2, Pen.hue("rgba(12,9,6,.9)"))
 
 
 ## Over monster g: p is just above its head, keg where the powder goblin's keg stands on the screen.
@@ -190,7 +194,7 @@ static func _strip(x: Pen, l: Dictionary, far: float, half: float) -> void:
 
 # The strip the shot will come down, filling from the archer's end.
 static func _line(x: Pen, l: Dictionary) -> void:
-	var w: float = Tricks.TRICK.aim.wide
+	var w: float = l.get("wide", Tricks.TRICK.aim.wide)
 	var t: float = Fray.R.t
 	var q := Fray.unit((t - l.from) / (l.end - l.from))
 	var last: bool = Fray.moves and l.end - t < 0.25

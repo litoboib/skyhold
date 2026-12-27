@@ -62,7 +62,7 @@ module.exports = async (lib, to) => {
       )) {
         const m = MONSTER[k],
           own = { ...look, ...(m.look || {}) };
-        kinds[k] = { look: own, col: m.col, fx: m.fx, trick: m.trick };
+        kinds[k] = { look: own, col: m.col, fx: m.fx, trick: m.trick, n: m.n };
         if (own.wolf)
           for (const boss of [false, true])
             kinds[k][boss ? 'chief' : 'shape'] = beast(own.beast || {}, m.col, boss);
@@ -71,7 +71,7 @@ module.exports = async (lib, to) => {
     for (const k in MONSTER)
       if (!kinds[k]) {
         const m = MONSTER[k];
-        kinds[k] = { look: m.look || {}, col: m.col, fx: m.fx, trick: m.trick };
+        kinds[k] = { look: m.look || {}, col: m.col, fx: m.fx, trick: m.trick, n: m.n };
         if (m.look?.wolf || m.look?.beast)
           for (const boss of [false, true])
             kinds[k][boss ? 'chief' : 'shape'] = beast(m.look.beast || {}, m.col, boss);

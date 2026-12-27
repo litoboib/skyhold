@@ -118,6 +118,7 @@ async function scenery() {
     () =>
       SQ.keepers.length >= KEEPERS.length &&
       SQ.scene.userData.barracks &&
+      Object.keys(PACKS).every(n => T3.rigs[n]) &&
       !Object.keys(SQ.standIns).length, // (a grey shape stands in for each model until it comes)
   );
   const got = await page.evaluate(() => {
@@ -157,7 +158,8 @@ async function scenery() {
           }),
         ),
         shutter: [by('Stonebridge shop shutters')],
-        trades: ['smith', 'merchant'].map(n => BAKE.limbs(by(n))),
+        // (The drawn trader is gone: the owner's Merchant stands by the cart.)
+        trades: [BAKE.limbs(by('smith'))],
         // The pieces that battles are built of, and what champions hold.
         kit: pieces.filter(p => !HELD.test(p.name)),
         held: pieces.filter(p => HELD.test(p.name)),
@@ -172,10 +174,8 @@ async function scenery() {
     );
     boards.trade = Array.from(signs.geometry.attributes.trade.array);
     boards.trades = signs.material.map.image.width / 128;
-    for (const n of ['smith', 'merchant']) {
-      const o = by(n);
-      trades[n] = [...o.position.toArray(), o.rotation.y];
-    }
+    const smith = by('smith');
+    trades.smith = [...smith.position.toArray(), smith.rotation.y];
     // What stands on a lot (they are all one size), and the portal, each in its own coordinates.
     const [, , , w, d] = PLACES.lots[0],
       named = (/** @type {string} */ name, /** @type {any} */ o) => {
@@ -228,6 +228,7 @@ async function scenery() {
         up: holder.children[0].position.y,
         bright: k.brightness || 1,
         near: k.greet + 0.5,
+        hours: k.hours || null,
         clips: [k.idle, k.hello],
       }));
     return {

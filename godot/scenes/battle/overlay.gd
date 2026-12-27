@@ -171,7 +171,7 @@ func _draw_face() -> void:
 	last.sort_custom(func(a: Array, b: Array) -> bool: return a[1].y < b[1].y)
 	for l in last:
 		if l[0].get("boss") and l[0].get("aggro"):
-			TrickMarks.boss_bar(x, l[0], _clear(l[1], 6))
+			TrickMarks.boss_bar(x, l[0], _clear(l[1], 6), _font)
 		TrickMarks.over(x, l[0], _clear(l[1], 26), l[2])
 	x.flush()
 	took = (Time.get_ticks_usec() - began) / 1000.0
@@ -239,7 +239,7 @@ func _monster(x: Pen, g: Dictionary, crowd: bool, last: Array[Array]) -> void:
 	var look := Fray.look_of(g)
 	var tall := 1.7 if String(look.get("body", "")).begins_with("q-") else 3.4
 	var boss := Fray.yes(g.get("boss"))
-	var h: float = (0.9 if look.get("wolf") else float(look.get("s", 1)) * tall) * (1.5 if boss else 1.0) + 0.2
+	var h: float = (0.9 if look.get("wolf") else float(look.get("s", 1)) * tall) * (1.5 if boss else 1.0) + (0.45 if g.get("mini") else 0.2)
 	var p := _battle.screen(g.x, h, g.y)
 	shown.append({o = g, unit = false, p = p, foot = _battle.screen(g.x, 0, g.y)})
 	if not get_viewport().get_visible_rect().grow(120).has_point(p):
@@ -291,6 +291,8 @@ func _flight(x: Pen, f: Dictionary, scr: Callable) -> void:
 			HealMarks.bloom(x, scr.call(f.x, 1.1, f.y), f.t)
 		"ring":
 			GroundMarks.fall(x, f, scr)
+		"sack":
+			OwnMoves.sack(x, f, scr, 1.3)
 		"puff":
 			HitMarks.dust(x, scr.call(f.x, 0.2, f.y), f.t, 1.3)
 

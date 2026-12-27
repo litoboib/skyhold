@@ -4,6 +4,7 @@ class_name Fighter
 extends Node3D
 
 const GAIT := {walk = 48.0, run = 90.0, brisk = 60.0, smooth = 0.12, turn = 8.0, gaze = 2.5, look = 4.5, after = 1.4}
+const CHAMPION := 1.15  ## how tall a model is that champions have of their own
 const RISEN := Vector3(0.03, 0.17, 0.05)  ## the necromancer's dead have a green light in them
 
 var o: Dictionary
@@ -14,6 +15,8 @@ var ringed := false
 var _battle: BattleView
 var _figure: Figure
 var _beast: Beast
+var _pack := ""  # a monster's own model
+var _sway := 0.0
 var _size := 1.0
 var _was := Vector2.ZERO
 var _yaw := 0.0
@@ -78,6 +81,13 @@ func _monster() -> void:
 		_lean.add_child(_beast)
 		_size *= Beast.size_of(shape)
 		_lean.scale = Vector3.ONE * _size
+		return
+	if look.get("pack") and Models.rigs().has(look.pack):
+		_pack = look.pack
+		_figure = Figure.new()
+		_figure.mixed = 0.12
+		_lean.add_child(_figure)
+		_figure.setup_own(_pack, Models.rigs()[_pack], float(look.get("tall", CHAMPION)) / CHAMPION)
 		return
 	var tall: float = look.get("s", 1.0)
 	_figure = Figure.new()
@@ -158,6 +168,8 @@ func step(dt: float, gone: float) -> void:
 		_yaw = atan2(cos(o.lgA), sin(o.lgA))
 	if _shield:
 		_carry()
+	if _pack and OwnMoves.is_troll(o):
+		_loom(gone)
 	var body: Node3D = _figure if _figure else _beast
 	var calm: bool = not monster and o.get("state") in ["idle", "march", "lead"]
 	var to := _yaw if monster else _gaze(gone)
@@ -295,6 +307,8 @@ func _act(moved: float, gone: float) -> void:
 			var s := _stride(moved, gone)
 			want = s[0]
 			speed = s[1]
+	if _pack:
+		return _act_own(want, moved, gone)
 	var prayer := HealMarks.pose(o) if not monster else {}
 	if prayer:
 		want = "heal" if _figure.knows("heal") else "shoot"
@@ -310,6 +324,40 @@ func _act(moved: float, gone: float) -> void:
 	_owed += gone
 	if not monster or visible:
 		_catch_up()
+
+
+# The same for a monster with a model of its own, which has moves of its own too.
+func _act_own(want: String, moved: float, gone: float) -> void:
+	if gone > 0:
+		# (Put down somewhere else, it did not run there.)
+		var v := minf(moved * Fray.S / gone, 2.3 * 1.5)
+		_speed = _speed + (v - _speed) * minf(1, gone / GAIT.smooth) if _speed else v
+	var move := OwnMoves.now(o, _pack, want, _speed)
+	if move.what != _now:
+		_catch_up()
+	if move.what != "walk" and move.what != "run":
+		_speed = 0
+	if move.has("at") or move.what == "death":
+		_busy = 0
+	var fresh: bool = move.what != _now
+	_now = move.what
+	_figure.pace(move.what, false, move.get("speed", 1.0))
+	if fresh and move.has("from"):
+		_figure.hold(move.from)
+	_owed += gone
+	if move.has("at"):
+		_figure.hold(move.at, _owed)
+	if visible:
+		_catch_up()
+
+
+# The Granary Troll faces what he is about to do, and sways when he is dazed.
+func _loom(gone: float) -> void:
+	if OwnMoves.set_on(o):
+		_yaw = PI / 2 - o.heads
+	var to := OwnMoves.lean(o)
+	_sway += (to - _sway) * (minf(1, gone * OwnMoves.LEAN.pace) if Fray.moves else 1.0)
+	_lean.basis = Basis.from_euler(Vector3(_sway * cos(_yaw), 0, -_sway * sin(_yaw)), EULER_ORDER_XYZ)
 
 
 # A figure off the screen does not move its limbs: the time that goes by is kept, and made up for in one go.

@@ -59,6 +59,7 @@ func _grown() -> Figure:
 func _keep(k: Dictionary) -> void:
 	var f := _grown()
 	if k.model:
+		f.scale = Vector3.ONE  # (their size is that of a champion in these streets already)
 		f.setup_model("%s/characters/%s.glb" % [town.place, String(k.model).trim_prefix("npc-")], {idle = k.clips[0], hello = k.clips[1]}, k.size, k.up, k.bright)
 	else:
 		var c: Dictionary = (k.look as Dictionary).duplicate()
@@ -67,7 +68,7 @@ func _keep(k: Dictionary) -> void:
 	f.position = Vector3(k.at[0], k.at[1], k.at[2])
 	f.yaw = k.yaw
 	f.rotation.y = k.yaw
-	_keepers.append({f = f, near = false, reach = k.near, greets = k.clips[0] != k.clips[1], late = 0.0, hello = 0.0})
+	_keepers.append({f = f, near = false, reach = k.near, greets = k.clips[0] != k.clips[1], late = 0.0, hello = 0.0, days = k.get("hours") != null})
 
 
 ## Everyone who is out: [{id, c (who, as in a save), x, z, moves, pose (Work, Eat, Sit, Talk or ""), face ([x, z]
@@ -165,6 +166,11 @@ func _place(had: Dictionary, m: Dictionary, dt: float) -> void:
 func _stand_by(dt: float) -> void:
 	for k in _keepers:
 		var f: Figure = k.f
+		# (gone home for the night)
+		if k.days and town.phase != "day":
+			f.visible = false
+			k.near = false
+			continue
 		var near: bool = f.position.distance_to(town.hero) < k.reach
 		if near and not k.near and k.greets:
 			f.pace("hello", true)

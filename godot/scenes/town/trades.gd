@@ -1,4 +1,4 @@
-## The smith at the anvil and the merchant at the cart, by day (js/square3dtrades.js; their shapes: trades.glb).
+## The smith at the anvil, by day (js/square3dtrades.js; their shapes: trades.glb).
 class_name Trades
 extends Node3D
 
@@ -34,12 +34,6 @@ func step(dt: float) -> void:
 		root.visible = town.phase == "day" and town.sees(root.position + Vector3.UP * 0.9, 1.75)
 		if not root.visible:
 			continue
-		if kind == "smith":
-			var lift := (1 - cos(_time * 5)) * 0.5
-			(l.right as Node3D).rotation.x = -1.42 * lift
-			(l.body as Node3D).rotation.x = 0.012 * (1 - lift)
-		else:
-			var lift := (1 - cos(_time * 1.85)) * 0.5
-			(l.body as Node3D).rotation.y = -0.6 * lift
-			(l.left as Node3D).rotation.x = -0.57 - 0.51 * lift
-			(l.right as Node3D).rotation.x = -0.57 - 0.51 * lift
+		var lift := (1 - cos(_time * 5)) * 0.5
+		(l.right as Node3D).rotation.x = -1.42 * lift
+		(l.body as Node3D).rotation.x = 0.012 * (1 - lift)

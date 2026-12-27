@@ -92,6 +92,14 @@ func setup_model(path: String, clips: Dictionary, size: float, up: float, bright
 	_ready_to_move(0)
 
 
+## A monster with a model of its own, so many times as tall as a champion. rig: its size and moves (Models.rigs()).
+func setup_own(kind: String, rig: Dictionary, size: float) -> void:
+	fights = true
+	_own({}, kind, rig)
+	body.scale = Vector3.ONE * size
+	_ready_to_move(randf() * 2)
+
+
 ## One of the monsters, by its look in the rules' tables: which body, its skin or dye, its size.
 func setup_monster(look: Dictionary, size: float) -> void:
 	fights = true
@@ -449,6 +457,11 @@ func pace(what: String, again := false, speed := 1.0) -> void:
 		_player.stop(true)
 	_player.speed_scale = speed
 	_player.play(clip, mixed)
+
+
+## At this moment of the move they are at, once the next move(late) is done.
+func hold(at: float, late := 0.0) -> void:
+	_player.seek(clampf(at - late * _player.speed_scale, 0, _player.current_animation_length))
 
 
 func face(to: float, dt: float) -> void:
