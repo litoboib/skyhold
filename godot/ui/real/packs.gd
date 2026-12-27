@@ -132,7 +132,7 @@ static func inventory() -> Dictionary:
 			if Potions.potions_all():
 				out.pots = pots(c)
 			acts.append_array(potion_acts(c))
-		acts.append_array(repair(worn_items(c), true))
+		acts.append_array(repair(worn_items(c)))
 	out.parts = acts
 	return out
 
@@ -156,7 +156,7 @@ static func gear_tab(c: Dictionary) -> Dictionary:
 			parts.append(C.chips(kinds.map(func(x: Dictionary) -> Dictionary: return C.tap("%s · %s" % [D.POTION[x.k].n, J.num(x.n)], "pk", {k = x.k}, false, x.on))))
 		parts.append({k = "words", t = p.t})
 	parts.append_array(potion_acts(c))
-	parts.append_array(repair(worn_items(c), true))
+	parts.append_array(repair(worn_items(c)))
 	parts.append_array(piece(c))
 	parts.append(C.title(t("inv.stash", {n = float(stash().size())})))
 	if stash().is_empty():
@@ -237,7 +237,9 @@ static func line(it: Dictionary, c: Dictionary) -> String:
 		if saga.get("heir"):
 			out.append(t("inv.heirloom", {name = saga.heir}))
 	var base: Dictionary = Inv.base_of(it)
-	out.append_array([Inv.grade_of(it).n, t("ench.power", {p = it.p}), Inv.stat_txt(it), t("wear.condition", {n = Inv.durability(it)})])
+	out.append_array([Inv.grade_of(it).n, t("ench.power", {p = it.p}), Inv.stat_txt(it)])
+	if Inv.durability(it) < 100:
+		out.append(t("wear.condition", {n = Inv.durability(it)}))
 	if Inv.low_condition(it):
 		out.append(t("wear.low"))
 	if base.get("wt"):
@@ -253,12 +255,12 @@ static func line(it: Dictionary, c: Dictionary) -> String:
 	return " · ".join(out)
 
 
-static func repair(items: Array, all: bool) -> Array:
+static func repair(items: Array) -> Array:
 	var cost := Wear.repair_cost(items)
 	if not cost:
 		return []
-	var out := [C.go([C.tap(t("wear.all" if all else "wear.one", {cost = cost}), "repairEquipped" if all else "repairItem", {}, St.busy or Money.town_money() < cost)])]
-	if all and items.any(func(it: Dictionary) -> bool: return Inv.low_condition(it)):
+	var out := [C.go([C.tap(t("wear.all", {cost = cost}), "repairEquipped", {}, St.busy or Money.town_money() < cost)])]
+	if items.any(func(it: Dictionary) -> bool: return Inv.low_condition(it)):
 		out.append(C.words(t("wear.low"), true))
 	return out
 
@@ -268,9 +270,10 @@ static func piece(c: Dictionary) -> Array:
 	var it: Variant = picked_item(c)
 	var out := []
 	if it != null:
-		out.append(C.words(line(it, c)))
-		out.append_array(repair([it], false))
 		var acts := []
+		var cost := Wear.repair_cost([it])
+		if cost:
+			acts.append(C.tap(t("wear.one", {cost = cost}), "repairItem", {}, St.busy or Money.town_money() < cost))
 		var potion: bool = Bottles.is_potion(it)
 		if Ui.isel.src == "inv":
 			if potion:
@@ -280,7 +283,9 @@ static func piece(c: Dictionary) -> Array:
 			acts.append(C.tap(t("inv.returnAll" if potion else "inv.toStash"), "st2"))
 		else:
 			acts.append(C.tap(t("inv.give", {name = c.name}), "gv"))
-		out.append(C.go(acts))
+		# (The buttons first: however long the words, they are in reach.)
+		out.append(C.go(acts).merged({beside = true}))
+		out.append(C.words(line(it, c)))
 		if not Inv.is_con(it) and Inv.item_stats(it).get("regen"):
 			out.append(C.words(t("inv.regenOne"), true))
 		var now: Variant = Inv.worn_for(c, it)
