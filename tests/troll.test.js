@@ -21,6 +21,9 @@ const scene = page =>
         const [u] = R.units;
         Object.assign(troll, { x: u.x + 40, y: u.y - 50, aggro: true, spawnAt: 0, tgt: u });
         R.fog.vis.fill(1);
+        // A champion's height as the phone app draws them. (The one-file game has other, taller bodies
+        // for those whose models are kept apart: README, "3D art".)
+        const CHAMPION = 1.15;
         const tall = o => {
           const box = new THREE.Box3();
           D3.figs.get(o).g.traverse(m => {
@@ -49,7 +52,7 @@ const scene = page =>
           const f = D3.figs.get(troll),
             [he, she] = [tall(troll), tall(u)];
           return {
-            ...{ tall: he.y / she.y, wide: Math.max(he.x, he.z) / Math.max(she.x, she.z) },
+            ...{ tall: he.y / CHAMPION, wide: Math.max(he.x, he.z) / Math.max(she.x, she.z) },
             ...{ lean: f.lean, crown: !!f.crown, named: words.includes('Granary Troll') },
           };
         };
@@ -61,7 +64,7 @@ module.exports = {
     withPage(async page => {
       await scene(page);
       const r = await page.evaluate(() => seen());
-      ok(r.tall > 1.4 && r.tall < 2, `${r.tall.toFixed(2)} times a champion's height`);
+      ok(r.tall > 1.5 && r.tall < 1.8, `${r.tall.toFixed(2)} times a champion's height`);
       ok(r.wide > 1.6, `${r.wide.toFixed(2)} times as broad`);
       eq([r.crown, r.named], [false, true], 'a crown, his name');
     }),
