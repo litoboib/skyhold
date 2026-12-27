@@ -19,7 +19,7 @@ import { raidToast, reachOf } from './raidfight.js';
 
 // A warning locks onto a point. Moving out works even without a dash (js/dash.js).
 // (Not over the news of a death, nor after it: by then the circle has gone off.)
-const warnCircle = () => fellUp(R) || raidToast(t('raid.circle'));
+export const warnCircle = () => fellUp(R) || raidToast(t('raid.circle'));
 function bleedOn(g, dt) {
   g.dots.forEach(d => {
     d.left -= dt;
@@ -168,7 +168,7 @@ export function monsterStep(g, alive, dt) {
   if (R.ex && g.rng && d < 54 && !g.taunt) stepBack(g, t, d, slow, dt);
   if (d > reachOf(g)) {
     closeOn(g, t, d, slow, dt);
-  } else if (R.ex && g.cd <= 0 && !t.clone && (g.boss || (g.captain && !g.warned))) {
+  } else if (R.ex && g.cd <= 0 && !t.clone && ((g.boss && !g.mini) || (g.captain && !g.warned))) {
     windUp(g, t);
   } else if (g.cd <= 0) {
     strike(g, t, slow);

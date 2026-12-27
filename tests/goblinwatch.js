@@ -89,7 +89,8 @@ const watch = () => {
       if (struck) k.blows++;
       if (struck || (b.windup && !g.windup)) close(g, n, 'reached');
       else if (b.tgt && t !== b.tgt) close(g, n, 'turned');
-      const far = t && !t.dead && rdist(g, t) > (g.rng || 22) + 12;
+      // (A big one strikes from further off: there it only waits for its next blow.)
+      const far = t && !t.dead && rdist(g, t) > Math.max((g.rng || 22) + 12, reachOf(g));
       if (far && !busy(g)) {
         if (moved) {
           k.walking += dt;

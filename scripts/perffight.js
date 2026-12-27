@@ -85,7 +85,7 @@ function stage() {
       const a = (i / kinds.length) * Math.PI * 2;
       return { x: L.x + Math.cos(a) * 85, y: L.y + Math.sin(a) * 70 };
     };
-  const boss = R.gobs.find(g => g.boss) || R.gobs[0],
+  const boss = R.gobs.find(g => g.boss && !g.mini) || R.gobs[0],
     crowd = [boss, ...R.gobs.filter(g => g !== boss && !g.captain).slice(0, kinds.length - 1)];
   R.gobs.forEach(g => (g.spawnAt = Infinity));
   crowd.forEach((g, i) =>

@@ -18,7 +18,7 @@ async function pack(page) {
     cancelAnimationFrame(R.raf);
     const kinds = Object.entries(MONSTER).flatMap(([k]) => {
       const fam = Object.keys(FAMILY).find(
-        f => FAMILY[f].boss === k || FAMILY[f].roster.some(r => r[0] === k),
+        f => [FAMILY[f].boss, FAMILY[f].mini].includes(k) || FAMILY[f].roster.some(r => r[0] === k),
       );
       return { ...FAMILY[fam].look, ...MONSTER[k].look }.wolf ? [[k, fam]] : [];
     });

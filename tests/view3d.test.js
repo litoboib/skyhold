@@ -152,7 +152,7 @@ module.exports = {
       await page.evaluate(() => {
         startDungeon(1);
         // Beside the party, in sight, the rest gone.
-        const b = R.gobs.find(g => g.boss);
+        const b = R.gobs.find(g => g.boss && !g.mini);
         R.gobs = [b];
         [b.x, b.y] = [R.lead.x, R.lead.y - 60];
         raidStep(0.02);

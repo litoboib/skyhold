@@ -83,7 +83,7 @@ function snareMark(/** @type {Ctx} */ x, /** @type {any} */ s) {
 }
 // The strip the shot will come down, filling from the archer's end.
 function lineMark(/** @type {Ctx} */ x, /** @type {any} */ l) {
-  const w = TRICK.aim.wide,
+  const w = l.wide,
     c = Math.cos(l.a),
     s = Math.sin(l.a),
     moves = fxOn(),

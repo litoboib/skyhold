@@ -10,6 +10,7 @@ import { chillOf } from './woundmarks.js';
 import { trickGlow } from './castmarks.js';
 import { carryShield } from './trickmarks.js';
 import { d3BeastMove } from './beast3d.js';
+import { trollPose } from './trollview.js';
 import { d3OnScreen } from './delve3dfig.js';
 
 // The necromancer's dead have a green light in them: friends, not more goblins.
@@ -117,6 +118,7 @@ export function d3Pose(o, f, dt, gdt) {
   else if (o.lgAt != null && R.t - o.lgAt < 0.4)
     f.yaw = Math.atan2(Math.cos(o.lgA), Math.sin(o.lgA));
   carryShield(f, o);
+  if (f.mon) trollPose(f, o, gdt);
   const body = f.o || f.wolf,
     calm = !f.mon && ['idle', 'march', 'lead'].includes(o.state),
     yaw = f.mon ? f.yaw : d3Gaze(o, f, gdt);

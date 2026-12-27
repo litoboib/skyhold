@@ -536,7 +536,8 @@ made in the character creator (`js/hero.js`).
 ## Battle controls
 
 Dungeon levels are fought in real time, at your own pace. Level 1 is the goblin-held town: 100
-goblins in 8 districts to liberate, with their warchief at the town hall. Deeper levels are
+goblins in 8 districts to liberate, with their warchief at the town hall. The Granary Troll, a mini boss (`js/troll.js`), keeps
+the Granary: slay him and win, and he pays a second piece of gear and more crystals. Deeper levels are
 stone halls laid out on a grid: the main way winds up from the entrance to the deepest chamber,
 turning left and right, with a door at each room; side branches of one or two rooms split off it
 and end in dead ends with a chest (often guarded). Nothing happens until you act:

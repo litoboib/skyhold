@@ -120,6 +120,7 @@ export function d3MakeFig(o, mon) {
       f.mats = [mat];
     }
     m.scale.setScalar((t ? (t.s ?? 1) : T3Q * t3Size(o.c)) * (o.boss ? 1.5 : 1));
+    if (t?.wide) m.scale.set(m.scale.x * t.wide, m.scale.y, m.scale.z * t.wide);
     f.o = m;
     f.mixer = new THREE.AnimationMixer(m);
     f.act = {};
@@ -139,7 +140,7 @@ export function d3MakeFig(o, mon) {
     g.add(m);
     if (mon && kindOf(o).trick === 'fuse') m.add(d3Keg(1 / m.scale.x));
     if (mon && kindOf(o).trick === 'shield') m.add((f.shield = shield3d(1 / m.scale.x)));
-    if (o.boss) {
+    if (o.boss && !o.mini) {
       // A crown of gold over the boss.
       const crown = new THREE.Mesh(
         new THREE.CylinderGeometry(0.16, 0.13, 0.12, 6, 1, true),

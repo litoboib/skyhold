@@ -88,6 +88,7 @@ module.exports = {
     'triptick.js',
     'raidcasts.js',
     'goblintricks.js',
+    'troll.js',
     'fightkit.js',
     'gather.js',
     'aim.js',

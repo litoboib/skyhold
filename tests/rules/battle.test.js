@@ -78,7 +78,9 @@ module.exports = {
           return {
             kinds: kinds.size,
             allGoblins: [...kinds].every(
-              k => FAMILY.Goblins.roster.some(r => r[0] === k) || k === FAMILY.Goblins.boss,
+              k =>
+                FAMILY.Goblins.roster.some(r => r[0] === k) ||
+                [FAMILY.Goblins.boss, FAMILY.Goblins.mini].includes(k),
             ),
             ranged,
             won: R.won,
@@ -319,7 +321,7 @@ module.exports = {
               window.skyAuto = true;
               fight(1);
               R.map.grid.fill(1); // (open ground: no house stands in these scenes)
-              const boss = R.gobs.find(g => g.boss),
+              const boss = R.gobs.find(g => g.boss && !g.mini),
                 spots = [
                   [292, 467],
                   [304, 480],
@@ -372,7 +374,7 @@ module.exports = {
         eval('(' + party + ')')(1, 1);
         window.skyAuto = true;
         startDungeon(1);
-        const boss = R.gobs.find(g => g.boss),
+        const boss = R.gobs.find(g => g.boss && !g.mini),
           u = R.units[0];
         for (const g of R.gobs) if (g !== boss) Object.assign(g, { dead: true, hp: 0 });
         raidHurtGob(boss, 1, u, '');
@@ -397,7 +399,7 @@ module.exports = {
           eval('(' + party + ')')(1, 3);
           window.skyAuto = true;
           startDungeon(1);
-          const boss = R.gobs.find(g => g.boss),
+          const boss = R.gobs.find(g => g.boss && !g.mini),
             [u, , far] = R.units;
           for (const g of R.gobs) if (g !== boss) Object.assign(g, { dead: true, hp: 0 });
           raidHurtGob(boss, 1, u, '');

@@ -47,7 +47,7 @@ export function drawMonsters(x, vis) {
     x.ellipse(g.x, g.y + r * 0.8, r, r * 0.4, 0, 0, 7);
     x.fill();
     raidMonster(x, g, r, bob, hitFlash(g) > 0.18 ? '#f2f2d8' : g.boss ? raidShade(kc) : kc);
-    if (g.boss) {
+    if (g.boss && !g.mini) {
       x.fillStyle = '#c9a227';
       x.beginPath();
       x.moveTo(g.x - 10, g.y - r + bob);

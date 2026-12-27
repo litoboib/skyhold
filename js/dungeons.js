@@ -13,7 +13,7 @@ export const RAID = {
     { name: 'Market row', x: 300, y: 1790, n: 10 },
     { name: 'Smithy lane', x: 600, y: 1530, n: 12 },
     { name: 'Old well', x: 430, y: 1290, n: 10 },
-    { name: 'Granary', x: 260, y: 1050, n: 14 },
+    { name: 'Granary', x: 260, y: 1050, n: 14, mini: 1 }, // (the Granary Troll: js/troll.js)
     { name: 'Temple steps', x: 630, y: 810, n: 12 },
     { name: 'Barracks ruins', x: 390, y: 570, n: 16 },
     { name: 'Town hall', x: 450, y: 340, n: 18, boss: 1 },
