@@ -1,7 +1,7 @@
 // Crystals on the ground: to be seen where a monster fell, gathered by whoever walks by.
 const { withPage, newGame, frames, eq, ok } = require('./lib');
 
-module.exports = Object.fromEntries(
+const crystals = Object.fromEntries(
   [true, false].map(flat => [
     `${flat ? 'the flat view' : '3D'}: a monster's crystals lie where it fell until a champion comes near`,
     () =>
@@ -58,3 +58,37 @@ module.exports = Object.fromEntries(
       }),
   ]),
 );
+module.exports = {
+  ...crystals,
+  'a goblin knight’s shield lies where he fell, under its name, until a champion comes near': () =>
+    withPage({ viewport: { width: 844, height: 390 }, seed: 'loot' }, async page => {
+      await newGame(page, 4);
+      await page.evaluate(() => {
+        MONSTER.goblin_knight.loot[0].p = 1;
+        startDungeon(1);
+        R.speed = 0;
+        window.words = [];
+        const g = ctx2d(byId('rcv')),
+          write = g.fillText;
+        g.fillText = function (s, ...at) {
+          window.words.push(s);
+          return write.call(this, s, ...at);
+        };
+        const m = R.gobs.find(g => !g.boss),
+          L = R.lead;
+        R.gobs.forEach(g => (g.spawnAt = Infinity));
+        R.units.forEach(u => Object.assign(u, { x: L.x, y: L.y }));
+        Object.assign(m, { k: 'goblin_knight', x: L.x + 90, y: L.y - 60, hp: 1, spawnAt: 0 });
+        raidStep(0.01);
+        raidHurtGob(m, 50, L, '');
+        window.name = gradeName(R.gear[0]);
+      });
+      await page.waitForFunction(() => window.words.includes(window.name));
+      await page.evaluate(() => {
+        R.t += 3;
+        Object.assign(R.lead, { x: R.loot[0].x + 20, y: R.loot[0].y });
+      });
+      await page.waitForFunction(() => R.loot[0]?.by === R.lead);
+      eq(await page.evaluate(() => R.gear.length), 1, 'the party’s once, however it is picked up');
+    }),
+};

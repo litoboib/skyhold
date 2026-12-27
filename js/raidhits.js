@@ -22,6 +22,26 @@ import { raidAlive, raidToast } from './raidfight.js';
 import { raidWake } from './raidmove.js';
 import { note } from './mist.js';
 
+// Gear a fallen monster leaves. In the Mist it goes into the packs, if there is room; in a dungeon it
+// is the party's once the battle is won (js/raidresults.js). A town's defense and the street pay none.
+/** @param {any} g @param {any} gear */
+function leaveGear(g, gear) {
+  const name = gradeName(gear);
+  if (!R.mist) {
+    (R.gear ||= []).push(gear);
+    raidToast(t('raid.foundGear', { item: name }));
+  } else if (loadInfo(R).free < itemWeight(gear)) return raidToast(t('field.noGear', { name }));
+  else {
+    R.mist.gear.push(gear);
+    note(R, t('raid.mist.found', { item: name }));
+  }
+  emit('gear', g, gear);
+}
+/** Its own loot table (`loot` in js/monsters.js), each line thrown for by itself. @param {any} g */
+function ownLoot(g) {
+  if (!R.mist && R.mode !== 'raid' && R.mode !== 'dungeon') return;
+  for (const { b, p } of kindOf(g).loot || []) if (rand() < p) leaveGear(g, newItem(R.LS, b));
+}
 export function raidHurtGob(g, d, u, kind) {
   if (g.dead) return;
   if (u) u.calm = 0; // attacking puts a champion in combat (see raidStep)
@@ -70,17 +90,10 @@ export function raidHurtGob(g, d, u, kind) {
     if (R.mist) {
       R.mist.crystals += g.crystals;
       emit('loot', g, g.crystals);
-      if (rand() < 0.08) {
-        const gear = newItem(R.LS);
-        if (loadInfo(R).free < itemWeight(gear))
-          raidToast(t('field.noGear', { name: gradeName(gear) }));
-        else {
-          R.mist.gear.push(gear);
-          note(R, t('raid.mist.found', { item: gradeName(gear) }));
-        }
-      }
+      if (rand() < 0.08) leaveGear(g, newItem(R.LS));
       if (g.boss) note(R, t('trip.slew', { name: kindOf(g).n }));
     }
+    ownLoot(g);
     trollFell(g);
     raiseByChance(u, g);
     R.fx.push({ k: 'puff', x: g.x, y: g.y, t: 0.5 });

@@ -416,7 +416,9 @@ cost nothing in speed; they are there so everything has one place to find and ba
   bucklers and tower shields; robes, leather, chain and plate for every armor slot; talismans,
   rings, bracers and belts. A type can change its kind's stats; armor types have a weight
   (light, medium or heavy). The Ring, Pendant and Belt of renewal have `regen`: health that comes
-  back every 5 seconds (`GEAR_REGEN`), fights included. Only the strongest piece worn works
+  back every 5 seconds (`GEAR_REGEN`), fights included. Only the strongest piece worn works.
+  A type with `drop: 0` comes only from a monster's own loot table (`loot` in `js/monsters.js`: the
+  goblin knight's shield)
 - `WIELD`: the weapon groups and armor weights each class or role can use, who dual wields,
   and the common, low-grade weapon each starts with (Worn Bow, Worn Staff, Worn Sword, ...).
   Champions from older saves who had no weapon get theirs once
