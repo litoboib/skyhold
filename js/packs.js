@@ -38,6 +38,25 @@ export const PACKS = {
     rigged: true,
     clips: ['Running', 'Walking', 'Dead', 'Walk_Forward_with_Bow_Aimed', 'Idle'],
   },
+  'goblin-bow': { kb: 24, tris: 990, rigged: false, clips: [] },
+  'goblin-shaman': {
+    kb: 212,
+    tris: 4836,
+    rigged: true,
+    clips: ['Running', 'Walking', 'Dead', 'Idle', 'mage_soell_cast_3', 'mage_soell_cast_6'],
+  },
+  'goblin-knight': {
+    kb: 196,
+    tris: 4944,
+    rigged: true,
+    clips: ['Running', 'Walking', 'Charged_Slash', 'Dead', 'Idle'],
+  },
+  'goblin-warchief': {
+    kb: 399,
+    tris: 9874,
+    rigged: true,
+    clips: ['Running', 'Walking', 'Attack', 'Axe_Spin_Attack', 'Dead', 'Idle', 'Sword_Shout'],
+  },
   'granary-troll': {
     kb: 395,
     tris: 9996,

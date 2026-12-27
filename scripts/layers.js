@@ -89,6 +89,7 @@ module.exports = {
     'raidcasts.js',
     'goblintricks.js',
     'troll.js',
+    'warchief.js',
     'fightkit.js',
     'gather.js',
     'aim.js',

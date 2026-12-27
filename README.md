@@ -536,7 +536,8 @@ made in the character creator (`js/hero.js`).
 ## Battle controls
 
 Dungeon levels are fought in real time, at your own pace. Level 1 is the goblin-held town: 100
-goblins in 8 districts to liberate, with their warchief at the town hall. The Granary Troll, a mini boss (`js/troll.js`), keeps
+goblins in 8 districts to liberate, with their warchief at the town hall (`js/warchief.js`: a wide
+sweep to get behind, a war horn to break, a rage at the end). The Granary Troll, a mini boss (`js/troll.js`), keeps
 the Granary: slay him and win, and he pays a second piece of gear and more crystals. Deeper levels are
 stone halls laid out on a grid: the main way winds up from the entrance to the deepest chamber,
 turning left and right, with a door at each room; side branches of one or two rooms split off it
@@ -1024,8 +1025,9 @@ A champion can have a model of their own: `T3CUSTOM` in `js/town3drig.js` maps a
   across the ground are kept in place. Sizes (the art check, December 2026): a champion about
   4,000-6,000 triangles, one colour texture of 1024, facing +z, with "in place" walk and run.
   A monster wears one too: `pack` (its name) and `tall` in its look in `js/monsters.js`, its clips in
-  `T3CLIPS`; until the file has come it has the body its look names (the Granary Troll, the goblin and the goblin archer; how they step, strike
-  and fall: `js/trollview.js`, `js/ownmoves.js`).
+  `T3CLIPS`; until the file has come it has the body its look names (the Granary Troll, the
+  warchief, the goblin, the archer, the shaman and the knight; how they step, strike and fall:
+  `js/trollview.js`, `js/warchiefview.js`, `js/ownmoves.js`; what they carry: `js/ownarms.js`).
   **These are not packed into the game.** `node scripts/packs.mjs` shrinks each one (only the
   colour texture, at most 1024, as WebP; the shape compressed) into `assets/packs/<name>.glb`
   and lists them in `js/packs.js`. The two builds:

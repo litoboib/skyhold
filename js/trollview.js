@@ -24,7 +24,9 @@ const MOVES = {
 const BLOW = { from: 0.9, pace: 1.7, time: 0.75 },
   PACE = { walk: 0.75, run: 2 };
 const STUCK = { at: 2.2, up: 0.5 }; // his fists stay at `at`, and he rises in the last `up` seconds
-function along(/** @type {[number, number][]} */ keys, /** @type {number} */ q) {
+/** Where in its clip a move is, `q` of the way through its warning.
+ * @param {[number, number][]} keys @param {number} q */
+export function along(keys, q) {
   const i = Math.max(1, keys.findIndex(k => k[0] >= q) || 1),
     [a, b] = [keys[i - 1], keys[i]];
   return a[1] + (b[1] - a[1]) * clamp((q - a[0]) / (b[0] - a[0]));

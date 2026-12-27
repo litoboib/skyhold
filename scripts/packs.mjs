@@ -43,13 +43,19 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'),
   // and how far a bone may stray from its move (a tenth of a degree).
   TIGHT = /** @type {Record<string, { quality: number, tolerance: number }>} */ ({
     'granary-troll': { quality: 72, tolerance: 1e-3 },
+    'goblin-warchief': { quality: 68, tolerance: 2e-3 },
   }),
   // The widest a model's picture is kept: a goblin is small on the screen, and eight kinds of them
   // at 1024 would take most of a phone's room for pictures.
-  WIDE = /** @type {Record<string, number>} */ ({ goblin: 512, 'goblin-archer': 512 }),
+  WIDE = /** @type {Record<string, number>} */ ({
+    ...{ goblin: 512, 'goblin-archer': 512, 'goblin-shaman': 512, 'goblin-knight': 512 },
+    'goblin-warchief': 640,
+    'goblin-bow': 256,
+  }),
   // Moves a model lacks, taken from another with the same bones: [whose, which].
   BORROWS = /** @type {Record<string, [string, string][]>} */ ({
     'goblin-archer': [['goblin', 'Idle']],
+    'goblin-knight': [['goblin', 'Idle']],
   }),
   // Animations a model brings that the game never plays, left out to keep the download small.
   UNUSED = /** @type {Record<string, string[]>} */ ({
@@ -61,6 +67,13 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'),
     // The goblin: a jump, a slow charged blow and a second way to stand.
     goblin: ['Basic_Jump', 'Charged_Slash', 'Idle_03'],
     'goblin-archer': ['Walk_Backward_with_Bow_inplace'],
+    'goblin-shaman': ['Idle_8', 'mage_soell_cast_8'],
+    'goblin-knight': ['Attack', 'Charged_Upward_Slash', 'Double_Combo_Attack'],
+    // (js/warchiefview.js has the moves he makes.)
+    'goblin-warchief': [
+      ...['Axe_Breathe_and_Look_Around', 'Axe_Stance', 'Basic_Jump', 'Chair_Sit_Idle_M'],
+      ...['Charged_Slash', 'Charged_Upward_Slash', 'Weapon_Combo_2'],
+    ],
     'tank-meshy': ['Left_Slash', 'Walk_Backward_with_Sword_Shield'],
     // The Blacksmith at the smithy in Stonebridge (assets/packs/town-npc-blacksmith.glb) stands
     // and nods: idle and agree.

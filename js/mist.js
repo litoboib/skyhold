@@ -162,7 +162,7 @@ function refill(r) {
     lonely = (x, y) =>
       r.units.every(u => u.dead || Math.hypot(u.x - x, u.y - y) >= TRIP.refill.far);
   for (const g of r.gobs) {
-    if (!g.dead || g.boss || g.elite) continue;
+    if (!g.dead || g.boss || g.elite || g.called) continue; // (called: by the warchief's horn)
     g.downAt ??= r.t;
     if (r.t - g.downAt < wait || !lonely(g.hx, g.hy)) continue;
     Object.assign(g, {
