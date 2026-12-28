@@ -72,6 +72,30 @@ module.exports = {
       eq([lost.before, lost.after, lost.said], [0, 0, false], 'lost');
     }),
 
+  // (Found by Codex's bug hunt, 28 December 2026: the words promised it, the save had gone before it.)
+  'the bonus the words of a won battle promise is in the save at once': () =>
+    withGame({ seed: 'loot' }, async game => {
+      const r = await game.evaluate(`() => {
+        BAG.drop = 1;
+        const out = [];
+        for (let i = 0; i < 12; i++) {
+          (${party})(1, 1);
+          startDungeon(1);
+          R.gobs.forEach(g => (g.dead = true));
+          const had = JSON.stringify([S.stash, S.res]);
+          raidFinish(true);
+          const kept = JSON.parse(localStorage.getItem('skyhold')),
+            now = JSON.stringify([S.stash, S.res]);
+          out.push({ paid: now !== had, kept: JSON.stringify([kept.stash, kept.res]) === now });
+        }
+        return out;
+      }`);
+      ok(
+        r.every(o => o.paid && o.kept),
+        JSON.stringify(r),
+      );
+    }),
+
   'in the Mist it goes into the packs when there is room; a town’s defense pays none': () =>
     withGame({ seed: 'loot' }, async game => {
       const r = await game.evaluate(`() => {
