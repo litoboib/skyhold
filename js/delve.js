@@ -9,13 +9,14 @@ import { formationSlots } from './tactics.js';
 import { t } from './text.js';
 import { emit } from './hooks.js';
 import { CONSUMABLE } from './gear.js';
-import { DELVE } from './dungeons.js';
+import { DELVE, RAID } from './dungeons.js';
 import { S, rand, save } from './core.js';
 import { flag } from './platform.js';
 import { newConsumable, stashAdd } from './inventory.js';
 import { R, raidRng, rdist } from './raid.js';
 import { winPays } from './raidresults.js';
 import { follow, trailStep } from './follow.js';
+import { behind } from './fightstand.js';
 import { raidAggro, raidAlive, raidToast } from './raidfight.js';
 import { raidMoveTo, raidNearestGob } from './raidmove.js';
 
@@ -275,11 +276,15 @@ export function delveUnit(u, aggro, alive, fighting, dt) {
   const L = R.lead;
   if (fighting)
     u.go = 0; // (js/follow.js: they set off afresh once it is over)
-  else u.post = null;
+  else {
+    u.post = null;
+    u.led = false; // (walked about in this fight: js/fightstand.js, behind)
+  }
   if (fighting && u.stance === 'engage' && !(u === L && R.dest)) return false;
   let home;
   if (u === L) {
     if (R.dest) {
+      u.led = fighting;
       if (raidMoveTo(u, R.dest.x, R.dest.y, R.pace, dt)) {
         R.came = R.dest; // (there, not called off: a held thumb goes on, js/keys.js)
         R.dest = null;
@@ -292,7 +297,16 @@ export function delveUnit(u, aggro, alive, fighting, dt) {
   } else if (!fighting) {
     u.state = follow(u, alive, dt) ? 'march' : 'idle';
     return true;
-  } else home = delveSlot(u, alive);
+  } else {
+    home = delveSlot(u, alive);
+    // Shooters and healers fight on while the leader is walked about, and leave the party's shape
+    // where it would have them in front of the tank.
+    const back = u.beh === 'ranged' || u.beh === 'healer' ? behind(u, home, aggro, alive) : null;
+    if (back && rdist(u, L) < RAID.stand.left) {
+      u.tether = back;
+      return false;
+    }
+  }
   const far = rdist(u, (u.tether = home)); // (their leash's end, in a fight: js/fightstand.js)
   // On the move, keep up. Holding, a champion fights with their usual sense (the tank
   // protects, the wounded fall back, archers step away), but never strays past the leash.
