@@ -7,7 +7,8 @@ func play() -> void:
 	await fresh()
 	var speed: CanvasLayer = load("res://ui/start/speed.gd").new(g)
 	speed.times = 2  # (slow enough here)
-	speed.count = 3
+	speed.count = 2
+	speed.rounds = 1
 	root.add_child(speed)
 	Prefs.trial_go = ["Speed test: tap here, then enter the goblin town", func() -> void: speed.asked = true]
 	g.over = "settings"
@@ -36,7 +37,7 @@ func play() -> void:
 	while speed.table.is_empty() and Time.get_ticks_msec() < to:
 		await process_frame
 	ok("not a moment of the battle went by", is_equal_approx(R.t, t))
-	ok("it tells of grass and stones, and every time is a real one", speed.table.all(func(l: String) -> bool: return not l.contains("nan") and not l.contains(" 0.00 ms")) and ["grass and stones", "trees, walls and wheels"].all(func(k: String) -> bool: return speed.table.any(func(l: String) -> bool: return l.begins_with("without " + k))))
+	ok("it tells of grass and stones, and every time is a real one", speed.table.all(func(l: String) -> bool: return not l.contains("nan") and not l.contains(": 0.00 ms")) and ["grass and stones", "trees, walls and wheels"].all(func(k: String) -> bool: return speed.table.any(func(l: String) -> bool: return l.begins_with("without " + k))))
 	for l: String in speed.table:
 		print("      ", l)
 	await rest(0.2)

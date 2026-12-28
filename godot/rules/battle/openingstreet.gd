@@ -123,7 +123,7 @@ static func guard_look(i: int) -> Dictionary:
 ## The main character runs into the street.
 static func start_street() -> void:
 	var S := State.S
-	var c: Variant = F.first(S.champs, func(x: Dictionary) -> bool: return x.get("hero"))
+	var c: Variant = F.first(S.champs, func(x: Dictionary) -> bool: return x.get("hero") == true)
 	if not S.get("opening") or S.opening.step != "street" or not c or F.R:
 		return
 	Link.opening_gift.call()
