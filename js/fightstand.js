@@ -117,6 +117,34 @@ function wayRound(u, foes, t, nd, pass = K.pass) {
   }
   return best || (pass ? wayRound(u, foes, t, nd, 0) : null);
 }
+/** Where one who shoots, casts or heals fights from when the party's shape (home: their place in
+ * it) will not do, because the player walks the leader about in the fight, or did (led) and the
+ * place is now in front: behind whoever holds the front (the tank, else the leader), on the side
+ * away from the monsters, or nearer where a wall is in the way (the owner, 28 December 2026). Null
+ * when their place in the shape will do, or there is nobody to stand behind. */
+export function behind(u, home, foes, alive) {
+  const front = alive.find(o => o !== u && o.beh === 'tank') || (R.lead !== u && R.lead);
+  if (!front || !foes.length) return null;
+  const n = foes.length,
+    mid = {
+      x: foes.reduce((s, g) => s + g.x, 0) / n,
+      y: foes.reduce((s, g) => s + g.y, 0) / n,
+    },
+    d = rdist(front, mid);
+  if (!R.dest && !(R.lead.led && rdist(home, mid) < d)) return null;
+  const a = Math.atan2(front.y - mid.y, front.x - mid.x),
+    far = K.reach[u.beh],
+    hand = u.beh === 'healer' ? -1 : 1,
+    quiet = R.gobs.filter(g => !g.dead && !g.aggro && rdist(g, front) < far + 2 * RAID.aggroR);
+  // (Straight back first, then to either hand; never where they would wake a sleeping monster.)
+  for (const k of [1, 0.75, 0.5])
+    for (const turn of K.behind) {
+      const w = a + turn * hand,
+        p = { x: front.x + Math.cos(w) * far * k, y: front.y + Math.sin(w) * far * k };
+      if (free(front, p) && !quiet.some(g => rdist(g, p) < RAID.aggroR + K.clear)) return p;
+    }
+  return null;
+}
 /** Champion u shoots, casts or heals from behind the fighters. spot: where the party's shape would
  * have them (so far behind the front, on their own side); near: the nearest monster, nd away;
  * stay: they are fine where they are. Gives back 'kite' while they give ground, else 'back'. */
