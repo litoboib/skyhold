@@ -1,30 +1,63 @@
 # The road to the goblin town
 
-## What you can try
+## Set out from Stonebridge
 
-Add `?road=goblins` to the web game's address. The road uses your town and **deaths are permanent**. Finish the opening as usual. Choose Town, then South Gate in the list of landmarks, or go south from the fountain. On the flat town map, tap South Gate. Choose **Set out**.
+Add `?road=goblins` to the web game’s address. Finish the usual opening. Choose **Town → South Gate → Set out**, or walk south from the fountain. The route now runs through **Old Furrow Fields → Briarhook Wood → goblin town**. The Woods exit at J1 opens the last circle outside the level 1 battle.
 
-The five stops are Old Furrow Fields, Briarhook Wood, Goblin Plains, War Camp and the goblin town. **The first two areas use the designer’s layouts.** The Plains and War Camp still use the same plain test strip. Each starts a separate fight and walk. At the fifth stop the usual level 1 battle begins. The portal still serves deeper levels. The Explorers’ Guild still sends trips into the Mist.
+**Deaths are permanent.** This trial uses your town. Removing the address option during a fight resumes that fight, including wounds, mana, enemies and loot. It leaves the gate closed to new departures once you return home. Earlier saves keep the circles at the Fields and Wood and any unlocked goblin town circle. A party already on a retired test strip finishes that strip on its saved terrain.
 
-Walk north or tap **Road map** and choose **Walk to circle** or **Walk to exit**. The party stops when attacked. When the fight is over, give the next order. Walk into a blue circle to link it to South Gate. The gate can take a new party straight to any circle you opened. The War Camp exit is also the last circle, just outside the town.
+![The three stops at South Gate](../looks/furrow-map.png)
 
-You can go home from the entrance or a circle, or walk on through the exit. During a fight those choices are locked until everyone is calm. Crossing into another area carries wounds and spent mana forward. The usual slow rest still works. A fresh departure from home starts at full strength. Reopen with the same address to continue a walk or fight.
+Walk north or use **Road map**. A fight stops the walk. Give the next order once the fight is over. Reach a circle while calm to link it to South Gate. You can go home from the entrance or an open circle. Wounds and mana carry into the next area. The usual slow rest and recovery at home still apply.
 
-![Five stops on the road map at South Gate](../looks/furrow-map.png)
+## Old Furrow Fields in daylight
 
-## Old Furrow Fields, revision 2
+The first circle is at I29. Look right for a purse at J28. The scout walks between J24 and K23. A farm track branches off at L20. The kobold and goblin there guard the chest at S21. The kobold lays traps only during combat. You can pass the entire farm by staying on the main road. After the last three scouts fall, look west for supplies at F4. Continue to J1 for the Wood.
 
-Step onto the circle just north of the gate at I29. Look to the right for a lost purse at J28. A scout walks between J24 and K23. Follow the bend past the wet meadow. At L20 you can stay on the road for the next pair of goblins or turn east to a raided farm.
+![Ploughed rows and stubble at the first circle](../looks/furrow-start.png)
 
-![The circle and the purse on its right](../looks/furrow-start.png)
+![The scout ahead of the party at the hedge](../looks/furrow-hedge.png)
 
-The farm track is clear at Q20. Watch for a snare once the fight starts. The kobold lays its own. The kobold and goblin guard a chest at S21. You can leave that whole fight alone.
+### What it costs to draw
 
-![The clear farm track with a guard ahead](../looks/furrow-farm.png)
+The same party was placed at the same five spots in Chromium at 844 × 390, after models loaded. A draw is one instruction to paint part of the scene. More triangles mean more geometry for the graphics chip to process.
 
-Back on the main road, three scouts guard the woodland edge. Once they fall, look west for supplies at F4. Continue north to J1 to enter Briarhook Wood at J30.
+| Position | Draws before | Draws after | Triangles before | Triangles after |
+| --- | ---: | ---: | ---: | ---: |
+| Entrance | 25 | 27 | 23,285 | 26,385 |
+| Wet meadow hedge | 28 | 32 | 30,101 | 34,500 |
+| Woodland edge | 29 | 29 | 31,893 | 31,893 |
+| Cart | 22 | 26 | 27,534 | 32,834 |
+| Farm | 26 | 26 | 29,713 | 29,713 |
 
-Both roads, the four clearings and the 30 blocked patches follow the [designer’s coordinates](../../js/roadtable.js). Each square is 100 steps across. The Fields use four walking cells across each square so the boundaries line up. Ploughed soil, stubble and dark damp ground are colours only. There is no water, ditch or raised terrain. Stonebridge provides the fences, bushes, rocks and carts. The woodland kit supplies the trees, and the goblin town supplies the ruins and stacked goods. The single-file game uses simpler shapes when the separate models are unavailable. The pictures show staged positions in the web game at 844 × 390.
+The busiest sample used 32 draws and 34,500 triangles. The ground is painted once. The evening lantern and dark screen edges are gone in the Fields. Enemies still use their usual sight and notice distances. No real phone was tested. These are still views, so they do not measure moving frame rates.
+
+The [layout table](../../js/roadtable.js) keeps the 30 original blocked patches separate from the new scenery. The loader checks decorative positions against both roads and all four clearings. To add an available town model, put its pack name in `models` and its kind, centre square, width and depth in `decor`. Use `clusters` for repeated patches. The haystack, scarecrow, stone wall, farmhouse, plough, wheat, well and windmill await their models. New decoration does not change walking.
+
+## Earnings
+
+| First outing of the day | Monster crystals or victory payment | Average gear |
+| --- | ---: | ---: |
+| Fields, six enemies on the main road | 6 | 0.48 |
+| Fields, all eight including the farm | 8 | 0.62 |
+| Goblin town, level 1 win with all original enemies defeated | 60 | 4.43 |
+
+The Fields estimates use 10,000 sets of loot rolls per route. The town estimate uses 500 generated level 1 groups of 50 monsters and their actual loot rolls, including the troll and warchief. It assumes a full clear. It excludes chests, materials and first-clear bonuses. These are reward simulations, not 500 played battles.
+
+The Fields pay considerably less than a town win. The road has fewer monsters and no guaranteed boss gear. Ordinary gear has a 6% chance per road monster. Each line of its own loot table has three quarters of its usual chance, rolled separately. Names on the ground use the same pickup display as in town.
+
+Each departure sets the chance of one crystal per kill for the whole trip. It starts at 100%, then falls to 50%, 25% and so on until the next day. Changing areas or reopening the game does not count as a new departure. Monster crystals and gear travel with the party. Going home or entering the town banks them once. A wipe before then loses the haul. Crystal earnings go through the usual town and portal split.
+
+The three Fields finds remain separate. Each pays once per save at the existing chest rate. Before any wins that day they can add up to 30 more crystals. Picking them up matters much more than fighting an extra pair of goblins.
+
+
+![The farm track and its guards](../looks/furrow-farm.png)
+
+## Fifty crossings of the Fields
+
+All 50 fresh parties reached the exit with all three champions alive. The computer took the main road and walked on as soon as each fight ended. It used seeds furrow0 through furrow49. Every party killed six enemies, missed all three optional finds and carried six crystals into the next area. They earned 28 items between them, or 0.56 per party in this smaller sample.
+
+The median crossing took 61 seconds and the average was 78 seconds. The fastest took 46 seconds and the slowest took 182. For a fresh party the route often ends sooner than the original 90 to 120 second target. Repeating the same walk order after each fight leaves little to decide unless you notice the farm turn. The owner can judge whether the detour is easy enough to spot and whether the difference in pay is right. I kept the approved layout and chances.
 
 ## Briarhook Wood
 
@@ -41,48 +74,23 @@ At J20, open **Road map** to choose the next walk. Give the same order again aft
 
 ![Approaching the den from the south](../looks/briarhook-den.png)
 
-Both paths rejoin at J7. The last four guards include a hobgoblin. Look west at H2 for the watch supplies after that fight. The exit at J1 leads to the temporary Plains strip. Rest, wounds, deaths and travel work as in the Fields. Each find uses the same one-time chest payment as the Fields, including the two smaller bags.
+Both paths rejoin at J7. The last four guards include a hobgoblin. Look west at H2 for the watch supplies after that fight. The last circle at J1 lets you return home or enter the goblin town. Rest, wounds, deaths and travel work as in the Fields. Each find uses the same one-time chest payment as the Fields, including the two smaller bags.
 
 The placement checks cover 12 monsters, 34 obstacles, both paths at full width, all four clearings and every step across the two guard lines. They also check that the scout is visible before it attacks and the den sleepers wait for the lookout. The pictures use staged positions at 844 × 390.
 
-### Fifty walks through both areas
-
-I sent 50 fresh three-person parties through the Fields and straight into the Wood, alternating routes. All 150 champions survived. Each party crossed both guard lines and fought only the pack on its chosen branch.
-
-| Route through the Wood | Parties | Enemies defeated per party | Median time | Fastest to slowest | Within 90 to 120 seconds |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| West trail | 25 | 9 | 79 seconds | 56 to 130 seconds | 5 |
-| Den track | 25 | 10 | 86 seconds | 64 to 187 seconds | 7 |
-
-These times cover the Wood alone, from entry to a calm exit. The computer used seeds furrow0 through furrow49, walked on after combat and never steered towards a find. It earned zero crystals and no items on either path. The den route takes longer but gives no extra reward unless the player turns aside for the chest. The owner should try the detour before deciding whether to change the pacing or point out the rewards more clearly. I kept the designer’s placements.
-
-The browser checked both route buttons across 640 × 360, 844 × 390 and 840 × 634. At 844 × 390 the renderer used 26 drawing calls at the fork, 35 facing the scout and 37 beside the shelter. I did not measure moving frame rates or test on a real phone.
-
-## Fifty trips on the main road before the farm revision
-
-All 50 new parties reached the far end. **No champion fell out of 150 starters.** Each party defeated six enemies and left the farm guards alone. None picked up a find. The direct walk earned **zero crystals and no items**.
-
-| Time to reach the exit and be calm enough to leave | Result |
-| --- | ---: |
-| Quickest | 48 seconds |
-| Middle time | 62 seconds |
-| Average | 78.2 seconds |
-| Slowest | 175 seconds |
-| Within the intended 90 to 120 seconds | 6 of 50 |
-
-The computer started with a hero and two recruits each time, using seeds furrow0 through furrow49. It gave the next walk order as soon as combat allowed and took no side trips. The clock advanced in twentieths of a second. Times are rounded to whole seconds and exclude loading and time spent choosing where to go.
-
-**36 parties finished in under 90 seconds.** The main road can feel repetitive because the same walk order gets past every bend and misses even the purse. Try one walk by hand before making the scouts tougher. The detour gives a reason to look around. I have not timed a party taking it.
-
 ## Checks and limits
 
-- The touch test opened South Gate and checked the chart at 640 × 360, 844 × 390 and 840 × 634. It walked to the circle, woke the scout, reloaded during combat and checked that going home stayed locked. After the test ended the fight, it went home and returned through the circle.
-- The checks covered eight exact spawns, the scout patrol, all four clearings, the full widths of both roads, every blocked footprint, a path to the exit and four squares of clearance around the circle. They also covered guarded rewards, repeat visits, immediate death records and carrying wounds and spent mana. A reload check confirmed that an old fixed snare disappears while a combat snare remains. Before the Wood was added, a separate computer walk crossed the three temporary strips after the Fields and entered level 1. No deeper level was played.
-- Four still views at 844 × 390 took 25 drawing calls at the entrance, 21 at the farm turn, 22 near the cart and 26 near the farm after the models loaded. Browser rendering on this computer was slow. These stills cannot tell us how smooth a moving fight will be. **No real phone was tested.**
-- The full test run ran out of resources during browser checks. The wording failure from that run passed after a correction. The full game without the trial still needs a clean run. There are no final layouts or balance results for the last two areas.
+The previous 50 walks through both areas took a median of 79 seconds in the Wood by the west trail and 86 by the den. Those timings predate the loot change. I did not repeat those walks or play through a town win for this comparison.
 
-## Decisions for the owner
+The browser checked the gate, map, circles and both trail buttons at 640 × 360, 844 × 390 and 840 × 634. It also checked reopening without the trial option during a fight. The rules checks included 200,000 rolls across four trips and a new day, repeat hits on a dead monster, reloads, banking and a lost party. Only dungeon level 1 was used.
 
-1. Keep the quiet first stretch, or ask the designer for a longer route? I kept the layout and combat values as supplied.
-2. Should the three finds pay again? For this trial each pays once per save, using the usual level 1 chest share. Before any wins that day, each gives 10 crystals, split five to town and five to the portal. The maximum for all three is 30. The optional route still needs a comparison with Mist earnings per minute.
-3. Keep South Gate, free travel without food and repeat use of the circle outside the goblin town? Those remain trial choices. The Plains and War Camp are on hold for approval and their own tables.
+### Full game check
+
+The full local run finished with 1,423 passes and seven failures out of 1,430 cases. All 795 rules cases passed. I kept the existing limits and reference pictures.
+
+- The single file was 3,124 KB against a 3,100 KB limit. The build now stores repeated strings of model data even when they start at different positions within a block. It verifies the models, textures and animations unpack exactly as before. The new file is 3,089 KB. The size check, opening the file from disk with a save, and installing and opening the app offline passed on rerun.
+- The graphics memory check timed out waiting for town models. It passed on its own with software rendering.
+- The source game missed the 1.5 second startup target. The previous revision also missed it in isolation on this computer.
+- The start screen, town map and two 3D town views differed from the stored pictures. Retesting with full font hinting also flagged Settings. The same five checks failed by the same percentages on the unchanged branch at 77096cb3 under those settings. Start, map and Settings matched that branch pixel for pixel. The 3D images showed small differences between runs. I did not change those screens or approve new reference images.
+
+I reran the affected checks after the packing change. I did not repeat the entire four-hour suite after that change.

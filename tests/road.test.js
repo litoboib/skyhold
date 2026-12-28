@@ -24,7 +24,7 @@ module.exports = {
             const d = document.querySelector('#roadChart');
             return (
               d?.open &&
-              d.querySelectorAll('[data-stop]').length === 5 &&
+              d.querySelectorAll('[data-stop]').length === 3 &&
               [...d.querySelectorAll('button')].every(b => {
                 const r = b.getBoundingClientRect();
                 return (
@@ -53,7 +53,7 @@ module.exports = {
         if (roadTravel(true) || !roadOpen(0)) throw Error('travel in combat');
         return [R.road.seed, R.lead.hp, R.lead.mp];
       });
-      await page.reload();
+      await page.goto(page.url().split('?')[0]);
       await started(page);
       eq(
         JSON.stringify(await page.evaluate(() => [R.road.seed, R.lead.hp, R.lead.mp])),
@@ -66,6 +66,8 @@ module.exports = {
         raidHud(true);
       });
       await page.tap('[data-road=home]');
+      await page.goto(page.url().split('?')[0] + '?road=goblins');
+      await started(page);
       await page.evaluate(() => {
         SET.town = 'map';
         UI.view = 'game';

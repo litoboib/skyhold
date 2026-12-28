@@ -367,7 +367,14 @@ interface Remembered {
 /** The whole save. */
 interface Save {
   /** Optional web trial. Existing towns have no circles or road in progress. */
-  road?: { circles: number[]; found?: string[]; reached?: number; run?: unknown };
+  road?: {
+    version?: number;
+    trips?: { day: number; n: number };
+    circles: number[];
+    found?: string[];
+    reached?: number;
+    run?: unknown;
+  };
   /** the town's own number, never given to another (numbers() in js/core.js) */
   id?: string;
   contractsDone?: number;

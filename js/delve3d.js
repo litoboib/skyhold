@@ -274,7 +274,7 @@ export function d3FogUpdate(force) {
   have(D3);
   const F = D3.R.fog,
     f = D3.fog;
-  if (!F) {
+  if (!F || D3.R.map.daylight) {
     // No fog of war: one cell, fully lit.
     if (force) {
       f.data.fill(255);

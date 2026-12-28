@@ -179,6 +179,10 @@ function designedLand(layout, w, h) {
     eastRoad,
     width: layout.width,
     fork: layout.fork,
+    daylight: layout.daylight,
+    finalCircle: layout.finalCircle,
+    models: layout.models,
+    dressing: layout.decor ? dress(layout, blocks, [road, eastRoad]) : [],
     tiles: [],
     walls: [],
     patches: Array.from({ length: 320 }, () => ({
@@ -191,4 +195,59 @@ function designedLand(layout, w, h) {
     fires: [],
     rubble: [],
   };
+}
+
+// Scenery is separate from solids. Reserve each prop's bounding circle, including
+// at diagonal bends, before drawing any of it. A fixed art seed never rolls combat dice.
+import { seededRng } from './core.js';
+function dress(layout, blocks, roads) {
+  const roll = seededRng(310),
+    out = [];
+  const reserved = blocks.concat(
+    layout.clearings.map(([a, b]) => {
+      const p = square(a),
+        q = square(b);
+      return { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2, w: q.x - p.x + 100, h: q.y - p.y + 100 };
+    }),
+  );
+  function place(kind, x, y, w, h) {
+    const radius = Math.hypot(w, h) / 2;
+    if (
+      reserved.some(
+        b =>
+          Math.hypot(
+            Math.max(0, Math.abs(x - b.x) - b.w / 2),
+            Math.max(0, Math.abs(y - b.y) - b.h / 2),
+          ) < radius,
+      )
+    )
+      return;
+    for (const line of roads)
+      for (let i = 1; i < line.length; i++) {
+        const p = line[i - 1],
+          q = line[i],
+          dx = q.x - p.x,
+          dy = q.y - p.y;
+        const t = Math.max(0, Math.min(1, ((x - p.x) * dx + (y - p.y) * dy) / (dx * dx + dy * dy)));
+        if (Math.hypot(x - p.x - dx * t, y - p.y - dy * t) < layout.width / 2 + radius + 5) return;
+      }
+    const prop = { kind, x, y, w, h };
+    reserved.push(prop);
+    out.push(prop);
+  }
+  for (const [kind, at, w, h] of layout.decor) {
+    const { x, y } = square(at);
+    place(kind, x, y, w, h);
+  }
+  for (const [kind, a, b, density] of layout.clusters) {
+    const p = square(a),
+      q = square(b);
+    for (let x = p.x; x <= q.x; x += 100)
+      for (let y = p.y; y <= q.y; y += 100) {
+        if (roll() > density) continue;
+        const w = kind === 'trees' ? 90 : 55 + roll() * 25;
+        place(kind, x + roll() * 20 - 10, y + roll() * 20 - 10, w, w);
+      }
+  }
+  return out;
 }

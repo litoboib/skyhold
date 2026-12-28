@@ -183,7 +183,7 @@ export function miniDraw() {
       s.fillRect(X(p.x - 50), Y(p.y - 50), 100 * sc, 100 * sc);
     }
     for (const p of [m.circle, m.exit, m.entrance]) {
-      s.fillStyle = p === m.circle ? '#41ffdf' : '#ffe68c';
+      s.fillStyle = p === m.circle || (p === m.exit && m.finalCircle) ? '#41ffdf' : '#ffe68c';
       s.beginPath();
       s.arc(X(p.x), Y(p.y), 6, 0, 7);
       s.fill();
@@ -199,7 +199,7 @@ export function miniDraw() {
   }
   if (m.blocks) {
     for (const p of [m.circle, m.exit, m.entrance]) {
-      s.strokeStyle = p === m.circle ? '#41ffdf' : '#ffe68c';
+      s.strokeStyle = p === m.circle || (p === m.exit && m.finalCircle) ? '#41ffdf' : '#ffe68c';
       s.lineWidth = 2;
       s.beginPath();
       s.arc(X(p.x), Y(p.y), 5, 0, 7);

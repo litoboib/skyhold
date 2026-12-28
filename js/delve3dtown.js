@@ -26,7 +26,7 @@ export function d3GroundTex(extra) {
     Math.round(m.h / 2),
     g => {
       g.setTransform(0.5, 0, 0, 0.5, 0, 0);
-      raidGround(g, 0, 0, m.w, m.h, () => true);
+      raidGround(g, 0, 0, m.w, m.h, () => true, true);
       extra(g);
     },
     { sharp: true },
@@ -63,7 +63,13 @@ export function d3Town() {
   const heath = new THREE.Mesh(
     new THREE.PlaneGeometry(m.w * T3S * 4, m.h * T3S * 3),
     new THREE.MeshBasicMaterial({
-      color: D3.R.mist?.region === 'frost' ? 0x26374e : D3.R.mist ? 0x102923 : 0x241c15,
+      color: m.daylight
+        ? 0x92954d
+        : D3.R.mist?.region === 'frost'
+          ? 0x26374e
+          : D3.R.mist
+            ? 0x102923
+            : 0x241c15,
     }),
   );
   heath.rotation.x = -Math.PI / 2;
@@ -71,6 +77,14 @@ export function d3Town() {
   D3.scene.add(heath);
   if (D3.R.road) {
     // Keep the lookout readable beyond the lantern, without changing fog or sight.
+    if (m.daylight && D3.hemi && D3.lamp && D3.spot && D3.rim) {
+      D3.hemi.color.set(0xfff5de);
+      D3.hemi.groundColor.set(0xa99574);
+      D3.hemi.intensity = 1.85;
+      D3.lamp.visible = D3.spot.visible = false;
+      D3.rim.color.set(0xffddaa);
+      D3.rim.intensity = 1.65;
+    }
     if (m.fork && D3.hemi) {
       D3.hemi.color.set(0xc4dfd5);
       D3.hemi.groundColor.set(0x65543c);
@@ -224,7 +238,7 @@ function fieldProps(m) {
   const view = D3,
     lots = new Map();
   const rnd = raidRng(313);
-  for (const b of m.blocks) {
+  for (const b of m.blocks.concat(m.dressing || [])) {
     const g = new THREE.Group(),
       w = b.w * T3S,
       h = b.h * T3S;
@@ -367,6 +381,7 @@ function fieldProps(m) {
     cart: 'goods-cart',
     bushes: 'flower-bush',
     rocks: 'flat-rock',
+    ...m.models,
   })) {
     if (!lots.has(kind)) continue;
     townModel(name).then(model => {
@@ -416,8 +431,8 @@ function dressLots(kind, lots, source) {
     }
     g.rotation.y = 0;
     const scatter = kind === 'rocks' || kind === 'bushes';
-    const nx = scatter ? Math.round(w / (100 * T3S)) : 1,
-      nz = scatter ? Math.round(h / (100 * T3S)) : 1;
+    const nx = scatter ? Math.max(1, Math.round(w / (100 * T3S))) : 1,
+      nz = scatter ? Math.max(1, Math.round(h / (100 * T3S))) : 1;
     const turn = kind === 'cart' || (kind === 'fence' && h > w);
     for (let x = 0; x < nx; x++)
       for (let z = 0; z < nz; z++) {

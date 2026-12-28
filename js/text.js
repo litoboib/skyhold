@@ -41,8 +41,6 @@ export const TEXT = {
   'field.road.west': 'West trail',
   'field.road.east': 'Den track',
   'field.road.fork': 'Both paths lead north. The den lies east.',
-  'field.road.plains': 'Goblin Plains',
-  'field.road.war': 'War Camp',
   'field.road.town': 'Goblin town',
   'field.road.scout': 'Scouts',
   'field.road.loss': 'The party fell on the road.',

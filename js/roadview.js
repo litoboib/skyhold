@@ -19,8 +19,6 @@ import {
 const images = [
   'M3 27h26M7 27V7m0 10L3 12m4 2 5-6m4 19V4m0 14-5-5m5 1 5-6m4 19V7m0 13-5-6m5 1 4-6',
   'M3 26h26L21 16h5L16 4 6 16h5ZM16 26v4',
-  'M2 23q6-12 16-5t12-3M2 28q6-12 16-5t12-3M9 14a7 7 0 0 1 14 0',
-  'M2 27 16 8 30 27ZM16 8V2l10 3-10 2m-4 20 4-10 4 10',
   'M3 28V7h4v5h4V7h10v5h4V7h4v21H20v-6a4 4 0 0 0-8 0v6Z',
   'M10 11a6 6 0 1 1 9 5q-3 2-3 5m0 5v1',
 ];
@@ -31,11 +29,11 @@ function point(i, here, atGate) {
   const state = i === here && !atGate ? 'here' : reached ? 'reached' : next ? 'next' : 'unknown';
   const jump = atGate && open && roadReady();
   return `<button class="${state}" data-stop="${i}" ${jump ? '' : 'disabled'}>
- <svg viewBox="0 0 32 32" aria-hidden="true"><path d="${images[reached || next ? i : 5]}"/></svg>
+ <svg viewBox="0 0 32 32" aria-hidden="true"><path d="${images[reached || next ? i : 3]}"/></svg>
  <b>${reached || next ? roadName(i) : t('field.road.unknown')}</b><small>${state === 'unknown' ? '&nbsp;' : t('field.road.' + (jump ? 'travel' : state))}</small></button>`;
 }
 function chart() {
-  if (!roadGate(trail.gate) || document.getElementById('roadChart')) return false;
+  if ((!R?.road && !roadGate(trail.gate)) || document.getElementById('roadChart')) return false;
   const atGate = !R;
   if (!atGate && (!R.road || R.over)) return false;
   const here = atGate ? Math.max(S.road?.reached ?? -1, ...(S.road?.circles || [])) : R.road.i;
@@ -45,7 +43,7 @@ function chart() {
   const ready = roadReady(),
     fork = !atGate && R.map.fork;
   d.innerHTML = `<header><span>${t('sbm.gate.' + trail.gate)}</span><h2 id="roadTitle">${t('field.road.path')}</h2><button data-do="close" aria-label="${t('field.road.close')}">×</button></header>
- <section><svg class="roadLine" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><path d="M100 61 Q180 61 220 50 T300 39 C390 39 400 61 500 61 S610 39 700 39 810 61 900 61"/></svg>
+ <section><svg class="roadLine" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><path d="M167 61 C300 61 370 39 500 39 S700 61 833 61"/></svg>
  ${trail.points.map((_, i) => point(i, here, atGate)).join('')}</section>
  <footer><span>${t(fork ? 'field.road.fork' : atGate && !ready ? 'field.road.need' : atGate && S.road?.circles.length ? 'field.road.jump' : 'field.road.guide')}</span>
  ${atGate ? `<button data-do="go" ${ready ? '' : 'disabled'}>${t('field.road.set')}</button>` : `<button data-do="circle">${t('field.road.walk')}</button><button data-do="exit">${t(fork ? 'field.road.west' : 'field.road.exit')}</button>${fork ? `<button data-do="east">${t('field.road.east')}</button>` : ''}`}</footer>`;

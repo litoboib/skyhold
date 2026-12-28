@@ -14,6 +14,9 @@ import { leaveJobs, backToWork } from './posts.js';
 import { bury, fellHow } from './burial.js';
 import { packTrip, unpackTrip } from './mistpack.js';
 import { on, emit } from './hooks.js';
+import { dayId } from './hold.js';
+import { stashAdd } from './inventory.js';
+import { townGain } from './money.js';
 import { t } from './text.js';
 
 export const trail = ROADS.goblins;
@@ -21,6 +24,21 @@ export const roadEnabled = () => previewOption('road') === 'goblins';
 export const roadGate = deg => deg === trail.gate && roadEnabled() && !S.opening;
 export const roadName = i => t('field.road.' + trail.points[i]);
 const last = () => trail.areas.length - 1;
+// Earlier trial circles 2 and 3 belonged to temporary strips. Only 4 was the town.
+export function roadUpgrade() {
+  const s = S.road;
+  if (!s || s.version) return;
+  s.circles = s.circles.filter(i => i < 2 || i === 4).map(i => (i === 4 ? 2 : i));
+  if (s.reached != null && s.reached >= 2) s.reached = s.reached >= 4 ? 2 : 1;
+  s.version = 2;
+}
+function departure() {
+  const s = S.road,
+    day = dayId();
+  if (!s) return 1;
+  s.trips = { day, n: s.trips?.day === day ? s.trips.n + 1 : 1 };
+  return trail.crystalFactor ** (s.trips.n - 1);
+}
 export const roadOpen = i => !!S.road?.circles.includes(i) && (i <= last() || trail.repeatTown);
 export const roadReady = () =>
   roadEnabled() &&
@@ -37,19 +55,24 @@ export const roadCalm = () =>
   R.units.every(u => u.dead || (u.calm ?? RAID.calm) >= RAID.calm);
 export const roadNear = p => !!R?.road && !R.lead.dead && rdist(R.lead, p) < 68;
 
-function start(i, seed, at, /** @type {any[]} */ carry = []) {
+function start(i, seed, at, /** @type {any[]} */ carry = [], /** @type {any} */ previous = null) {
   const map = roadLand(seed, i);
   if (S.road) S.road.reached = Math.max(S.road.reached ?? -1, i);
   if (at) map.start = map[at];
   for (const c of map.chests) if (c.find && S.road?.found?.includes(c.find)) c.open = true;
-  startTown(1, false, { map, road: { i, seed, layout: trail.areas[i] }, carry });
+  const chance = previous?.road?.chance ?? departure();
+  startTown(1, false, { map, road: { i, seed, layout: trail.areas[i], chance }, carry });
+  if (previous?.road) {
+    R.gear = previous.gear || [];
+    R.haul = previous.haul || 0;
+  }
   R.msg = roadName(i);
   save();
 }
 export function roadSetOut(i = -1) {
   if (S.road?.run) return roadResume();
   if (!Number.isInteger(i) || !roadReady() || (i !== -1 && !roadOpen(i))) return false;
-  S.road ??= { circles: [] };
+  S.road ??= { circles: [], version: 2 };
   leaveJobs(S.champs.map(c => c.name));
   start(
     Math.max(0, Math.min(last(), i)),
@@ -81,6 +104,11 @@ export function roadTravel(home = false) {
   )
     return false;
   fallen();
+  const previous = R;
+  if (home || i === last()) {
+    townGain(R.haul || 0);
+    (R.gear || []).forEach(stashAdd);
+  }
   const carry = R.units.filter(u => !u.dead);
   RUN.busy = false;
   if (home) {
@@ -96,7 +124,7 @@ export function roadTravel(home = false) {
       if (S.road) S.road.reached = i + 1;
       startTown(1, false, { carry, roadTown: true });
       save();
-    } else start(i + 1, seed, '', carry);
+    } else start(i + 1, seed, '', carry, previous);
   }
   return true;
 }
@@ -127,6 +155,7 @@ on('save:prepare', () => {
   if (!S.road || (!R?.road && !R?.roadTown)) return;
   if (R.over) return void delete S.road.run;
   const { map, fog, ...run } = R;
+  if (R.loot?.length) run.groundLoot = R.loot;
   run.start = map.start;
   run.freed = map.camps.map(k => k.freed);
   run.open = map.chests.map(c => c.open);
@@ -135,8 +164,14 @@ on('save:prepare', () => {
   R.savedAt = R.t;
 });
 export function roadResume() {
-  if (!roadEnabled() || !S.road?.run || RUN.busy) return false;
+  if (!S.road?.run || RUN.busy) return false;
+  roadUpgrade();
   const r = unpackTrip(S.road.run);
+  if (r.road) {
+    // Finish an old strip on its original terrain, including any active fight.
+    r.road.i = Math.min(last(), r.road.i);
+    r.road.chance ??= departure();
+  }
   // Earlier Fields trials saved a permanent trap. Preserve actual combat snares.
   if (r.road && r.snares) r.snares = r.snares.filter(s => !s.placed);
   const map = r.road
@@ -162,6 +197,8 @@ export function roadResume() {
   leaveJobs(r.units.filter(u => !u.dead).map(u => u.name));
   showBattle({
     ...r,
+    loot: r.groundLoot || [],
+    groundLoot: undefined,
     map,
     fog: { cols, rows, seen, vis: new Uint8Array(seen.length), t: 0 },
     fx: [],

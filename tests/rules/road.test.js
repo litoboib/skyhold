@@ -116,6 +116,41 @@ module.exports = {
                 }
             }
         }
+        if (
+          !m.daylight ||
+          !['sack', 'baskets', 'trees', 'rocks', 'fence', 'bushes', 'cart'].every(k =>
+            m.dressing.some(b => b.kind === k),
+          )
+        )
+          return 'props';
+        for (const b of m.dressing) {
+          const r = Math.hypot(b.w, b.h) / 2;
+          for (const [x, y] of [
+            [700, 2100],
+            [800, 1200],
+            [500, 300],
+            [1400, 1600],
+          ]) {
+            if (
+              Math.hypot(Math.max(x - b.x, 0, b.x - x - 500), Math.max(y - b.y, 0, b.y - y - 500)) <
+              r
+            )
+              return 'blocked clearing';
+          }
+          for (const road of [m.road, m.eastRoad])
+            for (let j = 1; j < road.length; j++) {
+              const p = road[j - 1],
+                q = road[j],
+                dx = q.x - p.x,
+                dy = q.y - p.y;
+              const t = Math.min(
+                1,
+                Math.max(0, ((b.x - p.x) * dx + (b.y - p.y) * dy) / (dx * dx + dy * dy)),
+              );
+              if (Math.hypot(b.x - p.x - t * dx, b.y - p.y - t * dy) < r + 100)
+                return 'blocked verge';
+            }
+        }
         return 'clear';
       });
       eq(result, 'clear');
@@ -231,12 +266,11 @@ module.exports = {
         const hp = lead.hp,
           mp = lead.mp;
         out.push(roadTravel(), R.road.i, R.lead.hp === hp, R.lead.mp === mp);
-        for (let j = 1; j <= 3; j++) {
-          Object.assign(R.lead, R.map.exit);
-          roadStep();
-          if (!roadTravel()) break;
-        }
-        out.push(roadOpen(4), R.mode, R.LS, R.map.camps.length);
+        out.push(R.map.finalCircle);
+        Object.assign(R.lead, R.map.exit);
+        roadStep();
+        out.push(roadTravel());
+        out.push(roadOpen(2), R.mode, R.LS, R.map.camps.length);
         return out;
       });
       eq(
@@ -255,6 +289,8 @@ module.exports = {
           false,
           true,
           1,
+          true,
+          true,
           true,
           true,
           true,

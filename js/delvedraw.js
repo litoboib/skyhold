@@ -205,6 +205,7 @@ export function delveMarks(x) {
 }
 // Darkness over everything the party cannot see; torches and the party carry light.
 export function delveDark(x, cv, ox, oy, sc, vw, vh) {
+  if (R.map.daylight) return;
   const F = R.fog,
     m = R.map,
     dun = !!m.rooms,
