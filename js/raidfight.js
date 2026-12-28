@@ -20,6 +20,7 @@ import { supportStep } from './supportskills.js';
 import { castsStep } from './raidcasts.js';
 import { snaresStep } from './goblintricks.js';
 import { gatherStep } from './gather.js';
+import { roadStep } from './road.js';
 import { mistMeals } from './mist.js';
 import { tell } from './raidnews.js';
 import { guards } from './mistfoes.js';
@@ -97,7 +98,8 @@ function towerWarns() {
 // which way is behind the leader.
 function formUp(alive, aggro, fighting, tank, next) {
   const lead = tank || alive[0];
-  const camp = R.mode === 'defense' ? R.map.hold : next || R.map.camps[R.map.camps.length - 1],
+  const camp =
+      R.mode === 'defense' ? R.map.hold : next || R.map.camps[R.map.camps.length - 1] || R.map.exit,
     head = tank0(alive);
   // Packs sleep apart (raidWake): once the party has reached the camp, it goes on to the camp's
   // nearest sleeping monster.
@@ -131,6 +133,7 @@ function wakeStep(alive) {
     if (
       !g.dead &&
       !g.aggro &&
+      !g.denSleeper &&
       (!R.mist || !g.returning) &&
       R.t >= g.spawnAt &&
       alive.some(
@@ -225,6 +228,7 @@ function fadeMarks(dt) {
 function endStep(alive, dt) {
   const dead = R.units.filter(u => u.dead).length;
   if (dead && !R.mist) fellInBattle(R);
+  if (R.road) return roadStep();
   if (R.mode === 'street') return streetStep(dt);
   if (R.mode === 'defense') {
     if (R.gobs.every(g => g.dead)) {
@@ -259,7 +263,7 @@ export function raidStep(dt) {
   // Hunger comes first: whoever starves now takes no part in the rest of the step.
   if (R.mist) mistMeals(R, dt);
   const alive = raidAlive();
-  if (!alive.length) return raidFinish(R.won);
+  if (!alive.length) return R.road ? roadStep() : raidFinish(R.won);
   if (R.mist) {
     delveLead();
     towerWarns();

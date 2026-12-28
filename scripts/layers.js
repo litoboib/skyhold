@@ -22,6 +22,7 @@ module.exports = {
     'monsters.js',
     'openingdata.js',
     'packs.js',
+    'roadtable.js',
     'roomtables.js',
     'skills.js',
     'stonebridgeplaces.js',
@@ -31,6 +32,8 @@ module.exports = {
   ],
   // What happens: the save, battles, the town, champions, items.
   rules: [
+    'roadland.js',
+    'road.js',
     'bowl.js',
     'doorstop.js',
     'burial.js',

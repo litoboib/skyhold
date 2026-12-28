@@ -7,6 +7,8 @@
 // js/square3dbuild.js (building the scene), js/square3dground.js, js/square3dlife.js,
 // js/square3dkeepers.js, js/square3dsight.js (what is drawn or fades) and js/square3dview.js (the
 // camera's buttons, pinch and taps).
+import { roadGate, trail } from './road.js';
+import { LANDMARKS as gatePoints } from './stonebridgelanes.js';
 import { t } from './text.js';
 import { allC, have } from './core.js';
 import { SET } from './settings.js';
@@ -338,6 +340,16 @@ export function sqTap(/** @type {number} */ px, /** @type {number} */ py) {
     new THREE.Vector2(((px - r.left) / r.width) * 2 - 1, -((py - r.top) / r.height) * 2 + 1),
     SQ.cam,
   );
+  const gate = gatePoints.find(p => p.key === 'sbm.gate.' + trail.gate);
+  if (gate && roadGate(trail.gate) && Math.hypot(SQ.x - gate.door[0], SQ.z - gate.door[1]) < 18) {
+    const [x, z] = gate.door;
+    if (
+      ray.ray.intersectsBox(
+        new THREE.Box3(new THREE.Vector3(x - 2, -1, z), new THREE.Vector3(x + 2, 5, z + 3)),
+      )
+    )
+      return sqLandmark(gate);
+  }
   // A place (a building, a lot, the portal, a stall): walk to its front, and open its panel there.
   const place = sbPick(ray.ray);
   if (place) return sqGo(place);

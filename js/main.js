@@ -19,6 +19,7 @@ import { retryNotes } from './deathnote.js';
 import { recoverMist } from './mistrecovery.js';
 import { onlyNewest } from './newest.js';
 import { backToWork } from './posts.js';
+import { roadResume, roadUpgrade } from './road.js';
 import { R } from './raid.js';
 import { maybeDefend } from './raiddefense.js';
 import { skipDays } from './portal.js';
@@ -208,11 +209,13 @@ defFix();
 jobFix();
 hapTick();
 climbFix();
+roadUpgrade();
 UI.sel = partyCap();
 draw();
 recoverMist();
 backToWork(); // (a battle that was on when the game closed is over)
 finishLoad();
+if (S.road?.run) roadResume();
 // The second place the death notes are kept answers a moment later (js/deathnote.js). A dungeon
 // break waits for it, though not for long.
 let ready = () => {
@@ -230,7 +233,7 @@ setTimeout(() => ready(), 1500);
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) return;
   clockPause();
-  if (S.started && (!UI.busy || trip())) save();
+  if (S.started && (!UI.busy || trip() || R?.road || R?.roadTown)) save();
 });
 // Held upright, a phone shows only the page asking to turn it: the world waits, and with it the
 // tax and the dungeon. (Its clock is still read, so that the time that went by is never owed.)
@@ -300,5 +303,5 @@ setInterval(() => {
   draw();
 }, 1000);
 window.addEventListener('pagehide', () => {
-  if (trip()) save();
+  if (trip() || R?.road || R?.roadTown) save();
 });

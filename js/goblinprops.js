@@ -11,6 +11,7 @@ import { T3S } from './dom.js';
 import { d3Fogged } from './delve3d.js';
 import { shadeOwn } from './shade3d.js';
 import { inHouse } from './townwalls.js';
+import { DCELL } from './delvewalk.js';
 
 const NEEDS = [
   'ruin',
@@ -23,6 +24,8 @@ const NEEDS = [
   'greatbanner',
   'drum',
 ];
+// Too low to hide anyone from where they can stand: these do not open before the leader, as walls do.
+const LOW = ['campfire', 'loot', 'drum'];
 /** @typedef {{ x: number, y: number, w: number, h: number, rot: number, camp: number }} House */
 /** @typedef {'ruin' | 'tent' | 'yard' | 'heap'} Kind */
 
@@ -67,6 +70,48 @@ export function goblinFires(m) {
       : { ...f, ...spot(h, i % 2 ? 0.44 : -0.44, 0.42) };
   });
 }
+/** @typedef {{ h: House, cells: number[], round: number[] }} Yard */
+/** The yards of map m, by the cells of its fog of war: those each covers, and round it, the same with
+ * the ground beside it. A yard is closed ground, but open to the eye: whoever has seen any of `round`
+ * has seen all of it. @param {{ houses: House[] }} m @param {{ cols: number, rows: number }} fog
+ * @returns {Yard[]} */
+export function goblinYards(m, fog) {
+  const cells = (/** @type {House} */ h) => {
+    /** @type {number[]} */
+    const out = [],
+      far = Math.hypot(h.w, h.h) / 2,
+      from = (/** @type {number} */ x) => Math.max(0, Math.floor((x - far) / DCELL)),
+      to = (/** @type {number} */ x, /** @type {number} */ n) =>
+        Math.min(n - 1, Math.floor((x + far) / DCELL));
+    for (let r = from(h.y); r <= to(h.y, fog.rows); r++)
+      for (let c = from(h.x); c <= to(h.x, fog.cols); c++)
+        if (inHouse(h, (c + 0.5) * DCELL, (r + 0.5) * DCELL)) out.push(r * fog.cols + c);
+    return out;
+  };
+  const homes = goblinHomes(m.houses);
+  return m.houses
+    .filter((_, i) => homes[i].kind === 'yard')
+    .map(h => ({
+      h,
+      cells: cells(h),
+      round: cells({ ...h, w: h.w + DCELL * 2, h: h.h + DCELL * 2 }),
+    }));
+}
+/** Those of the view, once its props stand there. @param {any} view @returns {Yard[]} */
+const yards = view =>
+  view.props && view.R.fog ? (view.yards ||= goblinYards(view.R.map, view.R.fog)) : [];
+/** The fog picture (js/delve3d.js: red for seen, green for in sight now): a yard whose edge is seen is
+ * all seen. @param {any} view @param {Uint8Array} a */
+export function openYards(view, a) {
+  for (const y of yards(view))
+    for (const [k, was] of [view.R.fog.seen, view.R.fog.vis].entries())
+      if (y.round.some(i => was[i])) for (const i of y.cells) a[i * 4 + k] = 255;
+}
+/** Whether fire f burns in a yard the party has seen some of.
+ * @param {any} view @param {{ x: number, y: number }} f */
+export const yardFound = (view, f) =>
+  yards(view).some(y => inHouse(y.h, f.x, f.y) && y.round.some(i => view.R.fog.seen[i]));
+
 /** @typedef {{ at: import('three').Matrix4, ball: import('three').Sphere }} Prop */
 /** Puts the props where the made ruins stand, once all of them have come; then, in every picture,
  * draws those in view: all of a kind in one go. @param {any} view */
@@ -142,7 +187,11 @@ function dress(view) {
     let part = null;
     rigs['goblin-' + n].scene.traverse((/** @type {any} */ x) => (part ||= x.isMesh ? x : null));
     const mat = new THREE.MeshLambertMaterial({ map: part.material.map }),
-      mesh = new THREE.InstancedMesh(part.geometry, d3Fogged(mat, true), list[n].length);
+      mesh = new THREE.InstancedMesh(
+        part.geometry,
+        d3Fogged(mat, !LOW.includes(n)),
+        list[n].length,
+      );
     for (const p of list[n]) p.at.multiply(part.matrixWorld);
     mesh.name = 'goblin-' + n;
     mesh.castShadow = mesh.receiveShadow = true;

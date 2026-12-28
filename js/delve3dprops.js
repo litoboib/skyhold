@@ -38,6 +38,20 @@ export function d3Props() {
     view.doors.push({ d, hinge, a: d.open ? 1 : 0 });
   });
   (m.chests || []).forEach(c => {
+    if (c.bag) {
+      const bag = new THREE.Group(),
+        lid = new THREE.Group();
+      const coin = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.08, 10), gold);
+      coin.position.y = 0.39;
+      const leather = new THREE.Mesh(new THREE.SphereGeometry(0.23, 8, 5), planks);
+      leather.position.y = 0.21;
+      lid.add(leather, coin);
+      bag.add(lid);
+      bag.position.set(c.x * T3S, 0, c.y * T3S);
+      view.scene.add(bag);
+      view.chests.push({ c, lid, a: c.open ? 1 : 0 });
+      return;
+    }
     if (mist) {
       // The existing hinge animation folds the supplies below the ground on collection.
       const pile = new THREE.Group(),

@@ -5,8 +5,9 @@
 import { R, raidRng } from './raid.js';
 
 // Open ground: the scorched town (or old bare-rock levels) with its road and plazas.
-export function raidGround(x, ox, oy, V, vh, vis) {
+export function raidGround(x, ox, oy, V, vh, vis, baked = false) {
   const m = R.map;
+  if (R.road) return roadFloor(x, m, ox, oy, V, vh, vis, baked);
   if (!m.divide) return paintRegion(x, ox, oy, V, vh, vis, R.mist?.region === 'frost', m.road);
   for (const frost of [false, true]) {
     if (frost ? ox + V <= m.divide : ox >= m.divide) continue; // (that half is off the screen)
@@ -318,4 +319,255 @@ export function raidDrawDefense(x, vis) {
     x.fillStyle = '#ffd98a';
     x.fillRect(h.x - 6, h.y - 4, 12, 10);
   });
+}
+
+// The designer's test sheet. The same paint goes under the 3D figures and on the flat map.
+function roadFloor(x, m, ox, oy, V, vh, vis, baked) {
+  if (m.daylight && !baked) {
+    // One painting per instance, including on the flat view. The map is never saved.
+    if (!m.paint) {
+      const cv = document.createElement('canvas');
+      cv.width = m.w / 2;
+      cv.height = m.h / 2;
+      const ctx = cv.getContext('2d');
+      if (ctx) {
+        ctx.scale(0.5, 0.5);
+        roadFloor(ctx, m, 0, 0, m.w, m.h, () => true, true);
+        m.paint = cv;
+      }
+    }
+    if (m.paint) x.drawImage(m.paint, 0, 0, m.w, m.h);
+  }
+  x.save();
+  x.fillStyle = m.daylight ? '#848b42' : '#374637';
+  if (!m.daylight || baked) x.fillRect(ox, oy, V, vh);
+  for (const p of m.daylight && !baked ? [] : m.patches) {
+    if (!vis(p.x, p.y, p.r)) continue;
+    x.fillStyle = m.daylight
+      ? p.d < 0.5
+        ? '#52683555'
+        : '#b8a64b66'
+      : p.d < 0.5
+        ? '#1f342a77'
+        : '#7d794d55';
+    x.beginPath();
+    x.ellipse(p.x, p.y, p.r, p.r * 0.55, 0, 0, 7);
+    x.fill();
+  }
+  if (m.blocks) furrows(x, m, vis, baked);
+  for (const p of m.tiles) {
+    x.fillStyle = '#766447';
+    x.fillRect(p.x - 50, p.y - 50, 100, 100);
+    for (let j = -1; j < 2; j++) {
+      x.fillStyle = '#907757';
+      x.fillRect(p.x - 45, p.y + 32 * j - 14, 90, 28);
+    }
+  }
+  for (const p of m.walls) {
+    x.fillStyle = '#191d1b';
+    x.fillRect(p.x - 50, p.y - 50, 100, 100);
+    x.fillStyle = '#77756c';
+    x.fillRect(p.x - 47, p.y - 47, 94, 94);
+  }
+  for (const p of [m.circle, m.entrance, m.exit]) {
+    x.strokeStyle = p === m.circle || (p === m.exit && m.finalCircle) ? '#83fff3' : '#ffe69f';
+    x.lineWidth = 5;
+    x.beginPath();
+    x.arc(p.x, p.y, m.blocks ? 43 : 55, 0, 7);
+    x.stroke();
+    x.beginPath();
+    x.arc(p.x, p.y, m.blocks ? 34 : 44, 0, 7);
+    x.stroke();
+    const d = p === m.entrance ? -1 : 1;
+    x.beginPath();
+    x.moveTo(p.x - 21, p.y);
+    x.lineTo(p.x, p.y - 23 * d);
+    x.lineTo(p.x + 21, p.y);
+    if (p === m.circle) {
+      x.lineTo(p.x, p.y + 23);
+      x.closePath();
+    }
+    x.stroke();
+  }
+  x.restore();
+}
+
+// Painted once for the 3D floor and directly for phones with the flat view.
+function furrows(x, m, vis, baked) {
+  const roll = raidRng(413);
+  x.save();
+  if (!m.daylight || baked) {
+    if (m.daylight) {
+      for (let i = 0; i < 45000; i++) {
+        const a = roll() * m.w,
+          b = roll() * m.h;
+        x.fillStyle = roll() < 0.45 ? '#44552668' : '#e5d78085';
+        x.fillRect(a, b, 2 + roll() * 4, 3 + roll() * 6);
+      }
+      for (const [left, top, w, h, straw] of [
+        [0, 2570, 759, 430, 0],
+        [946, 2650, 1054, 350, 1],
+        [1190, 2230, 500, 380, 1],
+        [0, 1520, 490, 600, 0],
+      ]) {
+        x.save();
+        x.translate(left, top);
+        x.fillStyle = straw ? '#ca993e' : '#885032';
+        x.fillRect(0, 0, w, h);
+        x.beginPath();
+        x.rect(0, 0, w, h);
+        x.clip();
+        for (let j = -h; j < w + h; j += straw ? 21 : 28) {
+          x.beginPath();
+          x.moveTo(j, 0);
+          x.lineTo(j + (straw ? -0.24 : 0.42) * h, h);
+          x.strokeStyle = straw ? '#a77939' : '#593822';
+          x.lineWidth = straw ? 5 : 14;
+          x.stroke();
+          x.strokeStyle = straw ? '#edc460' : '#bb7950';
+          x.lineWidth = 5;
+          x.translate(7, 0);
+          x.stroke();
+          x.translate(-7, 0);
+        }
+        for (let j = 0; j < (w * h) / 120; j++) {
+          x.fillStyle = straw ? '#ffe492bf' : roll() < 0.5 ? '#40261665' : '#d4976390';
+          x.fillRect(w * roll(), h * roll(), 3 + roll() * 4, straw ? 8 : 4);
+        }
+        x.restore();
+      }
+      x.fillStyle = '#4b532c';
+      x.beginPath();
+      x.ellipse(442, 2355, 224, 144, -0.22, 0, 7);
+      x.fill();
+    }
+    x.lineCap = x.lineJoin = 'round';
+    for (const line of [m.road, m.eastRoad]) {
+      const path = new Path2D();
+      for (const p of line) path.lineTo(p.x, p.y);
+      for (const [width, c] of m.daylight
+        ? [
+            [226, '#ac873933'],
+            [209, '#cca35855'],
+            [194, '#e1b87188'],
+            [171, '#d9ad6ca8'],
+            [146, '#cfa367'],
+            [106, '#b98951'],
+            [90, '#d3aa70'],
+            [54, '#dbb47b'],
+          ]
+        : [
+            [m.width, '#675536'],
+            [m.width - 10, '#957849'],
+            [m.width - 34, '#ac8955'],
+            [90, '#8f6e43'],
+            [80, '#a88a56'],
+          ]) {
+        x.strokeStyle = c;
+        x.lineWidth = width;
+        x.stroke(path);
+      }
+    }
+    for (let i = 0; i < 6200; i++) {
+      const a = roll() * m.w,
+        b = roll() * m.h,
+        r = roll();
+      if (!vis(a, b, 8)) continue;
+      x.fillStyle = r < 0.5 ? '#221b1338' : '#ffed992e';
+      x.fillRect(a, b, 2 + 6 * r, 2);
+    }
+  }
+  for (const b of m.blocks.concat(m.dressing || [])) {
+    const { x: a, y: y, w, h, kind } = b;
+    if (!vis(a, y, Math.max(w, h))) continue;
+    x.save();
+    x.translate(a, y);
+    if (m.daylight && baked) {
+      x.fillStyle = '#3828184f';
+      x.beginPath();
+      x.ellipse(-w * 0.14, h * 0.13, w * 0.62, h * 0.51, -0.16, 0, 7);
+      x.fill();
+      x.restore();
+      continue;
+    }
+    if (!m.daylight) {
+      x.fillStyle = '#211e1a69';
+      x.fillRect(-w / 2, -h / 2, w, h);
+    }
+    if (kind === 'fence') {
+      if (h > w) x.rotate(Math.PI / 2);
+      const d = Math.max(w, h);
+      x.fillStyle = '#b18553';
+      x.fillRect(-d / 2, -5, d, 10);
+      for (let j = 9; j < d; j += 45) {
+        x.fillStyle = '#624329';
+        x.fillRect(j - d / 2, -10, 14, 20);
+      }
+    } else if (kind === 'ruined') {
+      x.strokeStyle = '#928773';
+      x.lineWidth = 21;
+      x.strokeRect(-w * 0.44, -h * 0.41, w * 0.88, h * 0.82);
+      x.fillStyle = '#594632';
+      x.fillRect(-w * 0.4, -10, w * 0.65, 14);
+    } else if (kind === 'sack' || kind === 'baskets') {
+      x.fillStyle = kind === 'sack' ? '#e2be80' : '#89582b';
+      x.beginPath();
+      x.ellipse(0, 0, w * 0.45, h * 0.43, 0, 0, 7);
+      x.fill();
+      x.strokeStyle = '#502f19';
+      x.lineWidth = 4;
+      x.stroke();
+    } else if (kind === 'tent') {
+      x.fillStyle = '#996643';
+      x.beginPath();
+      x.moveTo(-w * 0.45, h * 0.38);
+      x.lineTo(0, -h * 0.45);
+      x.lineTo(w * 0.45, h * 0.38);
+      x.fill();
+      x.fillStyle = '#33251d';
+      x.fillRect(-12, 0, 24, h * 0.38);
+    } else if (kind === 'campfire') {
+      for (let i = 0; i < 8; i++) {
+        x.rotate(Math.PI / 4);
+        x.fillStyle = '#787165';
+        x.fillRect(21, -9, 16, 18);
+        x.fillStyle = '#3b2a20';
+        x.fillRect(-16, -4, 32, 8);
+      }
+    } else if (kind === 'cart' || kind === 'crates') {
+      x.fillStyle = '#7d4b2f';
+      x.fillRect(-w * 0.35, -34, w * 0.7, 68);
+      for (let j = -28; j < 32; j += 12) {
+        x.fillStyle = '#ca995a';
+        x.fillRect(-w * 0.33, j, w * 0.66, 8);
+      }
+      if (kind === 'cart')
+        for (const sign of [-1, 1]) {
+          x.fillStyle = '#352c20';
+          x.fillRect(-31, sign * 36 - 6, 50, 12);
+        }
+    } else {
+      const rnd = raidRng(a + y),
+        rock = kind === 'rocks',
+        tree = kind === 'trees' || kind === 'thicket';
+      if (kind === 'thicket') {
+        x.fillStyle = '#203d27';
+        x.fillRect(-w / 2, -h / 2, w, h);
+      }
+      for (let j = 0; j < (w * h) / 1500; j++) {
+        const u = (rnd() - 0.5) * (w - 46),
+          v = (rnd() - 0.5) * (h - 46);
+        x.fillStyle = rock ? '#605c54' : tree ? '#19372b' : '#384825';
+        x.beginPath();
+        x.arc(u, v, 25, 0, 7);
+        x.fill();
+        x.fillStyle = rock ? '#969284' : tree ? '#386044' : '#778345';
+        x.beginPath();
+        x.arc(u - 4, v - 6, 12 + rnd() * 8, 0, 7);
+        x.fill();
+      }
+    }
+    x.restore();
+  }
+  x.restore();
 }

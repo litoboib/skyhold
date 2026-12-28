@@ -1,7 +1,7 @@
 // Dungeons in 3D, part 3 of 3 (js/delve3d.js starts it): every frame, the camera, fog of war,
 // figures and torches move, and taps on the screen become dungeon positions. What is drawn flat over
 // it is js/delve3doverlay.js; its fires, shadows and mood js/delve3dlight.js.
-import { goblinDress } from './goblinprops.js';
+import { goblinDress, yardFound } from './goblinprops.js';
 import { have } from './core.js';
 import { T3S, boxSize } from './dom.js';
 import { R, rclamp } from './raid.js';
@@ -91,7 +91,7 @@ export function d3Draw() {
       const f = o.f,
         on =
           (!view.town || !R.map.camps[f.camp] || !R.map.camps[f.camp].freed) &&
-          (d3Seen(f) || d3Seen({ x: f.x, y: f.y + 20 }));
+          (d3Seen(f) || d3Seen({ x: f.x, y: f.y + 20 }) || yardFound(view, f));
       if (o.on !== on) view.firesNew = true;
       return (o.on = on);
     })
@@ -140,11 +140,12 @@ export function d3Draw() {
     o.lid.rotation.x = -o.a * 1.9;
     const chest = o.lid.parent;
     have(chest);
-    chest.visible = delveSeen(o.c);
+    chest.visible = delveSeen(o.c) && !(o.c.bag && o.c.open);
   });
   d3Figures(dt, gdt);
   d3Fires(view);
   goblinDress(view);
+  view.scene.userData.fieldDress?.();
   d3Decal(look);
   // (three.js would work out everything's place while drawing: too late for what champions wear)
   d3Places();
