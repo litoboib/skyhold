@@ -151,7 +151,7 @@ func lit(at: Vector3) -> Array[Dictionary]:
 	for f: Dictionary in _fires:
 		if _battle.town and f.get("camp") != null and int(f.camp) < camps.size() and f.camp >= 0 and camps[int(f.camp)].get("freed"):
 			continue
-		if Fray.seen(f) or Fray.seen({x = f.x, y = f.y + 20}):
+		if Fray.seen(f) or Fray.seen({x = f.x, y = f.y + 20}) or (_battle.goblins and _battle.goblins.found(f)):
 			_burning.append(f)
 	return _near(at)
 

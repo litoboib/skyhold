@@ -42,7 +42,8 @@ back until it is called. `Quality.adapts = false` stops Auto from stepping down,
 `godot --headless --path godot -s ../tools/godot-check/scenes/quality.gd`. The trials take `quality=low`.
 
 `tools/godot-check/scenes/troll.gd` (how to run it: its first lines) plays the Granary Troll with OpenGL ES and reads the
-pictures back: no error, no picture of one colour, and no shader first made in the middle of the fight.
+pictures back: no error, no picture of one colour, and no shader first made in the middle of the fight. `yardfire.gd` beside it sets the
+leader down all round the goblin yards' cooking fires: fire, pot and light must show, and walls must still open.
 
 **One camera** (`scenes/paint/lens.gd`, today's `CAM3`): how far down it looks, how far off it stands and where a
 champion is in the picture, for the town, battles, the Mist and rooms alike. `Lens.ZOOM`: how far the town's may be

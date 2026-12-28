@@ -292,6 +292,15 @@ func _fog(anew := false) -> void:
 	for i in n:
 		bytes[i * 2] = 255 if was[i] else never
 		bytes[i * 2 + 1] = 255 if now[i] else 0
+	# (A yard's edge seen: all of it is.)
+	for y: Dictionary in goblins.yards if goblins else []:
+		for k in 2:
+			var bits: Variant = now if k else was
+			for i: int in y.round:
+				if bits[i]:
+					for j: int in y.cells:
+						bytes[j * 2 + k] = 255
+					break
 	var pic := Image.create_from_data(int(F.cols), int(F.rows), false, Image.FORMAT_RG8, bytes)
 	if _seen:
 		_seen.update(pic)

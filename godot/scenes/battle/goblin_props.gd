@@ -6,9 +6,15 @@ class_name GoblinProps
 extends Node3D
 
 const POT := Vector2(-0.2, 0.12)  ## a yard's cooking pot
+## Too low to hide anyone from where they can stand: these do not open before the leader, as walls do.
+const LOW := ["campfire", "loot", "drum"]
 const TALL := {throne = 2.3, banner = 2.9, drum = 0.9}
 
 var fires: Array
+## The yards: h, its house of the map; cells, those of the fog of war it covers, by the fog's own numbers; and round, the
+## same with the ground beside it. A yard is closed ground, but open to the eye: whoever has seen any of `round` has seen
+## all of it (battle.gd).
+var yards: Array[Dictionary] = []
 var _battle: BattleView
 var _shadows := false
 var _last_source := Vector3.INF
@@ -24,6 +30,8 @@ func _init(of: BattleView) -> void:
 	fires = _fires(m, homes)
 	for i in homes.size():
 		_home(m.houses[i], homes[i], i)
+		if homes[i].kind == "yard" and Fray.R.get("fog"):
+			yards.append({h = m.houses[i], cells = _cells(m.houses[i], Fray.R.fog), round = _cells(m.houses[i], Fray.R.fog, 30)})
 	# The warchief's throne before the town hall, between his banners and his drums.
 	for o: Dictionary in Fray.list(m, "solid"):
 		var turned: float = o.x / 75 if o.what == "drum" else 0.0
@@ -80,6 +88,29 @@ static func _within(h: Dictionary, f: Dictionary) -> bool:
 	return absf(p.x) <= h.w / 2 and absf(p.y) <= h.h / 2
 
 
+# The fog's cells whose middle lies on house h, or so far beside it.
+static func _cells(h: Dictionary, fog: Variant, beside := 0.0) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	h = h.merged({w = h.w + beside * 2, h = h.h + beside * 2}, true)
+	var far := Vector2(h.w, h.h).length() / 2
+	for r in range(maxi(0, floori((h.y - far) / 30.0)), mini(int(fog.rows) - 1, floori((h.y + far) / 30.0)) + 1):
+		for c in range(maxi(0, floori((h.x - far) / 30.0)), mini(int(fog.cols) - 1, floori((h.x + far) / 30.0)) + 1):
+			if _within(h, {x = (c + 0.5) * 30.0, y = (r + 0.5) * 30.0}):
+				out.append(r * int(fog.cols) + c)
+	return out
+
+
+## Whether fire f burns in a yard of which the party has seen some.
+func found(f: Dictionary) -> bool:
+	var seen: Variant = Fray.R.fog.seen if Fray.R.get("fog") else PackedByteArray()
+	for y in yards:
+		if _within(y.h, f):
+			for i: int in y.round:
+				if i < seen.size() and seen[i]:
+					return true
+	return false
+
+
 ## The map's fires (two to a house, in the houses' order), moved to where they suit what stands there: under a yard's
 ## pot, and at the corners of a tent. Copies: the map stays as it is.
 static func _fires(m: Dictionary, homes: Array[Dictionary]) -> Array:
@@ -130,7 +161,7 @@ func _put(what: String, h: Dictionary, u: float, v: float, size: Vector3, turn :
 		var p: Array = Models.parts(Models.at("goblin-" + what))[0]
 		var rig: Dictionary = Models.rigs()["goblin-" + what]
 		var foot := Transform3D(Basis.IDENTITY, -Vector3(rig.cx, rig.y0, rig.cz))
-		_made[what] = [p[0], foot * (p[1] as Transform3D), Paint.make({picture = p[2], fogged = true, hole = true}), Group.new()]
+		_made[what] = [p[0], foot * (p[1] as Transform3D), Paint.make({picture = p[2], fogged = true, hole = not what in LOW}), Group.new()]
 	var own: Array = _made[what]
 	var at := _spot(h, u, v) * Fray.S
 	var place := Transform3D(Basis(Vector3.UP, turn - h.rot) * Basis.from_scale(size), Vector3(at.x, 0, at.y))
