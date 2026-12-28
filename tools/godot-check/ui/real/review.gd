@@ -288,6 +288,8 @@ func leads() -> void:
 		# by one who stands in the way.)
 		for o: RefCounted in R.gobs:
 			o.spawnAt = INF
+			o.aggro = false
+		R.snares.clear()  # (a kobold awake by now has laid one already)
 		var first: RefCounted = R.lead
 		var others: Array = R.units.filter(func(m: RefCounted) -> bool: return m != first)
 		var home: Vector2 = g.stage.page.hands.stick.global_position + g.stage.page.hands.stick.home_rect().get_center()

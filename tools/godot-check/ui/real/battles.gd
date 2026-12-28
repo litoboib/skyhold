@@ -106,6 +106,10 @@ func pushes() -> void:
 			await game(0.1)
 			var at := Vector2(u.x, u.y)
 			var way := Vector2.from_angle(TAU * (d + 0.5) / 8)
+			u.cd = 0.0  # (ready to strike: a round takes about as long as the pause between two blows, so chance would decide)
+			u.stand = 0.0
+			R.snares.clear()  # (a kobold's would hold them)
+			u.held = 0.0
 			if how.begins_with("attack"):
 				touch(big, true, 2)
 				await game(0.1)
@@ -122,6 +126,7 @@ func pushes() -> void:
 			for step in 48:
 				var was := Vector2(u.x, u.y)
 				var planted: bool = u.stand > R.t
+				R.snares.clear()
 				await game(1.0 / 60)
 				if planted and u.stand > R.t:
 					stood += 1.0 / 60
