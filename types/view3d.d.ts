@@ -83,6 +83,8 @@ interface Delve3D {
   /** every fire, whether it burns where the party has been, and whether that just changed */
   fires: { f: any; on: boolean }[];
   firesNew?: boolean;
+  /** the goblin town's yards, by the cells of the fog (js/goblinprops.js) */
+  yards?: any[];
   /** all their sticks and flames, and the sticks' whole index */
   flames?: {
     sticks: Mesh3;

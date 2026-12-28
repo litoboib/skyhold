@@ -43,7 +43,8 @@ back until it is called. `Quality.adapts = false` stops Auto from stepping down,
 
 `tools/godot-check/scenes/troll.gd` (how to run it: its first lines) plays the Granary Troll with OpenGL ES and reads the
 pictures back: no error, no picture of one colour, and no shader first made in the middle of the fight. `yardfire.gd` beside it sets the
-leader down all round the goblin yards' cooking fires: fire, pot and light must show, and walls must still open.
+leader down all round the goblin yards' cooking fires: fire, pot and light must show, and walls must still open. `behind.gd`: nothing the party leaves behind may cover the picture as it passes
+under the camera (a crystal's glow did, all blue: `screen()` in battle.gd).
 
 **One camera** (`scenes/paint/lens.gd`, today's `CAM3`): how far down it looks, how far off it stands and where a
 champion is in the picture, for the town, battles, the Mist and rooms alike. `Lens.ZOOM`: how far the town's may be
@@ -57,6 +58,10 @@ round the camps and stones, in loose patches), how thick, how large, in which co
 dress another place, write its table and name it in `Zones.here()`. The grass is the town's own clump, drawn apart from
 the town's (`scenery.gd`, `tuft.gdshader`): it hides no fighter's feet, for it bows round whoever stands near, and no mark
 on the ground, for those are drawn over it. On Low there is less than half of it, and no wind.
+The table's `things` are larger models (dead trees, fallen walls, rubble, wheels, thorns). What looks solid stands only
+where nobody can walk, on closed ground and past the sides; `tools/godot-check/scenes/things.gd` checks it. They are
+drawn with the goblins' props (`goblin_props.gd`), each kind in one go; only the tall ones throw shadows, and Low has half
+as many. The tables `furrow2` and `briarhook`, for the road to the goblin town, are written but not in use yet.
 
 **The effects of skills** (`scenes/effects/`): a table and small pictures; its own `README.md` says how to add one.
 

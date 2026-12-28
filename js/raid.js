@@ -88,15 +88,16 @@ export function goblinGrowth(team) {
   return { hp: at(hp), atk: at(atk) };
 }
 /** @param {number} L @param {boolean | MistPack} [mist] */
-function startTown(L, mist = false) {
+export function startTown(L, mist = false, /** @type {any} */ journey = {}) {
   const M = mon(L),
     // (Nor on a new town's first journey: the owner, 27 December 2026.)
     grown = mist || S.opening?.step === 'fight' ? { hp: 1, atk: 1 } : goblinGrowth(S.champs),
-    map = mist ? noWalls(levelMap(L)) : levelMap(L); // (the Mist keeps the land, not the houses)
+    map = journey.map || (mist ? noWalls(levelMap(L)) : levelMap(L)); // (the Mist keeps the land, not the houses)
   // (Nor the Granary, so no troll lives there.)
   if (mist) map.camps.forEach((/** @type {any} */ k) => delete k.mini);
   startBattle({
-    mode: 'raid',
+    ...journey,
+    mode: journey.road ? 'road' : 'raid',
     mist,
     L,
     map,
@@ -211,11 +212,23 @@ export function startBattle(cfg) {
       order: null, // the player's move / hold / attack order
     };
   });
+  for (const u of units) {
+    const old = cfg.carry?.find(o => o.name === u.name);
+    if (old)
+      Object.assign(u, {
+        hp: Math.min(u.max, old.hp),
+        mp: Math.min(u.mmax, old.mp),
+        calm: old.calm,
+        bagCd: old.bagCd,
+        hcd: old.hcd,
+      });
+    if (cfg.road && !old) u.calm = RAID.calm;
+  }
   const gobs = [];
-  map.camps.forEach(k => (k.n = fewer(k.n)));
+  if (!cfg.road) map.camps.forEach(k => (k.n = fewer(k.n)));
   map.camps.forEach(k => {
-    const sizes = packSizes(k),
-      spots = packSpots(map, k, Math.max(1, sizes.length)),
+    const sizes = cfg.road ? [k.n] : packSizes(k),
+      spots = cfg.road ? [k] : packSpots(map, k, Math.max(1, sizes.length)),
       packOf = sizes.flatMap((n, i) => Array(n).fill(i)),
       seat = sizes.flatMap(n => [...Array(n).keys()]);
     for (let j = 0; j < k.n; j++) {
@@ -224,19 +237,27 @@ export function startBattle(cfg) {
         // Packs of random size spread over the camp's room (packSizes, packSpots).
         m = j - (k.boss || k.mini ? 1 : 0),
         pk = boss ? -1 : packOf[m] % spots.length,
-        P = boss ? { x: k.x, y: k.y } : spots[pk],
+        P = k.seats?.[j] ?? (boss ? { x: k.x, y: k.y } : spots[pk]),
         a = rand() * Math.PI * 2,
         // The first of a pack stands on its spot, the rest in a loose ring around it.
-        r = boss || !seat[m] ? 0 : 14 + 7 * Math.sqrt(seat[m]) + rand() * 6,
+        r = k.seats || boss || !seat[m] ? 0 : 14 + 7 * Math.sqrt(seat[m]) + rand() * 6,
         { x: hx, y: hy } = seatAt(map, P, a, r),
         // Each monster is one kind from its family's roster (js/monsters.js), with its own
         // health, attack, armor, speed, attack rate and reach.
-        kk = mini ? famOf(M.name).mini : boss ? famOf(M.name).boss : rollKind(famOf(M.name)),
+        kk = cfg.road
+          ? k.foes[j]
+          : mini
+            ? famOf(M.name).mini
+            : boss
+              ? famOf(M.name).boss
+              : rollKind(famOf(M.name)),
         // What a boss is above its kind; a mini boss's kind says it all.
         big = boss && !mini ? cfg.boss : { hp: 1, atk: 1 },
         K = kindOf({ k: kk });
       gobs.push({
         k: kk,
+        ...(P.denSleeper && { denSleeper: true }),
+        ...(P.patrol && { patrol: P.patrol }),
         x: hx,
         y: hy,
         hx,
@@ -269,6 +290,8 @@ export function startBattle(cfg) {
     }
   });
   R = {
+    ...(cfg.road && { road: cfg.road }),
+    ...(cfg.roadTown && { roadTown: true }),
     mode: cfg.mode,
     plan: cfg.mode === 'defense' ? null : partyPlan(S),
     info: null,

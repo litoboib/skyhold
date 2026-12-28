@@ -5,6 +5,17 @@ extends Node3D
 
 const LIT := 8  ## so many of the nearest fires light the ground
 
+## A fire's tongues, each [how far aside its foot is, how wide, how tall, how fast it moves], for a fire of one metre.
+const TONGUES := [
+	[-0.2, 0.3, 0.46, 6.1], [0.19, 0.3, 0.52, 7.3], [-0.09, 0.36, 0.74, 5.2], [0.1, 0.34, 0.64, 8.4], [0.0, 0.42, 0.95, 4.3],
+]
+const TORN := 2  ## so many shreds of flame leave its top one after another
+const SPARKS := 4
+const EACH := 11  ## all of these together
+
+static var _tip: ImageTexture
+
+var _opening := 2  # so many pictures more in which a flame is drawn, too small to see, so that its paint is ready
 var _battle: BattleView
 var _doors: Array[Dictionary] = []
 var _chests: Array[Dictionary] = []
@@ -102,7 +113,7 @@ func _heap(c: Dictionary) -> void:
 func _crowd(mm: MultiMesh, mesh: Mesh, paint: Material) -> void:
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = mesh
-	mm.instance_count = _fires.size()
+	mm.instance_count = _fires.size() * (EACH if mm == _flames else 1)
 	mm.visible_instance_count = 0
 	mm.custom_aabb = AABB(Vector3.ONE * -300, Vector3.ONE * 600)
 	var node := MultiMeshInstance3D.new()
@@ -121,10 +132,32 @@ func _fire() -> void:
 	_crowd(_sticks, stick.mesh(), Paint.make({corners = true, open = true, fogged = not _battle.town}))
 	var flame := QuadMesh.new()
 	flame.size = Vector2.ONE
-	_crowd(_flames, flame, Paint.make({picture = _flame(), plain = true, add = true, both = true, order = 2}))
+	_crowd(_flames, flame, Paint.make({picture = _tongue(), plain = true, add = true, both = true, order = 2}))
 
 
-# A soft flame: from pale yellow at its foot to nothing.
+# One tongue of a fire: round at its foot, bent to a point, pale at the heart and red at the edge. Several are laid over
+# one another as light, so each is dim by itself.
+static func _tongue() -> ImageTexture:
+	if _tip:
+		return _tip
+	var im := Image.create_empty(48, 64, false, Image.FORMAT_RGBA8)
+	for y in 64:
+		var up := 1 - (y + 0.5) / 64  # (0 at the foot, 1 at the tip)
+		var wide := 0.46 * pow(1 - up, 0.75) * minf(1, sqrt(up / 0.22)) * (1 + 0.16 * sin(up * 17))
+		var mid := 0.5 + 0.1 * sin(up * 5.5) * up
+		for x in 48:
+			var off := absf((x + 0.5) / 48 - mid) / maxf(wide, 0.001)
+			var body := clampf((1 - off) * wide * 26, 0, 1)
+			var heart := clampf(1 - off * 1.25, 0, 1) * clampf(1.25 - up * 1.5, 0, 1)
+			var c := Color(1, 0.25, 0.03).lerp(Color(1, 0.62, 0.16), minf(1, heart * 1.8)).lerp(Color(1, 0.93, 0.62), maxf(0, heart - 0.5) * 2)
+			c.a = body * (0.5 + 0.4 * heart)
+			im.set_pixel(x, y, c)
+	im.generate_mipmaps()
+	_tip = ImageTexture.create_from_image(im)
+	return _tip
+
+
+# A soft flame, for the hearths of the rooms: from pale yellow at its foot to nothing.
 static func _flame() -> ImageTexture:
 	var im := Image.create_empty(32, 48, false, Image.FORMAT_RGBA8)
 	var pen := Pen.new()
@@ -177,7 +210,7 @@ func step(dt: float) -> void:
 		return
 	# (Only what is in view is put in: there are dozens.)
 	var n := 0
-	var t: float = Fray.R.t
+	var t: float = Fray.R.t if Fray.moves else 0.0
 	var eye := _battle.camera.global_basis
 	var town := _battle.town
 	for f in _burning:
@@ -185,9 +218,43 @@ func step(dt: float) -> void:
 		if not _battle.sees(at, 1.5):
 			continue
 		_sticks.set_instance_transform(n, Transform3D(Basis.IDENTITY, at))
-		var s: float = 1 + sin(t * 11 + f.p) * 0.08 + sin(t * 23 + f.p) * 0.04
-		var size := Vector3(0.7, 0.9 * s, 1) if town else Vector3(0.38, 0.5 * s, 1)
-		_flames.set_instance_transform(n, Transform3D(eye * Basis.from_scale(size), at + (Vector3(0, 0.4, 0) if town else Vector3(0, 1.05, 0.14))))
+		_burn(n * EACH, at + (Vector3(0, 0.06, 0) if town else Vector3(0, 0.88, 0.14)), 1.0 if town else 0.55, t, f.p, eye)
 		n += 1
+	if _opening > 0:
+		_opening -= 1
+		if n == 0:
+			var dot := Transform3D(Basis.from_scale(Vector3.ONE * 0.001), _battle.look)
+			_sticks.set_instance_transform(0, dot)
+			for i in EACH:
+				_flames.set_instance_transform(i, dot)
+			n = 1
 	_sticks.visible_instance_count = n
-	_flames.visible_instance_count = n
+	_flames.visible_instance_count = n * EACH
+
+
+# One fire, as large as `size`, from place `i` of the flames on: its foot is at `at`, `own` sets it apart from the others.
+func _burn(i: int, at: Vector3, size: float, t: float, own: float, eye: Basis) -> void:
+	var side := eye.x * size
+	var up := eye.y * size
+	for j in TONGUES.size():
+		var how: Array = TONGUES[j]
+		var beat: float = t * how[3] + own * (j + 1)
+		var tall: float = how[2] * (1 + 0.2 * sin(beat) + 0.12 * sin(beat * 2.3 + j))
+		var lean: float = 0.13 * sin(beat * 0.7 + j * 2) - how[0] * 0.5
+		var y := up * tall + side * lean
+		_flames.set_instance_transform(i, Transform3D(Basis(side * (how[1] * (-1 if j % 2 else 1)), y, eye.z), at + side * how[0] + y / 2))
+		i += 1
+	for j in TORN:
+		var k := fposmod(t * 1.5 + own + float(j) / TORN, 1)
+		var y := up * (0.3 * (1 - k)) + side * (0.1 * sin(own + t * 5 + j))
+		var from := at + up * (0.55 + k * 0.6) + side * (0.1 * sin(own * 3 + floorf(t * 1.5 + own + float(j) / TORN) * 2.4))
+		_flames.set_instance_transform(i, Transform3D(Basis(side * (0.17 * (1 - k)), y, eye.z), from))
+		i += 1
+	for j in SPARKS:
+		var gone := t * (0.7 + j * 0.08) + own + j * 0.27
+		var k := fposmod(gone, 1)
+		var way := sin(floorf(gone) * 2.7 + j * 1.9 + own)
+		var from := at + up * (0.35 + k * 1.25) + side * (way * (0.12 + k * 0.32) + 0.05 * sin(k * 9 + j))
+		var small := 0.085 * sqrt(1 - k)
+		_flames.set_instance_transform(i, Transform3D(Basis(side * small, up * small * 1.3, eye.z), from))
+		i += 1

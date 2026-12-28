@@ -128,6 +128,18 @@ export function delveProps(x, vis) {
   });
   (m.chests || []).forEach(c => {
     if (!vis(c.x, c.y, 30) || !delveSeen(c)) return;
+    if (c.bag) {
+      if (c.open) return;
+      x.fillStyle = '#613c22';
+      x.beginPath();
+      x.arc(c.x, c.y, 12, 0, 7);
+      x.fill();
+      x.fillStyle = '#ffd468';
+      x.beginPath();
+      x.arc(c.x, c.y - 7, 6, 0, 7);
+      x.fill();
+      return;
+    }
     if (R.mist) {
       if (c.open) return;
       x.save();
@@ -193,6 +205,7 @@ export function delveMarks(x) {
 }
 // Darkness over everything the party cannot see; torches and the party carry light.
 export function delveDark(x, cv, ox, oy, sc, vw, vh) {
+  if (R.map.daylight) return;
   const F = R.fog,
     m = R.map,
     dun = !!m.rooms,

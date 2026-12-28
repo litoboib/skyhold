@@ -8,11 +8,8 @@
 //   more room and never look alike twice. Here the descriptions stand as plain text, with one or
 //   two signs in place of each run of letters that comes back often (the signs are ones the
 //   descriptions never use);
-// - identical blocks of the rest (repeated animation channels) are kept in a list and named.
-const BLOCK = /[a-zA-Z0-9+/]{16}/g,
-  // Long runs of base64: a whole value, or the last part of a model taken apart below.
-  RUNS = /(?<=["^])[A-Za-z0-9+/=]{120,}(?=")/g,
-  GLB = 'Z2xURg', // 'glTF', the first letters of every model
+// - repeated stretches of the rest refer back to text already written.
+const GLB = 'Z2xURg', // 'glTF', the first letters of every model
   // Signs a description's shorthand never uses: the quote and backslash would need escaping in the
   // built file, and '<' could spell the end of the page's script.
   NEVER = '\'\\<"',
@@ -109,6 +106,48 @@ function describe(heads) {
   );
 }
 
+// Replace a repeat with ~, four base-36 digits for its start and two for its length.
+// Point only into plain letters already written. One pass in the browser can then
+// read every repeat straight from the packed string, with no chain of lookups.
+/** @param {string} text */
+function repeats(text) {
+  if (text.includes('~') || text.length >= 36 ** 4) return JSON.stringify(text);
+  const seen = new Map(),
+    chunks = [];
+  let literal = 0,
+    written = 0,
+    block = { end: text.length };
+  for (let i = 0; i + 9 <= text.length;) {
+    if (i - literal >= 9) {
+      const word = text.slice(i - 9, i);
+      if (!seen.has(word)) seen.set(word, { at: i - 9, offset: written + i - 9 - literal, block });
+    }
+    const key = text.slice(i, i + 9),
+      previous = seen.get(key);
+    if (!previous) {
+      i++;
+      continue;
+    }
+    const end = Math.min(i, previous.block.end);
+    let n = 9;
+    while (n < 1295 && previous.at + n < end && text[previous.at + n] === text[i + n]) n++;
+    chunks.push(
+      text.slice(literal, i),
+      '~' + previous.offset.toString(36).padStart(4, '0') + n.toString(36).padStart(2, '0'),
+    );
+    written += i - literal + 7;
+    block.end = i;
+    block = { end: text.length };
+    i += n;
+    literal = i;
+  }
+  chunks.push(text.slice(literal));
+  return (
+    JSON.stringify(chunks.join('')) +
+    '.replace(/~(....)(..)/g,(_,p,n,i,s)=>s.slice(parseInt(p,36),parseInt(p,36)+parseInt(n,36)))'
+  );
+}
+
 /**
  * The script that sets A3D, for the built game.
  * @param {string} source js/assets3d.js, as it is written
@@ -134,25 +173,12 @@ function compactArt(source) {
     return `^${heads.length - 1}^${part(0, 20)}^${part(end, cut)}^${part(cut, b.length)}`;
   });
   const reading = heads.length ? describe(heads) : null;
-  // (No shorthand to be had: the art as it was, with only its equal blocks named.)
+  // (No shorthand to be had: the art as it was, with only its repeats shortened.)
   const text = reading ? JSON.stringify(art) : whole;
-  const counts = new Map(),
-    dict = /** @type {string[]} */ ([]);
-  const transform = (/** @type {(k: string) => string} */ fn) =>
-    text.replace(RUNS, s => s.replace(BLOCK, fn));
-  transform(k => {
-    counts.set(k, (counts.get(k) || 0) + 1);
-    return k;
-  });
-  const ids = new Map();
-  for (const [k, n] of counts) if (n >= 2) ids.set(k, (dict.push(k) - 1).toString(36));
-  const packed = transform(k => (ids.has(k) ? '~' + ids.get(k) + '~' : k));
   const out =
-    'const A3D=(()=>{const d=' +
-    JSON.stringify(dict) +
-    ',a=JSON.parse(' +
-    JSON.stringify(packed) +
-    '.replace(/~([a-z0-9]+)~/g,(_,n)=>d[parseInt(n,36)]))' +
+    'const A3D=(()=>{const a=JSON.parse(' +
+    repeats(text) +
+    ')' +
     (reading
       ? `,${reading},f=o=>{for(const k in o){const v=o[k];if(typeof v=="string"){if(v[0]=="^"){const p=v.split("^");o[k]=btoa(atob(p[2])+j[p[1]]+atob(p[3]))+p[4]}}else f(v)}};f(a)`
       : '') +
