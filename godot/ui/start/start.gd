@@ -205,6 +205,9 @@ func _begin() -> void:
 	_note_place()
 	var speed := Speed.new(play)
 	add_sibling(speed)
+	# (What stands last hears a finger first: the game would take it.)
+	get_parent().move_child(speed, -1)
+	get_parent().move_child(self, -1)
 	Prefs.trial_go = ["Speed test: tap here, then enter the goblin town", func() -> void: speed.asked = true]
 	if ear.all():
 		_open("Play")
@@ -239,11 +242,15 @@ func _open(word: String) -> void:
 	_go.visible = true
 	_page.visible = true
 	_chip.visible = false
+	# (The game waits meanwhile, and leaves this page its touches.)
+	if _went:
+		game.process_mode = Node.PROCESS_MODE_DISABLED
 	if _went and not _go.pressed.is_connected(_close):
 		_go.pressed.connect(_close)
 
 
 func _close() -> void:
+	game.process_mode = Node.PROCESS_MODE_INHERIT
 	_page.visible = false
 	_chip.text = "Errors: %d" % _seen if _seen else "Errors last time"
 	_chip.visible = _seen > 0 or _old != ""
