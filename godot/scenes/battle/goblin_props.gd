@@ -53,6 +53,23 @@ func _init(of: BattleView) -> void:
 	_made.clear()
 
 
+## More of one mesh to be drawn with them. casts: they throw shadows too. On Low every second one is left out.
+func more(mesh: Mesh, places: Array[Transform3D], paint: Material, casts: bool) -> void:
+	var group := Group.new()
+	group.casts = casts
+	group.thin = true
+	for at in places:
+		group.add(mesh, at)
+	group.build(self, mesh, paint)
+	_groups.append(group)
+	look_again()
+
+
+## What is in view is asked again with the next picture.
+func look_again() -> void:
+	_last_source = Vector3.INF
+
+
 ## Whether this battle has them.
 static func here() -> bool:
 	return Fray.R.mode != "defense" and not Fray.R.get("mist") and Fray.list(Fray.R.map, "houses").size() > 0
@@ -178,6 +195,8 @@ class Group:
 	var casting := PackedInt32Array()
 	var body: MultiMesh
 	var shade: MultiMesh
+	var casts := true
+	var thin := false
 
 	func add(mesh: Mesh, at: Transform3D) -> void:
 		places.append(at)
@@ -242,7 +261,7 @@ func step(source: Vector3, axis: Vector3, angle: float) -> void:
 	for group in _groups:
 		var seen := 0
 		var shadows := 0
-		for i in group.places.size():
+		for i in range(0, group.places.size(), 2 if group.thin and Quality.sparse() else 1):
 			var ball := group.balls[i]
 			if ball.dot(left) > ends.x or ball.dot(right) > ends.y or ball.dot(top) > ends.z or ball.dot(low) > ends.w:
 				continue
@@ -257,7 +276,7 @@ func step(source: Vector3, axis: Vector3, angle: float) -> void:
 					group.body.set_instance_transform(seen, at)
 					group.shown[seen] = i
 				seen += 1
-			if not _shadows:
+			if not _shadows or not group.casts:
 				continue
 			var delta := box.get_center() - source
 			var normal := delta.slide(axis).normalized() - axis * slope

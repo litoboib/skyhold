@@ -1,5 +1,5 @@
-## Grass and stones on the ground of a place in the open, as its table says (zones.gd). Only to be seen: nobody is stopped
-## by them. Each kind is one crowd, drawn in one go; the place is cut into squares, and those in view are handed over.
+## Grass, stones and other things on the ground of a place in the open, as its table says (zones.gd). Only to be seen:
+## nobody is stopped by them, so what looks solid stands only where nobody can walk. Each kind is one crowd, drawn in one go; the place is cut into squares, and those in view are handed over.
 class_name Scenery
 extends Node3D
 
@@ -7,9 +7,17 @@ const SIDE := 120.0  ## a square's side, in the level's lengths
 const MOVED := 0.4  ## the camera must move so far (in metres) before it is asked again which squares are in view
 const FEW := 0.4  ## the share of them on Low
 const CELL := 75.0  ## how finely what stands in the way is looked up
+const MEN := 1.3 / 1.8  ## how tall people stand in a battle, beside those the models were made for
+const EDGE := 20.0  ## so near a side of the place a champion's middle may come (rules/battle/delvewalk.gd), and
+const BODY := 10.0  ## so far they reach round it
 const FEET := 16  ## so many who stand near bow the grass (tuft.gdshader)
 
+const Walk := preload("res://rules/battle/delvewalk.gd")
+
 var off := false  ## the trial's speed test leaves them out
+## What stands there of the table's `things`, for the checks: {kind, at, stands}: its middle on the map, and where its
+## model stands.
+var things: Array[Dictionary] = []
 var _battle: BattleView
 var _m: Dictionary
 var _zone: Dictionary
@@ -35,11 +43,14 @@ func _init(of: BattleView, zone: Dictionary) -> void:
 	_roll = dice.randf
 	for i in range(1, _m.road.size()):
 		_segments.append(PackedVector2Array([_at(_m.road[i - 1]), _at(_m.road[i])]))
-	for h: Dictionary in _m.houses:
-		_boxes.append({at = _at(h), half = Vector2(h.w, h.h) / 2, rot = h.rot, far = Vector2(h.w, h.h).length() / 2})
+	var homes := GoblinProps._homes(_m.houses)
+	for i: int in _m.houses.size():
+		var h: Dictionary = _m.houses[i]
+		_boxes.append({kind = homes[i].kind, at = _at(h), half = Vector2(h.w, h.h) / 2, rot = h.rot, far = Vector2(h.w, h.h).length() / 2})
 	_note()
 	_stones()
 	_grass()
+	things = _things()
 	_in_way.clear()
 	renew_quality()
 	add_to_group("quality")
@@ -173,6 +184,58 @@ func _stones() -> void:
 	_crowds.append_array([large, small])
 
 
+# The larger things, each kind drawn in one go with the goblins' own (goblin_props.gd).
+func _things() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var how: Dictionary = _zone.get("things", {})
+	if not how or not _battle.goblins:
+		return out
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 4177
+	_roll = dice.randf
+	for kind: Dictionary in how.kinds:
+		var part: Array = Models.parts("shared/props/%s.glb" % kind.model)[0]
+		var box: AABB = part[1] * (part[0] as Mesh).get_aabb()
+		var places: Array[Transform3D] = []
+		for row: Dictionary in kind.rows:
+			var lines := _lines(row.along)
+			var left: int = row.many
+			for i in left * 60:
+				if left == 0:
+					break
+				var line: Array = lines[int(_roll.call() * lines.size())]
+				var along: float = _roll.call()
+				var far := lerpf(row.from, row.to, _roll.call())
+				var p: Vector2 = line[1].call(along, far)
+				# (A wall runs along what it stands by, or it has long fallen out of line.)
+				var way: Vector2 = line[1].call(minf(along + 0.01, 1), far) - line[1].call(maxf(along - 0.01, 0), far)
+				var turn: float = -way.angle() + (_roll.call() - 0.5) if kind.model == "broken-wall" else _roll.call() * TAU
+				var size := MEN * lerpf(how.size[0], how.size[1], _roll.call())
+				var half := Vector2(box.size.x, box.size.z) / 2 * size / Fray.S * float(kind.get("foot", 1.0))
+				if not _free(p, how.clear) or out.any(func(o: Dictionary) -> bool: return p.distance_to(o.at) < how.apart):
+					continue
+				if not kind.get("soft") and not shut(p, half, turn):
+					continue
+				left -= 1
+				var stand := Basis(Vector3.UP, turn) * Basis.from_scale(Vector3.ONE * size)
+				places.append(Transform3D(stand, Vector3(p.x * Fray.S, -kind.sink * size, p.y * Fray.S)) * (part[1] as Transform3D))
+				out.append({kind = kind.model, at = p, stands = places[-1]})
+		if places:
+			_battle.goblins.more(part[0], places, Paint.make({picture = part[2], fogged = true, hole = kind.get("tall", false)}), kind.get("tall", false))
+	return out
+
+
+## Whether all the ground under a thing of this size is closed: nobody can stand there.
+func shut(at: Vector2, half: Vector2, turn: float) -> bool:
+	for u: float in [-1.0, -0.5, 0.0, 0.5, 1.0]:
+		for v: float in [-1.0, 0.0, 1.0]:
+			var p := at + (Vector2(u, v) * half).rotated(-turn)
+			var past := EDGE - BODY
+			if p.x > past and p.x < _m.w - past and Walk.d_walk(p.x, p.y):
+				return false
+	return true
+
+
 # The spot a share of the way round a box, so far out from it.
 static func _round(half: Vector2, share: float, out: float) -> Vector2:
 	var way := share * 4 * (half.x + half.y)
@@ -213,8 +276,10 @@ func _grass() -> void:
 func _lines(along: String) -> Array[Array]:
 	var out: Array[Array] = []
 	match along:
-		"houses":
+		"houses", "ruins":  # (ruins: the burnt houses alone, without the goblins' tents, yards and goods)
 			for b in _boxes:
+				if along == "ruins" and b.kind != "ruin":
+					continue
 				out.append([4 * (b.half.x + b.half.y), func(a: float, far: float) -> Vector2: return b.at + _round(b.half, a, far).rotated(b.rot)])
 		"sides":
 			out.append([_m.h, func(a: float, far: float) -> Vector2: return Vector2(far, a * _m.h)])
@@ -272,6 +337,8 @@ func renew_quality() -> void:
 	for c in _crowds:
 		c.share = FEW if Quality.sparse() else 1.0
 	_looked = Vector3.INF
+	if _battle.goblins:
+		_battle.goblins.look_again()
 
 
 func step() -> void:

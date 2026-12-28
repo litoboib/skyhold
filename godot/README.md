@@ -57,6 +57,10 @@ round the camps and stones, in loose patches), how thick, how large, in which co
 dress another place, write its table and name it in `Zones.here()`. The grass is the town's own clump, drawn apart from
 the town's (`scenery.gd`, `tuft.gdshader`): it hides no fighter's feet, for it bows round whoever stands near, and no mark
 on the ground, for those are drawn over it. On Low there is less than half of it, and no wind.
+The table's `things` are larger models (dead trees, fallen walls, rubble, wheels, thorns). What looks solid stands only
+where nobody can walk, on closed ground and past the sides; `tools/godot-check/scenes/things.gd` checks it. They are
+drawn with the goblins' props (`goblin_props.gd`), each kind in one go; only the tall ones throw shadows, and Low has half
+as many. The tables `furrow2` and `briarhook`, for the road to the goblin town, are written but not in use yet.
 
 **The effects of skills** (`scenes/effects/`): a table and small pictures; its own `README.md` says how to add one.
 

@@ -1,5 +1,6 @@
 ## How the open ground of each place where we fight looks: one table for each. To dress another place, write its table
-## here and name it in of(). ground.gdshader paints what `ground` says, scenery.gd plants what `grass` and `stones` say.
+## here and name it in of(). ground.gdshader paints what `ground` says, scenery.gd plants what `grass`, `stones` and
+## `things` say.
 ## Lengths are the level's own (40 to a metre); colours as a page writes them.
 class_name Zones
 
@@ -40,6 +41,113 @@ const TABLE := {
 			large = {model = "shared/props/mossy-stone.glb", many = 95, size = [0.12, 0.27], color = "#b9a892"},
 			small = {many = 380, size = [0.035, 0.085], colors = ["#5f564b", "#4c453d", "#6e6353"]},
 			clear = {road = 0.0, camps = 0.0, houses = 2.0, solid = 6.0, chests = 24.0, fires = 12.0, puddles = 0.7},
+		},
+		# The owner's models, made in metres beside a man of 1.8. sink: so deep in the ground that the disc of dirt under
+		# each does not show, in those metres; foot: how much of its width stands on the
+		# ground; tall: opens before the leader, as walls do, and throws a shadow; soft: may stand where feet can
+		# go (all others keep wholly to closed ground); rows: along what, from how far off it to how far, and how many.
+		things = {
+			size = [0.8, 1.2],
+			apart = 34.0,  # from middle to middle
+			kinds = [
+				{model = "burnt-tree", sink = 0.05, foot = 0.6, tall = true, rows = [{along = "sides", from = -24, to = -8, many = 13}]},
+				{model = "broken-wall", sink = 0.03, tall = true, rows = [{along = "sides", from = -22, to = 2, many = 12}, {along = "ruins", from = -12, to = 4, many = 4}]},
+				{model = "rubble-heap", sink = 0.05, foot = 0.85, rows = [{along = "ruins", from = -16, to = 4, many = 12}, {along = "sides", from = -26, to = -8, many = 8}]},
+				{model = "cart-wheel", sink = 0.05, foot = 0.7, rows = [{along = "ruins", from = -16, to = 4, many = 6}, {along = "sides", from = -18, to = -8, many = 3}]},
+				{model = "thorn-bush", sink = 0.03, soft = true, rows = [{along = "sides", from = -20, to = 6, many = 16}, {along = "houses", from = 0, to = 6, many = 10}, {along = "walls", from = 0, to = 8, many = 8}]},
+			],
+			clear = {road = 31.0, camps = 97.0, houses = -99.0, solid = 4.0, chests = 30.0, fires = 24.0, puddles = 1.0},
+		},
+	},
+	# The road to the goblin town (js/roadtable.js), by day in late autumn. Only written down: nothing asks for these two
+	# before the road's rules are here, and scenery.gd must then learn what "blocks" are (the closed squares of the
+	# road's map: fences, thickets, ruins). A soft edge to the road: `ragged` is nearly as much as `wide`.
+	furrow2 = {
+		ground = {
+			earth = ["#6e5a3c", "#5a4a32", "#86704a"],
+			turf = "#7d7440",
+			road = "#8a7657",
+			cobble = "#8f8068",
+			gap = "#5d4d38",
+			wide = 40.0,
+			ragged = 32.0,
+			plaza = 92.0,
+			puddle = "#7f8c92",
+			puddles = 6,
+		},
+		grass = {
+			colors = ["#b99a45", "#a98a3c", "#8f8440", "#7c7a3a", "#c2a552", "#9a6f35"],
+			bend = 0.06,
+			rows = [
+				{along = "blocks", from = 1, to = 24, many = 11.0, size = [0.95, 0.45], bare = 0.2},
+				{along = "sides", from = -26, to = 34, many = 12.0, size = [1.1, 0.5], bare = 0.2},
+				{along = "road", from = 6, to = 40, many = 6.0, size = [0.5, 0.75], bare = 0.35},
+			],
+			clear = {road = 44.0, camps = 97.0, houses = 1.0, solid = 4.0, chests = 22.0, fires = 15.0, puddles = 0.95},
+		},
+		stones = {
+			large = {model = "shared/props/mossy-stone.glb", many = 40, size = [0.12, 0.27], color = "#cfc3ad"},
+			small = {many = 260, size = [0.035, 0.085], colors = ["#8d8271", "#776c5c", "#9c8d73"]},
+			clear = {road = 0.0, camps = 0.0, houses = 2.0, solid = 6.0, chests = 24.0, fires = 12.0, puddles = 0.7},
+		},
+		things = {
+			size = [0.8, 1.2],
+			apart = 34.0,
+			kinds = [
+				{model = "wayside-shrine", sink = 0.05, tall = true, rows = [{along = "blocks", from = -30, to = -8, many = 1}]},
+				{model = "wayside-grave", sink = 0.05, tall = true, rows = [{along = "blocks", from = -26, to = -6, many = 3}]},
+				{model = "loose-stones", sink = 0.04, rows = [{along = "blocks", from = -24, to = -4, many = 14}]},
+				{model = "bramble", sink = 0.13, soft = true, rows = [{along = "blocks", from = -14, to = 8, many = 18}]},
+				# (Its blades are broad: thin among the grass, never alone.)
+				{model = "dry-grass", sink = 0.1, soft = true, rows = [{along = "blocks", from = 0, to = 20, many = 14}]},
+				{model = "trampled-grass", sink = 0.04, soft = true, rows = [{along = "road", from = 6, to = 26, many = 16}]},
+				{model = "leaf-pile", sink = 0.04, soft = true, rows = [{along = "blocks", from = 2, to = 16, many = 8}]},
+			],
+			clear = {road = 44.0, camps = 97.0, houses = -99.0, solid = -99.0, chests = 30.0, fires = 24.0, puddles = 1.0},
+		},
+	},
+	briarhook = {
+		ground = {
+			earth = ["#54452f", "#43382a", "#6b5636"],
+			turf = "#5f5a34",
+			road = "#766449",
+			cobble = "#7d7160",
+			gap = "#4a3e2e",
+			wide = 36.0,
+			ragged = 30.0,
+			plaza = 92.0,
+			puddle = "#6d7a80",
+			puddles = 9,
+		},
+		grass = {
+			colors = ["#8a7a3a", "#75702f", "#9a6a2c", "#66662f", "#a5522a"],
+			bend = 0.04,
+			rows = [
+				{along = "blocks", from = 1, to = 22, many = 11.0, size = [0.95, 0.45], bare = 0.25},
+				{along = "sides", from = -26, to = 34, many = 12.0, size = [1.1, 0.5], bare = 0.2},
+				{along = "road", from = 6, to = 30, many = 5.0, size = [0.45, 0.65], bare = 0.45},
+			],
+			clear = {road = 40.0, camps = 97.0, houses = 1.0, solid = 4.0, chests = 22.0, fires = 15.0, puddles = 0.95},
+		},
+		stones = {
+			large = {model = "shared/props/mossy-stone.glb", many = 60, size = [0.12, 0.27], color = "#b9b29a"},
+			small = {many = 200, size = [0.035, 0.085], colors = ["#746b5c", "#5f574a", "#81755f"]},
+			clear = {road = 0.0, camps = 0.0, houses = 2.0, solid = 6.0, chests = 24.0, fires = 12.0, puddles = 0.7},
+		},
+		things = {
+			size = [0.8, 1.2],
+			apart = 30.0,
+			kinds = [
+				{model = "wayside-shrine", sink = 0.05, tall = true, rows = [{along = "blocks", from = -30, to = -8, many = 1}]},
+				{model = "wayside-grave", sink = 0.05, tall = true, rows = [{along = "blocks", from = -26, to = -6, many = 4}]},
+				{model = "loose-stones", sink = 0.04, rows = [{along = "blocks", from = -24, to = -4, many = 10}]},
+				{model = "root-mushrooms", sink = 0.05, soft = true, rows = [{along = "blocks", from = -10, to = 6, many = 18}]},
+				{model = "fern", sink = 0.1, soft = true, rows = [{along = "blocks", from = -14, to = 10, many = 34}]},
+				{model = "bramble", sink = 0.13, soft = true, rows = [{along = "blocks", from = -14, to = 8, many = 26}]},
+				{model = "leaf-pile", sink = 0.04, soft = true, rows = [{along = "blocks", from = 0, to = 24, many = 24}]},
+				{model = "trampled-grass", sink = 0.04, soft = true, rows = [{along = "road", from = 6, to = 22, many = 10}]},
+			],
+			clear = {road = 40.0, camps = 97.0, houses = -99.0, solid = -99.0, chests = 30.0, fires = 24.0, puddles = 1.0},
 		},
 	},
 }
