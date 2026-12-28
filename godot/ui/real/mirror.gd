@@ -91,6 +91,7 @@ func _ours(b: F.Body, d: Dictionary) -> void:
 	d.wind = b.wind
 	d.grit = b.grit
 	d.spin = b.spin
+	d.stand = b.stand  # (until when their feet are planted for a blow)
 	_order(b, d)
 
 

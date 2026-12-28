@@ -66,7 +66,8 @@ func refuse() -> void:
 	await rest()
 
 
-# The stick only ever walks, and the attack button never stops it: a tank with goblins all round, near enough that every
+# The stick only ever walks, and the attack button stops it only for the moment of each blow (0.35 s: shoot, step, shoot,
+# the owner, 28 December 2026): a tank with goblins all round, near enough that every
 # step points at one, walks on for as long as the thumb is down. (The owner's phone, 27 December 2026: they stood still.)
 func pushes() -> void:
 	g.Taps.act(g, "enter")
@@ -81,6 +82,9 @@ func pushes() -> void:
 	for how: String in ["the stick alone", "attack, then the stick", "the stick, then attack", "attack held, and the stick"]:
 		var bad := []
 		var far := 0.0
+		var held := how.contains("held")
+		var slid := 0.0  # how far the feet went while planted
+		var stood := 0.0
 		for d in 8:
 			u.x = from.x
 			u.y = from.y
@@ -114,7 +118,14 @@ func pushes() -> void:
 				touch(big, true, 2)
 				await game(0.05)
 				touch(big, false, 2)
-			await game(0.8)
+			# (Until the first blow there is still the push of those around them.)
+			for step in 48:
+				var was := Vector2(u.x, u.y)
+				var planted: bool = u.stand > R.t
+				await game(1.0 / 60)
+				if planted and u.stand > R.t:
+					stood += 1.0 / 60
+					slid += Vector2(u.x, u.y).distance_to(was)
 			far += (Vector2(u.x, u.y) - at).dot(way)
 			if u.order or R.dest == null or g.fights.Stick._march == null:
 				bad.append("%d: %s" % [d, u.order.k if u.order else "stands"])
@@ -122,7 +133,9 @@ func pushes() -> void:
 			if how.contains("held"):
 				touch(big, false, 2)
 			await game(0.1)
-		ok("a tank among goblins walks on, all eight ways: %s, %.0f each %s" % [how, far / 8, bad if bad else ""], bad.is_empty() and far / 8 > 40)
+		ok("a tank among goblins walks on, all eight ways: %s, %.0f each %s" % [how, far / 8, bad if bad else ""], bad.is_empty() and far / 8 > (25 if how.contains("attack") else 40))
+		if held:
+			ok("and stands for each blow (%.2f s of 0.8, %.1f gone meanwhile)" % [stood / 8, slid / 8], stood / 8 > 0.15 and slid / 8 < 4)
 	# (A tap on one is still the order to attack it.)
 	g.fights.look()
 	var foe: RefCounted = R.gobs.filter(func(o: RefCounted) -> bool: return not o.dead)[0]
