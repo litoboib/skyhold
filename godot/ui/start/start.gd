@@ -5,6 +5,7 @@
 extends CanvasLayer
 
 const Prefs := preload("res://ui/real/prefs.gd")
+const Speed := preload("res://ui/start/speed.gd")
 const MAIN := "res://scenes/main.tscn"
 const NOTE := "user://start.json"
 const LOG := "user://logs/godot.log"
@@ -192,6 +193,9 @@ func _begin() -> void:
 	steps[-1] += " done"
 	_went = true
 	_note_place()
+	var speed := Speed.new(play)
+	add_sibling(speed)
+	Prefs.trial_go = ["Speed test: tap here, then enter the goblin town", func() -> void: speed.asked = true]
 	if ear.all():
 		_open("Play")
 		await _go.pressed

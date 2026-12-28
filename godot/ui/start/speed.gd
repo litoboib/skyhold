@@ -1,0 +1,169 @@
+# A trial build's speed test (start.gd): asked for in the settings, begun by a button in a battle in the goblin town. The
+# battle stands still while each part of the picture is left out in turn, and a table tells what that saves on this very
+# phone: the parts and their names are those of the 3D trial (scenes/trial/fight.gd).
+extends CanvasLayer
+
+const ROUNDS := 2  # the whole list so often: a phone grows warm, and is not as fast at the end as at the beginning
+const SETTLE := 4  # pictures that do not count after a change
+const COUNT := 12  # pictures measured for each part, in each round
+
+# A phone shows no more pictures than its screen has (60, 90 or 120 a second), and one that keeps up would tell the same
+# time for every part: so each is drawn this many times over before it is shown.
+var times := 8
+var play: Node  # the game (ui/real/game.gd)
+var asked := false  # the settings' button was tapped: the next battle offers it
+var running := false
+var table: Array[String] = []
+var _begin := Button.new()
+var _sheet := ColorRect.new()
+var _text := Label.new()
+var _back := Button.new()
+
+
+func _init(game: Node) -> void:
+	play = game
+	layer = 110
+	_begin.text = "Start speed test"
+	_begin.custom_minimum_size = Vector2(150, 48)
+	_begin.visible = false
+	add_child(_begin)
+	# (Over the whole screen, so that no tap reaches the battle.)
+	_sheet.color = Color(0, 0, 0, 0)
+	_sheet.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_sheet.visible = false
+	add_child(_sheet)
+	_text.position = Vector2(48, 8)
+	_text.add_theme_font_size_override("font_size", 13)
+	_text.add_theme_constant_override("line_spacing", 0)
+	_sheet.add_child(_text)
+	_back.text = "Back to the battle"
+	_back.custom_minimum_size = Vector2(160, 56)
+	_back.pressed.connect(_close)
+	_sheet.add_child(_back)
+
+
+func _ready() -> void:
+	_begin.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 8)
+	_back.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 24)
+
+
+func _process(_dt: float) -> void:
+	_begin.visible = asked and not running and _here()
+
+
+# The battle's own touches (ui/hands/) would take the finger before the button had it: heard first, here.
+func _input(e: InputEvent) -> void:
+	var down := e is InputEventScreenTouch or e is InputEventMouseButton
+	if not down or not e.pressed:
+		return
+	var at: Vector2 = e.position
+	if _begin.visible and _begin.get_global_rect().has_point(at):
+		get_viewport().set_input_as_handled()
+		run()
+	elif _back.is_visible_in_tree() and _back.get_global_rect().has_point(at):
+		get_viewport().set_input_as_handled()
+		_back.pressed.emit()
+
+
+# In a battle in the goblin town that is not over, with nothing lying over it.
+func _here() -> bool:
+	return play.fights.on() and play.fights.view != null and not play.F.R.mist and play.F.R.mode == "raid" and not play.F.R.over and play.stage.over == null
+
+
+func run() -> void:
+	if running or not _here():
+		return
+	running = true
+	asked = false
+	var R: RefCounted = play.F.R
+	var battle: BattleView = play.fights.view
+	var speed: float = R.speed
+	R.speed = 0.0
+	var hands: Node = play.stage.page.get("hands")
+	if hands:
+		hands.set_active(false)
+	# (It holds Low to 30 pictures a second, and steps Auto down.)
+	var watch: Node = Quality._node
+	if watch:
+		watch.set_process(false)
+	var most := Engine.max_fps
+	Engine.max_fps = 0
+	var v := get_viewport()
+	var sync := DisplayServer.window_get_vsync_mode()
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	_text.text = "Speed test ..."
+	_sheet.visible = true
+	_back.visible = false
+	var shown := await _drawn(1)
+	var shadows := battle.light.shadows
+	var smooth := v.msaa_3d
+	var sharp := v.scaling_3d_scale
+	var parts := [
+		["everything", func(_on: bool) -> void: pass],
+		["grass and stones", func(on: bool) -> void: if battle.scenery: battle.scenery.off = not on],
+		["the ground", func(on: bool) -> void: battle.place._grid.visible = on],
+		["ground and ruins", func(on: bool) -> void: battle.place.visible = on],
+		["shadows", func(on: bool) -> void: battle.light.shadows = on and shadows],
+		["fighters", func(on: bool) -> void: battle.fighters.visible = on],
+		["fires and chests", func(on: bool) -> void: battle.props.visible = on],
+		["marks on the floor", func(on: bool) -> void: battle.marks.off = not on],
+		["bars, numbers, glows", func(on: bool) -> void: battle.over._face.visible = on],
+		["dark edges", func(on: bool) -> void: battle.over._edges.visible = on],
+		["buttons and portraits", func(on: bool) -> void: play.stage.visible = on],
+		["smooth edges", func(on: bool) -> void: v.msaa_3d = smooth if on else Viewport.MSAA_DISABLED],
+		["three quarters of the dots", func(on: bool) -> void: v.scaling_3d_scale = sharp if on else sharp / 2],
+	]
+	var took: Array[float] = []
+	took.resize(parts.size())
+	took.fill(0.0)
+	for n in ROUNDS:
+		for i in parts.size():
+			_text.text = "Speed test: round %d of %d, %d of %d" % [n + 1, ROUNDS, i + 1, parts.size()]
+			parts[i][1].call(false)
+			took[i] += await _drawn(times) / ROUNDS
+			if not is_instance_valid(battle):
+				break
+			parts[i][1].call(true)
+	DisplayServer.window_set_vsync_mode(sync)
+	Engine.max_fps = most
+	if watch:
+		watch.rest()
+		watch.set_process(true)
+	if hands and is_instance_valid(hands):
+		hands.set_active(true)
+	table = [
+		"SPEED TEST, trial %s, %s" % [ProjectSettings.get_setting("application/config/version", "?"), OS.get_model_name()],
+		"%s, %d x %d dots, 3D at %.3f, %d pictures a second" % [Quality.level(), get_window().size.x, get_window().size.y, sharp, roundi(1000 / shown)],
+		"with everything: %.2f ms to draw" % took[0],
+	]
+	for i in range(1, parts.size()):
+		table.append("without %s: %.2f ms (%+.2f)" % [parts[i][0], took[i], took[i] - took[0]])
+	print("\n".join(table))
+	_text.text = "\n".join(table) + "\nPlease take a screenshot of this page."
+	_sheet.color = Color(0.05, 0.05, 0.06, 0.88)
+	_back.visible = true
+	await _back.pressed
+	if play.F.R == R:
+		R.speed = speed
+	running = false
+
+
+func _close() -> void:
+	_sheet.color = Color(0, 0, 0, 0)
+	_sheet.visible = false
+
+
+# How long one picture takes now, in milliseconds, each drawn `over` times.
+func _drawn(over: int) -> float:
+	for i in SETTLE:
+		await _picture(over)
+	var t := Time.get_ticks_usec()
+	for i in COUNT:
+		await _picture(over)
+	return (Time.get_ticks_usec() - t) / 1000.0 / COUNT / over
+
+
+func _picture(over: int) -> void:
+	for i in over - 1:
+		RenderingServer.force_draw(false)
+	await get_tree().process_frame

@@ -1,0 +1,57 @@
+# The speed test of a trial build (ui/start/speed.gd), by a finger: asked for in the settings, begun in the goblin town, and
+# afterwards everything is as it was.  -- size=844x390
+extends "audit.gd"
+
+
+func play() -> void:
+	await fresh()
+	var speed: CanvasLayer = load("res://ui/start/speed.gd").new(g)
+	speed.times = 2  # (slow enough here)
+	root.add_child(speed)
+	Prefs.trial_go = ["Speed test: tap here, then enter the goblin town", func() -> void: speed.asked = true]
+	g.over = "settings"
+	g._show_over()
+	await rest(0.3)
+	var go: Array = g.stage.over.find_children("*", "BaseButton", true, false).filter(func(b: BaseButton) -> bool: return b.text.begins_with("Speed test"))
+	ok("the settings have its button", go.size() == 1)
+	for s: ScrollContainer in g.stage.over.find_children("*", "ScrollContainer", true, false):
+		s.ensure_control_visible(go[0])
+	await rest(0.2)
+	await press_at((go[0] as Control).get_global_rect().get_center())
+	ok("it is asked for, and the settings close", speed.asked and g.stage.over == null)
+	ok("in town nothing of it shows", not speed._begin.visible)
+	g.Taps.act(g, "enter")
+	await rest(0.6)
+	var R: RefCounted = g.F.R
+	ok("in the goblin town its button shows", speed._begin.visible)
+	await shot("begin")
+	RenderingServer.render_loop_enabled = true
+	var v: Viewport = root
+	var was := [R.speed, v.msaa_3d, v.scaling_3d_scale, g.fights.view.light.shadows, Engine.max_fps, DisplayServer.window_get_vsync_mode()]
+	await press_at(speed._begin.get_global_rect().get_center())
+	var t: float = R.t
+	ok("it runs, and the battle stands still", speed.running and R.speed == 0)
+	var to := Time.get_ticks_msec() + 240000
+	while speed.table.is_empty() and Time.get_ticks_msec() < to:
+		await process_frame
+	ok("not a moment of the battle went by", is_equal_approx(R.t, t))
+	ok("it tells of grass and stones, and every time is a real one", speed.table.all(func(l: String) -> bool: return not l.contains("nan") and not l.contains(" 0.00 ms")) and speed.table.any(func(l: String) -> bool: return l.begins_with("without grass and stones")))
+	for l: String in speed.table:
+		print("      ", l)
+	await rest(0.2)
+	var page: Vector2 = Vector2(root.size) / root.content_scale_factor
+	ok("the whole table is on the screen (%.0f of %.0f high)" % [speed._text.get_global_rect().end.y, page.y], speed._text.get_global_rect().end.y <= page.y and not speed._text.get_global_rect().intersects(speed._back.get_global_rect()))
+	await shot("table")
+	await press_at(speed._back.get_global_rect().get_center())
+	await rest(0.3)
+	var view: Node = g.fights.view
+	ok("everything is as it was", was == [R.speed, v.msaa_3d, v.scaling_3d_scale, view.light.shadows, Engine.max_fps, DisplayServer.window_get_vsync_mode()])
+	ok("and all of it is seen", view.place.visible and view.place._grid.visible and view.fighters.visible and view.props.visible and view.over._face.visible and view.over._edges.visible and g.stage.visible and not view.marks.off and not view.scenery.off)
+	ok("the battle goes on", R.t > t and not speed.running)
+	var y: float = R.lead.y
+	var home := thumb()
+	touch(home, true, 1)
+	slide(home + Vector2(0, -45), Vector2(0, -45), 1)
+	await game(0.6)
+	touch(home, false, 1)
+	ok("and the thumb leads them again (%.0f)" % (y - R.lead.y), y - R.lead.y > 15)
