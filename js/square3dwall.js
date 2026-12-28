@@ -1,5 +1,6 @@
 // Stonebridge's inner curtain. Each stretch can fade on its own when the camera is outside.
 // One shared painting for the coursed stone, the doors, and the watch's colours.
+import { roadGate } from './road.js';
 import { curtain, at, inward } from './stonebridge.js';
 import { heightAt } from './stonebridgeground.js';
 import { t3DrawnTex } from './town3dkit.js';
@@ -151,8 +152,26 @@ export function castleWall(scene, radius) {
       slate = 0x635f5b;
     const top = gate ? 4.85 : 3.98;
     const low = -0.55 - rise;
-    box(width, top - low, 1.62, 0, (top + low) / 2, -0.81, 0xffffff, 0, [2, 2, 508, 252]);
-    box(width, 0.4, 1.91, 0, 0.19, -0.81, slate);
+    const open = gate && roadGate(deg);
+    if (open) {
+      const side = (width - 3.4) / 2;
+      for (const sign of [-1, 1])
+        box(
+          side,
+          top - low,
+          1.62,
+          sign * (1.7 + side / 2),
+          (top + low) / 2,
+          -0.81,
+          0xffffff,
+          0,
+          [2, 2, 508, 252],
+        );
+      box(3.4, top - 3.5, 1.62, 0, (top + 3.5) / 2, -0.81, 0xffffff, 0, [2, 2, 508, 252]);
+    } else {
+      box(width, top - low, 1.62, 0, (top + low) / 2, -0.81, 0xffffff, 0, [2, 2, 508, 252]);
+      box(width, 0.4, 1.91, 0, 0.19, -0.81, slate);
+    }
     box(width, 0.25, 1.94, 0, top - 0.55, -0.81, slate);
     box(width, 0.18, 2, 0, top, -0.81, coping, 0, cap);
     const count = Math.round(width / 1.48);
@@ -265,10 +284,12 @@ export function castleWall(scene, radius) {
     }
     if (gate) {
       if (landmark) crown();
-      box(4.13, 4.23, 0.27, 0, 2.075, 0.045, 0xffffff, 0, [2, 258, 252, 252]);
-      box(3.35, 0.21, 0.14, 0, 1.38, 0.24, 0x483127);
-      for (const dx of [-1.48, 0, 1.48])
-        box(0.23, 0.38, 0.17, dx, 1.38, 0.29, dx ? 0x393838 : 0xd49f46);
+      if (!open) {
+        box(4.13, 4.23, 0.27, 0, 2.075, 0.045, 0xffffff, 0, [2, 258, 252, 252]);
+        box(3.35, 0.21, 0.14, 0, 1.38, 0.24, 0x483127);
+        for (const dx of [-1.48, 0, 1.48])
+          box(0.23, 0.38, 0.17, dx, 1.38, 0.29, dx ? 0x393838 : 0xd49f46);
+      }
       // Project the alternating wedge stones and the gilded keystone above the doors.
       for (let i = 0; i < 15; i++) {
         const a = ((i - 7) * Math.PI) / 15;

@@ -150,6 +150,10 @@ export function monsterStep(g, alive, dt) {
     g.dots = g.dots.filter(d => d.left > 0);
   }
   if (!g.aggro) {
+    if (g.patrol) {
+      const to = g.back ? { x: g.hx, y: g.hy } : g.patrol;
+      if (raidMoveTo(g, to.x, to.y, g.spd, dt)) g.back = !g.back;
+    }
     invade(g, dt);
     return;
   }

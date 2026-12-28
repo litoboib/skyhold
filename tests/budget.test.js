@@ -353,6 +353,8 @@ module.exports = {
         await page.waitForFunction(() => !Object.keys(SQ.standIns).length, null, {
           timeout: 60000,
         });
+      // (Every keeper and fixture too: counted while some were still to come, it passed by luck.)
+      await page.waitForFunction(() => SQ.loaded === SQ.loading);
       const r = await page.evaluate(() => {
         cancelAnimationFrame(TW.raf);
         // (who walks by, and in which clothes, is chance)

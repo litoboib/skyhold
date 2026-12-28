@@ -353,6 +353,7 @@ export function d3Overlay(W, H) {
   }
   hitNumbers(x, t => scr(t.x, 1.3, t.y), 13 * (SET.ts || 1));
   if (last.length) urgentMarks(x, last);
+  if (R.map.daylight) return;
   if (D3.sun) tfxVignette(x, 0, 0, W, H);
   else d3Mood(x, W, H, scr);
 }

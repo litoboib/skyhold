@@ -1,6 +1,7 @@
 // What the panel of the town you walk says: about the place, thing or person your champion has
 // reached (twReach), the list of places to go to, who to walk as, and the notice at a town gate.
 // What its buttons do: js/buttons.js (each system's file answers its own).
+import { roadGate } from './road.js';
 import { t } from './text.js';
 import { BLD } from './buildings.js';
 import { JOB } from './jobtables.js';
@@ -118,7 +119,9 @@ export function twPanel() {
       .join('')}</div>`;
   else if (TW.gate != null && !TW.sel && (!h || h === TW.note?.text)) {
     const gate = t('sbm.gate.' + TW.gate);
-    h = `<span class="sqWalking"><span>${t('walk.barred', { gate })}</span><button class="cta" data-ta="visit" data-tv="place-wild">${t('walk.guild')}</button></span>`;
+    h = roadGate(TW.gate)
+      ? `<span class="sqWalking"><span>${gate}</span><button class="cta" data-ta="road">${t('field.road.set')}</button></span>`
+      : `<span class="sqWalking"><span>${t('walk.barred', { gate })}</span><button class="cta" data-ta="visit" data-tv="place-wild">${t('walk.guild')}</button></span>`;
   }
   // (Filled again while you read it: the list of landmarks stays open, and where you scrolled to.)
   const landmarksOpen = TW.guide && !!el.querySelector('.sqLandmarks[open]');

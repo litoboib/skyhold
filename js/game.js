@@ -304,6 +304,10 @@ import * as m_invview from './invview.js';
 import * as m_brewview from './brewview.js';
 import * as m_packview from './packview.js';
 import * as m_nearby from './nearby.js';
+import * as m_roadtable from './roadtable.js';
+import * as m_roadland from './roadland.js';
+import * as m_road from './road.js';
+import * as m_roadview from './roadview.js';
 import * as m_main from './main.js';
 // The developer panel (source only: scripts/build.js leaves it out of the built game).
 import './dev.js';
@@ -311,6 +315,9 @@ import './dev.js';
 import './pictos.js';
 
 for (const m of [
+  m_roadtable,
+  m_roadland,
+  m_road,
   m_text,
   m_crash,
   m_champions,
@@ -611,6 +618,7 @@ for (const m of [
   m_brewview,
   m_packview,
   m_nearby,
+  m_roadview,
   m_main,
 ])
   for (const k of Object.keys(m))

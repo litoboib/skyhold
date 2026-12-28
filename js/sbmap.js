@@ -4,6 +4,7 @@
 // terrace, every building's outline, the trees, the stalls and the eight building lots. Each of
 // the town's places is a button on it (where js/stonebridgespots.js's placeSpots puts it). The map is
 // larger than the screen: a finger drags it, and it opens on the Great Square.
+import { roadGate, trail } from './road.js';
 import { t } from './text.js';
 import { BLD } from './buildings.js';
 import { S } from './core.js';
@@ -353,7 +354,11 @@ function guardsHtml(/** @type {number} */ n) {
 export function sbMapHtml(how, guards, walkers) {
   const w = Math.round(VIEW.w * VIEW.px),
     h = Math.round(VIEW.h * VIEW.px);
-  return `<div class="sbmv" role="region" aria-label="${t('sbm.aria')}"><div class="sbmap" style="--w:${w}px;aspect-ratio:${w}/${h}">${groundSvg()}${pinsHtml(how)}${guardsHtml(guards)}${walkers}</div></div>`;
+  const [l, tp] = mapPct(...at(trail.gate, 56));
+  const gate = roadGate(trail.gate)
+    ? `<button class="roadGate" style="left:${l}%;top:${tp}%" data-act="road">${t('sbm.gate.' + trail.gate)} · ${t('field.road.set')}</button>`
+    : '';
+  return `<div class="sbmv" role="region" aria-label="${t('sbm.aria')}"><div class="sbmap" style="--w:${w}px;aspect-ratio:${w}/${h}">${groundSvg()}${pinsHtml(how)}${guardsHtml(guards)}${walkers}${gate}</div></div>`;
 }
 
 // Look around on the flat map even when street walking is unavailable.

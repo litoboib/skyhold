@@ -1,0 +1,160 @@
+#roadChart,
+.roadGate,
+#rtop [data-road] {
+  color: #f7e7c8;
+  border: 1px solid #b79658;
+  box-shadow:
+    0 3px 10px #0009,
+    inset 0 0 0 2px #241c13;
+  background: linear-gradient(#484033, #221d19);
+  font:
+    bold 14px Georgia,
+    serif;
+}
+.roadGate {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  z-index: 4;
+  min-height: 45px;
+  padding: 0 14px;
+  white-space: nowrap;
+}
+#rtop:has([data-road]) {
+  pointer-events: auto;
+  padding: 2px 6px;
+  gap: 5px;
+  z-index: 3;
+}
+#rtop [data-road] {
+  min-height: 40px;
+  padding: 0 8px;
+  font-size: 13px;
+}
+#roadChart {
+  width: min(94vw, 900px);
+  height: min(88dvh, 460px);
+  max-height: 94vh;
+  box-sizing: border-box;
+  padding: 10px 16px;
+  background: radial-gradient(ellipse at 45% 48%, #35413b, #1d2526 45%, #131618 80%);
+  outline: 1px solid #78603e;
+  outline-offset: -6px;
+  margin: auto;
+}
+#roadChart[open] {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+}
+#roadChart::backdrop {
+  background: #080909c9;
+}
+#roadChart header,
+#roadChart footer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 0;
+}
+#roadChart header {
+  border-bottom: 1px solid #ad89466b;
+}
+#roadChart h2 {
+  font:
+    bold clamp(18px, 3vw, 27px) Georgia,
+    serif;
+  color: #ffe2a5;
+  flex: 1;
+  margin: 0;
+  text-align: center;
+}
+#roadChart header span {
+  font: small-caps bold 14px Georgia;
+  color: #c7b18b;
+}
+#roadChart button {
+  font-family: Georgia, serif;
+  min-height: 44px;
+  min-width: 44px;
+  color: #ffe4aa;
+  background: linear-gradient(#53442b, #261e17);
+  border: 1px solid #b18c52;
+  font-size: 15px;
+}
+#roadChart header button {
+  font-size: 25px;
+}
+#roadChart section {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  align-items: center;
+}
+#roadChart .roadLine {
+  position: absolute;
+  inset: -20px 0 auto;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: #b9a16d;
+  stroke-width: 1.5;
+  stroke-dasharray: 5 6;
+}
+#roadChart section button {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  align-content: center;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  opacity: 1;
+  filter: none;
+  font-size: clamp(13px, 1.9vw, 18px);
+  color: #9c9689;
+  top: 11%;
+}
+#roadChart section button:nth-child(odd) {
+  top: -11%;
+}
+#roadChart button svg {
+  width: clamp(46px, 14vh, 72px);
+  padding: 8px;
+  box-sizing: border-box;
+  border: 2px double currentColor;
+  border-radius: 50%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  background: #1b2223;
+  box-shadow:
+    0 0 0 4px #131617,
+    0 3px 13px #0009;
+}
+#roadChart section .next {
+  color: #ffda89;
+}
+#roadChart section :is(.here, .reached) {
+  color: #8fefe2;
+}
+#roadChart section button:enabled svg {
+  box-shadow: 0 0 14px #64ffdfab;
+}
+#roadChart small {
+  font: small-caps bold 13px Georgia;
+  letter-spacing: 0.06em;
+}
+#roadChart footer {
+  border-top: 1px solid #ad89466b;
+  font: 14px/1.3 Georgia;
+  color: #dfcfb2;
+}
+#roadChart footer span {
+  flex: 1;
+}
+#roadChart footer button {
+  padding: 0 16px;
+}

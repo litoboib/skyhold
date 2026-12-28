@@ -105,6 +105,8 @@ function dungeonFinish(win) {
   backToWork();
   S.last = win ? 'win' : 'loss';
   openingHome(win && town);
+  // (Before the save: what the words of the end promise is in it.)
+  const bonus = win && rand() < BAG.drop ? raidLoot(1) : '';
   save();
   emit('sound', win ? 'win' : 'lose');
   R.result = [
@@ -123,7 +125,7 @@ function dungeonFinish(win) {
     raidUsedLine(),
     delveLootLine(win),
     win ? t(winPays(L) ? 'raid.next' : 'raid.nextNone', { n: winPays(L) }) : '',
-    win && rand() < BAG.drop ? raidLoot(1) : '',
+    bonus,
     R.saves.length ? t('raid.heroic', { moments: R.saves.slice(0, 3).join(' ') }) : '',
     rm,
   ]
