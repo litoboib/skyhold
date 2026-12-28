@@ -3,9 +3,9 @@
 # phone: the parts and their names are those of the 3D trial (scenes/trial/fight.gd).
 extends CanvasLayer
 
-const ROUNDS := 2  # the whole list so often: a phone grows warm, and is not as fast at the end as at the beginning
-const SETTLE := 4  # pictures that do not count after a change
-const COUNT := 12  # pictures measured for each part, in each round
+var rounds := 2  # the whole list so often: a phone grows warm, and is not as fast at the end as at the beginning
+var settle := 4  # pictures that do not count after a change
+var count := 12  # pictures measured for each part, in each round
 
 # A phone shows no more pictures than its screen has (60, 90 or 120 a second), and one that keeps up would tell the same
 # time for every part: so each is drawn this many times over before it is shown.
@@ -116,11 +116,11 @@ func run() -> void:
 	var took: Array[float] = []
 	took.resize(parts.size())
 	took.fill(0.0)
-	for n in ROUNDS:
+	for n in rounds:
 		for i in parts.size():
-			_text.text = "Speed test: round %d of %d, %d of %d" % [n + 1, ROUNDS, i + 1, parts.size()]
+			_text.text = "Speed test: round %d of %d, %d of %d" % [n + 1, rounds, i + 1, parts.size()]
 			parts[i][1].call(false)
-			took[i] += await _drawn(times) / ROUNDS
+			took[i] += await _drawn(times) / rounds
 			if not is_instance_valid(battle):
 				break
 			parts[i][1].call(true)
@@ -155,12 +155,12 @@ func _close() -> void:
 
 # How long one picture takes now, in milliseconds, each drawn `over` times.
 func _drawn(over: int) -> float:
-	for i in SETTLE:
+	for i in settle:
 		await _picture(over)
 	var t := Time.get_ticks_usec()
-	for i in COUNT:
+	for i in count:
 		await _picture(over)
-	return (Time.get_ticks_usec() - t) / 1000.0 / COUNT / over
+	return (Time.get_ticks_usec() - t) / 1000.0 / count / over
 
 
 func _picture(over: int) -> void:

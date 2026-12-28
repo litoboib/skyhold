@@ -7,6 +7,7 @@ func play() -> void:
 	await fresh()
 	var speed: CanvasLayer = load("res://ui/start/speed.gd").new(g)
 	speed.times = 2  # (slow enough here)
+	speed.count = 3
 	root.add_child(speed)
 	Prefs.trial_go = ["Speed test: tap here, then enter the goblin town", func() -> void: speed.asked = true]
 	g.over = "settings"
