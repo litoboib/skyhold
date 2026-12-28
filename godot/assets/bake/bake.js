@@ -297,6 +297,7 @@ async function bodies() {
       );
     unpack(path.join(OWN, folder), path.join(MADE, folder));
   }
+  await (await import('./crowd.mjs')).crowd(MADE);
   (await import('./split.mjs')).split(MADE);
   for (const dir of fs.readdirSync(MADE, { recursive: true, withFileTypes: true })) {
     if (!dir.isDirectory() || dir.name === 'pics' || dir.name === 'trial') continue;

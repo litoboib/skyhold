@@ -455,3 +455,51 @@ A separate headless sweep moved the camera and light together along a curved pat
 This pass repeated the standing comparisons at all three sizes and timed opening and movement only at 844×390. I did not time a fresh shader cache again, profile a hardware GPU, play beyond level 1 or measure sustained combat. No changes to fighters, lighting quality, game rules or assets.
 
 The follow-up passed `npm run lint`, `npm run types`, `npm run format:check`, Godot core (400/400), files (39/39 plus the death note) and every battle comparison listed above, including the 99,200-step trip.
+
+## Level 1 goblin crowd
+
+Based on `claude/godot-scenes` at `462e98e9`. The 20-goblin group fell from 222,224 to 141,646 triangles (36% less). The entire frame fell from 319,054 to 238,476 (25% less). Draws were unchanged. **No real phone was tested.**
+
+### Measuring the fighters
+
+Godot 4.8 stable, Compatibility renderer, Linux software rendering at 844×390, High, normal 45° battle camera. I staged fixed positions in the battle renderer using the previous seed 11 level 1 recording. This isolates the cost of visible fighters from the AI's choice of path. Three champions stand at y = 780, x = 395, 460 and 525. Each row of five starts at x = 336 in steps of 62. Rows start at y = 600 in steps of 44. The columns are goblin, archer, shaman, powder goblin and knight. All were awake, targeting a champion, and in view. There was no change to the battle rules.
+
+At each stop I measured the frame, then excluded only the goblins' shadow layers and finally their bodies too. The differences include the equipment they carry. Champions and scenery remain in the frame throughout. Each cell is **draws / triangles**.
+
+| Awake | Original bodies | Original shadows | Lighter shadows alone | Final bodies | Final shadows | Whole frame before → after  |
+| ----- | --------------- | ---------------- | --------------------- | ------------ | ------------- | --------------------------- |
+| 5     | 6 / 27,778      | 6 / 27,778       | 6 / 8,750             | 6 / 19,098   | 6 / 8,750     | 43 / 152,374 → 43 / 124,666 |
+| 10    | 12 / 55,556     | 12 / 55,556      | 12 / 17,500           | 12 / 26,536  | 12 / 17,500   | 55 / 207,934 → 55 / 140,858 |
+| 20    | 24 / 111,112    | 24 / 111,112     | 24 / 35,000           | 24 / 76,244  | 24 / 65,402   | 79 / 319,054 → 79 / 238,476 |
+
+The shadow-only experiment kept all bodies original. Its 20-goblin frame used 242,942 triangles. In the final pass eight nearby goblins kept full shadows as well as full bodies. Medium matched High for the crowd counts. Low drew zero shadow triangles and used 44 draws / 131,293 triangles for the full 20-goblin frame.
+
+### Detail, animation and cost
+
+- The bake reads the five unpacked GLBs from the game's packs before texture splitting. It writes compact lists of original corners and new triangles. Godot matches corners by position and UV to recover the original normals, bones and weights even if import reordered vertices. The meshes share the skeleton, paints and animations. Held items keep the same geometry. Each lighter body has 1,998–2,000 triangles and each shadow 1,090–1,100 before equipment.
+- Within 100 map units of a living champion on entry the original model draws both passes. Farther away the shadow is light. The body is light if its projected height is under 42 pixels or more than five live monsters are in sight. At 80 units it returns to full detail and stays full until out of view. The warchief, Granary Troll and champions have no reduced variants.
+- All five types together up close matched the original RGB screenshot exactly. At 81 → 80 → 81 → 79 → 58 units the test goblin including its dagger drew 2,530 → 5,432 → 5,432 → 5,432 → 5,432 body triangles. I saw no distracting jump at normal size. Some distant edges and shadows differ. This is a discrete switch, so it can be seen in a frame comparison.
+- Off-screen animation already defers advances. I kept the existing rate and made the first visible frame catch up immediately. After ten steps out of view an ordinary goblin had 0.45 seconds pending and zero on return. The three crowd counts and screenshots stayed unchanged after that step.
+- Five generated files total **328,584 bytes** before packaging. No new textures. At 20 goblins the renderer reported 15,968,982 → 17,874,690 bytes of buffers (**+1,905,708 bytes**, about 1.82 MiB) with 24,250,401 bytes of textures in both. This is a renderer counter rather than a measurement of phone memory. No mobile export, frame-rate claim or sustained combat test.
+
+### Standing views and limits
+
+Seed 11 recording from `tools/godot-check/scenes/halls.js` on the branch above. Each cell gives draws / triangles, identical before and after. All 27 RGB screenshot pairs matched. The standing script clears enemies at line 41. Changing goblin models cannot lower these counts. I stopped at the fighter changes to preserve the full champions and scenery. The worst view is 19,717 triangles over budget. All 27 meet the 40-draw target and 13 meet both targets. The updated branch adds 408 triangles at Heap B, raising its peak from 99,309 to 99,717 before the crowd changes.
+
+| Spot   | 640×360     | 844×390     | 840×640     |
+| ------ | ----------- | ----------- | ----------- |
+| Ruin A | 36 / 82,083 | 36 / 84,155 | 34 / 80,074 |
+| Ruin B | 28 / 76,970 | 28 / 78,996 | 28 / 74,970 |
+| Tent A | 30 / 71,089 | 33 / 73,724 | 29 / 65,617 |
+| Tent B | 32 / 72,083 | 32 / 88,545 | 31 / 66,666 |
+| Yard A | 29 / 73,233 | 29 / 78,569 | 28 / 65,291 |
+| Yard B | 32 / 88,495 | 32 / 90,566 | 32 / 85,640 |
+| Heap A | 35 / 85,856 | 35 / 87,926 | 31 / 83,822 |
+| Heap B | 32 / 90,105 | 32 / 99,717 | 30 / 81,506 |
+| Hall   | 36 / 78,069 | 38 / 80,074 | 34 / 72,463 |
+
+### Checks
+
+- Godot 4.8 matched JavaScript at every step across town (20 battles, 121,626 steps), stick (3), defense (3), street (3), Mist (5), timed trips (2) and a seven-day trip (70,400 steps). Core matched 400/400 and 10,000 dice. The file checks passed 39/39 plus the death note.
+- Lint, types and formatting passed. The updated base was baked and imported, then the crowd step ran against those packed models. The previous full bake reproduced the same five binaries. The comparison used fixed level 1 recordings for both builds.
+- The separate full `npm test` run was incomplete at handoff. The tax and finds cases hit the 120-second worker timeout under load and both passed unchanged when run individually (63.8 and 87.5 seconds).

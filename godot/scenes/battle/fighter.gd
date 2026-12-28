@@ -16,6 +16,8 @@ var _battle: BattleView
 var _figure: Figure
 var _wears := ""
 var _beast: Beast
+var _detail_set := false
+var _near_party := false
 var _pack := ""
 var _horn: Array[Array] = []  # [what he holds, whether only while he blows his horn]
 var _blow := {}  # the warchief's last: {what, end, heads}  # a monster's own model
@@ -114,7 +116,8 @@ func _monster() -> void:
 		_figure = Figure.new()
 		_figure.mixed = 0.12
 		_lean.add_child(_figure)
-		_figure.setup_own(_pack, Models.rigs()[_pack], float(look.get("tall", CHAMPION)) / CHAMPION, OwnArms.of(_pack).filter(func(a: Dictionary) -> bool: return a.horn == null))
+		var arms := OwnArms.of(_pack).filter(func(a: Dictionary) -> bool: return a.horn == null)
+		_figure.setup_own(_pack, Models.rigs()[_pack], float(look.get("tall", CHAMPION)) / CHAMPION, arms, not boss)
 		for a in OwnArms.of(_pack).filter(func(a: Dictionary) -> bool: return a.horn != null):
 			var paint := Paint.make({picture = a.picture, open = true, glow = Vector3.ONE * 1e-6})
 			var hand := _figure.in_hand(a.hand)
@@ -190,6 +193,35 @@ func _board() -> void:
 			s.add(Shapes.tube(d[0], d[0], d[1], 14), Shapes.hue(d[2]), Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(0, 0, d[3]))), {}, _figure)
 	_shield = m.get_parent()
 	_shield.position = Vector3(0, 0.62, 0.44)
+
+
+## Choose the small copy on entry only. Promote before melee and keep the
+## full copy until out of view, even if the party or the crowd retreats.
+func crowd_detail(crowded: bool) -> void:
+	if not _pack or o.get("boss") or not _figure.has_crowd_mesh():
+		return
+	if not visible:
+		_detail_set = false
+		return
+	# The animation step saw the previous frame's visibility. Pay any
+	# deferred time before the first picture after re-entry.
+	if _owed:
+		_catch_up()
+	if _detail_set and _near_party:
+		return
+	for u: Dictionary in Fray.R.units:
+		if not u.dead and Fray.apart(o, u) <= (80 if _detail_set else 100):
+			_figure.crowd_detail(false, true)
+			_near_party = true
+			_detail_set = true
+			return
+	if not _detail_set:
+		var camera := _battle.camera
+		var foot := camera.unproject_position(position)
+		var head := camera.unproject_position(position + Vector3.UP * float(look.tall))
+		_figure.crowd_detail(crowded or foot.distance_to(head) < 42, false)
+		_near_party = false
+		_detail_set = true
 
 
 ## Moves, turns and lights the figure to match o. dt, gone: seconds of the clock, and of the battle.

@@ -63,6 +63,7 @@ func step(dt: float, gone: float) -> void:
 		f.fade(0.35 if Fray.num(u, "hid") > 0 else (0.45 if heals and not Fray.apart(u, aim.u) < aim.ring.r else 1.0))
 	if _first:
 		_ready_soon(lead, keep)
+	var crowded := Fray.up.size() > 5
 	for g in Fray.lit:
 		var f: Fighter = _all.get(g.get("vid"))
 		if not f:
@@ -71,6 +72,7 @@ func step(dt: float, gone: float) -> void:
 		keep[Fray.id(g)] = true
 		f.step(dt, gone)
 		f.visible = not g.get("risen") and not f.is_gone() and _seen(f.position, light, 1.6 if g.get("boss") else 1.0)
+		f.crowd_detail(crowded)
 	# Now and then: who is out of sight but still there, and who may soon be seen.
 	_wait = (_wait + 1) % 4
 	if not _wait:
