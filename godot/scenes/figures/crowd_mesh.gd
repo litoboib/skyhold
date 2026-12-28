@@ -5,12 +5,26 @@ class_name CrowdMesh
 static var _cache := {}
 
 
+## Whether this kind has them.
+static func has(kind: String) -> bool:
+	return kind != "" and FileAccess.file_exists(_path(kind))
+
+
+## Whether they have been worked out already.
+static func ready(kind: String) -> bool:
+	return _cache.has(kind)
+
+
+static func _path(kind: String) -> String:
+	return Models.MADE + "shared/monsters/" + kind + "-crowd.bin"
+
+
 static func load_for(kind: String, source: Mesh) -> Array:
 	if _cache.has(kind):
 		return _cache[kind]
-	var path := Models.MADE + "shared/monsters/" + kind + "-crowd.bin"
-	if not FileAccess.file_exists(path):
+	if not has(kind):
 		return []
+	var path := _path(kind)
 	var a := source.surface_get_arrays(0)
 	var by_point := {}
 	for i in a[Mesh.ARRAY_VERTEX].size():

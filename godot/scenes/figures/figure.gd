@@ -32,7 +32,6 @@ var _clips := {}
 var _now := ""
 var _copies: Array = []
 var _full: Mesh
-var _shadow: MeshInstance3D
 static var _armed := {}
 var _solid: Array[MeshInstance3D] = []
 var _over := Vector4.ONE  # what tint() and gleam() said last, and to how many paints
@@ -435,33 +434,30 @@ func _finish(casts: bool) -> void:
 		_join(first)
 	var what: Dictionary = _whats[first]
 	what.casts = casts
-	first.layers = Paint.MAIN | Paint.SHADE if casts else Paint.MAIN
+	first.layers = Paint.MAIN | Paint.SHADE if casts and not _copies else Paint.MAIN
 	_paint(first, what)
-	if _copies and casts:
+	if _copies:
 		_full = first.mesh
-		_shadow = MeshInstance3D.new()
-		_shadow.mesh = _copies[0]
-		_shadow.skin = first.skin
-		_shadow.transform = first.transform
-		_shadow.layers = Paint.SHADE
-		_shadow.material_override = first.material_override
-		first.get_parent().add_child(_shadow)
-		_shadow.skeleton = _shadow.get_path_to(bones)
-		_shadow.visible = false
+		first.mesh = _copies[1]
+		if casts:
+			var s := MeshInstance3D.new()
+			s.mesh = _copies[0]
+			s.skin = first.skin
+			s.transform = first.transform
+			s.layers = Paint.SHADE
+			s.material_override = first.material_override  # (it falls apart with the body)
+			first.get_parent().add_child(s)
+			s.skeleton = s.get_path_to(bones)
 	_whats.clear()
 
 
-func has_crowd_mesh() -> bool:
-	return _shadow != null
+func has_light_body() -> bool:
+	return not _copies.is_empty()
 
 
-## Up close the original draws into both views again. Elsewhere even a
-## full-sized body can use a simpler shadow, with the same melt and pose.
-func crowd_detail(small: bool, near_party: bool) -> void:
-	var main := _solid[0]
-	main.mesh = _copies[1] if small else _full
-	main.layers = Paint.MAIN | Paint.SHADE if near_party else Paint.MAIN
-	_shadow.visible = not near_party
+## The body of fewer triangles, or the full one. (The shadow is always a light one.)
+func wear_light_body(on: bool) -> void:
+	_solid[0].mesh = _copies[1] if on else _full
 
 
 func _arm_copies(first: MeshInstance3D) -> void:

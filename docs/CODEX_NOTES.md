@@ -503,3 +503,14 @@ Seed 11 recording from `tools/godot-check/scenes/halls.js` on the branch above. 
 - Godot 4.8 matched JavaScript at every step across town (20 battles, 121,626 steps), stick (3), defense (3), street (3), Mist (5), timed trips (2) and a seven-day trip (70,400 steps). Core matched 400/400 and 10,000 dice. The file checks passed 39/39 plus the death note.
 - Lint, types and formatting passed. The updated base was baked and imported, then the crowd step ran against those packed models. The previous full bake reproduced the same five binaries. The comparison used fixed level 1 recordings for both builds.
 - The separate full `npm test` run was incomplete at handoff. The tax and finds cases hit the 120-second worker timeout under load and both passed unchanged when run individually (63.8 and 87.5 seconds).
+
+### After joining it
+
+Six whole level 1 battles, led as the balance report's person leads them, were played back and counted once a second (2,317 pictures at each size). Near the party nearly every goblin had gone back to its full body and shadow, so the rule above was changed. The shadow is now always the light one. The body is light too, except for the 6 goblins nearest the party within 100 map units (`FULL` in `godot/scenes/battle/fighters.gd`; whoever has the full one keeps it up to 8 and 120).
+
+| Triangles, mean of the heaviest 5% | All full | As first joined | Now            | No full bodies at all |
+| ---------------------------------- | -------- | --------------- | -------------- | --------------------- |
+| 844×390                            | 232,248  | 187,723 (−19%)  | 175,366 (−24%) | 166,415 (−28%)        |
+| 840×640                            | 220,161  | 179,048 (−19%)  | 165,308 (−25%) | 156,530 (−29%)        |
+
+Draws are the same in all four. All light bodies are worked out as the first battle with goblins opens (about 33 ms for the five kinds on the machine used, once while the game is open), so that a kind the warchief calls does not hold up a fight. A goblin that comes back into sight catches up the time it stood still.

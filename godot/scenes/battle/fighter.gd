@@ -16,8 +16,7 @@ var _battle: BattleView
 var _figure: Figure
 var _wears := ""
 var _beast: Beast
-var _detail_set := false
-var _near_party := false
+var light_body := true  ## (if it has one: Fighters says who does not wear it)
 var _pack := ""
 var _horn: Array[Array] = []  # [what he holds, whether only while he blows his horn]
 var _blow := {}  # the warchief's last: {what, end, heads}  # a monster's own model
@@ -195,33 +194,22 @@ func _board() -> void:
 	_shield.position = Vector3(0, 0.62, 0.44)
 
 
-## Choose the small copy on entry only. Promote before melee and keep the
-## full copy until out of view, even if the party or the crowd retreats.
-func crowd_detail(crowded: bool) -> void:
-	if not _pack or o.get("boss") or not _figure.has_crowd_mesh():
-		return
-	if not visible:
-		_detail_set = false
-		return
-	# The animation step saw the previous frame's visibility. Pay any
-	# deferred time before the first picture after re-entry.
-	if _owed:
+## Whether it is on the screen. One that comes back into sight is first given the time it stood still.
+func show_it(on: bool) -> void:
+	if on and not visible and _figure:
 		_catch_up()
-	if _detail_set and _near_party:
-		return
-	for u: Dictionary in Fray.R.units:
-		if not u.dead and Fray.apart(o, u) <= (80 if _detail_set else 100):
-			_figure.crowd_detail(false, true)
-			_near_party = true
-			_detail_set = true
-			return
-	if not _detail_set:
-		var camera := _battle.camera
-		var foot := camera.unproject_position(position)
-		var head := camera.unproject_position(position + Vector3.UP * float(look.tall))
-		_figure.crowd_detail(crowded or foot.distance_to(head) < 42, false)
-		_near_party = false
-		_detail_set = true
+	visible = on
+
+
+## An ordinary goblin has a body of fewer triangles too, for a crowd.
+func has_light_body() -> bool:
+	return _figure != null and _figure.has_light_body()
+
+
+## Whether it wears that one (or the full one).
+func wear_light_body(on: bool) -> void:
+	_figure.wear_light_body(on)
+	light_body = on
 
 
 ## Moves, turns and lights the figure to match o. dt, gone: seconds of the clock, and of the battle.

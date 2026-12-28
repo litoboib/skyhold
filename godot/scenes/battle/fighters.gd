@@ -3,6 +3,9 @@
 class_name Fighters
 extends Node3D
 
+## The nearest goblins to the party that have the full body, if they are this near; the others the light one. Whoever has
+## it keeps it a little longer, so that two do not swap to and fro.
+const FULL := {most = 6, near = 100.0, more = 2, further = 20.0}
 const READY := 400.0  ## monsters this near are built before they can be seen, one in each picture
 
 var _battle: BattleView
@@ -63,7 +66,6 @@ func step(dt: float, gone: float) -> void:
 		f.fade(0.35 if Fray.num(u, "hid") > 0 else (0.45 if heals and not Fray.apart(u, aim.u) < aim.ring.r else 1.0))
 	if _first:
 		_ready_soon(lead, keep)
-	var crowded := Fray.up.size() > 5
 	for g in Fray.lit:
 		var f: Fighter = _all.get(g.get("vid"))
 		if not f:
@@ -71,10 +73,11 @@ func step(dt: float, gone: float) -> void:
 			_first = false
 		keep[Fray.id(g)] = true
 		f.step(dt, gone)
-		f.visible = not g.get("risen") and not f.is_gone() and _seen(f.position, light, 1.6 if g.get("boss") else 1.0)
-		f.crowd_detail(crowded)
+		f.show_it(not g.get("risen") and not f.is_gone() and _seen(f.position, light, 1.6 if g.get("boss") else 1.0))
 	# Now and then: who is out of sight but still there, and who may soon be seen.
 	_wait = (_wait + 1) % 4
+	if _first or not _wait:
+		_bodies()
 	if not _wait:
 		for g: Dictionary in R.gobs:
 			if g.has("vid") and not keep.has(g.vid) and _all.has(g.vid) and not g.get("breach"):
@@ -135,6 +138,42 @@ func _ready_soon(lead: Dictionary, keep: Dictionary) -> void:
 	for g: Dictionary in list:
 		_get_or_make(g, true).visible = false
 		keep[Fray.id(g)] = true
+	if _first and list.any(func(g: Dictionary) -> bool: return CrowdMesh.has(Fray.look_of(g).get("pack", ""))):
+		_ready_kinds()
+
+
+# The warchief may call a kind that is not here yet: every light body is worked out before the first picture, once
+# for as long as the game is open.
+func _ready_kinds() -> void:
+	for kind: Dictionary in Fray.looks().kinds.values():
+		var pack: String = kind.get("look", {}).get("pack", "")
+		if not CrowdMesh.has(pack) or CrowdMesh.ready(pack) or not Models.rigs().has(pack):
+			continue
+		var f := Figure.new()
+		f.setup_own(pack, Models.rigs()[pack], 1, OwnArms.of(pack).filter(func(a: Dictionary) -> bool: return a.horn == null), true)
+		f.free()
+
+
+# Who of the goblins in sight has the full body.
+func _bodies() -> void:
+	var near: Array[Array] = []
+	for f: Fighter in _all.values():
+		if not f.monster or not f.has_light_body():
+			continue
+		var far := INF
+		for u: Dictionary in Fray.R.units if f.visible else []:
+			if not u.dead:
+				far = minf(far, Fray.apart(f.o, u))
+		if far <= FULL.near + (0.0 if f.light_body else FULL.further):
+			near.append([far, f])
+		elif not f.light_body:
+			f.wear_light_body(true)
+	near.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	for i in near.size():
+		var f: Fighter = near[i][1]
+		var on: bool = i < FULL.most or (not f.light_body and i < FULL.most + FULL.more)
+		if on == f.light_body:
+			f.wear_light_body(not on)
 
 
 # The rings on the ground. Where two cross, the nearer lies on top.
