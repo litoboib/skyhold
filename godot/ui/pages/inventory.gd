@@ -48,6 +48,8 @@ func hall() -> Control:
 	var big: Dictionary = state.get("big", {})
 	if big:
 		look_at(stage, big, c)
+	else:
+		Turning.kept = {b = "", yaw = 0.0}  # (put away: the next one is seen from its front)
 	var said: String = state.stats if not big else t("inv.turn") if big.get("item") else ""
 	var feet := K.panel("shade", K.words(said, {size = minf(12, 15 / Iron.ts), mid = true, wrap = false}), [2, 3])
 	feet.visible = said != ""

@@ -396,7 +396,10 @@ func large() -> void:
 	ok("a blade is told with who can hold it", T.t("inv.users", {who = "Brawler, Tank"}) in load("res://ui/real/packs.gd").line(c.inv[1], c))
 	await shot("picture")
 	var R: RefCounted = await set_mist()
+	# (Monsters that come would shut the pack, as they should.)
+	R.gobs.clear()
 	R.mist.gear.append(I.new_item(1.0, "goblin_shield"))
+	await caught_up()
 	g._asked("bar", {k = "pack"})
 	await rest(0.3)
 	g._asked("tab", {k = "found"})
@@ -415,6 +418,13 @@ func turning(page: Control) -> Control:
 		if x.get_script() == load("res://ui/look/turning.gd"):
 			return x
 	return null
+
+
+# After a second in which nothing was drawn (a busy computer) a party in the Mist catches up with the clock, and taps
+# wait until it has.
+func caught_up() -> void:
+	await rest()
+	await until(func() -> bool: return not Trip.catching_up() and g._wait == null)
 
 
 # Its picture as it is drawn now.
@@ -443,6 +453,7 @@ func turns(where: String, page: Control, i: int) -> void:
 	ok("%s: it is drawn, and fills its place (%d%%)" % [where, solid * 1600.0 / before.get_width() / before.get_height()], solid * 16.0 / before.get_width() / before.get_height() > 0.15)
 	var from := it.get_global_rect().get_center()
 	var yaw: float = it.kept.yaw
+	await caught_up()
 	touch(from, true)
 	for n in 10:
 		slide(from + Vector2(8 * (n + 1), 0), Vector2(8, 0))
@@ -460,6 +471,7 @@ func turns(where: String, page: Control, i: int) -> void:
 	var back := page.find_children("*", "BaseButton", true, false).filter(func(b: BaseButton) -> bool: return b.text == "✕" and b.theme_type_variation != "StopButton")
 	await press_at((back[0] as Control).get_global_rect().get_center())
 	await rest(0.3)
+	ok("%s: put away, the next is seen from its front" % where, load("res://ui/look/turning.gd").kept.yaw == 0.0)
 	ok("%s: ✕ puts it away, and the page stays" % where, is_instance_valid(page) and page.is_inside_tree() and turning(page) == null and not page.state.get("big"))
 
 
