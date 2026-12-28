@@ -50,6 +50,7 @@ export function raidLoopStart(o) {
         if (saveOwed()) setTimeout(save);
       }
     }
+    if ((R.road || R.roadTown) && !R.over && R.t - (R.savedAt ?? 0) >= 2) save();
     // Read back at most one portrait before submitting more 3D work. Leave
     // the opening frames free for the map and controls, even if art loads late.
     if (openingFrames > 0) openingFrames--;

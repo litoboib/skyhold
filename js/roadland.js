@@ -40,7 +40,12 @@ export function roadLand(seed, i, layout = ROAD_LAYOUTS[ROADS.goblins.areas[i]])
           return;
         }
         const foes = packs[k];
-        if (!foes?.length || foes.some(id => !Object.hasOwn(MONSTER, id)))
+        if (
+          !/^[a-z]$/.test(k) ||
+          !Array.isArray(foes) ||
+          !foes.length ||
+          foes.some(id => !Object.hasOwn(MONSTER, id))
+        )
           throw Error('road.pack:' + k);
         camps.push({
           ...p,

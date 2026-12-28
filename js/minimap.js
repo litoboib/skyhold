@@ -172,6 +172,18 @@ export function miniDraw() {
     s.fillRect(X(m.divide), 0, w * 9, h);
   }
   s.strokeStyle = MAP.trail;
+  if (R.road) {
+    for (const p of m.tiles) {
+      s.fillStyle = MAP.trail;
+      s.fillRect(X(p.x - 50), Y(p.y - 50), 100 * sc, 100 * sc);
+    }
+    for (const p of [m.circle, m.exit, m.entrance]) {
+      s.fillStyle = p === m.circle ? '#41ffdf' : '#ffe68c';
+      s.beginPath();
+      s.arc(X(p.x), Y(p.y), 6, 0, 7);
+      s.fill();
+    }
+  }
   s.lineWidth = MAP.road * sc;
   s.lineJoin = s.lineCap = 'round';
   for (const road of [m.road, m.eastRoad]) {

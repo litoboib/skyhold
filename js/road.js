@@ -2,8 +2,10 @@
 // Only the seed and changes to the instance are saved.
 import { rand, S, RUN, save } from './core.js';
 import { ROADS } from './roadtable.js';
+import { DCELL } from './delvewalk.js';
 import { previewOption } from './platform.js';
 import { R, rdist, startTown, raidForget, raidClose, showBattle } from './raid.js';
+import { roadLand } from './roadland.js';
 import { levelMap } from './raidmap.js';
 import { RAID } from './dungeons.js';
 import { PARTY_MAX } from './champions.js';
@@ -18,7 +20,6 @@ export const trail = ROADS.goblins;
 export const roadEnabled = () => previewOption('road') === 'goblins';
 export const roadGate = deg => deg === trail.gate && roadEnabled() && !S.opening;
 export const roadName = i => t('road.' + trail.points[i]);
-import { roadLand } from './roadland.js';
 const last = () => trail.areas.length - 1;
 export const roadOpen = i => !!S.road?.circles.includes(i) && (i <= last() || trail.repeatTown);
 export const roadReady = () =>
@@ -38,6 +39,7 @@ export const roadNear = p => !!R?.road && !R.lead.dead && rdist(R.lead, p) < 68;
 
 function start(i, seed, at, /** @type {any[]} */ carry = []) {
   const map = roadLand(seed, i);
+  if (S.road) S.road.reached = Math.max(S.road.reached ?? -1, i);
   if (at) map.start = map[at];
   startTown(1, false, { map, road: { i, seed }, carry });
   R.msg = roadName(i);
@@ -45,7 +47,7 @@ function start(i, seed, at, /** @type {any[]} */ carry = []) {
 }
 export function roadSetOut(i = -1) {
   if (S.road?.run) return roadResume();
-  if (!roadReady() || (i !== -1 && !roadOpen(i))) return false;
+  if (!Number.isInteger(i) || !roadReady() || (i !== -1 && !roadOpen(i))) return false;
   S.road ??= { circles: [] };
   leaveJobs(S.champs.map(c => c.name));
   start(
@@ -90,6 +92,7 @@ export function roadTravel(home = false) {
     emit('raid:close');
     raidForget();
     if (i === last()) {
+      if (S.road) S.road.reached = i + 1;
       startTown(1, false, { carry, roadTown: true });
       save();
     } else start(i + 1, seed, '', carry);
@@ -147,8 +150,8 @@ export function roadResume() {
     save();
     return false;
   }
-  const cols = Math.ceil(map.w / 30),
-    rows = Math.ceil(map.h / 30),
+  const cols = Math.ceil(map.w / DCELL),
+    rows = Math.ceil(map.h / DCELL),
     seen = new Uint8Array(cols * rows);
   for (const j of r.seen) seen[j] = 1;
   leaveJobs(r.units.filter(u => !u.dead).map(u => u.name));

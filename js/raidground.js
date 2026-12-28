@@ -7,6 +7,7 @@ import { R, raidRng } from './raid.js';
 // Open ground: the scorched town (or old bare-rock levels) with its road and plazas.
 export function raidGround(x, ox, oy, V, vh, vis) {
   const m = R.map;
+  if (R.road) return roadFloor(x, m, ox, oy, V, vh, vis);
   if (!m.divide) return paintRegion(x, ox, oy, V, vh, vis, R.mist?.region === 'frost', m.road);
   for (const frost of [false, true]) {
     if (frost ? ox + V <= m.divide : ox >= m.divide) continue; // (that half is off the screen)
@@ -318,4 +319,53 @@ export function raidDrawDefense(x, vis) {
     x.fillStyle = '#ffd98a';
     x.fillRect(h.x - 6, h.y - 4, 12, 10);
   });
+}
+
+// The designer's test sheet. The same paint goes under the 3D figures and on the flat map.
+function roadFloor(x, m, ox, oy, V, vh, vis) {
+  x.save();
+  x.fillStyle = '#374637';
+  x.fillRect(ox, oy, V, vh);
+  for (const p of m.patches) {
+    if (!vis(p.x, p.y, p.r)) continue;
+    x.fillStyle = p.d < 0.5 ? '#1f342a77' : '#7d794d55';
+    x.beginPath();
+    x.ellipse(p.x, p.y, p.r, p.r * 0.55, 0, 0, 7);
+    x.fill();
+  }
+  for (const p of m.tiles) {
+    x.fillStyle = '#766447';
+    x.fillRect(p.x - 50, p.y - 50, 100, 100);
+    for (let j = -1; j < 2; j++) {
+      x.fillStyle = '#907757';
+      x.fillRect(p.x - 45, p.y + 32 * j - 14, 90, 28);
+    }
+  }
+  for (const p of m.walls) {
+    x.fillStyle = '#191d1b';
+    x.fillRect(p.x - 50, p.y - 50, 100, 100);
+    x.fillStyle = '#77756c';
+    x.fillRect(p.x - 47, p.y - 47, 94, 94);
+  }
+  for (const p of [m.circle, m.entrance, m.exit]) {
+    x.strokeStyle = p === m.circle ? '#83fff3' : '#ffe69f';
+    x.lineWidth = 5;
+    x.beginPath();
+    x.arc(p.x, p.y, 55, 0, 7);
+    x.stroke();
+    x.beginPath();
+    x.arc(p.x, p.y, 44, 0, 7);
+    x.stroke();
+    const d = p === m.entrance ? 1 : -1;
+    x.beginPath();
+    x.moveTo(p.x - 21, p.y);
+    x.lineTo(p.x, p.y - 23 * d);
+    x.lineTo(p.x + 21, p.y);
+    if (p === m.circle) {
+      x.lineTo(p.x, p.y + 23);
+      x.closePath();
+    }
+    x.stroke();
+  }
+  x.restore();
 }

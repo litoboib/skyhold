@@ -67,6 +67,13 @@ export function d3Town() {
   heath.rotation.x = -Math.PI / 2;
   heath.position.set((m.w * T3S) / 2, -0.03, (m.h * T3S) / 2);
   D3.scene.add(heath);
+  if (D3.R.road) {
+    const wall = t3Batch();
+    for (const p of m.walls)
+      wall.add('wall-fortified', p.x * T3S, 0, p.y * T3S, 0, [100 * T3S, 1, 100 * T3S]);
+    if (m.walls.length) D3.scene.add(d3FogAll(wall.done(), true));
+    return;
+  }
   if (D3.R.mist) {
     const frost = D3.R.mist.region === 'frost';
     const woods = t3Batch(),

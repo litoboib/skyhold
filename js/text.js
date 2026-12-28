@@ -4,6 +4,26 @@
 // data-t-label (their aria-label), filled in by applyText() when the game starts.
 // Names and descriptions still live with their data (buildings, gear, monsters, skills, zones).
 export const TEXT = {
+  'road.set': 'Set out',
+  'road.path': 'Road to the goblin town',
+  'road.map': 'Road map',
+  'road.home': 'Go home',
+  'road.go': 'Enter {name}',
+  'road.close': 'Close',
+  'road.next': 'Next',
+  'road.here': 'Here',
+  'road.reached': 'Reached',
+  'road.unknown': 'Unknown',
+  'road.travel': 'Travel',
+  'road.lock': 'Wait for calm',
+  'road.guide': 'Follow the trail north. Step into a blue circle to link it to the gate.',
+  'road.jump': 'Choose a lit circle to travel there, or set out on foot.',
+  'road.walk': 'Walk to circle',
+  'road.exit': 'Walk to exit',
+  'road.need': 'Choose a party in town first.',
+  'road.gate': 'Take the road from the South Gate.',
+  'road.townHint': 'The goblin town lies beyond War Camp. Take the road south from the fountain.',
+
   'road.fields': 'Near Fields',
   'road.woods': 'Goblin Woods',
   'road.plains': 'Goblin Plains',
