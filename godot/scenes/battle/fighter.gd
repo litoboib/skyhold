@@ -32,6 +32,7 @@ var _now := "idle"
 var _struck: Variant = null
 var _busy := 0.0
 var _swing := 0.0
+var _until := 0.0  # until when their feet are planted for that blow (STAND in rules/battle/freeshot.gd; 0: they are not)
 var _style := ""
 var _prayer: Variant = null
 var _owed := 0.0
@@ -443,6 +444,10 @@ func _act(moved: float, gone: float) -> void:
 		_struck = o.lgAt
 		_style = _way_to_strike()
 		_busy = {thrust = 0.28, chop = 0.6}.get(_style, 0.45)
+		_until = Fray.num(o, "stand") if Fray.num(o, "stand") > Fray.R.t else 0.0
+		# (Between two steps the whole blow fits into the time they stand.)
+		if _until and _now in ["walk", "run"]:
+			_busy = _until - Fray.R.t
 		_swing = _busy
 		var far: bool = Fray.num(o, "rng") > 0 if monster else o.get("beh") in ["ranged", "healer"] or Fray.yes(o.get("rw"))
 		want = "shoot" if far else "attack"
@@ -450,7 +455,11 @@ func _act(moved: float, gone: float) -> void:
 		again = true
 	else:
 		_busy -= gone
-		if _busy > 0:
+		# (Their feet are free again: off they go. Until they do, they stay as the blow left them for a moment.)
+		if _until and moved > 0.05 and Fray.R.t >= _until:
+			_busy = 0
+			_until = 0
+		if _busy > 0 or (_until and moved <= 0.05 and Fray.R.t < _until + 0.1):
 			speed = 0.45 / _swing
 		elif monster:
 			want = "walk" if moved > 0.05 else "idle"

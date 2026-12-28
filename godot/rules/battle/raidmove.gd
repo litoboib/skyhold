@@ -60,6 +60,9 @@ static func raid_move_to(o: F.Body, tx: float, ty: float, spd: float, dt: float)
 	var R := F.R
 	if o.snared > 0 or GoblinTricks.held_fast(o):
 		return false
+	# (Their feet planted for a blow: freeshot.gd. A dash is stronger than that.)
+	if o.stand > R.t and not o.dash:
+		return false
 	var hero := not o.c.is_empty() and not o.clone
 	if hero and R.mist and Pack.load_info(R).heavy:
 		spd *= 0.85

@@ -1,7 +1,8 @@
 ## The attack button (js/freeshot.js). The leader who shoots (an Archer, a Mage, a Necromancer) shoots while it is held,
 ## and only then: at what the party is fighting (party_foe), or with nothing awake in reach the way they faced as it went
 ## down. Anyone else's button is as much theirs to aim: a swing in front of whoever fights hand to hand, a shot from a
-## healer, with a monster near or none. A press never sends anybody at a monster.
+## healer, with a monster near or none. A press never sends anybody at a monster. Each shot or swing it asks for plants
+## their feet for STAND seconds; then a held stick walks them on until the next one. A dash is free.
 extends RefCounted
 
 const F := preload("res://rules/battle/fight.gd")
@@ -16,6 +17,7 @@ const RaidHeals := preload("res://rules/battle/raidheals.gd")
 const RaidHits := preload("res://rules/battle/raidhits.gd")
 const RaidMove := preload("res://rules/battle/raidmove.gd")
 const RaidSkills := preload("res://rules/battle/raidskills.gd")
+const STAND := 0.35  # seconds they stand still for a shot or a swing the button asked for
 const SHOT_WIDE := 14.0  # how far from the shot's line a monster's middle may be, and still be hit
 const SWING := {
 	reach = 26.0,  # as far as their ordinary blows (and wider for a boss)
@@ -163,13 +165,14 @@ static func own_aim(u: F.Body, fighting: bool, dt: float) -> bool:
 	# (Not once more after the thumb has lifted and its one shot is paid.)
 	if f and (f.held or f.owed) and not u.cast and u.cd <= 0:
 		_shoot(u, f.a)
+		u.stand = R.t + STAND
 		f.owed = false
 	if f and not f.held and not f.owed:
 		R.fire = null
 	# A spell under way, an order, or no fight: as before.
 	if u.cast or u.order or not fighting:
 		return false
-	var walks := R.dest != null
+	var walks := R.dest != null and not u.stand > R.t
 	Delve.delve_unit(u, [], [], true, dt)
 	# (They keep looking down their aim while they walk.)
 	if R.fire:
@@ -252,6 +255,9 @@ static func _hand_step(u: F.Body, fighting: bool, dt: float) -> bool:
 				_shoot(u, a)
 			else:
 				_swing(u, a)
+		# (Not for a blow they strike unasked while the player leads them away.)
+		if asked:
+			u.stand = R.t + STAND
 		if f:
 			f.owed = false
 	if f and not f.held and not f.owed:

@@ -84,6 +84,7 @@ class Body:
 	var evadeUntil := 0.0
 	var readyStep := 0.0
 	var steady := 0.0
+	var stand := 0.0  # until when their feet are planted for a blow
 	var saved := false
 	var hits := 0.0
 	var foe := ""  # what felled them

@@ -7,8 +7,11 @@ const fs = require('fs'),
 const ROOT = path.join(__dirname, '../../..');
 // [which battles, which of them (as in battles.js), file, what stands there, what is put in its place]
 const FAULTS = [
+  ['stick', 24, 'raidmove', 'if o.stand > R.t and not o.dash:', 'if o.stand > R.t:'],
+  ['town', 8, 'freeshot', 'const STAND := 0.35', 'const STAND := 0.36'],
+  ['stick', 24, 'freeshot', '\t\tif asked:\n\t\t\tu.stand', '\t\tif true:\n\t\t\tu.stand'],
   ['town', 40, 'raidhits', 'Dice.rand() < kind.hoard.p', 'Dice.rand() < kind.hoard.p * 0.8'],
-  ['stick', '1 first=54', 'stick', 'ambush or R.lead.dead or', 'ambush or'],
+  ['stick', '60 first=60', 'stick', 'ambush or R.lead.dead or', 'ambush or'],
   ['town', 24, 'raid', 'mist != null or first else', 'mist != null else'],
   ['town', 40, 'raidhits', 'if g.called or (', 'if ('],
   ['town', 24, 'raidhits', 'got.size() < kind.get("pieces", 0.0)', 'got.size() < 1'],
@@ -42,7 +45,7 @@ const FAULTS = [
   ['defense', 40, 'burial', 'if bond.v >= 30:', 'if bond.v > 40:'],
   ['street', 20, 'openingstreet', 'cap.warned = false', 'pass'],
   ['mist', '3 most=5000', 'mistfoes', 'const EDGE := 20.0', 'const EDGE := 21.0'],
-  ['mist', '1 first=1', 'mist', 'Tables.TRIP.hunger * dt', 'Tables.TRIP.hunger * 1.01 * dt'],
+  ['mist', '1 first=5', 'mist', 'Tables.TRIP.hunger * dt', 'Tables.TRIP.hunger * 1.01 * dt'],
   ['mist', '1 first=21', 'findwait', 'if fight and m.get("ask"):', 'if false:'],
   ['mist', '3 most=5000', 'camping', '1.4 if m.region == "frost"', '1.41 if m.region == "frost"'],
 ];
