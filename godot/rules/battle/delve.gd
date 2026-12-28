@@ -13,6 +13,7 @@ const Hooks := preload("res://rules/core/hooks.gd")
 const Text := preload("res://rules/core/text.gd")
 const Inventory := preload("res://rules/core/inventory.gd")
 const DelveWalk := preload("res://rules/battle/delvewalk.gd")
+const FightStand := preload("res://rules/battle/fightstand.gd")
 const FindLast := preload("res://rules/battle/findlast.gd")
 const Follow := preload("res://rules/battle/follow.gd")
 const RaidFight := preload("res://rules/battle/raidfight.gd")
@@ -386,18 +387,20 @@ static func delve_slot(u: F.Body, alive: Array) -> Dictionary:
 
 ## A champion without their own orders. Returns false to let the fighting code take over: engaged champions anywhere,
 ## holding ones within their leash.
-static func delve_unit(u: F.Body, _aggro: Array, alive: Array, fighting: bool, dt: float) -> bool:
+static func delve_unit(u: F.Body, aggro: Array, alive: Array, fighting: bool, dt: float) -> bool:
 	var R := F.R
 	var L := R.lead
 	if fighting:
 		u.go = 0.0  # (follow.gd: they set off afresh once it is over)
 	else:
 		u.post = null
+		u.led = false  # (walked about in this fight: fightstand.gd, behind)
 	if fighting and u.stance == "engage" and not (u == L and R.dest):
 		return false
 	var home: Dictionary
 	if u == L:
 		if R.dest:
+			u.led = fighting
 			if RaidMove.raid_move_to(u, R.dest.x, R.dest.y, R.pace, dt):
 				R.came = R.dest  # (there, not called off: a held thumb goes on)
 				R.dest = null
@@ -412,6 +415,12 @@ static func delve_unit(u: F.Body, _aggro: Array, alive: Array, fighting: bool, d
 		return true
 	else:
 		home = delve_slot(u, alive)
+		# Shooters and healers fight on while the leader is walked about, and leave the party's shape where it would
+		# have them in front of the tank.
+		var back: Variant = FightStand.behind(u, home, aggro, alive) if u.beh == "ranged" or u.beh == "healer" else null
+		if back and F.rdist(u, L) < Tables.RAID.stand.left:
+			u.tether = back
+			return false
 	u.tether = home  # (their leash's end, in a fight: fightstand.gd)
 	var far := F.rdist(u, home)
 	# On the move, keep up. Holding, a champion fights with their usual sense (the tank protects, the wounded fall back,

@@ -101,6 +101,7 @@ class Body:
 	var post: Variant = null
 	var from: Variant = null
 	var tether: Variant = null
+	var led := false  # walked about by the player in this fight
 	var fights: Body = null
 	var foughtAt := -9.0
 	var notice := 0.0

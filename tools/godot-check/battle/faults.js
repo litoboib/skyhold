@@ -7,6 +7,9 @@ const fs = require('fs'),
 const ROOT = path.join(__dirname, '../../..');
 // [which battles, which of them (as in battles.js), file, what stands there, what is put in its place]
 const FAULTS = [
+  ['stick', 8, 'fightstand', 'F.rdist(g, p) < aggro + K.clear)', 'F.rdist(g, p) < aggro * 0.5)'],
+  ['stick', 8, 'delve', '\t\t\tu.led = fighting\n', ''],
+  ['stick', 8, 'delve', 'F.rdist(u, L) < Tables.RAID.stand.left', 'F.rdist(u, L) < 60'],
   ['stick', 24, 'raidmove', 'if o.stand > R.t and not o.dash:', 'if o.stand > R.t:'],
   ['town', 8, 'freeshot', 'const STAND := 0.35', 'const STAND := 0.36'],
   ['stick', 24, 'freeshot', '\t\tif asked:\n\t\t\tu.stand', '\t\tif true:\n\t\t\tu.stand'],
@@ -46,7 +49,7 @@ const FAULTS = [
   ['street', 20, 'openingstreet', 'cap.warned = false', 'pass'],
   ['mist', '3 most=5000', 'mistfoes', 'const EDGE := 20.0', 'const EDGE := 21.0'],
   ['mist', '1 first=5', 'mist', 'Tables.TRIP.hunger * dt', 'Tables.TRIP.hunger * 1.01 * dt'],
-  ['mist', '1 first=21', 'findwait', 'if fight and m.get("ask"):', 'if false:'],
+  ['mist', '1 first=53', 'findwait', 'if fight and m.get("ask"):', 'if false:'],
   ['mist', '3 most=5000', 'camping', '1.4 if m.region == "frost"', '1.41 if m.region == "frost"'],
 ];
 const DIR = path.join(ROOT, 'dist/godot-check/faulty');

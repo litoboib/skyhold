@@ -146,6 +146,42 @@ static func _way_round(u: F.Body, foes: Array, t: Variant, nd: float, room: floa
 	return _way_round(u, foes, t, nd, 0) if room else null
 
 
+## Where one who shoots, casts or heals fights from when the party's shape (home: their place in it) will not do, because
+## the player walks the leader about in the fight, or did (led) and the place is now in front: behind whoever holds the
+## front (the tank, else the leader), on the side away from the monsters, or nearer where a wall is in the way (the owner,
+## 28 December 2026). Null when their place in the shape will do, or there is nobody to stand behind.
+static func behind(u: F.Body, home: Variant, foes: Array, alive: Array) -> Variant:
+	var R := F.R
+	var front: F.Body = F.first(alive, func(o: F.Body) -> bool: return o != u and o.beh == "tank")
+	if not front and R.lead != u:
+		front = R.lead
+	if not front or foes.is_empty():
+		return null
+	var mid := {x = 0.0, y = 0.0}
+	for g: F.Body in foes:
+		mid.x += g.x
+		mid.y += g.y
+	mid.x /= foes.size()
+	mid.y /= foes.size()
+	if not R.dest and not (R.lead.led and F.rdist(home, mid) < F.rdist(front, mid)):
+		return null
+	var a := Num.at2(front.y - mid.y, front.x - mid.x)
+	var far: float = K.reach[u.beh]
+	var hand := -1.0 if u.beh == "healer" else 1.0
+	var aggro: float = Tables.RAID.aggroR
+	var quiet := R.gobs.filter(
+		func(g: F.Body) -> bool: return not g.dead and not g.aggro and F.rdist(g, front) < far + 2 * aggro
+	)
+	# (Straight back first, then to either hand; never where they would wake a sleeping monster.)
+	for k: float in [1.0, 0.75, 0.5]:
+		for turn: float in K.behind:
+			var w := a + turn * hand
+			var p := {x = front.x + Num.cs(w) * far * k, y = front.y + Num.sn(w) * far * k}
+			if _free(front, p) and not quiet.any(func(g: F.Body) -> bool: return F.rdist(g, p) < aggro + K.clear):
+				return p
+	return null
+
+
 ## Champion u shoots, casts or heals from behind the fighters. spot: where the party's shape would have them; near: the
 ## nearest monster, nd away; stay: they are fine where they are. Gives back 'kite' while they give ground, else 'back'.
 static func stand_back(
