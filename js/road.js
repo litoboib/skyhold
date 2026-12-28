@@ -1,0 +1,166 @@
+// One expedition, with permanent circles and a fresh layout on the next departure.
+// Only the seed and changes to the instance are saved.
+import { rand, S, RUN, save } from './core.js';
+import { ROADS } from './roadtable.js';
+import { previewOption } from './platform.js';
+import { R, rdist, startTown, raidForget, raidClose, showBattle } from './raid.js';
+import { levelMap } from './raidmap.js';
+import { RAID } from './dungeons.js';
+import { PARTY_MAX } from './champions.js';
+import { isOut } from './wildgate.js';
+import { leaveJobs, backToWork } from './posts.js';
+import { bury, fellHow } from './burial.js';
+import { packTrip, unpackTrip } from './mistpack.js';
+import { on, emit } from './hooks.js';
+import { t } from './text.js';
+
+export const trail = ROADS.goblins;
+export const roadEnabled = () => previewOption('road') === 'goblins';
+export const roadGate = deg => deg === trail.gate && roadEnabled() && !S.opening;
+export const roadName = i => t('road.' + trail.points[i]);
+import { roadLand } from './roadland.js';
+const last = () => trail.areas.length - 1;
+export const roadOpen = i => !!S.road?.circles.includes(i) && (i <= last() || trail.repeatTown);
+export const roadReady = () =>
+  roadEnabled() &&
+  !RUN.busy &&
+  !S.opening &&
+  !!S.champs.length &&
+  S.champs.length <= PARTY_MAX &&
+  !S.champs.some(c => isOut(c.name));
+export const roadCalm = () =>
+  !!R?.road &&
+  !R.over &&
+  R.units.some(u => !u.dead) &&
+  !R.gobs.some(g => !g.dead && g.aggro) &&
+  R.units.every(u => u.dead || (u.calm ?? RAID.calm) >= RAID.calm);
+export const roadNear = p => !!R?.road && !R.lead.dead && rdist(R.lead, p) < 68;
+
+function start(i, seed, at, /** @type {any[]} */ carry = []) {
+  const map = roadLand(seed, i);
+  if (at) map.start = map[at];
+  startTown(1, false, { map, road: { i, seed }, carry });
+  R.msg = roadName(i);
+  save();
+}
+export function roadSetOut(i = -1) {
+  if (S.road?.run) return roadResume();
+  if (!roadReady() || (i !== -1 && !roadOpen(i))) return false;
+  S.road ??= { circles: [] };
+  leaveJobs(S.champs.map(c => c.name));
+  start(
+    Math.max(0, Math.min(last(), i)),
+    Math.floor(rand() * 0x7fffffff),
+    i < 0 ? '' : i > last() ? 'exit' : 'circle',
+  );
+  return true;
+}
+function fallen() {
+  const dead = R.units.filter(u => u.dead);
+  bury(
+    dead.map(u => u.c),
+    c =>
+      fellHow(
+        R,
+        dead.find(u => u.name === c.name),
+      ),
+  );
+}
+export function roadTravel(home = false) {
+  if (!roadCalm() || RUN.closed) return false;
+  const { i, seed } = R.road;
+  if (
+    home
+      ? !roadNear(R.map.circle) &&
+        !roadNear(R.map.entrance) &&
+        !(i === last() && roadNear(R.map.exit))
+      : !roadNear(R.map.exit)
+  )
+    return false;
+  fallen();
+  const carry = R.units.filter(u => !u.dead);
+  RUN.busy = false;
+  if (home) {
+    delete S.road?.run;
+    R.over = true;
+    backToWork();
+    save();
+    raidClose();
+  } else {
+    emit('raid:close');
+    raidForget();
+    if (i === last()) {
+      startTown(1, false, { carry, roadTown: true });
+      save();
+    } else start(i + 1, seed, '', carry);
+  }
+  return true;
+}
+export function roadStep() {
+  const { i } = R.road;
+  if (R.units.every(u => u.dead)) {
+    fallen();
+    R.over = true;
+    RUN.busy = false;
+    R.result = t('road.loss');
+    backToWork();
+    save();
+    emit('raid:hud', true);
+    return;
+  }
+  const state = S.road;
+  if (!state) return;
+  const n = roadNear(R.map.circle) ? i : i === last() && roadNear(R.map.exit) ? i + 1 : -1;
+  if (n >= 0 && roadCalm() && !state.circles.includes(n)) {
+    state.circles.push(n);
+    R.msg = t('road.open', { name: roadName(n) });
+    R.msgT = 4;
+    save();
+  }
+}
+// Save the moving actors (including live references, as on a Mist trip), never terrain or fog grids.
+on('save:prepare', () => {
+  if (!S.road || (!R?.road && !R?.roadTown)) return;
+  if (R.over) return void delete S.road.run;
+  const { map, fog, ...run } = R;
+  run.start = map.start;
+  run.freed = map.camps.map(k => k.freed);
+  run.open = map.chests.map(c => c.open);
+  run.seen = Array.from(fog.seen, (v, j) => (v ? j : -1)).filter(j => j >= 0);
+  S.road.run = packTrip(run);
+  R.savedAt = R.t;
+});
+export function roadResume() {
+  if (!roadEnabled() || !S.road?.run || RUN.busy) return false;
+  const r = unpackTrip(S.road.run);
+  const map = r.road ? roadLand(r.road.seed, r.road.i) : levelMap(1);
+  if (r.start) map.start = r.start;
+  map.camps.forEach((k, j) => (k.freed = r.freed[j]));
+  map.chests.forEach((c, j) => (c.open = r.open[j]));
+  for (const u of r.units) {
+    const own = S.champs.find(c => c.name === u.name && c.id === u.c.id);
+    if (!own || isOut(u.name)) u.dead = true;
+    else u.c = own;
+  }
+  if (!r.units.some(u => !u.dead)) {
+    delete S.road.run;
+    save();
+    return false;
+  }
+  const cols = Math.ceil(map.w / 30),
+    rows = Math.ceil(map.h / 30),
+    seen = new Uint8Array(cols * rows);
+  for (const j of r.seen) seen[j] = 1;
+  leaveJobs(r.units.filter(u => !u.dead).map(u => u.name));
+  showBattle({
+    ...r,
+    map,
+    fog: { cols, rows, seen, vis: new Uint8Array(seen.length), t: 0 },
+    fx: [],
+    txt: [],
+    last: 0,
+    sel: null,
+    info: null,
+  });
+  return true;
+}

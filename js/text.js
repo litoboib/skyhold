@@ -4,6 +4,15 @@
 // data-t-label (their aria-label), filled in by applyText() when the game starts.
 // Names and descriptions still live with their data (buildings, gear, monsters, skills, zones).
 export const TEXT = {
+  'road.fields': 'Near Fields',
+  'road.woods': 'Goblin Woods',
+  'road.plains': 'Goblin Plains',
+  'road.war': 'War Camp',
+  'road.town': 'Goblin town',
+  'road.scout': 'Scouts',
+  'road.loss': 'The party fell on the road.',
+  'road.open': 'Travel circle opened · {name}',
+
   'field.over': 'Pack too heavy',
   'field.full': 'Pack full · Make room and return to this site.',
   'field.noGear': 'No room for {name} · gear left behind',

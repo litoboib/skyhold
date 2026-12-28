@@ -204,6 +204,11 @@ import { byItself } from './tripmind.js';
 import { DCELL, dClear, dPath, dSnap, dWalk } from './delvewalk.js';
 function delveChest(c) {
   c.open = true;
+  if (R.road) {
+    raidToast(t('raid.chestEmpty'));
+    save();
+    return;
+  }
   if (R.mist) {
     const said = gatherMist(R, c);
     // (A full pack is told of once at each site: a party that walks round it hears no more of it.)
