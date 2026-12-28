@@ -42,6 +42,19 @@ func play() -> void:
 	ok("all five kinds: %s" % count, count.size() == 5)
 	ok("nothing solid where they walk: %.0f over at the most %s" % [worst, what], worst <= REACH)
 	ok("nothing on the road, by a chest or in a fire: %s" % [near], near.is_empty())
+	# The speed test's switch: gone with it, and back again.
+	var dots: Array[int] = []
+	RenderingServer.render_loop_enabled = true
+	for leave: bool in [false, true, false]:
+		view.scenery.things_off = leave
+		for i in 4:
+			await RenderingServer.frame_post_draw
+		var n := 0
+		for group: RefCounted in view.goblins._groups:
+			n += group.body.visible_instance_count if group.thin else 0
+		dots.append(n)
+	RenderingServer.render_loop_enabled = false
+	ok("the switch leaves them out and brings them back: %s in view" % [dots], dots[0] > 0 and dots[1] == 0 and dots[2] == dots[0])
 	Dice.seed_with("things")
 	var first := Dice.rand()
 	Dice.seed_with("things")

@@ -15,6 +15,7 @@ var fires: Array
 ## same with the ground beside it. A yard is closed ground, but open to the eye: whoever has seen any of `round` has seen
 ## all of it (battle.gd).
 var yards: Array[Dictionary] = []
+var bare := false  ## without what the scenery has added (more)
 var _battle: BattleView
 var _shadows := false
 var _last_source := Vector3.INF
@@ -261,7 +262,7 @@ func step(source: Vector3, axis: Vector3, angle: float) -> void:
 	for group in _groups:
 		var seen := 0
 		var shadows := 0
-		for i in range(0, group.places.size(), 2 if group.thin and Quality.sparse() else 1):
+		for i in range(0, 0 if bare and group.thin else group.places.size(), 2 if group.thin and Quality.sparse() else 1):
 			var ball := group.balls[i]
 			if ball.dot(left) > ends.x or ball.dot(right) > ends.y or ball.dot(top) > ends.z or ball.dot(low) > ends.w:
 				continue

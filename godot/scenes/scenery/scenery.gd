@@ -14,7 +14,13 @@ const FEET := 16  ## so many who stand near bow the grass (tuft.gdshader)
 
 const Walk := preload("res://rules/battle/delvewalk.gd")
 
-var off := false  ## the trial's speed test leaves them out
+var off := false  ## the trial's speed test leaves them out (grass and stones)
+var things_off := false:  ## the same for the larger things
+	set(on):
+		things_off = on
+		if _battle.goblins:
+			_battle.goblins.bare = on
+			_battle.goblins.look_again()
 ## What stands there of the table's `things`, for the checks: {kind, at, stands}: its middle on the map, and where its
 ## model stands.
 var things: Array[Dictionary] = []
