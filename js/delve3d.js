@@ -7,6 +7,7 @@
 // drawn over the screen. Defense battles, and battles that play themselves, stay 2D.
 // d3Build calls for the place itself: js/delve3dhalls.js, js/delve3dtown.js, js/delve3dfield.js, and
 // what changes in it, js/delve3dprops.js.
+import { openYards } from './goblinprops.js';
 import { DELVE } from './dungeons.js';
 import { have } from './core.js';
 import { T3S } from './dom.js';
@@ -291,5 +292,6 @@ export function d3FogUpdate(force) {
     a[i * 4 + 1] = F.vis[i] ? 255 : 0;
     a[i * 4 + 3] = 255;
   }
+  openYards(D3, a);
   f.tex.needsUpdate = true;
 }

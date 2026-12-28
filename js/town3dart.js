@@ -148,6 +148,12 @@ export function t3LoadAll() {
     ),
     chars = Object.entries(A3D.chars).map(([n, s]) =>
       parse(s).then(g => {
+        // (The people of the streets, keepers and champions share these few pictures.)
+        g.scene.traverse(o => {
+          if (o.isMesh)
+            for (const m of Array.isArray(o.material) ? o.material : [o.material])
+              squeeze(m.map, { through: m.transparent || m.alphaTest > 0 });
+        });
         view.chars = view.chars || {};
         addForearms(g.scene);
         view.chars[n] = g.scene;
