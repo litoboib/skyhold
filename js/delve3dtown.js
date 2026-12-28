@@ -8,6 +8,8 @@ import { D3, d3Apart, d3FogAll, d3Fogged, d3Tex } from './delve3d.js';
 import { RAID } from './dungeons.js';
 import { T3S } from './dom.js';
 import { d3Snow } from './delve3dpaint.js';
+import { townModel } from './openingstage.js';
+import { t3Free } from './town3dfree.js';
 import { T3 } from './town3d.js';
 
 // Level 1: the goblin-held town at night. The ground is the 2D painting (road, plazas, burnt
@@ -211,6 +213,9 @@ export function d3Town() {
 // One visible batch per reserved footprint. Reuse the woodland kit, broken
 // masonry and the opening street's plank, crate and wheel shapes.
 function fieldProps(m) {
+  have(D3);
+  const view = D3,
+    lots = new Map();
   const rnd = raidRng(313);
   for (const b of m.blocks) {
     const g = new THREE.Group(),
@@ -305,5 +310,92 @@ function fieldProps(m) {
       t3Merge(g);
     }
     d3Apart(d3FogAll(g, true));
+    if (!lots.has(b.kind)) lots.set(b.kind, []);
+    lots.get(b.kind).push({ g, w, h, part: view.apart[view.apart.length - 1] });
+  }
+  // Keep the built-in scenery in the single file and while downloads are pending.
+  for (const [kind, name] of Object.entries({
+    fence: 'broken-fence',
+    cart: 'goods-cart',
+    bushes: 'flower-bush',
+    rocks: 'flat-rock',
+  })) {
+    if (!lots.has(kind)) continue;
+    townModel(name).then(model => {
+      if (!model) return;
+      if (view.scene.userData.gone) return t3Free(model);
+      dressLots(kind, lots.get(kind), model);
+    });
+  }
+  const waiting = [
+    ['ruined', 'goblin-ruin'],
+    ['crates', 'goblin-loot'],
+  ];
+  view.scene.userData.fieldDress = () => {
+    for (let i = waiting.length - 1; i >= 0; i--) {
+      const [kind, name] = waiting[i],
+        source = T3?.rigs?.[name]?.scene;
+      if (!source) continue;
+      if (lots.has(kind)) dressLots(kind, lots.get(kind), source);
+      waiting.splice(i, 1);
+    }
+    if (!waiting.length) view.scene.userData.fieldDress = null;
+  };
+}
+
+// Fit copies inside their reserved ground, sharing the source geometry and textures.
+function dressLots(kind, lots, source) {
+  const model = source.clone();
+  model.traverse(o => {
+    if (!o.isMesh) return;
+    o.material = d3Fogged(new THREE.MeshLambertMaterial({ map: o.material.map }), true);
+    o.castShadow = o.receiveShadow = true;
+  });
+  const box = new THREE.Box3().setFromObject(model),
+    size = box.getSize(new THREE.Vector3()),
+    mid = box.getCenter(new THREE.Vector3());
+  model.position.sub(new THREE.Vector3(mid.x, box.min.y, mid.z));
+  const rnd = raidRng(173);
+  for (const { g, w, h, part } of lots) {
+    for (const child of [...g.children]) {
+      g.remove(child);
+      child.traverse(o => {
+        o.geometry?.dispose();
+        o.material?.dispose();
+      });
+    }
+    g.rotation.y = 0;
+    const scatter = kind === 'rocks' || kind === 'bushes';
+    const nx = scatter ? Math.round(w / (100 * T3S)) : 1,
+      nz = scatter ? Math.round(h / (100 * T3S)) : 1;
+    const turn = kind === 'cart' || (kind === 'fence' && h > w);
+    for (let x = 0; x < nx; x++)
+      for (let z = 0; z < nz; z++) {
+        const obj = new THREE.Group();
+        obj.name = 'fields-' + kind;
+        obj.add(model.clone());
+        const a = (turn ? h : w) / nx,
+          b = (turn ? w : h) / nz;
+        const scale = Math.min(a / size.x, b / size.z);
+        if (scatter) {
+          obj.scale.setScalar(scale * (0.68 + rnd() * 0.17));
+          obj.rotation.y = rnd() * Math.PI * 2;
+          obj.position.set(
+            (x + 0.42 + rnd() * 0.16) * a - w / 2,
+            0,
+            (z + 0.42 + rnd() * 0.16) * b - h / 2,
+          );
+        } else {
+          if (turn) obj.rotation.y = Math.PI / 2;
+          obj.scale.set(
+            a / size.x,
+            Math.min(scale, (kind === 'ruined' ? 2.3 : 1.55) / size.y),
+            kind === 'fence' ? Math.min(scale, b / size.z) : b / size.z,
+          );
+        }
+        g.add(obj);
+      }
+    g.updateMatrixWorld(true);
+    part.box.setFromObject(g).expandByScalar(2);
   }
 }

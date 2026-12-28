@@ -145,6 +145,7 @@ export function d3Draw() {
   d3Figures(dt, gdt);
   d3Fires(view);
   goblinDress(view);
+  view.scene.userData.fieldDress?.();
   d3Decal(look);
   // (three.js would work out everything's place while drawing: too late for what champions wear)
   d3Places();

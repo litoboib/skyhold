@@ -7,7 +7,7 @@ const trial = {
   },
 };
 module.exports = {
-  'Old Furrow Fields matches the designer’s patrol, clearings and bypass': () =>
+  'Old Furrow Fields matches the designer’s patrol, clearings and farm approach': () =>
     withGame(trial, async game => {
       await game.found(2);
       const a = await game.evaluate(() => {
@@ -32,19 +32,115 @@ module.exports = {
         out.push(scout.back, rdist(scout, scout.patrol) < 2, !raidAggro().length);
         for (let j = 0; j < 200 && scout.back; j++) raidStep(0.05);
         out.push(!scout.back, Math.abs(scout.x - 950) < 2);
-        const s = R.snares[0];
         out.push(
-          s.x === 1650 && s.y === 1950,
-          dClear({ x: 1450, y: 2050 }, s),
+          !R.snares?.length,
+          dClear({ x: 1450, y: 2050 }, { x: 1650, y: 1950 }),
           dWalk(1650, 2050, true),
           dWalk(1750, 2050, true),
         );
-        Object.assign(R.lead, { x: s.x, y: s.y });
+        Object.assign(R.lead, { x: 1650, y: 1950 });
         raidStep(0.02);
-        out.push(!R.snares.length, R.lead.held > R.t);
+        out.push(!R.snares?.length, !(R.lead.held > R.t));
         return out;
       });
       ok(a.every(Boolean), JSON.stringify(a));
+    }),
+  'both full-width roads are clear, every reserved square is solid and J1 is reachable': () =>
+    withGame(trial, async game => {
+      await game.found(2);
+      const result = await game.evaluate(() => {
+        roadSetOut();
+        const m = R.map,
+          tab = ROAD_LAYOUTS.furrow2;
+        const key = p => String.fromCharCode(65 + (p.x - 50) / 100) + (p.y + 50) / 100;
+        const line = ps => ps.map(key).join(' ');
+        if (
+          m.width !== 200 ||
+          line(m.road) !== 'I30 I27 J24 L21 L20 L18 K15 H12 G9 H6 J3 J1' ||
+          line(m.eastRoad) !== 'L20 O21 Q20 R19'
+        )
+          return 'waypoints';
+        if (
+          line([m.entrance, m.circle, m.exit]) !== 'I30 I29 J1' ||
+          !dPath(R.lead, m.exit.x, m.exit.y)?.length
+        )
+          return 'exit';
+        if (
+          R.gobs.length !== 8 ||
+          R.gobs.some((g, i) => {
+            const [kind, at] = tab.groups.flat()[i];
+            return g.k !== kind || key(g) !== at || rdist(g, m.circle) < 400;
+          }) ||
+          key(R.gobs[0].patrol) !== 'K23' ||
+          rdist(R.gobs[0].patrol, m.circle) < 400
+        )
+          return 'pack';
+        if (line(m.chests) !== 'J28 F4 S21' || m.chests.map(c => c.guard).join() !== '-1,2,3')
+          return 'finds';
+        for (const [i, b] of m.blocks.entries()) {
+          const [kind, a, z] = tab.blocks[i];
+          const left = b.x - b.w / 2,
+            top = b.y - b.h / 2,
+            right = left + b.w,
+            bottom = top + b.h;
+          if (
+            b.kind !== kind ||
+            key({ x: left + 50, y: top + 50 }) !== a ||
+            key({ x: right - 50, y: bottom - 50 }) !== z
+          )
+            return a;
+          for (let x = left + 12.5; x < right; x += 25)
+            for (let y = top + 12.5; y < bottom; y += 25) if (dWalk(x, y, true)) return a;
+          // Distance to a rectangle is minimized at an endpoint or a projected corner
+          // for disjoint segments. Check the centre line too in case it crosses.
+          for (const road of [m.road, m.eastRoad])
+            for (let j = 1; j < road.length; j++) {
+              const p = road[j - 1],
+                q = road[j],
+                dx = q.x - p.x,
+                dy = q.y - p.y;
+              if (!dClear(p, q)) return key(p);
+              for (const x of [left, right])
+                for (const y of [top, bottom]) {
+                  const t = Math.max(
+                    0,
+                    Math.min(1, ((x - p.x) * dx + (y - p.y) * dy) / (dx * dx + dy * dy)),
+                  );
+                  const u = p.x + t * dx,
+                    v = p.y + t * dy;
+                  if (
+                    Math.hypot(Math.max(left - u, 0, u - right), Math.max(top - v, 0, v - bottom)) <
+                    100 - 1e-6
+                  )
+                    return a + ' near ' + key(p);
+                }
+            }
+        }
+        return 'clear';
+      });
+      eq(result, 'clear');
+    }),
+  'resuming an earlier Fields walk drops only the retired fixed trap': () =>
+    withGame(trial, async game => {
+      await game.found(2);
+      ok(
+        await game.evaluate(() => {
+          roadSetOut();
+          R.gobs[6].aggro = true;
+          R.snares = [
+            { x: 1650, y: 1950, placed: true, end: Number.MAX_SAFE_INTEGER },
+            { x: 1750, y: 1850, from: 0, arm: 0.4, r: 24, end: 12 },
+          ];
+          save();
+          RUN.busy = false;
+          return (
+            roadResume() &&
+            R.snares.length === 1 &&
+            R.snares[0].x === 1750 &&
+            R.snares[0].end === 12
+          );
+        }),
+      );
     }),
   'the purse pays once, and the two chests wait for their own packs': () =>
     withGame(trial, async game => {

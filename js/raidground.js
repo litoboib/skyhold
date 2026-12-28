@@ -379,8 +379,13 @@ function furrows(x, m, vis) {
     [0, 2600, 700, 400],
     [1200, 2400, 800, 600],
   ]) {
-    x.fillStyle = '#88713d';
+    x.fillStyle = left ? '#aa884a' : '#805736';
     x.fillRect(left, top, w, h);
+    if (left) {
+      x.fillStyle = '#d8b96b';
+      for (let i = 0; i < 1450; i++) x.fillRect(left + roll() * w, top + roll() * h, 3, 6);
+      continue;
+    }
     for (let j = left + 6; j < left + w; j += 16) {
       x.fillStyle = '#715737';
       x.fillRect(j, top, 5, h);
@@ -389,9 +394,8 @@ function furrows(x, m, vis) {
     }
   }
   for (const [a, b, r, s, col] of [
-    [442, 2355, 233, 141, '#29453d'],
-    [421, 2380, 158, 100, '#345952'],
-    [1670, 1180, 320, 218, '#606044'],
+    [442, 2355, 233, 141, '#353b27'],
+    [421, 2380, 158, 100, '#30321f'],
   ]) {
     x.fillStyle = col;
     x.beginPath();

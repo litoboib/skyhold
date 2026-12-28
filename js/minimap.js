@@ -198,8 +198,8 @@ export function miniDraw() {
     s.stroke();
   }
   if (m.blocks) {
-    for (const p of [m.circle, m.exit, m.entrance, ...(R.snares || []).filter(o => o.placed)]) {
-      s.strokeStyle = p.placed ? '#ff9134' : p === m.circle ? '#41ffdf' : '#ffe68c';
+    for (const p of [m.circle, m.exit, m.entrance]) {
+      s.strokeStyle = p === m.circle ? '#41ffdf' : '#ffe68c';
       s.lineWidth = 2;
       s.beginPath();
       s.arc(X(p.x), Y(p.y), 5, 0, 7);

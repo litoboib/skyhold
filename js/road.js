@@ -137,6 +137,8 @@ on('save:prepare', () => {
 export function roadResume() {
   if (!roadEnabled() || !S.road?.run || RUN.busy) return false;
   const r = unpackTrip(S.road.run);
+  // Earlier Fields trials saved a permanent trap. Preserve actual combat snares.
+  if (r.road && r.snares) r.snares = r.snares.filter(s => !s.placed);
   const map = r.road
     ? roadLand(r.road.seed, r.road.i, ROAD_LAYOUTS[r.road.layout ?? 'test'])
     : levelMap(1);

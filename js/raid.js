@@ -326,7 +326,6 @@ export function startBattle(cfg) {
     prepareMist(R, cfg.mist);
     startContract(S, R, cfg.job.kind, cfg.job.region);
   }
-  if (map.snare) R.snares = [{ ...map.snare }];
   delveInit();
   if (cfg.mist) {
     R.speed = 1;

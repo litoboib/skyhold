@@ -60,7 +60,6 @@ export const ROAD_LAYOUTS = {
       ['supply', 'F4', 2],
       ['farm', 'S21', 3],
     ],
-    snare: 'Q20',
   },
   test: {
     rows: [

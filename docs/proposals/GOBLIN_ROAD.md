@@ -18,15 +18,15 @@ Step onto the circle just north of the gate at I29. Look to the right for a lost
 
 ![The circle and the purse on its right](../looks/furrow-start.png)
 
-On the farm track, stop at O21. The white loop ahead at Q20 is a snare. Pass south of it through Q21 and R21. The kobold and goblin guard a chest at S21. You can leave that whole fight alone.
+The farm track is clear at Q20. Watch for a snare once the fight starts. The kobold lays its own. The kobold and goblin guard a chest at S21. You can leave that whole fight alone.
 
-![The snare in the upper right before the farm guards notice the party](../looks/furrow-snare.png)
+![The clear farm track with a guard ahead](../looks/furrow-farm.png)
 
 Back on the main road, three scouts guard the woodland edge. Once they fall, look west for supplies at F4. Continue north to J1 to enter the test strip for Goblin Woods.
 
-Both roads, the four clearings and the 30 blocked patches follow the [designer’s coordinates](../../js/roadtable.js). Each square is 100 steps across. The Fields use four walking cells across each square so the boundaries line up. The meadow and ridge are painted ground with shrubs and rocks. They do not slow anyone down. The pictures show staged positions in the web game at 844 × 390.
+Both roads, the four clearings and the 30 blocked patches follow the [designer’s coordinates](../../js/roadtable.js). Each square is 100 steps across. The Fields use four walking cells across each square so the boundaries line up. Ploughed soil, stubble and dark damp ground are colours only. There is no water, ditch or raised terrain. Stonebridge provides the fences, bushes, rocks and carts. The woodland kit supplies the trees, and the goblin town supplies the ruins and stacked goods. The single-file game uses simpler shapes when the separate models are unavailable. The pictures show staged positions in the web game at 844 × 390.
 
-## Fifty trips on the main road
+## Fifty trips on the main road before the farm revision
 
 All 50 new parties reached the far end. **No champion fell out of 150 starters.** Each party defeated six enemies and left the farm guards alone. None picked up a find. The direct walk earned **zero crystals and no items**.
 
@@ -45,8 +45,8 @@ The computer started with a hero and two recruits each time, using seeds furrow0
 ## Checks and limits
 
 - The touch test opened South Gate and checked the chart at 640 × 360, 844 × 390 and 840 × 634. It walked to the circle, woke the scout, reloaded during combat and checked that going home stayed locked. After the test ended the fight, it went home and returned through the circle.
-- The rules checks covered the clearings, patrol, snare and bypass, guarded rewards, repeat visits, immediate death records and carrying wounds and spent mana. A separate computer walk crossed the three temporary strips after the Fields and entered level 1. No deeper level was played.
-- Four still views at 844 × 390 took 34 drawing calls at the entrance, 26 at the farm turn, 31 near the farm and 29 by the woods. These counts came from the picture check before the walking grid adjustment. Browser rendering on this computer was slow. These stills cannot tell us how smooth a moving fight will be. **No real phone was tested.**
+- The checks covered eight exact spawns, the scout patrol, all four clearings, the full widths of both roads, every blocked footprint, a path to the exit and four squares of clearance around the circle. They also covered guarded rewards, repeat visits, immediate death records and carrying wounds and spent mana. A reload check confirmed that an old fixed snare disappears while a combat snare remains. A separate computer walk crossed the three temporary strips after the Fields and entered level 1. No deeper level was played.
+- Four still views at 844 × 390 took 25 drawing calls at the entrance, 21 at the farm turn, 22 near the cart and 26 near the farm after the models loaded. Browser rendering on this computer was slow. These stills cannot tell us how smooth a moving fight will be. **No real phone was tested.**
 - The full test run ran out of resources during browser checks. The wording failure from that run passed after a correction. The full game without the trial still needs a clean run. There are no final layouts or balance results for the other three areas.
 
 ## Decisions for the owner

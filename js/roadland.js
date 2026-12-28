@@ -92,7 +92,6 @@ export function roadLand(
   });
 }
 
-import { TRICK } from './goblintricks.js';
 function square(k) {
   if (!/^[A-T]([1-9]|[12][0-9]|30)$/.test(k)) throw Error('road.square:' + k);
   return { x: (k.charCodeAt(0) - 65) * 100 + 50, y: Number(k.slice(1)) * 100 - 50 };
@@ -146,15 +145,6 @@ function fields(layout, w, h) {
     guard,
     open: false,
   }));
-  const snare = {
-    ...square(layout.snare),
-    r: TRICK.snare.r,
-    placed: true,
-    from: 0,
-    arm: 0,
-    end: Number.MAX_SAFE_INTEGER,
-    see: 0,
-  };
   const start = square(layout.entrance);
   return {
     theme: 'road',
@@ -172,7 +162,6 @@ function fields(layout, w, h) {
     circle: square(layout.circle),
     camps,
     chests,
-    snare,
     blocks,
     road,
     eastRoad,
