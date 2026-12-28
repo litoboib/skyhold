@@ -1,6 +1,67 @@
-// A single plumbing test shared by the four slots until the designer supplies the maps.
+// Old Furrow Fields v2. Keep 'test' for the other areas and earlier saves.
 // North first. One character = 100 steps. See docs/proposals/GOBLIN_ROAD.md.
 export const ROAD_LAYOUTS = {
+  furrow2: {
+    entrance: 'I30',
+    circle: 'I29',
+    exit: 'J1',
+    roads: ['I30 I27 J24 L21 L20 L18 K15 H12 G9 H6 J3 J1', 'L20 O21 Q20 R19'],
+    width: 200,
+    blocks: [
+      ['fence', 'G27', 'G29'],
+      ['ruined', 'E28', 'F29'],
+      ['fence', 'C28', 'C30'],
+      ['fence', 'D27', 'E27'],
+      ['fence', 'M27', 'O27'],
+      ['fence', 'P28', 'P29'],
+      ['cart', 'M23', 'N23'],
+      ['bushes', 'D23', 'F23'],
+      ['bushes', 'C24', 'G24'],
+      ['bushes', 'D25', 'F25'],
+      ['bushes', 'E26', 'E26'],
+      ['bushes', 'C19', 'D21'],
+      ['trees', 'B16', 'C18'],
+      ['rocks', 'O11', 'P12'],
+      ['rocks', 'N13', 'N14'],
+      ['bushes', 'P13', 'Q14'],
+      ['ruined', 'Q15', 'S16'],
+      ['fence', 'T18', 'T20'],
+      ['ruined', 'Q22', 'S23'],
+      ['crates', 'P23', 'P23'],
+      ['cart', 'E12', 'F12'],
+      ['trees', 'B1', 'D3'],
+      ['trees', 'B4', 'C6'],
+      ['trees', 'D7', 'E8'],
+      ['trees', 'K6', 'L7'],
+      ['trees', 'N2', 'Q3'],
+      ['trees', 'M4', 'O5'],
+      ['trees', 'P5', 'S6'],
+      ['trees', 'K8', 'M9'],
+      ['bushes', 'D10', 'E10'],
+    ],
+    groups: [
+      [['goblin', 'J24', 'K23']],
+      [
+        ['goblin', 'K15'],
+        ['goblin_archer', 'J14'],
+      ],
+      [
+        ['goblin', 'H6'],
+        ['goblin', 'G6'],
+        ['goblin_archer', 'I6'],
+      ],
+      [
+        ['kobold', 'R19'],
+        ['goblin', 'S19'],
+      ],
+    ],
+    finds: [
+      ['purse', 'J28', -1],
+      ['supply', 'F4', 2],
+      ['farm', 'S21', 3],
+    ],
+    snare: 'Q20',
+  },
   test: {
     rows: [
       '..........+.........',
@@ -44,8 +105,8 @@ export const ROADS = {
     gate: 180,
     food: 0,
     repeatTown: true,
-    crystals: 0,
+
     points: ['fields', 'woods', 'plains', 'war', 'town'],
-    areas: ['test', 'test', 'test', 'test'],
+    areas: ['furrow2', 'test', 'test', 'test'],
   },
 };

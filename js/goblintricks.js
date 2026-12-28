@@ -59,7 +59,7 @@ export function ownTrick(g, dt, dazed) {
 /** Once in every step of a battle: the snares on the ground. */
 export function snaresStep(fighting) {
   if (!R.snares?.length) return;
-  R.snares = R.snares.filter(s => fighting && R.t < s.end && !snap(s));
+  R.snares = R.snares.filter(s => (s.placed || fighting) && R.t < s.end && !snap(s));
 }
 
 // ---------- the knight's shield ----------

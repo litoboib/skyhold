@@ -237,10 +237,10 @@ export function startBattle(cfg) {
         // Packs of random size spread over the camp's room (packSizes, packSpots).
         m = j - (k.boss || k.mini ? 1 : 0),
         pk = boss ? -1 : packOf[m] % spots.length,
-        P = boss ? { x: k.x, y: k.y } : spots[pk],
+        P = k.seats?.[j] ?? (boss ? { x: k.x, y: k.y } : spots[pk]),
         a = rand() * Math.PI * 2,
         // The first of a pack stands on its spot, the rest in a loose ring around it.
-        r = boss || !seat[m] ? 0 : 14 + 7 * Math.sqrt(seat[m]) + rand() * 6,
+        r = k.seats || boss || !seat[m] ? 0 : 14 + 7 * Math.sqrt(seat[m]) + rand() * 6,
         { x: hx, y: hy } = seatAt(map, P, a, r),
         // Each monster is one kind from its family's roster (js/monsters.js), with its own
         // health, attack, armor, speed, attack rate and reach.
@@ -256,6 +256,7 @@ export function startBattle(cfg) {
         K = kindOf({ k: kk });
       gobs.push({
         k: kk,
+        ...(P.patrol && { patrol: P.patrol }),
         x: hx,
         y: hy,
         hx,
@@ -325,6 +326,7 @@ export function startBattle(cfg) {
     prepareMist(R, cfg.mist);
     startContract(S, R, cfg.job.kind, cfg.job.region);
   }
+  if (map.snare) R.snares = [{ ...map.snare }];
   delveInit();
   if (cfg.mist) {
     R.speed = 1;

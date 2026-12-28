@@ -68,6 +68,7 @@ export function d3Town() {
   heath.position.set((m.w * T3S) / 2, -0.03, (m.h * T3S) / 2);
   D3.scene.add(heath);
   if (D3.R.road) {
+    if (m.blocks) return fieldProps(m);
     const wall = t3Batch();
     for (const p of m.walls)
       wall.add('wall-fortified', p.x * T3S, 0, p.y * T3S, 0, [100 * T3S, 1, 100 * T3S]);
@@ -205,4 +206,104 @@ export function d3Town() {
     (r, i) => i % 4 || stones.add('bricks', r.x * T3S, 0, r.y * T3S, i, 0.3 + r.s * 0.05),
   );
   D3.scene.add(d3FogAll(stones.done()));
+}
+
+// One visible batch per reserved footprint. Reuse the woodland kit, broken
+// masonry and the opening street's plank, crate and wheel shapes.
+function fieldProps(m) {
+  const rnd = raidRng(313);
+  for (const b of m.blocks) {
+    const g = new THREE.Group(),
+      w = b.w * T3S,
+      h = b.h * T3S;
+    g.position.set(b.x * T3S, 0, b.y * T3S);
+    if (b.kind === 'trees') {
+      const batch = t3Batch();
+      for (let j = 0; j < (w * h) / 2.7; j++)
+        batch.add(
+          'tree-large',
+          (rnd() - 0.5) * (w - 1),
+          0,
+          (rnd() - 0.5) * (h - 1),
+          rnd() * 4,
+          0.65 + rnd() * 0.52,
+        );
+      g.add(batch.done());
+    } else {
+      const mats = new Map();
+      function add(geo, c, x, y, z, turn = 0) {
+        if (!mats.has(c)) mats.set(c, new THREE.MeshLambertMaterial({ color: c }));
+        const mesh = new THREE.Mesh(geo, mats.get(c));
+        mesh.position.set(x, y, z);
+        mesh.rotation.y = turn;
+        mesh.castShadow = mesh.receiveShadow = true;
+        g.add(mesh);
+        return mesh;
+      }
+      const box = (x, y, z, a, d, e, c, turn = 0) =>
+        add(new THREE.BoxGeometry(a, d, e), c, x, y, z, turn);
+      const wood = 0x966239,
+        dark = 0x533b29;
+      if (b.kind === 'fence') {
+        const l = Math.max(w, h);
+        if (h > w) g.rotation.y = Math.PI / 2;
+        for (let j = 0.1; j < l; j += 0.9)
+          box(j - l / 2, 0.36, 0, 0.12, 0.73 + rnd() * 0.12, 0.13, dark, rnd() * 0.3);
+        for (const y of [0.25, 0.56]) box(0, y, 0, l, 0.11, 0.09, wood);
+      } else if (b.kind === 'ruined') {
+        for (const s of [-1, 1]) {
+          for (let j = 0.4; j < w; j += 0.8) {
+            const a = 0.45 + rnd() * 0.83;
+            box(j - w / 2, a / 2, s * (h / 2 - 0.28), 0.78, a, 0.45, 0x8c8172);
+          }
+          for (let j = 0.38; j < h; j += 0.78) {
+            const a = 0.5 + rnd();
+            box(s * (w / 2 - 0.27), a / 2, j - h / 2, 0.4, a, 0.76, 0x766d63);
+          }
+          box(s * w * 0.2, 0.31, 0, 0.18, 0.24, h * 0.86, dark, s * 0.32);
+        }
+      } else if (b.kind === 'cart') {
+        for (let i = -2; i <= 2; i++) box(0, 0.52, i * 0.24, 2.6, 0.13, 0.22, wood);
+        for (const s of [-1, 1]) {
+          box(0, 0.8, s * 0.6, 2.6, 0.49, 0.09, dark);
+          box(1.6, 0.41, s * 0.45, 1.65, 0.1, 0.1, wood);
+          add(
+            new THREE.CylinderGeometry(0.48, 0.48, 0.16, 12),
+            dark,
+            -0.25,
+            0.48,
+            s * 0.77,
+          ).rotation.x = Math.PI / 2;
+          box(-0.25, 0.48, s * 0.87, 0.15, 0.15, 0.15, wood);
+        }
+      } else if (b.kind === 'crates') {
+        for (let j = 0; j < 4; j++)
+          box(
+            (j % 2) - 0.5,
+            0.43,
+            Math.floor(j / 2) - 0.5,
+            0.86,
+            0.86,
+            0.86,
+            j % 2 ? wood : dark,
+            rnd() * 0.26,
+          );
+      } else {
+        const stone = b.kind === 'rocks';
+        for (let j = 0; j < (w * h) / 1.15; j++) {
+          const size = 0.48 + rnd() * 0.37;
+          add(
+            new THREE.SphereGeometry(size, 6, 4),
+            stone ? 0x948978 : j % 2 ? 0x69783a : 0x536d3a,
+            (rnd() - 0.5) * (w - 1),
+            0.23,
+            (rnd() - 0.5) * (h - 1),
+            rnd() * 5,
+          ).scale.y = stone ? 1.1 : 0.76;
+        }
+      }
+      t3Merge(g);
+    }
+    d3Apart(d3FogAll(g, true));
+  }
 }

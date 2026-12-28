@@ -120,7 +120,7 @@ export function twPanel() {
   else if (TW.gate != null && !TW.sel && (!h || h === TW.note?.text)) {
     const gate = t('sbm.gate.' + TW.gate);
     h = roadGate(TW.gate)
-      ? `<span class="sqWalking"><span>${gate}</span><button class="cta" data-ta="road">${t('road.set')}</button></span>`
+      ? `<span class="sqWalking"><span>${gate}</span><button class="cta" data-ta="road">${t('field.road.set')}</button></span>`
       : `<span class="sqWalking"><span>${t('walk.barred', { gate })}</span><button class="cta" data-ta="visit" data-tv="place-wild">${t('walk.guild')}</button></span>`;
   }
   // (Filled again while you read it: the list of landmarks stays open, and where you scrolled to.)

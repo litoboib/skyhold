@@ -4,41 +4,53 @@
 
 Add `?road=goblins` to the web game's address. The road uses your town and **deaths are permanent**. Finish the opening as usual. Choose Town, then South Gate in the list of landmarks, or go south from the fountain. On the flat town map, tap South Gate. Choose **Set out**.
 
-The five stops are Near Fields, Goblin Woods, Goblin Plains, War Camp and the goblin town. **The first four use the same straight test strip for now.** Each starts a separate fight and walk. At the fifth stop the usual level 1 battle begins. The portal still serves deeper levels. The Explorers’ Guild still sends trips into the Mist.
+The five stops are Old Furrow Fields, Goblin Woods, Goblin Plains, War Camp and the goblin town. **Only the Fields have a finished layout.** The Woods, Plains and War Camp still use the same plain test strip. Each starts a separate fight and walk. At the fifth stop the usual level 1 battle begins. The portal still serves deeper levels. The Explorers’ Guild still sends trips into the Mist.
 
 Walk north or tap **Road map** and choose **Walk to circle** or **Walk to exit**. The party stops when attacked. When the fight is over, give the next order. Walk into a blue circle to link it to South Gate. The gate can take a new party straight to any circle you opened. The War Camp exit is also the last circle, just outside the town.
 
 You can go home from the entrance or a circle, or walk on through the exit. During a fight those choices are locked until everyone is calm. Crossing into another area carries wounds and spent mana forward. The usual slow rest still works. A fresh departure from home starts at full strength. Reopen with the same address to continue a walk or fight.
 
-![The route chart at South Gate](../looks/road-chart.png)
+![Five stops on the road map at South Gate](../looks/furrow-map.png)
 
-![At the entrance to the plain test grid, in the flat view](../looks/road-field.png)
+## Old Furrow Fields, revision 2
 
-## For the map designer
+Step onto the circle just north of the gate at I29. Look to the right for a lost purse at J28. A scout walks between J24 and K23. Follow the bend past the wet meadow. At L20 you can stay on the road for the next pair of goblins or turn east to a raided farm.
 
-Send four named grids. Each needs **30 lines of 20 characters**, north first, west on the left. Each square is 100 steps across. The centre of the top left square is 50 steps east and 50 steps south. Each grid needs a pack list alongside it. The working example is in [roadtable.js](../../js/roadtable.js).
+![The circle and the purse on its right](../looks/furrow-start.png)
 
-| Mark | Meaning |
-| --- | --- |
-| `.` | Open ground |
-| `+` | Road |
-| `#` | Wall, blocks walking and sight |
-| `E` | Entrance, exactly one |
-| `X` | Exit to the next stop, exactly one |
-| `O` | Travel circle, exactly one |
-| `$` | Chest |
-| `a` through `z` | One pack per letter on the map. Reuse a letter to repeat that group. |
+On the farm track, stop at O21. The white loop ahead at Q20 is a snare. Pass south of it through Q21 and R21. The kobold and goblin guard a chest at S21. You can leave that whole fight alone.
 
-For example, `a: ['goblin', 'goblin_archer']` places both monsters at each **a**. Use the names from [monsters.js](../../js/monsters.js). Keep clear ground around entrances and circles for the whole party. Leave a walkable way between them and the exit. The game samples walls on its existing 30-step walking grid, so edges can differ by up to 15 steps.
+![The snare in the upper right before the farm guards notice the party](../looks/furrow-snare.png)
 
-## Checks so far
+Back on the main road, three scouts guard the woodland edge. Once they fall, look west for supplies at F4. Continue north to J1 to enter the test strip for Goblin Woods.
 
-The rules tests checked that an ordinary town stays shut, the grid blocks walking at a wall, the party keeps wounds and spent mana between areas, and a death is recorded on the step it happens. They also checked the four links and the handover to level 1.
+Both roads, the four clearings and the 30 blocked patches follow the [designer’s coordinates](../../js/roadtable.js). Each square is 100 steps across. The Fields use four walking cells across each square so the boundaries line up. The meadow and ridge are painted ground with shrubs and rocks. They do not slow anyone down. The pictures show staged positions in the web game at 844 × 390.
 
-The browser test tapped South Gate on the flat map and checked that all five stops fit at 640 × 360, 844 × 390 and 840 × 634. It sent the party towards the circle, reloaded with two enemies awake and checked the lock on travel. It moved the party to the circle and ended combat under test control, then went home and travelled back through the gate. This was not a timed playthrough.
+## Fifty trips on the main road
 
-## Still to decide
+All 50 new parties reached the far end. **No champion fell out of 150 starters.** Each party defeated six enemies and left the farm guards alone. None picked up a find. The direct walk earned **zero crystals and no items**.
 
-South Gate, no food charge and repeat trips to the final circle are trial choices. Test chests open empty and scouts pay nothing while rewards await tuning. A new departure makes a fresh instance. Open circles remain.
+| Time to reach the exit and be calm enough to leave | Result |
+| --- | ---: |
+| Quickest | 48 seconds |
+| Middle time | 62 seconds |
+| Average | 78.2 seconds |
+| Slowest | 175 seconds |
+| Within the intended 90 to 120 seconds | 6 of 50 |
 
-This is a test of the connections. There are no measurements yet of final area times, losses across 50 parties, earnings per minute or smoothness. Those need the designer’s layouts. No real phone was tested.
+The computer started with a hero and two recruits each time, using seeds furrow0 through furrow49. It gave the next walk order as soon as combat allowed and took no side trips. The clock advanced in twentieths of a second. Times are rounded to whole seconds and exclude loading and time spent choosing where to go.
+
+**36 parties finished in under 90 seconds.** The main road can feel repetitive because the same walk order gets past every bend and misses even the purse. Try one walk by hand before making the scouts tougher. The detour gives a reason to look around. I have not timed a party taking it.
+
+## Checks and limits
+
+- The touch test opened South Gate and checked the chart at 640 × 360, 844 × 390 and 840 × 634. It walked to the circle, woke the scout, reloaded during combat and checked that going home stayed locked. After the test ended the fight, it went home and returned through the circle.
+- The rules checks covered the clearings, patrol, snare and bypass, guarded rewards, repeat visits, immediate death records and carrying wounds and spent mana. A separate computer walk crossed the three temporary strips after the Fields and entered level 1. No deeper level was played.
+- Four still views at 844 × 390 took 34 drawing calls at the entrance, 26 at the farm turn, 31 near the farm and 29 by the woods. These counts came from the picture check before the walking grid adjustment. Browser rendering on this computer was slow. These stills cannot tell us how smooth a moving fight will be. **No real phone was tested.**
+- The full test run ran out of resources during browser checks. The wording failure from that run passed after a correction. The full game without the trial still needs a clean run. There are no final layouts or balance results for the other three areas.
+
+## Decisions for the owner
+
+1. Keep the quiet first stretch, or ask the designer for a longer route? I kept the layout and combat values as supplied.
+2. Should the three finds pay again? For this trial each pays once per save, using the usual level 1 chest share. Before any wins that day, each gives 10 crystals, split five to town and five to the portal. The maximum for all three is 30. The optional route still needs a comparison with Mist earnings per minute.
+3. Keep South Gate, free travel without food and repeat use of the circle outside the goblin town? Those remain trial choices. The Woods, Plains and War Camp are on hold for approval and their own tables.

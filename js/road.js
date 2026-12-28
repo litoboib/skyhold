@@ -1,7 +1,7 @@
 // One expedition, with permanent circles and a fresh layout on the next departure.
 // Only the seed and changes to the instance are saved.
 import { rand, S, RUN, save } from './core.js';
-import { ROADS } from './roadtable.js';
+import { ROAD_LAYOUTS, ROADS } from './roadtable.js';
 import { DCELL } from './delvewalk.js';
 import { previewOption } from './platform.js';
 import { R, rdist, startTown, raidForget, raidClose, showBattle } from './raid.js';
@@ -19,7 +19,7 @@ import { t } from './text.js';
 export const trail = ROADS.goblins;
 export const roadEnabled = () => previewOption('road') === 'goblins';
 export const roadGate = deg => deg === trail.gate && roadEnabled() && !S.opening;
-export const roadName = i => t('road.' + trail.points[i]);
+export const roadName = i => t('field.road.' + trail.points[i]);
 const last = () => trail.areas.length - 1;
 export const roadOpen = i => !!S.road?.circles.includes(i) && (i <= last() || trail.repeatTown);
 export const roadReady = () =>
@@ -41,7 +41,8 @@ function start(i, seed, at, /** @type {any[]} */ carry = []) {
   const map = roadLand(seed, i);
   if (S.road) S.road.reached = Math.max(S.road.reached ?? -1, i);
   if (at) map.start = map[at];
-  startTown(1, false, { map, road: { i, seed }, carry });
+  for (const c of map.chests) if (c.find && S.road?.found?.includes(c.find)) c.open = true;
+  startTown(1, false, { map, road: { i, seed, layout: trail.areas[i] }, carry });
   R.msg = roadName(i);
   save();
 }
@@ -105,7 +106,7 @@ export function roadStep() {
     fallen();
     R.over = true;
     RUN.busy = false;
-    R.result = t('road.loss');
+    R.result = t('field.road.loss');
     backToWork();
     save();
     emit('raid:hud', true);
@@ -116,7 +117,7 @@ export function roadStep() {
   const n = roadNear(R.map.circle) ? i : i === last() && roadNear(R.map.exit) ? i + 1 : -1;
   if (n >= 0 && roadCalm() && !state.circles.includes(n)) {
     state.circles.push(n);
-    R.msg = t('road.open', { name: roadName(n) });
+    R.msg = t('field.road.open', { name: roadName(n) });
     R.msgT = 4;
     save();
   }
@@ -136,7 +137,9 @@ on('save:prepare', () => {
 export function roadResume() {
   if (!roadEnabled() || !S.road?.run || RUN.busy) return false;
   const r = unpackTrip(S.road.run);
-  const map = r.road ? roadLand(r.road.seed, r.road.i) : levelMap(1);
+  const map = r.road
+    ? roadLand(r.road.seed, r.road.i, ROAD_LAYOUTS[r.road.layout ?? 'test'])
+    : levelMap(1);
   if (r.start) map.start = r.start;
   map.camps.forEach((k, j) => (k.freed = r.freed[j]));
   map.chests.forEach((c, j) => (c.open = r.open[j]));
@@ -166,4 +169,29 @@ export function roadResume() {
     info: null,
   });
   return true;
+}
+
+// Follow each bend until a fight or a fresh order interrupts. Only the remaining
+// waypoint indices travel with the order, not the landscape.
+import { delveTap } from './delve.js';
+export function roadWalk(toCircle) {
+  if (!R?.road || R.over) return;
+  const m = R.map,
+    target = toCircle ? m.circle : m.exit;
+  const steps = m.road
+    .map((p, i) => i)
+    .filter(
+      j =>
+        m.road[j].y < Math.max(target.y, R.lead.y) - 2 &&
+        m.road[j].y > Math.min(target.y, R.lead.y) + 2,
+    );
+  if (target.y > R.lead.y) steps.reverse();
+  steps.push(toCircle ? -1 : -2);
+  nextBend(steps);
+}
+export function nextBend(steps) {
+  const i = steps.shift(),
+    p = i === -1 ? R.map.circle : i === -2 ? R.map.exit : R.map.road[i];
+  delveTap(p.x, p.y, 'step');
+  if (R.dest && steps.length) R.dest.bends = steps;
 }

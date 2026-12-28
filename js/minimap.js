@@ -172,6 +172,11 @@ export function miniDraw() {
     s.fillRect(X(m.divide), 0, w * 9, h);
   }
   s.strokeStyle = MAP.trail;
+  if (R.road && m.blocks)
+    for (const b of m.blocks) {
+      s.fillStyle = MAP.wall;
+      s.fillRect(X(b.x - b.w / 2), Y(b.y - b.h / 2), b.w * sc, b.h * sc);
+    }
   if (R.road) {
     for (const p of m.tiles) {
       s.fillStyle = MAP.trail;
@@ -184,13 +189,22 @@ export function miniDraw() {
       s.fill();
     }
   }
-  s.lineWidth = MAP.road * sc;
+  s.lineWidth = (m.width ?? MAP.road) * sc;
   s.lineJoin = s.lineCap = 'round';
   for (const road of [m.road, m.eastRoad]) {
     if (!road?.length) continue;
     s.beginPath();
     road.forEach((/** @type {{x: number, y: number}} */ p) => s.lineTo(X(p.x), Y(p.y)));
     s.stroke();
+  }
+  if (m.blocks) {
+    for (const p of [m.circle, m.exit, m.entrance, ...(R.snares || []).filter(o => o.placed)]) {
+      s.strokeStyle = p.placed ? '#ff9134' : p === m.circle ? '#41ffdf' : '#ffe68c';
+      s.lineWidth = 2;
+      s.beginPath();
+      s.arc(X(p.x), Y(p.y), 5, 0, 7);
+      s.stroke();
+    }
   }
   for (const o of m.trees || []) {
     if (out(o)) continue;

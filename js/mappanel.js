@@ -256,7 +256,7 @@ function portalPanel() {
   if (gone.length)
     body = `<p class="pn">${t('trip.partyAway', { names: gone.map(c => c.name).join(', ') })}</p>${body}`;
   btn = `<button class="pb" data-act="enter" ${!full || UI.busy || gone.length ? 'disabled' : ''}>${t(UI.busy ? 'portal.busy' : UI.sel === RAID.level ? 'portal.liberate' : !seenL(UI.sel) ? 'portal.enterUnknown' : L.bn ? 'portal.breakthrough' : 'portal.enter')}</button>`;
-  if (UI.sel === 1 && roadGate(trail.gate)) btn = '<p class="pn">' + t('road.gate') + '</p>';
+  if (UI.sel === 1 && roadGate(trail.gate)) btn = '<p class="pn">' + t('field.road.gate') + '</p>';
   if (UI.sel === 1)
     after += `<div class="mistOffer"><b>${t('portal.mist')}</b>${tripNow() || `<p>${t('portal.mistPlan')}</p><button class="pb" data-act="openwild">${t('guild.plan')}</button>`}</div>`;
   return { title, d, body, btn, after };

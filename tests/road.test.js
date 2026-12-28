@@ -39,6 +39,9 @@ module.exports = {
       await page.tap('[data-do=go]');
       await page.tap('[data-road=map]');
       await page.tap('[data-do=circle]');
+      await page.waitForFunction(() => roadOpen(0));
+      await page.tap('[data-road=map]');
+      await page.tap('[data-do=exit]');
       const seed = await page.evaluate(() => {
         for (let j = 0; j < 400 && !raidAggro().length; j++) raidStep(0.05);
         if (!raidAggro().length) throw Error('pack asleep');
@@ -47,7 +50,7 @@ module.exports = {
         R.lead.mp -= 3;
         for (const u of R.units) Object.assign(u, R.map.circle);
         raidStep(0.02);
-        if (roadTravel(true) || roadOpen(0)) throw Error('travel in combat');
+        if (roadTravel(true) || !roadOpen(0)) throw Error('travel in combat');
         return [R.road.seed, R.lead.hp, R.lead.mp];
       });
       await page.reload();
@@ -56,7 +59,7 @@ module.exports = {
         JSON.stringify(await page.evaluate(() => [R.road.seed, R.lead.hp, R.lead.mp])),
         JSON.stringify(seed),
       );
-      ok(await page.evaluate(() => raidAggro().length > 0 && !roadTravel(true) && !roadOpen(0)));
+      ok(await page.evaluate(() => raidAggro().length > 0 && !roadTravel(true) && roadOpen(0)));
       await page.evaluate(() => {
         for (const g of R.gobs) g.dead = true;
         for (let j = 0; j < 200; j++) raidStep(0.05);

@@ -356,7 +356,7 @@ export function sbMapHtml(how, guards, walkers) {
     h = Math.round(VIEW.h * VIEW.px);
   const [l, tp] = mapPct(...at(trail.gate, 56));
   const gate = roadGate(trail.gate)
-    ? `<button class="roadGate" style="left:${l}%;top:${tp}%" data-act="road">${t('sbm.gate.' + trail.gate)} · ${t('road.set')}</button>`
+    ? `<button class="roadGate" style="left:${l}%;top:${tp}%" data-act="road">${t('sbm.gate.' + trail.gate)} · ${t('field.road.set')}</button>`
     : '';
   return `<div class="sbmv" role="region" aria-label="${t('sbm.aria')}"><div class="sbmap" style="--w:${w}px;aspect-ratio:${w}/${h}">${groundSvg()}${pinsHtml(how)}${guardsHtml(guards)}${walkers}${gate}</div></div>`;
 }

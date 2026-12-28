@@ -140,7 +140,7 @@ export function d3Draw() {
     o.lid.rotation.x = -o.a * 1.9;
     const chest = o.lid.parent;
     have(chest);
-    chest.visible = delveSeen(o.c);
+    chest.visible = delveSeen(o.c) && !(o.c.find === 'purse' && o.c.open);
   });
   d3Figures(dt, gdt);
   d3Fires(view);

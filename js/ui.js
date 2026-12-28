@@ -161,7 +161,7 @@ function tip() {
   }
   if (S.trip) return t('trip.tip');
   if (opens === 'wait') return t('tip.openingWait', { n: S.opening?.wins || 1 });
-  if (S.unlocked === 1 && roadGate(trail.gate)) return t('road.townHint');
+  if (S.unlocked === 1 && roadGate(trail.gate)) return t('field.road.townHint');
   if (S.last === 'loss') return t(S.unlocked > 1 ? 'tip.lost' : 'tip.lostFirst');
   if (S.unlocked === 1 && !S.gear)
     return t(townView() === 'walk' ? 'tip.firstFloor' : 'tip.firstMap');

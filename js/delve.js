@@ -14,6 +14,8 @@ import { S, rand, save } from './core.js';
 import { flag } from './platform.js';
 import { newConsumable, stashAdd } from './inventory.js';
 import { R, raidRng, rdist } from './raid.js';
+import { nextBend } from './road.js';
+import { townGain } from './money.js';
 import { winPays } from './raidresults.js';
 import { follow, trailStep } from './follow.js';
 import { raidAggro, raidAlive, raidToast } from './raidfight.js';
@@ -122,7 +124,7 @@ export function delveStep(dt) {
     if (!c.open) {
       const near = alive.some(u => rdist(u, c) < DELVE.reach);
       if (!near) c.blocked = false;
-      else if (!c.blocked) delveChest(c);
+      else if (!c.blocked || (c.find && m.camps[c.guard]?.freed)) delveChest(c);
     }
   });
   // Monsters waking stop the march, so you choose what happens next.
@@ -203,6 +205,23 @@ import { sightMul } from './findlast.js';
 import { byItself } from './tripmind.js';
 import { DCELL, dClear, dPath, dSnap, dWalk } from './delvewalk.js';
 function delveChest(c) {
+  if (R.road && c.find) {
+    if (c.guard >= 0 && !R.map.camps[c.guard].freed) {
+      c.blocked = true;
+      raidToast(t('field.road.guard'));
+      return;
+    }
+    c.open = true;
+    if (!S.road || S.road.found?.includes(c.find)) return;
+    const n = Math.floor(winPays(1) * DELVE.chestShare);
+    (S.road.found ??= []).push(c.find);
+    townGain(n);
+    raidToast(t('field.road.' + c.find, { n }));
+    emit('loot', c, n);
+    emit('sound', 'win');
+    save();
+    return;
+  }
   c.open = true;
   if (R.road) {
     raidToast(t('raid.chestEmpty'));
@@ -288,6 +307,7 @@ export function delveUnit(u, aggro, alive, fighting, dt) {
       if (raidMoveTo(u, R.dest.x, R.dest.y, R.pace, dt)) {
         R.came = R.dest; // (there, not called off: a held thumb goes on, js/keys.js)
         R.dest = null;
+        if (R.came.bends) nextBend(R.came.bends);
       }
       u.home = null;
       u.state = 'lead';

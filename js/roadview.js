@@ -2,7 +2,7 @@
 import { t } from './text.js';
 import { S } from './core.js';
 import { R } from './raid.js';
-import { delveTap } from './delve.js';
+import { roadWalk } from './road.js';
 import { MAP_BUTTONS, WALK_BUTTONS } from './buttons.js';
 import {
   roadCalm,
@@ -32,7 +32,7 @@ function point(i, here, atGate) {
   const jump = atGate && open && roadReady();
   return `<button class="${state}" data-stop="${i}" ${jump ? '' : 'disabled'}>
  <svg viewBox="0 0 32 32" aria-hidden="true"><path d="${images[reached || next ? i : 5]}"/></svg>
- <b>${reached || next ? roadName(i) : t('road.unknown')}</b><small>${state === 'unknown' ? '&nbsp;' : t('road.' + (jump ? 'travel' : state))}</small></button>`;
+ <b>${reached || next ? roadName(i) : t('field.road.unknown')}</b><small>${state === 'unknown' ? '&nbsp;' : t('field.road.' + (jump ? 'travel' : state))}</small></button>`;
 }
 function chart() {
   if (!roadGate(trail.gate) || document.getElementById('roadChart')) return false;
@@ -43,11 +43,11 @@ function chart() {
   d.id = 'roadChart';
   d.setAttribute('aria-labelledby', 'roadTitle');
   const ready = roadReady();
-  d.innerHTML = `<header><span>${t('sbm.gate.' + trail.gate)}</span><h2 id="roadTitle">${t('road.path')}</h2><button data-do="close" aria-label="${t('road.close')}">×</button></header>
+  d.innerHTML = `<header><span>${t('sbm.gate.' + trail.gate)}</span><h2 id="roadTitle">${t('field.road.path')}</h2><button data-do="close" aria-label="${t('field.road.close')}">×</button></header>
  <section><svg class="roadLine" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><path d="M100 61 Q180 61 220 50 T300 39 C390 39 400 61 500 61 S610 39 700 39 810 61 900 61"/></svg>
  ${trail.points.map((_, i) => point(i, here, atGate)).join('')}</section>
- <footer><span>${t(atGate && !ready ? 'road.need' : atGate && S.road?.circles.length ? 'road.jump' : 'road.guide')}</span>
- ${atGate ? `<button data-do="go" ${ready ? '' : 'disabled'}>${t('road.set')}</button>` : `<button data-do="circle">${t('road.walk')}</button><button data-do="exit">${t('road.exit')}</button>`}</footer>`;
+ <footer><span>${t(atGate && !ready ? 'field.road.need' : atGate && S.road?.circles.length ? 'field.road.jump' : 'field.road.guide')}</span>
+ ${atGate ? `<button data-do="go" ${ready ? '' : 'disabled'}>${t('field.road.set')}</button>` : `<button data-do="circle">${t('field.road.walk')}</button><button data-do="exit">${t('field.road.exit')}</button>`}</footer>`;
   document.body.append(d);
   d.onclose = () => d.remove();
   d.onclick = e => {
@@ -58,8 +58,7 @@ function chart() {
     if (b.dataset.do === 'close') return;
     if (atGate) roadSetOut(Number(b.dataset.stop ?? -1));
     else if (R?.road && !R.over) {
-      const target = R.map[b.dataset.do === 'circle' ? 'circle' : 'exit'];
-      delveTap(target.x, target.y, 'step');
+      roadWalk(b.dataset.do === 'circle');
     }
   };
   d.showModal();
@@ -81,5 +80,5 @@ export function roadHud() {
       if (key === 'home' || key === 'next') roadTravel(key === 'home');
     };
   const button = (key, label) => `<button data-road="${key}">${label}</button>`;
-  return `<b>${roadName(i)}</b>${button('map', t('road.map'))}${!roadCalm() ? (exit || home ? t('road.lock') : '') : (home ? button('home', t('road.home')) : '') + (exit ? button('next', t('road.go', { name: roadName(i + 1) })) : '')}`;
+  return `<b>${roadName(i)}</b>${button('map', t('field.road.map'))}${!roadCalm() ? (exit || home ? t('field.road.lock') : '') : (home ? button('home', t('field.road.home')) : '') + (exit ? button('next', t('field.road.go', { name: roadName(i + 1) })) : '')}`;
 }

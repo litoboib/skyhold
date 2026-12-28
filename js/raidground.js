@@ -333,6 +333,7 @@ function roadFloor(x, m, ox, oy, V, vh, vis) {
     x.ellipse(p.x, p.y, p.r, p.r * 0.55, 0, 0, 7);
     x.fill();
   }
+  if (m.blocks) furrows(x, m, vis);
   for (const p of m.tiles) {
     x.fillStyle = '#766447';
     x.fillRect(p.x - 50, p.y - 50, 100, 100);
@@ -351,12 +352,12 @@ function roadFloor(x, m, ox, oy, V, vh, vis) {
     x.strokeStyle = p === m.circle ? '#83fff3' : '#ffe69f';
     x.lineWidth = 5;
     x.beginPath();
-    x.arc(p.x, p.y, 55, 0, 7);
+    x.arc(p.x, p.y, m.blocks ? 43 : 55, 0, 7);
     x.stroke();
     x.beginPath();
-    x.arc(p.x, p.y, 44, 0, 7);
+    x.arc(p.x, p.y, m.blocks ? 34 : 44, 0, 7);
     x.stroke();
-    const d = p === m.entrance ? 1 : -1;
+    const d = p === m.entrance ? -1 : 1;
     x.beginPath();
     x.moveTo(p.x - 21, p.y);
     x.lineTo(p.x, p.y - 23 * d);
@@ -366,6 +367,113 @@ function roadFloor(x, m, ox, oy, V, vh, vis) {
       x.closePath();
     }
     x.stroke();
+  }
+  x.restore();
+}
+
+// Painted once for the 3D floor and directly for phones with the flat view.
+function furrows(x, m, vis) {
+  const roll = raidRng(413);
+  x.save();
+  for (const [left, top, w, h] of [
+    [0, 2600, 700, 400],
+    [1200, 2400, 800, 600],
+  ]) {
+    x.fillStyle = '#88713d';
+    x.fillRect(left, top, w, h);
+    for (let j = left + 6; j < left + w; j += 16) {
+      x.fillStyle = '#715737';
+      x.fillRect(j, top, 5, h);
+      x.fillStyle = '#b29b55';
+      x.fillRect(j + 6, top, 2, h);
+    }
+  }
+  for (const [a, b, r, s, col] of [
+    [442, 2355, 233, 141, '#29453d'],
+    [421, 2380, 158, 100, '#345952'],
+    [1670, 1180, 320, 218, '#606044'],
+  ]) {
+    x.fillStyle = col;
+    x.beginPath();
+    x.ellipse(a, b, r, s, -0.22, 0, 7);
+    x.fill();
+  }
+  x.lineCap = x.lineJoin = 'round';
+  for (const line of [m.road, m.eastRoad]) {
+    const path = new Path2D();
+    for (const p of line) path.lineTo(p.x, p.y);
+    for (const [width, c] of [
+      [m.width, '#675536'],
+      [m.width - 10, '#957849'],
+      [m.width - 34, '#ac8955'],
+      [90, '#8f6e43'],
+      [80, '#a88a56'],
+    ]) {
+      x.strokeStyle = c;
+      x.lineWidth = width;
+      x.stroke(path);
+    }
+  }
+  for (let i = 0; i < 6200; i++) {
+    const a = roll() * m.w,
+      b = roll() * m.h,
+      r = roll();
+    if (!vis(a, b, 8)) continue;
+    x.fillStyle = r < 0.5 ? '#221b1338' : '#ffed992e';
+    x.fillRect(a, b, 2 + 6 * r, 2);
+  }
+  for (const b of m.blocks) {
+    const { x: a, y: y, w, h, kind } = b;
+    if (!vis(a, y, Math.max(w, h))) continue;
+    x.save();
+    x.translate(a, y);
+    x.fillStyle = '#211e1a69';
+    x.fillRect(-w / 2, -h / 2, w, h);
+    if (kind === 'fence') {
+      if (h > w) x.rotate(Math.PI / 2);
+      const d = Math.max(w, h);
+      x.fillStyle = '#b18553';
+      x.fillRect(-d / 2, -5, d, 10);
+      for (let j = 9; j < d; j += 45) {
+        x.fillStyle = '#624329';
+        x.fillRect(j - d / 2, -10, 14, 20);
+      }
+    } else if (kind === 'ruined') {
+      x.strokeStyle = '#928773';
+      x.lineWidth = 21;
+      x.strokeRect(-w * 0.44, -h * 0.41, w * 0.88, h * 0.82);
+      x.fillStyle = '#594632';
+      x.fillRect(-w * 0.4, -10, w * 0.65, 14);
+    } else if (kind === 'cart' || kind === 'crates') {
+      x.fillStyle = '#7d4b2f';
+      x.fillRect(-w * 0.35, -34, w * 0.7, 68);
+      for (let j = -28; j < 32; j += 12) {
+        x.fillStyle = '#ca995a';
+        x.fillRect(-w * 0.33, j, w * 0.66, 8);
+      }
+      if (kind === 'cart')
+        for (const sign of [-1, 1]) {
+          x.fillStyle = '#352c20';
+          x.fillRect(-31, sign * 36 - 6, 50, 12);
+        }
+    } else {
+      const rnd = raidRng(a + y),
+        rock = kind === 'rocks',
+        tree = kind === 'trees';
+      for (let j = 0; j < (w * h) / 1500; j++) {
+        const u = (rnd() - 0.5) * (w - 46),
+          v = (rnd() - 0.5) * (h - 46);
+        x.fillStyle = rock ? '#605c54' : tree ? '#19372b' : '#384825';
+        x.beginPath();
+        x.arc(u, v, 25, 0, 7);
+        x.fill();
+        x.fillStyle = rock ? '#969284' : tree ? '#386044' : '#778345';
+        x.beginPath();
+        x.arc(u - 4, v - 6, 12 + rnd() * 8, 0, 7);
+        x.fill();
+      }
+    }
+    x.restore();
   }
   x.restore();
 }
