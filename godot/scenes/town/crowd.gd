@@ -20,6 +20,7 @@ var _leans := {}  # copy -> what it leans on: [crowd, which copy], or a wall of 
 var _nodes := {}  # each crowd's node
 var _now := PackedInt32Array()
 var _thrown := PackedInt32Array()
+var _relit := false  # the windows of one that is drawn have changed: they are all handed over again
 
 
 ## parts: what the model is made of ([mesh, where, paint, see-through paint]); spots: where its copies stand.
@@ -73,7 +74,7 @@ func triangles() -> int:
 func windows(copy: int, how: float) -> void:
 	if _lit[copy] != how:
 		_lit[copy] = how
-		_now.clear()
+		_relit = _relit or _now.has(copy)
 		for i in _hidden.get(copy, []):
 			((i as GeometryInstance3D).material_override as ShaderMaterial).set_shader_parameter("alone", how)
 
@@ -86,8 +87,30 @@ func spot(copy: int) -> Vector3:
 	return _spots[copy].origin
 
 
-## Which copies to draw: planes are the camera's; light says what the shadow picture holds.
-func draw(planes: Array[Plane], light: Light) -> void:
+## The view widened toward the sun: what stands wholly outside it throws no shadow into the view, down to 1 below the
+## ground (as Light.shades). A side the sun comes in over leans until it lies along the light.
+static func shadow_planes(planes: Array[Plane], sun: Vector3) -> Array[Plane]:
+	var out: Array[Plane] = []
+	for p in planes:
+		var slope := p.normal.dot(sun) / sun.y
+		if slope <= 0:
+			out.append(p)
+			continue
+		var n := p.normal - Vector3.UP * slope
+		if not n.is_zero_approx():
+			out.append(Plane(n.normalized(), (p.d + slope) / n.length()))
+	return out
+
+
+static func _inside(box: AABB, planes: Array[Plane]) -> bool:
+	for p in planes:
+		if p.distance_to(box.get_support(-p.normal)) > 0:
+			return false
+	return true
+
+
+## Which copies to draw: planes are the camera's; light says what the shadow picture holds; shade: shadow_planes().
+func draw(planes: Array[Plane], light: Light, shade: Array[Plane]) -> void:
 	var now := PackedInt32Array()
 	var thrown := PackedInt32Array()
 	for i in range(0, _spots.size(), 2 if litter and Quality.sparse() else 1):
@@ -96,7 +119,8 @@ func draw(planes: Array[Plane], light: Light) -> void:
 		var at := _balls[i]
 		var r := _reach[i]
 		if _throws and not (_shadeless and _hidden.has(i)) and light.shades(at, r, planes):
-			thrown.append(i)
+			if _boxes[i].position.y < -1 or _inside(_boxes[i], shade):
+				thrown.append(i)
 		if _hidden.has(i):
 			continue
 		var seen := true
@@ -106,8 +130,9 @@ func draw(planes: Array[Plane], light: Light) -> void:
 				break
 		if seen:
 			now.append(i)
-	if now != _now:
+	if now != _now or _relit:
 		_now = now
+		_relit = false
 		for part in _parts:
 			_fill(part.seen, now, part.at, true)
 	if thrown != _thrown:

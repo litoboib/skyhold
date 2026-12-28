@@ -316,8 +316,9 @@ func _pick(stands: Vector3) -> void:
 		if hide != w.hidden:
 			w.hidden = hide
 			(w.node as MeshInstance3D).material_override = w.through if hide else w.solid
+	var shade := Crowd.shadow_planes(planes, SUN)
 	for crowd: Crowd in _crowds.values():
-		crowd.draw(planes, light)
+		crowd.draw(planes, light, shade)
 
 
 # The two lamps nearest your champion light the street, flickering.
