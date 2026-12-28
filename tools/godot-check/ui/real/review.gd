@@ -1,6 +1,6 @@
 # What a review of 26 December 2026 found (docs/reviews/GODOT_REVIEW.md on codex/godot-review): each of these failed before
 # it was put right.
-# And what the owner asked for the day after (leads).  -- size=844x390 [only=jail,work,look,flat,lists,drawn,merchant,keepers,date,leads,corner,dropped,large,tougher,troll,warchief]
+# And what the owner asked for the day after (leads).  -- size=844x390 [only=jail,work,look,flat,lists,drawn,merchant,keepers,date,leads,corner,dropped,large,tougher,troll,warchief,promised]
 extends "audit.gd"
 
 const Check := preload("res://rules/town/savecheck.gd")
@@ -12,7 +12,7 @@ const Money := preload("res://rules/town/money.gd")
 
 
 func play() -> void:
-	for k: String in str(asked.get("only", "jail,work,look,flat,lists,drawn,merchant,keepers,date,leads,corner,dropped,large,tougher,troll,warchief")).split(","):
+	for k: String in str(asked.get("only", "jail,work,look,flat,lists,drawn,merchant,keepers,date,leads,corner,dropped,large,tougher,troll,warchief,promised")).split(","):
 		await fresh()
 		await call(k)
 
@@ -534,6 +534,26 @@ func troll() -> void:
 	var Hud: GDScript = load("res://ui/real/hud.gd")
 	var chief: RefCounted = R.gobs.filter(func(o: RefCounted) -> bool: return o.boss and not o.mini)[0]
 	ok("his card has no crown, the warchief's has one (%s; %s)" % [Hud.foe(him).title, Hud.foe(chief).title], not "👑" in Hud.foe(him).title and Hud.foe(chief).title.ends_with("👑"))
+
+
+# What the result page promises is in the save already: the game may be closed there.
+func promised() -> void:
+	var words: String = load("res://rules/battle/raidresults.gd").Text.t("raid.found", {items = "|"}).get_slice("|", 0)
+	var seen := 0
+	var kept := 0
+	for i in 12:
+		await fresh()
+		load("res://rules/core/dice.gd").seed_with("promised %d" % i)
+		g.Taps.act(g, "enter")
+		await rest(0.1)
+		var R: RefCounted = g.F.R
+		load("res://rules/battle/raidresults.gd").raid_finish(true)
+		if words not in str(R.result):
+			continue
+		seen += 1
+		var kept_town: Dictionary = g.St.unpack(load("res://rules/town/device.gd").read(g.St.TOWN))
+		kept += int(kept_town.res == S().res and str(kept_town.get("stash")) == str(S().get("stash")))
+	ok("what the result page promises is saved before it is shown (%d of %d)" % [kept, seen], seen > 0 and kept == seen)
 
 
 # The goblin warchief: his wide sweep, his horn and those it calls, and his rage come to the picture and to the count.
