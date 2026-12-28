@@ -1,7 +1,7 @@
 // The plain ranged attack of the champion the player leads (an Archer, a Mage or a Necromancer, while
-// exploring a dungeon or the Mist). They shoot while the attack button is held, and only then. Their
-// feet are the stick's the whole time: a shot never stops a step, and a step never stops a shot, so
-// they can shoot behind them as they run.
+// exploring a dungeon or the Mist). They shoot while the attack button is held, and only then. Each
+// shot, like anyone's swing by the button, plants their feet for STAND seconds; then a held stick
+// walks them on until the next one: shoot, step, shoot (the owner, 28 December 2026). A dash is free.
 // The aim (the owner's choice, 25 December 2026, later that day): with each shot they turn to what
 // the party is fighting, the awake monster in their reach nearest their companions (partyFoe). With
 // nothing awake in reach the shot flies the way they faced as the button went down, and takes the
@@ -22,6 +22,7 @@ import { emit } from './hooks.js';
 import { delveShown, delveUnit } from './delve.js';
 import { dClear } from './delvewalk.js';
 
+export const STAND = 0.35; // seconds they stand still for a shot or a swing the button asked for
 export const SHOT = {
   wide: 14, // how far from the shot's line a monster's middle may be, and still be hit
 };
@@ -143,12 +144,13 @@ export function ownAim(u, fighting, dt) {
   // (Not once more after the thumb has lifted and its one shot is paid.)
   if (f && (f.held || f.owed) && !u.cast && u.cd <= 0) {
     shoot(u, f.a);
+    u.stand = R.t + STAND;
     f.owed = false;
   }
   if (f && !f.held && !f.owed) R.fire = null;
   // A spell under way, an order, or no fight: as before.
   if (u.cast || u.order || !fighting) return false;
-  const walks = !!R.dest;
+  const walks = !!R.dest && !(u.stand > R.t);
   delveUnit(u, [], [], true, dt);
   // (They keep looking down their aim while they walk.)
   if (R.fire) u.face = R.fire.a;
@@ -218,6 +220,8 @@ function handStep(/** @type {any} */ u, /** @type {boolean} */ fighting, /** @ty
     const foe = shoots(u) ? partyFoe(u) : inHand(u, (/** @type {any} */ g) => g.aggro),
       a = foe ? Math.atan2(foe.y - u.y, foe.x - u.x) : f?.owed ? f.a : (u.face ?? 0);
     if (asked || foe) (shoots(u) ? shoot : swing)(u, a);
+    // (Not for a blow they strike unasked while the player leads them away.)
+    if (asked) u.stand = R.t + STAND;
     if (f) f.owed = false;
   }
   if (f && !f.held && !f.owed) R.fire = null;
