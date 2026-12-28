@@ -21,7 +21,7 @@ module.exports = {
         const rows = Object.values(MONSTER).flatMap(k => k.loot || []);
         return {
           rows,
-          good: rows.every(l => BASES[l.b] && l.p > 0 && l.p <= 1),
+          good: rows.every(l => (BASES[l.b] || SETS[l.set]) && l.p > 0 && l.p <= 1),
           // Nothing else pays a type that is won from its bearer.
           other: Array.from({ length: 4000 }, () => newItem(1)).filter(
             it => BASES[it.b]?.drop === 0,
@@ -99,6 +99,7 @@ module.exports = {
       withGame({ seed: 'loot' }, async game => {
         const r = await game.evaluate(`() => {
         let sum = 0, least = 99;
+        const sets = {};
         const chief = [], troll = [], N = 300;
         for (let i = 0; i < N; i++) {
           (${party})(1, 1);
@@ -113,6 +114,7 @@ module.exports = {
           }
           sum += R.gear.length;
           least = Math.min(least, R.gear.length);
+          for (const id in SETS) sets[id] = (sets[id] || 0) + R.gear.filter(i => SETS[id].pieces.includes(i.b)).length / N;
           RUN.busy = false;
         }
         // One the horn called has nothing, however lucky.
@@ -120,8 +122,11 @@ module.exports = {
         MONSTER.goblin.loot = [{ b: 'goblin_dagger', p: 1 }];
         const c = Object.assign(R.gobs[0], { k: 'goblin', called: true, hp: 1 });
         raidHurtGob(c, 50, R.lead, 'burst');
-        return { each: sum / N, least, chief: Math.min(...chief), troll: [Math.min(...troll), Math.max(...troll)], called: (R.gear || []).length };
+        return { sets, each: sum / N, least, chief: Math.min(...chief), troll: [Math.min(...troll), Math.max(...troll)], called: (R.gear || []).length };
       }`);
+        // Pieces of each set a battle: three different ones take some eight wins, all five about twenty.
+        for (const id in r.sets)
+          ok(r.sets[id] > 0.35 && r.sets[id] < 1, id + ' set pieces a battle: ' + r.sets[id]);
         ok(r.each > 3.9 && r.each < 4.7, 'pieces a battle: ' + r.each);
         eq(
           [r.least, r.chief, r.troll, r.called],

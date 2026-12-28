@@ -25,13 +25,15 @@
   position: fixed;
   /* (under the job's line and two lines of news, where the screen is high enough) */
   --ftop: clamp(90px, 100dvh - 468px, 172px);
-  inset: var(--ftop) 0 150px;
-  margin-block: 0 auto;
+  /* (in the middle, or as near it as the skill circles leave room) */
+  --fright: calc(224 * var(--u) + var(--sr, 0px));
+  inset: var(--ftop) max(50vw - 258px, var(--fright)) 150px auto;
+  margin: 0 0 auto;
   /* (Between the news above and the skills and potions at the right. Where the letters come out
      wider and the words take a line more, the card scrolls under its last line, which stays in reach: below.) */
   max-height: calc(100dvh - var(--ftop) - 190px);
   z-index: 61;
-  width: min(92vw, 516px);
+  width: min(100vw - 62px - var(--fright), 516px);
 }
 @media (min-height: 481px) {
   #finddlg.field .fbody:not(.ftold) footer {
@@ -200,10 +202,13 @@ body:has(#rinfo:not([hidden])) #findagain {
     --under: 60px;
     --left: 210px;
     top: calc(var(--top) + var(--st, 0px));
-    right: calc(212px + var(--sr, 0px));
+    right: calc(var(--wheelw) + var(--sr, 0px));
     bottom: auto;
     /* (never narrower than 246: then it may stand over the stick's outline) */
-    left: min(calc(var(--left) + var(--sl, 0px)), calc(100vw - 458px - var(--sr, 0px)));
+    left: min(
+      calc(var(--left) + var(--sl, 0px)),
+      calc(100vw - var(--wheelw) - 246px - var(--sr, 0px))
+    );
     width: auto;
     max-height: calc(100dvh - var(--top) - var(--under) - var(--st, 0px) - var(--sb, 0px));
     margin: 0;

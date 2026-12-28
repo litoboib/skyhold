@@ -395,6 +395,10 @@ func _follow(dt: float) -> void:
 func _person(m: Dictionary, dt: float) -> void:
 	var id := Fray.id(m)
 	var c: Variant = m.get("c")
+	var wears := Dress.key(c) if c else ""
+	if _people.has(id) and _people[id].wears != wears:  # (they have put on something else)
+		_people[id].figure.queue_free()
+		_people.erase(id)
 	if not _people.has(id):
 		var f := Figure.new()
 		add_child(f)
@@ -404,7 +408,7 @@ func _person(m: Dictionary, dt: float) -> void:
 		Paint.night = false
 		circle.reparent(f)
 		circle.position = Vector3(0, 0.02, 0)
-		_people[id] = {figure = f, at = Vector2(m.x, m.y), yaw = 0.0, ring = circle, seen = true}
+		_people[id] = {figure = f, at = Vector2(m.x, m.y), yaw = 0.0, ring = circle, seen = true, wears = wears}
 	var had: Dictionary = _people[id]
 	var f: Figure = had.figure
 	had.seen = true

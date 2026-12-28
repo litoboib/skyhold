@@ -10,6 +10,7 @@ const Num := preload("res://rules/core/num.gd")
 const State := preload("res://rules/core/state.gd")
 const Text := preload("res://rules/core/text.gd")
 const Inventory := preload("res://rules/core/inventory.gd")
+const Units := preload("res://rules/core/units.gd")
 const Rel := preload("res://rules/core/relationships.gd")
 const Wear := preload("res://rules/battle/wear.gd")
 
@@ -48,7 +49,7 @@ static func _refit(r: F.Battle, u: F.Body, change: Callable) -> String:
 	if why:
 		return why
 	Inventory.ensure_inv(u.c)
-	var was := Inventory.eq_bonus(u.c)
+	var was := Units.stats(u.c)
 	var speed: float = 1 + Inventory.rune_fx(u.c).spd
 	var worn := func() -> Array: return u.c.eq.values().filter(func(it: Variant) -> bool: return it != null)
 	var before: Array = worn.call()
@@ -61,7 +62,7 @@ static func _refit(r: F.Battle, u: F.Body, change: Callable) -> String:
 	for it: Dictionary in after:
 		if _lacks(before, it):
 			Wear.wear_on(r, it)
-	var now := Inventory.eq_bonus(u.c)
+	var now := Units.stats(u.c)
 	var bond := Rel.bond_mul(u.c, r.units.map(func(x: F.Body) -> Dictionary: return x.c))
 	# (Each side rounded by itself: a piece taken off and put back on changes nothing.)
 	u.max += Num.jsround(now.hp * bond) - Num.jsround(was.hp * bond)

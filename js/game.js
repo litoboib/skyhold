@@ -123,6 +123,8 @@ import * as m_trollview from './trollview.js';
 import * as m_warchief from './warchief.js';
 import * as m_warchiefview from './warchiefview.js';
 import * as m_ownarms from './ownarms.js';
+import * as m_gearmodels from './gearmodels.js';
+import * as m_wornmodels from './wornmodels.js';
 import * as m_ownmoves from './ownmoves.js';
 import * as m_fightkit from './fightkit.js';
 import * as m_gather from './gather.js';
@@ -242,6 +244,7 @@ import * as m_town3dfree from './town3dfree.js';
 import * as m_town3dkit from './town3dkit.js';
 import * as m_town3dgfx from './town3dgfx.js';
 import * as m_town3dcam from './town3dcam.js';
+import * as m_forearms from './forearms.js';
 import * as m_town3dart from './town3dart.js';
 import * as m_town3d from './town3d.js';
 import * as m_openingstage from './openingstage.js';
@@ -427,6 +430,8 @@ for (const m of [
   m_warchief,
   m_warchiefview,
   m_ownarms,
+  m_gearmodels,
+  m_wornmodels,
   m_ownmoves,
   m_fightkit,
   m_gather,
@@ -546,6 +551,7 @@ for (const m of [
   m_town3dkit,
   m_town3dgfx,
   m_town3dcam,
+  m_forearms,
   m_town3dart,
   m_town3d,
   m_openingstage,

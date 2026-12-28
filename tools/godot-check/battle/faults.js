@@ -1,12 +1,14 @@
 // Do the checks notice a mistake? One small mistake at a time is put into a copy of Godot's rules, and the battles
 // must part. GODOT=/path/to/godot node tools/godot-check/battle/faults.js
+// (After a file:mistake or more, as it is put in there: only those.)
 const fs = require('fs'),
   path = require('path'),
   { execFileSync, spawn } = require('child_process');
 const ROOT = path.join(__dirname, '../../..');
 // [which battles, which of them (as in battles.js), file, what stands there, what is put in its place]
 const FAULTS = [
-  ['stick', 24, 'stick', 'ambush or R.lead.dead or', 'ambush or'],
+  ['town', 40, 'raidhits', 'Dice.rand() < kind.hoard.p', 'Dice.rand() < kind.hoard.p * 0.8'],
+  ['stick', '1 first=54', 'stick', 'ambush or R.lead.dead or', 'ambush or'],
   ['town', 24, 'raid', 'mist != null or first else', 'mist != null else'],
   ['town', 40, 'raidhits', 'if g.called or (', 'if ('],
   ['town', 24, 'raidhits', 'got.size() < kind.get("pieces", 0.0)', 'got.size() < 1'],
@@ -23,13 +25,13 @@ const FAULTS = [
   ['town', 16, 'troll', 'crystals = 0.5', 'crystals = 0.6'],
   ['town', 16, 'raidfight', 'const MINI_APART := 32.0', 'const MINI_APART := 31.0'],
   ['town', 8, 'raidfight', 'const PUSH := 0.05', 'const PUSH := 0.051'],
-  ['trip', 2, 'trip', 'late.more -= 1', 'late.more = 0'],
+  ['trip', 8, 'trip', 'late.more -= 1', 'late.more = 0'],
   ['stick', 4, 'stick', 'const EVERY := 0.2', 'const EVERY := 0.3'],
   ['town', 8, 'dash', 'const WAIT := 4.0', 'const WAIT := 4.2'],
   ['town', 8, 'raidhits', 'g.hitT = 0.15', 'g.hitT = 0.16'],
   [
     'town',
-    16,
+    48,
     'raidhits',
     'if R.debuff.get("Wither", 0.0) > 0',
     'if R.debuff.get("Wither", 0.0) > 0.2',
@@ -41,7 +43,7 @@ const FAULTS = [
   ['street', 20, 'openingstreet', 'cap.warned = false', 'pass'],
   ['mist', '3 most=5000', 'mistfoes', 'const EDGE := 20.0', 'const EDGE := 21.0'],
   ['mist', '1 first=1', 'mist', 'Tables.TRIP.hunger * dt', 'Tables.TRIP.hunger * 1.01 * dt'],
-  ['mist', '1 first=3', 'findwait', 'if fight and m.get("ask"):', 'if false:'],
+  ['mist', '1 first=21', 'findwait', 'if fight and m.get("ask"):', 'if false:'],
   ['mist', '3 most=5000', 'camping', '1.4 if m.region == "frost"', '1.41 if m.region == "frost"'],
 ];
 const DIR = path.join(ROOT, 'dist/godot-check/faulty');
@@ -71,7 +73,11 @@ async function one([kind, n, file, was, is], i) {
 (async () => {
   fs.rmSync(DIR, { recursive: true, force: true });
   execFileSync('node', [path.join(ROOT, 'scripts/exportdata.mjs')], { cwd: ROOT });
-  const left = FAULTS.map((f, i) => ({ f, i })).reverse(),
+  // (Only those that name one of these files, when any are given.)
+  const only = process.argv.slice(2),
+    left = FAULTS.map((f, i) => ({ f, i }))
+      .filter(({ f }) => !only.length || only.includes(`${f[2]}:${f[4]}`))
+      .reverse(),
     good = /** @type {boolean[]} */ ([]);
   await Promise.all(
     Array.from({ length: 4 }, async () => {

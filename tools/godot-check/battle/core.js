@@ -27,6 +27,8 @@ const ask = seeds => {
     S.b.forge = seed % 4;
     S.b.barracks = seed % 3;
     const got = { champs: [], said: [] };
+    // (What only goblins leave: their weapons, and their sets.)
+    const OWN = Object.keys(BASES).filter(b => BASES[b].drop === 0);
     withDice(seed, () => {
       const roles = ['tank', 'healer', 'damage', 'enhancer', 'sabotager'];
       for (let i = 0; i < 5; i++) {
@@ -44,16 +46,26 @@ const ask = seeds => {
         c.hap = rnd(101);
         (i < 3 ? S.champs : S.bench).push(c);
         for (let k = 0; k < 9; k++) {
-          const it = rnd(8) ? newItem(1 + rnd(25)) : newConsumable();
+          const it = rnd(8)
+            ? newItem(1 + rnd(25), rnd(3) ? undefined : pick(OWN))
+            : newConsumable();
           if (!isCon(it) && rnd(2)) it.r = pick(Object.keys(ELS));
           if (rnd(5) === 0) it.durability = rnd(100);
           c.inv[k] = it;
           const worn = wornFor(c, it);
           got.said.push([gradeName(it), itemSub(it), itemIcon(it), worn && worn.n, equip(c, k)]);
-          if (!isCon(it)) got.said.push([statTxt(it), runeTxt(it), useWhy(c, it)]);
+          if (!isCon(it)) got.said.push([statTxt(it), runeTxt(it), useWhy(c, it), usersOf(it)]);
+          if (setOf(it, c)) got.said.push([setOf(it, c).set.n, setOf(it, c).on]);
         }
         got.said.push(bagAdd(c, 'heal', rnd(30)), bagCount(c, 'heal'), unequip(c, 'main'));
-        got.said.push(toStash(c, rnd(10)), rangedOf(c), runeFx(c), eqBonus(c), fearful(c));
+        got.said.push(
+          toStash(c, rnd(10)),
+          rangedOf(c),
+          runeFx(c),
+          eqBonus(c),
+          fearful(c),
+          setBonus(c),
+        );
         drop(1 + rnd(25));
         got.said.push(fromStash(c, rnd(S.stash.length)));
         got.champs.push([stats(c), mood(c), magePath(c), floorOf(c), jLv(c, 'smith')]);

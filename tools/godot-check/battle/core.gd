@@ -48,6 +48,8 @@ func town(from: int) -> Dictionary:
 func live(got: Dictionary) -> void:
 	var S := State.S
 	var said: Array = got.said
+	# (What only goblins leave: their weapons, and their sets.)
+	var theirs := Tables.BASES.keys().filter(func(b: String) -> bool: return Tables.BASES[b].get("drop") == 0.0)
 	for i in 5:
 		var c := {name = Units.new_name()}
 		c.role = Dice.pick(["tank", "healer", "damage", "enhancer", "sabotager"])
@@ -62,7 +64,12 @@ func live(got: Dictionary) -> void:
 		c.hap = float(Dice.rnd(101))
 		(S.champs if i < 3 else S.bench).append(c)
 		for k in 9:
-			var it := Inv.new_item(1.0 + Dice.rnd(25)) if Dice.rnd(8) else Inv.new_consumable()
+			var it := {}
+			if Dice.rnd(8):
+				var L := 1.0 + Dice.rnd(25)
+				it = Inv.new_item(L, "" if Dice.rnd(3) else Dice.pick(theirs))
+			else:
+				it = Inv.new_consumable()
 			if not Inv.is_con(it) and Dice.rnd(2):
 				it.r = Dice.pick(Tables.ELS.keys())
 			if Dice.rnd(5) == 0:
@@ -73,11 +80,14 @@ func live(got: Dictionary) -> void:
 				[Inv.grade_name(it), Inv.item_sub(it), Inv.item_icon(it), worn.n if worn else null, Inv.equip(c, k)]
 			)
 			if not Inv.is_con(it):
-				said.append([Inv.stat_txt(it), Inv.rune_txt(it), Inv.use_why(c, it)])
+				said.append([Inv.stat_txt(it), Inv.rune_txt(it), Inv.use_why(c, it), Inv.users_of(it)])
+				var of := Inv.set_of(it, c)
+				if of:
+					said.append([of.set.n, of.on])
 		said.append(Inv.bag_add(c, "heal", Dice.rnd(30)))
 		said.append_array([Inv.bag_count(c, "heal"), Inv.unequip(c, "main"), Inv.to_stash(c, Dice.rnd(10))])
 		var bow := Inv.ranged_of(c)
-		said.append_array([bow if bow else null, Inv.rune_fx(c), Inv.eq_bonus(c), Units.fearful(c)])
+		said.append_array([bow if bow else null, Inv.rune_fx(c), Inv.eq_bonus(c), Units.fearful(c), Inv.set_bonus(c)])
 		Inv.drop(1.0 + Dice.rnd(25))
 		said.append(Inv.from_stash(c, Dice.rnd(S.stash.size())))
 		got.champs.append([Units.stats(c), Units.mood(c), Units.mage_path(c), Units.floor_of(c), Units.j_lv(c, "smith")])

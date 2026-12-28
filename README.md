@@ -418,7 +418,11 @@ cost nothing in speed; they are there so everything has one place to find and ba
   (light, medium or heavy). The Ring, Pendant and Belt of renewal have `regen`: health that comes
   back every 5 seconds (`GEAR_REGEN`), fights included. Only the strongest piece worn works.
   A type with `drop: 0` comes only from a monster's own loot table (`loot` in `js/monsters.js`)
-- `WIELD`: the weapon groups and armor weights each class or role can use, who dual wields,
+- `SETS`: gear that belongs together (the ragged, the powder goblin's and the warchief's set, five
+  pieces each: head, shoulders, legs, boots, belt). Wearing 3 (`SET_SOME`) gives a small share of
+  health or attack, all 5 a little more. A monster leaves a random piece of a set (`set` in its
+  loot table); the troll and the warchief also have some among their sure pieces (`hoard`)
+- `WIELD`: the weapons (by item type) and armor weights each class or role can use, who dual wields,
   and the common, low-grade weapon each starts with (Worn Bow, Worn Staff, Worn Sword, ...).
   Champions from older saves who had no weapon get theirs once
 - `STARTER_CLOTHES`: the clothes every new champion is summoned wearing (Cloth shirt, Cloth pants,
@@ -1031,6 +1035,8 @@ A champion can have a model of their own: `T3CUSTOM` in `js/town3drig.js` maps a
   warchief, the goblin, the archer, the shaman, the knight
   and the powder goblin; how they step, strike and fall:
   `js/trollview.js`, `js/warchiefview.js`, `js/ownmoves.js`; what they carry: `js/ownarms.js`).
+  Gear won from goblins looks the same on a champion, and large in the inventory: one line for each
+  kind in `js/gearmodels.js` (put on by `js/wornmodels.js`); a kind without a model shows a usual piece.
   **These are not packed into the game.** `node scripts/packs.mjs` shrinks each one (only the
   colour texture, at most 1024, as WebP; the shape compressed) into `assets/packs/<name>.glb`
   and lists them in `js/packs.js`. The two builds:

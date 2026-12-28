@@ -36,7 +36,7 @@ import {
 } from './skills.js';
 import { PERS } from './life.js';
 import { RUN, S, afford, allC, fresh, pick, rand, rnd, save, setS, shuffle } from './core.js';
-import { ensureInv, eqBonus, stashAdd } from './inventory.js';
+import { ensureInv, eqBonus, setBonus, stashAdd } from './inventory.js';
 import { griefFor } from './relationships.js';
 import { skillsOf } from './relearn.js';
 import { mood } from './lodge.js';
@@ -120,10 +120,14 @@ export function stats(c) {
       ((c.rs ?? 50) >= 70 ? 1.05 : 1),
     b = BASE[c.role];
   const k = CLS[c.cls] || { hp: 1, atk: 1, def: 0 };
-  const q = eqBonus(c);
+  const q = eqBonus(c),
+    set = setBonus(c),
+    hp = Math.round(b.hp * m * k.hp * (1 + WORKS.barracks * S.b.barracks)) + q.hp,
+    atk = Math.round(b.atk * m * k.atk * (1 + WORKS.forge * S.b.forge)) + q.atk;
   return {
-    hp: Math.round(b.hp * m * k.hp * (1 + WORKS.barracks * S.b.barracks)) + q.hp,
-    atk: Math.round(b.atk * m * k.atk * (1 + WORKS.forge * S.b.forge)) + q.atk,
+    // (A set always adds at least 1. A hair off, so that 5% of 100 is not 6.)
+    hp: hp + Math.ceil(hp * set.hp - 1e-9),
+    atk: atk + Math.ceil(atk * set.atk - 1e-9),
     def: Math.round(b.def * m) + k.def + q.def,
   };
 }

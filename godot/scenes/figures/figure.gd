@@ -8,6 +8,9 @@ const ROLES := {tank = 0x5b7fb8, healer = 0x3fa86a, damage = 0xc4553c, enhancer 
 const HAIR := [0x3b2a1e, 0x5e3d22, 0x1f1a17, 0xa87d43, 0x7a3318, 0x8a8478]
 const BUILDS := [Vector3.ONE, Vector3(0.84, 1.07, 0.88), Vector3(1.16, 0.89, 1.14), Vector3(1.25, 1.04, 1.17)]
 const HANDS := {main = "RightHand", off = "LeftHand"}
+## How things point on a champion who faces us: a blade ahead and a little up, its edge down; a shield's face to the left.
+const AHEAD := Basis(Vector3(-1, 0, 0), Vector3(0, 0.34, 0.94), Vector3(0, 0.94, -0.34))
+const SIDE := Basis(Vector3(0, 0, -1), Vector3(0, 1, 0), Vector3(1, 0, 0))
 const STEADY := ["idle", "walk", "run"]
 
 ## The models a class or a role wears (MODELS in js/champions.js; T3ROLE in js/town3drig.js).
@@ -46,6 +49,7 @@ var _sits := false
 var _big := 1.0  # how many times as tall as a champion (setup_own)
 static var _faces := {}
 static var _kit := {}
+static var _stand := {}
 
 
 ## A number from a name, as the game makes it, so that the same champion always gets the same body and hair.
@@ -179,8 +183,10 @@ func _own(c: Dictionary, kind: String, rig: Dictionary) -> void:
 	var k := TALL / (_reach(bones) * bones.get_bone_global_rest(right).basis.get_scale().x)
 	var hold := Basis(Vector3.BACK, PI / 2)
 	var dress := Dress.new(c, skin, k, hold)
+	dress.band = fights
 	dress.hold("main", hands.main)
 	dress.hold("off", hands.off)
+	_models(c, dress, hands, k, _stands(kind))
 	_hold(_suit(dress.out, skin))
 	_arm(c, "main", hands.main, k, hold, 1.0)
 	_arm(c, "off", hands.off, k, hold, 0.75)
@@ -261,8 +267,10 @@ func _usual(c: Dictionary) -> void:
 		_wear(m, {picture = picture, tint = Vector4(tint.x, tint.y, tint.z, 1)})
 	var skin := _solid[0].skin
 	var dress := Dress.new(c, skin)
+	dress.band = fights
 	dress.hold("main", "hand_r")
 	dress.hold("off", "hand_l")
+	_models(c, dress, {main = "hand_r", off = "hand_l"})
 	if fights:
 		_hold(_suit(dress.out, skin))
 		dress = Dress.new(c, skin)
@@ -338,7 +346,7 @@ static func _pieces(what: String) -> Array:
 # A sword, an axe or a shield of the kit, in the hand.
 func _arm(c: Dictionary, slot: String, bone: String, k: float, hold: Basis, shield: float) -> void:
 	var key := Dress.item(c, slot)
-	if not Dress.HELD.has(key) or (slot == "main" and key in ["shield", "buckler"]):
+	if not Dress.HELD.has(key) or Dress.own(c, slot) or (slot == "main" and key in ["shield", "buckler"]):
 		return
 	var guard := key in ["shield", "buckler"]
 	var turn := Basis(Vector3.BACK, PI / 2) if guard else hold
@@ -346,6 +354,57 @@ func _arm(c: Dictionary, slot: String, bone: String, k: float, hold: Basis, shie
 	for p: Array in _pieces(Dress.HELD[key][0]):
 		var at := Transform3D(turn * Basis.from_scale(Vector3.ONE * s), (Vector3(0.05, 0.05, 0) if guard else Vector3(-0.03, 0.09, 0)) * k)
 		_in_hand.append([p[0], bone, at * (p[1] as Transform3D), p[2]])
+
+
+# All they wear that has a model of its own (wearModels in js/wornmodels.js). stands: how a body of their own holds its
+# hands while it stands. On the usual body the arm runs along the hand's y and the thumb along its z; a body of its own
+# may turn its hands any way: there each thing is held as it looks right while they stand.
+func _models(c: Dictionary, dress: Dress, hands: Dictionary, k := 1.0, stands := {}) -> void:
+	for slot: String in ["main", "off", "head", "shoulder", "necklace"]:
+		var how := Dress.own(c, slot)
+		if how.is_empty() or (slot == "head" and Dress.choice(c, "hideHead")):
+			continue
+		var held: bool = how.on in ["hand", "bow", "arm"]
+		var which := "main" if slot == "main" and how.on != "bow" else "off"
+		var bone: String = hands[which] if held else _part(how.on)
+		var turn := Basis.IDENTITY
+		var spot := Vector3.ZERO
+		var big := k
+		if how.on == "arm":
+			turn = Basis(Vector3.BACK, PI / 2)
+			spot = Vector3(0.05, 0.05, 0.09)  # (in front of the hand)
+			if stands:
+				turn = stands[which] * SIDE
+				spot = stands[which] * Vector3(0.09, 0, 0) + Vector3(0, 0.05, 0)
+				big *= 0.75
+		elif held:
+			turn = stands[which] * AHEAD.orthonormalized() if stands else Basis(Vector3.RIGHT, 1.22 if slot == "main" else PI / 2)
+			spot = Vector3(-0.03, 0.09, 0)
+		var at := Transform3D(turn * Basis.from_scale(Vector3.ONE * big), spot * k)
+		var lies := at * Transform3D(Basis(Vector3.UP, how.get("turn", 0.0) * PI / 2), Vector3.ZERO)
+		for p: Array in OwnArms.model(how, false) + OwnArms.thread(how):
+			_in_hand.append([p[0], bone, lies * (p[1] as Transform3D), p[2], held])
+		if slot == "main" and fights:
+			dress.band_at(bone, at)
+
+
+# The bone a worn thing goes with, on the usual body or one of their own.
+func _part(on: String) -> String:
+	for called: String in {head = ["Head", "mixamorig:Head", "mixamorig_Head", "mixamorigHead"], shoulders = ["spine_03", "mixamorig:Spine2", "mixamorig_Spine2", "mixamorigSpine2"], neck = ["neck_01", "mixamorig:Neck", "mixamorig_Neck", "mixamorigNeck"]}[on]:
+		if bones.find_bone(called) >= 0:
+			return called
+	return ""
+
+
+# How a body of their own holds its hands while it stands, facing us, undone (rigStand in js/town3drig.js).
+func _stands(kind: String) -> Dictionary:
+	if not _stand.has(kind):
+		_player.play(_clips.idle)
+		_player.seek(0.6, true)
+		_stand[kind] = {main = hand_at("main").basis.orthonormalized().inverse(), off = hand_at("off").basis.orthonormalized().inverse()}
+		_player.stop()
+		bones.reset_bone_poses()
+	return _stand[kind]
 
 
 # Everything is there: each part gets its paint. All that the bones move becomes one mesh, which also throws the
@@ -446,7 +505,7 @@ func _add_hands(first: MeshInstance3D, j: Joined) -> void:
 		var bone := bones.find_bone(h[1])
 		for i in first.skin.get_bind_count():
 			if first.skin.get_bind_bone(i) == bone or first.skin.get_bind_name(i) == h[1]:
-				j.add(h[0], first.skin.get_bind_pose(i).affine_inverse() * (h[2] as Transform3D), h[3], Vector4.ONE, true, i)
+				j.add(h[0], first.skin.get_bind_pose(i).affine_inverse() * (h[2] as Transform3D), h[3], Vector4.ONE, h.size() < 5 or h[4], i)
 				break
 
 

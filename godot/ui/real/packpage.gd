@@ -75,16 +75,18 @@ func state() -> Dictionary:
 			out.cells = range(list.size()).map(func(i: int) -> Dictionary: return Packs.cell(list[i], i == pick))
 		var it: Variant = list[pick] if pick >= 0 and pick < list.size() else null
 		if it != null:
-			parts.append(C.words(Packs.line(it, c)))
+			var words := [C.words(Packs.line(it, c))]
 			if Potions.is_potion(it):
-				parts.append(C.words(t.call("packui.potion", {name = u.name}), true))
+				words.append(C.words(t.call("packui.potion", {name = u.name}), true))
 			if not Inv.is_con(it):
 				var acts := [C.tap(t.call("inv.equip"), "wear", {}, why != "" or Inv.use_why(c, it) != "")]
 				if tab == "found":
 					acts.append(C.tap(t.call("inv.give", {name = u.name}), "take", {}, why != ""))
 				else:
 					acts.append(C.tap(t.call("packui.leave"), "leave", {}, why != ""))
-				parts.append(C.go(acts))
+				# (The buttons first: however long the words, they are in reach.)
+				parts.append(C.go(acts).merged({beside = true}))
+			parts.append_array(words)
 	parts.append(C.words(note, true))
 	out.parts = parts
 	return out

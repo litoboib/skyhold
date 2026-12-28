@@ -6,7 +6,7 @@
 #   { k: "mats", t: what they are for, list: [ { ic, t, share, ok, col } ] }   amounts, as bars
 #   { k: "chips", list: [ tap ] }                                       small buttons to choose from
 #   { k: "cards", list: [ { c or ic or pic, t, stars, lines, share, col, note, empty, on, + a tap } ], least }
-#   { k: "go", list: [ tap ], two: in two columns }                                          what there is to do
+#   { k: "go", list: [ tap ], two: in two columns, beside: narrow enough to stand side by side }                                          what there is to do
 #   { k: "many", n, most, what, with }                                  how many at once
 #   { k: "people", list: [ { c, t, what, note, button: a tap, bars: [ [words, share, colour] ] } ], look: "none" for no plates }
 #   { k: "meter", t, share, note, col }                                 how full something is
@@ -79,7 +79,7 @@ static func part(p: Dictionary, ask: Callable) -> Control:
 				if long:
 					made.custom_minimum_size.x = 260 * Iron.ts
 				return made)
-			return K.flow(made, 8) if plain else K.grid(made, 130 * Iron.ts, 8, 2 if p.get("two") else p.list.size())
+			return K.flow(made, 8) if plain else K.grid(made, (110 if p.get("beside") else 130) * Iron.ts, 8, 2 if p.get("two") else p.list.size())
 		"many":
 			return many(p, ask)
 		"people":

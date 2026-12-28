@@ -268,6 +268,24 @@ static func wield_of(c: Dictionary) -> Dictionary:
 	return G.WIELD.get(who if who else "", G.WIELD_DEFAULT if damage else G.WIELD.tank)
 
 
+## Whether W's weapons (WIELD) take in item it. One from before item types is judged by its kind.
+static func _holds(W: Dictionary, it: Dictionary) -> bool:
+	var b: Variant = it.get("b")
+	return W.w.any(
+		func(w: String) -> bool: return w == b or w == it.k or (not b and Tables.BASES.get(w, {}).get("k") == it.k)
+	)
+
+
+## Who can use weapon or shield it: their classes and roles by name; [] for gear anyone may try.
+static func users_of(it: Dictionary) -> Array:
+	if not gear_of(it.k).get("grp"):
+		return []
+	var roles: Dictionary = Tables.of("champions").ROLE
+	return G.WIELD.keys().filter(func(id: String) -> bool: return _holds(G.WIELD[id], it)).map(
+		func(id: String) -> String: return roles.get(id, id)
+	)
+
+
 static func can_use(c: Dictionary, k: String, it: Variant = null) -> bool:
 	return use_why(c, it if it else {k = k}) == ""
 
@@ -277,7 +295,7 @@ static func use_why(c: Dictionary, it: Dictionary) -> String:
 	var grp: Variant = Tables.GEAR[it.k].get("grp") if Tables.GEAR.has(it.k) else null
 	var wt: Variant = base_of(it).get("wt")
 	var W := wield_of(c)
-	if grp and not W.g.has(grp):
+	if grp and not _holds(W, it):
 		return Text.t("inv.cannotUse", {name = c.get("name")})
 	if wt and not W.get("armor", []).has(wt):
 		var who: String = c.cls if c.get("cls") else Tables.of("champions").ROLE.get(c.role, Text.t("inv.someone"))
@@ -317,6 +335,36 @@ static func eq_bonus(c: Dictionary) -> Dictionary:
 		var R := rune_of(eq[s])
 		if R.get("per"):
 			q[R.stat] += ceilf(eq[s].p * R.per)
+	return q
+
+
+# ---------- sets (SETS in js/gear.js) ----------
+## The set item it belongs to, and how many of its pieces champion c wears: {set, on}; {} for other gear.
+static func set_of(it: Variant, c: Variant = null) -> Dictionary:
+	var b: Variant = it.get("b") if it else null
+	if b:
+		for s: Dictionary in G.SETS.values():
+			if s.pieces.has(b):
+				return {set = s, on = _worn_of(s, c)}
+	return {}
+
+
+static func _worn_of(s: Dictionary, c: Variant) -> int:
+	var eq: Variant = c.get("eq") if c else null
+	if not eq:
+		return 0
+	var worn: Array = eq.values().map(func(x: Variant) -> Variant: return x.get("b") if x else null)
+	return s.pieces.filter(func(b: String) -> bool: return worn.has(b)).size()
+
+
+## What c's sets add: shares of their whole health and attack.
+static func set_bonus(c: Dictionary) -> Dictionary:
+	var q := {hp = 0.0, atk = 0.0}
+	for s: Dictionary in G.SETS.values():
+		var on := _worn_of(s, c)
+		var add: Dictionary = s.all if on == s.pieces.size() else s.some if on >= G.SET_SOME else {}
+		for k: String in add:
+			q[k] += add[k]
 	return q
 
 

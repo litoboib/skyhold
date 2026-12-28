@@ -212,6 +212,20 @@ export function t3RigClips(anims, model = '') {
   });
   return c;
 }
+// How a rigged model m (as made, facing z) holds its hands while it stands, worked out once: for what
+// it wears that has a model of its own (js/wornmodels.js).
+function rigStand(rig, m) {
+  if (rig.stand) return rig.stand;
+  const mixer = new THREE.AnimationMixer(m);
+  if (rig.clips.idle) mixer.clipAction(rig.clips.idle).play();
+  mixer.setTime(0.6);
+  m.updateMatrixWorld(true);
+  const at = side =>
+    m.getObjectByName(`mixamorig${side}Hand`).getWorldQuaternion(new THREE.Quaternion());
+  rig.stand = { r: at('Right'), l: at('Left') };
+  mixer.stopAllAction();
+  return rig.stand;
+}
 // A figure for champion c from rigged model k: its own materials (lit like the rest of the
 // game), sized to the other champions, feet on the ground, with an action for each name.
 // (No champion: a monster with a model of its own, t3Monster.)
@@ -257,6 +271,8 @@ function t3Rigged(/** @type {any} */ c, k) {
       k: T3Q / ws,
       grip: [0, 0, Math.PI / 2],
       shield: 0.75,
+      mats,
+      stand: rigStand(rig, m),
     });
   }
   const mixer = new THREE.AnimationMixer(m),

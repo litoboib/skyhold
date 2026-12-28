@@ -14,6 +14,7 @@ var ring_hue := Color.WHITE
 var ringed := false
 var _battle: BattleView
 var _figure: Figure
+var _wears := ""
 var _beast: Beast
 var _detail_set := false
 var _near_party := false
@@ -72,7 +73,22 @@ func _init(of: BattleView, who: Dictionary, mon: bool) -> void:
 		_champion()
 
 
+## A champion who has changed what they wear gets another figure, where they stand (refit in js/delve3dfig.js).
+func dressed() -> void:
+	if monster or o.dead or Dress.key(o.c) == _wears:
+		return
+	var was := _figure
+	Paint.night = true
+	_champion()
+	Paint.night = false
+	_figure.yaw = was.yaw
+	_figure.transform = was.transform
+	_now = "idle"
+	was.queue_free()
+
+
 func _champion() -> void:
+	_wears = Dress.key(o.c)
 	_figure = Figure.new()
 	_figure.fights = true
 	_figure.mixed = 0.12
