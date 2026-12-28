@@ -37,6 +37,8 @@ export const store = {
     }
   },
 };
+// Optional web previews. The engine and the rules never need to know about URLs.
+export const previewOption = name => new URLSearchParams(flag('location')?.search).get(name);
 // A switch the page set before the game loaded (tests only: SKYHOLD_SEED for repeatable dice,
 // skyAuto for battles that fight themselves). Players never set them.
 /** @param {string} name */

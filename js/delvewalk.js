@@ -18,8 +18,9 @@ const DIRS8 = [
 // ---------- the walkable grid ----------
 function dCell(x, y) {
   const m = R.map,
-    c = Math.floor(x / DCELL),
-    r = Math.floor(y / DCELL);
+    cell = m.walkCell ?? DCELL,
+    c = Math.floor(x / cell),
+    r = Math.floor(y / cell);
   return c < 0 || r < 0 || c >= m.cols || r >= m.rows ? -1 : r * m.cols + c;
 }
 // Champions walk through closed doors (they open them on the way); monsters cannot.
@@ -34,15 +35,15 @@ export function dWalk(x, y, hero) {
 }
 // A clear line of sight (and of fire) from a to b. Closed doors block it.
 export function dClear(a, b, short = 0) {
-  const { grid, dcell, doors, cols, rows } = R.map;
+  const { grid, dcell, doors, cols, rows, walkCell: cell = DCELL } = R.map;
   if (!grid) return true;
   const d = rdist(a, b),
     n = Math.floor((d - short) / 12);
   // (dWalk at every step, written out: this is asked hundreds of times as the party looks around)
   for (let i = 1; i <= n; i++) {
     const t = (i * 12) / d,
-      c = Math.floor((a.x + (b.x - a.x) * t) / DCELL),
-      r = Math.floor((a.y + (b.y - a.y) * t) / DCELL);
+      c = Math.floor((a.x + (b.x - a.x) * t) / cell),
+      r = Math.floor((a.y + (b.y - a.y) * t) / cell);
     if (c < 0 || r < 0 || c >= cols || r >= rows || !grid[r * cols + c]) return false;
     const door = dcell[r * cols + c];
     if (door >= 0 && !doors[door].open) return false;
@@ -56,8 +57,9 @@ export function dSnap(x, y, hero = true) {
   if (!R.map.rooms) [x, y] = [rclamp(x, 20, R.map.w - 20), rclamp(y, 20, R.map.h - 20)];
   if (!R.map.grid) return { x, y };
   const m = R.map,
-    c0 = Math.floor(x / DCELL),
-    r0 = Math.floor(y / DCELL);
+    cell = m.walkCell ?? DCELL,
+    c0 = Math.floor(x / cell),
+    r0 = Math.floor(y / cell);
   for (let rad = 0; rad < 5; rad++)
     for (let dr = -rad; dr <= rad; dr++)
       for (let dc = -rad; dc <= rad; dc++) {
@@ -65,13 +67,14 @@ export function dSnap(x, y, hero = true) {
         const c = c0 + dc,
           r = r0 + dr;
         if (c >= 0 && r >= 0 && c < m.cols && r < m.rows && dOpen(r * m.cols + c, hero))
-          return rad ? { x: (c + 0.5) * DCELL, y: (r + 0.5) * DCELL } : { x, y };
+          return rad ? { x: (c + 0.5) * cell, y: (r + 0.5) * cell } : { x, y };
       }
   return null;
 }
 // Shortest way through the grid (no cutting corners), as cell centres.
 export function dPath(o, tx, ty) {
   const m = R.map,
+    cell = m.walkCell ?? DCELL,
     C = m.cols,
     hero = !!o.c,
     s = dCell(o.x, o.y),
@@ -98,7 +101,7 @@ export function dPath(o, tx, ty) {
   if (prev[e] < 0) return null;
   const pts = [{ x: end.x, y: end.y }];
   for (let i = prev[e]; i !== s; i = prev[i])
-    pts.push({ x: ((i % C) + 0.5) * DCELL, y: (Math.floor(i / C) + 0.5) * DCELL });
+    pts.push({ x: ((i % C) + 0.5) * cell, y: (Math.floor(i / C) + 0.5) * cell });
   return pts.reverse();
 }
 // One step, sliding along walls instead of passing through them. A unit that was pushed into a

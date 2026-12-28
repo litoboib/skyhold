@@ -140,11 +140,12 @@ export function d3Draw() {
     o.lid.rotation.x = -o.a * 1.9;
     const chest = o.lid.parent;
     have(chest);
-    chest.visible = delveSeen(o.c);
+    chest.visible = delveSeen(o.c) && !(o.c.bag && o.c.open);
   });
   d3Figures(dt, gdt);
   d3Fires(view);
   goblinDress(view);
+  view.scene.userData.fieldDress?.();
   d3Decal(look);
   // (three.js would work out everything's place while drawing: too late for what champions wear)
   d3Places();

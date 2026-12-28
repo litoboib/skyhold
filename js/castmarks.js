@@ -2,6 +2,7 @@
 // (js/raiddraw.js) and the 3D battle (js/delve3dframe.js, js/delve3dfig.js): the bar over one that
 // is casting, the stars round a dazed one, the marks over goblins a chant works on, and the powder
 // goblin's keg and its sparks. Only to be seen: nothing here changes a fight.
+import { t } from './text.js';
 import { R } from './raid.js';
 import { RAID } from './dungeons.js';
 import { kindOf } from './combat.js';
@@ -38,6 +39,17 @@ export function bossBar(x, g, p, size = 1) {
  * @param {Ctx} x @param {any} g @param {{x: number, y: number}} p @param {{x: number, y: number}} keg
  */
 export function trickMarks(x, g, p, keg, size = 1) {
+  if (g.denSleeper && !g.dead) {
+    x.save();
+    x.font = 'bold ' + 14 * size + 'px Georgia';
+    x.textAlign = 'center';
+    x.lineWidth = 3;
+    x.strokeStyle = '#101520';
+    x.fillStyle = '#c7eaff';
+    x.strokeText(t('field.road.sleep'), p.x, p.y - 5);
+    x.fillText(t('field.road.sleep'), p.x, p.y - 5);
+    x.restore();
+  }
   if (g.cast) {
     // Fills from the left; full, the spell is done.
     const w = 46 * size,

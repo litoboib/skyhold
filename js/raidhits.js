@@ -9,7 +9,8 @@ import { SUPPORT } from './skills.js';
 import { ENCHANT, SETS } from './gear.js';
 import { RAID } from './dungeons.js';
 import { AILMENTS, FXCOL } from './monsters.js';
-import { pick, rand } from './core.js';
+import { ROADS } from './roadtable.js';
+import { pick, rand, save } from './core.js';
 import { gradeName, newItem } from './inventory.js';
 import { relAdd, relV, remember } from './relationships.js';
 import { accOf, elMul, famOf, hitChance, kindOf } from './combat.js';
@@ -44,14 +45,19 @@ function leaveGear(g, gear) {
  * troll and the warchief fill up to their `pieces` with ordinary gear or, now and
  * then, a piece of a set (`hoard`). Goblins the warchief's horn
  * called carry nothing: he may call for ever. @param {any} g */
-function ownLoot(g) {
-  if (g.called || (!R.mist && R.mode !== 'raid' && R.mode !== 'dungeon')) return;
+export function rollMonsterLoot(g) {
+  if (g.called || (!R.mist && !R.road && R.mode !== 'raid' && R.mode !== 'dungeon'))
+    return { crystals: 0, gear: [] };
+  const crystals = R.road && rand() < R.road.chance ? 1 : 0;
+  const ordinary = R.road && rand() < 0.08 * ROADS.goblins.gearFactor ? [newItem(R.LS)] : [];
   const { loot = [], pieces = 0, hoard } = kindOf(g),
     of = (/** @type {string} */ set) => pick(SETS[set].pieces),
-    got = loot.filter(l => rand() < l.p).map(l => newItem(R.LS, l.set ? of(l.set) : l.b));
+    got = loot
+      .filter(l => rand() < l.p * (R.road ? ROADS.goblins.gearFactor : 1))
+      .map(l => newItem(R.LS, l.set ? of(l.set) : l.b));
   while (!R.mist && R.mode === 'raid' && got.length < pieces)
     got.push(newItem(R.LS, hoard && rand() < hoard.p ? of(pick(hoard.sets)) : undefined));
-  leaveGear(g, got);
+  return { crystals, gear: ordinary.concat(got) };
 }
 export function raidHurtGob(g, d, u, kind) {
   if (g.dead) return;
@@ -104,7 +110,12 @@ export function raidHurtGob(g, d, u, kind) {
       if (rand() < 0.08) leaveGear(g, [newItem(R.LS)]);
       if (g.boss) note(R, t('trip.slew', { name: kindOf(g).n }));
     }
-    ownLoot(g);
+    const { crystals, gear } = rollMonsterLoot(g);
+    if (crystals) {
+      R.haul = (R.haul || 0) + crystals;
+      emit('loot', g, crystals);
+    }
+    leaveGear(g, gear);
     trollFell(g);
     raiseByChance(u, g);
     R.fx.push({ k: 'puff', x: g.x, y: g.y, t: 0.5 });
@@ -141,6 +152,7 @@ export function raidHurtGob(g, d, u, kind) {
       if (R.mode !== 'raid') emit('sound', 'win');
       else if (!R.auto && R.map.camps.some(c => !c.freed)) emit('sound', 'liberate');
     }
+    if (R.road || R.roadTown) save();
   }
 }
 // Ailment id (AILMENTS) on champion u from monster g; the same one again starts it over.

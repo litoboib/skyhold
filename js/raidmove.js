@@ -21,6 +21,7 @@ export function raidWake(w) {
     wake = g => {
       if (g.dead || g.aggro || R.t < g.spawnAt) return;
       if (R.mist) g.returning = false;
+      if (g.denSleeper) g.denSleeper = false;
       g.aggro = true;
       woke.push(g);
       const near = raidAlive().reduce((a, u) => (!a || rdist(u, g) < rdist(a, g) ? u : a), null);
