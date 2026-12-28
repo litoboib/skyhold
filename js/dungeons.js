@@ -228,6 +228,11 @@ export const RAID = {
     same: 15,
     // They keep their spot until it is `slack` from where the party's shape would have them, and
     // then walk until within `near` of that.
+    // Behind the tank of a leader who is walked about: how far (close enough to heal and shoot past
+    // him while he moves), and which ways they try, from straight back (the healer the other hand first).
+    reach: { healer: 100, ranged: 85 },
+    behind: [0.25, -0.25, 0.7, -0.7, 1.1, -1.1],
+    left: 300, // one further than this from the leader first catches up
     slack: 45,
     near: 8,
   },

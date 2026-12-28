@@ -182,6 +182,57 @@ module.exports = {
 
   // (Among the goblin town's own houses, which are solid: against each side of each of them in
   // turn. Before, they stood still in about half of these, some 10 seconds in.)
+  'the leader walked about in a fight, the shooter and the healer fight on from behind the tank':
+    fight('walked', 3, async game => {
+      const r = await game.evaluate(() => {
+        // The player leads the tank away from a goblin that comes after him: the way the party
+        // looks is now away from it, and "behind him" in the party's shape would be at the goblin.
+        Object.assign(T, { x: 450, y: 1400, home: null, cd: 1e6 });
+        R.lead = T;
+        R.dir = { x: 0, y: -1 };
+        Object.assign(H, { x: 480, y: 1460 });
+        Object.assign(A, { x: 420, y: 1460, cd: 0 });
+        const g = foe(450, 1370, { spd: 80, threat: new Map([[T, 1e6]]) });
+        let i = 0,
+          all = 0,
+          front = 0,
+          close = 0;
+        run(5, () => {
+          delveTap(T.x, T.y + 40, 'step');
+          if (i++ < 20) return;
+          for (const u of [H, A]) {
+            all++;
+            if (rdist(u, g) < rdist(T, g)) front++;
+            if (rdist(u, g) < RAID.kiteAt) close++;
+          }
+        });
+        return { front: front / all, close: close / all, shot: g.hp < 1e6 };
+      });
+      ok(r.front < 0.05 && r.close < 0.2, `in front ${r.front}, too close ${r.close}`);
+      ok(r.shot, 'and they shoot on');
+    }),
+  'behind the tank, nobody takes a place that would wake a sleeping monster': fight(
+    'asleep',
+    3,
+    async game => {
+      const r = await game.evaluate(() => {
+        Object.assign(T, { x: 450, y: 1400 });
+        R.lead = T;
+        R.dest = { x: 450, y: 1440 };
+        const g = foe(450, 1370),
+          spots = () => [H, A].map(u => behind(u, u, [g], R.units));
+        const free = spots(),
+          s = foe(450, 1590, { aggro: false, tgt: null });
+        return {
+          free: free.map(p => rdist(p, s)),
+          kept: spots().map(p => rdist(p, s)),
+          at: RAID.aggroR,
+        };
+      });
+      ok(Math.min(...r.free) < r.at, 'one of them would have woken it: ' + r.free);
+      ok(Math.min(...r.kept) > r.at, 'and does not: ' + r.kept);
+    },
+  ),
   'told to hold, a shooter pressed at the end of their leash against a house gets away round it':
     () =>
       withGame({ seed: 'nook' }, async game => {
@@ -253,7 +304,7 @@ module.exports = {
           R.t += 5; // (a new fight, not the last one going on)
           Object.assign(T, { x: 430, y: 1900, cd: 1e6 });
           Object.assign(A, { x: 470, y: 1900, cd: 1e6 });
-          Object.assign(H, { x: 450, y: 1960 });
+          Object.assign(H, { x: 450, y: 1950 });
           foe(450, 1700);
           const off = [0, 0];
           for (let i = 1; i <= 20; i++) {
