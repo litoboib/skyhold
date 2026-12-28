@@ -60,6 +60,61 @@ const crystals = Object.fromEntries(
 );
 module.exports = {
   ...crystals,
+  '3D: crystals or a shielded champion far behind never paint the whole screen': () =>
+    withPage({ viewport: { width: 844, height: 390 }, seed: 'loot' }, async page => {
+      await newGame(page, 4);
+      const most = await page.evaluate(async () => {
+        startDungeon(1);
+        await new Promise(r => {
+          const wait = () => (window.D3?.figs.size ? r(0) : requestAnimationFrame(wait));
+          wait();
+        });
+        R.speed = 0;
+        R.gobs = [];
+        R.units.forEach(u => Object.assign(u, { x: 450, y: 1200 }));
+        await new Promise(r => setTimeout(r, 1500)); // (the camera follows)
+        const L = R.lead,
+          back = R.units.find(u => u !== L),
+          g = ctx2d(byId('rcv')),
+          ring = g.ellipse,
+          arc = g.arc,
+          /** @type {number[]} */ wide = [];
+        R.fog?.vis.fill(1);
+        R.fog?.seen.fill(1);
+        g.ellipse = function (x, y, rx, ...rest) {
+          wide.push(rx);
+          return ring.call(this, x, y, rx, ...rest);
+        };
+        g.arc = function (x, y, r, ...rest) {
+          wide.push(r);
+          return arc.call(this, x, y, r, ...rest);
+        };
+        back.bubT = 9;
+        const heap = away => {
+          wide.length = 0;
+          R.loot = [{ x: L.x, y: L.y + away, at: R.t - 0.5, by: null, gone: 0, n: 75 }];
+          back.y = L.y;
+          d3Overlay(844, 390);
+          return Math.max(0, ...wide);
+        };
+        const bubble = away => {
+          wide.length = 0;
+          R.loot = [];
+          back.y = L.y + away;
+          d3Overlay(844, 390);
+          return Math.max(0, ...wide);
+        };
+        const most = one => {
+          let far = 0;
+          for (let away = 100; away < 900; away += 2) far = Math.max(far, one(away));
+          return far;
+        };
+        return { near: heap(0), heap: most(heap), bubble: most(bubble) };
+      });
+      ok(most.near > 5, 'one beside the leader is drawn');
+      ok(most.heap < 100, `no heap grows without end: ${most.heap}`);
+      ok(most.bubble < 100, `no bubble grows without end: ${most.bubble}`);
+    }),
   'a goblin knight’s shield is named where he fell until a champion comes near': () =>
     withPage({ viewport: { width: 844, height: 390 }, seed: 'loot' }, async page => {
       await newGame(page, 4);

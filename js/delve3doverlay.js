@@ -220,13 +220,19 @@ export function d3Overlay(W, H) {
       districtBanner(x, camp, foot.x, foot.y, rclamp((foot.y - tip.y) / 67, 0.65, 1.25));
     }
   }
-  lootDraw(x, scr, 12 * (SET.ts || 1));
+  // (Not a heap well below the picture: one nearly under the camera would be drawn without end, over
+  // the whole screen, as its size is how tall it looks from there.)
+  const inSight = (/** @type {number} */ px, /** @type {number} */ h, /** @type {number} */ py) => {
+    const p = scr(px, h, py);
+    return { ...p, ok: p.ok && p.y < H + 120 };
+  };
+  lootDraw(x, inSight, 12 * (SET.ts || 1));
   nearMark('raid', x, scr, performance.now());
   bannersUp(x, scr);
   R.units.forEach(u => {
     const p = scr(u.x, 1.45, u.y);
     shown.push({ o: u, unit: 1, p, foot: scr(u.x, 0, u.y), mid: scr(u.x, 0.7, u.y) });
-    if (u.dead || !p.ok) return;
+    if (u.dead || !p.ok || p.y > H + 120) return; // (well below the picture: as with the heaps)
     // A Shield Bubble: a faint sphere round the body (flickering out in its last second).
     if (u.bubT > 0) {
       const m = scr(u.x, 0.75, u.y),
