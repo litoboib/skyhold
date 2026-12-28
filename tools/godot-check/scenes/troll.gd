@@ -108,7 +108,11 @@ func play() -> void:
 		# (Close enough for his fists at first, then far off for the sack and the charge.)
 		var u: RefCounted = R.units[0]
 		if i % 30 == 0:
-			var far := 170.0 if gone > 5 else 25.0
+			var far := 170.0 if seen.has("stuck") else 25.0
+			if not seen.has("stuck") and not troll.windup:
+				u.x = troll.x + 20
+				u.y = troll.y + 20
+				troll.tgt = u
 			var way := Vector2(u.x - troll.x, u.y - troll.y).normalized().rotated(0.5) * far + Vector2(troll.x - u.x, troll.y - u.y)
 			slide(home + way.normalized() * 40, way.normalized() * 40, 1)
 		if i % 35 == 5:
@@ -125,13 +129,13 @@ func play() -> void:
 			await look("quality " + Quality._set)
 		if i % 2 == 0:
 			await look("%s at %.1f s" % [now if now else "between", gone])
-		if gone > 10 and troll.hp > troll.max * 0.45:
+		if seen.has("stuck") and gone > 10 and troll.hp > troll.max * 0.45:
 			troll.hp = troll.max * 0.45
 		# The first charge ends at the edge of the town.
 		if troll.charge and not seen.has("dazed") and not troll.dead:
 			troll.x = 24.0 if cos(troll.aim.a) < 0 else R.w - 24.0
 			troll.charge.left = 300.0
-		if (seen.has("dazed") or gone > 24) and not troll.dead:
+		if (seen.has("dazed") or gone > 32) and not troll.dead:
 			troll.hp = minf(troll.hp, 1)
 			for k in 3:
 				R.units[k].x = troll.x + (40 if troll.x < R.w / 2 else -40)

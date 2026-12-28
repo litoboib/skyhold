@@ -576,12 +576,13 @@ func fade(much: float) -> void:
 
 
 ## The green flow round a champion while a heal over time works on them.
-func flow(dt: float) -> void:
+## first: there at once, too faint to see (fighters.gd).
+func flow(dt: float, first := false) -> void:
 	var left := 0.0
 	for h: Dictionary in Fray.list(o, "hots"):
 		left = maxf(left, h.left)
 	var want := 0.0 if o.dead else minf(1, left / 2)
-	_flows += (want - _flows) * minf(1, dt * 4)
+	_flows = 0.021 if first else _flows + (want - _flows) * minf(1, dt * 4)
 	if _flows <= 0.02:
 		if _flow:
 			_flow.visible = false

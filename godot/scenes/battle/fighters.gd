@@ -14,6 +14,9 @@ var _rings := MultiMesh.new()
 var _circle := MultiMeshInstance3D.new()
 var _first := true
 var _wait := 0
+## So many pictures more in which the champions are drawn with the paints of see-through figures and of the healer's
+## stream, all but as usual: a phone stands still a moment for a paint it meets for the first time.
+var _opening := 2
 
 
 func _init(of: BattleView) -> void:
@@ -61,9 +64,10 @@ func step(dt: float, gone: float) -> void:
 		if not _wait:
 			f.dressed()
 		f.step(dt, gone)
-		f.flow(dt)
+		f.flow(dt, _opening > 0)
 		f.visible = _seen(f.position, light)
-		f.fade(0.35 if Fray.num(u, "hid") > 0 else (0.45 if heals and not Fray.apart(u, aim.u) < aim.ring.r else 1.0))
+		f.fade(0.35 if Fray.num(u, "hid") > 0 else (0.45 if heals and not Fray.apart(u, aim.u) < aim.ring.r else (0.999 if _opening else 1.0)))
+	_opening = maxi(0, _opening - 1)
 	if _first:
 		_ready_soon(lead, keep)
 	for g in Fray.lit:
