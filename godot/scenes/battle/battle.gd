@@ -316,7 +316,14 @@ func _tell_fog(size: Vector2, kept: float) -> void:
 
 ## Where a spot of the level, h up, is on the screen.
 func screen(x: float, h: float, y: float) -> Vector2:
-	return camera.unproject_position(Vector3(x * Fray.S, h, y * Fray.S))
+	var p := Vector3(x * Fray.S, h, y * Fray.S)
+	# What lies under the camera or behind it is moved out before it, still below the picture: seen from next to nothing
+	# a thing is without end, and the glow of a crystal left behind painted the whole screen blue.
+	var way := camera.global_basis.z
+	var eye := camera.global_position
+	var near := eye.distance_to(look) * 0.4 if look != Vector3.INF else 1.0
+	p -= way * maxf(0, near - (eye - p).dot(way))
+	return camera.unproject_position(p)
 
 
 ## The spot of the level under a finger: on a fighter close by, else on the ground. Nothing: Vector2.INF.

@@ -1,5 +1,6 @@
 ## Grass, stones and other things on the ground of a place in the open, as its table says (zones.gd). Only to be seen:
-## nobody is stopped by them, so what looks solid stands only where nobody can walk. Each kind is one crowd, drawn in one go; the place is cut into squares, and those in view are handed over.
+## nobody is stopped by them, so what looks solid stands only where nobody can walk. Each kind is one crowd, drawn in one
+## go; the place is cut into squares, and those in view are handed over.
 class_name Scenery
 extends Node3D
 
@@ -216,18 +217,22 @@ func _things() -> Array[Dictionary]:
 				# (A wall runs along what it stands by, or it has long fallen out of line.)
 				var way: Vector2 = line[1].call(minf(along + 0.01, 1), far) - line[1].call(maxf(along - 0.01, 0), far)
 				var turn: float = -way.angle() + (_roll.call() - 0.5) if kind.model == "broken-wall" else _roll.call() * TAU
-				var size := MEN * lerpf(how.size[0], how.size[1], _roll.call())
+				var size := MEN * lerpf(how.size[0], how.size[1], _roll.call()) * float(kind.get("high", box.size.y)) / box.size.y
 				var half := Vector2(box.size.x, box.size.z) / 2 * size / Fray.S * float(kind.get("foot", 1.0))
+				if p.y < _m.h * row.get("north", [0, 1])[0] or p.y > _m.h * row.get("north", [0, 1])[1]:
+					continue
 				if not _free(p, how.clear) or out.any(func(o: Dictionary) -> bool: return p.distance_to(o.at) < how.apart):
 					continue
 				if not kind.get("soft") and not shut(p, half, turn):
 					continue
 				left -= 1
 				var stand := Basis(Vector3.UP, turn) * Basis.from_scale(Vector3.ONE * size)
-				places.append(Transform3D(stand, Vector3(p.x * Fray.S, -kind.sink * size, p.y * Fray.S)) * (part[1] as Transform3D))
+				places.append(Transform3D(stand, Vector3(p.x * Fray.S, -kind.sink * MEN, p.y * Fray.S)) * (part[1] as Transform3D))
 				out.append({kind = kind.model, at = p, stands = places[-1]})
 		if places:
-			_battle.goblins.more(part[0], places, Paint.make({picture = part[2], fogged = true, hole = kind.get("tall", false)}), kind.get("tall", false))
+			var hue := Color(kind.get("color", "#ffffff")).srgb_to_linear() * float(kind.get("light", 1))
+			var paint := {picture = part[2], fogged = true, hole = kind.get("tall", false), tint = Vector4(hue.r, hue.g, hue.b, 1)}
+			_battle.goblins.more(part[0], places, Paint.make(paint), kind.get("tall", false))
 	return out
 
 

@@ -44,7 +44,7 @@ const TABLE := {
 		},
 		# The owner's models, made in metres beside a man of 1.8. sink: so deep in the ground that the disc of dirt under
 		# each does not show, in those metres; foot: how much of its width stands on the
-		# ground; tall: opens before the leader, as walls do, and throws a shadow; soft: may stand where feet can
+		# ground; high: how tall it is made, if not as it comes; tall: opens before the leader, as walls do, and throws a shadow; soft: may stand where feet can
 		# go (all others keep wholly to closed ground); rows: along what, from how far off it to how far, and how many.
 		things = {
 			size = [0.8, 1.2],
@@ -138,6 +138,12 @@ const TABLE := {
 			size = [0.8, 1.2],
 			apart = 30.0,
 			kinds = [
+				# The Wood: the town's two trees in late autumn (high: metres beside a man of 1.8; color and light: laid over
+				# their own green), and burnt ones as the goblins' end comes near (north: that share of the way only).
+				{model = "tree-square", high = 6.5, color = "#ff8c4a", light = 5.5, sink = 0.05, foot = 0.2, tall = true, rows = [{along = "blocks", from = -60, to = -12, many = 22}]},
+				{model = "tree-square", high = 5.5, color = "#ffb040", light = 5.0, sink = 0.05, foot = 0.2, tall = true, rows = [{along = "blocks", from = -60, to = -12, many = 18}]},
+				{model = "tree-cypress", high = 7.5, color = "#ffb890", light = 1.6, sink = 0.05, foot = 0.4, tall = true, rows = [{along = "blocks", from = -60, to = -16, many = 60}]},
+				{model = "burnt-tree", sink = 0.05, foot = 0.6, tall = true, rows = [{along = "blocks", from = -40, to = -14, many = 7, north = [0, 0.3]}]},
 				{model = "wayside-shrine", sink = 0.05, tall = true, rows = [{along = "blocks", from = -30, to = -8, many = 1}]},
 				{model = "wayside-grave", sink = 0.05, tall = true, rows = [{along = "blocks", from = -26, to = -6, many = 4}]},
 				{model = "loose-stones", sink = 0.04, rows = [{along = "blocks", from = -24, to = -4, many = 10}]},
