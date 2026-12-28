@@ -1,0 +1,158 @@
+# The Granary Troll of the goblin town, in the real game, with every other picture read back: no error, no picture that is
+# mostly one colour or mostly blue, a camera that always stands somewhere, and no shader first made in the middle of the
+# fight (a phone stands still for that). The party and the troll are made hard to kill, so that all of his moves come:
+# the slam, the sack, the charge into a wall, being dazed, his death among other goblins.
+#   xvfb-run -a -s "-screen 0 1400x1000x24" godot --path godot -s ../tools/godot-check/scenes/troll.gd --resolution 840x640
+#     --audio-driver Dummy --fixed-fps 30 --rendering-driver opengl3_es -- size=840x640 [shots=<folder>] [from=0 to 4]
+#     [scale=0.577: the 3D view with fewer dots, as on a phone] [step=60: another quality every so many pictures]
+extends "../ui/real/battles.gd"
+
+const Raid := preload("res://rules/battle/raidmove.gd")
+const ACROSS := 28
+const DOWN := 20
+
+
+class Ear:
+	extends Logger
+	var heard := {}
+
+	func _log_error(function: String, file: String, line: int, code: String, why: String, _editor: bool, type: int, _traces: Array[ScriptBacktrace]) -> void:
+		if type != ERROR_TYPE_WARNING:
+			var what := "%s (%s:%d %s)" % [why if why else code, file.get_file(), line, function]
+			heard[what] = heard.get(what, 0) + 1
+
+
+var ear := Ear.new()
+var pictures := 0
+var odd: Array[String] = []
+var lost := 0  # pictures whose camera stood nowhere
+var made := {}  # the shaders there were as the fight began
+
+
+func shaders() -> Dictionary:
+	var out := {}
+	for k: String in Paint._shaders:
+		out[k.left(400)] = 1
+	for k: bool in Effects._shaders:
+		out["an effect's, solid: %s" % k] = 1
+	return out
+
+
+func look(when: String) -> void:
+	RenderingServer.render_loop_enabled = true
+	await RenderingServer.frame_post_draw
+	RenderingServer.render_loop_enabled = false
+	pictures += 1
+	if g.fights.view and not g.fights.view.camera.global_transform.is_finite():
+		lost += 1
+	var all := root.get_texture().get_image()
+	var small: Image = all.duplicate()
+	small.resize(ACROSS, DOWN, Image.INTERPOLATE_NEAREST)
+	small.convert(Image.FORMAT_RGB8)
+	var many := {}
+	var blue := 0
+	for y in DOWN:
+		for x in ACROSS:
+			var c := small.get_pixel(x, y)
+			var k := Vector3i(c.r8, c.g8, c.b8) / 8
+			many[k] = many.get(k, 0) + 1
+			blue += int(c.b > 0.2 and c.b > c.r * 1.35)
+	if many.values().max() > ACROSS * DOWN * 0.75 or blue > ACROSS * DOWN * 0.45:
+		odd.append(when)
+		if asked.shots:
+			all.save_png("%s/odd%d.png" % [asked.shots, odd.size()])
+
+
+func play() -> void:
+	OS.add_logger(ear)
+	Quality._set = "medium"
+	await ready_town(5)
+	var five: Array = S().champs
+	S().champs = (five + five).slice(int(asked.get("from", "2"))).slice(0, 3)
+	S().champs[0].hero = true
+	S().bench = []
+	g.Taps.act(g, "enter")
+	if asked.has("scale"):
+		root.scaling_3d_scale = float(asked.scale)
+	for i in 30:
+		await process_frame
+		await look("entering")
+	made = shaders()
+	var R: RefCounted = g.F.R
+	var troll: RefCounted = R.gobs.filter(func(o: RefCounted) -> bool: return o.mini)[0]
+	for i in 3:
+		var u: RefCounted = R.units[i]
+		u.x = troll.x - 30 + i * 30
+		u.y = troll.y + [30, 60, 130][i]
+		u.max *= 60
+		u.hp = u.max
+	var others: Array = R.gobs.filter(func(o: RefCounted) -> bool: return o != troll).slice(0, 6)
+	for i in others.size():
+		var o: RefCounted = others[i]
+		o.x = troll.x + cos(i) * 45
+		o.y = troll.y + 30 + sin(i) * 40
+		Raid.raid_wake(o)
+	troll.max *= 60
+	troll.hp = troll.max
+	Raid.raid_wake(troll)
+	var seen := {}
+	var from_t: float = R.t
+	var home := thumb()
+	touch(home, true, 1)
+	for i in 30 * 40:
+		await process_frame
+		var gone: float = R.t - from_t
+		var now: String = "death" if troll.dead else ("charge" if troll.charge else ("aim" if troll.aim else (troll.act if troll.windup else ("" if troll.daze <= 0 else ("stuck" if troll.act == "slam" else "dazed")))))
+		if now and not seen.has(now):
+			seen[now] = snappedf(gone, 0.1)
+		# (Close enough for his fists at first, then far off for the sack and the charge.)
+		var u: RefCounted = R.units[0]
+		if i % 30 == 0:
+			var far := 170.0 if gone > 5 else 25.0
+			var way := Vector2(u.x - troll.x, u.y - troll.y).normalized().rotated(0.5) * far + Vector2(troll.x - u.x, troll.y - u.y)
+			slide(home + way.normalized() * 40, way.normalized() * 40, 1)
+		if i % 35 == 5:
+			var ready: Array = g.stage.page.wheel.skills.filter(func(c: Control) -> bool: return c.o.has("id") and not c.o.off)
+			if ready:
+				var at: Vector2 = ready[i / 35 % ready.size()].get_global_rect().get_center()
+				touch(at, true, 3)
+				await process_frame
+				touch(at, false, 3)
+		if asked.has("step") and i % int(asked.step) == 0:
+			Quality._set = ["medium", "low", "medium", "high"][i / int(asked.step) % 4]
+			get_nodes_in_group("quality").map(func(n: Node) -> void: n.renew_quality())
+			root.scaling_3d_scale = float(asked.get("scale", "1")) * (0.67 if Quality._set == "low" else 1.0)
+			await look("quality " + Quality._set)
+		if i % 2 == 0:
+			await look("%s at %.1f s" % [now if now else "between", gone])
+		if gone > 10 and troll.hp > troll.max * 0.45:
+			troll.hp = troll.max * 0.45
+		# The first charge ends at the edge of the town.
+		if troll.charge and not seen.has("dazed") and not troll.dead:
+			troll.x = 24.0 if cos(troll.aim.a) < 0 else R.w - 24.0
+			troll.charge.left = 300.0
+		if (seen.has("dazed") or gone > 24) and not troll.dead:
+			troll.hp = minf(troll.hp, 1)
+			for k in 3:
+				R.units[k].x = troll.x + (40 if troll.x < R.w / 2 else -40)
+				R.units[k].y = troll.y + k * 20
+		if seen.has("death"):
+			if not seen.has("over"):
+				seen.over = gone
+			elif gone - seen.over > 6:
+				break
+	touch(home, false, 1)
+	seen.erase("over")
+	print("      seen: ", seen)
+	for k: String in ["slam", "stuck", "sack", "aim", "charge", "dazed", "death"]:
+		ok("the troll's %s was seen" % k, seen.has(k))
+	ok("no error: %s" % ear.heard, ear.heard.is_empty())
+	ok("%d pictures, none of them mostly one colour or mostly blue: %s" % [pictures, odd.slice(0, 5)], odd.is_empty())
+	ok("the camera always stood somewhere", lost == 0)
+	var late := shaders().keys().filter(func(k: String) -> bool: return not made.has(k))
+	ok("no shader was first made in the fight: %s" % [late], late.is_empty())
+
+
+func thumb() -> Vector2:
+	var s: Control = g.stage.page.hands.stick
+	return s.global_position + s.home_rect().get_center()

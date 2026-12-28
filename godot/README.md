@@ -41,6 +41,9 @@ high) once the game starts and at each change; `Quality.here()` is what Auto com
 back until it is called. `Quality.adapts = false` stops Auto from stepping down, for checks on a slow machine. Check:
 `godot --headless --path godot -s ../tools/godot-check/scenes/quality.gd`. The trials take `quality=low`.
 
+`tools/godot-check/scenes/troll.gd` (how to run it: its first lines) plays the Granary Troll with OpenGL ES and reads the
+pictures back: no error, no picture of one colour, and no shader first made in the middle of the fight.
+
 **One camera** (`scenes/paint/lens.gd`, today's `CAM3`): how far down it looks, how far off it stands and where a
 champion is in the picture, for the town, battles, the Mist and rooms alike. `Lens.ZOOM`: how far the town's may be
 pulled back, and where it starts. A room is shown whole, from high up, only while furnishing.

@@ -45,11 +45,18 @@ var _tags := {}
 var _met := {}  # the marks met already, by identity
 var _healer: Variant = null
 var _slams: Array[Dictionary] = []
+var _unseen := 2  # so many pictures more in which every kind is drawn once, too small to see
 
 
 func _init(of: BattleView) -> void:
 	_battle = of
-	table()
+	# Every picture and shader is made now, and drawn once as the battle opens: a phone stands still a moment for each
+	# that it meets for the first time, and that was in the middle of a fight.
+	for moments: Dictionary in table().values():
+		for all: Variant in moments.values():
+			if all is Array:
+				for l: Dictionary in all:
+					_crowd(l)
 
 
 static func table() -> Dictionary:
@@ -276,6 +283,10 @@ func step(dt: float) -> void:
 	_healer = null
 	for c: Dictionary in _crowds.values():
 		c.n = 0
+		if _unseen:
+			(c.buffer as PackedFloat32Array).fill(0)
+			c.n = 1
+	_unseen = maxi(0, _unseen - 1)
 	if alive:
 		var kept: Array[Bit] = []
 		var eye := _battle.camera.global_basis
