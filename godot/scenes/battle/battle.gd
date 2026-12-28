@@ -23,6 +23,7 @@ var time := 0.0
 var look := Vector3.INF
 var place: Node3D
 var goblins: GoblinProps
+var scenery: Scenery  ## grass and stones, where the place has a table (zones.gd)
 var props: BattleProps
 var camp: Camp
 var fighters: Fighters
@@ -81,6 +82,7 @@ func show_battle(battle: Dictionary) -> void:
 		_still.clear()
 	if has_props:
 		goblins = _part(GoblinProps.new(self))
+	scenery = _part(Scenery.new(self, Zones.here())) if Zones.here() else null
 	props = _part(BattleProps.new(self))
 	camp = _part(Camp.new(self))
 	marks = _part(FloorMarks.new(self))
@@ -183,6 +185,8 @@ func step(dt: float, still := false) -> void:
 	for a in _apart:
 		a.node.visible = sees_box(a.box)
 	place.step(look)
+	if scenery:
+		scenery.step()
 	camp.step()
 	_light(at)
 	props.step(dt)

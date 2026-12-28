@@ -16,16 +16,21 @@ static func picture(host: Node, m: Dictionary, extra: Callable) -> ImageTexture:
 
 static func _draw_into(host: Node, m: Dictionary, extra: Callable, out: ImageTexture) -> void:
 	var view := SubViewport.new()
-	view.size = Vector2i(roundi(m.w / 2.0), roundi(m.h / 2.0))
+	var zone := Zones.here()
+	var fine := 1.0 if zone and not Quality.sparse() else 0.5
+	view.size = Vector2i(roundi(m.w * fine), roundi(m.h * fine))
 	view.disable_3d = true
 	view.render_target_update_mode = SubViewport.UPDATE_ONCE
 	var face := Node2D.new()
+	if zone:
+		view.add_child(_earth(m, zone, Vector2(view.size)))
 	view.add_child(face)
 	face.draw.connect(func() -> void:
 		var x := Pen.new()
 		x.paint_on(face)
-		x.stretch(0.5, 0.5)
-		ground(x, m)
+		x.stretch(fine, fine)
+		if not zone:
+			ground(x, m)
 		extra.call(x)
 		x.flush()
 	)
@@ -37,6 +42,32 @@ static func _draw_into(host: Node, m: Dictionary, extra: Callable, out: ImageTex
 	im.generate_mipmaps()
 	out.set_image(im)
 	view.queue_free()
+
+
+# The ground of a place that has a table (scenes/scenery/).
+static func _earth(m: Dictionary, zone: Dictionary, size: Vector2) -> ColorRect:
+	var how: Dictionary = zone.ground
+	var pools := Scenery.pools(m, zone)
+	var paint := ShaderMaterial.new()
+	paint.shader = load("res://scenes/scenery/ground.gdshader")
+	var spots := func(list: Array) -> PackedVector2Array: return PackedVector2Array(list.map(func(o: Dictionary) -> Vector2: return Vector2(o.x, o.y)))
+	var say := {
+		whole = Vector2(m.w, m.h), wide = how.wide, ragged = how.ragged, plaza = how.plaza,
+		road = spots.call(m.road.slice(0, 16)), roads = mini(m.road.size(), 16),
+		camps = spots.call(m.camps.slice(0, 16)), camp_count = mini(m.camps.size(), 16),
+		houses = PackedVector4Array(m.houses.slice(0, 48).map(func(h: Dictionary) -> Vector4: return Vector4(h.x, h.y, h.w / 2, h.h / 2))),
+		turned = PackedFloat32Array(m.houses.slice(0, 48).map(func(h: Dictionary) -> float: return h.rot)), house_count = mini(m.houses.size(), 48),
+		pools = PackedVector4Array(pools), pool_count = pools.size(),
+	}
+	for hue: Array in [["earth", how.earth[0]], ["burnt", how.earth[1]], ["dusty", how.earth[2]], ["turf", how.turf], ["way", how.road], ["cobble", how.cobble], ["gap", how.gap], ["puddle", how.puddle]]:
+		var c := Color(hue[1])
+		say[hue[0]] = Vector3(c.r, c.g, c.b)
+	for k: String in say:
+		paint.set_shader_parameter(k, say[k])
+	var out := ColorRect.new()
+	out.size = size
+	out.material = paint
+	return out
 
 
 static func ground(x: Pen, m: Dictionary) -> void:

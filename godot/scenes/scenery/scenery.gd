@@ -1,0 +1,367 @@
+## Grass and stones on the ground of a place in the open, as its table says (zones.gd). Only to be seen: nobody is stopped
+## by them. Each kind is one crowd, drawn in one go; the place is cut into squares, and those in view are handed over.
+class_name Scenery
+extends Node3D
+
+const SIDE := 120.0  ## a square's side, in the level's lengths
+const MOVED := 0.4  ## the camera must move so far (in metres) before it is asked again which squares are in view
+const FEW := 0.4  ## the share of them on Low
+const CELL := 75.0  ## how finely what stands in the way is looked up
+const FEET := 16  ## so many who stand near bow the grass (tuft.gdshader)
+
+var off := false  ## the trial's speed test leaves them out
+var _battle: BattleView
+var _m: Dictionary
+var _zone: Dictionary
+var _pools: Array[Vector4]
+var _segments: Array[PackedVector2Array] = []
+var _boxes: Array[Dictionary] = []
+var _rocks: Array[Vector2] = []
+var _roll: Callable
+var _in_way := {}  # by [column, row] of CELL: what may not be grown over there, [kind, thing]
+var _crowds: Array[Lot] = []
+var _tuft: ShaderMaterial
+var _looked := Vector3.INF
+var _size := Vector2.ZERO
+
+
+func _init(of: BattleView, zone: Dictionary) -> void:
+	_battle = of
+	_m = Fray.R.map
+	_zone = zone
+	_pools = pools(_m, zone)
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 8123  # (always the same place)
+	_roll = dice.randf
+	for i in range(1, _m.road.size()):
+		_segments.append(PackedVector2Array([_at(_m.road[i - 1]), _at(_m.road[i])]))
+	for h: Dictionary in _m.houses:
+		_boxes.append({at = _at(h), half = Vector2(h.w, h.h) / 2, rot = h.rot, far = Vector2(h.w, h.h).length() / 2})
+	_note()
+	_stones()
+	_grass()
+	_in_way.clear()
+	renew_quality()
+	add_to_group("quality")
+
+
+static func _at(o: Dictionary) -> Vector2:
+	return Vector2(o.x, o.y)
+
+
+## Where the puddles lie: [x, y, how large, a number of its own]. In the road and round the plazas, where feet and carts
+## have worn hollows.
+static func pools(m: Dictionary, zone: Dictionary) -> Array[Vector4]:
+	var out: Array[Vector4] = []
+	var roll := Fray.dice(5501)
+	for i in 200:
+		if out.size() >= zone.ground.puddles:
+			break
+		var a: Vector2
+		var side: float = roll.call() - 0.5
+		if i % 3:
+			var n := 1 + int(roll.call() * (m.road.size() - 1))
+			var from := _at(m.road[n - 1])
+			var to := _at(m.road[n])
+			a = from.lerp(to, roll.call()) + (to - from).normalized().orthogonal() * (side * 2 * zone.ground.wide * 1.3)
+		else:
+			a = _at(m.camps[int(roll.call() * m.camps.size())]) + Vector2.from_angle(side * TAU) * (zone.ground.plaza * (0.6 + roll.call() * 0.6))
+		var r: float = 13 + roll.call() * 17
+		if a.y < 60 or a.y > m.h - 60 or out.any(func(p: Vector4) -> bool: return Vector2(p.x, p.y).distance_to(a) < 150):
+			continue
+		if m.houses.any(func(h: Dictionary) -> bool: return _at(h).distance_to(a) < Vector2(h.w, h.h).length() / 2 + r):
+			continue
+		out.append(Vector4(a.x, a.y, r, roll.call() * 50))
+	return out
+
+
+# Notes where each thing lies that grass and stones may keep clear of. (far: more than any table asks for.)
+func _note() -> void:
+	const far := 30.0
+	for b in _boxes:
+		_lies("houses", b, b.at, Vector2.ONE * (b.far + far))
+	for o: Dictionary in Fray.list(_m, "solid"):
+		_lies("solid", o, _at(o), Vector2(o.w, o.h) / 2 + Vector2.ONE * far)
+	for c: Dictionary in _m.camps:
+		_lies("camps", c, _at(c), Vector2.ONE * (_zone.ground.plaza + far))
+	for s in _segments:
+		_lies("road", s, (s[0] + s[1]) / 2, (s[0] - s[1]).abs() / 2 + Vector2.ONE * (_zone.ground.wide + far))
+	for w in _pools:
+		_lies("puddles", w, Vector2(w.x, w.y), Vector2.ONE * w.z)
+	for f: Dictionary in _battle.goblins.fires if _battle.goblins else Fray.list(_m, "fires"):
+		_lies("fires", f, _at(f), Vector2.ONE * far)
+	for c: Dictionary in Fray.list(_m, "chests"):
+		_lies("chests", c, _at(c), Vector2.ONE * far)
+
+
+func _lies(kind: String, what: Variant, at: Vector2, half: Vector2) -> void:
+	var from := ((at - half) / CELL).floor()
+	var to := ((at + half) / CELL).floor()
+	for x in range(int(from.x), int(to.x) + 1):
+		for y in range(int(from.y), int(to.y) + 1):
+			(_in_way.get_or_add(Vector2i(x, y), []) as Array).append([kind, what])
+
+
+# Whether a clump or a stone may stand at p. clear: how far to keep from what.
+func _free(p: Vector2, clear: Dictionary) -> bool:
+	if p.y < 0 or p.y > _m.h or p.x < -40 or p.x > _m.w + 40:
+		return false
+	for n: Array in _in_way.get(Vector2i((p / CELL).floor()), []):
+		var o: Variant = n[1]
+		var keep: float = clear[n[0]]
+		match n[0]:
+			"houses":
+				var q := (p - (o.at as Vector2)).rotated(-o.rot).abs() - (o.half as Vector2)
+				if maxf(q.x, q.y) < keep:
+					return false
+			"solid":
+				if absf(p.x - o.x) < o.w / 2 + keep and absf(p.y - o.y) < o.h / 2 + keep:
+					return false
+			"road":
+				if p.distance_to(Geometry2D.get_closest_point_to_segment(p, o[0], o[1])) < keep:
+					return false
+			"puddles":
+				if ((p - Vector2(o.x, o.y)) / Vector2(1, 0.62)).length() < o.z * keep:
+					return false
+			_:
+				if Vector2(p.x - o.x, p.y - o.y).length() < keep:
+					return false
+	return true
+
+
+func _stones() -> void:
+	var how: Dictionary = _zone.stones
+	var part: Array = Models.parts(how.large.model)[0]
+	var hue := Shapes.hue(Color(how.large.color).to_rgba32() >> 8)
+	var paint := Paint.make({picture = part[2], fogged = true, open = true, tint = Vector4(hue.r, hue.g, hue.b, 1)})
+	var large := Lot.new(self, part[0], paint)
+	var clear: Dictionary = how.clear.merged({road = 45.0, camps = 104.0}, true)
+	for i in how.large.many * 4:
+		if _rocks.size() >= how.large.many:
+			break
+		var p: Vector2
+		if i % 3:
+			var b := _boxes[int(_roll.call() * _boxes.size())]
+			var line := _round(b.half, _roll.call(), 8 + _roll.call() * 8)
+			p = b.at + (line as Vector2).rotated(b.rot)
+		else:
+			p = Vector2(-18 + _roll.call() * 32, _roll.call() * _m.h)
+			if _roll.call() < 0.5:
+				p.x = _m.w - p.x
+		if not _free(p, clear):
+			continue
+		_rocks.append(p)
+		var size := lerpf(how.large.size[0], how.large.size[1], _roll.call())
+		var turn := Basis.from_euler(Vector3(_roll.call(), _roll.call() * TAU, _roll.call())) * Basis.from_scale(Vector3.ONE * size)
+		large.add(Transform3D(turn, Vector3(p.x * Fray.S, size * 0.25, p.y * Fray.S)) * (part[1] as Transform3D), Color.WHITE)
+	var pebble := Shapes.new()
+	pebble.flat = true
+	pebble.add(Shapes.ball(1, 5, 3), Color.WHITE)
+	var small := Lot.new(self, pebble.mesh(), Paint.make({corners = true, fogged = true, open = true}))
+	for i in how.small.many:
+		# (Most lie by the road, the rest anywhere.)
+		var p := Vector2(_roll.call() * _m.w, _roll.call() * _m.h)
+		if i % 5 < 3:
+			var s := _segments[int(_roll.call() * _segments.size())]
+			p = s[0].lerp(s[1], _roll.call()) + (s[1] - s[0]).normalized().orthogonal() * ((_roll.call() + _roll.call() - 1) * 75)
+		if not _free(p, how.clear):
+			continue
+		var c: String = how.small.colors[int(_roll.call() * how.small.colors.size())]
+		var size := lerpf(how.small.size[0], how.small.size[1], _roll.call())
+		var turn := Basis(Vector3.UP, _roll.call() * TAU) * Basis.from_scale(Vector3(size * 1.3, size * 0.7, size))
+		small.add(Transform3D(turn, Vector3(p.x * Fray.S, size * 0.2, p.y * Fray.S)), Color(c).srgb_to_linear())
+	_crowds.append_array([large, small])
+
+
+# The spot a share of the way round a box, so far out from it.
+static func _round(half: Vector2, share: float, out: float) -> Vector2:
+	var way := share * 4 * (half.x + half.y)
+	if way < 4 * half.x:
+		return Vector2(fmod(way, 2 * half.x) - half.x, (half.y + out) * (1 if way < 2 * half.x else -1))
+	way -= 4 * half.x
+	return Vector2((half.x + out) * (1 if way < 2 * half.y else -1), fmod(way, 2 * half.y) - half.y)
+
+
+func _grass() -> void:
+	var how: Dictionary = _zone.grass
+	var part: Array = Models.parts(Zones.GRASS).filter(func(p: Array) -> bool: return (p[4] as String).contains("grass"))[0]
+	_tuft = ShaderMaterial.new()
+	_tuft.shader = load("res://scenes/scenery/tuft.gdshader")
+	_tuft.set_shader_parameter("picture", part[2])
+	_tuft.render_priority = 1  # (over the ground, under all that is drawn on it)
+	var crowd := Lot.new(self, _cut_down(part[0]), _tuft)
+	var colors: Array = how.colors.map(func(c: String) -> Color: return Color(c).srgb_to_linear())
+	for row: Dictionary in how.rows:
+		for line: Array in _lines(row.along):
+			# line: how long it is, and where a spot lies that is so far along it and so far off it.
+			var stretch: float = _roll.call() * 100
+			for i in roundi(line[0] / 40.0 * row.many):
+				var along: float = _roll.call()
+				var k := sqrt(_roll.call()) if row.along == "patches" else pow(_roll.call(), 1.6)
+				if Fray.scatter(floorf(along * line[0] / 45.0) + stretch) < row.bare:
+					continue
+				var p: Vector2 = line[1].call(along, lerpf(row.from, row.to, k))
+				if not _free(p, how.clear):
+					continue
+				var size: float = lerpf(row.size[0], row.size[1], k) * (0.75 + _roll.call() * 0.5)
+				var wide := size * (1.15 if _roll.call() < 0.5 else -1.15)  # (or its mirror image)
+				var turn := Basis(Vector3.UP, _roll.call() - 0.5) * Basis.from_scale(Vector3(wide, size, size * 1.15))
+				crowd.add(Transform3D(turn, Vector3(p.x * Fray.S, 0, p.y * Fray.S)), colors[int(_roll.call() * colors.size())])
+	_crowds.append(crowd)
+
+
+func _lines(along: String) -> Array[Array]:
+	var out: Array[Array] = []
+	match along:
+		"houses":
+			for b in _boxes:
+				out.append([4 * (b.half.x + b.half.y), func(a: float, far: float) -> Vector2: return b.at + _round(b.half, a, far).rotated(b.rot)])
+		"sides":
+			out.append([_m.h, func(a: float, far: float) -> Vector2: return Vector2(far, a * _m.h)])
+			out.append([_m.h, func(a: float, far: float) -> Vector2: return Vector2(_m.w - far, a * _m.h)])
+		"walls":  # (the town's wall at the south end, and the hall)
+			out.append([_m.w, func(a: float, far: float) -> Vector2: return Vector2(a * _m.w, _m.h - 2 - far)])
+			for o: Dictionary in Fray.list(_m, "solid"):
+				if o.what == "hall":
+					var half := Vector2(o.w, o.h) / 2
+					out.append([4 * (half.x + half.y), func(a: float, far: float) -> Vector2: return _at(o) + _round(half, a, far + 5)])
+		"road":
+			for s in _segments:
+				var side := (s[1] - s[0]).normalized().orthogonal()
+				for sign_: float in [-1.0, 1.0]:
+					out.append([s[0].distance_to(s[1]), func(a: float, far: float) -> Vector2: return s[0].lerp(s[1], a) + side * sign_ * (_zone.ground.wide + far)])
+		"camps":
+			for c: Dictionary in _m.camps:
+				out.append([TAU * _zone.ground.plaza, func(a: float, far: float) -> Vector2: return _at(c) + Vector2.from_angle(a * TAU) * (_zone.ground.plaza + far)])
+		"stones":
+			for p in _rocks:
+				out.append([22.0, func(a: float, far: float) -> Vector2: return p + Vector2.from_angle(a * TAU) * (4 + far)])
+		"patches":  # (loose tufts in the open)
+			for q: Dictionary in _m.patches:
+				if q.d >= 0.5:
+					out.append([q.r, func(a: float, far: float) -> Vector2: return _at(q) + Vector2.from_angle(a * TAU) * q.r * far * Vector2(1, 0.7)])
+	return out
+
+
+# The town's clump, cut down for a camera that always looks the same way: two of its cards in place of three, both turned
+# to it, and of each only where the blades are. (What is empty costs as much to draw as what is not.)
+static func _cut_down(mesh: Mesh) -> ArrayMesh:
+	var a := mesh.surface_get_arrays(0)
+	var spots: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var uvs: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
+	var corner := {}  # its first card: where each corner of the picture is
+	for i in 4:
+		corner[Vector2i(uvs[i].round())] = spots[i]
+	var out := SurfaceTool.new()
+	out.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for turn: float in [PI - 0.5, 0.5]:
+		var card: Array[Array] = []
+		for uv: Vector2 in [Vector2(0.3, 1), Vector2(0.84, 1), Vector2(1, 0.15), Vector2(0.15, 0.15)]:
+			var low: Vector3 = corner[Vector2i(0, 1)].lerp(corner[Vector2i(1, 1)], uv.x)
+			var high: Vector3 = corner[Vector2i(0, 0)].lerp(corner[Vector2i(1, 0)], uv.x)
+			card.append([uv, high.lerp(low, uv.y).rotated(Vector3.UP, turn)])
+		for i: int in [0, 1, 2, 0, 2, 3]:
+			out.set_uv(card[i][0])
+			out.add_vertex(card[i][1])
+	out.index()
+	return out.commit()
+
+
+## The level of the pictures has changed: on Low there is less of it, and it stands still.
+func renew_quality() -> void:
+	for c in _crowds:
+		c.share = FEW if Quality.sparse() else 1.0
+	_looked = Vector3.INF
+
+
+func step() -> void:
+	visible = not off
+	if off:
+		return
+	var size := get_viewport().get_visible_rect().size
+	if size != _size or _looked == Vector3.INF or _looked.distance_squared_to(_battle.look) > MOVED * MOVED:
+		_size = size
+		_looked = _battle.look
+		for c in _crowds:
+			c.step(_battle.planes)
+	_tuft.set_shader_parameter("bend", _zone.grass.bend if Fray.moves and not Quality.sparse() else 0.0)
+	var feet: Array[Vector4] = []
+	for o: Dictionary in Fray.R.units + Fray.up:
+		if o.dead or feet.size() == FEET:
+			continue
+		var at := Vector3(o.x, 0, o.y) * Fray.S
+		if _battle.sees(at, 1.0):
+			feet.append(Vector4(at.x, 0, at.z, 0.7))
+	_tuft.set_shader_parameter("many", feet.size())
+	feet.resize(FEET)
+	_tuft.set_shader_parameter("feet", feet)
+
+
+# Many of one thing, in squares.
+class Lot:
+	const STRIDE := 16
+	var share := 1.0
+	var _all := MultiMesh.new()
+	var _node := MultiMeshInstance3D.new()
+	var _squares := {}  # by [row, column]: what stands there
+	var _ready: Array[Dictionary] = []
+	var _was := PackedInt32Array([-1])
+
+	func _init(host: Node, mesh: Mesh, paint: Material) -> void:
+		_all.transform_format = MultiMesh.TRANSFORM_3D
+		_all.use_colors = true
+		_all.mesh = mesh
+		_all.custom_aabb = AABB(Vector3.ONE * -300, Vector3.ONE * 600)
+		_node.multimesh = _all
+		_node.material_override = paint
+		_node.layers = Paint.MAIN
+		host.add_child(_node)
+
+	func add(at: Transform3D, hue: Color) -> void:
+		var key := Vector2i((at.origin / (SIDE * Fray.S)).floor().x, floori(at.origin.z / (SIDE * Fray.S)))
+		(_squares.get_or_add(key, []) as Array).append([at, hue])
+
+	# In the order they are drawn: from the north, so that those in front lie over those behind.
+	func _prepare() -> void:
+		var keys := _squares.keys()
+		keys.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.y < b.y or a.y == b.y and a.x < b.x)
+		for key: Vector2i in keys:
+			var things: Array = _squares[key]
+			var mid := (Vector3(key.x, 0, key.y) + Vector3(0.5, 0, 0.5)) * SIDE * Fray.S
+			_ready.append({at = mid, full = _written(things), few = _written(things.slice(0, ceili(things.size() * FEW)))})
+		_squares.clear()
+
+	func _written(things: Array) -> PackedFloat32Array:
+		things = things.duplicate()
+		things.sort_custom(func(a: Array, b: Array) -> bool: return a[0].origin.z < b[0].origin.z)
+		var out := PackedFloat32Array()
+		for t: Array in things:
+			var b: Basis = t[0].basis
+			var o: Vector3 = t[0].origin
+			var c: Color = t[1]
+			out.append_array([b.x.x, b.y.x, b.z.x, o.x, b.x.y, b.y.y, b.z.y, o.y, b.x.z, b.y.z, b.z.z, o.z, c.r, c.g, c.b, 1])
+		return out
+
+	func step(planes: Array[Plane]) -> void:
+		if _squares:
+			_prepare()
+		var now := PackedInt32Array([int(share * 8)])
+		for i in _ready.size():
+			var at: Vector3 = _ready[i].at
+			var seen := true
+			for p in planes:
+				if p.distance_to(at) > SIDE * Fray.S * 0.71 + 0.75:
+					seen = false
+					break
+			if seen:
+				now.append(i)
+		if now == _was:
+			return
+		_was = now
+		var out := PackedFloat32Array()
+		for n in range(1, now.size()):
+			out.append_array(_ready[now[n]].full if share == 1.0 else _ready[now[n]].few)
+		_node.visible = not out.is_empty()
+		if out:
+			_all.instance_count = out.size() / STRIDE
+			_all.buffer = out

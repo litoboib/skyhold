@@ -319,6 +319,7 @@ func _cost() -> void:
 		["fighters", func(on: bool) -> void: battle.fighters.visible = on],
 		["fires and chests", func(on: bool) -> void: battle.props.visible = on],
 		["the ground", func(on: bool) -> void: battle.place._grid.visible = on],
+		["grass and stones", func(on: bool) -> void: if battle.scenery: battle.scenery.off = not on],
 		["ground and ruins", func(on: bool) -> void: battle.place.visible = on],
 		["smooth edges", func(on: bool) -> void: v.msaa_3d = smooth if on else Viewport.MSAA_DISABLED],
 		["three quarters of the dots", func(on: bool) -> void: v.scaling_3d_scale = sharp if on else sharp / 2],
