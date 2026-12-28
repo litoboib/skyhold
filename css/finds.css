@@ -204,10 +204,10 @@ body:has(#rinfo:not([hidden])) #findagain {
     top: calc(var(--top) + var(--st, 0px));
     right: calc(var(--wheelw) + var(--sr, 0px));
     bottom: auto;
-    /* (never narrower than 246: then it may stand over the stick's outline) */
+    /* (never narrower than 232, clear of the leader's bars: then it may stand over the stick's outline) */
     left: min(
       calc(var(--left) + var(--sl, 0px)),
-      calc(100vw - var(--wheelw) - 246px - var(--sr, 0px))
+      calc(100vw - var(--wheelw) - 232px - var(--sr, 0px))
     );
     width: auto;
     max-height: calc(100dvh - var(--top) - var(--under) - var(--st, 0px) - var(--sb, 0px));

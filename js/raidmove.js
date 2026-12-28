@@ -46,6 +46,8 @@ export function raidWake(w) {
 }
 export function raidMoveTo(o, tx, ty, spd, dt) {
   if (o.snared > 0 || heldFast(o)) return false; // (in a snare: js/fightkit.js has all the ways)
+  // (Their feet planted for a blow: js/freeshot.js. A dash is stronger than that.)
+  if (R && o.stand > R.t && !o.dash) return false;
   if (R?.mist && o.c && !o.clone && loadInfo(R).heavy) spd *= 0.85;
   if (o.ails && o.ails.length) spd *= raidAilMul(o, 'slow');
   spd *= pace(o);

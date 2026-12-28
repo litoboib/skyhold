@@ -1,4 +1,4 @@
-// A shooter the player leads, who walks and shoots at once (js/freeshot.js), against one goblin of
+// A shooter the player leads, who shoots and walks by turns (js/freeshot.js), against one goblin of
 // each kind and its trick (js/goblintricks.js, js/raidcasts.js): what the trick does to one who
 // keeps walking, and what their shots do to it.
 /* global A, foe, run, lead */ // (made in the game by fightstage.js and `led`)
@@ -31,7 +31,7 @@ const walks = (seed, fn) =>
   });
 
 module.exports = {
-  'an archer’s line misses a led shooter who walks on across it, and hits one who stands and shoots':
+  'an archer’s line misses a led shooter who shoots and steps on across it, and hits one who stays':
     walks('line', async game => {
       const r = await game.evaluate(() =>
         [true, false].map(on => {
@@ -53,7 +53,7 @@ module.exports = {
       );
       const [on, still] = r;
       eq([on.aimed, still.aimed], [true, true], 'it aimed at them');
-      ok(on.walked > 80 && on.hits === 0, `walked ${on.walked}, struck ${on.hits} times`);
+      ok(on.walked > 60 && on.hits === 0, `walked ${on.walked}, struck ${on.hits} times`);
       eq([still.walked, still.hits], [0, 1], 'one who stands is hit');
       eq([on.shot, still.shot], [true, true], 'and either way their own shots landed');
     }),
@@ -180,22 +180,28 @@ module.exports = {
       eq(r[1], all(true, false), 'one shot down in time');
     }),
 
-  'a plain goblin walks after a led shooter and strikes them only once they stop': walks(
-    'goblin',
-    async game => {
+  'a plain goblin catches up with a led shooter who stops for each shot, not with one who only walks':
+    walks('goblin', async game => {
       const r = await game.evaluate(() => {
-        const g = foe(450, 1340, { spd: 70, cd: 0, mcd: 1, atk: 20, tgt: A });
-        g.threat = new Map([[A, 1e9]]);
-        lead({ x: 450, y: 2000 }, g);
-        run(4);
-        const walking = { hits: A.hits || 0, shot: g.hp < g.max, state: A.state };
+        const chase = fire => {
+          R.gobs = [];
+          Object.assign(A, { x: 450, y: 1400, hits: 0, cd: 0, stand: 0 });
+          const g = foe(450, 1340, { spd: 70, cd: 0, mcd: 1, atk: 20, tgt: A });
+          g.threat = new Map([[A, 1e9]]);
+          lead({ x: 450, y: 2000 }, g);
+          if (!fire) R.fire = null;
+          run(4);
+          return { g, hits: A.hits || 0, shot: g.hp < g.max };
+        };
+        const { hits: fled } = chase(false),
+          { g, hits, shot } = chase(true),
+          walking = { fled, caught: hits > 0, shot };
         lead(null, g);
         // (They give no ground by themselves: their feet are the player's.)
         const y = A.y;
         run(4);
         return { ...walking, stood: Math.abs(A.y - y) < 20, then: (A.hits || 0) > 0 };
       });
-      eq(r, { hits: 0, shot: true, state: 'lead', stood: true, then: true });
-    },
-  ),
+      eq(r, { fled: 0, caught: true, shot: true, stood: true, then: true });
+    }),
 };
