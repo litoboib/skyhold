@@ -63,7 +63,7 @@ const onPhones = fn => async () => {
 };
 
 module.exports = {
-  'one thumb walks them and the other holds the button: they walk and shoot at once': onPhones(
+  'one thumb walks them and the other holds the button: they shoot and walk by turns': onPhones(
     async (page, { touch, at }, size) => {
       const thumb = await at('#raid .stick-home', 1),
         up = { ...thumb, y: thumb.y - 40 },

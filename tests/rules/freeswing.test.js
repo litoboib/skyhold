@@ -70,8 +70,8 @@ module.exports = {
       eq(r[4], [0, 0], 'nobody hurt');
     }),
 
-  'held, they go on swinging at the pace of their blows, and the swings do not slow their feet':
-    onField(async game => {
+  'held, they swing, stand a moment, step on and swing again, at the pace of their blows': onField(
+    async game => {
       const r = await game.evaluate(() => {
         const go = held => {
           put(T, 300, 900, { cd: 0, face: 0, order: null });
@@ -92,10 +92,10 @@ module.exports = {
         return [go(true), go(false), R.fire];
       });
       eq(r[0][0], 3, 'swings in 3.3 seconds, one every 1.1');
-      eq(r[0][1], r[1][1], 'as far swinging as not');
-      ok(r[0][1] > 400, 'and they did walk');
+      ok(r[0][1] > 400 && r[0][1] < r[1][1] - 60, `walked to ${r[0][1]}, unswinging ${r[1][1]}`);
       eq([r[1][0], r[2]], [0, null], 'none once it is let go');
-    }),
+    },
+  ),
 
   'whoever steps in front of the blade before it is through is hit once, and only the nearest':
     onField(async game => {

@@ -1,5 +1,5 @@
 // The plain ranged attack of the champion the player leads (js/freeshot.js): they shoot while the
-// button is held and walk meanwhile. Each shot turns to what the party is fighting; with nothing
+// button is held, stop for each shot and walk on until the next. Each shot turns to what the party is fighting; with nothing
 // awake in reach it flies the way they faced, and takes the first monster on its line. Companions
 // choose their targets as before.
 /* global A, G, put, run, lost */ // (field() makes them, inside the game)
@@ -97,30 +97,54 @@ module.exports = {
     },
   ),
 
-  'walking does not slow the shots, and shooting does not slow the feet': onField(async game => {
-    const r = await game.evaluate(() => {
-      const go = (fire, walk) => {
-        put(A, 300, 900, { cd: 0, face: 0, order: null });
-        put(G[0], 400, 900, { hp: 1e6 });
-        // (The goblin walks beside them, so it stays in line and in range the whole way.)
-        R.dest = walk ? { x: 300, y: 100 } : null;
-        R.fire = null;
+  'each shot stops their feet for a moment, a held stick walks them on, and walking slows no shot':
+    onField(async game => {
+      const r = await game.evaluate(() => {
+        const go = (fire, walk) => {
+          put(A, 300, 900, { cd: 0, face: 0, order: null });
+          put(G[0], 400, 900, { hp: 1e6 });
+          // (The goblin walks beside them, so it stays in line and in range the whole way.)
+          R.dest = walk ? { x: 300, y: 100 } : null;
+          R.fire = null;
+          if (fire) raidFire(true);
+          let shots = 0;
+          let stood = 0;
+          for (let i = 0; i < 100; i++) {
+            G[0].y = A.y;
+            const hp = G[0].hp,
+              y = A.y;
+            raidStep(0.05);
+            if (G[0].hp < hp) shots++;
+            if (A.y === y) stood++;
+          }
+          raidFire(false);
+          return [shots, Math.round(900 - A.y), stood];
+        };
+        return [go(true, true), go(true, false), go(false, true)];
+      });
+      eq(r[0][0], r[1][0], 'as many shots walking as standing');
+      const steps = r[0][0] * 7; /* 0.35 s: STAND */
+      ok(Math.abs(r[0][2] - steps) <= r[0][0], `stood ${r[0][2]} steps for ${r[0][0]} shots`);
+      ok(r[0][0] >= 4 && r[0][1] > 200, 'shots and steps in five seconds: ' + r[0]);
+      ok(r[0][1] < r[2][1] - 80, 'not as far as one who only walks');
+    }),
+
+  'a dash right after a shot is a whole dash: planted feet do not hold it': onField(async game => {
+    const r = await game.evaluate(() =>
+      [false, true].map(fire => {
+        put(A, 600, 900, { cd: 0, face: 0, order: null, stand: 0, readyStep: 0 });
+        Object.assign(R, { dest: null, fire: null });
+        put(G[0], 700, 900);
         if (fire) raidFire(true);
-        let shots = 0;
-        for (let i = 0; i < 100; i++) {
-          G[0].y = A.y;
-          const hp = G[0].hp;
-          raidStep(0.05);
-          if (G[0].hp < hp) shots++;
-        }
+        run(0.05);
         raidFire(false);
-        return [shots, Math.round(900 - A.y)];
-      };
-      return [go(true, true), go(true, false), go(false, true)];
-    });
-    eq(r[0][0], r[1][0], 'as many shots walking as standing');
-    eq(r[0][1], r[2][1], 'as far shooting as not');
-    ok(r[0][0] >= 4 && r[0][1] > 200, 'shots and steps in five seconds: ' + r[0]);
+        const did = steerDash(A, [-1, 0]);
+        run(0.6);
+        return [did, Math.round(600 - A.x)];
+      }),
+    );
+    eq(r[1], r[0], 'as far after a shot as without one');
+    ok(r[0][0] === 'dash' && r[0][1] > 40, 'it did dash: ' + r[0]);
   }),
 
   'with nothing awake, the shot takes the first monster on its line, and one aimed past a monster misses it':
