@@ -10,7 +10,7 @@ const MAIN := "res://scenes/main.tscn"
 const NOTE := "user://start.json"
 const LOG := "user://logs/godot.log"
 const PICTURES := 20  # drawn with the game there, before this page goes
-const MOST := 12  # errors kept in full
+const MOST := 12  # different errors told in full
 # What a phone's graphics can do, by the numbers OpenGL gives them.
 const LIMITS := {
 	"uniform vectors, fragment": 0x8DFD,
@@ -212,7 +212,7 @@ func _show() -> void:
 	_seen = errors.size()
 	var out := facts + "\n\n" + "\n".join(steps)
 	if errors:
-		out += "\n\nERRORS: %d\n%s" % [errors.size(), "\n".join(errors.slice(0, MOST))]
+		out += "\n\nERRORS: %d\n%s" % [errors.size(), "\n".join(_told(errors))]
 	_text.text = out
 
 
@@ -230,6 +230,24 @@ func _close() -> void:
 	_page.visible = false
 	_chip.text = "Errors: %d" % _seen
 	_chip.visible = _seen > 0
+
+
+# The game's own touches (ui/touch/fingers.gd) would take the finger before the counter had it: heard first, here.
+func _input(e: InputEvent) -> void:
+	if e is InputEventScreenTouch and e.pressed and _chip.visible and _chip.get_global_rect().has_point(e.position):
+		get_viewport().set_input_as_handled()
+		_open("Back to the game")
+
+
+# Each error once, and how often it came.
+static func _told(errors: Array[String]) -> PackedStringArray:
+	var times := {}
+	for e in errors:
+		times[e] = times.get(e, 0) + 1
+	var out := PackedStringArray()
+	for e: String in times.keys().slice(0, MOST):
+		out.append(e if times[e] == 1 else "%d times: %s" % [times[e], e])
+	return out
 
 
 # Where the player is, written down when it changes.
