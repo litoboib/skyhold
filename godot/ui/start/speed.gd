@@ -101,6 +101,7 @@ func run() -> void:
 	var parts := [
 		["everything", func(_on: bool) -> void: pass],
 		["grass and stones", func(on: bool) -> void: if battle.scenery: battle.scenery.off = not on],
+		["trees, walls and wheels", func(on: bool) -> void: if battle.scenery: battle.scenery.things_off = not on],
 		["the ground", func(on: bool) -> void: battle.place._grid.visible = on],
 		["ground and ruins", func(on: bool) -> void: battle.place.visible = on],
 		["shadows", func(on: bool) -> void: battle.light.shadows = on and shadows],
