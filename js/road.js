@@ -176,24 +176,34 @@ export function roadResume() {
 // Follow each bend until a fight or a fresh order interrupts. Only the remaining
 // waypoint indices travel with the order, not the landscape.
 import { delveTap } from './delve.js';
-export function roadWalk(toCircle) {
+export function roadWalk(toCircle, east = false) {
   if (!R?.road || R.over) return;
   const m = R.map,
     target = toCircle ? m.circle : m.exit;
-  const steps = m.road
+  // On the return journey stay on the party's side of the ridge.
+  const detour = m.fork && (toCircle ? R.lead.x > m.entrance.x : east);
+  const points = detour ? m.road.concat(m.eastRoad) : m.road;
+  const steps = points
     .map((p, i) => i)
-    .filter(
-      j =>
-        m.road[j].y < Math.max(target.y, R.lead.y) - 2 &&
-        m.road[j].y > Math.min(target.y, R.lead.y) + 2,
-    );
+    .filter(j => {
+      const { y } = points[j];
+      if (detour && j < m.road.length && y <= m.eastRoad[0].y && y >= m.eastRoad.at(-1).y)
+        return false;
+      return y < Math.max(target.y, R.lead.y) - 2 && y > Math.min(target.y, R.lead.y) + 2;
+    })
+    .sort((a, b) => points[b].y - points[a].y);
   if (target.y > R.lead.y) steps.reverse();
   steps.push(toCircle ? -1 : -2);
   nextBend(steps);
 }
 export function nextBend(steps) {
   const i = steps.shift(),
-    p = i === -1 ? R.map.circle : i === -2 ? R.map.exit : R.map.road[i];
+    p =
+      i === -1
+        ? R.map.circle
+        : i === -2
+          ? R.map.exit
+          : (R.map.road[i] ?? R.map.eastRoad[i - R.map.road.length]);
   delveTap(p.x, p.y, 'step');
   if (R.dest && steps.length) R.dest.bends = steps;
 }

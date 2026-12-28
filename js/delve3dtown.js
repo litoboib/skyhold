@@ -70,6 +70,13 @@ export function d3Town() {
   heath.position.set((m.w * T3S) / 2, -0.03, (m.h * T3S) / 2);
   D3.scene.add(heath);
   if (D3.R.road) {
+    // Keep the lookout readable beyond the lantern, without changing fog or sight.
+    if (m.fork && D3.hemi) {
+      D3.hemi.color.set(0xc4dfd5);
+      D3.hemi.groundColor.set(0x65543c);
+      D3.hemi.intensity = 1.45;
+      D3.rim?.color.set(0x87ddc7);
+    }
     if (m.blocks) return fieldProps(m);
     const wall = t3Batch();
     for (const p of m.walls)
@@ -222,7 +229,39 @@ function fieldProps(m) {
       w = b.w * T3S,
       h = b.h * T3S;
     g.position.set(b.x * T3S, 0, b.y * T3S);
-    if (b.kind === 'trees') {
+    if (b.kind === 'thicket') {
+      // Cluster trees and low foliage into one kit batch per blocked patch.
+      const batch = t3Batch();
+      const step = 100 * T3S;
+      for (let x = step / 2; x < w; x += step)
+        for (let z = step / 2; z < h; z += step) {
+          const u = x - w / 2,
+            v = z - h / 2;
+          const south = (b.y * T3S + v) / step;
+          const density = Math.min(1, 0.32 + (30 - south) * 0.07);
+          if (rnd() < density)
+            batch.add(
+              'tree-large',
+              u + rnd() - 0.5,
+              0,
+              v + rnd() - 0.5,
+              rnd() * 4,
+              0.74 + rnd() * 0.49,
+            );
+          for (let j = 0; j < 1 + density * 2; j++) {
+            const a = 0.63 + rnd() * 0.35;
+            batch.add(
+              'tree-large',
+              u + (rnd() - 0.5) * 1.55,
+              0,
+              v + (rnd() - 0.5) * 1.55,
+              rnd() * 4,
+              [a, 0.22 + rnd() * 0.17, a],
+            );
+          }
+        }
+      g.add(batch.done());
+    } else if (b.kind === 'trees') {
       const batch = t3Batch();
       for (let j = 0; j < (w * h) / 2.7; j++)
         batch.add(
@@ -281,6 +320,15 @@ function fieldProps(m) {
           ).rotation.x = Math.PI / 2;
           box(-0.25, 0.48, s * 0.87, 0.15, 0.15, 0.15, wood);
         }
+      } else if (b.kind === 'tent') {
+        for (const sign of [-1, 1])
+          box(0, 0.72, sign * 0.51, w * 0.93, 0.12, 1.75, wood).rotation.x = sign * 0.94;
+      } else if (b.kind === 'campfire') {
+        for (let j = 0; j < 8; j++) {
+          const a = (j * Math.PI) / 4;
+          box(Math.cos(a) * 0.67, 0.12, Math.sin(a) * 0.67, 0.4, 0.26, 0.37, 0x786e63, a);
+        }
+        for (const a of [-0.7, 0.7]) box(0, 0.16, 0, 1, 0.18, 0.19, dark, a);
       } else if (b.kind === 'crates') {
         for (let j = 0; j < 4; j++)
           box(
@@ -330,6 +378,8 @@ function fieldProps(m) {
   const waiting = [
     ['ruined', 'goblin-ruin'],
     ['crates', 'goblin-loot'],
+    ['tent', 'goblin-tent'],
+    ['campfire', 'goblin-campfire'],
   ];
   view.scene.userData.fieldDress = () => {
     for (let i = waiting.length - 1; i >= 0; i--) {
@@ -395,6 +445,16 @@ function dressLots(kind, lots, source) {
         }
         g.add(obj);
       }
+    if (kind === 'rocks' && w >= 10) {
+      const scrub = t3Batch();
+      for (let i = 0; i < 18; i++)
+        scrub.add('tree-large', (rnd() - 0.5) * (w - 1), 0, (rnd() - 0.5) * (h - 1), rnd() * 4, [
+          0.78,
+          0.36 + rnd() * 0.36,
+          0.78,
+        ]);
+      g.add(d3FogAll(scrub.done(), true));
+    }
     g.updateMatrixWorld(true);
     part.box.setFromObject(g).expandByScalar(2);
   }

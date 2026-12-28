@@ -38,7 +38,7 @@ export function d3Props() {
     view.doors.push({ d, hinge, a: d.open ? 1 : 0 });
   });
   (m.chests || []).forEach(c => {
-    if (c.find === 'purse') {
+    if (c.bag) {
       const bag = new THREE.Group(),
         lid = new THREE.Group();
       const coin = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.08, 10), gold);

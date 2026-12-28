@@ -75,5 +75,43 @@ module.exports = {
       await page.tap('.roadGate');
       await page.tap('[data-stop="0"]');
       ok(await page.evaluate(() => roadNear(R.map.circle) && roadOpen(0)));
+      ok(
+        await page.evaluate(() => {
+          Object.assign(R.lead, R.map.exit);
+          if (!roadTravel() || !R.map.fork) return false;
+          R.speed = 0;
+          Object.assign(R.lead, { x: 950, y: 1950 });
+          raidHud(true);
+          return true;
+        }),
+      );
+      for (const [width, height] of [
+        [640, 360],
+        [844, 390],
+        [840, 634],
+      ]) {
+        await page.setViewportSize({ width, height });
+        await page.tap('[data-road=map]');
+        ok(
+          await page.evaluate(() => {
+            const buttons = [...document.querySelectorAll('#roadChart footer button')];
+            return (
+              buttons.length === 3 &&
+              buttons.every(b => {
+                const box = b.getBoundingClientRect();
+                return (
+                  box.left >= 0 &&
+                  box.right <= innerWidth &&
+                  box.bottom <= innerHeight &&
+                  box.height >= 44
+                );
+              })
+            );
+          }),
+        );
+        const east = width !== 844;
+        await page.tap(east ? '[data-do=east]' : '[data-do=exit]');
+        eq(await page.evaluate(() => R.dest.x), east ? 1250 : 850);
+      }
     }),
 };

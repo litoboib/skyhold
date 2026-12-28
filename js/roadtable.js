@@ -1,4 +1,4 @@
-// Old Furrow Fields v2. Keep 'test' for the other areas and earlier saves.
+// Old Furrow Fields and Briarhook Wood. Keep 'test' for later areas and earlier saves.
 // North first. One character = 100 steps. See docs/proposals/GOBLIN_ROAD.md.
 export const ROAD_LAYOUTS = {
   furrow2: {
@@ -61,6 +61,78 @@ export const ROAD_LAYOUTS = {
       ['farm', 'S21', 3],
     ],
   },
+  briarhook: {
+    entrance: 'J30',
+    circle: 'J29',
+    exit: 'J1',
+    roads: ['J30 J26 J23 J20 I18 G16 F14 E12 G10 I8 J7 J4 J1', 'J20 M19 N17 O14 P12 N10 M8 J7'],
+    width: 200,
+    fork: true,
+    blocks: [
+      ['thicket', 'A1', 'H1'],
+      ['thicket', 'L1', 'T1'],
+      ['thicket', 'A2', 'G7'],
+      ['thicket', 'M2', 'T6'],
+      ['thicket', 'O7', 'T8'],
+      ['thicket', 'A8', 'F8'],
+      ['thicket', 'A9', 'E9'],
+      ['thicket', 'P9', 'T9'],
+      ['thicket', 'A10', 'D10'],
+      ['thicket', 'J10', 'L10'],
+      ['thicket', 'Q10', 'T10'],
+      ['thicket', 'A11', 'C17'],
+      ['thicket', 'I11', 'L11'],
+      ['thicket', 'R11', 'T11'],
+      ['thicket', 'S12', 'T12'],
+      ['thicket', 'T13', 'T15'],
+      ['thicket', 'J16', 'L16'],
+      ['thicket', 'S16', 'T16'],
+      ['thicket', 'K17', 'L17'],
+      ['thicket', 'P17', 'T18'],
+      ['thicket', 'A18', 'F18'],
+      ['thicket', 'A19', 'G19'],
+      ['thicket', 'O19', 'T20'],
+      ['thicket', 'A20', 'H20'],
+      ['thicket', 'A21', 'G25'],
+      ['thicket', 'M21', 'T25'],
+      ['thicket', 'A26', 'H30'],
+      ['thicket', 'L26', 'T30'],
+      ['cart', 'D17', 'E17'],
+      ['rocks', 'I12', 'L15'],
+      ['ruined', 'R13', 'S14'],
+      ['tent', 'R15', 'S15'],
+      ['campfire', 'R16', 'R16'],
+      ['crates', 'R12', 'R12'],
+    ],
+    groups: [
+      [
+        ['goblin', 'J23'],
+        ['goblin', 'H23'],
+        ['goblin_archer', 'L23'],
+      ],
+      [
+        ['goblin', 'F14'],
+        ['goblin_archer', 'G13'],
+      ],
+      [
+        ['goblin', 'O14'],
+        ['goblin', 'P14', 'sleep'],
+        ['kobold', 'N13', 'sleep'],
+      ],
+      [
+        ['hobgoblin', 'J4'],
+        ['goblin', 'H4'],
+        ['goblin', 'L4'],
+        ['goblin_archer', 'K3'],
+      ],
+    ],
+    finds: [
+      ['travelSupplies', 'K27', -1],
+      ['stolenPouch', 'D12', 1],
+      ['denGoods', 'Q16', 2],
+      ['watchSupply', 'H2', 3],
+    ],
+  },
   test: {
     rows: [
       '..........+.........',
@@ -106,6 +178,6 @@ export const ROADS = {
     repeatTown: true,
 
     points: ['fields', 'woods', 'plains', 'war', 'town'],
-    areas: ['furrow2', 'test', 'test', 'test'],
+    areas: ['furrow2', 'briarhook', 'test', 'test'],
   },
 };

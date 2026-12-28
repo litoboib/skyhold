@@ -128,7 +128,7 @@ export function delveProps(x, vis) {
   });
   (m.chests || []).forEach(c => {
     if (!vis(c.x, c.y, 30) || !delveSeen(c)) return;
-    if (c.find === 'purse') {
+    if (c.bag) {
       if (c.open) return;
       x.fillStyle = '#613c22';
       x.beginPath();

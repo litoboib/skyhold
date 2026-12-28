@@ -256,6 +256,7 @@ export function startBattle(cfg) {
         K = kindOf({ k: kk });
       gobs.push({
         k: kk,
+        ...(P.denSleeper && { denSleeper: true }),
         ...(P.patrol && { patrol: P.patrol }),
         x: hx,
         y: hy,

@@ -133,6 +133,7 @@ function wakeStep(alive) {
     if (
       !g.dead &&
       !g.aggro &&
+      !g.denSleeper &&
       (!R.mist || !g.returning) &&
       R.t >= g.spawnAt &&
       alive.some(

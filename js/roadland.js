@@ -16,7 +16,7 @@ export function roadLand(
       h = 3000,
       cols = Math.ceil(w / DCELL),
       rows = Math.ceil(h / DCELL);
-    if (layout.roads) return fields(layout, w, h);
+    if (layout.roads) return designedLand(layout, w, h);
     const { rows: lines, packs } = layout;
     if (lines.length !== 30 || lines.some(row => row.length !== 20)) throw Error('road.grid');
     const dots = {},
@@ -97,7 +97,7 @@ function square(k) {
   return { x: (k.charCodeAt(0) - 65) * 100 + 50, y: Number(k.slice(1)) * 100 - 50 };
 }
 // V2 keeps exact diagonals and rectangular reservations separate from the art.
-function fields(layout, w, h) {
+function designedLand(layout, w, h) {
   // Four walking cells per designer square keep every clearing edge exact.
   const walkCell = 25,
     cols = w / walkCell,
@@ -125,7 +125,10 @@ function fields(layout, w, h) {
   const camps = layout.groups.map((group, i) => {
     const seats = group.map(([k, at, to]) => {
       if (!Object.hasOwn(MONSTER, k)) throw Error('road.pack:' + k);
-      return { ...square(at), ...(to && { patrol: square(to) }) };
+      return {
+        ...square(at),
+        ...(to === 'sleep' ? { denSleeper: true } : to && { patrol: square(to) }),
+      };
     });
     return {
       x: seats[0].x,
@@ -134,7 +137,15 @@ function fields(layout, w, h) {
       seats,
       foes: group.map(o => o[0]),
       n: group.length,
-      name: t(i === 3 ? 'field.road.looters' : 'field.road.scout'),
+      name: t(
+        layout.fork
+          ? i === 2
+            ? 'field.road.den'
+            : 'field.road.scout'
+          : i === 3
+            ? 'field.road.looters'
+            : 'field.road.scout',
+      ),
       freed: false,
       cheer: 0,
     };
@@ -143,6 +154,7 @@ function fields(layout, w, h) {
     ...square(k),
     find,
     guard,
+    bag: find === 'purse' || find === 'stolenPouch' || find === 'travelSupplies',
     open: false,
   }));
   const start = square(layout.entrance);
@@ -166,6 +178,7 @@ function fields(layout, w, h) {
     road,
     eastRoad,
     width: layout.width,
+    fork: layout.fork,
     tiles: [],
     walls: [],
     patches: Array.from({ length: 320 }, () => ({
