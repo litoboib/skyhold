@@ -4,9 +4,9 @@ shader_type canvas_item;
 render_mode unshaded;
 
 uniform vec2 whole;
-uniform vec2 road[16];
+uniform vec2 road[64];
 uniform int roads = 0;
-uniform vec2 track[16]; // another way, off the road
+uniform vec2 track[64]; // another way, off the road
 uniform int tracks = 0;
 uniform float outer = 0.0; // so far round the place the ground goes on
 uniform float paving = 1.0; // how much of the road still has its stones
@@ -14,6 +14,10 @@ uniform float under = 0.0; // how dark it is under what stands on closed ground
 uniform vec4 plots[8]; // the fields: where each begins, how wide and how deep
 uniform vec4 rows[8]; // how their rows lean, how far apart they are, and whether they are reaped (straw) or ploughed
 uniform int plot_count = 0;
+uniform sampler2D thick : filter_linear; // where grass stands thick (red), and how near closed ground is (green)
+uniform float meadow = 0.0; // whether there is such a picture
+uniform vec3 leaf; // fallen leaves
+uniform vec3 leaf_too;
 uniform vec3 ploughed;
 uniform vec3 straw;
 uniform vec3 beyond = vec3(0.05, 0.035, 0.03);
@@ -72,6 +76,28 @@ vec2 stones(vec2 p) {
 	return vec2(next - near, own);
 }
 
+// Fallen leaves, so many to a cell: how much of one is here, and a number of its own.
+vec2 leaves(vec2 p, float many) {
+	vec2 i = floor(p);
+	vec2 best = vec2(0.0);
+	for (int y = -1; y < 2; y++) {
+		for (int x = -1; x < 2; x++) {
+			vec2 c = i + vec2(float(x), float(y));
+			if (dice(c + 13.0) > many) {
+				continue;
+			}
+			vec2 q = p - c - vec2(dice(c), dice(c + 31.0));
+			float a = dice(c + 55.0) * TAU;
+			q = vec2(q.x * cos(a) - q.y * sin(a), q.x * sin(a) + q.y * cos(a));
+			float d = smoothstep(1.0, 0.6, length(q / vec2(0.44, 0.24)));
+			if (d > best.x) {
+				best = vec2(d, dice(c + 91.0));
+			}
+		}
+	}
+	return best;
+}
+
 void fragment() {
 	vec2 p = UV * (whole + 2.0 * outer) - outer;
 	float large = cloud(p / 210.0);
@@ -85,18 +111,22 @@ void fragment() {
 	// The fields: furrows, or rows of stubble. Their edges are worn too.
 	for (int i = 0; i < plot_count; i++) {
 		vec2 q = p - plots[i].xy;
-		vec2 far = min(q, plots[i].zw - q) + (small - 0.5) * 70.0;
-		float in_plot = smoothstep(0.0, 14.0, min(far.x, far.y));
-		float wave = cos((q.x + q.y * rows[i].x + (small - 0.5) * 9.0) / rows[i].y * TAU);
-		vec3 crop = rows[i].z > 0.5 ? mix(straw * 0.62, straw, smoothstep(-0.5, 0.8, wave + (grit - 0.5) * 1.2)) : ploughed * (0.8 + 0.38 * smoothstep(-0.7, 0.9, wave)) * (0.85 + 0.3 * grit);
+		float along = (q.x + q.y * rows[i].x + (small - 0.5) * 7.0) / rows[i].y;
+		float wave = cos(along * TAU);
+		// (No two furrows are equally long, and they crumble at their ends.)
+		vec2 far = min(q, plots[i].zw - q) + (small - 0.5) * 60.0 + (grit - 0.5) * 16.0;
+		far.y -= dice(vec2(floor(along + 0.5), float(i) + 3.0)) * 46.0;
+		float in_plot = smoothstep(0.0, 6.0, min(far.x, far.y));
+		vec3 crop = rows[i].z > 0.5 ? mix(straw * 0.62, straw, smoothstep(-0.5, 0.8, wave + (grit - 0.5) * 1.2)) : ploughed * (0.55 + 0.75 * smoothstep(-0.45, 0.25, wave + (grit - 0.5) * 0.7)) * (0.7 + 0.6 * noise(p / 2.6));
 		c = mix(c, crop, in_plot * 0.88);
 	}
 
 	// How far the nearest wall is, and the sides of the place: turf there, thinning out.
 	float wall = min(p.x, whole.x - p.x) - 8.0;
 	float covered = 1e5;
+	vec2 worn = p + (vec2(cloud(p / 75.0 + 21.0), cloud(p / 75.0 + 63.0)) - 0.5) * 150.0 * meadow;
 	for (int i = 0; i < house_count; i++) {
-		vec2 q = p - houses[i].xy;
+		vec2 q = worn - houses[i].xy;
 		float s = sin(-turned[i]);
 		float k = cos(-turned[i]);
 		q = abs(vec2(q.x * k - q.y * s, q.x * s + q.y * k)) - houses[i].zw;
@@ -106,6 +136,12 @@ void fragment() {
 	float green = smoothstep(58.0, 6.0, wall + (small - 0.5) * 60.0);
 	c = mix(c, turf, green * 0.7);
 	c *= 1.0 - under * smoothstep(22.0, -22.0, covered + (small - 0.5) * 40.0);
+
+	// Where the grass stands thick the ground under it is dark and rough; round about, earth shows. Closed ground is no lawn.
+	vec2 grown = texture(thick, UV).rg * meadow;
+	float mat = smoothstep(0.12, 0.6, grown.r + (small - 0.5) * 0.5 + (grit - 0.5) * 0.25);
+	c = mix(c, turf * (0.5 + 0.45 * grit), mat * 0.72);
+	c = mix(c, burnt * (0.7 + 0.4 * grit), meadow * grown.g * 0.75 * smoothstep(0.5, 0.62, cloud(p / 85.0 + 130.0)));
 
 	// The road and the plazas. Their edges are worn, and here and there earth lies over the stones.
 	float to_way = 1e5;
@@ -138,7 +174,7 @@ void fragment() {
 	float whole_ones = smoothstep(0.42, 0.62, cloud(p / 62.0 + 11.0) + clamp(-off / 110.0, 0.0, 0.12)) * 0.85 * paving;
 	c = mix(c, mix(trodden, laid, whole_ones), paved);
 	// Ruts, where carts went.
-	float ruts = smoothstep(4.5, 1.5, paving > 0.9 ? abs(to_way - 11.0) : abs(to_middle - 19.0) * 1.35) * smoothstep(0.35, 0.6, cloud(p / 90.0 + 60.0));
+	float ruts = smoothstep(4.5, 1.5, paving > 0.9 ? abs(to_way - 11.0) : abs(to_middle - 19.0) * 1.2) * mix(smoothstep(0.35, 0.6, cloud(p / 90.0 + 60.0)), smoothstep(0.44, 0.6, cloud(p / 34.0 + 60.0)) * 0.75, meadow);
 	c *= 1.0 - 0.28 * ruts * paved;
 
 	// Loose stones by the road: a few flecks.
@@ -147,6 +183,13 @@ void fragment() {
 	c = mix(c, cobble * 0.8, there * 0.7);
 
 	c *= 0.86 + 0.28 * grit;
+	// (short dry blades, lying one way and another)
+	c *= 1.0 + meadow * (1.0 - 0.7 * paved) * (0.3 * noise(vec2(p.x + p.y * 0.2, p.y * 0.5) / 2.2) - 0.15);
+	if (meadow > 0.0) {
+		float many = grown.g * smoothstep(0.4, 0.62, cloud(p / 58.0 + 200.0)) * (1.0 - 0.6 * paved);
+		vec2 fallen = leaves(p / 8.5, many * 0.8);
+		c = mix(c, mix(leaf, leaf_too, fallen.y) * (0.7 + 0.5 * fract(fallen.y * 7.0)), fallen.x * 0.85);
+	}
 
 	// Puddles: wet earth round them, still water with the night sky in it.
 	for (int i = 0; i < pool_count; i++) {

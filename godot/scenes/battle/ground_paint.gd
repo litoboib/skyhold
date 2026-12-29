@@ -67,6 +67,8 @@ static func _earth(m: Dictionary, zone: Dictionary, size: Vector2) -> ColorRect:
 	var how: Dictionary = zone.ground
 	var pools := Scenery.pools(m, zone)
 	var ways := Scenery.ways(m)
+	if m.has("blocks"):
+		ways = [_round(ways[0]), _round(ways[1])] as Array[Array]
 	var shut: Array = m.blocks if m.has("blocks") else m.houses
 	var plots: Array = zone.get("plots", [])
 	var paint := ShaderMaterial.new()
@@ -74,17 +76,18 @@ static func _earth(m: Dictionary, zone: Dictionary, size: Vector2) -> ColorRect:
 	var spots := func(list: Array) -> PackedVector2Array: return PackedVector2Array(list.map(func(o: Dictionary) -> Vector2: return Vector2(o.x, o.y)))
 	var say := {
 		whole = Vector2(m.w, m.h), outer = how.get("outer", 0.0), paving = how.get("paving", 1.0), wide = how.wide, ragged = how.ragged, plaza = how.plaza,
-		road = spots.call(ways[0].slice(0, 16)), roads = mini(ways[0].size(), 16),
-		track = spots.call(ways[1].slice(0, 16)), tracks = mini(ways[1].size(), 16),
+		road = spots.call(ways[0].slice(0, 64)), roads = mini(ways[0].size(), 64),
+		track = spots.call(ways[1].slice(0, 64)), tracks = mini(ways[1].size(), 64),
 		camps = spots.call(m.camps.slice(0, 16)), camp_count = mini(m.camps.size(), 16) if how.plaza else 0,
 		houses = PackedVector4Array(shut.slice(0, 48).map(func(h: Dictionary) -> Vector4: return Vector4(h.x, h.y, h.w / 2, h.h / 2))),
 		turned = PackedFloat32Array(shut.slice(0, 48).map(func(h: Dictionary) -> float: return h.get("rot", 0.0))), house_count = mini(shut.size(), 48),
 		under = how.get("under", 0.0),
+		thick = Scenery.meadow(m, zone), meadow = 1.0 if zone.has("meadow") else 0.0,
 		plots = PackedVector4Array(plots.map(func(p: Dictionary) -> Vector4: return Vector4(p.at[0], p.at[1], p.at[2], p.at[3]))),
 		rows = PackedVector4Array(plots.map(func(p: Dictionary) -> Vector4: return Vector4(p.lean, p.apart, float(p.straw), 0))), plot_count = plots.size(),
 		pools = PackedVector4Array(pools), pool_count = pools.size(),
 	}
-	for hue: Array in [["earth", how.earth[0]], ["burnt", how.earth[1]], ["dusty", how.earth[2]], ["turf", how.turf], ["way", how.road], ["cobble", how.cobble], ["gap", how.gap], ["puddle", how.puddle], ["beyond", how.get("beyond", "#0d0908")], ["ploughed", how.get("ploughed", "#000000")], ["straw", how.get("straw", "#000000")]]:
+	for hue: Array in [["earth", how.earth[0]], ["burnt", how.earth[1]], ["dusty", how.earth[2]], ["turf", how.turf], ["way", how.road], ["cobble", how.cobble], ["gap", how.gap], ["puddle", how.puddle], ["beyond", how.get("beyond", "#0d0908")], ["ploughed", how.get("ploughed", "#000000")], ["straw", how.get("straw", "#000000")], ["leaf", how.get("leaf", "#000000")], ["leaf_too", how.get("leaf_too", "#000000")]]:
 		var c := Color(hue[1])
 		say[hue[0]] = Vector3(c.r, c.g, c.b)
 	for k: String in say:
@@ -93,6 +96,20 @@ static func _earth(m: Dictionary, zone: Dictionary, size: Vector2) -> ColorRect:
 	out.size = size
 	out.material = paint
 	return out
+
+
+# A way without corners: each is cut, and what is left of it cut once more.
+static func _round(way: Array) -> Array:
+	for go in 2:
+		var out := way.slice(0, 1)
+		for i in range(1, way.size()):
+			var a := Vector2(way[i - 1].x, way[i - 1].y)
+			var b := Vector2(way[i].x, way[i].y)
+			for p: Vector2 in [a.lerp(b, 0.25), a.lerp(b, 0.75)]:
+				out.append({x = p.x, y = p.y})
+		out.append_array(way.slice(-1))
+		way = out
+	return way
 
 
 static func ground(x: Pen, m: Dictionary) -> void:

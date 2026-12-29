@@ -11,6 +11,7 @@ const CELL := 75.0  ## how finely what stands in the way is looked up
 const MEN := 1.3 / 1.8  ## how tall people stand in a battle, beside those the models were made for
 const EDGE := 20.0  ## so near a side of the place a champion's middle may come (rules/battle/delvewalk.gd), and
 const BODY := 10.0  ## so far they reach round it
+const DOT := 16.0  ## so much ground to each dot of the picture of a meadow
 const FEET := 16  ## so many who stand near bow the grass (tuft.gdshader)
 
 const Walk := preload("res://rules/battle/delvewalk.gd")
@@ -27,6 +28,7 @@ var things_off := false:  ## the same for the larger things
 var things: Array[Dictionary] = []
 var closed: Closed  ## what stands on closed ground, where the map says what is closed
 var light: Dictionary  ## how the place is lit, if in a way of its own
+static var _meadow := {}
 var _battle: BattleView
 var _m: Dictionary
 var _zone: Dictionary
@@ -84,6 +86,65 @@ static func ways(m: Dictionary) -> Array[Array]:
 		out[0] = [{x = m.entrance.x, y = m.h + 400.0}] + m.road + [{x = m.exit.x, y = -400.0}]
 		out[1] = m.eastRoad
 	return out
+
+
+## Where the grass of a place with a `meadow` stands thick (red: 0 to 1), and how near closed ground is (green), over the
+## place and the land round it. The ground is painted by it (ground.gdshader) and the clumps stand by it.
+static func meadow(m: Dictionary, zone: Dictionary) -> ImageTexture:
+	if not zone.has("meadow"):
+		return null
+	var key := str(zone.meadow, m.blocks)
+	if _meadow.get("key") != key:
+		_meadow = {key = key, image = _grown(m, zone)}
+		_meadow.picture = ImageTexture.create_from_image(_meadow.image)
+	return _meadow.picture
+
+
+static func _grown(m: Dictionary, zone: Dictionary) -> Image:
+	var outer: float = zone.ground.outer
+	var size := Vector2i(roundi((m.w + 2 * outer) / DOT), roundi((m.h + 2 * outer) / DOT))
+	# (The closed squares in a small picture; made larger, its edges are soft.)
+	var small := Image.create_empty(ceili(size.x / 3.0), ceili(size.y / 3.0), false, Image.FORMAT_L8)
+	for x in small.get_width():
+		for y in small.get_height():
+			var p := Vector2(x + 0.5, y + 0.5) * 3 * DOT - Vector2.ONE * outer
+			var shut_: bool = p.x < 0 or p.y < 0 or p.x > m.w or p.y > m.h
+			for b: Dictionary in m.blocks:
+				shut_ = shut_ or absf(p.x - b.x) < b.w / 2 and absf(p.y - b.y) < b.h / 2
+			small.set_pixel(x, y, Color.WHITE if shut_ else Color.BLACK)
+	small.resize(size.x, size.y, Image.INTERPOLATE_CUBIC)
+	var n := FastNoiseLite.new()
+	n.seed = 77
+	n.frequency = DOT / float(zone.meadow.large)
+	n.fractal_octaves = 3
+	var out := Image.create_empty(size.x, size.y, false, Image.FORMAT_RG8)
+	for x in size.x:
+		for y in size.y:
+			var near := small.get_pixel(x, y).r
+			var v := n.get_noise_2d(x, y * 1.25) + near * 0.16 - float(zone.meadow.bare)
+			out.set_pixel(x, y, Color(smoothstep(0.0, 0.2, v), near, 0))
+	return out
+
+
+# The clumps of a meadow: close together in the middle of a patch, fewer and lower at its edge, none between.
+func _patches(crowd: Lot, how: Dictionary, colors: Array) -> void:
+	meadow(_m, _zone)
+	var pic: Image = _meadow.image
+	var outer: float = _zone.ground.outer
+	for i: int in how.many:
+		var p := Vector2(_roll.call() * _m.w, _roll.call() * _m.h)
+		var thick := pic.get_pixelv(Vector2i((p + Vector2.ONE * outer) / DOT)).r
+		if _roll.call() > thick * thick or not _free(p, _zone.grass.clear):
+			continue
+		var tone: float = 0.5 + 0.5 * sin(p.x / 130.0 + sin(p.y / 90.0) * 2)
+		_clump(crowd, p, lerpf(how.size[0], how.size[1], thick), colors[int((tone * 0.6 + _roll.call() * 0.4) * 0.999 * colors.size())])
+
+
+func _clump(crowd: Lot, p: Vector2, size: float, hue: Color) -> void:
+	size *= 0.75 + _roll.call() * 0.5
+	var wide := size * (1.15 if _roll.call() < 0.5 else -1.15)  # (or its mirror image)
+	var turn := Basis(Vector3.UP, _roll.call() - 0.5) * Basis.from_scale(Vector3(wide, size, size * 1.15))
+	crowd.add(Transform3D(turn, Vector3(p.x * Fray.S, 0, p.y * Fray.S)), hue)
 
 
 ## Where the puddles lie: [x, y, how large, a number of its own]. In the road and round the plazas, where feet and carts
@@ -301,10 +362,9 @@ func _grass() -> void:
 				var p: Vector2 = line[1].call(along, lerpf(row.from, row.to, k))
 				if not _free(p, how.clear):
 					continue
-				var size: float = lerpf(row.size[0], row.size[1], k) * (0.75 + _roll.call() * 0.5)
-				var wide := size * (1.15 if _roll.call() < 0.5 else -1.15)  # (or its mirror image)
-				var turn := Basis(Vector3.UP, _roll.call() - 0.5) * Basis.from_scale(Vector3(wide, size, size * 1.15))
-				crowd.add(Transform3D(turn, Vector3(p.x * Fray.S, 0, p.y * Fray.S)), colors[int(_roll.call() * colors.size())])
+				_clump(crowd, p, lerpf(row.size[0], row.size[1], k), colors[int(_roll.call() * colors.size())])
+	if _zone.has("meadow"):
+		_patches(crowd, _zone.meadow, how.colors.map(func(c: String) -> Color: return Color(c).srgb_to_linear()))
 	_crowds.append(crowd)
 
 

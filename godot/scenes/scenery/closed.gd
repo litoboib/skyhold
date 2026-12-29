@@ -48,11 +48,15 @@ func _init(of: Scenery, m: Dictionary, how: Dictionary) -> void:
 			edges.append([mid - side, mid + side, Vector2(way)])
 	for b: Dictionary in m.blocks:
 		_whole(b, _how.get(b.kind, {}))
-	# From the north, square by square.
 	var order := squares.keys()
 	order.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.y < b.y or a.y == b.y and a.x < b.x)
+	# First the trees, then the hedges, then all that is low, each from the north.
 	for at: Vector2i in order:
-		_square(at, _how.get(squares[at], {}))
+		_square(at, _how.get(squares[at], {}), true)
+	for e in edges:
+		_hedge(e, _how.get(squares[Vector2i((((e[0] + e[1]) / 2 - e[2] * 5) / SQUARE).floor())], {}).get("hedge", {}))
+	for at: Vector2i in order:
+		_square(at, _how.get(squares[at], {}), false)
 
 
 ## Whether the ground at p is open: somebody can walk there, or it is the road going on beyond the place.
@@ -75,6 +79,20 @@ func room(p: Vector2, wide: float) -> float:
 			if open(Vector2(p.x + x, y)):
 				return HIDES + i * SQUARE / 4 * Fray.S
 	return INF
+
+
+# Bushes grown together along a side of the closed ground, then a gap, and so on.
+func _hedge(e: Array, how: Dictionary) -> void:
+	if not how:
+		return
+	for i in 5:
+		var p: Vector2 = (e[0] as Vector2).lerp(e[1], (i + _roll.call()) / 5)
+		if absf(sin(p.x / 97.0 + sin(p.y / 61.0) * 1.3) * cos(p.y / 113.0 + p.x / 240.0)) > how.gaps:
+			_try(_one(how.kinds), p - e[2] * (16 + _roll.call() * 34), 0.4)
+
+
+func _one(kinds: Array) -> Dictionary:
+	return kinds[int(_roll.call() * kinds.size())]
 
 
 # How far it is to open ground, in squares.
@@ -113,28 +131,41 @@ func _whole(b: Dictionary, how: Dictionary) -> void:
 			_put(rim, at, size, (0.0 if flat else PI / 2) + (PI if _roll.call() < 0.5 else 0.0) + (_roll.call() - 0.5) * rim.get("askew", 0.0), piece / 2)
 
 
-func _square(at: Vector2i, how: Dictionary) -> void:
+func _square(at: Vector2i, how: Dictionary, trees: bool) -> void:
 	var deep := _deep(at)
 	if deep > DEEPEST:
 		return
 	var mid := (Vector2(at) + Vector2.ONE / 2) * SQUARE
 	for kind: Dictionary in how.get("fill", []):
-		if deep > kind.get("deep", 1) or kind.has("north") and mid.y > _m.h * kind.north:
+		if trees != ("tree" in kind.model) or deep > kind.get("deep", 1) or kind.has("north") and mid.y > _m.h * kind.north:
 			continue
 		for i in floori(kind.many + _roll.call()):
 			for go in 6:
 				if _try(kind, mid + Vector2(_roll.call() - 0.5, _roll.call() - 0.5) * SQUARE):
+					_beside(kind, how)
 					break
 	# Whatever is still bare is closed with something low; further in, one will do.
-	if not how.get("low"):
+	if trees or not how.get("low"):
 		return
 	for i: int in range(9) if deep == 1 else [4]:
 		var p := mid + Vector2(i % 3 - 1, i / 3 - 1) * SQUARE / 3
 		if not _on_the_way(p) and not covered(p, 26.0 if deep == 1 else SQUARE / 2):
 			var low: Dictionary = how.low[int(_roll.call() * how.low.size())]
 			for go in 5:
-				if _try(low, p + Vector2(_roll.call() - 0.5, _roll.call() - 0.5) * go * 9, true):
+				if _try(low, p + Vector2(_roll.call() - 0.5, _roll.call() - 0.5) * go * 9, 0.4):
 					break
+
+
+# What grows with the thing just put there: more of its kind close about it, or bushes round a tree's foot.
+func _beside(kind: Dictionary, how: Dictionary) -> void:
+	var first := out[-1]
+	if kind.has("clump"):
+		for i in roundi(lerpf(kind.clump[0], kind.clump[1], _roll.call())) - 1:
+			_try(kind, first.at + Vector2.from_angle(_roll.call() * TAU) * first.foot * lerpf(0.8, 1.7, _roll.call()), 0.4)
+	if kind.get("skirt") and how.get("hedge"):
+		var from: float = _roll.call() * TAU
+		for i in roundi(_roll.call() * kind.skirt):
+			_try(_one(how.hedge.kinds), first.at + Vector2.from_angle(from + i * 0.8) * first.foot * lerpf(0.5, 0.8, _roll.call()), 0.2)
 
 
 ## Whether something stands on this spot, or close by.
@@ -161,11 +192,12 @@ func _box(model: String) -> AABB:
 	return _boxes[model]
 
 
-# One of a kind at p, if it has room there.
-func _try(kind: Dictionary, p: Vector2, tight := false) -> bool:
+# One of a kind at p, if it has room there. apart: how much of both their widths lies between it and the next.
+func _try(kind: Dictionary, p: Vector2, apart := 0.8) -> bool:
 	var box := _box(kind.model)
 	var tall: float = lerpf(kind.high[0], kind.high[1], _roll.call())
-	var across := maxf(box.size.x, box.size.z) / 2 / box.size.y / Fray.S  # (for each metre of its height)
+	var flat: float = lerpf(kind.flat[0], kind.flat[1], _roll.call()) if kind.has("flat") else 1.0
+	var across := maxf(box.size.x, box.size.z) / 2 / box.size.y / flat / Fray.S  # (for each metre of its height)
 	var most := room(p, across * tall * kind.get("foot", 0.8))
 	if tall > most:
 		tall = most
@@ -181,13 +213,13 @@ func _try(kind: Dictionary, p: Vector2, tight := false) -> bool:
 		if tall < kind.high[0]:
 			return false
 	for o in _around(p):
-		if p.distance_to(o.at) < (foot + o.foot) * (0.45 if tight else 0.8):
+		if p.distance_to(o.at) < (foot + o.foot) * apart:
 			return false
-	_put(kind, p, tall / box.size.y, _roll.call() * TAU, foot)
+	_put(kind, p, tall / box.size.y / flat, _roll.call() * TAU, foot, flat)
 	return true
 
 
-func _put(kind: Dictionary, p: Vector2, size: float, turn: float, foot := -1.0) -> void:
+func _put(kind: Dictionary, p: Vector2, size: float, turn: float, foot := -1.0, flat := 1.0) -> void:
 	var box := _box(kind.model)
 	if foot < 0:
 		foot = maxf(box.size.x, box.size.z) / 2 * size / Fray.S * kind.get("foot", 0.8)
@@ -197,8 +229,8 @@ func _put(kind: Dictionary, p: Vector2, size: float, turn: float, foot := -1.0) 
 	var lot: Array = _lots[kind.model]
 	var colors: Array = kind.get("colors", ["#ffffff"])
 	var hue := Color(colors[int(_roll.call() * colors.size())]).srgb_to_linear() * float(kind.get("light", 1.0))
-	var up := size * minf(1.0, room(p, foot * 0.5) / (box.size.y * size)) if kind.has("long") else size
-	var stand := Basis(Vector3.UP, turn) * Basis.from_scale(Vector3(size, up, size))
+	var up := size * minf(1.0, room(p, foot * 0.5) / (box.size.y * size)) if kind.has("long") else size * flat
+	var stand := Basis(Vector3.UP, turn) * Basis.from_scale(Vector3(size, up, size * (lerpf(0.72, 1.0, _roll.call()) if flat < 1 else 1.0)))
 	var at := Transform3D(stand, Vector3(p.x * Fray.S, -box.position.y * up - kind.get("sink", 0.0) * size, p.y * Fray.S))
 	at = at.translated_local(Vector3(-box.get_center().x, 0, -box.get_center().z))  # (its middle on the spot)
 	lot[2].append(at * (lot[1] as Transform3D))
@@ -215,5 +247,5 @@ func build(to: GoblinProps) -> void:
 	for lot: Array in _lots.values():
 		var paint := {picture = lot[4], corners = true, fogged = true, hole = true}
 		if lot[6]:  # (made of leaves: assets/bake/light.mjs)
-			paint.merge({cut = 0.4})
+			paint.merge({cut = 0.4, open = true})  # (no shadow is looked up for each leaf: there are many, one over another)
 		to.crowd(lot[0], lot[2], lot[3], Paint.make(paint), lot[5])
