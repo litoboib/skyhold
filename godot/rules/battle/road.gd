@@ -74,6 +74,32 @@ static func on_road() -> bool:
 	return F.R != null and F.R.road != null
 
 
+## A battle that belongs in the save as it stands: the road, or the goblin town come to on foot.
+static func under_way() -> bool:
+	return F.R != null and (on_road() or F.R.roadTown) and not F.R.over
+
+
+## The three stops for the map of the road (js/roadview.js): each with its name ("" while unknown), its state ("here", "reached",
+## "next" or "unknown") and whether the party can go there from the gate now.
+static func road_stops() -> Array:
+	var s: Dictionary = State.S.road if State.S.get("road") else {}
+	var here := int(F.R.road.i) if on_road() else -1
+	var known := maxi(here, int(s.get("reached", -1)))
+	if here < 0:
+		for i: float in s.get("circles", []):
+			known = maxi(known, int(i))
+	var out := []
+	for i: int in trail().points.size():
+		var reached := road_open(i) or i <= known
+		var next := not reached and i == known + 1
+		out.append({
+			i = i, name = road_name(i) if reached or next else "",
+			state = "here" if i == here else "reached" if reached else "next" if next else "unknown",
+			jump = not F.R and road_open(i) and road_ready(),
+		})
+	return out
+
+
 ## Whether the party may go home, go on or open a circle: nothing is after it, and all have been out of the fight a while.
 static func road_calm() -> bool:
 	var R := F.R

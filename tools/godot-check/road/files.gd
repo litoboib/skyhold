@@ -434,6 +434,28 @@ func test_the_setting_is_off() -> void:
 	check("nor begun again", F.R == null)
 
 
+## The three stops as the map of the road shows them (js/roadview.js).
+func test_the_map_of_the_road() -> void:
+	found()
+	var tell := func() -> String:
+		return " ".join(Road.road_stops().map(func(o: Dictionary) -> String: return o.state + ("+" if o.jump else "") + ("" if o.name else "?")))
+	check("at first only the Fields are known", tell.call() == "next unknown? unknown?")
+	Road.road_set_out()
+	check("in the Fields", tell.call() == "here next unknown?" and Road.under_way())
+	at(F.R.map.circle)
+	steps(1)
+	at(F.R.map.exit)
+	calm()
+	Road.road_travel()
+	check("in the Wood", tell.call() == "reached here next")
+	at(F.R.map.exit)
+	calm()
+	steps(1)
+	Road.road_travel(true)
+	check("at the gate, with two circles open", tell.call() == "reached+ reached reached+" and not Road.under_way())
+	check("from the last circle they stand at the Wood's way out", Road.road_set_out(2) and F.R.road.i == 1 and Road.road_near(F.R.map.exit))
+
+
 func test_old_saves() -> void:
 	found()
 	var champs := names()
