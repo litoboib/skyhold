@@ -7,11 +7,27 @@ static var _painters := []
 
 
 ## The picture of map m's ground, with more drawn on it by extra(pen), in the level's units. (It comes a moment
-## later: until then what is returned is of one colour.)
+## later: until then what is returned is of the ground's own plain colour.)
 static func picture(host: Node, m: Dictionary, extra: Callable) -> ImageTexture:
-	var out := ImageTexture.create_from_image(Image.create_empty(2, 2, false, Image.FORMAT_RGBA8))
+	var plain := Image.create_empty(64, 2, false, Image.FORMAT_RGBA8)
+	plain.fill(under(false, m))
+	if m.get("divide"):
+		var from := roundi(64 * m.divide / m.w)
+		plain.fill_rect(Rect2i(from, 0, 64 - from, 2), under(true, m))
+	var out := ImageTexture.create_from_image(plain)
 	_draw_into(host, m, extra, out)
 	return out
+
+
+## The plain colour everything else on map m's ground is painted over (frost: in its frozen half).
+static func under(frost: bool, m: Dictionary) -> Color:
+	var zone := Zones.here()
+	if zone:
+		return Color(zone.ground.earth[0])
+	var mist: Variant = Fray.R.get("mist")
+	if frost or (mist != null and mist.get("region") == "frost" and not m.get("divide")):
+		return Pen.hue("#889eaf")
+	return Pen.hue("#253e37" if mist != null else ("#3b4430" if m.get("theme") == "defense" else "#4a3d31"))
 
 
 static func _draw_into(host: Node, m: Dictionary, extra: Callable, out: ImageTexture) -> void:
@@ -161,7 +177,7 @@ static func _litter(x: Pen, m: Dictionary) -> void:
 static func _region(x: Pen, m: Dictionary, frost: bool, road: Array, left: float, right: float) -> void:
 	var mist: bool = Fray.R.get("mist") != null
 	var defense: bool = m.get("theme") == "defense"
-	x.ink = Pen.hue("#889eaf" if frost else ("#253e37" if mist else ("#3b4430" if defense else "#4a3d31")))
+	x.ink = under(frost, m)
 	x.fill_rect(left, 0, right - left, m.h)
 	var rnd := Fray.dice(4099)
 	var here: Array = m.patches.filter(func(p: Dictionary) -> bool: return p.x + p.r * 1.4 > left)
