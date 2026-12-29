@@ -37,6 +37,20 @@ func run(d: Control) -> int:
 	await move(1, big + Vector2(60, 30))
 	await up(1, big + Vector2(60, 30))
 	expect("sideways is no dash", [["attack", {held = true}], ["attack", {held = false}]])
+	# Two fingers on it: it strikes until the last is lifted.
+	for off: bool in [false, true]:
+		await down(1, big)
+		await down(2, big + Vector2(8, 0))
+		said.clear()
+		if off:
+			await cancel(2, big)
+		else:
+			await up(2, big + Vector2(8, 0))
+		expect("one of two fingers %s: it goes on" % ["taken" if off else "lifted"], [])
+		check("and stays lit", page.wheel.big.held)
+		await up(1, big)
+		expect("the last lifted: it is let go", [["attack", {held = false}]])
+		check("and dark", not page.wheel.big.held)
 	await move(0, Vector2(150, 190))
 	expect("the first thumb still steers", [["steer", {dir = Vector2.UP}]])
 	await up(0, Vector2(150, 190))
@@ -86,6 +100,20 @@ func run(d: Control) -> int:
 	await move(0, at + Vector2(-5, 0))
 	await up(0, at + Vector2(-5, 0))
 	expect("slid back, it is called off", [["look", {id = s.o.id}], ["aim", {id = s.o.id, off = Vector2.LEFT * (38.0 / 62.0)}], ["aim", {id = s.o.id, off = null}], ["look", {id = ""}]])
+	# A skill that only shows how far it reaches (Taunt): the circle goes when the touch is taken away.
+	aimed("")
+	await settle()
+	said.clear()
+	await down(0, at)
+	await cancel(0, at)
+	expect("a touch taken away: its reach goes, and nothing is cast", [["look", {id = s.o.id}], ["look", {id = ""}]])
+	await down(0, at)
+	page.hands.let_all_go()
+	expect("and so when all is let go of", [["look", {id = s.o.id}], ["look", {id = ""}]])
+	await up(0, at)
+	aimed("spot")
+	await settle()
+	said.clear()
 	# Aiming with one thumb while the other strikes: the strike does not disturb it.
 	await down(0, at)
 	await move(0, at + Vector2(-84, 0))
@@ -212,6 +240,14 @@ func touch(id: int, at: Vector2, on: bool) -> void:
 	e.index = id
 	e.position = at * demo.get_window().content_scale_factor
 	e.pressed = on
+	await send(e)
+
+
+func cancel(id: int, at: Vector2) -> void:
+	var e := InputEventScreenTouch.new()
+	e.index = id
+	e.position = at * demo.get_window().content_scale_factor
+	e.canceled = true
 	await send(e)
 
 

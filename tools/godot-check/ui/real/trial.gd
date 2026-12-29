@@ -28,6 +28,17 @@ func play() -> void:
 		print("(the page is open: ", s._text.text.right(400), ")")
 		await press_at(s._go.get_global_rect().get_center())
 	var speed: CanvasLayer = root.get_children().filter(func(n: Node) -> bool: return n.get_script() and n.get_script().resource_path.ends_with("start/speed.gd"))[0]
+	for tab: String in ["", "map"]:
+		g.Ui.town = tab if tab else g.Ui.town
+		g.draw()
+		await rest(0.3)
+		covered(s)
+		s._chip.show()
+		s._chip.text = "Errors: 24"
+		await shot("town " + tab)
+	g.Ui.town = "walk"
+	g.draw()
+	await rest(0.3)
 	Prefs.trial_go[1].call()
 	g.Taps.act(g, "enter")
 	await rest(0.6)
@@ -50,6 +61,8 @@ func errors(s: CanvasLayer, R: RefCounted) -> void:
 	push_error("made by the check, no fault")
 	await rest(0.3)
 	ok("the counter shows (%s)" % s._chip.text, s._chip.visible)
+	await shot("counter")
+	covered(s)
 	await press_at(s._chip.get_global_rect().get_center())
 	ok("a tap on it opens the page", s._page.visible and "made by the check" in s._text.text and "[a battle]" in s._text.text)
 	await shot("errors")
@@ -59,6 +72,45 @@ func errors(s: CanvasLayer, R: RefCounted) -> void:
 	await press_at(s._go.get_global_rect().get_center())
 	await rest(0.3)
 	ok("and goes on after a tap on the way back", not s._page.visible and R.t > t)
+	await fingers(s, R)
+	g._asked("map", {open = true})
+	await rest(0.3)
+	ok("the map is open", g.fights.map_open)
+	await fingers(s, R, true)
+	g._asked("phone_back", {})
+	await rest(0.3)
+
+
+# Fingers that lie on the battle when the page opens, and are lifted while it is there.
+func fingers(s: CanvasLayer, R: RefCounted, map := false) -> void:
+	var w: Control = g.stage.page.wheel
+	var held := [thumb(), w.big.get_global_rect().get_center(), w.skills[0].get_global_rect().get_center()]
+	for i in 3:
+		touch(held[i], true, i + 1)
+	slide(held[0] + Vector2(0, 45), Vector2(0, 45), 1)
+	await game(0.3)
+	# (The map lies over the stick, and takes the finger to be dragged by it.)
+	var walked: bool = g.stage.page.sheet.fingers.size() > 0 if map else g.fights.Stick.dir != null
+	await press_at(s._chip.get_global_rect().get_center())
+	for i in 3:
+		touch(held[i], false, i + 1)
+	await press_at(s._go.get_global_rect().get_center())
+	await game(0.3)
+	var said := [walked, g.fights.Stick.dir, g._down, g.stage.page.hands.down, w.big.held, g.F.R.get("fire"), g.fights.pv]
+	ok("nothing is held after it: %s" % [said], walked and (not map or g.stage.page.sheet.fingers.is_empty()) and g.fights.Stick.dir == null and g._down.is_empty() and g.stage.page.hands.down.is_empty() and not w.big.held and not (R.fire and R.fire.held) and not g.fights.pv)
+
+
+# The counter lies on nothing: neither here nor in the town.
+func covered(s: CanvasLayer) -> void:
+	var at: Rect2 = s._chip.get_global_rect()
+	var under := []
+	for c: Control in g.stage.page.find_children("*", "Control", true, false):
+		# (Not what is drawn on the town's map, which is dragged about.)
+		if g.stage.shown[0] == "town" and g.stage.page.get("view") and g.stage.page.view.is_ancestor_of(c):
+			continue
+		if c.is_visible_in_tree() and (c is BaseButton or c is Label or c is RichTextLabel or c is PanelContainer) and c.get_global_rect().intersects(at):
+			under.append("%s %s" % [c.name, c.get_global_rect()])
+	ok("the counter lies on nothing (%s)" % [under], under.is_empty() and root.get_visible_rect().encloses(at) and at.size.y >= 40)
 
 
 func speed_test(speed: CanvasLayer, R: RefCounted) -> void:

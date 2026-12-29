@@ -5,6 +5,7 @@
 extends CanvasLayer
 
 const Prefs := preload("res://ui/real/prefs.gd")
+const Screen := preload("res://ui/screen.gd")
 const Speed := preload("res://ui/start/speed.gd")
 const MAIN := "res://scenes/main.tscn"
 const NOTE := "user://start.json"
@@ -87,8 +88,7 @@ func _ready() -> void:
 	_go.position -= Vector2(170, 28)
 	_go.visible = false
 	add_child(_chip)
-	_chip.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	_chip.position.x -= 40
+	_chip.custom_minimum_size = Vector2(110, 40)
 	_chip.visible = false
 	_chip.pressed.connect(func() -> void: _open("Back to the game"))
 	Prefs.trial = _drawn
@@ -244,6 +244,7 @@ func _open(word: String) -> void:
 	_chip.visible = false
 	# (The game waits meanwhile, and leaves this page its touches.)
 	if _went:
+		game.get_child(0).let_all_go()
 		game.process_mode = Node.PROCESS_MODE_DISABLED
 	if _went and not _go.pressed.is_connected(_close):
 		_go.pressed.connect(_close)
@@ -295,6 +296,10 @@ func _process(_dt: float) -> void:
 			_show()
 		return
 	_note_place()
+	# (Where nothing else is: under the battle's stick; elsewhere over the bar at the bottom, beside the tabs.)
+	var e := Screen.edges(get_window())
+	var low := 4 if game.get_child(0).fights.on() else 54
+	_chip.position = Vector2(e[0] + 92, _page.size.y - e[3] - low - _chip.size.y)
 	if not _page.visible and ear.all().size() != _seen:
 		_show()
 		_close()

@@ -4,6 +4,7 @@ extends Control
 
 const Iron := preload("res://ui/look/iron.gd")
 const K := preload("res://ui/kit.gd")
+const Pick := preload("res://ui/look/pick.gd")
 const Screen := preload("res://ui/screen.gd")
 const Words := preload("res://ui/words.gd")
 const HEAD := 280.0  # how much of a battle's top line the champion's portrait and bars take
@@ -39,7 +40,7 @@ func _ready() -> void:
 
 ## Android's back button asks "phone_back", with what is open: it does not shut the game by itself.
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST and not Pick.shut_open():
 		asked.emit("phone_back", {page = shown[0], over = shown_over[0]})
 
 
