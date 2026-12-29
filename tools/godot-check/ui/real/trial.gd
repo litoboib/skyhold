@@ -62,8 +62,11 @@ func errors(s: CanvasLayer, R: RefCounted) -> void:
 	await rest(0.3)
 	ok("the counter shows (%s)" % s._chip.text, s._chip.visible)
 	# (The Rest button shows only to a party that is hurt and out of the fight: the owner's picture, 29 December 2026.)
+	# (Nobody near who could fight on: without pictures to draw, seconds of the battle go by in each rest here.)
 	for o: RefCounted in R.gobs:
-		o.aggro = false
+		if o.aggro or Vector2(o.x - R.lead.x, o.y - R.lead.y).length() < 700:
+			o.hp = 0.0
+			o.dead = true
 	for u: RefCounted in R.units:
 		u.hp = u.max * 0.4
 		u.calm = 60.0
