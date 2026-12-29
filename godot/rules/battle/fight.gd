@@ -182,6 +182,9 @@ class Body:
 	var called := false  # by that horn
 	var gateT := 0.0
 	var breach := false
+	var patrol: Variant = null  # on the road: walks from its place to this spot and back, until it wakes
+	var back := false  # ... and is on the way back
+	var denSleeper := false  # sleeps until its lookout, or a blow, wakes it
 	var risen := false
 	var crystals := 0.0
 	var returning := false
@@ -270,6 +273,10 @@ class Battle:
 	var breached := 0
 	var hot := {}  # what a screen keeps of a battle
 	var street: Variant = null  # how far the opening's street is (openingstreet.gd)
+	var road: Variant = null  # the road to the goblin town (road.gd): {i, seed, layout, chance}
+	var roadTown := false  # the goblin town, come to on foot
+	var savedAt := 0.0  # when such a battle was last put into the save
+	var loot := []  # what lies on the ground of it, only to be seen: {x, y, at, n or gear}
 	var beyond := []  # who fights on beyond its barricade
 	# exploring
 	var ex := false
@@ -304,6 +311,7 @@ class Battle:
 	# the walkable ground, out of map (ground() keeps the two together)
 	var grid := PackedByteArray()
 	var dcell := PackedInt32Array()
+	var cell := 30.0  # how wide a cell of it is
 	var cols := 0
 	var rows := 0
 	var walled := false
@@ -322,6 +330,7 @@ class Battle:
 		if walled:
 			grid = m.grid
 			dcell = m.dcell
+			cell = m.get("walkCell", 30.0)
 			cols = m.cols
 			rows = m.rows
 			count_shut()

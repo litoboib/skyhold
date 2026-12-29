@@ -4,7 +4,7 @@ extends RefCounted
 
 const F := preload("res://rules/battle/fight.gd")
 const Num := preload("res://rules/core/num.gd")
-const DCELL := 30.0
+const DCELL := 30.0  # (the road's cells are smaller: F.R.cell)
 const DIRS8: Array[Vector2i] = [
 	Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1),
 	Vector2i(1, 1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(-1, -1),
@@ -13,8 +13,8 @@ const DIRS8: Array[Vector2i] = [
 
 static func d_cell(x: float, y: float) -> int:
 	var R := F.R
-	var c := floori(x / DCELL)
-	var r := floori(y / DCELL)
+	var c := floori(x / R.cell)
+	var r := floori(y / R.cell)
 	return -1 if c < 0 or r < 0 or c >= R.cols or r >= R.rows else r * R.cols + c
 
 
@@ -42,13 +42,14 @@ static func d_clear(a: Variant, b: Variant, short := 0.0) -> bool:
 ## The same from (ax, ay) to (bx, by), on ground with walls.
 static func clear_line(ax: float, ay: float, bx: float, by: float, short: float) -> bool:
 	var R := F.R
+	var cell := R.cell
 	var cols := R.cols
 	var rows := R.rows
 	# With no wall or closed door anywhere in the box between them there is none on the way.
-	var c0 := floori(minf(ax, bx) / DCELL)
-	var c1 := floori(maxf(ax, bx) / DCELL) + 1
-	var r0 := floori(minf(ay, by) / DCELL)
-	var r1 := floori(maxf(ay, by) / DCELL) + 1
+	var c0 := floori(minf(ax, bx) / cell)
+	var c1 := floori(maxf(ax, bx) / cell) + 1
+	var r0 := floori(minf(ay, by) / cell)
+	var r1 := floori(maxf(ay, by) / cell) + 1
 	if c0 >= 0 and r0 >= 0 and c1 <= cols and r1 <= rows:
 		var shut := R.shut
 		var top := r0 * (cols + 1)
@@ -64,13 +65,13 @@ static func clear_line(ax: float, ay: float, bx: float, by: float, short: float)
 	if c0 >= 0 and r0 >= 0 and c1 <= cols and r1 <= rows:
 		for i in range(1, n + 1):
 			var t := (i * 12.0) / d
-			if stop[floori((ay + dy * t) / DCELL) * cols + floori((ax + dx * t) / DCELL)]:
+			if stop[floori((ay + dy * t) / cell) * cols + floori((ax + dx * t) / cell)]:
 				return false
 		return true
 	for i in range(1, n + 1):
 		var t := (i * 12.0) / d
-		var c := floori((ax + dx * t) / DCELL)
-		var r := floori((ay + dy * t) / DCELL)
+		var c := floori((ax + dx * t) / cell)
+		var r := floori((ay + dy * t) / cell)
 		if c < 0 or r < 0 or c >= cols or r >= rows or stop[r * cols + c]:
 			return false
 	return true
@@ -79,14 +80,15 @@ static func clear_line(ax: float, ay: float, bx: float, by: float, short: float)
 ## The middle of the walkable cell nearest to (x, y), as a spot, or null.
 static func d_snap(x: float, y: float, hero := true) -> Variant:
 	var R := F.R
+	var cell := R.cell
 	# (The open town: a spot past its edge is the edge straight across from it.)
 	if not R.halls:
 		x = clampf(x, 20, R.w - 20)
 		y = clampf(y, 20, R.h - 20)
 	if not R.walled:
 		return {x = x, y = y}
-	var c0 := floori(x / DCELL)
-	var r0 := floori(y / DCELL)
+	var c0 := floori(x / cell)
+	var r0 := floori(y / cell)
 	for rad in 5:
 		for dr in range(-rad, rad + 1):
 			for dc in range(-rad, rad + 1):
@@ -95,13 +97,14 @@ static func d_snap(x: float, y: float, hero := true) -> Variant:
 				var c := c0 + dc
 				var r := r0 + dr
 				if c >= 0 and r >= 0 and c < R.cols and r < R.rows and d_open(r * R.cols + c, hero):
-					return {x = (c + 0.5) * DCELL, y = (r + 0.5) * DCELL} if rad else {x = x, y = y}
+					return {x = (c + 0.5) * cell, y = (r + 0.5) * cell} if rad else {x = x, y = y}
 	return null
 
 
 ## Shortest way through the grid (no cutting corners), as cell centres, or null.
 static func d_path(o: F.Body, tx: float, ty: float) -> Variant:
 	var R := F.R
+	var cell := R.cell
 	var C := R.cols
 	var rows := R.rows
 	var hero := not o.c.is_empty()
@@ -116,8 +119,8 @@ static func d_path(o: F.Body, tx: float, ty: float) -> Variant:
 		free = free.duplicate()
 		for d: Dictionary in R.map.doors:
 			if not d.open:
-				for cell: int in d.cells:
-					free[cell] = 0
+				for shut: int in d.cells:
+					free[shut] = 0
 	var prev := PackedInt32Array()
 	prev.resize(free.size())
 	prev.fill(-1)
@@ -146,7 +149,7 @@ static func d_path(o: F.Body, tx: float, ty: float) -> Variant:
 	var pts := [{x = end.x, y = end.y}]
 	var i := prev[e]
 	while i != s:
-		pts.append({x = ((i % C) + 0.5) * DCELL, y = ((i / C) + 0.5) * DCELL})
+		pts.append({x = ((i % C) + 0.5) * cell, y = ((i / C) + 0.5) * cell})
 		i = prev[i]
 	pts.reverse()
 	return pts

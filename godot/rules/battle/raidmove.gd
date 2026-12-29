@@ -21,6 +21,7 @@ static func _wake(g: F.Body, woke: Array[F.Body]) -> void:
 		return
 	if R.mist:
 		g.returning = false
+	g.denSleeper = false
 	g.aggro = true
 	R.noisy = true
 	woke.append(g)

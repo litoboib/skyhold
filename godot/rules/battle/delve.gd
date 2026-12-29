@@ -19,6 +19,7 @@ const Follow := preload("res://rules/battle/follow.gd")
 const RaidFight := preload("res://rules/battle/raidfight.gd")
 const RaidMove := preload("res://rules/battle/raidmove.gd")
 const RaidResults := preload("res://rules/battle/raidresults.gd")
+const Road := preload("res://rules/battle/road.gd")
 const Mist := preload("res://rules/battle/mist.gd")
 const Tactics := preload("res://rules/battle/tactics.gd")
 const TripMind := preload("res://rules/battle/tripmind.gd")
@@ -159,7 +160,7 @@ static func delve_step(dt: float) -> void:
 		if not c.open:
 			if not alive.any(func(u: F.Body) -> bool: return F.rdist(u, c) < Tables.DELVE.reach):
 				c.blocked = false
-			elif not c.get("blocked"):
+			elif not c.get("blocked") or Road.unguarded(c):
 				_chest(c)
 	# Monsters waking stop the march, so you choose what happens next.
 	var fight := R.awake()
@@ -225,7 +226,7 @@ static func delve_see() -> void:
 		var uy := u.y
 		var c0 := floori(ux / DCELL)
 		var r0 := floori(uy / DCELL)
-		var on := walled and c0 >= 0 and r0 >= 0 and c0 < cols and r0 < rows
+		var on := walled and R.cell == DCELL and c0 >= 0 and r0 >= 0 and c0 < cols and r0 < rows
 		# The largest square round them without a wall: no look along a line needs to begin before its edge.
 		var free := 0.0
 		if on:
@@ -305,6 +306,9 @@ static func delve_shown(g: F.Body) -> bool:
 
 static func _chest(c: Dictionary) -> void:
 	var R := F.R
+	if R.road:
+		Road.find(c)
+		return
 	c.open = true
 	if R.mist:
 		_site(c)
@@ -404,6 +408,8 @@ static func delve_unit(u: F.Body, aggro: Array, alive: Array, fighting: bool, dt
 			if RaidMove.raid_move_to(u, R.dest.x, R.dest.y, R.pace, dt):
 				R.came = R.dest  # (there, not called off: a held thumb goes on)
 				R.dest = null
+				if R.came.has("bends"):
+					Road.next_bend(R.came.bends)
 			u.home = null
 			u.state = "lead"
 			return true
