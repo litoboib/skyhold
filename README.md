@@ -562,8 +562,10 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
   formation (tank in front, healers at the back). Tap a door to go through it, or a chest to
   open it. The leader is the champion you walk as in town (👣 in the party list), else the tank.
 - **Hold and Engage**: champions on 🛡️ Hold (the default) fight from their spot: the tank
-  protects, the wounded fall back, archers step away, but nobody strays far. Set a champion to
-  ⚔️ Engage and they go after monsters on their own.
+  protects, the wounded fall back, archers step away, but nobody strays far. Once only archers and
+  casters are left shooting, the fighters who follow go after them and come back (`hunting()` in
+  `js/delve.js`), but not where that would wake others; walk the leader away and everyone comes
+  along. Set a champion to ⚔️ Engage and they go after monsters on their own.
 - Monsters sleep until the party comes into sight of them, and closed doors keep a room's
   monsters from noticing you. When a fight breaks out on the march, the party halts.
 - Tap a monster and the whole party turns on it.

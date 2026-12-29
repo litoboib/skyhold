@@ -294,6 +294,35 @@ export function delveSlot(u, alive, flip = 1, d = R.dir) {
   for (const p of tries) if (dWalk(p.x, p.y, true) && dClear(o, p)) return p;
   return { x: o.x, y: o.y };
 }
+// The shooter that follower u, who fights hand to hand, goes after off their leash, or null: once only
+// archers and casters are left in the fight, one that shoots at the party from where nobody who
+// holds their ground can reach it (the owner, 29 December 2026). They keep at it until it is dead,
+// as it backs away from them. When the leader walks off, everyone goes along, and what was left
+// behind out of the leader's sight is let be: the player may mean to slip past.
+function hunting(u, aggro) {
+  const L = R.lead,
+    off = !!R.dest && !besides(R.dest);
+  if (off || u === L || u.beh === 'ranged' || u.beh === 'healer' || aggro.some(g => !g.rng))
+    return null;
+  if (u.hunt && !u.hunt.dead && !wakes(u.hunt)) return u.hunt;
+  return raidNearestGob(
+    u,
+    aggro.filter(
+      g =>
+        rdist(g, L) < DELVE.sight &&
+        g.tgt &&
+        !g.tgt.dead &&
+        rdist(g, g.tgt) <= g.rng + HUNT &&
+        !wakes(g),
+    ),
+  );
+}
+// (Not where they would wake a sleeping monster: the leader decides whom the party meets next.)
+const wakes = g =>
+  R.gobs.some(
+    o => !o.dead && !o.aggro && rdist(o, g) < RAID.aggroR + RAID.stand.clear && dClear(o, g),
+  );
+const HUNT = 10; // (a step more than its range: the one it shoots at moves too)
 // A champion without their own orders. Returns false to let the fighting code in raidStep take
 // over: engaged champions anywhere, holding ones within their leash.
 export function delveUnit(u, aggro, alive, fighting, dt) {
@@ -304,6 +333,7 @@ export function delveUnit(u, aggro, alive, fighting, dt) {
     u.post = null;
     u.led = false; // (walked about in this fight: js/fightstand.js, behind)
   }
+  u.hunt = fighting ? hunting(u, aggro) : null;
   if (fighting && u.stance === 'engage' && !(u === L && R.dest)) return false;
   let home;
   if (u === L) {
@@ -332,6 +362,7 @@ export function delveUnit(u, aggro, alive, fighting, dt) {
       return false;
     }
   }
+  if (u.hunt) return false;
   const far = rdist(u, (u.tether = home)); // (their leash's end, in a fight: js/fightstand.js)
   // On the move, keep up. Holding, a champion fights with their usual sense (the tank
   // protects, the wounded fall back, archers step away), but never strays past the leash.
