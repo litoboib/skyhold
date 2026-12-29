@@ -1,6 +1,8 @@
 # The speed test of a trial build (ui/start/speed.gd), by a finger: asked for in the settings, begun in the goblin town, and
-# afterwards everything is as it was.  -- size=844x390
+# afterwards everything is as it was. road=1: on the goblin road instead.  -- size=844x390 [road=1]
 extends "audit.gd"
+
+const Road := preload("res://rules/battle/road.gd")
 
 
 func play() -> void:
@@ -22,7 +24,12 @@ func play() -> void:
 	await press_at((go[0] as Control).get_global_rect().get_center())
 	ok("it is asked for, and the settings close", speed.asked and g.stage.over == null)
 	ok("in town nothing of it shows", not speed._begin.visible)
-	g.Taps.act(g, "enter")
+	var road := asked.has("road")
+	Road.on = road
+	if road:
+		Road.road_set_out()
+	else:
+		g.Taps.act(g, "enter")
 	await rest(0.6)
 	var R: RefCounted = g.F.R
 	ok("in the goblin town its button shows", speed._begin.visible)
@@ -38,6 +45,7 @@ func play() -> void:
 		await process_frame
 	ok("not a moment of the battle went by", is_equal_approx(R.t, t))
 	ok("it tells of grass and stones, and every time is a real one", speed.table.all(func(l: String) -> bool: return not l.contains("nan") and not l.contains(": 0.00 ms")) and ["grass and stones", "trees, walls and wheels"].all(func(k: String) -> bool: return speed.table.any(func(l: String) -> bool: return l.begins_with("without " + k))))
+	ok("trees, hedges and fences are measured on the road, and only there", road == speed.table.any(func(l: String) -> bool: return l.begins_with("without trees, hedges and fences")))
 	for l: String in speed.table:
 		print("      ", l)
 	await rest(0.2)
@@ -48,7 +56,7 @@ func play() -> void:
 	await rest(0.3)
 	var view: Node = g.fights.view
 	ok("everything is as it was", was == [R.speed, v.msaa_3d, v.scaling_3d_scale, view.light.shadows, Engine.max_fps, DisplayServer.window_get_vsync_mode()])
-	ok("and all of it is seen", view.place.visible and view.place._grid.visible and view.fighters.visible and view.props.visible and view.over._face.visible and view.over._edges.visible and g.stage.visible and not view.marks.off and not view.scenery.off and not view.scenery.things_off)
+	ok("and all of it is seen", view.goblins.find_children("*", "MultiMeshInstance3D", true, false).all(func(o: Node3D) -> bool: return o.visible) and view.place.visible and view.place._grid.visible and view.fighters.visible and view.props.visible and view.over._face.visible and view.over._edges.visible and g.stage.visible and not view.marks.off and not view.scenery.off and not view.scenery.things_off)
 	ok("the battle goes on", R.t > t and not speed.running)
 	var y: float = R.lead.y
 	var home := thumb()

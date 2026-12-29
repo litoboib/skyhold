@@ -67,7 +67,7 @@ func _input(e: InputEvent) -> void:
 
 # In a battle in the goblin town, or on the way to it, that is not over, with nothing lying over it.
 func _here() -> bool:
-	return play.fights.on() and play.fights.view != null and not play.F.R.mist and play.F.R.mode == "raid" and not play.F.R.over and play.stage.over == null
+	return play.fights.on() and play.fights.view != null and not play.F.R.mist and play.F.R.mode in ["raid", "road"] and not play.F.R.over and play.stage.over == null
 
 
 func run() -> void:
@@ -113,6 +113,9 @@ func run() -> void:
 		["smooth edges", func(on: bool) -> void: v.msaa_3d = smooth if on else Viewport.MSAA_DISABLED],
 		["three quarters of the dots", func(on: bool) -> void: v.scaling_3d_scale = sharp if on else sharp / 2],
 	]
+	var thick := _thick(battle)
+	if thick:
+		parts.insert(2, ["trees, hedges and fences", func(on: bool) -> void: for one in thick: one.visible = on])
 	# (Everything is measured before each part and after it: a phone changes its own pace as it goes, and grows warm.)
 	var took: Array[float] = []
 	took.resize(parts.size())
@@ -151,6 +154,18 @@ func run() -> void:
 	if play.F.R == R:
 		R.speed = speed
 	running = false
+
+
+# What stands on the closed ground of the goblin road, crowd by crowd (scenes/battle/goblin_props.gd).
+static func _thick(battle: Node) -> Array[MultiMeshInstance3D]:
+	var out: Array[MultiMeshInstance3D] = []
+	if not battle.goblins:
+		return out
+	var crowds: Array = battle.goblins._groups.filter(func(o: RefCounted) -> bool: return not o.regions.is_empty())
+	for one: MultiMeshInstance3D in battle.goblins.find_children("*", "MultiMeshInstance3D", true, false):
+		if crowds.any(func(o: RefCounted) -> bool: return one.multimesh in [o.body, o.shade]):
+			out.append(one)
+	return out
 
 
 func _close() -> void:
