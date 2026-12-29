@@ -21,6 +21,7 @@ const Delve := preload("res://rules/battle/delve.gd")
 const Link := preload("res://rules/battle/townlink.gd")
 const Mist := preload("res://rules/battle/mist.gd")
 const RaidDefense := preload("res://rules/battle/raiddefense.gd")
+const Road := preload("res://rules/battle/road.gd")
 const RaidMap := preload("res://rules/battle/raidmap.gd")
 const Tactics := preload("res://rules/battle/tactics.gd")
 const TownWalls := preload("res://rules/battle/townwalls.gd")
@@ -46,27 +47,29 @@ static func goblin_growth(team: Array) -> Dictionary:
 
 
 ## The goblin-held town, liberated district by district. It counts as a dungeon level for climbing, unlocking and
-## first-clear relics.
-static func _start_town(L: float, mist: Variant) -> void:
+## first-clear relics. journey: what the road brings along (road.gd): {map, road, roadTown, carry}.
+static func start_town(L: float, mist: Variant = null, journey := {}) -> void:
 	var RAID := Tables.RAID
 	var M := Combat.mon(L)
 	# (Nor on a new town's first journey.)
 	var opening: Variant = State.S.get("opening")
 	var first: bool = opening != null and opening.get("step") == "fight"
 	var grown := {hp = 1.0, atk = 1.0} if mist != null or first else goblin_growth(State.S.champs)
-	var map := RaidMap.level_map(L)
+	var map: Dictionary = journey.map if journey.has("map") else RaidMap.level_map(L)
 	if mist != null:
 		TownWalls.no_walls(map)  # (the Mist keeps the land, not the houses)
 		for k: Dictionary in map.camps:
 			k.erase("mini")  # (nor the Granary, so no troll lives there)
-	start_battle({
-		mode = "raid", L = L, map = map, mist = mist,
+	var cfg := {
+		mode = "road" if journey.has("road") else "raid", L = L, map = map, mist = mist,
 		mon = {
 			name = Text.t("raid.goblins"), hp = M.hp * RAID.gobHp * grown.hp, atk = M.atk * RAID.gobAtk * grown.atk, def = _armor(L),
 			spd = RAID.gobSpeed, cd = RAID.gobCd,
 		},
 		boss = {hp = RAID.bossHp, atk = RAID.bossAtk},
-	})
+	}
+	cfg.merge(journey)
+	start_battle(cfg)
 
 
 static func _armor(L: float) -> float:
@@ -110,7 +113,7 @@ static func fight(L: float, mist: Variant = null) -> void:
 ## trip into the Mist, {kits, lantern, frame, region, fed, far, contract}.
 static func start_dungeon(L: float, mist: Variant = null) -> void:
 	if L == Tables.RAID.level:
-		_start_town(L, mist)
+		start_town(L, mist)
 		return
 	var M := Combat.mon(L)
 	var map := RaidMap.level_map(L)
@@ -151,8 +154,10 @@ static func start_battle(cfg: Dictionary) -> void:
 	var st: Dictionary = cfg.get("start", map.get("start", {x = map.w / 2, y = map.h - 60}))
 	for i in team.size():
 		R.units.append(_champion(team[i], team, i, st))
+	Road.carry_on(cfg, R)
 	for k: Dictionary in map.camps:
-		k.n = fewer(k.n)
+		if not R.road:
+			k.n = fewer(k.n)
 	for k: Dictionary in map.camps:
 		_camp(k, map, cfg, R.gobs)
 	R.mode = cfg.mode
@@ -257,8 +262,10 @@ static func _champion(c: Dictionary, team: Array, i: int, st: Dictionary) -> F.B
 static func _camp(k: Dictionary, map: Dictionary, cfg: Dictionary, gobs: Array[F.Body]) -> void:
 	var M: Dictionary = cfg.mon
 	var fam := Combat.fam_of(M.name)
-	var sizes := RaidMap.pack_sizes(k)
-	var spots := RaidMap.pack_spots(map, k, maxi(1, sizes.size()))
+	# (On the road everybody has a place of their own, or stands round the camp's: roadland.gd.)
+	var road := cfg.has("road")
+	var sizes := [k.n] if road else RaidMap.pack_sizes(k)
+	var spots := [k] if road else RaidMap.pack_spots(map, k, maxi(1, sizes.size()))
 	var places := []  # [which pack, which seat in it]
 	var mini: bool = k.get("mini", 0) != 0  # (a boss too, a smaller one: troll.gd)
 	if k.get("boss") or mini:
@@ -268,13 +275,16 @@ static func _camp(k: Dictionary, map: Dictionary, cfg: Dictionary, gobs: Array[F
 			places.append([i % spots.size(), seat])
 	for place: Array in places:
 		var boss: bool = place[0] < 0
-		var P: Dictionary = {x = k.x, y = k.y} if boss else spots[place[0]]
+		var seat: Dictionary = k.seats[place[1]] if k.has("seats") else {}
+		var P: Dictionary = seat if seat else {x = k.x, y = k.y} if boss else spots[place[0]]
 		var a := Dice.rand() * PI * 2
-		var r := 0.0 if boss or not place[1] else 14 + 7 * sqrt(place[1]) + Dice.rand() * 6
+		var r := 0.0 if boss or seat or not place[1] else 14 + 7 * sqrt(place[1]) + Dice.rand() * 6
 		var at := TownWalls.seat_at(map, P, a, r)
 		# Each monster is one kind from its family's roster, with its own health, attack, armor, speed, attack rate and reach.
 		var g := F.Body.new()
-		g.k = fam.mini if boss and mini else fam.boss if boss else Combat.roll_kind(fam)
+		g.k = k.foes[place[1]] if road else fam.mini if boss and mini else fam.boss if boss else Combat.roll_kind(fam)
+		g.patrol = seat.get("patrol")
+		g.denSleeper = seat.get("denSleeper", false)
 		var K := Combat.kind_of(g)
 		# What a boss is above its kind; a mini boss's kind says it all.
 		var big: Dictionary = cfg.boss if boss and not mini else {hp = 1.0, atk = 1.0}

@@ -383,6 +383,13 @@ func _let_go(what: String, with: Dictionary) -> void:
 		streets.push = Vector2.ZERO
 
 
+## Every finger is let go of: something that is not the game's comes over it, and hears them from now on.
+func let_all_go() -> void:
+	_down.clear()
+	if stage.page and stage.page.get("hands"):
+		stage.page.hands.let_all_go()
+
+
 ## Whether this tap came too soon after what is on the screen now, and was meant for what was there before.
 func late() -> bool:
 	return Time.get_ticks_msec() - since < SOON or _twice

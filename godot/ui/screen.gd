@@ -23,7 +23,13 @@ static func fit(window: Window) -> bool:
 	return true
 
 
+## How many dots a point has, when a check says so (0: as the device does).
+static var given := 0.0
+
+
 static func phone_dots() -> float:
+	if given:
+		return given
 	if OS.has_feature("web"):
 		return maxf(0.5, float(JavaScriptBridge.eval("window.devicePixelRatio || 1", true)))
 	if OS.has_feature("mobile"):

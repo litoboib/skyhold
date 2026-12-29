@@ -5,9 +5,11 @@
 extends CanvasLayer
 
 const Prefs := preload("res://ui/real/prefs.gd")
+const Screen := preload("res://ui/screen.gd")
 const Speed := preload("res://ui/start/speed.gd")
 const MAIN := "res://scenes/main.tscn"
 const NOTE := "user://start.json"
+const ERRORS := "user://errors.txt"  # those of this visit, for the next: closing the game must not lose them
 const LOG := "user://logs/godot.log"
 const PICTURES := 20  # drawn with the game there, before this page goes
 const MOST := 12  # different errors told in full
@@ -27,12 +29,17 @@ class Ear:
 	extends Logger
 	var lock := Mutex.new()
 	var heard: Array[String] = []
+	var place := ""  # where the player is
+	var first := {}  # by error: where the first of its kind came
 
 	func _log_error(_function: String, file: String, line: int, code: String, why: String, _editor: bool, type: int, _traces: Array[ScriptBacktrace]) -> void:
 		if type == ERROR_TYPE_WARNING:
 			return
 		lock.lock()
-		heard.append("%s (%s:%d)" % [(why if why else code).strip_edges().left(300), file.get_file(), line])
+		var what := "%s (%s:%d)" % [(why if why else code).strip_edges().left(300), file.get_file(), line]
+		heard.append(what)
+		if not first.has(what):
+			first[what] = place
 		lock.unlock()
 
 	func all() -> Array[String]:
@@ -54,6 +61,7 @@ var _chip := Button.new()  # over the game: how many errors there were; opens th
 var _seen := 0  # errors already shown
 var _where := ""
 var _went := false
+var _old := ""  # the last visit's errors
 
 
 func _ready() -> void:
@@ -80,11 +88,13 @@ func _ready() -> void:
 	_go.position -= Vector2(170, 28)
 	_go.visible = false
 	add_child(_chip)
-	_chip.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	_chip.position.x -= 40
+	_chip.custom_minimum_size = Vector2(110, 40)
 	_chip.visible = false
 	_chip.pressed.connect(func() -> void: _open("Back to the game"))
 	Prefs.trial = _drawn
+	if FileAccess.file_exists(ERRORS):
+		_old = FileAccess.get_file_as_string(ERRORS)
+		DirAccess.remove_absolute(ERRORS)
 	facts = _facts()
 	facts += "Limits: " + _limits()
 	var last := _last()
@@ -195,6 +205,9 @@ func _begin() -> void:
 	_note_place()
 	var speed := Speed.new(play)
 	add_sibling(speed)
+	# (What stands last hears a finger first: the game would take it.)
+	get_parent().move_child(speed, -1)
+	get_parent().move_child(self, -1)
 	Prefs.trial_go = ["Speed test: tap here, then enter the goblin town", func() -> void: speed.asked = true]
 	if ear.all():
 		_open("Play")
@@ -212,7 +225,14 @@ func _show() -> void:
 	_seen = errors.size()
 	var out := facts + "\n\n" + "\n".join(steps)
 	if errors:
-		out += "\n\nERRORS: %d\n%s" % [errors.size(), "\n".join(_told(errors))]
+		var told := "%d\n%s" % [errors.size(), "\n".join(_told(errors))]
+		out += "\n\nERRORS: " + told
+		var file := FileAccess.open(ERRORS, FileAccess.WRITE)
+		if file:
+			file.store_string(told)
+			file.close()
+	if _old:
+		out += "\n\nERRORS THE LAST TIME: " + _old
 	_text.text = out
 
 
@@ -222,14 +242,19 @@ func _open(word: String) -> void:
 	_go.visible = true
 	_page.visible = true
 	_chip.visible = false
+	# (The game waits meanwhile, and leaves this page its touches.)
+	if _went:
+		game.get_child(0).let_all_go()
+		game.process_mode = Node.PROCESS_MODE_DISABLED
 	if _went and not _go.pressed.is_connected(_close):
 		_go.pressed.connect(_close)
 
 
 func _close() -> void:
+	game.process_mode = Node.PROCESS_MODE_INHERIT
 	_page.visible = false
-	_chip.text = "Errors: %d" % _seen
-	_chip.visible = _seen > 0
+	_chip.text = "Errors: %d" % _seen if _seen else "Errors last time"
+	_chip.visible = _seen > 0 or _old != ""
 
 
 # The game's own touches (ui/touch/fingers.gd) would take the finger before the counter had it: heard first, here.
@@ -246,7 +271,8 @@ static func _told(errors: Array[String]) -> PackedStringArray:
 		times[e] = times.get(e, 0) + 1
 	var out := PackedStringArray()
 	for e: String in times.keys().slice(0, MOST):
-		out.append(e if times[e] == 1 else "%d times: %s" % [times[e], e])
+		var where: String = ear.first.get(e, "") if ear else ""
+		out.append(("" if times[e] == 1 else "%d times: " % times[e]) + e + (" [%s]" % where if where else ""))
 	return out
 
 
@@ -260,6 +286,7 @@ func _note_place() -> void:
 		where = "Playing: a room"
 	if where != _where:
 		_where = where
+		ear.place = where.trim_prefix("Playing: ")
 		_write(where)
 
 
@@ -269,6 +296,10 @@ func _process(_dt: float) -> void:
 			_show()
 		return
 	_note_place()
+	# (Where nothing else is: under the battle's stick; elsewhere over the bar at the bottom, beside the tabs.)
+	var e := Screen.edges(get_window())
+	var low := 4 if game.get_child(0).fights.on() else 54
+	_chip.position = Vector2(e[0] + 92, _page.size.y - e[3] - low - _chip.size.y)
 	if not _page.visible and ear.all().size() != _seen:
 		_show()
 		_close()

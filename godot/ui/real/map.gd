@@ -402,7 +402,7 @@ static func matchup(foes: String) -> Array:
 	var f: Dictionary = Tables.of("monsters").FAMILY.get(foes, Tables.of("monsters").FAMILY.Goblins)
 	var kinds: Dictionary = Tables.of("monsters").MONSTER
 	var line := t("portal.matchup", {fam = f.n, weak = D.ELS[f.weak].e + " " + D.ELS[f.weak].n, resist = D.ELS[f.resist].e + " " + D.ELS[f.resist].n})
-	var mages: Array = St.S.champs.filter(func(c: Dictionary) -> bool: return c.get("el"))
+	var mages: Array = St.S.champs.filter(func(c: Dictionary) -> bool: return c.get("el", "") not in [null, ""])
 	if mages:
 		line += " " + t("portal.mages", {list = " ".join(mages.map(func(c: Dictionary) -> String: return D.ELS[c.el].e + ("✓" if f.weak == c.el else "✗" if f.resist == c.el else "")))})
 	return [note(line), note(t("portal.meet", {list = ", ".join(f.roster.map(func(r: Array) -> String: return kinds[r[0]].e + " " + kinds[r[0]].n.to_lower()))}))]

@@ -7,6 +7,8 @@ func play() -> void:
 	await fresh()
 	var speed: CanvasLayer = load("res://ui/start/speed.gd").new(g)
 	speed.times = 2  # (slow enough here)
+	speed.count = 2
+	speed.rounds = 1
 	root.add_child(speed)
 	Prefs.trial_go = ["Speed test: tap here, then enter the goblin town", func() -> void: speed.asked = true]
 	g.over = "settings"
@@ -35,7 +37,7 @@ func play() -> void:
 	while speed.table.is_empty() and Time.get_ticks_msec() < to:
 		await process_frame
 	ok("not a moment of the battle went by", is_equal_approx(R.t, t))
-	ok("it tells of grass and stones, and every time is a real one", speed.table.all(func(l: String) -> bool: return not l.contains("nan") and not l.contains(" 0.00 ms")) and speed.table.any(func(l: String) -> bool: return l.begins_with("without grass and stones")))
+	ok("it tells of grass and stones, and every time is a real one", speed.table.all(func(l: String) -> bool: return not l.contains("nan") and not l.contains(": 0.00 ms")) and ["grass and stones", "trees, walls and wheels"].all(func(k: String) -> bool: return speed.table.any(func(l: String) -> bool: return l.begins_with("without " + k))))
 	for l: String in speed.table:
 		print("      ", l)
 	await rest(0.2)
@@ -46,7 +48,7 @@ func play() -> void:
 	await rest(0.3)
 	var view: Node = g.fights.view
 	ok("everything is as it was", was == [R.speed, v.msaa_3d, v.scaling_3d_scale, view.light.shadows, Engine.max_fps, DisplayServer.window_get_vsync_mode()])
-	ok("and all of it is seen", view.place.visible and view.place._grid.visible and view.fighters.visible and view.props.visible and view.over._face.visible and view.over._edges.visible and g.stage.visible and not view.marks.off and not view.scenery.off)
+	ok("and all of it is seen", view.place.visible and view.place._grid.visible and view.fighters.visible and view.props.visible and view.over._face.visible and view.over._edges.visible and g.stage.visible and not view.marks.off and not view.scenery.off and not view.scenery.things_off)
 	ok("the battle goes on", R.t > t and not speed.running)
 	var y: float = R.lead.y
 	var home := thumb()

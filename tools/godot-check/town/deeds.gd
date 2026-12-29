@@ -80,14 +80,14 @@ static func _battle(kind: String, asked: Array, most: int) -> Variant:
 	if not r.over and kind != "cut":
 		RaidResults.raid_finish(false)
 	var told := _tale(r, seen)
-	Raid.raid_forget()
-	St.busy = false
+	_put_away()
 	return told
 
 
 ## Back in town a defense that waits begins at once: it is played in a step of its own.
 static func _put_away() -> void:
 	Raid.raid_forget()
+	St.battle = null  # (as raid_close() has it done, without the rest of that)
 	St.busy = false
 
 

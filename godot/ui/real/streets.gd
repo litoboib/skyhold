@@ -656,6 +656,11 @@ func _screen(x: float, up: float, z: float) -> Vector2:
 	return town.camera.unproject_position(Vector3(x, town.ground.height(x, z) + up, z)) - g.stage.page.global_position
 
 
+# Whether a spot on the ground lies before the camera (one behind it has no place on the screen).
+func _ahead(p: Vector2) -> bool:
+	return not town.camera.is_position_behind(Vector3(p.x, town.ground.height(p.x, p.y), p.y))
+
+
 func _names() -> void:
 	var page: Control = g.stage.page
 	if not page.has_method("put_names"):
@@ -737,7 +742,7 @@ func _marks() -> Dictionary:
 	if arrive and path and sel.has("door"):
 		var way := []
 		var goal: Vector2 = path[-1]
-		if goal.distance_to(at) < 15:
+		if goal.distance_to(at) < 15 and _ahead(goal):
 			out.goal = _screen(goal.x, 0.16, goal.y)
 		var gap := 1.25
 		for i in range(path.size() - 2, -2, -1):
@@ -746,8 +751,8 @@ func _marks() -> Dictionary:
 			while gap < far:
 				var p := goal.lerp(to, gap / far)
 				var d := p.distance_to(at)
-				if d >= 1.1 and d <= 15:
-					var ahead := p + (goal - to) / far * 0.3
+				var ahead := p + (goal - to) / far * 0.3
+				if d >= 1.1 and d <= 15 and _ahead(p) and _ahead(ahead):
 					var a := _screen(p.x, 0.12, p.y)
 					way.append([a, (_screen(ahead.x, 0.12, ahead.y) - a).normalized()])
 				gap += 1.25

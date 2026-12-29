@@ -26,6 +26,7 @@ const RaidMove := preload("res://rules/battle/raidmove.gd")
 const RaidNews := preload("res://rules/battle/raidnews.gd")
 const RaidRest := preload("res://rules/battle/raidrest.gd")
 const RaidResults := preload("res://rules/battle/raidresults.gd")
+const Road := preload("res://rules/battle/road.gd")
 const RaidSkills := preload("res://rules/battle/raidskills.gd")
 const SupportSkills := preload("res://rules/battle/supportskills.gd")
 const Trip := preload("res://rules/battle/trip.gd")
@@ -158,7 +159,7 @@ static func _wake_step(alive: Array) -> void:
 				continue  # (most of the map is further off than this alone)
 			var dy := u.y - y
 			if (
-				sqrt(dx * dx + dy * dy) < far and not (R.mist and g.returning) and not R.t < g.spawnAt
+				sqrt(dx * dx + dy * dy) < far and not (R.mist and g.returning) and not R.t < g.spawnAt and not g.denSleeper
 				and DelveWalk.d_clear(u, g) and MistFoes.guards(R, g, u)
 			):
 				RaidMove.raid_wake(g)
@@ -268,6 +269,9 @@ static func _end_step(alive: Array, dt: float) -> void:
 			dead += 1
 	if dead and not R.mist:
 		Burial.fell_in_battle(R)
+	if R.road:
+		Road.road_step()
+		return
 	if R.mode == "street":
 		OpeningStreet.street_step(dt)
 		return
@@ -312,6 +316,7 @@ static func raid_step(dt: float) -> void:
 	R.carried = NAN
 	_step(R, dt)
 	R.carried = -1.0
+	Road.keep(R)
 
 
 static func _step(R: F.Battle, dt: float) -> void:
@@ -323,7 +328,10 @@ static func _step(R: F.Battle, dt: float) -> void:
 	f.dt = dt
 	f.alive = raid_alive()
 	if not f.alive:
-		RaidResults.raid_finish(R.won)
+		if R.road:
+			Road.road_step()
+		else:
+			RaidResults.raid_finish(R.won)
 		return
 	if R.mist:
 		Delve.delve_lead()

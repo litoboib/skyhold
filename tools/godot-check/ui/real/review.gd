@@ -1,6 +1,6 @@
 # What a review of 26 December 2026 found (docs/reviews/GODOT_REVIEW.md on codex/godot-review): each of these failed before
 # it was put right.
-# And what the owner asked for the day after (leads).  -- size=844x390 [only=jail,work,look,flat,lists,drawn,merchant,keepers,date,leads,corner,dropped,large,tougher,troll,warchief]
+# And what the owner asked for the day after (leads).  -- size=844x390 [only=jail,work,look,flat,lists,drawn,merchant,keepers,date,leads,corner,dropped,large,tougher,troll,warchief,promised,portal,back]
 extends "audit.gd"
 
 const Check := preload("res://rules/town/savecheck.gd")
@@ -12,7 +12,7 @@ const Money := preload("res://rules/town/money.gd")
 
 
 func play() -> void:
-	for k: String in str(asked.get("only", "jail,work,look,flat,lists,drawn,merchant,keepers,date,leads,corner,dropped,large,tougher,troll,warchief")).split(","):
+	for k: String in str(asked.get("only", "jail,work,look,flat,lists,drawn,merchant,keepers,date,leads,corner,dropped,large,tougher,troll,warchief,promised,portal,back")).split(","):
 		await fresh()
 		await call(k)
 
@@ -534,6 +534,75 @@ func troll() -> void:
 	var Hud: GDScript = load("res://ui/real/hud.gd")
 	var chief: RefCounted = R.gobs.filter(func(o: RefCounted) -> bool: return o.boss and not o.mini)[0]
 	ok("his card has no crown, the warchief's has one (%s; %s)" % [Hud.foe(him).title, Hud.foe(chief).title], not "👑" in Hud.foe(him).title and Hud.foe(chief).title.ends_with("👑"))
+
+
+# Android's back button shuts a list that is open, and only then the page it is on.
+func back() -> void:
+	for k: String in ["settings", "journal", "map"]:
+		if k == "map":
+			g.over = ""
+			g.Ui.town = "map"
+			g.draw()
+		else:
+			g.over = k
+			g._show_over()
+		await rest(0.3)
+		for i in 9:
+			var at: Control = g.stage.over if g.stage.over else g.stage.page
+			if boxes(at) or k != "journal":
+				break
+			g.Taps.Journal.tab = g.Taps.Journal.TABS[i][0] if g.Taps.Journal.TABS[i] is Array else g.Taps.Journal.TABS[i]
+			g._show_over()
+			await rest(0.3)
+		var was: Array = [g.stage.shown[0], g.stage.shown_over[0], g.Ui.town]
+		var b: Button = boxes(g.stage.over if g.stage.over else g.stage.page)[0]
+		b.show_list()
+		await rest(0.6)
+		var there: bool = g.Pick.is_open()
+		root.propagate_notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+		await rest(0.6)
+		ok("%s: back shuts the list only" % k, there and not g.Pick.is_open() and was == [g.stage.shown[0], g.stage.shown_over[0], g.Ui.town])
+		root.propagate_notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+		await rest(0.6)
+		ok("and then the page", was != [g.stage.shown[0], g.stage.shown_over[0], g.Ui.town])
+
+
+# The portal's page tells the elements of the champions who have one, and trips over nobody who has none.
+func portal() -> void:
+	var map: GDScript = load("res://ui/real/map.gd")
+	var ear: Logger = load("res://ui/start/start.gd").Ear.new()
+	OS.add_logger(ear)
+	S()["seen"] = {"1": 1.0}
+	for c: Dictionary in S().champs:
+		c.erase("el")
+	var none := str(map.portal())
+	S().champs[0].el = map.D.ELS.keys()[0]
+	S().champs[1].el = ""
+	var one := str(map.portal())
+	OS.remove_logger(ear)
+	var words: String = map.t("portal.mages", {list = "|"}).get_slice("|", 0)
+	ok("the portal's page gives no error, with elements and without (%s)" % [ear.heard], ear.heard.is_empty())
+	ok("and tells of the mages only when there are any", words not in none and words in one)
+
+
+# What the result page promises is in the save already: the game may be closed there.
+func promised() -> void:
+	var words: String = load("res://rules/battle/raidresults.gd").Text.t("raid.found", {items = "|"}).get_slice("|", 0)
+	var seen := 0
+	var kept := 0
+	for i in 12:
+		await fresh()
+		load("res://rules/core/dice.gd").seed_with("promised %d" % i)
+		g.Taps.act(g, "enter")
+		await rest(0.1)
+		var R: RefCounted = g.F.R
+		load("res://rules/battle/raidresults.gd").raid_finish(true)
+		if words not in str(R.result):
+			continue
+		seen += 1
+		var kept_town: Dictionary = g.St.unpack(load("res://rules/town/device.gd").read(g.St.TOWN))
+		kept += int(kept_town.res == S().res and str(kept_town.get("stash")) == str(S().get("stash")))
+	ok("what the result page promises is saved before it is shown (%d of %d)" % [kept, seen], seen > 0 and kept == seen)
 
 
 # The goblin warchief: his wide sweep, his horn and those it calls, and his rage come to the picture and to the count.

@@ -16,6 +16,7 @@ const ClassSkills := preload("res://rules/battle/classskills.gd")
 const GoblinTricks := preload("res://rules/battle/goblintricks.gd")
 const RaidFight := preload("res://rules/battle/raidfight.gd")
 const RaidMove := preload("res://rules/battle/raidmove.gd")
+const Road := preload("res://rules/battle/road.gd")
 const Troll := preload("res://rules/battle/troll.gd")
 const FindLast := preload("res://rules/battle/findlast.gd")
 const Pack := preload("res://rules/battle/pack.gd")
@@ -75,6 +76,7 @@ static func raid_hurt_gob(g: F.Body, d: float, u: F.Body, kind: String) -> void:
 		})
 	if g.hp <= 0:
 		_slain(g, u)
+		Road.killed()
 
 
 ## Gear a fallen monster leaves. In the Mist it goes into the packs, if there is room; in a dungeon it is the party's once
@@ -102,6 +104,9 @@ static func _leave_gear(g: F.Body, gear: Array) -> void:
 ## warchief's horn called carry nothing: he may call for ever.
 static func _own_loot(g: F.Body) -> void:
 	var R := F.R
+	if R.road:
+		_leave_gear(g, Road.monster_loot(g))
+		return
 	if g.called or (not R.mist and R.mode != "raid" and R.mode != "dungeon"):
 		return
 	var kind := Combat.kind_of(g)

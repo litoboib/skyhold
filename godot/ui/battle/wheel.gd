@@ -272,7 +272,9 @@ func let_go(c: Circle, id: int, at: Vector2, time: float) -> void:
 	press.erase(id)
 	c.held = is_held(c)
 	if c == big:
-		asked.emit("attack", {held = false})
+		# (Two fingers on it: it is let go of by the last.)
+		if not c.held:
+			asked.emit("attack", {held = false})
 		return
 	var there := c.touches(at)
 	if c == swap:
@@ -309,13 +311,18 @@ func let_go(c: Circle, id: int, at: Vector2, time: float) -> void:
 
 
 func lost(c: Circle, id: int) -> void:
+	if not press.has(id):
+		return
 	press.erase(id)
-	c.held = false
-	c.off_call = false
+	c.held = is_held(c)
 	if c == big:
-		asked.emit("attack", {held = false})
-	if aim.get("finger") == id:
+		if not c.held:
+			asked.emit("attack", {held = false})
+	elif aim.get("finger") == id:
 		aim = {}
+		c.off_call = false
+		asked.emit("look", {id = ""})
+	elif c.o.has("id") and c.o.get("reach", false) and aim.is_empty() and not state.get("pick", ""):
 		asked.emit("look", {id = ""})
 
 

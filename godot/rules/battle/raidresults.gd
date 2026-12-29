@@ -124,6 +124,8 @@ static func _dungeon_finish(win: bool) -> void:
 	Link.back_to_work.call()
 	S.last = "win" if win else "loss"
 	Link.opening_home.call(win and town)
+	# (In the save before it is promised: closing the game at the result must not lose it.)
+	var found := _loot() if win and Dice.rand() < Tables.BAG.drop else ""
 	State.save()
 	Hooks.emit("sound", "win" if win else "lose")
 	var pays := win_pays(L)
@@ -141,7 +143,7 @@ static func _dungeon_finish(win: bool) -> void:
 		}) if loot else "",
 		up, fc, raid_used_line(), Delve.delve_loot_line(win),
 		Text.t("raid.next" if pays else "raid.nextNone", {n = pays}) if win else "",
-		_loot() if win and Dice.rand() < Tables.BAG.drop else "",
+		found,
 		Text.t("raid.heroic", {moments = Text.joined(R.saves.slice(0, 3), " ")}) if R.saves else "", rm,
 	])
 	Hooks.emit("raid:hud", true)

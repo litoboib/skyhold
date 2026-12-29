@@ -77,6 +77,14 @@ static func is_open() -> bool:
 	return is_instance_valid(shown) and shown.is_inside_tree() and not shown.is_queued_for_deletion()
 
 
+## Shuts the list that is open, if one is; says whether one was (Android's back button shuts it before the page).
+static func shut_open() -> bool:
+	if not is_open():
+		return false
+	shown.get_parent().shut()
+	return true
+
+
 func shut() -> void:
 	if open:
 		open.queue_free()

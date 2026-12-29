@@ -3,9 +3,9 @@
 # phone: the parts and their names are those of the 3D trial (scenes/trial/fight.gd).
 extends CanvasLayer
 
-const ROUNDS := 2  # the whole list so often: a phone grows warm, and is not as fast at the end as at the beginning
-const SETTLE := 4  # pictures that do not count after a change
-const COUNT := 12  # pictures measured for each part, in each round
+var rounds := 2  # the whole list so often: a phone grows warm, and is not as fast at the end as at the beginning
+var settle := 4  # pictures that do not count after a change
+var count := 12  # pictures measured for each part, in each round
 
 # A phone shows no more pictures than its screen has (60, 90 or 120 a second), and one that keeps up would tell the same
 # time for every part: so each is drawn this many times over before it is shown.
@@ -99,8 +99,8 @@ func run() -> void:
 	var smooth := v.msaa_3d
 	var sharp := v.scaling_3d_scale
 	var parts := [
-		["everything", func(_on: bool) -> void: pass],
 		["grass and stones", func(on: bool) -> void: if battle.scenery: battle.scenery.off = not on],
+		["trees, walls and wheels", func(on: bool) -> void: if battle.scenery: battle.scenery.things_off = not on],
 		["the ground", func(on: bool) -> void: battle.place._grid.visible = on],
 		["ground and ruins", func(on: bool) -> void: battle.place.visible = on],
 		["shadows", func(on: bool) -> void: battle.light.shadows = on and shadows],
@@ -113,17 +113,22 @@ func run() -> void:
 		["smooth edges", func(on: bool) -> void: v.msaa_3d = smooth if on else Viewport.MSAA_DISABLED],
 		["three quarters of the dots", func(on: bool) -> void: v.scaling_3d_scale = sharp if on else sharp / 2],
 	]
+	# (Everything is measured before each part and after it: a phone changes its own pace as it goes, and grows warm.)
 	var took: Array[float] = []
 	took.resize(parts.size())
 	took.fill(0.0)
-	for n in ROUNDS:
+	var all: Array[float] = []
+	for n in rounds:
+		all.append(await _drawn(times))
 		for i in parts.size():
-			_text.text = "Speed test: round %d of %d, %d of %d" % [n + 1, ROUNDS, i + 1, parts.size()]
+			_text.text = "Speed test: round %d of %d, %d of %d" % [n + 1, rounds, i + 1, parts.size()]
 			parts[i][1].call(false)
-			took[i] += await _drawn(times) / ROUNDS
+			var without := await _drawn(times)
 			if not is_instance_valid(battle):
 				break
 			parts[i][1].call(true)
+			all.append(await _drawn(times))
+			took[i] += (without - (all[-1] + all[-2]) / 2) / rounds
 	DisplayServer.window_set_vsync_mode(sync)
 	Engine.max_fps = most
 	if watch:
@@ -134,10 +139,10 @@ func run() -> void:
 	table = [
 		"SPEED TEST, trial %s, %s" % [ProjectSettings.get_setting("application/config/version", "?"), OS.get_model_name()],
 		"%s, %d x %d dots, 3D at %.3f, %d pictures a second" % [Quality.level(), get_window().size.x, get_window().size.y, sharp, roundi(1000 / shown)],
-		"with everything: %.2f ms to draw" % took[0],
+		"everything: %.2f ms to draw (between %.2f and %.2f)" % [all.reduce(func(a: float, b: float) -> float: return a + b) / all.size(), all.min(), all.max()],
 	]
-	for i in range(1, parts.size()):
-		table.append("without %s: %.2f ms (%+.2f)" % [parts[i][0], took[i], took[i] - took[0]])
+	for i in parts.size():
+		table.append("without %s: %+.2f ms" % [parts[i][0], took[i]])
 	print("\n".join(table))
 	_text.text = "\n".join(table) + "\nPlease take a screenshot of this page."
 	_sheet.color = Color(0.05, 0.05, 0.06, 0.88)
@@ -155,12 +160,12 @@ func _close() -> void:
 
 # How long one picture takes now, in milliseconds, each drawn `over` times.
 func _drawn(over: int) -> float:
-	for i in SETTLE:
+	for i in settle:
 		await _picture(over)
 	var t := Time.get_ticks_usec()
-	for i in COUNT:
+	for i in count:
 		await _picture(over)
-	return (Time.get_ticks_usec() - t) / 1000.0 / COUNT / over
+	return (Time.get_ticks_usec() - t) / 1000.0 / count / over
 
 
 func _picture(over: int) -> void:

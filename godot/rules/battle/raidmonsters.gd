@@ -157,7 +157,7 @@ static func monsters_step(alive: Array, dt: float) -> void:
 		var g := R.gobs[i]
 		if g.dead or t < g.spawnAt:
 			continue
-		if g.aggro or g.dots or marching:
+		if g.aggro or g.dots or g.patrol or marching:
 			monster_step(g, alive, dt)
 			continue
 		if g.hitT:
@@ -183,6 +183,8 @@ static func monster_step(g: F.Body, alive: Array, dt: float) -> void:
 			return  # A fatal bleed ends the monster's turn.
 		g.dots = g.dots.filter(func(d: Dictionary) -> bool: return d.left > 0)
 	if not g.aggro:
+		if g.patrol and RaidMove.raid_move_to(g, g.hx if g.back else g.patrol.x, g.hy if g.back else g.patrol.y, g.spd, dt):
+			g.back = not g.back
 		_invade(g, dt)
 		return
 	if R.mode == "defense" and g.y > R.map.gate.y + 20:
