@@ -61,6 +61,7 @@ var _chip := Button.new()  # over the game: how many errors there were; opens th
 var _seen := 0  # errors already shown
 var _where := ""
 var _went := false
+var _read := false  # that page was opened by the counter
 var _old := ""  # the last visit's errors
 
 
@@ -88,7 +89,8 @@ func _ready() -> void:
 	_go.position -= Vector2(170, 28)
 	_go.visible = false
 	add_child(_chip)
-	_chip.custom_minimum_size = Vector2(110, 40)
+	_chip.custom_minimum_size = Vector2(88, 40)
+	_chip.add_theme_font_size_override("font_size", 13)
 	_chip.visible = false
 	_chip.pressed.connect(func() -> void: _open("Back to the game"))
 	Prefs.trial = _drawn
@@ -254,13 +256,19 @@ func _close() -> void:
 	game.process_mode = Node.PROCESS_MODE_INHERIT
 	_page.visible = false
 	_chip.text = "Errors: %d" % _seen if _seen else "Errors last time"
-	_chip.visible = _seen > 0 or _old != ""
+	_tell()
+
+
+# Those of the last time are told in the town, until the page with them was opened; this time's always.
+func _tell() -> void:
+	_chip.visible = not _page.visible and (_seen > 0 or (_old != "" and not _read and not game.get_child(0).fights.on()))
 
 
 # The game's own touches (ui/touch/fingers.gd) would take the finger before the counter had it: heard first, here.
 func _input(e: InputEvent) -> void:
 	if e is InputEventScreenTouch and e.pressed and _chip.visible and _chip.get_global_rect().has_point(e.position):
 		get_viewport().set_input_as_handled()
+		_read = true
 		_open("Back to the game")
 
 
@@ -296,14 +304,16 @@ func _process(_dt: float) -> void:
 			_show()
 		return
 	_note_place()
-	# (Where nothing else is: under the battle's stick; in the Mist and elsewhere over the bar at the bottom, beside the tabs.)
+	# (Where nothing else is: in the corner of a battle, left of its Rest button; in the Mist and elsewhere over the bar at the bottom, beside the tabs.)
 	var e := Screen.edges(get_window())
 	var fights: Node = game.get_child(0).fights
 	var low := 4 if fights.on() and not fights.F.R.mist else 54
-	_chip.position = Vector2(e[0] + 92, _page.size.y - e[3] - low - _chip.size.y)
+	_chip.size = _chip.get_combined_minimum_size()
+	_chip.position = Vector2(e[0] + (4 if low == 4 else 92), _page.size.y - e[3] - low - _chip.size.y)
 	if not _page.visible and ear.all().size() != _seen:
 		_show()
 		_close()
+	_tell()
 
 
 # Put away or shut by the player: that is no fault, and the next start says nothing of it.
