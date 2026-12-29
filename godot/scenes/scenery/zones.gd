@@ -59,106 +59,270 @@ const TABLE := {
 			clear = {road = 31.0, camps = 97.0, houses = -99.0, solid = 4.0, chests = 30.0, fires = 24.0, puddles = 1.0},
 		},
 	},
-	# The road to the goblin town (js/roadtable.js), by day in late autumn. Only written down: nothing asks for these two
-	# before the road's rules are here, and scenery.gd must then learn what "blocks" are (the closed squares of the
-	# road's map: fences, thickets, ruins). A soft edge to the road: `ragged` is nearly as much as `wide`.
+	# The road to the goblin town (js/roadtable.js), in late autumn. Its maps say what ground is closed: `closed` says what
+	# stands on each kind of it (closed.gd). once: one each, `at` from its middle (0) to its sides (1); rim: along its sides,
+	# in pieces so `long` (in the level's lengths); fill: so many to a square of 100, `high` in metres, not deeper than so
+	# many squares from open ground (1 if it does not say); low: what covers a spot still bare. "beyond" is the land round the place.
+	# ground.outer: so far beyond its sides the ground is painted; fine: how many dots to each length; plots: the fields.
 	furrow2 = {
-		ground = {
-			earth = ["#6e5a3c", "#5a4a32", "#86704a"],
-			turf = "#7d7440",
-			road = "#8a7657",
-			cobble = "#8f8068",
-			gap = "#5d4d38",
-			wide = 40.0,
-			ragged = 32.0,
-			plaza = 92.0,
-			puddle = "#7f8c92",
-			puddles = 6,
+		light = {
+			back = "#b9b49c", sky = ["#eef2f4", 1.95], floor = ["#b09a72", 1.5], sun = ["#ffe2b4", 4.0], from = Vector3(-7, 11, 6),
 		},
+		ground = {
+			earth = ["#857848", "#6e6338", "#a08e58"],
+			turf = "#767a3c",
+			road = "#a98e68",
+			cobble = "#94866c",
+			gap = "#6b5a42",
+			wide = 60.0,
+			ragged = 34.0,
+			plaza = 0.0,
+			puddle = "#59646a",
+			puddles = 6,
+			outer = 320.0,
+			fine = 0.75,
+			beyond = "#6f6a3c",
+			paving = 0.12,
+			under = 0.3,
+			ploughed = "#5a4029",
+			straw = "#c9a04e",
+		},
+		# at: from where, how wide and how deep; lean: how far aside a row runs for each length down.
+		plots = [
+			{at = [0, 2570, 700, 430], lean = 0.12, apart = 27.0, straw = false},
+			{at = [1000, 2650, 1000, 350], lean = -0.08, apart = 25.0, straw = true},
+			{at = [1240, 2230, 480, 360], lean = -0.08, apart = 25.0, straw = true},
+			{at = [0, 1500, 560, 620], lean = 0.12, apart = 27.0, straw = false},
+			{at = [1330, 900, 670, 420], lean = 0.05, apart = 25.0, straw = true},
+		],
 		grass = {
-			colors = ["#b99a45", "#a98a3c", "#8f8440", "#7c7a3a", "#c2a552", "#9a6f35"],
-			bend = 0.06,
+			colors = ["#b98f34", "#a08a34", "#878636", "#bd8230", "#ae963a", "#9c6e2a"],
+			bend = 0.05,
+			dry = 0.8,
 			rows = [
-				{along = "blocks", from = 1, to = 24, many = 11.0, size = [0.95, 0.45], bare = 0.2},
-				{along = "sides", from = -26, to = 34, many = 12.0, size = [1.1, 0.5], bare = 0.2},
-				{along = "road", from = 6, to = 40, many = 6.0, size = [0.5, 0.75], bare = 0.35},
+				{along = "blocks", from = -30, to = 14, many = 12.0, size = [0.95, 0.55], bare = 0.08},
+				{along = "sides", from = -60, to = 30, many = 9.0, size = [0.9, 0.5], bare = 0.2},
+				{along = "road", from = 6, to = 70, many = 16.0, size = [0.5, 0.72], bare = 0.1},
+				{along = "open", from = 0, to = 0, many = 1.7, size = [0.62, 0.62], bare = 0.0},
+				{along = "patches", from = 0, to = 1, many = 13.0, size = [0.6, 0.42], bare = 0.2},
+				{along = "rows", from = 0, to = 0, many = 3.6, size = [0.46, 0.46], bare = 0.08, colors = ["#d0962a", "#c08420", "#dca638"]},
 			],
-			clear = {road = 44.0, camps = 97.0, houses = 1.0, solid = 4.0, chests = 22.0, fires = 15.0, puddles = 0.95},
+			clear = {road = 66.0, camps = 0.0, houses = -99.0, solid = 4.0, chests = 24.0, fires = 15.0, puddles = 0.95},
 		},
 		stones = {
-			large = {model = "shared/props/mossy-stone.glb", many = 40, size = [0.12, 0.27], color = "#cfc3ad"},
-			small = {many = 260, size = [0.035, 0.085], colors = ["#8d8271", "#776c5c", "#9c8d73"]},
-			clear = {road = 0.0, camps = 0.0, houses = 2.0, solid = 6.0, chests = 24.0, fires = 12.0, puddles = 0.7},
+			large = {model = "shared/props/mossy-stone.glb", many = 70, size = [0.1, 0.22], color = "#cfc3ad"},
+			small = {many = 420, size = [0.03, 0.07], colors = ["#8d8271", "#776c5c", "#9c8d73"]},
+			clear = {road = 0.0, camps = 0.0, houses = -99.0, solid = 6.0, chests = 24.0, fires = 12.0, puddles = 0.7},
+		},
+		closed = {
+			fence = {
+				rim = {model = "broken-fence-light", long = 100, inset = 16, sides = "long", askew = 0.12, casts = true, colors = ["#ffe8c4"], light = 1.7},
+				fill = [
+					{model = "bramble", high = [0.45, 0.6], many = 1.0, sink = 0.12, foot = 0.6},
+					{model = "flower-bush-light", leafy = true, high = [0.45, 0.7], many = 0.8, sink = 0.08, colors = ["#ffffff", "#e8f0b0", "#ffd0b0"], light = 1.3},
+				],
+				low = [{model = "bramble", high = [0.35, 0.55], sink = 0.12, foot = 0.5}],
+			},
+			ruined = {
+				once = [
+					{model = "wood-shed", at = [-0.05, -0.25], long = 92, casts = true},
+					{model = "wayside-grave", at = [0.62, 0.5], long = 40, inset = 20, sink = 0.05},
+				],
+				rim = {model = "broken-wall-light", long = 100, inset = 24, askew = 0.16, casts = true, sink = 0.03},
+				fill = [
+					{model = "rubble-heap", high = [0.4, 0.75], many = 0.7, sink = 0.05},
+					{model = "cart-wheel", high = [0.6, 0.7], many = 0.25, sink = 0.05},
+					{model = "barrel", high = [0.6, 0.75], many = 0.35, casts = true},
+					{model = "thorn-bush", high = [0.5, 0.75], many = 0.5, sink = 0.03, foot = 0.65},
+				],
+				low = [{model = "loose-stones", high = [0.24, 0.36], sink = 0.04}],
+			},
+			cart = {
+				once = [
+					{model = "goods-cart", at = [-0.12, 0.0], long = 92, turn = 1.25, casts = true},
+					{model = "sack", at = [0.55, 0.35], long = 34},
+					{model = "baskets", at = [0.6, -0.3], long = 44},
+				],
+				fill = [{model = "cart-wheel", high = [0.6, 0.7], many = 0.5, sink = 0.05}],
+				low = [{model = "loose-stones", high = [0.24, 0.36], sink = 0.04}],
+			},
+			crates = {
+				once = [
+					{model = "goblin-loot", at = [-0.24, -0.2], long = 54, casts = true},
+					{model = "baskets", at = [0.45, 0.35], long = 44},
+				],
+				low = [{model = "loose-stones", high = [0.24, 0.36], sink = 0.04}],
+			},
+			bushes = {
+				fill = [
+					{model = "flower-bush-light", leafy = true, high = [0.7, 0.98], many = 1.9, sink = 0.1, colors = ["#ffffff", "#e8f0b0", "#ffd0b0"], light = 1.3},
+					{model = "bramble", high = [0.5, 0.7], many = 0.7, sink = 0.12, foot = 0.6},
+					{model = "thorn-bush", high = [0.6, 0.85], many = 0.4, sink = 0.03, foot = 0.65},
+				],
+				low = [{model = "bramble", high = [0.35, 0.55], sink = 0.12, foot = 0.5}],
+			},
+			rocks = {
+				fill = [
+					{model = "tall-rock-light", high = [1.3, 2.2], many = 0.45, foot = 0.9, casts = true, colors = ["#d8cdb8"]},
+					{model = "mossy-stone", high = [0.7, 1.1], many = 1.2, sink = 0.3, foot = 0.85, casts = true, colors = ["#cfc3ad"], light = 1.3},
+					{model = "flat-rock", high = [0.3, 0.42], many = 0.7, foot = 0.9, colors = ["#d8cdb8"]},
+				],
+				low = [{model = "loose-stones", high = [0.24, 0.36], sink = 0.04}],
+			},
+			trees = {
+				fill = [
+					{model = "tree-square-light", leafy = true, high = [1.5, 4.6], many = 0.6, deep = 2, sink = 0.04, foot = 0.8, casts = true, colors = ["#ffffff", "#ffd0b0", "#fff0b8", "#f0b89c"], light = 1.6},
+					{model = "tree-cypress-light", high = [2.6, 5.2], many = 0.35, deep = 2, sink = 0.04, foot = 0.6, casts = true, colors = ["#ffffff", "#ffe8c8"], light = 1.7},
+					{model = "flower-bush-light", leafy = true, high = [0.6, 0.95], many = 0.8, sink = 0.1, colors = ["#ffffff", "#e8f0b0", "#ffd0b0"], light = 1.3},
+				],
+				low = [{model = "bramble", high = [0.4, 0.6], sink = 0.12, foot = 0.5}],
+			},
+			beyond = {
+				fill = [
+					{model = "tree-square-light", leafy = true, high = [1.5, 4.6], many = 0.22, deep = 3, sink = 0.04, foot = 0.8, casts = true, colors = ["#ffffff", "#ffd0b0", "#fff0b8", "#f0b89c"], light = 1.6},
+					{model = "tree-cypress-light", high = [2.6, 5.2], many = 0.22, deep = 3, sink = 0.04, foot = 0.6, casts = true, colors = ["#ffffff", "#ffe8c8"], light = 1.7},
+					{model = "flower-bush-light", leafy = true, high = [0.6, 0.98], many = 0.8, sink = 0.1, colors = ["#ffffff", "#e8f0b0", "#ffd0b0"], light = 1.3},
+				],
+				low = [{model = "flower-bush-light", leafy = true, high = [0.45, 0.6], sink = 0.08, colors = ["#ffffff", "#e8f0b0", "#ffd0b0"], light = 1.3}, {model = "bramble", high = [0.35, 0.55], sink = 0.12, foot = 0.5}],
+			},
 		},
 		things = {
 			size = [0.8, 1.2],
 			apart = 34.0,
 			kinds = [
-				{model = "wayside-shrine", sink = 0.05, tall = true, rows = [{along = "blocks", from = -30, to = -8, many = 1}]},
-				{model = "wayside-grave", sink = 0.05, tall = true, rows = [{along = "blocks", from = -26, to = -6, many = 3}]},
-				{model = "loose-stones", sink = 0.04, rows = [{along = "blocks", from = -24, to = -4, many = 14}]},
-				{model = "bramble", sink = 0.13, soft = true, rows = [{along = "blocks", from = -14, to = 8, many = 18}]},
-				# (Its blades are broad: thin among the grass, never alone.)
-				{model = "dry-grass", sink = 0.1, soft = true, rows = [{along = "blocks", from = 0, to = 20, many = 14}]},
-				{model = "trampled-grass", sink = 0.04, soft = true, rows = [{along = "road", from = 6, to = 26, many = 16}]},
-				{model = "leaf-pile", sink = 0.04, soft = true, rows = [{along = "blocks", from = 2, to = 16, many = 8}]},
+				{model = "dry-grass", sink = 0.1, soft = true, rows = [{along = "blocks", from = -14, to = 4, many = 40}]},
+				{model = "trampled-grass", sink = 0.04, soft = true, rows = [{along = "road", from = 6, to = 40, many = 26}]},
+				{model = "leaf-pile", sink = 0.1, soft = true, rows = [{along = "blocks", from = -10, to = 14, many = 26}]},
 			],
-			clear = {road = 44.0, camps = 97.0, houses = -99.0, solid = -99.0, chests = 30.0, fires = 24.0, puddles = 1.0},
+			clear = {road = 56.0, camps = 0.0, houses = -99.0, solid = -99.0, chests = 34.0, fires = 24.0, puddles = 1.0},
 		},
 	},
 	briarhook = {
+		light = {
+			back = "#0d1410", sky = ["#c3d3c4", 2.1], floor = ["#6a5a40", 1.6], rim = ["#ffd8a0", 1.5], spot = ["#ffe0b4", 14.0],
+		},
 		ground = {
 			earth = ["#54452f", "#43382a", "#6b5636"],
-			turf = "#5f5a34",
-			road = "#766449",
+			turf = "#56562f",
+			road = "#7d6849",
 			cobble = "#7d7160",
 			gap = "#4a3e2e",
-			wide = 36.0,
-			ragged = 30.0,
-			plaza = 92.0,
-			puddle = "#6d7a80",
+			wide = 58.0,
+			ragged = 38.0,
+			plaza = 0.0,
+			puddle = "#3f494c",
 			puddles = 9,
+			outer = 320.0,
+			fine = 0.75,
+			beyond = "#2b2a1a",
+			paving = 0.08,
+			under = 0.45,
 		},
 		grass = {
-			colors = ["#8a7a3a", "#75702f", "#9a6a2c", "#66662f", "#a5522a"],
-			bend = 0.04,
+			colors = ["#a88a3e", "#8f8434", "#b87a30", "#7c7834", "#b8642e"],
+			bend = 0.03,
+			dry = 0.6,
 			rows = [
-				{along = "blocks", from = 1, to = 22, many = 11.0, size = [0.95, 0.45], bare = 0.25},
-				{along = "sides", from = -26, to = 34, many = 12.0, size = [1.1, 0.5], bare = 0.2},
-				{along = "road", from = 6, to = 30, many = 5.0, size = [0.45, 0.65], bare = 0.45},
+				{along = "blocks", from = -26, to = 16, many = 9.0, size = [0.95, 0.45], bare = 0.2},
+				{along = "sides", from = -26, to = 34, many = 9.0, size = [1.1, 0.5], bare = 0.2},
+				{along = "road", from = 10, to = 54, many = 5.0, size = [0.42, 0.6], bare = 0.4},
+				{along = "patches", from = 0, to = 1, many = 8.0, size = [0.55, 0.4], bare = 0.35},
 			],
-			clear = {road = 40.0, camps = 97.0, houses = 1.0, solid = 4.0, chests = 22.0, fires = 15.0, puddles = 0.95},
+			clear = {road = 64.0, camps = 0.0, houses = -99.0, solid = 4.0, chests = 24.0, fires = 15.0, puddles = 0.95},
 		},
 		stones = {
-			large = {model = "shared/props/mossy-stone.glb", many = 60, size = [0.12, 0.27], color = "#b9b29a"},
-			small = {many = 200, size = [0.035, 0.085], colors = ["#746b5c", "#5f574a", "#81755f"]},
-			clear = {road = 0.0, camps = 0.0, houses = 2.0, solid = 6.0, chests = 24.0, fires = 12.0, puddles = 0.7},
+			large = {model = "shared/props/mossy-stone.glb", many = 110, size = [0.1, 0.24], color = "#b9b29a"},
+			small = {many = 320, size = [0.03, 0.07], colors = ["#746b5c", "#5f574a", "#81755f"]},
+			clear = {road = 0.0, camps = 0.0, houses = -99.0, solid = 6.0, chests = 24.0, fires = 12.0, puddles = 0.7},
+		},
+		closed = {
+			# (the town's two trees, their leaves turned by assets/bake/light.mjs; burnt ones as the goblins'
+			# end comes near: north, that share of the way only)
+			thicket = {
+				fill = [
+					{model = "burnt-tree-light", high = [2.0, 3.0], many = 0.35, deep = 2, north = 0.3, sink = 0.05, foot = 0.55, casts = true},
+					{model = "tree-square-light", leafy = true, high = [1.5, 5.0], many = 0.4, deep = 4, sink = 0.04, foot = 0.8, casts = true, colors = ["#ffffff", "#ffd0b0", "#fff0b8", "#f0b89c"], light = 1.6},
+					{model = "tree-cypress-light", high = [3.0, 6.0], many = 0.8, deep = 4, sink = 0.04, foot = 0.6, casts = true, colors = ["#ffffff", "#ffe8c8"], light = 1.7},
+					{model = "flower-bush-light", leafy = true, high = [0.6, 0.98], many = 0.9, sink = 0.1, colors = ["#ffffff", "#e8f0b0", "#ffd0b0"], light = 1.3},
+					{model = "bramble", high = [0.5, 0.75], many = 0.6, sink = 0.12, foot = 0.6},
+					{model = "fern", high = [0.5, 0.75], many = 0.8, sink = 0.08, foot = 0.6},
+				],
+				low = [{model = "bramble", high = [0.35, 0.55], sink = 0.12, foot = 0.5}, {model = "fern", high = [0.45, 0.6], sink = 0.08, foot = 0.5}],
+			},
+			cart = {
+				once = [
+					{model = "goods-cart", at = [0.1, 0.0], long = 92, turn = 1.9, casts = true},
+					{model = "sack", at = [-0.6, 0.3], long = 34},
+				],
+				fill = [{model = "cart-wheel", high = [0.6, 0.7], many = 0.5, sink = 0.05}],
+				low = [{model = "fern", high = [0.45, 0.6], sink = 0.08, foot = 0.5}],
+			},
+			rocks = {
+				fill = [
+					{model = "tall-rock-light", high = [1.2, 2.4], many = 0.4, deep = 2, foot = 0.9, casts = true, colors = ["#a8a48e"]},
+					{model = "mossy-stone", high = [0.7, 1.2], many = 1.1, deep = 2, sink = 0.3, foot = 0.85, casts = true, colors = ["#b9b29a"], light = 1.2},
+					{model = "tree-cypress-light", high = [2.6, 5.0], many = 0.3, deep = 2, sink = 0.04, foot = 0.6, casts = true, colors = ["#ffffff", "#ffe8c8"], light = 1.7},
+					{model = "fern", high = [0.5, 0.7], many = 0.8, sink = 0.08, foot = 0.6},
+				],
+				low = [{model = "loose-stones", high = [0.24, 0.36], sink = 0.04}],
+			},
+			ruined = {
+				once = [{model = "wood-shed", at = [-0.1, -0.3], long = 92, casts = true}],
+				rim = {model = "broken-wall-light", long = 100, inset = 24, askew = 0.2, casts = true, sink = 0.03},
+				fill = [
+					{model = "rubble-heap", high = [0.4, 0.75], many = 0.6, sink = 0.05},
+					{model = "bramble", high = [0.45, 0.6], many = 0.6, sink = 0.12, foot = 0.6},
+				],
+				low = [{model = "loose-stones", high = [0.24, 0.36], sink = 0.04}],
+			},
+			tent = {
+				once = [
+					{model = "goblin-tent-light", at = [-0.5, 0.0], long = 92, turn = 0.2, casts = true},
+					{model = "goblin-tent-light", at = [0.5, 0.05], long = 84, turn = -0.3, casts = true},
+				],
+				low = [{model = "loose-stones", high = [0.24, 0.36], sink = 0.04}],
+			},
+			campfire = {
+				once = [{model = "goblin-campfire", at = [0.0, 0.0], long = 46, casts = true}],
+				low = [{model = "loose-stones", high = [0.2, 0.3], sink = 0.04}],
+			},
+			crates = {
+				once = [
+					{model = "goblin-loot", at = [-0.24, -0.2], long = 54, casts = true},
+					{model = "barrel", at = [0.5, 0.4], long = 26},
+				],
+				low = [{model = "fern", high = [0.45, 0.6], sink = 0.08, foot = 0.5}],
+			},
+			beyond = {
+				fill = [
+					{model = "burnt-tree-light", high = [2.0, 3.0], many = 0.35, deep = 3, north = 0.0, sink = 0.05, foot = 0.55, casts = true},
+					{model = "tree-square-light", leafy = true, high = [1.5, 5.0], many = 0.35, deep = 4, sink = 0.04, foot = 0.8, casts = true, colors = ["#ffffff", "#ffd0b0", "#fff0b8", "#f0b89c"], light = 1.6},
+					{model = "tree-cypress-light", high = [3.0, 6.0], many = 0.8, deep = 4, sink = 0.04, foot = 0.6, casts = true, colors = ["#ffffff", "#ffe8c8"], light = 1.7},
+					{model = "flower-bush-light", leafy = true, high = [0.6, 0.98], many = 0.9, sink = 0.1, colors = ["#ffffff", "#e8f0b0", "#ffd0b0"], light = 1.3},
+				],
+				low = [{model = "fern", high = [0.45, 0.6], sink = 0.08, foot = 0.5}],
+			},
 		},
 		things = {
 			size = [0.8, 1.2],
 			apart = 30.0,
 			kinds = [
-				# The Wood: the town's two trees in late autumn (high: metres beside a man of 1.8; color and light: laid over
-				# their own green), and burnt ones as the goblins' end comes near (north: that share of the way only).
-				{model = "tree-square", high = 6.5, color = "#ff8c4a", light = 5.5, sink = 0.05, foot = 0.2, tall = true, rows = [{along = "blocks", from = -60, to = -12, many = 22}]},
-				{model = "tree-square", high = 5.5, color = "#ffb040", light = 5.0, sink = 0.05, foot = 0.2, tall = true, rows = [{along = "blocks", from = -60, to = -12, many = 18}]},
-				{model = "tree-cypress", high = 7.5, color = "#ffb890", light = 1.6, sink = 0.05, foot = 0.4, tall = true, rows = [{along = "blocks", from = -60, to = -16, many = 60}]},
-				{model = "burnt-tree", sink = 0.05, foot = 0.6, tall = true, rows = [{along = "blocks", from = -40, to = -14, many = 7, north = [0, 0.3]}]},
-				{model = "wayside-shrine", sink = 0.05, tall = true, rows = [{along = "blocks", from = -30, to = -8, many = 1}]},
-				{model = "wayside-grave", sink = 0.05, tall = true, rows = [{along = "blocks", from = -26, to = -6, many = 4}]},
-				{model = "loose-stones", sink = 0.04, rows = [{along = "blocks", from = -24, to = -4, many = 10}]},
-				{model = "root-mushrooms", sink = 0.05, soft = true, rows = [{along = "blocks", from = -10, to = 6, many = 18}]},
-				{model = "fern", sink = 0.1, soft = true, rows = [{along = "blocks", from = -14, to = 10, many = 34}]},
-				{model = "bramble", sink = 0.13, soft = true, rows = [{along = "blocks", from = -14, to = 8, many = 26}]},
-				{model = "leaf-pile", sink = 0.04, soft = true, rows = [{along = "blocks", from = 0, to = 24, many = 24}]},
-				{model = "trampled-grass", sink = 0.04, soft = true, rows = [{along = "road", from = 6, to = 22, many = 10}]},
+				{model = "wayside-shrine", sink = 0.05, tall = true, rows = [{along = "blocks", from = -46, to = -28, many = 2}]},
+				{model = "wayside-grave", sink = 0.05, rows = [{along = "blocks", from = -40, to = -24, many = 4}]},
+				{model = "root-mushrooms", sink = 0.05, soft = true, rows = [{along = "blocks", from = -16, to = 0, many = 34}]},
+				{model = "leaf-pile", sink = 0.1, soft = true, rows = [{along = "blocks", from = -6, to = 24, many = 70}, {along = "road", from = 8, to = 40, many = 20}]},
+				{model = "trampled-grass", sink = 0.04, soft = true, rows = [{along = "road", from = 6, to = 36, many = 14}]},
 			],
-			clear = {road = 40.0, camps = 97.0, houses = -99.0, solid = -99.0, chests = 30.0, fires = 24.0, puddles = 1.0},
+			clear = {road = 56.0, camps = 0.0, houses = -99.0, solid = -99.0, chests = 34.0, fires = 24.0, puddles = 1.0},
 		},
 	},
 }
+const F := preload("res://rules/battle/fight.gd")
 
 
-## The table of the place being fought in, or an empty one: it then looks as it always has.
+## The table of the place being fought in, or an empty one: it then looks as it always has. (On the road the rules say
+## which area it is.)
 static func here() -> Dictionary:
+	if F.R and F.R.road and is_same(F.R.map, Fray.R.get("map")):
+		return TABLE.get(F.R.road.get("layout", ""), {})
 	return TABLE.goblin_town if GoblinProps.here() else {}

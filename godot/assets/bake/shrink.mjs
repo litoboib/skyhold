@@ -40,7 +40,7 @@ const { ownFolders } = createRequire(import.meta.url)('./places.js'),
   RULES = 1, // (one more when what is done here changes: then all are shrunk again)
   CREASE = Math.cos((48 * Math.PI) / 180);
 
-const pieces = doc =>
+export const pieces = doc =>
     doc
       .getRoot()
       .listMeshes()
@@ -51,7 +51,7 @@ const pieces = doc =>
       0,
     );
 
-function lighter(prim, want, off) {
+export function lighter(prim, want, off) {
   const flat = (name, k) => {
       const a = prim.getAttribute(name),
         out = new Float32Array(prim.getAttribute('POSITION').getCount() * k),
@@ -75,7 +75,7 @@ function lighter(prim, want, off) {
 }
 
 // Which way each corner faces the light: the mean of the faces that meet there, but for those round a sharp edge.
-function relight(doc, prim) {
+export function relight(doc, prim) {
   const pos = prim.getAttribute('POSITION'),
     idx = prim.getIndices().getArray(),
     at = Array.from({ length: pos.getCount() }, (_, i) => pos.getElement(i, [])),

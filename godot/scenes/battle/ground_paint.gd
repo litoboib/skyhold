@@ -33,8 +33,9 @@ static func under(frost: bool, m: Dictionary) -> Color:
 static func _draw_into(host: Node, m: Dictionary, extra: Callable, out: ImageTexture) -> void:
 	var view := SubViewport.new()
 	var zone := Zones.here()
-	var fine := 1.0 if zone and not Quality.sparse() else 0.5
-	view.size = Vector2i(roundi(m.w * fine), roundi(m.h * fine))
+	var outer: float = zone.ground.get("outer", 0.0) if zone else 0.0
+	var fine: float = zone.ground.get("fine", 1.0) if zone and not Quality.sparse() else 0.5
+	view.size = Vector2i(roundi((m.w + 2 * outer) * fine), roundi((m.h + 2 * outer) * fine))
 	view.disable_3d = true
 	view.render_target_update_mode = SubViewport.UPDATE_ONCE
 	var face := Node2D.new()
@@ -45,6 +46,7 @@ static func _draw_into(host: Node, m: Dictionary, extra: Callable, out: ImageTex
 		var x := Pen.new()
 		x.paint_on(face)
 		x.stretch(fine, fine)
+		x.shift(outer, outer)
 		if not zone:
 			ground(x, m)
 		extra.call(x)
@@ -64,18 +66,25 @@ static func _draw_into(host: Node, m: Dictionary, extra: Callable, out: ImageTex
 static func _earth(m: Dictionary, zone: Dictionary, size: Vector2) -> ColorRect:
 	var how: Dictionary = zone.ground
 	var pools := Scenery.pools(m, zone)
+	var ways := Scenery.ways(m)
+	var shut: Array = m.blocks if m.has("blocks") else m.houses
+	var plots: Array = zone.get("plots", [])
 	var paint := ShaderMaterial.new()
 	paint.shader = load("res://scenes/scenery/ground.gdshader")
 	var spots := func(list: Array) -> PackedVector2Array: return PackedVector2Array(list.map(func(o: Dictionary) -> Vector2: return Vector2(o.x, o.y)))
 	var say := {
-		whole = Vector2(m.w, m.h), wide = how.wide, ragged = how.ragged, plaza = how.plaza,
-		road = spots.call(m.road.slice(0, 16)), roads = mini(m.road.size(), 16),
-		camps = spots.call(m.camps.slice(0, 16)), camp_count = mini(m.camps.size(), 16),
-		houses = PackedVector4Array(m.houses.slice(0, 48).map(func(h: Dictionary) -> Vector4: return Vector4(h.x, h.y, h.w / 2, h.h / 2))),
-		turned = PackedFloat32Array(m.houses.slice(0, 48).map(func(h: Dictionary) -> float: return h.rot)), house_count = mini(m.houses.size(), 48),
+		whole = Vector2(m.w, m.h), outer = how.get("outer", 0.0), paving = how.get("paving", 1.0), wide = how.wide, ragged = how.ragged, plaza = how.plaza,
+		road = spots.call(ways[0].slice(0, 16)), roads = mini(ways[0].size(), 16),
+		track = spots.call(ways[1].slice(0, 16)), tracks = mini(ways[1].size(), 16),
+		camps = spots.call(m.camps.slice(0, 16)), camp_count = mini(m.camps.size(), 16) if how.plaza else 0,
+		houses = PackedVector4Array(shut.slice(0, 48).map(func(h: Dictionary) -> Vector4: return Vector4(h.x, h.y, h.w / 2, h.h / 2))),
+		turned = PackedFloat32Array(shut.slice(0, 48).map(func(h: Dictionary) -> float: return h.get("rot", 0.0))), house_count = mini(shut.size(), 48),
+		under = how.get("under", 0.0),
+		plots = PackedVector4Array(plots.map(func(p: Dictionary) -> Vector4: return Vector4(p.at[0], p.at[1], p.at[2], p.at[3]))),
+		rows = PackedVector4Array(plots.map(func(p: Dictionary) -> Vector4: return Vector4(p.lean, p.apart, float(p.straw), 0))), plot_count = plots.size(),
 		pools = PackedVector4Array(pools), pool_count = pools.size(),
 	}
-	for hue: Array in [["earth", how.earth[0]], ["burnt", how.earth[1]], ["dusty", how.earth[2]], ["turf", how.turf], ["way", how.road], ["cobble", how.cobble], ["gap", how.gap], ["puddle", how.puddle]]:
+	for hue: Array in [["earth", how.earth[0]], ["burnt", how.earth[1]], ["dusty", how.earth[2]], ["turf", how.turf], ["way", how.road], ["cobble", how.cobble], ["gap", how.gap], ["puddle", how.puddle], ["beyond", how.get("beyond", "#0d0908")], ["ploughed", how.get("ploughed", "#000000")], ["straw", how.get("straw", "#000000")]]:
 		var c := Color(hue[1])
 		say[hue[0]] = Vector3(c.r, c.g, c.b)
 	for k: String in say:

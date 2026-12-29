@@ -62,7 +62,15 @@ on the ground, for those are drawn over it. On Low there is less than half of it
 The table's `things` are larger models (dead trees, fallen walls, rubble, wheels, thorns). What looks solid stands only
 where nobody can walk, on closed ground and past the sides; `tools/godot-check/scenes/things.gd` checks it. They are
 drawn with the goblins' props (`goblin_props.gd`), each kind in one go; only the tall ones throw shadows, and Low has half
-as many. The tables `furrow2` and `briarhook`, for the road to the goblin town, are written but not in use yet.
+as many.
+
+**The road to the goblin town** (tables `furrow2`, Old Furrow Fields, and `briarhook`, Briarhook Wood) has maps that say
+what ground is closed (`blocks`). `closed.gd` covers every such square, and the land round the place, with what the
+table's `closed` names for its kind: hedges, fences, trees, ruins. Its rules: nothing on open ground, and what is tall
+stands only as near the open ground behind it as its height allows. A table with a `light` is lit its own way; one with a
+`sun` is by daylight, without lantern or fog. `road_marks.gd` draws the travel circles and the ways in and out. The trees
+and bushes are lighter copies of the town's with autumn leaves, made by the bake (`assets/bake/light.mjs`), never
+committed. Check: `tools/godot-check/scenes/road.gd` (once as it is, once with `area=1`), at 640x360 and 840x640.
 
 **The effects of skills** (`scenes/effects/`): a table and small pictures; its own `README.md` says how to add one.
 

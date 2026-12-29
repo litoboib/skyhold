@@ -84,6 +84,7 @@ varying float far;
 #ifdef GROUND
 // A battle's flat ground fills the screen: its light is worked out at the corners of a fine grid, not at every dot.
 uniform vec2 whole; // how large the place is: the grid moves along with the camera and is cut off there
+uniform float outer = 0.0; // so far round it the ground goes on
 varying vec3 spread;
 varying vec3 cast;
 varying float knows;
@@ -105,9 +106,9 @@ void vertex() {
 #endif
 	vec4 w = MODEL_MATRIX * vec4(VERTEX, 1.0);
 #ifdef GROUND
-	w.xz = clamp(w.xz, vec2(0.0), whole);
+	w.xz = clamp(w.xz, vec2(-outer), whole + outer);
 	VERTEX = (inverse(MODEL_MATRIX) * w).xyz;
-	UV = w.xz / whole;
+	UV = (w.xz + outer) / (whole + 2.0 * outer);
 	spread = spread_on(w.xyz, vec3(0.0, 1.0, 0.0));
 	cast = cast_on(w.xyz, vec3(0.0, 1.0, 0.0));
 	knows = known(w.xyz);

@@ -39,7 +39,7 @@ func _init(of: BattleView) -> void:
 		_pen.writing.append(over.get_canvas_item())
 	var m := ShaderMaterial.new()
 	m.shader = load("res://scenes/battle/edges.gdshader")
-	m.set_shader_parameter("day", 1.0 if of.field else 0.0)
+	m.set_shader_parameter("day", 1.0 if of.day else 0.0)
 	_edges.material = m
 	var grid := PlaneMesh.new()
 	grid.size = Vector2.ONE
@@ -135,9 +135,9 @@ func _draw_face() -> void:
 	for c in x.writing:
 		RenderingServer.canvas_item_clear(c)
 	shown.clear()
-	if not _battle.field:
+	if not _battle.day:
 		_shine(x)
-	if R.mode == "raid":
+	if R.mode == "raid" and R.map.theme != "road":
 		for camp: Dictionary in R.map.camps:
 			if not Fray.seen(camp):
 				continue
@@ -255,6 +255,8 @@ func _monster(x: Pen, g: Dictionary, crowd: bool, last: Array[Array]) -> void:
 	else:
 		TrickMarks.over(x, g, p, keg)
 	x.alpha = 0.5 if crowd and not now and not is_same(g, Fray.after()) else 1.0
+	if g.get("denSleeper"):  # (asleep until somebody comes near: field.road.sleep in js/text.js)
+		x.words("Zzz", p.x, p.y - 5, _font, 14 * Fray.writing, Pen.hue("#c7eaff"), 3, Pen.hue("#101520"))
 	if hurt and not boss:
 		_bar(x, p, wide, g.hp / g.max, "#d33")
 	SupportMarks.dots(x, g, p + Vector2(wide / 2, 0), crowd)

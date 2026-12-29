@@ -30,6 +30,8 @@ func step() -> void:
 
 func _draw_all(x: Pen) -> void:
 	var R := Fray.R
+	if R.map.get("theme") == "road":
+		RoadMarks.draw(x, R.map, _battle.time)
 	# First what is the party's own, then over it whatever can hurt them.
 	for f: Dictionary in R.fx:
 		if ClassMarks.underfoot(f) and not f.get("own"):

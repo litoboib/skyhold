@@ -34,6 +34,8 @@ func _init(of: BattleView) -> void:
 	for c: Dictionary in Fray.list(m, "chests"):
 		if Fray.R.get("mist"):
 			_heap(c)
+		elif c.get("bag"):
+			_bag(c)
 		else:
 			_chest(c)
 	_fires = (of.goblins.fires if of.goblins else Fray.list(m, "fires")) + (of.place.fires if of.field else [])
@@ -85,6 +87,19 @@ func _chest(c: Dictionary) -> void:
 	_battle.thing(gold.mesh(), paint, g, Transform3D.IDENTITY, false)
 	g.position = Vector3(c.x * Fray.S, 0, c.y * Fray.S)
 	_chests.append({c = c, node = g, lid = lid, a = 1.0 if c.get("open") else 0.0})
+
+
+# A small bag somebody lost. Taken, it is gone.
+func _bag(c: Dictionary) -> void:
+	var g := Node3D.new()
+	var lid := Node3D.new()
+	add_child(g)
+	g.add_child(lid)
+	var part: Array = Models.parts(Models.at("sack"))[0]
+	var at := Transform3D(Basis(Vector3.UP, 0.5) * Basis.from_scale(Vector3.ONE * 0.42), Vector3.ZERO) * (part[1] as Transform3D)
+	_battle.thing(part[0], Paint.make({picture = part[2], fogged = true, open = true, tint = Vector4(1.5, 1.5, 1.5, 1)}), lid, at)
+	g.position = Vector3(c.x * Fray.S, 0, c.y * Fray.S)
+	_chests.append({c = c, node = g, lid = lid, a = 1.0 if c.get("open") else 0.0, bag = true})
 
 
 # In the Mist: logs, stones and a glimmer. Taken, they fold away below the ground.
@@ -204,7 +219,10 @@ func step(dt: float) -> void:
 		o.node.visible = Fray.seen(o.d)
 	for o in _chests:
 		o.a += ((1.0 if o.c.get("open") else 0.0) - o.a) * minf(1, dt * 5)
-		o.lid.rotation.x = -o.a * 1.9
+		if o.has("bag"):
+			o.lid.scale = Vector3.ONE * maxf(0.001, 1 - o.a)
+		else:
+			o.lid.rotation.x = -o.a * 1.9
 		o.node.visible = Fray.seen(o.c) and _battle.sees(o.node.position, 1.2)
 	if not _fires:
 		return

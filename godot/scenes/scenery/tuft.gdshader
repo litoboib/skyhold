@@ -10,6 +10,7 @@ uniform sampler2D picture : filter_linear_mipmap, repeat_disable;
 uniform float bend = 0.0; // how far the wind moves a tip
 uniform vec4 feet[16]; // who stands near: where, and how wide they are
 uniform int many = 0;
+uniform float dry = 0.0; // how far the green has gone out of it: its colour then is the clump's own
 varying vec3 lit;
 
 void vertex() {
@@ -42,6 +43,7 @@ void vertex() {
 
 void fragment() {
 	vec4 p = texture(picture, UV);
+	p.rgb = mix(p.rgb, vec3(dot(p.rgb, vec3(0.3, 0.6, 0.1)) * 1.5), dry);
 	ALBEDO = on_screen(lit * p.rgb);
 	ALPHA = smoothstep(0.25, 0.65, p.a);
 }
