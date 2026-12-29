@@ -426,7 +426,7 @@ static func near() -> Dictionary:
 			if c.get("open") or d >= reach or not Delve.delve_seen(c):
 				continue
 			reach = d
-			best = {x = c.x, y = c.y, r = one[1], name = t(one[2]), icon = one[3]}
+			best = {x = c.x, y = c.y, r = one[1], name = t("near.road." + c.find if c.get("find") else one[2]), icon = one[3]}
 	return best
 
 

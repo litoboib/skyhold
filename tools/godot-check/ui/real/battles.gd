@@ -196,8 +196,9 @@ func into_town() -> void:
 
 # Someone falls, and the game is killed in the middle of the fight, with no word that it is being closed.
 func cut() -> void:
+	Dice.seed_with("somebody falls")
 	g.Taps.act(g, "enter")
-	await rest(0.2)
+	await game(0.2)
 	for o: RefCounted in g.F.R.gobs:  # (so that someone surely falls)
 		o.atk *= 20
 	var r: RefCounted = g.F.R
@@ -205,6 +206,8 @@ func cut() -> void:
 		if u != r.lead:
 			u.max *= 10000
 			u.hp = u.max
+			# (A healer whom nothing fells and who never runs dry drew every goblin off the leader, once in some 40 times.)
+			u.mp = 0.0
 	var home: Vector2 = g.stage.page.hands.stick.global_position + g.stage.page.hands.stick.home_rect().get_center()
 	touch(home, true, 1)
 	slide(home + Vector2(0, -40), Vector2(0, -40), 1)

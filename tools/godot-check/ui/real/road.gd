@@ -152,6 +152,19 @@ func home() -> void:
 	await shot("the circle")
 	g.F.R.haul += 7
 	var had: float = S().manaCrystals
+	var named: Array = g.F.R.map.chests.map(func(c: Dictionary) -> String: return "near.road." + c.find)
+	ok("every find has a name of its own %s" % [named], not named.is_empty() and named.all(func(k: String) -> bool: return T.t(k) != k and T.t(k) != T.t("near.chest")))
+	var was_at := [g.F.R.lead.x, g.F.R.lead.y]
+	var c: Dictionary = g.F.R.map.chests[0]
+	g.F.R.lead.x = c.x
+	g.F.R.lead.y = c.y + 50
+	for i in 3:
+		g.F.R.fog.vis.fill(1)
+		g.F.R.fog.seen.fill(1)
+	var by: Dictionary = g.fights.Hud.near() if g.fights.get("Hud") else {}
+	ok("and is called by it when they stand near", by.get("name") == T.t("near.road." + c.find))
+	g.F.R.lead.x = was_at[0]
+	g.F.R.lead.y = was_at[1]
 	await press(T.t("field.road.home"))
 	await rest(0.6)
 	ok("home, with what they found", g.F.R == null and g.fights.dark == null and g.stage.shown[0] in ["street", "town"] and S().manaCrystals > had)
