@@ -395,6 +395,25 @@ static func road_upgrade() -> void:
 	s.version = 2.0
 
 
+## The battle of a saved walk, or null when it is missing or damaged.
+static func _whole(run: Dictionary) -> F.Battle:
+	if not run.get("battle") is Dictionary or not TripSave._sound(run.battle, {}):
+		return null
+	var got: Variant = TripSave.unpack(run.battle)
+	var r: F.Battle = got if got is F.Battle else null
+	if not r:
+		return null
+	var placed: bool = r.roadTown or (r.road is Dictionary and r.road.get("seed") is float and r.road.get("i") is float)
+	var all: Array = r.units + r.gobs
+	if (
+		placed and r.units and all.all(TripSave._at) and r.units.all(func(u: F.Body) -> bool: return u.c.get("name") is String)
+		and run.get("seen") is String and run.get("freed") is Array and run.get("open") is Array
+	):
+		return r
+	r.clear()
+	return null
+
+
 ## The walk in the save goes on where it stood, whatever the setting is now. False: there is none, or a battle is on.
 static func road_resume() -> bool:
 	var S := State.S
@@ -402,8 +421,13 @@ static func road_resume() -> bool:
 		return false
 	_wire()
 	road_upgrade()
-	var run: Dictionary = S.road.run
-	var r: F.Battle = TripSave.unpack(run.battle)
+	var run: Dictionary = S.road.run if S.road.run is Dictionary else {}
+	var r := _whole(run)
+	if not r:
+		# (Damaged: the walk is over with nothing for it, and nobody dies of that.)
+		S.road.erase("run")
+		State.save()
+		return false
 	if r.road:
 		# Finish an old strip on its own ground, with any fight that is on.
 		r.road.i = minf(_last(), r.road.i)
@@ -415,11 +439,11 @@ static func road_resume() -> bool:
 	if r.road:
 		layout = r.road.layout if r.road.get("layout") else "test"
 	var map := RoadLand.road_land(int(r.road.seed), int(r.road.i), layout) if r.road else RaidMap.level_map(1)
-	if run.start:
+	if run.get("start"):
 		map.start = run.start
-	for j in map.camps.size():
+	for j in mini(map.camps.size(), run.freed.size()):
 		map.camps[j].freed = run.freed[j]
-	for j in map.chests.size():
+	for j in mini(map.chests.size(), run.open.size()):
 		map.chests[j].open = run.open[j]
 	var standing := []
 	for u in r.units:
@@ -440,6 +464,7 @@ static func road_resume() -> bool:
 	fog.cols = ceili(r.w / DelveWalk.DCELL)
 	fog.rows = ceili(r.h / DelveWalk.DCELL)
 	fog.seen = Marshalls.base64_to_raw(run.seen)
+	fog.seen.resize(fog.cols * fog.rows)
 	fog.vis.resize(fog.seen.size())
 	r.fog = fog
 	Link.leave_jobs.call(standing)
