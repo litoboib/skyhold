@@ -39,13 +39,14 @@ const LEAVES = {
     all: true, // (its pale blossoms too: it is late in the year)
     lumps: 0.34, // (no ball: so far in and out)
     core: 70,
+    page: 256, // (never large in view)
     wood: 0,
     size: 0.46,
     leaf: ['#7a4a22', '#96602a', '#ae7c34', '#c09444', '#8a7a34', '#a0562a'],
   },
   'tree-cypress': { turned: ['#1f2410', '#5d5c26', '#a89244'] },
 };
-const PAGE = 512; // (one half of a leafy one's picture; the other holds four clusters of leaves)
+const PAGE = 512; // (one half of a leafy one's picture, if its `page` says nothing else; the other holds four clusters of leaves)
 const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
 const greenness = (r, g, b) =>
   Math.max(0, Math.min(1, ((g - Math.max(r * 0.98, b)) / (g + 8)) * 9));
@@ -62,9 +63,9 @@ function dice(seed) {
 }
 
 // Four clusters of leaves on nothing, as a picture.
-async function clusters(colors) {
+async function clusters(colors, page) {
   const roll = dice(77),
-    half = PAGE / 2;
+    half = page / 2;
   let out = '';
   for (let k = 0; k < 4; k++)
     for (let i = 0; i < 88; i++) {
@@ -83,7 +84,7 @@ async function clusters(colors) {
     }
   return sharp(
     Buffer.from(
-      `<svg xmlns="http://www.w3.org/2000/svg" width="${PAGE}" height="${PAGE}">${out}</svg>`,
+      `<svg xmlns="http://www.w3.org/2000/svg" width="${page}" height="${page}">${out}</svg>`,
     ),
   )
     .ensureAlpha()
@@ -92,8 +93,9 @@ async function clusters(colors) {
 }
 
 async function turn(pic, leaves) {
+  const page = leaves.page || PAGE;
   const { data, info } = await sharp(pic.getImage())
-      .resize(PAGE, PAGE, { fit: 'fill' })
+      .resize(page, page, { fit: 'fill' })
       .removeAlpha()
       .raw()
       .toBuffer({ resolveWithObject: true }),
@@ -116,24 +118,24 @@ async function turn(pic, leaves) {
     pic.setImage(await sharp(data, { raw: info }).png().toBuffer()).setMimeType('image/png');
     return was;
   }
-  const own = await clusters(leaves.leaf),
-    both = Buffer.alloc(PAGE * PAGE * 8);
-  for (let y = 0; y < PAGE; y++)
-    for (let x = 0; x < PAGE; x++) {
-      const i = (y * PAGE + x) * 3,
-        o = (y * PAGE + x) * 4,
-        to = y * PAGE * 8;
+  const own = await clusters(leaves.leaf, page),
+    both = Buffer.alloc(page * page * 8);
+  for (let y = 0; y < page; y++)
+    for (let x = 0; x < page; x++) {
+      const i = (y * page + x) * 3,
+        o = (y * page + x) * 4,
+        to = y * page * 8;
       for (let j = 0; j < 3; j++) {
         both[to + x * 4 + j] = data[i + j];
         // (Between the leaves their own colour goes on, or a pale edge would show from afar.)
-        both[to + (PAGE + x) * 4 + j] = own[o + 3] > 8 ? own[o + j] : mid[j] * 0.8;
+        both[to + (page + x) * 4 + j] = own[o + 3] > 8 ? own[o + j] : mid[j] * 0.8;
       }
       both[to + x * 4 + 3] = 255;
-      both[to + (PAGE + x) * 4 + 3] = own[o + 3];
+      both[to + (page + x) * 4 + 3] = own[o + 3];
     }
   pic
     .setImage(
-      await sharp(both, { raw: { width: PAGE * 2, height: PAGE, channels: 4 } })
+      await sharp(both, { raw: { width: page * 2, height: page, channels: 4 } })
         .png()
         .toBuffer(),
     )
@@ -151,7 +153,8 @@ const unit = a => a.map(v => v / (Math.hypot(...a) || 1));
 
 // Leaves over what is green in the picture `was`; the corners of both, the core and the clusters, end in one mesh.
 function leafy(doc, prim, leaves, was) {
-  const roll = dice(415),
+  const page = leaves.page || PAGE,
+    roll = dice(415),
     pos = prim.getAttribute('POSITION'),
     uv = prim.getAttribute('TEXCOORD_0'),
     all = Array.from(prim.getIndices().getArray()),
@@ -162,8 +165,8 @@ function leafy(doc, prim, leaves, was) {
       mid = t
         .map(v => uv.getElement(v, []))
         .reduce((a, b) => [a[0] + b[0] / 3, a[1] + b[1] / 3], [0, 0]),
-      dot = v => Math.min(PAGE - 1, Math.floor((v - Math.floor(v)) * PAGE)),
-      o = (dot(mid[1]) * PAGE + dot(mid[0])) * 3;
+      dot = v => Math.min(page - 1, Math.floor((v - Math.floor(v)) * page)),
+      o = (dot(mid[1]) * page + dot(mid[0])) * 3;
     faces[!leaves.wood || greenness(was[o], was[o + 1], was[o + 2]) > 0.3 ? 'core' : 'wood'].push(
       ...t,
     );
