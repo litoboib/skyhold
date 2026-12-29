@@ -134,10 +134,9 @@ func open_late() -> void:
 func _lay() -> void:
 	for l: Dictionary in _r.loot:
 		if l.get("gear"):
-			# (Its name lies a little to the side, and l is where it lies.)
-			view.over.loot.gear({x = l.x - 16, y = l.y - 8}, Inv.grade_name(l.gear))
+			view.over.loot.lies(l, 0, Inv.grade_name(l.gear))
 		else:
-			view.over.loot.drop(l, l.n)
+			view.over.loot.lies(l, l.n)
 
 
 func _drop() -> void:
