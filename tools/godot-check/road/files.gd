@@ -268,6 +268,39 @@ func test_one_falls_on_the_way() -> void:
 		check("and stay so", reopen() == [] and graves(n) == 1 and not names().has(n) and F.R.units.size() == party - 1)
 
 
+## A death on the road is a death in a dungeon: friends mourn, and one time in four some of the gear is found. (Whether the
+## game was closed in between makes no difference: the second half of them are opened again before they go home.)
+func test_who_falls_is_mourned() -> void:
+	var found_gear := [0, 0]
+	var mourned := [0, 0]
+	for i in 80:
+		var again: int = i / 40
+		wipe()
+		close()
+		found()
+		var a: String = St.S.champs[0].name
+		var b: String = St.S.champs.back().name
+		var pair := [a, b]
+		pair.sort()
+		St.S.rel = {"|".join(pair): 40.0}
+		var stash: int = St.S.get("stash", []).size()
+		Road.road_set_out()
+		for u in F.R.units:
+			if u.name == b:
+				u.hp = 0.0
+				u.dead = true
+		steps(1)
+		if again:
+			reopen()
+		at(F.R.map.circle)
+		calm()
+		Road.road_travel(true)
+		mourned[again] += int(St.champion(a).get("grief") != null and St.champion(a).grief.n == b and graves(b) == 1)
+		found_gear[again] += int(St.S.get("stash", []).size() > stash)
+	check("friends mourn who fell on the road: %s of 40 and 40" % [mourned], mourned == [40, 40])
+	check("one time in four some gear is found: %s of 40 and 40" % [found_gear], found_gear.all(func(n: int) -> bool: return n > 2 and n < 20))
+
+
 ## What fell last is on the disk before the next step.
 func test_a_kill_is_saved_at_once() -> void:
 	found()
@@ -306,10 +339,10 @@ func test_everybody_falls() -> void:
 	fight()
 	F.R.haul = 9.0
 	F.R.gear = [Inventory.new_item(1)]
+	F.R.gear[0].n = "Carried"
 	St.save()
 	var older := files()
 	var before := money()
-	var stash: int = St.S.get("stash", []).size()
 	for u in F.R.units:
 		RaidHits.raid_hurt_unit(u, 99999.0, F.R.gobs[0])
 		for i in 100:
@@ -317,10 +350,13 @@ func test_everybody_falls() -> void:
 				RaidHits.raid_hurt_unit(u, 99999.0, F.R.gobs[0])
 	RaidFight.raid_step(0.05)
 	check("the party is lost", F.R.over and F.R.result and St.S.champs.is_empty())
+	# (Some of what they wore may be found; never what they carried from the road.)
+	var stash := JSON.stringify(St.S.get("stash", []))
+	check("what they carried is lost", not stash.contains("Carried"))
 	for i in 2:
 		reopen()
 		check("opened again there is no walk, and nothing was paid", (
-			F.R == null and not St.S.road.has("run") and money() == before and St.S.get("stash", []).size() == stash and St.S.champs.is_empty()
+			F.R == null and not St.S.road.has("run") and money() == before and JSON.stringify(St.S.get("stash", [])) == stash and St.S.champs.is_empty()
 		))
 	put_back(older)
 	reopen()

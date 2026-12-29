@@ -128,4 +128,35 @@ module.exports = {
       }),
     );
   },
+  'who falls on the road is mourned, and one time in four some of their gear is found':
+    async () => {
+      const [grieving, found, times] = await trial(() => {
+        const times = 60;
+        let grieving = 0,
+          found = 0;
+        for (let j = 0; j < times; j++) {
+          const [a, b] = S.champs,
+            left = R.units.find(u => u.name === a.name),
+            dead = R.units.find(u => u.name === b.name);
+          S.rel = { [[a.name, b.name].sort().join('|')]: 40 };
+          if (relV(a.name, b.name) < 30) throw Error('not friends');
+          delete a.grief;
+          const stock = S.stash?.length || 0;
+          dead.hp = 0;
+          dead.dead = true;
+          R.lead = left;
+          Object.assign(left, R.map.circle);
+          if (!roadTravel(true)) throw Error('home');
+          if (allC().includes(b)) throw Error('not buried');
+          if (a.grief?.n === b.name) grieving++;
+          if ((S.stash?.length || 0) > stock) found++;
+          // (Another in their place, with the same clothes.)
+          S.champs = [a, Object.assign(structuredClone(b), { name: 'Walker' + j })];
+          if (!roadSetOut()) throw Error('gate');
+        }
+        return [grieving, found, times];
+      });
+      eq(grieving, times);
+      ok(found > 5 && found < 27, 'gear found ' + found + ' times of ' + times);
+    },
 };

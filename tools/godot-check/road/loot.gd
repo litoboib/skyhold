@@ -8,6 +8,7 @@ const State := preload("res://rules/core/state.gd")
 const Clock := preload("res://rules/core/clock.gd")
 const Hooks := preload("res://rules/core/hooks.gd")
 const Inventory := preload("res://rules/core/inventory.gd")
+const Burial := preload("res://rules/battle/burial.gd")
 const JoinTown := preload("res://rules/battle/jointown.gd")
 const Link := preload("res://rules/battle/townlink.gd")
 const Raid := preload("res://rules/battle/raid.gd")
@@ -126,7 +127,11 @@ func deeds(seed_: int) -> void:
 			out.append({what = "dice", k = k, chance = chance, n = 1500, crystals = F.R.haul - had, got = got})
 	F.R.haul = 6.0
 	F.R.gear = [Inventory.new_item(1)]
-	note("laden")
+	F.R.gear[0].n = "Carried"
+	var worn := []
+	for c: Dictionary in State.S.champs:
+		worn.append_array(Burial.worn(c).map(func(it: Dictionary) -> String: return it.n))
+	note("laden", {worn = worn})
 	for u in F.R.units:
 		u.dead = true
 	RaidFight.raid_step(0.02)
