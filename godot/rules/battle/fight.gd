@@ -103,6 +103,7 @@ class Body:
 	var tether: Variant = null
 	var led := false  # walked about by the player in this fight
 	var fights: Body = null
+	var hunt: Body = null  ## the shooter they go after off their leash (delve.gd)
 	var foughtAt := -9.0
 	var notice := 0.0
 	var pressed := false
@@ -204,6 +205,7 @@ class Body:
 		out = null
 		wary = null
 		fights = null
+		hunt = null
 		tgt = null
 		threat = {}
 		lastHit = null
