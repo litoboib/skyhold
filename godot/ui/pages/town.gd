@@ -5,6 +5,7 @@
 #   folk: [ { k, x, y, c, found, on, name } ],
 #   panel: { title, left: on the left side, parts, go: [ taps ], after: [ parts ] } (look/parts.gd),
 #   foot: { weather, words, walk } or build: [ { k, t, pic, on, dim } ],
+#   road: { x, y, t } the gate the goblin road begins at,
 #   tale: { title, lines, next }: someone speaks,
 #   find: { list: [ [key, name] ], at, go: { t, off } }, line: [ [x, y] ] the way there, goal: [x, y], here: [x, y] }
 # Asks "pin" { k }, "act" { k } (as js/map.js act()), "build" { k }, "find" { v }, "find_go", "tale", and what the panel asks.
@@ -97,6 +98,12 @@ func sheet() -> Control:
 		s.add_child(way)
 	for p: Dictionary in state.pins:
 		s.add_child(pin(p, k))
+	if state.get("road"):
+		var gate := K.button(state.road.t, asks("act", {k = "road"}), {fill = false, wrap = false, size = 13, low = 45})
+		s.add_child(gate)
+		gate.reset_size()
+		# (On the street before the gate: at the gate itself, by the map's edge, the list of landmarks lies over it.)
+		gate.position = Vector2(state.road.x, state.road.y - 66) * k - gate.size / 2
 	for f: Dictionary in state.get("folk", []):
 		var b := K.button("", asks("pin", {k = f.k}), {kind = "bare", fill = false, name = f.name})
 		s.add_child(b)

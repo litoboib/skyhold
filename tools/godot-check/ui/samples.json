@@ -20375,5 +20375,61 @@
    "button": "Start a new town",
    "parts": []
   }
+ },
+ {
+  "name": "the road to the goblin town",
+  "page": "road",
+  "state": {
+   "gate": "South Gate",
+   "title": "Road to the goblin town",
+   "stops": [
+    {
+     "i": 0,
+     "name": "Old Furrow Fields",
+     "state": "reached",
+     "say": "Travel",
+     "jump": true
+    },
+    {
+     "i": 1,
+     "name": "Briarhook Wood",
+     "state": "here",
+     "say": "Here"
+    },
+    {
+     "i": 2,
+     "name": "Unknown",
+     "state": "unknown",
+     "say": ""
+    }
+   ],
+   "line": "Choose a lit circle to travel there, or set out on foot.",
+   "go": [
+    {
+     "t": "Walk to circle",
+     "what": "walk",
+     "with": {
+      "circle": true,
+      "east": false
+     }
+    },
+    {
+     "t": "West trail",
+     "what": "walk",
+     "with": {
+      "circle": false,
+      "east": false
+     }
+    },
+    {
+     "t": "Den track",
+     "what": "walk",
+     "with": {
+      "circle": false,
+      "east": true
+     }
+    }
+   ]
+  }
  }
 ]

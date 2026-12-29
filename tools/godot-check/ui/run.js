@@ -237,6 +237,8 @@ function phone(file, number, arch = 'arm64-v8a') {
       presets,
       put(
         was[1],
+        // (Only a trial has the goblin road.)
+        [/^platform="Android"$/m, 'platform="Android"\ncustom_features="goblin_road"'],
         [/^version\/code=.*$/m, `version/code=${number}`],
         [/^version\/name=.*$/m, `version/name="0.${number}"`],
         [/^architectures\/arm64-v8a=.*$/m, `architectures/arm64-v8a=${arch === 'arm64-v8a'}`],

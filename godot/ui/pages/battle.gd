@@ -9,9 +9,10 @@
 #   foe: as battle/foe.gd, wheel: as battle/wheel.gd (none: nobody is played),
 #   bar: [ { k, t, on, off, look: "go" "stop", right, name } ], speeds: the speed now (a town's defense only),
 #   brief: { text, hint, button } before a defense, find: as battle/find.gd, again: a find was put aside,
-#   near: { icon, verb, name, talk } what stands close by }
+#   near: { icon, verb, name, talk } what stands close by, ways: [ { k, t, look } ] on the goblin road }
 # Asks what touch/fingers.gd, wheel.gd, find.gd and map.gd ask, and: "pick" { i } (a champion was tapped), "bar" { k },
-#   "speed" { x }, "map" { open }, "near", "foe_close", "brief", "again".
+#   "speed" { x }, "map" { open }, "near", "foe_close", "brief", "again",
+#   "way" { k }.
 extends "res://ui/page.gd"
 
 const Fingers := preload("res://ui/touch/fingers.gd")
@@ -39,6 +40,7 @@ var seats := {}  # whose small portrait stands where: { of: their names, mine: w
 var find: Find
 var again: Button
 var near: Button
+var ways: HFlowContainer
 var brief: PanelContainer
 var sheet: Sheet
 var waiting := false
@@ -117,6 +119,10 @@ func build() -> void:
 	wheel.asked.connect(ask)
 	hands.add_child(wheel)
 	wheel.fit(size)
+	ways = K.flow([], 5)
+	ways.alignment = FlowContainer.ALIGNMENT_END
+	hands.add_child(ways)
+	relay(ways)
 	bar = K.row([], 5)
 	bar.add_child(K.gap())
 	faces = K.row([], 4)
@@ -374,7 +380,17 @@ func put_news() -> void:
 		near.size = Vector2(64, 64)
 	if d != null:
 		find.put(d, true, size.x < 760 and size.y <= 480)
+	put_ways()
 	lay()
+
+
+func put_ways() -> void:
+	var list: Array = state.get("ways", [])
+	ways.visible = not list.is_empty() and not foe.visible
+	if fresh("ways", list):
+		K.clear(ways)
+		for w: Dictionary in list:
+			ways.add_child(K.button(w.t, asks("way", {k = w.k}), {kind = w.get("look", "btn"), fill = false, size = 13, low = 42}))
 
 
 # Where the panes along the top stand goes by how high the strip is, and by what else is open.
@@ -387,6 +403,10 @@ func lay() -> void:
 		top.position = Vector2(size.x - 8 - top_wide, 8)
 	var under := 14.0 + (top.size.y if top.visible else 34.0)
 	map_button.position = Vector2(size.x - 52, under)
+	if ways.visible:
+		# (Beside the map's button, under the strip; the news comes under them.)
+		ways.size = Vector2(size.x - 58 - rhead(), 0)
+		ways.position = Vector2(rhead(), under + 1)
 	near.position = size - Vector2(64, 64) - (Vector2(12, 74) if not wheel.visible else Vector2(200, 60) if wheel.low else Vector2(225, 195))
 	if map_button.visible and near.position.y < map_button.position.y + 50:
 		near.position.x -= 52
@@ -417,7 +437,7 @@ func lay() -> void:
 		var need := f.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x + 24
 		var wide := minf(most, need)
 		news.size = Vector2(wide, 0)
-		news.position = Vector2(left + (0.0 if job.visible else (size.x - edge - left - wide) / 2), under + (job.size.y + 6 if job.visible else 0.0))
+		news.position = Vector2(left + (0.0 if job.visible else (size.x - edge - left - wide) / 2), under + (job.size.y + 6 if job.visible else ways.size.y + 7 if ways.visible else 0.0))
 	if find.visible:
 		var little := size.x < 760
 		if size.y <= 480:

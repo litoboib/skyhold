@@ -208,7 +208,7 @@ func _begin() -> void:
 	# (What stands last hears a finger first: the game would take it.)
 	get_parent().move_child(speed, -1)
 	get_parent().move_child(self, -1)
-	Prefs.trial_go = ["Speed test: tap here, then enter the goblin town", func() -> void: speed.asked = true]
+	Prefs.trial_go = ["Speed test: tap here, then go out to fight the goblins", func() -> void: speed.asked = true]
 	if ear.all():
 		_open("Play")
 		await _go.pressed
@@ -296,9 +296,10 @@ func _process(_dt: float) -> void:
 			_show()
 		return
 	_note_place()
-	# (Where nothing else is: under the battle's stick; elsewhere over the bar at the bottom, beside the tabs.)
+	# (Where nothing else is: under the battle's stick; in the Mist and elsewhere over the bar at the bottom, beside the tabs.)
 	var e := Screen.edges(get_window())
-	var low := 4 if game.get_child(0).fights.on() else 54
+	var fights: Node = game.get_child(0).fights
+	var low := 4 if fights.on() and not fights.F.R.mist else 54
 	_chip.position = Vector2(e[0] + 92, _page.size.y - e[3] - low - _chip.size.y)
 	if not _page.visible and ear.all().size() != _seen:
 		_show()

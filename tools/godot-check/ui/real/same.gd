@@ -3,7 +3,7 @@
 extends SceneTree
 
 const SKIP := ["battle", "room", "street", "told", "find"]
-const NOT := ["trip", "trip report", "the town has fallen", "settings", "champions, the fallen", "champions, a swap"]  # (the trips are the battle side's; the others were put together by hand)
+const NOT := ["trip", "trip report", "the town has fallen", "the road to the goblin town", "settings", "champions, the fallen", "champions, a swap"]  # (the trips are the battle side's; the others were put together by hand)
 
 # What the samples put otherwise on purpose (samples/*.js), or the page needs more of than was written down.
 const KNOWN := {

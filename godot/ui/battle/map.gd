@@ -5,6 +5,7 @@
 #     and 1: from the top left, row by row), seen, vis, open (floor; none: all of it), divide (where the frost begins),
 #     roads: [ [ [x, y], ... ] ], trees: [ [x, y, size] ], houses: [ [x, y, w, h, turned] ], doors: [ [x, y, upright] ],
 #     chests: [ [x, y] ], places: [ { name, x, y } ], foes: [ [x, y, boss] ], units: [ { x, y, role, lead } ],
+#     blocks: [ [x, y, w, h] ] closed ground, width: of the roads, rings: [ [x, y, a circle to travel by] ],
 #     goal: [x, y], far: the Mist's three ways (near, ... ) or none, words: { woods, frost } }
 extends Control
 
@@ -170,13 +171,19 @@ func draw_ground() -> void:
 	if split:
 		var x := to_sheet(Vector2(split, 0)).x
 		g.draw_rect(Rect2(x, 0, maxf(0, sheet.size.x - x), sheet.size.y), Color("b3bfc6"))
+	for b: Array in map.get("blocks", []):
+		g.draw_rect(Rect2(to_sheet(Vector2(b[0] - b[2] / 2, b[1] - b[3] / 2)), Vector2(b[2], b[3]) * sc), Color("8a7452"))
+	var wide: float = map.get("width", 34.0)
 	for road: Array in map.get("roads", []):
 		var pts := PackedVector2Array()
 		for p: Array in road:
 			pts.append(to_sheet(Vector2(p[0], p[1])))
-			g.draw_circle(pts[-1], 17 * sc, Color("efe4c3"))
+			g.draw_circle(pts[-1], wide / 2 * sc, Color("efe4c3"))
 		if pts.size() > 1:
-			g.draw_polyline(pts, Color("efe4c3"), 34 * sc)
+			g.draw_polyline(pts, Color("efe4c3"), wide * sc)
+	for r: Array in map.get("rings", []):
+		for ring: Array in [[5.0, Color("3a240e")], [3.0, Color("41ffdf") if r[2] else Color("ffe68c")]]:
+			g.draw_circle(to_sheet(Vector2(r[0], r[1])), 7, ring[1], false, ring[0], true)
 	for o: Array in map.get("trees", []):
 		# A small pine, as a mapmaker inks it.
 		var k: float = 24 * o[2] * sc

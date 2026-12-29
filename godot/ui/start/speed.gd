@@ -65,7 +65,7 @@ func _input(e: InputEvent) -> void:
 		_back.pressed.emit()
 
 
-# In a battle in the goblin town that is not over, with nothing lying over it.
+# In a battle in the goblin town, or on the way to it, that is not over, with nothing lying over it.
 func _here() -> bool:
 	return play.fights.on() and play.fights.view != null and not play.F.R.mist and play.F.R.mode == "raid" and not play.F.R.over and play.stage.over == null
 

@@ -8,6 +8,7 @@ const C := preload("res://ui/real/tell.gd")
 const Packs := preload("res://ui/real/packs.gd")
 const Prefs := preload("res://ui/real/prefs.gd")
 const Art := preload("res://ui/art.gd")
+const Roads := preload("res://ui/real/roads.gd")
 const J := preload("res://rules/town/js.gd")
 
 const Tables := preload("res://rules/core/tables.gd")
@@ -68,6 +69,8 @@ static func state(f: Node) -> Dictionary:
 	}
 	if u:
 		out.wheel = wheel(u, f)
+	if R.road and not R.over:
+		out.ways = Roads.ways()
 	if R.mode == "defense":
 		out.speeds = start_speed() if R.brief else R.speed
 	if R.mode == "street" and not R.over:
@@ -189,6 +192,8 @@ static func top() -> Array:
 	var R := F.R
 	if R.mist:
 		return mist_top()
+	if R.road:
+		return Roads.top()
 	var left := R.gobs.size() - R.killed
 	var camps: Array = R.map.get("camps", [])
 	var free := func(list: Array) -> String: return "%d/%d" % [list.filter(func(k: Dictionary) -> bool: return Is.yes(k.get("freed"))).size(), list.size()]
@@ -468,6 +473,8 @@ static func map() -> Dictionary:
 	var xy := func(o: Dictionary) -> Array: return [o.x, o.y]
 	var split: float = m.get("divide", 0.0)
 	var title := t("raid.map.frost" if R.lead and R.lead.x >= split else "raid.map.woods") if split else t("raid.hud.town" if R.mode == "raid" else "raid.hud.level", {level = R.LS})
+	if R.road:
+		title = Roads.top()[0].t
 	var out := {
 		title = title, w = m.w, h = m.h, cols = R.fog.cols, rows = R.fog.rows, seen = bits(R.fog.seen), vis = bits(R.fog.vis),
 		open = bits(m.grid) if m.has("rooms") and m.has("grid") else "", divide = split,
@@ -481,6 +488,11 @@ static func map() -> Dictionary:
 		units = R.units.filter(func(u: F.Body) -> bool: return not u.dead).map(func(u: F.Body) -> Dictionary: return {x = u.x, y = u.y, role = u.c.role, lead = u == R.lead}),
 		words = {woods = t("raid.map.woods"), frost = t("raid.map.frost")},
 	}
+	if R.road:
+		# (Its closed ground, how wide its ways are, and its circle and ways out.)
+		out.width = m.get("width", 100.0)
+		out.blocks = m.get("blocks", []).map(func(b: Dictionary) -> Array: return [b.x, b.y, b.w, b.h])
+		out.rings = [[m.circle.x, m.circle.y, true], [m.exit.x, m.exit.y, Is.yes(m.get("finalCircle"))], [m.entrance.x, m.entrance.y, false]]
 	if R.mist:
 		out.far = Finds.how_far(R)
 		var goal: Variant = R.mist.get("ask")

@@ -25,6 +25,7 @@ const Wild := preload("res://rules/town/wildgate.gd")
 const Wander := preload("res://rules/town/wander.gd")
 const Combat := preload("res://rules/battle/combat.gd")
 const Moments := preload("res://rules/town/moments.gd")
+const Roads := preload("res://ui/real/roads.gd")
 const Places := preload("res://rules/town/townplaces.gd")
 
 const FROM := -65.0  # the map's north-west corner, in the town's units
@@ -103,6 +104,9 @@ static func town() -> Dictionary:
 		one.hp = maxf(0, p.hp) / Town.max_hp(p)
 		one.dim = p.hp <= 0
 	var out := {hud = stores(), pins = pins, folk = folk()}
+	if Roads.on_foot():
+		var p := spot(Roads.door().x, Roads.door().y)
+		out.road = {x = p[0], y = p[1], t = "%s · %s" % [Roads.gate_name(), t("field.road.set")]}
 	var open := panel(Ui.msel)
 	if open:
 		# (It opens on the side of the screen away from its place.)
@@ -395,6 +399,9 @@ static func portal() -> Dictionary:
 	if l == 1:
 		var now := Guild.under_way()
 		after.append(C.box([C.words(t("portal.mist"))] + (now if now else [C.words(t("portal.mistPlan")), C.go([C.tap(t("guild.plan"), "act", {k = "openwild"})])])))
+	if l == 1 and Roads.on_foot():
+		body.append(note(t("field.road.gate")))
+		return sheet(t("bld.portal"), about, body, [], after)
 	return sheet(t("bld.portal"), about, body, [act(way, "enter", team.is_empty() or St.busy or not gone.is_empty())], after)
 
 
