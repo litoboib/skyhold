@@ -1,5 +1,5 @@
-## Where shooters and healers stand while the player walks the leader about in a fight (behind() in fightstand.gd): the two
-## cases of tests/rules/fightstand.test.js, on open ground. Run by stand.js; a line for each "BAD".
+## Where shooters and healers stand while the player walks the leader about in a fight (behind() in fightstand.gd): and
+## the follower who goes after a last archer until the leader walks off (delve.gd): three cases of tests/rules/fightstand.test.js, on open ground. Run by stand.js; a line for each "BAD".
 extends SceneTree
 
 const Clock := preload("res://rules/core/clock.gd")
@@ -32,6 +32,8 @@ func _init() -> void:
 	led()
 	Raid.raid_forget()
 	asleep()
+	Raid.raid_forget()
+	left()
 	Raid.raid_forget()
 	print("%d bad" % bad)
 	quit()
@@ -127,3 +129,29 @@ func asleep() -> void:
 	var at: float = Tables.RAID.aggroR
 	check("one of them would have woken the sleeper: %s" % [free], free.min() >= 0 and free.min() < at)
 	check("and does not: %s" % [kept], kept.min() > at)
+
+
+# An archer shoots at the tank from where nobody who holds can reach it: the fighter who follows goes after it, and
+# drops it as soon as the player walks the tank away.
+func left() -> void:
+	stage("leave")
+	put(tank, 450, 900)
+	put(healer, 480, 956)
+	put(archer, 420, 956)
+	archer.beh = "melee"
+	for u: F.Body in F.R.units:
+		u.cd = 1e6
+	F.R.dir = {x = 0.0, y = -1.0}
+	var g := foe(450, 752, {rng = 150.0})
+	var run := func(secs: float) -> void:
+		for i in roundi(secs / 0.05):
+			RaidFight.raid_step(0.05)
+	run.call(2.0)
+	check("the last archer is gone after", archer.hunt == g)
+	Delve.delve_tap(450, 1500)
+	run.call(0.1)
+	check("the leader walks off: it is dropped", archer.hunt == null)
+	run.call(12.0)
+	check("and they come along (%.0f behind, the tank at %.0f)" % [F.rdist(archer, tank), tank.y], F.rdist(archer, tank) < 130 and tank.y > 1300)
+	run.call(4.0)
+	check("and do not go back", archer.hunt == null and F.rdist(archer, tank) < 130)

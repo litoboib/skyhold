@@ -180,6 +180,67 @@ module.exports = {
     },
   ),
 
+  'only archers left: a follower goes after the one that shoots at the party, off their leash, and comes back; with a goblin still up they hold':
+    fight('hunt', 2, async game => {
+      const r = await game.evaluate(() => {
+        // The player leads the tank, who stands; an archer shoots at him from beyond every reach.
+        const scene = more => {
+          R.gobs = [];
+          R.lead = T;
+          R.dest = null;
+          R.dir = { x: 0, y: -1 };
+          Object.assign(T, { x: 450, y: 1400, home: null, cd: 1e6 });
+          Object.assign(H, { x: 480, y: 1456, cd: 1e6 });
+          Object.assign(A, { x: 420, y: 1456, cd: 0, hunt: null });
+          const g = foe(450, 1252, { rng: 150, hp: 60, max: 60, threat: new Map([[T, 1e6]]) });
+          more?.();
+          let out = 0,
+            lead = 0;
+          run(12, () => {
+            out = Math.max(out, rdist(A, A.tether || A));
+            lead = Math.max(lead, rdist(T, { x: 450, y: 1400 }));
+          });
+          return { dead: !!g.dead, out, lead, back: rdist(A, A.tether || A) };
+        };
+        return {
+          alone: scene(),
+          goblin: scene(() => foe(700, 1400, { threat: new Map([[T, 1e6]]) })),
+          asleep: scene(() => foe(450, 1130, { aggro: false, tgt: null, threat: new Map() })),
+          most: DELVE.leash,
+        };
+      });
+      ok(r.alone.dead, 'the archer is dead');
+      ok(r.alone.lead <= r.most, `the leader stays the player’s: ${r.alone.lead.toFixed(0)}`);
+      ok(r.alone.back < 60, `the follower is back: ${r.alone.back.toFixed(0)}`);
+      for (const k of ['goblin', 'asleep']) {
+        eq(r[k].dead, false, k + ': the archer is let be');
+        ok(r[k].out <= r.most, `${k}: they hold (${r[k].out.toFixed(0)})`);
+      }
+    }),
+
+  'the leader walks off: a follower who was after an archer drops it, comes along and does not go back':
+    fight('leave', 2, async game => {
+      const r = await game.evaluate(() => {
+        R.lead = T;
+        R.dir = { x: 0, y: -1 };
+        Object.assign(T, { x: 450, y: 900, home: null, cd: 1e6 });
+        Object.assign(H, { x: 480, y: 956, cd: 1e6 });
+        Object.assign(A, { x: 420, y: 956, cd: 1e6 });
+        const g = foe(450, 752, { rng: 150, threat: new Map([[T, 1e6]]) });
+        run(2);
+        const hunted = A.hunt === g;
+        delveTap(450, 1500);
+        run(0.1);
+        const dropped = !A.hunt;
+        run(12);
+        const gap = rdist(A, T);
+        run(4);
+        return { hunted, dropped, gap, stays: rdist(A, T), walked: T.y - 900 };
+      });
+      eq([r.hunted, r.dropped], [true, true], 'after the archer, then not');
+      ok(r.walked > 400 && r.gap < 130 && r.stays < 130, `with the leader: ${JSON.stringify(r)}`);
+    }),
+
   // (Among the goblin town's own houses, which are solid: against each side of each of them in
   // turn. Before, they stood still in about half of these, some 10 seconds in.)
   'the leader walked about in a fight, the shooter and the healer fight on from behind the tank':
