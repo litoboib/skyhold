@@ -44,7 +44,8 @@ back until it is called. `Quality.adapts = false` stops Auto from stepping down,
 `tools/godot-check/scenes/troll.gd` (how to run it: its first lines) plays the Granary Troll with OpenGL ES and reads the
 pictures back: no error, no picture of one colour, and no shader first made in the middle of the fight. `yardfire.gd` beside it sets the
 leader down all round the goblin yards' cooking fires: fire, pot and light must show, and walls must still open. `behind.gd`: nothing the party leaves behind may cover the picture as it passes
-under the camera (a crystal's glow did, all blue: `screen()` in battle.gd).
+under the camera (a crystal's glow did, all blue: `screen()` in battle.gd). `firstground.gd`: the ground is there, in its own
+colour, from a battle's first picture (it was black until its painted picture was ready).
 
 **One camera** (`scenes/paint/lens.gd`, today's `CAM3`): how far down it looks, how far off it stands and where a
 champion is in the picture, for the town, battles, the Mist and rooms alike. `Lens.ZOOM`: how far the town's may be
