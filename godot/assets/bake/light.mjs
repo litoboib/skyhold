@@ -27,18 +27,20 @@ const LIGHT = {
 const LEAVES = {
   'tree-square': {
     turned: ['#2e1808', '#6e3c16', '#a86c28'],
-    cards: 260,
+    cards: 230,
     core: 0,
-    wood: 620,
-    size: 0.34,
+    wood: 560,
+    size: 0.33,
     leaf: ['#7a4218', '#9a5a20', '#b57428', '#c98c34', '#d9a648', '#a4501c'],
   },
   'flower-bush': {
-    turned: ['#33200f', '#7d5226', '#a87e3c'],
-    cards: 74,
-    core: 110,
+    turned: ['#2b1a0b', '#664222', '#946428'],
+    cards: 84,
+    all: true, // (its pale blossoms too: it is late in the year)
+    lumps: 0.34, // (no ball: so far in and out)
+    core: 70,
     wood: 0,
-    size: 0.34,
+    size: 0.46,
     leaf: ['#7a4a22', '#96602a', '#ae7c34', '#c09444', '#8a7a34', '#a0562a'],
   },
   'tree-cypress': { turned: ['#1f2410', '#5d5c26', '#a89244'] },
@@ -65,13 +67,13 @@ async function clusters(colors) {
     half = PAGE / 2;
   let out = '';
   for (let k = 0; k < 4; k++)
-    for (let i = 0; i < 46; i++) {
+    for (let i = 0; i < 88; i++) {
       const way = roll() * 360,
-        far = Math.sqrt(roll()) * half * 0.36,
+        far = Math.sqrt(roll()) * half * 0.4,
         x = (k % 2) * half + half / 2 + Math.cos(way) * far,
         y = (k >> 1) * half + half / 2 + Math.sin(way) * far,
-        size = half * (0.1 + roll() * 0.055),
-        dim = 0.5 + (0.6 * i) / 46,
+        size = half * (0.062 + roll() * 0.034),
+        dim = 0.5 + (0.6 * i) / 88,
         c = rgb(colors[Math.floor(roll() * colors.length)]).map(v =>
           Math.min(255, Math.round(v * dim)),
         );
@@ -97,7 +99,7 @@ async function turn(pic, leaves) {
       .toBuffer({ resolveWithObject: true }),
     [dark, mid, bright] = leaves.turned.map(rgb),
     was = Buffer.from(data),
-    green = i => greenness(was[i], was[i + 1], was[i + 2]),
+    green = i => (leaves.all ? 1 : greenness(was[i], was[i + 1], was[i + 2])),
     greens = [];
   for (let i = 0; i < data.length; i += 3) if (green(i) > 0.5) greens.push(was[i + 1]);
   greens.sort((a, b) => a - b);
@@ -166,6 +168,18 @@ function leafy(doc, prim, leaves, was) {
       ...t,
     );
   }
+  if (leaves.lumps)
+    for (let i = 0; i < pos.getCount(); i++) {
+      const p = P(i),
+        [x, y, z] = unit(p),
+        far =
+          1 +
+          leaves.lumps *
+            (0.6 * Math.sin(x * 3.1 + z * 1.7 + 0.8) +
+              0.5 * Math.sin(z * 4.3 - x * 2.2 + 2.1) +
+              0.3 * Math.sin(y * 5 + x * 5.3));
+      pos.setElement(i, [p[0] * far, p[1] * far, p[2] * far]);
+    }
   // Where the clusters go: by how large each face is, looking out and a little up.
   const sums = [];
   let sum = 0;
@@ -219,7 +233,7 @@ function leafy(doc, prim, leaves, was) {
   ]) {
     if (!want || !faces[what].length) continue;
     prim.getIndices().setArray(new Uint32Array(faces[what]));
-    lighter(prim, want, what === 'wood' ? 0.6 : 0.25);
+    lighter(prim, want, what === 'core' ? 1 : 0.5, what === 'core');
     done.push(...prim.getIndices().getArray());
   }
   prim.getIndices().setArray(new Uint32Array(done));

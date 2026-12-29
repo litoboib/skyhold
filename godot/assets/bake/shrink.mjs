@@ -51,7 +51,7 @@ export const pieces = doc =>
       0,
     );
 
-export function lighter(prim, want, off) {
+export function lighter(prim, want, off, keep = false) {
   const flat = (name, k) => {
       const a = prim.getAttribute(name),
         out = new Float32Array(prim.getAttribute('POSITION').getCount() * k),
@@ -69,7 +69,7 @@ export function lighter(prim, want, off) {
       null,
       Math.max(1, Math.round(want)) * 3,
       off,
-      ['Prune'],
+      keep ? [] : ['Prune'], // (keep: nothing that hangs together may go altogether)
     );
   prim.getIndices().setArray(idx);
 }

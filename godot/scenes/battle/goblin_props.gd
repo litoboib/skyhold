@@ -71,7 +71,13 @@ func more(mesh: Mesh, places: Array[Transform3D], paint: Material, casts: bool) 
 func crowd(mesh: Mesh, places: Array[Transform3D], hues: Array[Color], paint: Material, casts: bool) -> void:
 	var order := range(places.size())
 	var region := func(i: int) -> Vector2i: return Vector2i(floori(places[i].origin.x / REGION), floori(places[i].origin.z / REGION))
-	order.sort_custom(func(a: int, b: int) -> bool: return region.call(a) < region.call(b) or region.call(a) == region.call(b) and a < b)
+	# (Those nearest the camera first, from the south: what they hide is then not painted.)
+	order.sort_custom(func(a: int, b: int) -> bool:
+		var one: Vector2i = region.call(a)
+		var two: Vector2i = region.call(b)
+		if one != two:
+			return one.y > two.y or one.y == two.y and one.x < two.x
+		return places[a].origin.z > places[b].origin.z)
 	var group := Group.new()
 	group.casts = casts
 	for i: int in order:
