@@ -20,6 +20,13 @@ func _init(of: BattleView) -> void:
 	var frost: bool = mist != null and mist.get("region") == "frost"
 	var pic := GroundPaint.picture(of, _m, _floors)
 	_ground(pic)
+	var zone := Zones.here()
+	if zone.has("light"):  # (the road: no town stands round it)
+		_heath(Paint.make({open = true, tint = Paint.tone(zone.ground.beyond)}))
+		of.sky_hue = Color(zone.light.sky[0])
+		if zone.light.has("rim"):
+			of.rim_hue = Color(zone.light.rim[0])
+		return
 	# Dark heath beyond the town's edge, so that the view never ends in a black void.
 	var heath := Shapes.hue(0x26374e if frost else (0x102923 if mist else 0x241c15))
 	_heath(Paint.make({plain = true, tint = Vector4(heath.r, heath.g, heath.b, 1)}))
@@ -39,7 +46,7 @@ func _ground(pic: Texture2D) -> void:
 	p.size = GRID
 	p.subdivide_width = int(GRID.x / STEP) - 1
 	p.subdivide_depth = int(GRID.y / STEP) - 1
-	var paint := Paint.make({picture = pic, fogged = true, ground = true, whole = Vector2(_m.w, _m.h) * Fray.S})
+	var paint := Paint.make({picture = pic, fogged = true, ground = true, whole = Vector2(_m.w, _m.h) * Fray.S, outer = Zones.here().get("ground", {}).get("outer", 0.0) * Fray.S})
 	_grid = _battle.thing(p, paint, self, Transform3D.IDENTITY, false)
 	# (Drawn after what stands on it, which hides much of it.)
 	_grid.sorting_offset = -100

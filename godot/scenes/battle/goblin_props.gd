@@ -8,6 +8,7 @@ extends Node3D
 const POT := Vector2(-0.2, 0.12)  ## a yard's cooking pot
 ## Too low to hide anyone from where they can stand: these do not open before the leader, as walls do.
 const LOW := ["campfire", "loot", "drum"]
+const REGION := 6.0  ## how large the squares are that a crowd is looked through by, in metres
 const TALL := {throne = 2.3, banner = 2.9, drum = 0.9}
 
 var fires: Array
@@ -61,6 +62,26 @@ func more(mesh: Mesh, places: Array[Transform3D], paint: Material, casts: bool) 
 	group.thin = true
 	for at in places:
 		group.add(mesh, at)
+	group.build(self, mesh, paint)
+	_groups.append(group)
+	look_again()
+
+
+## A great many of one mesh, each in its own colour (as light), over the whole place: looked through by regions.
+func crowd(mesh: Mesh, places: Array[Transform3D], hues: Array[Color], paint: Material, casts: bool) -> void:
+	var order := range(places.size())
+	var region := func(i: int) -> Vector2i: return Vector2i(floori(places[i].origin.x / REGION), floori(places[i].origin.z / REGION))
+	order.sort_custom(func(a: int, b: int) -> bool: return region.call(a) < region.call(b) or region.call(a) == region.call(b) and a < b)
+	var group := Group.new()
+	group.casts = casts
+	for i: int in order:
+		group.add(mesh, places[i])
+		group.hues.append(hues[i])
+		if not group.regions or group.regions[-1].key != region.call(i):
+			group.regions.append({key = region.call(i), from = group.places.size() - 1, box = group.boxes[-1]})
+		var last: Dictionary = group.regions[-1]
+		last.to = group.places.size()
+		last.box = (last.box as AABB).merge(group.boxes[-1])
 	group.build(self, mesh, paint)
 	_groups.append(group)
 	look_again()
@@ -198,6 +219,8 @@ class Group:
 	var shade: MultiMesh
 	var casts := true
 	var thin := false
+	var hues: Array[Color] = []  # (of a crowd)
+	var regions: Array[Dictionary] = []
 
 	func add(mesh: Mesh, at: Transform3D) -> void:
 		places.append(at)
@@ -220,6 +243,7 @@ class Group:
 	func _batch(host: Node, bounds: AABB, mesh: Mesh, paint: Material, layer: int) -> MultiMesh:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = not hues.is_empty() and layer == Paint.MAIN
 		mm.mesh = mesh
 		mm.instance_count = places.size()
 		mm.custom_aabb = bounds
@@ -262,7 +286,7 @@ func step(source: Vector3, axis: Vector3, angle: float) -> void:
 	for group in _groups:
 		var seen := 0
 		var shadows := 0
-		for i in range(0, 0 if bare and group.thin else group.places.size(), 2 if group.thin and Quality.sparse() else 1):
+		for i: int in _asked(group, sides):
 			var ball := group.balls[i]
 			if ball.dot(left) > ends.x or ball.dot(right) > ends.y or ball.dot(top) > ends.z or ball.dot(low) > ends.w:
 				continue
@@ -275,6 +299,8 @@ func step(source: Vector3, axis: Vector3, angle: float) -> void:
 			if _inside(group.local, at, _last_view):
 				if group.shown[seen] != i:
 					group.body.set_instance_transform(seen, at)
+					if group.hues:
+						group.body.set_instance_color(seen, group.hues[i])
 					group.shown[seen] = i
 				seen += 1
 			if not _shadows or not group.casts:
@@ -291,6 +317,17 @@ func step(source: Vector3, axis: Vector3, angle: float) -> void:
 			group.body.visible_instance_count = seen
 		if group.shade.visible_instance_count != shadows:
 			group.shade.visible_instance_count = shadows
+
+
+# Which of a group are looked at one by one: of a crowd, those in the regions that touch the view.
+func _asked(group: Group, sides: Array[Plane]) -> Array:
+	if not group.regions:
+		return range(0, 0 if bare and group.thin else group.places.size(), 2 if group.thin and Quality.sparse() else 1)
+	var out := []
+	for r in group.regions:
+		if _inside(r.box, Transform3D.IDENTITY, sides):
+			out.append_array(range(r.from, r.to))
+	return out
 
 
 # Test the original oriented box. A rotated banner or barricade can have a much

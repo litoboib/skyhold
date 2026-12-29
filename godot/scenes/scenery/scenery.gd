@@ -25,6 +25,8 @@ var things_off := false:  ## the same for the larger things
 ## What stands there of the table's `things`, for the checks: {kind, at, stands}: its middle on the map, and where its
 ## model stands.
 var things: Array[Dictionary] = []
+var closed: Closed  ## what stands on closed ground, where the map says what is closed
+var light: Dictionary  ## how the place is lit, if in a way of its own
 var _battle: BattleView
 var _m: Dictionary
 var _zone: Dictionary
@@ -44,12 +46,20 @@ func _init(of: BattleView, zone: Dictionary) -> void:
 	_battle = of
 	_m = Fray.R.map
 	_zone = zone
+	light = zone.get("light", {})
 	_pools = pools(_m, zone)
 	var dice := RandomNumberGenerator.new()
 	dice.seed = 8123  # (always the same place)
 	_roll = dice.randf
-	for i in range(1, _m.road.size()):
-		_segments.append(PackedVector2Array([_at(_m.road[i - 1]), _at(_m.road[i])]))
+	for way in ways(_m):
+		for i in range(1, way.size()):
+			_segments.append(PackedVector2Array([_at(way[i - 1]), _at(way[i])]))
+	if _m.has("blocks"):
+		closed = Closed.new(self, _m, zone.closed)
+		closed.build(of.goblins)
+		for b: Dictionary in _m.blocks:
+			if b.kind == "campfire":
+				of.goblins.fires.append({x = b.x, y = b.y, p = 1.0, camp = -1})
 	var homes := GoblinProps._homes(_m.houses)
 	for i: int in _m.houses.size():
 		var h: Dictionary = _m.houses[i]
@@ -65,6 +75,15 @@ func _init(of: BattleView, zone: Dictionary) -> void:
 
 static func _at(o: Dictionary) -> Vector2:
 	return Vector2(o.x, o.y)
+
+
+## The roads of a map: the main one, and another off it if there is one. That to the goblin town goes on past its ends.
+static func ways(m: Dictionary) -> Array[Array]:
+	var out: Array[Array] = [m.road, []]
+	if m.has("blocks"):
+		out[0] = [{x = m.entrance.x, y = m.h + 400.0}] + m.road + [{x = m.exit.x, y = -400.0}]
+		out[1] = m.eastRoad
+	return out
 
 
 ## Where the puddles lie: [x, y, how large, a number of its own]. In the road and round the plazas, where feet and carts
@@ -159,9 +178,13 @@ func _stones() -> void:
 			break
 		var p: Vector2
 		if i % 3:
-			var b := _boxes[int(_roll.call() * _boxes.size())]
-			var line := _round(b.half, _roll.call(), 8 + _roll.call() * 8)
-			p = b.at + (line as Vector2).rotated(b.rot)
+			if closed:
+				var e: Array = closed.edges[int(_roll.call() * closed.edges.size())]
+				p = (e[0] as Vector2).lerp(e[1], _roll.call()) - e[2] * (4 + _roll.call() * 14)
+			else:
+				var b := _boxes[int(_roll.call() * _boxes.size())]
+				var line := _round(b.half, _roll.call(), 8 + _roll.call() * 8)
+				p = b.at + (line as Vector2).rotated(b.rot)
 		else:
 			p = Vector2(-18 + _roll.call() * 32, _roll.call() * _m.h)
 			if _roll.call() < 0.5:
@@ -262,10 +285,11 @@ func _grass() -> void:
 	_tuft = ShaderMaterial.new()
 	_tuft.shader = load("res://scenes/scenery/tuft.gdshader")
 	_tuft.set_shader_parameter("picture", part[2])
+	_tuft.set_shader_parameter("dry", how.get("dry", 0.0))
 	_tuft.render_priority = 1  # (over the ground, under all that is drawn on it)
 	var crowd := Lot.new(self, _cut_down(part[0]), _tuft)
-	var colors: Array = how.colors.map(func(c: String) -> Color: return Color(c).srgb_to_linear())
 	for row: Dictionary in how.rows:
+		var colors: Array = row.get("colors", how.colors).map(func(c: String) -> Color: return Color(c).srgb_to_linear() * row.get("light", 1.0))
 		for line: Array in _lines(row.along):
 			# line: how long it is, and where a spot lies that is so far along it and so far off it.
 			var stretch: float = _roll.call() * 100
@@ -292,6 +316,20 @@ func _lines(along: String) -> Array[Array]:
 				if along == "ruins" and b.kind != "ruin":
 					continue
 				out.append([4 * (b.half.x + b.half.y), func(a: float, far: float) -> Vector2: return b.at + _round(b.half, a, far).rotated(b.rot)])
+		"blocks":  # (where closed ground meets open; below 0: on the closed side)
+			for e: Array in closed.edges:
+				out.append([Closed.SQUARE, func(a: float, far: float) -> Vector2: return (e[0] as Vector2).lerp(e[1], a) + e[2] * far])
+		"open":  # (anywhere)
+			out.append([_m.w * _m.h / 60.0, func(_a: float, _far: float) -> Vector2: return Vector2(_roll.call() * _m.w, _roll.call() * _m.h)])
+		"rows":  # (the stubble of a reaped field)
+			for q: Dictionary in _zone.plots:
+				if not q.straw:
+					continue
+				var n := int(q.at[2] / q.apart)
+				for i in n:
+					out.append([q.at[3], func(a: float, _far: float) -> Vector2:
+						var y: float = a * q.at[3]
+						return Vector2(q.at[0] + fposmod(i * q.apart - y * q.lean, n * q.apart), q.at[1] + y)])
 		"sides":
 			out.append([_m.h, func(a: float, far: float) -> Vector2: return Vector2(far, a * _m.h)])
 			out.append([_m.h, func(a: float, far: float) -> Vector2: return Vector2(_m.w - far, a * _m.h)])

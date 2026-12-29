@@ -18,7 +18,7 @@ static var _shade: ShaderMaterial
 ## roofs: a house's roof colours. dots: points. crisp: the dots of its picture stay sharp. glow: light of its own.
 ## drifts: its picture moves. raw: shown as it is, without the film curve and the haze.
 ## open: no shadow falls on it. fogged: dark where the party has not been. hole: opens before the leader.
-## ground: a battle's flat ground, `whole` its size (with fogged).
+## ground: a battle's flat ground, `whole` its size (with fogged), `outer` how far it goes on round that.
 ## joined: several things in one mesh, each with its picture. casts: it throws its own shadow (also on SHADE).
 ## beside: its picture is this many side by side, and each copy says which is its own.
 ## ghost: see-through, but hides what is behind its own front. skin: a monster's, which takes bone and dye.
@@ -71,7 +71,7 @@ static func make(what: Dictionary) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = _shaders[code]
 	m.set_shader_parameter("tint", what.get("tint", Vector4.ONE))
-	for key: String in ["picture", "panes", "size", "glow", "dye", "bone", "whole"]:
+	for key: String in ["picture", "panes", "size", "glow", "dye", "bone", "whole", "outer"]:
 		if what.get(key):
 			m.set_shader_parameter(key, what[key])
 	for i: int in what.get("joined", []).size():
@@ -86,6 +86,12 @@ static func shade() -> ShaderMaterial:
 		_shade = ShaderMaterial.new()
 		_shade.shader = load("res://scenes/paint/shade.gdshader")
 	return _shade
+
+
+## A colour as the tint of a paint.
+static func tone(hue: String) -> Vector4:
+	var l := Color(hue).srgb_to_linear()
+	return Vector4(l.r, l.g, l.b, 1)
 
 
 ## A colour as light, for the shaders (times k).

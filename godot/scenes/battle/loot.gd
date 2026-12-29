@@ -29,6 +29,12 @@ func leave(at: Dictionary, wait: float) -> void:
 		_put(at, 0, wait, true)
 
 
+## What lay there already as the battle was opened again: crystals, or gear by its name. It does not fall once more.
+func lies(at: Dictionary, n: float, name := "") -> void:
+	_put(at, int(n), -LIE, n <= 0)
+	_heaps[-1].name = name
+
+
 ## A piece of gear a monster left, by its name.
 func gear(at: Dictionary, name: String, wait := 0.0) -> void:
 	_put({x = at.x + 16, y = at.y + 8}, 0, wait, true)

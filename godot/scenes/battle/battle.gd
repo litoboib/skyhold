@@ -19,6 +19,7 @@ var camera := Camera3D.new()
 var light: Light
 var town := true  ## open ground, with no halls
 var field := false  ## a town's defense, by day
+var day := false  ## by daylight, without the lantern
 var time := 0.0
 var look := Vector3.INF
 var place: Node3D
@@ -64,6 +65,8 @@ func show_battle(battle: Dictionary) -> void:
 	Paint.night = true
 	var m: Dictionary = battle.map
 	field = battle.mode == "defense"
+	var zone := Zones.here()
+	day = field or zone.get("light", {}).has("sun")
 	town = not m.get("rooms")
 	look = Vector3.INF
 	_seen = null
@@ -73,7 +76,7 @@ func show_battle(battle: Dictionary) -> void:
 	goblins = null
 	# The goblin wall and hall are far apart. Joining their shadows would
 	# submit both even halfway across town.
-	var has_props := GoblinProps.here()
+	var has_props := GoblinProps.here() or not zone.is_empty()
 	_placing = not has_props
 	place = _part(HallsView.new(self) if not town else (FieldView.new(self) if field else RuinedTown.new(self)))
 	_placing = false
@@ -82,7 +85,7 @@ func show_battle(battle: Dictionary) -> void:
 		_still.clear()
 	if has_props:
 		goblins = _part(GoblinProps.new(self))
-	scenery = _part(Scenery.new(self, Zones.here())) if Zones.here() else null
+	scenery = _part(Scenery.new(self, zone)) if zone else null
 	props = _part(BattleProps.new(self))
 	camp = _part(Camp.new(self))
 	marks = _part(FloorMarks.new(self))
@@ -215,26 +218,41 @@ func apart(node: Node3D, box: AABB) -> void:
 	_apart.append({node = node, box = box.grow(2)})
 
 
+# How strong a light is where the place has lights of its own.
+static func _own(zone: Dictionary, what: String, usual: float) -> float:
+	return zone[what][1] if zone else usual
+
+
 # The light of this moment: the party's lantern, the nearest fires they have found, and spells in flight.
 func _light(at: Vector3) -> void:
 	var R := Fray.R
 	var i := 1 if town else 0
-	var back := Color.hex(0x8aa0b8ff) if field else (Color.hex(0x0c0e16ff) if town else Color.hex(0x050406ff))
+	var zone: Dictionary = scenery.light if scenery else {}
+	var back := Color.hex(0x8aa0b8ff) if field else (Color(zone.back) if zone else Color.hex(0x0c0e16ff) if town else Color.hex(0x050406ff))
 	if field:
 		light.sky(back, Paint.light(Color.hex(0xdfe8ffff), 1.5), Paint.light(Color.hex(0x4a3c2cff), 1.5), Paint.light(Color.hex(0xffe6c0ff), 1.8))
 		light.spot(at + Vector3(0, 7, 0), at, Vector3.ZERO, 0.6, 0.5, 1)
 		light.sun(at, Vector3(-6, 14, 6))
+	elif day:
+		var from: Vector3 = zone.from
+		light.sky(Color(zone.back), Paint.light(Color(zone.sky[0]), zone.sky[1]), Paint.light(Color(zone.floor[0]), zone.floor[1]), Paint.light(Color(zone.sun[0]), zone.sun[1]))
+		light.spot(at + Vector3(0, 7, 0), at, Vector3.ZERO, 0.6, 0.5, 1)
+		light.sun(at, from)
+		# (The sun is as good as a lamp very far off.)
+		goblins.step(at + from.normalized() * 400, -from.normalized(), 0.035)
 	else:
-		light.sky(back, Paint.light(sky_hue if town else Color.hex(0x3d4a7aff), HEMI[i]), Paint.light(Color.hex(0x1a0f08ff), HEMI[i]), Vector3.ZERO)
-		light.rim(Vector3(1.5, 6, -6), Paint.light(rim_hue, RIM[i]))
+		light.sky(back, Paint.light(sky_hue if town else Color.hex(0x3d4a7aff), _own(zone, "sky", HEMI[i])), Paint.light(Color(zone.floor[0]) if zone else Color.hex(0x1a0f08ff), _own(zone, "floor", HEMI[i])), Vector3.ZERO)
+		light.rim(Vector3(1.5, 6, -6), Paint.light(rim_hue, _own(zone, "rim", RIM[i])))
 		var source := at + Vector3(-2.5, 7, 3.5)
 		var target := at + Vector3(0, 0, -0.5)
 		const ANGLE := 0.62
-		light.spot(source, target, Paint.light(Color.hex(0xffd8a8ff), SPOT), ANGLE, 0.85, 22)
+		light.spot(source, target, Paint.light(Color(zone.spot[0]) if zone else Color.hex(0xffd8a8ff), _own(zone, "spot", SPOT)), ANGLE, 0.85, 22)
 		if goblins:
 			goblins.step(source, (target - source).normalized(), ANGLE)
 	var lamp_at := at + Vector3(0, 1.7, 0)
 	var bright: float = LAMP * (1 + sin(R.t * 7) * 0.04)
+	if day and not field:
+		bright = 0
 	if camp.visible:
 		lamp_at = camp.lamp()
 		bright *= 1.12 + 0.12 * sin(19 * R.t)
@@ -262,13 +280,13 @@ func _light(at: Vector3) -> void:
 	if field:
 		light.lamp(n, place.at + Vector3(0, 1.2, 0), 9, Paint.light(Color.hex(0xb070ffff), 14 + 4 * sin(R.t * 3)), 1.4)
 		n += 1
-	light.burning(n, field)
+	light.burning(n, day)
 
 
 # The picture every surface reads: red where the party has been, green where they see now.
 func _fog(anew := false) -> void:
 	var R := Fray.R
-	var F: Variant = R.get("fog")
+	var F: Variant = R.get("fog") if not (day and not field) else null
 	if not F:
 		if anew:
 			var im := Image.create_empty(1, 1, false, Image.FORMAT_RG8)
