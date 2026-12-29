@@ -497,12 +497,16 @@ module.exports = {
           setS(load());
           finishLoad();
           out.reload = JSON.stringify(at()) === JSON.stringify(one);
-          const news = () => ledger().news.filter(n => n.line === t('brew.done', { what: POTION.potionS.n })).length, // prettier-ignore
-            before = news();
-          hours(200);
+          // (Counted hour by hour: the Gazette keeps its last 50 lines, and 200 hours can fill it.)
+          const news = () => ledger().news.filter(n => n.line === t('brew.done', { what: POTION.potionS.n })).length; // prettier-ignore
+          out.told = 0;
+          for (let h = 0; h < 200; h++) {
+            const before = news();
+            hours(1);
+            out.told += Math.max(0, news() - before);
+          }
           out.end = [S.res.potionS, plot().brew ?? null, plot().made];
           out.paid = JSON.stringify(at().slice(2)) === JSON.stringify(one.slice(2));
-          out.told = news() - before;
           return out;
         });
         eq(r.works, true, 'an hour of work counts');
