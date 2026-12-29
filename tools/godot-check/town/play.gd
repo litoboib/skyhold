@@ -79,6 +79,8 @@ func _init() -> void:
 					St.S[k] = step.delta[k].duplicate(true) if step.delta[k] is Array or step.delta[k] is Dictionary else step.delta[k]
 				for k: String in step.gone:
 					St.S.erase(k)
+				# (What was given is a copy: a trip under way goes on with these champions, not with the ones before.)
+				_same_trip(St.S.get("mistRun"))
 			to.store_line("{}")
 		else:
 			_was = {}
