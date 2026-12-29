@@ -3,7 +3,8 @@
 # nothing tall hides open ground behind it; a travel circle is faint while shut and bright once open; a sleeper has its
 # "Zzz"; and no view asks more of the phone than the goblin town's busiest.
 #   xvfb-run -a -s "-screen 0 1000x700x24" godot --path godot -s ../tools/godot-check/scenes/road.gd
-#     --resolution 640x360 --audio-driver Dummy --fixed-fps 60 -- size=640x360 [area=1] [shots=<folder>]  (area 1: the Wood)
+#     --resolution 640x360 --audio-driver Dummy --fixed-fps 60 -- size=640x360 [area=1] [lush=0.4] [shots=<folder>]  (area 1: the Wood;
+#     lush: how many bushes stand, Closed.lush)
 extends "../ui/real/battles.gd"
 
 const Road := preload("res://rules/battle/road.gd")
@@ -17,6 +18,7 @@ const CORNERS := 132072
 func play() -> void:
 	Quality.adapts = false
 	Quality._set = "high"
+	Closed.lush = float(asked.get("lush", 1.0))
 	await ready_town(3)
 	Road.on = true
 	Road.road_upgrade()

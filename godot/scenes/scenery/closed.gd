@@ -10,6 +10,11 @@ const DEEPEST := 4  ## closed ground so many squares from any open ground is nev
 const HIDES := 1.0  ## so tall may anything be, in metres, wherever it stands
 const NORTH := 8  ## so many steps of a quarter square north it is asked how far the open ground is
 
+## How many of the bushes stand that grow only for the look of it, in hedges, groups and round trees: 1 is all. Should the
+## road be slow on a phone, this is the number to lower (0.4): bushes cost the most of all that stands here. What closed
+## ground needs so as to look closed stands all the same.
+static var lush := 1.0
+
 var out: Array[Dictionary] = []  ## what stands there: {kind, at, stands, wide, tall, on}
 var squares := {}  ## the closed ones, by [column, row]: their kind
 var edges: Array[Array] = []  ## where closed ground meets open: [from, to, the way out]
@@ -86,6 +91,8 @@ func _hedge(e: Array, how: Dictionary) -> void:
 	if not how:
 		return
 	for i in 5:
+		if lush < 1 and _roll.call() > lush:
+			continue
 		var p: Vector2 = (e[0] as Vector2).lerp(e[1], (i + _roll.call()) / 5)
 		if absf(sin(p.x / 97.0 + sin(p.y / 61.0) * 1.3) * cos(p.y / 113.0 + p.x / 240.0)) > how.gaps:
 			_try(_one(how.kinds), p - e[2] * (16 + _roll.call() * 34), 0.4)
@@ -160,11 +167,11 @@ func _square(at: Vector2i, how: Dictionary, trees: bool) -> void:
 func _beside(kind: Dictionary, how: Dictionary) -> void:
 	var first := out[-1]
 	if kind.has("clump"):
-		for i in roundi(lerpf(kind.clump[0], kind.clump[1], _roll.call())) - 1:
+		for i in roundi((lerpf(kind.clump[0], kind.clump[1], _roll.call()) - 1) * lush):
 			_try(kind, first.at + Vector2.from_angle(_roll.call() * TAU) * first.foot * lerpf(0.8, 1.7, _roll.call()), 0.4)
 	if kind.get("skirt") and how.get("hedge"):
 		var from: float = _roll.call() * TAU
-		for i in roundi(_roll.call() * kind.skirt):
+		for i in roundi(_roll.call() * kind.skirt * lush):
 			_try(_one(how.hedge.kinds), first.at + Vector2.from_angle(from + i * 0.8) * first.foot * lerpf(0.5, 0.8, _roll.call()), 0.2)
 
 

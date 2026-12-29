@@ -58,6 +58,8 @@ static func _draw_into(host: Node, m: Dictionary, extra: Callable, out: ImageTex
 		return
 	var im := view.get_texture().get_image()
 	im.generate_mipmaps()
+	if zone and zone.ground.get("spare"):
+		im.convert(Image.FORMAT_RGB565)  # (two bytes a dot in place of four)
 	out.set_image(im)
 	view.queue_free()
 
@@ -75,7 +77,7 @@ static func _earth(m: Dictionary, zone: Dictionary, size: Vector2) -> ColorRect:
 	paint.shader = load("res://scenes/scenery/ground.gdshader")
 	var spots := func(list: Array) -> PackedVector2Array: return PackedVector2Array(list.map(func(o: Dictionary) -> Vector2: return Vector2(o.x, o.y)))
 	var say := {
-		whole = Vector2(m.w, m.h), outer = how.get("outer", 0.0), paving = how.get("paving", 1.0), wide = how.wide, ragged = how.ragged, plaza = how.plaza,
+		whole = Vector2(m.w, m.h), grain = 1.0 if how.get("spare") else 0.0, outer = how.get("outer", 0.0), paving = how.get("paving", 1.0), wide = how.wide, ragged = how.ragged, plaza = how.plaza,
 		road = spots.call(ways[0].slice(0, 64)), roads = mini(ways[0].size(), 64),
 		track = spots.call(ways[1].slice(0, 64)), tracks = mini(ways[1].size(), 64),
 		camps = spots.call(m.camps.slice(0, 16)), camp_count = mini(m.camps.size(), 16) if how.plaza else 0,

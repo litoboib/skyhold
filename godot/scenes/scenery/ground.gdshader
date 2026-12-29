@@ -4,6 +4,7 @@ shader_type canvas_item;
 render_mode unshaded;
 
 uniform vec2 whole;
+uniform float grain = 0.0; // 1: the picture will be kept in few steps of colour (RGB565): this hides them
 uniform vec2 road[64];
 uniform int roads = 0;
 uniform vec2 track[64]; // another way, off the road
@@ -209,5 +210,6 @@ void fragment() {
 	} else {
 		c = mix(beyond, c, 0.1 + 0.9 * smoothstep(-10.0, 60.0, rim));
 	}
+	c += grain * (dice(FRAGCOORD.xy + 0.5) - 0.5) / vec3(31.0, 63.0, 31.0);
 	COLOR = vec4(c, 1.0);
 }

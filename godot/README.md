@@ -69,7 +69,9 @@ what ground is closed (`blocks`). `closed.gd` covers every such square, and the 
 table's `closed` names for its kind: hedges, fences, trees, ruins. Its rules: nothing on open ground, and what is tall
 stands only as near the open ground behind it as its height allows. Bushes grow together into hedges along the
 edges (`hedge`) and in groups (`clump`), with gaps between. A `meadow` is grass in patches: one small picture says where it
-stands thick, and both the painted ground and the clumps go by it. A table with a `light` is lit its own way; one with a
+stands thick, and both the painted ground and the clumps go by it. With `spare` the painted ground is
+kept in half the memory (`tools/godot-check/scenes/memory.gd` weighs the pictures of each place). Should the road be slow on
+a phone, lower `Closed.lush` (closed.gd, 1): fewer bushes stand, and they cost the most there. A table with a `light` is lit its own way; one with a
 `sun` is by daylight, without lantern or fog. `road_marks.gd` draws the travel circles and the ways in and out. The trees
 and bushes are lighter copies of the town's with autumn leaves, made by the bake (`assets/bake/light.mjs`), never
 committed. Check: `tools/godot-check/scenes/road.gd` (once as it is, once with `area=1`), at 640x360 and 840x640.
