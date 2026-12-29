@@ -49,6 +49,8 @@ const FAULTS = [
   ['files', '', 'road', '\t_fallen()\n\tif home or', '\tif home or'],
   ['walks', '1 first=6 most=1700', 'road', 'if n >= 0 and road_calm()', 'if n >= 0'],
   ['walks', '2 most=1500', 'road', 'const EVERY := 2.0', 'const EVERY := 2.5'],
+  ['files', '', 'road', 'Relationships.grief_for(c.name, 1.0)', 'pass'],
+  ['files', '', 'road', 'Burial.gear_found(c)', 'pass'],
   // What it pays.
   ['loot', '', 'road', 'return pow(trail().crystalFactor, s.trips.n - 1)', 'return 1.0'],
   ['loot', '', 'road', 'was and was.day == day else', 'was else'],

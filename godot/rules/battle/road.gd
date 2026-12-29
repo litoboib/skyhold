@@ -13,6 +13,7 @@ const State := preload("res://rules/core/state.gd")
 const Hooks := preload("res://rules/core/hooks.gd")
 const Text := preload("res://rules/core/text.gd")
 const Inventory := preload("res://rules/core/inventory.gd")
+const Relationships := preload("res://rules/core/relationships.gd")
 const Burial := preload("res://rules/battle/burial.gd")
 const Combat := preload("res://rules/battle/combat.gd")
 const Delve := preload("res://rules/battle/delve.gd")
@@ -171,7 +172,7 @@ static func road_set_out(i := -1) -> bool:
 	return true
 
 
-## Whoever fell on this walk is buried.
+## Whoever fell on this walk is buried and mourned, and some of their gear may be found, as after a dungeon.
 static func _fallen() -> void:
 	var how := {}
 	var dead := []
@@ -179,7 +180,11 @@ static func _fallen() -> void:
 		if u.dead:
 			dead.append(u.c)
 			how[u.name] = u
-	Burial.bury(dead, func(c: Dictionary) -> Dictionary: return Burial.fell_how(F.R, how[c.name]))
+	var now := Burial.bury(dead, func(c: Dictionary) -> Dictionary: return Burial.fell_how(F.R, how[c.name]))
+	for c: Dictionary in now:
+		Burial.gear_found(c)
+	for c: Dictionary in now:
+		Relationships.grief_for(c.name, 1.0)
 
 
 ## What startBattle brings along (js/raid.js): whose road it is, and how those who come from the last area are.

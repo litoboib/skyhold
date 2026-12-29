@@ -102,8 +102,8 @@ const deeds = seed => {
     }
     // The party falls: what it carried is lost, what the finds paid is not.
     R.haul = 6;
-    R.gear = [newItem(1)];
-    note('laden');
+    R.gear = [Object.assign(newItem(1), { n: 'Carried' })];
+    note('laden', { worn: S.champs.flatMap(worn).map(it => it.n) });
     for (const u of R.units) u.dead = true;
     raidStep(0.02);
     note('lost', { over: R.over, result: R.result, left: S.champs.length });
@@ -214,7 +214,9 @@ run(async () => {
         o[i].left === 0 &&
         !o[i].run &&
         o[i].money === o[i - 1].money &&
-        o[i].stash.length === o[i - 1].stash.length
+        // (Some of what they wore may be found, as after a dungeon; nothing of what they carried.)
+        !o[i].stash.includes('Carried') &&
+        o[i].stash.slice(o[i - 1].stash.length).every(n => o[i - 1].worn.includes(n))
       );
     }),
   );
