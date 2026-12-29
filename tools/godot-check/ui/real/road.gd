@@ -102,9 +102,24 @@ func setting() -> void:
 	g.Ui.msel = ""
 	g.draw()
 	await rest(0.3)
+	# (Not in the moment in which the map, just drawn anew, is put back: checks run a hundred times too fast.)
+	while Engine.get_process_frames() <= g.stage.page._placed:
+		await process_frame
 	g.stage.page.view.scroll_vertical = 9999
 	await rest(0.3)
 	await shot("the gate on the map")
+	# (Drawn anew, the map does not jump: a tap in that picture missed.)
+	var stood: int = g.stage.page.view.scroll_vertical
+	var jumped := []
+	g.draw()
+	g.draw()
+	for i in 4:
+		await process_frame
+		if g.stage.page.view.scroll_vertical != stood:
+			jumped.append(g.stage.page.view.scroll_vertical)
+		if i == 0:
+			g.draw()
+	ok("the map stays where it is as it is drawn anew %s" % [jumped if jumped else ""], jumped.is_empty())
 	await press(T.t("field.road.set"))
 	ok("the gate on the map opens the road's map too", g.stage.shown_over[0] == "road")
 	var was: Array = S().champs

@@ -13,6 +13,8 @@ signal asked(what: String, with: Dictionary)
 
 var state := {}
 var built_for := Vector2.ZERO
+var was_at := {}  # where each part that scrolls stood before it was drawn anew: { its name: Vector2i }
+var _placed := 0  # the picture (frame) by which what was drawn last stands where it was
 
 
 ## Shows this. Asked again with other facts it is drawn anew, where it was scrolled to.
@@ -20,8 +22,13 @@ func show_state(to: Dictionary) -> void:
 	state = to
 	built_for = size
 	var at := {}
-	for s in find_children("*", "ScrollContainer", true, false):
-		at[str(s.name)] = Vector2i(s.scroll_horizontal, s.scroll_vertical)
+	if Engine.get_process_frames() < _placed:
+		at = was_at  # (Drawn twice at once: what was drawn just now does not stand where it belongs yet.)
+	else:
+		for s in find_children("*", "ScrollContainer", true, false):
+			at[str(s.name)] = Vector2i(s.scroll_horizontal, s.scroll_vertical)
+	_placed = Engine.get_process_frames() + 2
+	was_at = at
 	K.clear(self)
 	build()
 	for s in find_children("*", "ScrollContainer", true, false):

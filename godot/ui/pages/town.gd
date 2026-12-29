@@ -71,6 +71,9 @@ func where() -> void:
 			var free := view.size.x - (panel_wide() if state.get("panel") else 0.0)
 			var x := free / 2 if not state.get("panel", {}).get("left", false) else view.size.x - free / 2
 			to = Vector2(p.x - x, p.y - view.size.y / 2)
+	# (Drawn anew it stays where it was, at once: a picture from elsewhere flickered, and a tap in it missed.)
+	if was_at.get("Map", Vector2i.ZERO) != Vector2i.ZERO:
+		to = Vector2(was_at.Map)
 	view.scroll_horizontal = int(to.x)
 	view.scroll_vertical = int(to.y)
 	if not view.scroll_ended.is_connected(kept):
@@ -98,12 +101,6 @@ func sheet() -> Control:
 		s.add_child(way)
 	for p: Dictionary in state.pins:
 		s.add_child(pin(p, k))
-	if state.get("road"):
-		var gate := K.button(state.road.t, asks("act", {k = "road"}), {fill = false, wrap = false, size = 13, low = 45})
-		s.add_child(gate)
-		gate.reset_size()
-		# (On the street before the gate: at the gate itself, by the map's edge, the list of landmarks lies over it.)
-		gate.position = Vector2(state.road.x, state.road.y - 66) * k - gate.size / 2
 	for f: Dictionary in state.get("folk", []):
 		var b := K.button("", asks("pin", {k = f.k}), {kind = "bare", fill = false, name = f.name})
 		s.add_child(b)
@@ -119,6 +116,13 @@ func sheet() -> Control:
 			star.set_meta("over", true)
 			b.add_child(star)
 			star.position = Vector2(30, 2)
+	# (Over the people: one who stands there took the tap.)
+	if state.get("road"):
+		var gate := K.button(state.road.t, asks("act", {k = "road"}), {fill = false, wrap = false, size = 13, low = 45})
+		s.add_child(gate)
+		gate.reset_size()
+		# (On the street before the gate: at the gate itself, by the map's edge, the list of landmarks lies over it.)
+		gate.position = Vector2(state.road.x, state.road.y - 66) * k - gate.size / 2
 	return s
 
 
