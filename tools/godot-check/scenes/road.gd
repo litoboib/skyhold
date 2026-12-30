@@ -80,16 +80,17 @@ func look(name: String) -> void:
 		if not t.thin and t.tall > shut.room(t.at, t.foot * 0.5) + 0.01:
 			tall.append([t.kind, t.at.round(), t.tall])
 	ok("%s: nothing tall hides open ground: %s" % [name, tall.slice(0, 4)], tall.is_empty())
-	var watch := shut.out.filter(func(t: Dictionary) -> bool: return t.kind == "goblin-lookout")
+	var watch := shut.out.filter(func(t: Dictionary) -> bool: return t.kind in ["goblin-lookout", "warning-line", "harvest-cart"])
 	var wrong := []
 	for t: Dictionary in watch:
 		var wide: float = t.foot / 0.8
-		if not view.scenery.shut(t.at, Vector2.ONE * wide, 0.0):
+		var low := Array(Models.parts(Models.at(t.kind))[0][0].surface_get_arrays(0)[Mesh.ARRAY_VERTEX]).map(func(v: Vector3) -> Vector3: return t.stands * v)
+		if low.any(func(v: Vector3) -> bool: return v.y < CHEST and not view.scenery.shut(Vector2(v.x, v.z) / Fray.S, Vector2.ZERO, 0.0)):
 			wrong.append(["one can walk into it", t.at])
-		if not R.gobs.any(func(o: RefCounted) -> bool: return Vector2(o.hx, o.hy).distance_to(t.at) < BY):
+		if t.kind == "goblin-lookout" and not R.gobs.any(func(o: RefCounted) -> bool: return Vector2(o.hx, o.hy).distance_to(t.at) < BY):
 			wrong.append(["no band near", t.at])
 		for b: Dictionary in R.map.blocks:
-			if shut._kind(b) == "farm" and Vector2(b.x, b.y).distance_to(t.at) < FARM:
+			if t.kind == "goblin-lookout" and shut._kind(b) == "farm" and Vector2(b.x, b.y).distance_to(t.at) < FARM:
 				wrong.append(["by the farmhouse", t.at])
 		# (The camera looks down at 45 degrees: it hides as much ground behind it as it is tall.)
 		var behind := Rect2(t.at.x - wide - 10, t.at.y - t.tall / Fray.S, wide * 2 + 20, t.tall / Fray.S)
@@ -97,7 +98,15 @@ func look(name: String) -> void:
 			for spot: Variant in [o, o.get("patrol")]:
 				if spot and behind.has_point(Vector2(spot.x, spot.y)):
 					wrong.append(["hides what stands behind it", t.at])
-	ok("%s: %d lookouts, solid, each by its band: %s" % [name, watch.size(), wrong], wrong.is_empty() and watch.size() in range(1, 4))
+	ok("%s: %d things by the goblins' hand, solid, lookouts by their band, hiding nobody: %s" % [name, watch.size(), wrong], wrong.is_empty() and watch.size() in range(2, 5))
+	# The boards over puddles: on a puddle by the road, and lower than the rings and warnings on the floor.
+	var part: Array = Models.parts(Models.at("puddle-planks"))[0]
+	var boards: Array = view.scenery.planks
+	var off := boards.filter(func(b: Dictionary) -> bool:
+		var top: float = (b.stands * (part[0] as Mesh).get_aabb()).end.y
+		var wet: bool = view.scenery._pools.any(func(w: Vector4) -> bool: return w.z > 20 and b.at.distance_to(Vector2(w.x, w.y)) < 1)
+		return top >= view.marks.position.y or not wet or not shut.open(b.at))
+	ok("%s: boards lie flat over %d large puddles: %s" % [name, boards.size(), off], off.is_empty() and boards.size() == 2)
 	var wet := []
 	for gob: RefCounted in R.gobs:
 		for w: Vector4 in view.scenery._pools:

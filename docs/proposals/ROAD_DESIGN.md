@@ -38,16 +38,16 @@ the owner's to decide.
 
 ## 3. Eight props
 
-| Prop                                 | Why                                                           | Made by     |
-| ------------------------------------ | ------------------------------------------------------------- | ----------- |
-| Goblin lookout (in the game)         | Seen from afar over flat fields; says why a band stands there | Blender     |
-| Drag marks and spilled grain, flat   | Leads the eye from the road to the goblins; can be walked on  | Blender     |
-| Rough planks over a puddle, flat     | Gives puddles a use and shows a path that is used             | Blender     |
-| Line of pans and bones between trees | Warns of the den at the fork                                  | Blender     |
-| Tipped harvest cart with sheaves     | Something to walk to at the turn to the farm                  | Blender     |
-| Pot on three sticks, logs to sit on  | The den looks lived in                                        | Blender     |
-| Great hollow oak                     | The one tree in the Wood to remember                          | Meshy/Tripo |
-| Arch of thorn roots                  | Marks the way out of the Wood, toward the goblin town         | Meshy/Tripo |
+| Prop                              | Why                                                           | Made by     |
+| --------------------------------- | ------------------------------------------------------------- | ----------- |
+| Goblin lookout (in the game)      | Seen from afar over flat fields; says why a band stands there | Blender     |
+| Drag marks and spilled grain (in) | Leads the eye from the road to the goblins; can be walked on  | Blender     |
+| Rough planks over puddles (in)    | Gives puddles a use and shows a path that is used             | Blender     |
+| Line of pans and bones (in)       | Warns of the den at the fork                                  | Blender     |
+| Tipped harvest cart, sheaves (in) | Something to walk to at the turn to the farm                  | Blender     |
+| Pot on three sticks (was there)   | The den looks lived in                                        | Blender     |
+| Great hollow oak                  | The one tree in the Wood to remember                          | Meshy/Tripo |
+| Arch of thorn roots               | Marks the way out of the Wood, toward the goblin town         | Meshy/Tripo |
 
 Prompts for the two:
 
@@ -55,6 +55,11 @@ Prompts for the two:
   on one side, dark medieval fantasy, muted browns, game prop, no ground, no leaves, single object."
 - _Arch:_ "Natural archway of twisted thorny briar roots growing from two mounds of earth, wide enough for three people
   side by side, dark medieval fantasy, muted browns, game prop, no ground plane, single object."
+
+**In on 30 December 2026** (`tools/godot-check/design/roadprops.py`): the cart at the turn to the farm, in place of the goods
+cart (1,968 triangles); the drag marks from it across the road to the first band, painted into the ground picture, so they cost
+nothing in a fight; the line on the den's side of the Wood's signpost (1,476); boards over two puddles in each area (84), lower
+than the rings and warnings on the floor. The den's fire has had its pot all along.
 
 The lookout sample: 1,958 triangles, one 512 picture, one more draw. The busiest views measured along the way have 34 draws
 and 113,000 triangles (Fields), 42 and 119,000 (Wood); the limits are 52 and 132,072. The owner's phone has no time to

@@ -90,6 +90,9 @@ const TABLE := {
 			ploughed = "#5a4029",
 			straw = "#c9a04e",
 		},
+		# What the goblins dragged off: along what line, and how much grain ran out at each corner of it (0 to 1).
+		drags = [{along = [[1296, 2292], [1200, 2322], [1080, 2340], [985, 2338]], grain = [1.0, 0.7, 0.5, 0.15]}],
+		planks = [0, 5],  # over which puddles, by their number (scenery.gd, pools)
 		# at: from where, how wide and how deep; lean: how far aside a row runs for each length down.
 		plots = [
 			{at = [180, 2180, 540, 440], lean = 0.0, apart = 25.0, straw = false},
@@ -124,7 +127,7 @@ const TABLE := {
 			# stood within `clear` of them goes, and all else stays as it was.
 			late = [
 				{model = "goblin-lookout", at = [1262, 2262], turn = -0.3, long = 60, clear = 30, sink = 0.12, thin = true, casts = true, light = 1.3, glow = 1.2},
-				{model = "goods-cart", at = [1342, 2250], turn = 1.25, long = 92, clear = 40, casts = true},
+				{model = "harvest-cart", at = [1340, 2250], turn = 0.0, long = 115, clear = 58, casts = true, light = 1.15},
 				{model = "goblin-lookout", at = [1332, 1345], turn = -0.35, long = 60, clear = 30, sink = 0.12, thin = true, casts = true, light = 1.3, glow = 1.2},
 				{model = "goblin-lookout", at = [464, 655], turn = 0.35, long = 60, clear = 95, sink = 0.12, thin = true, casts = true, light = 1.3, glow = 1.2},
 			],
@@ -279,9 +282,12 @@ const TABLE := {
 			small = {many = 320, size = [0.03, 0.07], colors = ["#746b5c", "#5f574a", "#81755f"]},
 			clear = {road = 0.0, camps = 0.0, houses = -99.0, solid = 6.0, chests = 24.0, fires = 12.0, puddles = 0.7},
 		},
+		planks = [3, 7],
 		closed = {
 			late = [
 				{model = "goblin-lookout", at = [834, 1385], turn = -0.35, long = 60, clear = 30, sink = 0.12, thin = true, casts = true, light = 1.3, glow = 4.0},
+				# (at the fork, on the side of the den)
+				{model = "warning-line", at = [1150, 1674], turn = 0.0, long = 92, clear = 40, sink = 0.06, thin = true, casts = true, light = 1.3},
 			],
 			posts = [
 				{model = "signpost-light", at = [1075, 1682], to = [1450, 1700], long = 42, foot = 3.0, thin = true},

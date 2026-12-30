@@ -17,6 +17,7 @@ const FEET := 16  ## so many who stand near bow the grass (tuft.gdshader)
 
 const Walk := preload("res://rules/battle/delvewalk.gd")
 
+const FLAT := 0.017  ## so high, in metres, may anything reach that lies where people walk (floor_marks.gd lies at 0.02)
 ## Round the blades in the picture of a clump: what is empty costs as much to draw as what is not.
 const OUTLINE: Array[Vector2] = [Vector2(0.367, 1), Vector2(0.684, 1), Vector2(1.015, 0.497), Vector2(0.314, 0.107), Vector2(0.226, 0.473)]
 
@@ -30,6 +31,7 @@ var things_off := false:  ## the same for the larger things
 ## What stands there of the table's `things`, for the checks: {kind, at, stands}: its middle on the map, and where its
 ## model stands.
 var things: Array[Dictionary] = []
+var planks: Array[Dictionary] = []  ## the boards over puddles: {at, stands}
 var closed: Closed  ## what stands on closed ground, where the map says what is closed
 var light: Dictionary  ## how the place is lit, if in a way of its own
 static var _meadow := {}
@@ -73,6 +75,7 @@ func _init(of: BattleView, zone: Dictionary) -> void:
 	_note()
 	_stones()
 	_grass()
+	_planks()
 	things = _things()
 	_in_way.clear()
 	renew_quality()
@@ -286,6 +289,25 @@ func _stones() -> void:
 		var turn := Basis(Vector3.UP, _roll.call() * TAU) * Basis.from_scale(Vector3(size * 1.3, size * 0.7, size))
 		small.add(Transform3D(turn, Vector3(p.x * Fray.S, size * 0.2, p.y * Fray.S)), Color(c).srgb_to_linear())
 	_crowds.append_array([large, small])
+
+
+# Rough boards laid over some of the puddles, the way the road runs there. (Sunk in, so that what is marked on the
+# floor lies over them: rings, and warnings of blows.)
+func _planks() -> void:
+	var places: Array[Transform3D] = []
+	var part: Array = Models.parts(Models.at("puddle-planks"))[0] if _zone.has("planks") else []
+	var up: float = FLAT - (part[1] * (part[0] as Mesh).get_aabb()).end.y if part else 0.0
+	for i: int in _zone.get("planks", []):
+		var p := Vector2(_pools[i].x, _pools[i].y)
+		var near := _segments[0]
+		for s in _segments:
+			if p.distance_to(Geometry2D.get_closest_point_to_segment(p, s[0], s[1])) < p.distance_to(Geometry2D.get_closest_point_to_segment(p, near[0], near[1])):
+				near = s
+		var stand := Basis(Vector3.UP, -(near[1] - near[0]).angle() + 0.12 * sin(i * 2.0))
+		places.append(Transform3D(stand, Vector3(p.x * Fray.S, up, p.y * Fray.S)) * (part[1] as Transform3D))
+		planks.append({at = p, stands = places[-1]})
+	if places:
+		_battle.goblins.more(part[0], places, Paint.make({picture = part[2], fogged = true, tint = Vector4(0.8, 0.78, 0.76, 1)}), false)
 
 
 # The larger things, each kind drawn in one go with the goblins' own (goblin_props.gd).

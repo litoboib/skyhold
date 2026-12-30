@@ -73,6 +73,10 @@ static func _earth(m: Dictionary, zone: Dictionary, size: Vector2) -> ColorRect:
 		ways = [_round(ways[0]), _round(ways[1])] as Array[Array]
 	var shut: Array = m.blocks if m.has("blocks") else m.houses
 	var plots: Array = zone.get("plots", [])
+	var drags := []
+	for d: Dictionary in zone.get("drags", []):
+		for i in range(1, d.along.size()):
+			drags.append([d.along[i - 1] + d.along[i], [d.grain[i - 1], d.grain[i]]])
 	var paint := ShaderMaterial.new()
 	paint.shader = load("res://scenes/scenery/ground.gdshader")
 	var spots := func(list: Array) -> PackedVector2Array: return PackedVector2Array(list.map(func(o: Dictionary) -> Vector2: return Vector2(o.x, o.y)))
@@ -88,6 +92,8 @@ static func _earth(m: Dictionary, zone: Dictionary, size: Vector2) -> ColorRect:
 		plots = PackedVector4Array(plots.map(func(p: Dictionary) -> Vector4: return Vector4(p.at[0], p.at[1], p.at[2], p.at[3]))),
 		rows = PackedVector4Array(plots.map(func(p: Dictionary) -> Vector4: return Vector4(p.lean, p.apart, float(p.straw), 0))), plot_count = plots.size(),
 		pools = PackedVector4Array(pools), pool_count = pools.size(),
+		drags = PackedVector4Array(drags.map(func(d: Array) -> Vector4: return Vector4(d[0][0], d[0][1], d[0][2], d[0][3]))),
+		spilled = PackedVector2Array(drags.map(func(d: Array) -> Vector2: return Vector2(d[1][0], d[1][1]))), drag_count = drags.size(),
 	}
 	for hue: Array in [["earth", how.earth[0]], ["burnt", how.earth[1]], ["dusty", how.earth[2]], ["turf", how.turf], ["way", how.road], ["cobble", how.cobble], ["gap", how.gap], ["puddle", how.puddle], ["beyond", how.get("beyond", "#0d0908")], ["ploughed", how.get("ploughed", "#000000")], ["straw", how.get("straw", "#000000")], ["leaf", how.get("leaf", "#000000")], ["leaf_too", how.get("leaf_too", "#000000")]]:
 		var c := Color(hue[1])
