@@ -118,7 +118,7 @@ export function enchHtml(p, ws) {
       .map(k => RESI[k] + ' ' + c[k])
       .join(
         ' · ',
-      )} · ${t('ench.chance', { p: Math.round(enchChance(ws, UI.erune) * 100) })}</p><button class="cta" data-ea="go" ${afford(c) ? '' : 'disabled'}>${t('ench.go')}</button>`;
+      )} · ${t('ench.chance', { p: Math.round(enchChance(ws, UI.erune) * 100) })}</p><button class="cta" data-ea="go" ${afford(c) && it.r !== UI.erune ? '' : 'disabled'}>${t('ench.go')}</button>`;
   }
   return h + '</div>';
 }

@@ -7,6 +7,7 @@
 ## whoever keeps the files: Link.note_death is told of each death, Link.left_notes gives what the notes say.)
 extends RefCounted
 
+const Text := preload("res://rules/core/text.gd")
 const F := preload("res://rules/battle/fight.gd")
 const Num := preload("res://rules/core/num.gd")
 const Dice := preload("res://rules/core/dice.gd")
@@ -123,6 +124,26 @@ static func gear_found(c: Dictionary) -> Array:
 	for it: Dictionary in got:
 		Inventory.stash_add(it)
 	return got
+
+
+## What is found of the gear of these who fell far away, in words.
+static func gear_found_line(fell: Array) -> String:
+	var rec := []
+	var had := false
+	for d: Dictionary in fell:
+		var n := worn(d).size()
+		if not n:
+			continue
+		had = true
+		var got := gear_found(d).size()
+		if got:
+			rec.append(Text.t(
+				"raid.allGear" if got == n and n > 1 else "raid.someItems" if n > 1 else "raid.someItem",
+				{got = got, name = d.name, n = n}
+			))
+	if rec:
+		return Text.t("raid.recovered", {items = Text.joined(rec, Text.t("raid.and"))})
+	return Text.t("raid.gearLost") if had else ""
 
 
 ## Champion c dies in the town, whatever of. Their gear goes to the stash. Gives a line for each friend who mourns them.
