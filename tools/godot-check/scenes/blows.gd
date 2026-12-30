@@ -143,11 +143,23 @@ func crowd(u: RefCounted) -> void:
 				alone[q] = fx.alive.size()
 				alone[q + " wide"] = fx._covered()
 		many[q] = fx._covered()
+	# (On Low now.) What tells the player something is still there.
+	var gone := []
+	var o: Dictionary = g.fights.mirror.of(u)
+	for id: String in Effects.table():
+		for m: String in ["hit", "stays", "worn", "friend", "flight", "puff"]:
+			var all: Variant = Effects.table()[id].get(m)
+			fx.alive.clear()
+			if all is Array and all:
+				fx.play(id, m, Vector2(u.x, u.y), Vector2(u.x + 40, u.y), 60, o)
+				if fx.alive.is_empty():
+					gone.append([id, m])
 	fx.alive.clear()
 	Quality.adapts = watched
 	Quality.set_level(level)
 	Quality._set = level
 	ok("fewer on Medium, fewer still on Low (%s)" % [alone], alone.high > alone.medium and alone.medium > alone.low and alone.low > 3 and alone["high wide"] > alone["low wide"])
+	ok("on Low every hit, heal, shield and snare still shows (%s)" % [gone], gone.is_empty())
 	ok("four Infernos at once are held back (%s)" % [many], many.high < alone["high wide"] * 3 and many.low < many.high * 0.7)
 
 

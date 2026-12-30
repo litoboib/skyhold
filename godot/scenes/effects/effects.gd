@@ -14,8 +14,8 @@ const LARGE := 7.0  ## nor is one larger (metres; a champion stands 1.4 high)
 const FULL := 60.0  ## once all of them are so large together (square metres), the soft ones stay away,
 const CROWD := 35.0  ## and once those of other skills are, the rest are fewer and smaller too
 const SOFT := ["glow", "smoke", "shaft", "shout"]
-const LESS := {medium = 0.75, low = 0.5}  ## where the quality is lower: so many of each, so much of FULL and CROWD
-const CIRCLES := ["arcane", "sun", "pact", "banner"]  ## these, on Low, only where they stay or are worn
+const LESS := {medium = 0.75, low = 0.5}  ## where the quality is lower: so many of each, so much of FULL and CROWD and MOST
+const CIRCLES := ["arcane", "sun", "pact", "banner"]  ## these, on Low, only small ones at whom a skill reaches, and what stays or is worn
 const SPELLS := ["#ff7b22", "#4fb3ff", "#b08a5a", "#bfe8d0", "#ffe14d"]  ## the colours of the five elements' bolts
 const PLAYS := {fire = 13.0, bolt = 22.0, hand = 2.5}  ## the pictures of the sheet that move, and how many a second
 ## Whose skill each mark on the ground is (f.as). The enhancers' and sabotagers' bear the skill's own name.
@@ -106,6 +106,7 @@ static var _shaders := {}
 
 var alive: Array[Bit] = []
 var _of := ""  # the skill that is being sown
+var _moment := ""  # and which moment of it
 var _battle: BattleView
 var _crowds := {}  # by picture and kind
 var _wears := {}  # what is worn now, by who and what: {who, word, bits}
@@ -155,6 +156,7 @@ func play(id: String, moment: String, at: Vector2, to := Vector2.INF, reach := 0
 	if all == null:
 		return false
 	_of = id
+	_moment = moment
 	for l: Dictionary in all:
 		_sow(l, at, to, reach, who, hue, time if moment in ["flight", "stays"] else 0.0, moment == "stays")
 	return true
@@ -174,9 +176,11 @@ func _sow(l: Dictionary, at: Vector2, to: Vector2, reach: float, who: Variant, h
 	if there > 2 and l.picture == "crack":
 		return out
 	if not stays:
-		if l.picture in SOFT and not l.get("held") and (level == "low" or much or _covered() > FULL * share):
+		# (On Low, whom a heal reaches still shows: a small circle or shaft at them stays.)
+		var small: bool = _moment != "cast" and float(l.get("size", 9)) <= 2
+		if l.picture in SOFT and not l.get("held") and (much or _covered() > FULL * share or (level == "low" and not (small and l.picture == "shaft"))):
 			return out
-		if level == "low" and l.picture in CIRCLES:
+		if level == "low" and l.picture in CIRCLES and not small:
 			return out
 	if share < 1 and l.picture == "glow" and l.get("lies"):
 		return out
@@ -195,7 +199,7 @@ func _sow(l: Dictionary, at: Vector2, to: Vector2, reach: float, who: Variant, h
 			b.bed = {at = at, reach = reach, who = who, hue = hue, left = time - b.age}
 	alive.append_array(out)
 	# (The oldest make room, but for what still works.)
-	var over := alive.size() - MOST
+	var over := alive.size() - int(MOST * LESS.get(level, 1.0))
 	if over > 0:
 		var kept: Array[Bit] = []
 		for b in alive:
@@ -507,6 +511,7 @@ func _lasting() -> void:
 				var all: Variant = lines(WORN[word], "worn")
 				var bits: Array = []
 				_of = WORN[word]
+				_moment = "worn"
 				for l: Dictionary in all if all else []:
 					bits += _sow(l, Vector2(u.x, u.y), Vector2.INF, 0, u, "", 1e6, true)
 				_wears[key] = {who = u, word = word, bits = bits}
