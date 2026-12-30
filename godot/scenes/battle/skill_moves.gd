@@ -86,6 +86,12 @@ const POSES := {
 		[0.55, [-0.2, 1.52, 0.06], [0.0, 1.0, 0.05], [0.32, 0.8, 0.12], -0.16, -0.15],
 		[0.9, [-0.24, 1.1, 0.15], [0.0, 1.0, 0.3], [0.28, 0.75, 0.15], 0.0, 0.0],
 	]},
+	plant = {secs = 1.0, keys = [
+		[0.0, [-0.15, 0.9, 0.3], [0.0, 1.0, 0.2], [0.12, 0.75, 0.3], 0.0, 0.0],
+		[0.16, [-0.12, 1.4, 0.28], [0.0, 1.0, 0.05], [0.08, 1.15, 0.28], -0.14, 0.0],
+		[0.3, [-0.08, 0.78, 0.42], [0.0, 1.0, 0.05], [0.08, 0.6, 0.42], 0.24, 0.0],
+		[1.0, [-0.08, 0.85, 0.4], [0.0, 1.0, 0.05], [0.1, 0.65, 0.4], 0.1, 0.0],
+	]},
 	brace = {secs = 1.0, keys = [
 		[0.0, [-0.3, 0.7, 0.05], [-0.1, 0.4, 1.0], [0.2, 0.8, 0.25], 0.0, 0.0],
 		[0.12, [-0.32, 0.68, -0.08], [-0.1, 0.45, 1.0], [0.06, 0.92, 0.46], 0.26, -0.25],
@@ -122,11 +128,13 @@ const MOVES := {
 	"d:barrage": ["sky"], "d:pin": ["aim", true], "d:longshot": ["aim", true], "d:cleave": ["cleave", true],
 	"d:grit": ["steel"], "d:thirst": ["raise"], "d:vanish": ["hide"], "d:shadowstep": ["stab", true],
 	"d:clone": ["split"], "d:raise": ["rise"], "d:boneburst": ["burst"], "d:gravehands": ["rise"],
-	"d:withertouch": ["burst"], "d:repel": ["push"], "d:blink": ["push"], "m:Ember Bolt": ["hurl", true],
-	"m:Frost Shard": ["hurl", true], "m:Stone Spike": ["hurl", true], "m:Gale Blade": ["hurl", true],
-	"m:Spark": ["hurl", true], "m:Fireball": ["hurl", true], "m:Chain Lightning": ["hurl", true],
-	"m:Inferno": ["crash"], "m:Tidal Crash": ["crash"], "m:Maelstrom": ["crash"], "m:Quake": ["crash"],
-	"m:Landslide": ["crash"], "m:Cyclone": ["crash"], "m:Tempest": ["crash"], "m:Thunderstorm": ["crash"],
+	"d:withertouch": ["burst"], "d:repel": ["push"], "d:blink": ["push"], "s:War Banner": ["plant"],
+	"s:Vigor": ["raise"], "s:Fury": ["raise"], "s:Haste": ["raise"], "s:Ward": ["raise"], "s:Focus": ["raise"],
+	"s:Edge": ["raise"], "s:Pierce": ["raise"], "m:Ember Bolt": ["hurl", true], "m:Frost Shard": ["hurl", true],
+	"m:Stone Spike": ["hurl", true], "m:Gale Blade": ["hurl", true], "m:Spark": ["hurl", true],
+	"m:Fireball": ["hurl", true], "m:Chain Lightning": ["hurl", true], "m:Inferno": ["crash"],
+	"m:Tidal Crash": ["crash"], "m:Maelstrom": ["crash"], "m:Quake": ["crash"], "m:Landslide": ["crash"],
+	"m:Cyclone": ["crash"], "m:Tempest": ["crash"], "m:Thunderstorm": ["crash"],
 }
 
 
