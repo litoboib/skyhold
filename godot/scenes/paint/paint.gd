@@ -10,6 +10,7 @@ static var night := false
 static var melts := false
 
 static var _shaders := {}
+static var _files := {}
 static var _shade: ShaderMaterial
 
 
@@ -69,12 +70,8 @@ static func make(what: Dictionary) -> ShaderMaterial:
 		lines.append("#define BESIDE %.1f" % what.beside)
 	lines.append('#include "res://scenes/paint/%s.gdshaderinc"' % ("dots" if what.get("dots", false) else "thing"))
 	var code := "\n".join(lines)
-	if not _shaders.has(code):
-		var s := Shader.new()
-		s.code = code
-		_shaders[code] = s
 	var m := ShaderMaterial.new()
-	m.shader = _shaders[code]
+	m.shader = written(code)
 	m.set_shader_parameter("tint", what.get("tint", Vector4.ONE))
 	for key: String in ["picture", "panes", "alone", "size", "glow", "dye", "bone", "whole", "outer", "worn", "worn_wide"]:
 		if what.get(key):
@@ -83,6 +80,22 @@ static func make(what: Dictionary) -> ShaderMaterial:
 		m.set_shader_parameter("picture_%d" % (i + 1), what.joined[i])
 	m.render_priority = what.get("order", 0)
 	return m
+
+
+## The shader with this code. (A phone needs a good moment to make one ready, so each is made once and kept.)
+static func written(code: String) -> Shader:
+	if not _shaders.has(code):
+		var s := Shader.new()
+		s.code = code
+		_shaders[code] = s
+	return _shaders[code]
+
+
+## The shader in this file, kept as well.
+static func file(path: String) -> Shader:
+	if not _files.has(path):
+		_files[path] = load(path)
+	return _files[path]
 
 
 ## The paint of whatever only throws a shadow.

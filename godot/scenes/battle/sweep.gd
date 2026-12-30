@@ -35,7 +35,7 @@ func _init(of: BattleView) -> void:
 	_battle = of
 	var flat := PlaneMesh.new()
 	flat.size = Vector2.ONE * 2
-	_paint.shader = load("res://scenes/battle/sweep.gdshader")
+	_paint.shader = Paint.file("res://scenes/battle/sweep.gdshader")
 	_paint.render_priority = 5
 	_arc.mesh = flat
 	_arc.material_override = _paint

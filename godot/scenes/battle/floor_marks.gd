@@ -15,7 +15,7 @@ func _init(of: BattleView) -> void:
 	transform = Transform3D(Vector3(Fray.S, 0, 0), Vector3(0, 0, Fray.S), Vector3(0, 1, 0), Vector3(0, 0.02, 0))
 	layers = Paint.MAIN
 	var m := ShaderMaterial.new()
-	m.shader = load("res://scenes/battle/marks.gdshader")
+	m.shader = Paint.file("res://scenes/battle/marks.gdshader")
 	m.render_priority = 3
 	material_override = m
 

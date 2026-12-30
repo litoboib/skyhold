@@ -39,12 +39,12 @@ func _init(of: BattleView) -> void:
 		_face.add_child(over)
 		_pen.writing.append(over.get_canvas_item())
 	var m := ShaderMaterial.new()
-	m.shader = load("res://scenes/battle/edges.gdshader")
+	m.shader = Paint.file("res://scenes/battle/edges.gdshader")
 	m.set_shader_parameter("day", 1.0 if of.day else 0.0)
 	_edges.material = m
 	add_child(_edges)
 	var falls := ShaderMaterial.new()
-	falls.shader = load("res://scenes/battle/weather.gdshader")
+	falls.shader = Paint.file("res://scenes/battle/weather.gdshader")
 	_falls.material = falls
 	_falls.mesh = _scattered(1400)
 	_falls.visible = false
