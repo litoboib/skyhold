@@ -50,6 +50,18 @@ const POSES := {
 		[0.38, [-0.16, 0.98, 0.47], [-0.2, 0.6, 0.8], [0.16, 0.98, 0.47], 0.2, 0.0],
 		[0.6, [-0.2, 0.8, 0.3], [-0.1, 0.8, 0.5], [0.2, 0.8, 0.3], 0.05, 0.0],
 	]},
+	rise = {secs = 1.0, keys = [
+		[0.0, [-0.22, 0.5, 0.35], [-0.2, 0.4, 1.0], [0.22, 0.5, 0.35], 0.3, 0.0],
+		[0.12, [-0.22, 0.45, 0.38], [-0.2, 0.4, 1.0], [0.22, 0.45, 0.38], 0.34, 0.0],
+		[0.5, [-0.34, 1.35, 0.2], [-0.2, 1.0, 0.1], [0.34, 1.35, 0.2], -0.15, 0.0],
+		[1.0, [-0.32, 1.3, 0.2], [-0.2, 1.0, 0.1], [0.32, 1.3, 0.2], -0.1, 0.0],
+	]},
+	burst = {secs = 0.6, keys = [
+		[0.0, [-0.12, 0.9, 0.2], [0.0, 1.0, 0.3], [0.06, 0.95, 0.22], 0.05, 0.2],
+		[0.1, [-0.3, 0.9, 0.0], [-0.3, 1.0, 0.0], [0.08, 1.02, 0.5], 0.18, -0.35],
+		[0.4, [-0.3, 0.9, 0.0], [-0.3, 1.0, 0.0], [0.08, 1.02, 0.48], 0.15, -0.3],
+		[0.6, [-0.25, 0.8, 0.1], [-0.2, 1.0, 0.2], [0.12, 0.9, 0.35], 0.05, -0.1],
+	]},
 	cleave = {secs = 0.6, keys = [
 		[0.0, [-0.42, 1.05, -0.12], [-0.8, 0.5, -0.4], [0.2, 0.9, 0.2], -0.05, -0.55],
 		[0.12, [-0.05, 0.9, 0.48], [-0.1, 0.0, 1.0], [0.3, 0.85, -0.05], 0.2, 0.05],
@@ -109,7 +121,8 @@ const MOVES := {
 	"t:taunt": ["dare"], "w:wall": ["brace"], "r:wind": ["breath"], "b:bubble": ["point"], "d:volley": ["sky"],
 	"d:barrage": ["sky"], "d:pin": ["aim", true], "d:longshot": ["aim", true], "d:cleave": ["cleave", true],
 	"d:grit": ["steel"], "d:thirst": ["raise"], "d:vanish": ["hide"], "d:shadowstep": ["stab", true],
-	"d:clone": ["split"], "d:repel": ["push"], "d:blink": ["push"], "m:Ember Bolt": ["hurl", true],
+	"d:clone": ["split"], "d:raise": ["rise"], "d:boneburst": ["burst"], "d:gravehands": ["rise"],
+	"d:withertouch": ["burst"], "d:repel": ["push"], "d:blink": ["push"], "m:Ember Bolt": ["hurl", true],
 	"m:Frost Shard": ["hurl", true], "m:Stone Spike": ["hurl", true], "m:Gale Blade": ["hurl", true],
 	"m:Spark": ["hurl", true], "m:Fireball": ["hurl", true], "m:Chain Lightning": ["hurl", true],
 	"m:Inferno": ["crash"], "m:Tidal Crash": ["crash"], "m:Maelstrom": ["crash"], "m:Quake": ["crash"],
