@@ -166,6 +166,9 @@ func soaked() -> void:
 		if heard_at < 0 and "struck" in g.sound.heard:
 			heard_at = i
 	ok("  its word and its sound come together (pictures %d and %d), as the arm arrives" % [seen_at, heard_at], seen_at == heard_at and seen_at in range(4, 11))
+	# (As the first blow left it: an arrow on its way may have landed meanwhile.)
+	u.bub = 10.0
+	u.bubT = 9.0
 	Hits.raid_hurt_unit(u, 50.0, o)
 	ok("  the next, soaked in part, tells the rest: %s" % R.txt[-1].s, R.txt[-1].s == "-40" and u.hp == 60)
 	leave()
