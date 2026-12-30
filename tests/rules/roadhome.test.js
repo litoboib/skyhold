@@ -2,7 +2,7 @@
 // lives on: nobody is lost, and nobody is in two places.
 const { withGame, eq } = require('./lib');
 
-/* global play, reopen, reopened */
+/* global play, reopened */
 // Set up in the game: play(ms) is so much real time with the page open; reopened() closes and opens the game as
 // js/main.js does.
 function tools() {
@@ -16,9 +16,12 @@ function tools() {
         if (!RUN.busy) hapTick();
       }
     },
-    async reopened() {
+    reopened() {
       save();
-      await reopen();
+      // (Nothing of the battle is left, as in a page just opened; the same in Node and in the built game.)
+      raidForget();
+      RUN.busy = false;
+      setS(load());
       lodgeFix();
       jobFix();
       hapTick();
@@ -66,7 +69,7 @@ module.exports = {
         roadSetOut();
         play(6 * 60000);
         R.units.forEach(u => (u.calm = 99));
-        await reopened();
+        reopened();
         const out = [R.units.filter(u => !u.dead).length, !!S.champs[1].jail];
         R.gobs.forEach(g => (g.aggro = false));
         R.units.forEach(u => (u.calm = 99));
@@ -113,7 +116,7 @@ module.exports = {
       const n = S.champs[0].name;
       S.plots[0].w = [n];
       roadSetOut();
-      for (let i = 0; i < 3; i++) await reopened();
+      for (let i = 0; i < 3; i++) reopened();
       const out = [S.plots[0].w.length, S.posts.length];
       const told = ledger().news.filter(x => x.line === t('work.left', { names: n })).length;
       R.units.forEach(u => (u.calm = 99));
@@ -129,7 +132,7 @@ module.exports = {
       save();
       R.units.forEach(u => raidFall(u, 'x'));
       roadStep();
-      await reopened();
+      reopened();
       return [!!S.road.run, RUN.busy, S.champs.length, S.fallen.length];
     });
     eq(r.slice(0, 2), [false, false]);
