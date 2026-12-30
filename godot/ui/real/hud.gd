@@ -210,6 +210,9 @@ static func top() -> Array:
 			say.call(t("open.streetName"), true)
 			say.call("👺 %d/%d" % [left, R.gobs.size()])
 			return out
+		"test":
+			say.call(R.map.name, true)
+			return out
 		"raid":
 			say.call(t("raid.hud.town", {level = R.LS}), true)
 			say.call("👺 %d/%d" % [left, R.gobs.size()])

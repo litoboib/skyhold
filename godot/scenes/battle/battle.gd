@@ -32,6 +32,7 @@ var marks: FloorMarks
 var over: Overlay
 var fx: Fx
 var effects: Effects
+var sweep: Sweep
 var rim_way := Vector3.UP
 var sky_hue := Color.hex(0x5a6aa8ff)
 var rim_hue := Color.hex(0x86a4ffff)
@@ -91,6 +92,7 @@ func show_battle(battle: Dictionary) -> void:
 	marks = _part(FloorMarks.new(self))
 	fighters = _part(Fighters.new(self))
 	effects = _part(Effects.new(self))
+	sweep = _part(Sweep.new(self))
 	over = _part(Overlay.new(self))
 	Paint.night = false
 	Light.tell(&"haze", Vector4(1000, 1, 0, 0))
@@ -148,7 +150,7 @@ func heard(kind: String, args: Array) -> void:
 
 
 # Who the camera stays on: the selected champion, else the leader, else the whole party.
-func _watched() -> Array:
+func watched() -> Array:
 	var R := Fray.R
 	for who: Variant in [R.get("sel"), R.get("lead")]:
 		if who and not who.dead:
@@ -164,9 +166,12 @@ func step(dt: float, still := false) -> void:
 	time += dt
 	Quality.drawn("battle")
 	Fray.watch()
-	fx.tick(dt)
+	sweep.look()
+	# (While a heavy blow lands nobody moves; the view does.)
+	var moves := 0.0 if fx.stands() else dt
+	fx.tick(moves, dt)
 	var size := get_viewport().get_visible_rect().size
-	var al := _watched()
+	var al := watched()
 	var mid := Vector2.ZERO
 	for u: Dictionary in al:
 		mid += Vector2(u.x, u.y) / al.size()
@@ -193,8 +198,9 @@ func step(dt: float, still := false) -> void:
 	camp.step()
 	_light(at)
 	props.step(dt)
-	fighters.step(dt, gone)
-	effects.step(dt)
+	fighters.step(moves, 0.0 if fx.still else gone)
+	effects.step(moves)
+	sweep.step(moves, dt)
 	marks.step()
 	over.step(dt)
 

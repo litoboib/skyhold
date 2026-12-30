@@ -1,5 +1,5 @@
-# A trial build's speed test (start.gd): asked for in the settings, begun by a button in a battle in the goblin town. The
-# battle stands still while each part of the picture is left out in turn, and a table tells what that saves on this very
+# A trial build's speed test (start.gd): asked for in the settings, begun by a button in the town's streets, or in a battle in
+# the goblin town or on the road to it. All stands still while each part of the picture is left out in turn, and a table tells what that saves on this very
 # phone: the parts and their names are those of the 3D trial (scenes/trial/fight.gd).
 extends CanvasLayer
 
@@ -11,7 +11,7 @@ var count := 12  # pictures measured for each part, in each round
 # time for every part: so each is drawn this many times over before it is shown.
 var times := 8
 var play: Node  # the game (ui/real/game.gd)
-var asked := false  # the settings' button was tapped: the next battle offers it
+var asked := false  # the settings' button was tapped: the town, or the next battle, offers it
 var running := false
 var table: Array[String] = []
 var _begin := Button.new()
@@ -36,7 +36,7 @@ func _init(game: Node) -> void:
 	_text.add_theme_font_size_override("font_size", 13)
 	_text.add_theme_constant_override("line_spacing", 0)
 	_sheet.add_child(_text)
-	_back.text = "Back to the battle"
+	_back.text = "Back to the game"
 	_back.custom_minimum_size = Vector2(160, 56)
 	_back.pressed.connect(_close)
 	_sheet.add_child(_back)
@@ -48,7 +48,7 @@ func _ready() -> void:
 
 
 func _process(_dt: float) -> void:
-	_begin.visible = asked and not running and _here()
+	_begin.visible = asked and not running and (_here() or _streets())
 
 
 # The battle's own touches (ui/hands/) would take the finger before the button had it: heard first, here.
@@ -70,15 +70,26 @@ func _here() -> bool:
 	return play.fights.on() and play.fights.view != null and not play.F.R.mist and play.F.R.mode in ["raid", "road"] and not play.F.R.over and play.stage.over == null
 
 
+# In the town's streets, with nothing lying over them.
+func _streets() -> bool:
+	return play.streets != null and play.streets.visible and play.stage.shown[0] == "street" and play.stage.over == null
+
+
 func run() -> void:
-	if running or not _here():
+	var streets := _streets()
+	if running or not (streets or _here()):
 		return
 	running = true
 	asked = false
-	var R: RefCounted = play.F.R
-	var battle: BattleView = play.fights.view
-	var speed: float = R.speed
-	R.speed = 0.0
+	var R: RefCounted = null if streets else play.F.R
+	var view: Node = play.streets.town if streets else play.fights.view
+	var speed: float = 1.0 if streets else R.speed
+	if streets:
+		# (All of the game waits, as under the errors' page: what is measured is the drawing.)
+		play.let_all_go()
+		play.process_mode = Node.PROCESS_MODE_DISABLED
+	else:
+		R.speed = 0.0
 	var hands: Node = play.stage.page.get("hands")
 	if hands:
 		hands.set_active(false)
@@ -95,27 +106,14 @@ func run() -> void:
 	_sheet.visible = true
 	_back.visible = false
 	var shown := await _drawn(1)
-	var shadows := battle.light.shadows
 	var smooth := v.msaa_3d
 	var sharp := v.scaling_3d_scale
-	var parts := [
-		["grass and stones", func(on: bool) -> void: if battle.scenery: battle.scenery.off = not on],
-		["trees, walls and wheels", func(on: bool) -> void: if battle.scenery: battle.scenery.things_off = not on],
-		["the ground", func(on: bool) -> void: battle.place._grid.visible = on],
-		["ground and ruins", func(on: bool) -> void: battle.place.visible = on],
-		["shadows", func(on: bool) -> void: battle.light.shadows = on and shadows],
-		["fighters", func(on: bool) -> void: battle.fighters.visible = on],
-		["fires and chests", func(on: bool) -> void: battle.props.visible = on],
-		["marks on the floor", func(on: bool) -> void: battle.marks.off = not on],
-		["bars, numbers, glows", func(on: bool) -> void: battle.over._face.visible = on],
-		["dark edges", func(on: bool) -> void: battle.over._edges.visible = on],
+	var parts := _town(view) if streets else _battle(view)
+	parts.append_array([
 		["buttons and portraits", func(on: bool) -> void: play.stage.visible = on],
 		["smooth edges", func(on: bool) -> void: v.msaa_3d = smooth if on else Viewport.MSAA_DISABLED],
 		["three quarters of the dots", func(on: bool) -> void: v.scaling_3d_scale = sharp if on else sharp / 2],
-	]
-	var thick := _thick(battle)
-	if thick:
-		parts.insert(2, ["trees, hedges and fences", func(on: bool) -> void: for one in thick: one.visible = on])
+	])
 	# (Everything is measured before each part and after it: a phone changes its own pace as it goes, and grows warm.)
 	var took: Array[float] = []
 	took.resize(parts.size())
@@ -127,7 +125,7 @@ func run() -> void:
 			_text.text = "Speed test: round %d of %d, %d of %d" % [n + 1, rounds, i + 1, parts.size()]
 			parts[i][1].call(false)
 			var without := await _drawn(times)
-			if not is_instance_valid(battle):
+			if not is_instance_valid(view):
 				break
 			parts[i][1].call(true)
 			all.append(await _drawn(times))
@@ -151,9 +149,56 @@ func run() -> void:
 	_sheet.color = Color(0.05, 0.05, 0.06, 0.88)
 	_back.visible = true
 	await _back.pressed
-	if play.F.R == R:
+	if streets:
+		play.process_mode = Node.PROCESS_MODE_INHERIT
+	elif play.F.R == R:
 		R.speed = speed
 	running = false
+
+
+# The parts of a battle's picture: [name, puts it in or leaves it out].
+func _battle(battle: BattleView) -> Array:
+	var shadows := battle.light.shadows
+	var parts := [
+		["grass and stones", func(on: bool) -> void: if battle.scenery: battle.scenery.off = not on],
+		["trees, walls and wheels", func(on: bool) -> void: if battle.scenery: battle.scenery.things_off = not on],
+		["the ground", func(on: bool) -> void: battle.place._grid.visible = on],
+		["ground and ruins", func(on: bool) -> void: battle.place.visible = on],
+		["shadows", func(on: bool) -> void: battle.light.shadows = on and shadows],
+		["fighters", func(on: bool) -> void: battle.fighters.visible = on],
+		["fires and chests", func(on: bool) -> void: battle.props.visible = on],
+		["marks on the floor", func(on: bool) -> void: battle.marks.off = not on],
+		["bars, numbers, glows", func(on: bool) -> void: battle.over._face.visible = on],
+		["dark edges", func(on: bool) -> void: battle.over._edges.visible = on],
+	]
+	var thick := _thick(battle)
+	if thick:
+		parts.insert(2, ["trees, hedges and fences", func(on: bool) -> void: for one in thick: one.visible = on])
+	return parts
+
+
+# The same for the town.
+func _town(town: Town) -> Array:
+	# (Only what is seen now: a crowd with nobody in it stays away.)
+	var show_all := func(list: Array, on: bool) -> void: for one: Node3D in list: one.visible = on
+	var seen := func(o: Node) -> bool: return o.visible
+	var still := town.get_children().filter(func(o: Node) -> bool: return o is MeshInstance3D and o.visible)
+	var crowds := town._crowds.values().filter(seen)
+	var made := [town.lots, town.works].filter(seen)
+	var people := [town.folk, town.residents, town.trades, town.animals].filter(seen)
+	var shadows := town.light.shadows
+	return [
+		["houses, stalls and trees", func(on: bool) -> void: show_all.call(crowds, on)],
+		["ground, walls and stairs", func(on: bool) -> void: show_all.call(still, on)],
+		["people and animals", func(on: bool) -> void: show_all.call(people, on)],
+		["grass", func(on: bool) -> void: town.grass.visible = on],
+		["lots and works", func(on: bool) -> void: show_all.call(made, on)],
+		["glow, smoke and leaves", func(on: bool) -> void: town.air.visible = on],
+		["shadows", func(on: bool) -> void:
+			town.light.shadows = on and shadows
+			if on:  # (the town stands still, and does not say by itself where they lie)
+				town.light.sun(town.look, Town.SUN)],
+	]
 
 
 # What stands on the closed ground of the goblin road, crowd by crowd (scenes/battle/goblin_props.gd).

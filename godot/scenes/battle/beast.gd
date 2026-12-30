@@ -15,6 +15,8 @@ static var _all := {}
 static var _made := {}
 var paint: ShaderMaterial
 var glow := Vector3.ZERO  ## embers in its coat
+var fx: Fx
+var _was := []
 var low := 0.0
 var fall := 0.0
 var _shape: Dictionary
@@ -108,12 +110,22 @@ func move(o: Dictionary, size: float, moved: float, dt: float, gdt: float) -> bo
 		_side = -1.0 if cos(Fray.num(o, "kbA") + rotation.y) > 0 else 1.0
 	fall = minf(1, fall + dt / DROP) if o.dead else 0.0
 	var q: float = 1.0 if o.get("lgAt") == null or o.dead else (Fray.R.t - o.lgAt) / BITE
-	_pose(q if q >= 0 and q < 1 else 1.0, Fx.flash(o))
+	_pose(q if q >= 0 and q < 1 else 1.0, fx.flash(o))
 	return fall == 1
 
 
 func _bend(i: int, x: float, y := 0.0, z := 0.0) -> void:
 	_bones.set_bone_pose_rotation(i, Quaternion(Basis.from_euler(Vector3(x, y, z), EULER_ORDER_XYZ)))
+
+
+## A shape of one colour: 1 black, 2 white, 0 itself again (sweep.gd).
+func ink(how: int) -> void:
+	if how and not _was:
+		_was = [paint.get_shader_parameter("over"), paint.get_shader_parameter("glow")]
+	paint.set_shader_parameter("over", Vector4(0, 0, 0, 1) if how else (_was[0] if _was[0] != null else Vector4.ONE))
+	paint.set_shader_parameter("glow", (Vector3.ONE * 60 if how == 2 else Vector3.ZERO) if how else _was[1])
+	if not how:
+		_was = []
 
 
 # Sets every bone. bite: 0 as it strikes to 1 when that is over. hurt: how hard it was just hit.
