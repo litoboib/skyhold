@@ -20458,7 +20458,7 @@
      "say": ""
     }
    ],
-   "line": "Follow the trail north. Step into a blue circle to link it to the gate.",
+   "line": "Follow the trail. Step into a blue circle to link it to the gate.",
    "go": [
     {
      "t": "Set out",
