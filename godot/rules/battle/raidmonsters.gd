@@ -206,7 +206,8 @@ static func monster_step(g: F.Body, alive: Array, dt: float) -> void:
 	# Melee monsters close in; archers and casters attack from their range.
 	if R.ex and g.rng and d < 54 and not g.taunt:
 		_step_back(g, t, d, slow, dt)
-	if d > RaidFight.reach_of(g):
+	# (No shot goes through a house: they walk until they see whom they are after.)
+	if d > RaidFight.reach_of(g) or (g.rng and not DelveWalk.d_clear(g, t)):
 		_close_on(g, t, d, slow, dt)
 	elif g.cd <= 0:
 		if R.ex and not t.clone and ((g.boss and not g.mini) or (g.captain and not g.warned)):

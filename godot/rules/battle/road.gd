@@ -199,6 +199,10 @@ static func carry_on(cfg: Dictionary, R: F.Battle) -> void:
 			u.calm = old.calm
 			u.bagCd = old.bagCd
 			u.hcd = old.hcd
+			u.rcd = old.rcd
+			u.wcd = old.wcd
+			u.kcd = old.kcd
+			u.bcd = old.bcd
 		elif R.road:
 			u.calm = Tables.RAID.calm
 

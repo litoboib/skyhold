@@ -202,9 +202,11 @@ static func _back_turn(f: Turn, u: F.Body, near: F.Body, nd: float, side: float)
 	if u.beh == "healer":
 		if RaidCasts.casts_alone(u) and RaidHeals.raid_heal(u, f.alive, f.aggro):
 			return
-		if u.cd <= 0 and nd < RAID.shootRange:
-			RaidHits.raid_strike(u, near)
-			u.cd = RAID.atkCd.ranged
+		if u.cd <= 0:
+			var seen := RaidMove.raid_nearest_gob(u, RaidMove.unblocked(u, f.aggro), RAID.shootRange)
+			if seen:
+				RaidHits.raid_strike(u, seen)
+				u.cd = RAID.atkCd.ranged
 	elif u.cd <= 0:
 		var foe: F.Body = null
 		if F.R.plan:
@@ -215,7 +217,7 @@ static func _back_turn(f: Turn, u: F.Body, near: F.Body, nd: float, side: float)
 					f.aggro, func(g: F.Body) -> bool: return g.tgt == f.tank and F.rdist(g, u) < RAID.shootRange
 				)
 			if not foe:
-				foe = RaidMove.raid_nearest_gob(u, f.aggro, RAID.shootRange)
+				foe = RaidMove.raid_nearest_gob(u, RaidMove.unblocked(u, f.aggro), RAID.shootRange)
 		if foe:
 			u.fights = foe
 			RaidHits.raid_strike(u, foe)
