@@ -11,6 +11,8 @@ const MOST := 128  ## so many small pictures at once; more push out the oldest
 const LINE := 16  ## so many from one line of the table
 const LONG := 1.5  ## no small picture stays longer (seconds), but for what "stays" or is worn
 const LARGE := 7.0  ## nor is one larger (metres; a champion stands 1.4 high)
+const FULL := 60.0  ## once all of them are so large together (square metres), the soft ones stay away
+const SOFT := ["glow", "smoke", "shaft", "shout"]
 const SPELLS := ["#ff7b22", "#4fb3ff", "#b08a5a", "#bfe8d0", "#ffe14d"]  ## the colours of the five elements' bolts
 const PLAYS := {fire = 13.0, bolt = 22.0, hand = 2.5}  ## the pictures of the sheet that move, and how many a second
 ## Whose skill each mark on the ground is (f.as). The enhancers' and sabotagers' bear the skill's own name.
@@ -152,6 +154,8 @@ func play(id: String, moment: String, at: Vector2, to := Vector2.INF, reach := 0
 # time: how long it flies, or stays (stays); 0: as the line says.
 func _sow(l: Dictionary, at: Vector2, to: Vector2, reach: float, who: Variant, hue: String, time: float, stays := false) -> Array[Bit]:
 	var out: Array[Bit] = []
+	if l.picture in SOFT and not stays and not l.get("held") and _covered() > FULL:
+		return out
 	for i in clampi(int(l.get("count", 1)), 1, LINE):
 		var b := _bit(l, i, at, to, reach, who, hue, time, stays)
 		out.append(b)
@@ -169,6 +173,15 @@ func _sow(l: Dictionary, at: Vector2, to: Vector2, reach: float, who: Variant, h
 				kept.append(b)
 		alive = kept
 	return out
+
+
+# How large all of them are together, in square metres: what a phone has to paint over and over.
+func _covered() -> float:
+	var all := 0.0
+	for b in alive:
+		var wide := b.size * maxf(1, b.grown)
+		all += wide * wide * b.tall
+	return all
 
 
 # The i-th small picture of a line.
@@ -214,7 +227,7 @@ func _bit(l: Dictionary, i: int, at: Vector2, to: Vector2, reach: float, who: Va
 		b.from += Vector3(-0.35 * up.y, 0, 0)
 		b.lands = float(l.lands)
 	b.size = minf(LARGE, reach * Fray.S * 2 * float(l.get("reach", 1)) if l.has("reach") and reach else float(l.get("size", 0.5))) * (1.0 if n == 1 else randf_range(0.7, 1.15))
-	b.grown = float(l.get("grow", 1))
+	b.grown = minf(float(l.get("grow", 1)), LARGE * 1.1 / b.size)
 	b.spin = float(l.get("spin", 0)) * TAU
 	b.turn = float(l.get("lean", 0)) * TAU
 	match l.get("turn", ""):
@@ -394,7 +407,8 @@ func _mark(f: Dictionary, id: String, at: Vector2, to: Vector2) -> void:
 	var r := Fray.num(f, "r")
 	var on_whom: Variant = f.get("on") if f.get("on") else _near(Fray.R.units, at)
 	var hue: String = f.col if f.get("col") else ""
-	var wait: float = Fx.HITS if SkillMoves.strikes(id) or id in ["k:bash", "d:bleed", "d:finish"] else 0.0
+	# (The arrows of a Volley take that long to come down.)
+	var wait: float = Fx.HITS if (SkillMoves.strikes(id) and id != "d:volley") or id in ["k:bash", "d:bleed", "d:finish"] else 0.0
 	var played := false
 	match f["as"] if f.get("as") else "":
 		"blink":
@@ -656,6 +670,27 @@ func _dress(b: Bit, l: Dictionary) -> void:
 		b.tall = size.y / size.x * b.frames
 
 
+# What lies on the ground is round: without its four corners it costs a phone a sixth less.
+static func _eight() -> ArrayMesh:
+	var spots := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var index := PackedInt32Array()
+	for i in 8:
+		var p := Vector2.from_angle((i + 0.5) * PI / 4) * 0.5 / cos(PI / 8)
+		spots.append(Vector3(p.x, p.y, 0))
+		uvs.append(Vector2(p.x + 0.5, 0.5 - p.y))
+		if i > 1:
+			index.append_array([0, i, i - 1])
+	var all := []
+	all.resize(Mesh.ARRAY_MAX)
+	all[Mesh.ARRAY_VERTEX] = spots
+	all[Mesh.ARRAY_TEX_UV] = uvs
+	all[Mesh.ARRAY_INDEX] = index
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, all)
+	return out
+
+
 # Everything of our sheet is drawn in one go (what lies on the ground in another), and each picture of its own in one.
 # What lies on the ground goes under the drawn marks, so that nothing of ours hides a red warning.
 func _crowd(l: Dictionary) -> Flock:
@@ -682,7 +717,7 @@ func _crowd(l: Dictionary) -> Flock:
 	c.mesh.transform_format = MultiMesh.TRANSFORM_3D
 	c.mesh.use_colors = true
 	c.mesh.use_custom_data = true
-	c.mesh.mesh = QuadMesh.new()
+	c.mesh.mesh = _eight() if lies else QuadMesh.new()
 	c.mesh.instance_count = MOST
 	c.mesh.visible_instance_count = 0
 	c.mesh.custom_aabb = AABB(Vector3.ONE * -500, Vector3.ONE * 1000)

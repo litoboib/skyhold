@@ -136,11 +136,11 @@ const POSES := {
 }
 ## Which skill has which move. true: its blow lands as an ordinary one does (Fx.look()).
 const MOVES := {
-	"t:taunt": ["dare"], "w:wall": ["brace"], "r:wind": ["breath"], "b:bubble": ["point"], "d:volley": ["sky"],
+	"t:taunt": ["dare"], "w:wall": ["brace"], "r:wind": ["breath"], "b:bubble": ["point"], "d:volley": ["sky", true],
 	"d:barrage": ["sky"], "d:pin": ["aim", true], "d:longshot": ["aim", true], "d:cleave": ["cleave", true],
 	"d:grit": ["steel"], "d:thirst": ["raise"], "d:vanish": ["hide"], "d:shadowstep": ["stab", true],
-	"d:clone": ["split"], "d:raise": ["rise"], "d:boneburst": ["burst"], "d:gravehands": ["rise"],
-	"d:withertouch": ["burst"], "d:repel": ["push"], "d:blink": ["push"], "s:War Banner": ["plant"], "s:Slow": ["wave"],
+	"d:clone": ["split"], "d:raise": ["rise"], "d:boneburst": ["burst", true], "d:gravehands": ["rise"],
+	"d:withertouch": ["burst"], "d:repel": ["push", true], "d:blink": ["push"], "s:War Banner": ["plant"], "s:Slow": ["wave"],
 	"s:Hex": ["wave"], "s:Silence": ["wave"], "s:Wither": ["wave"], "s:Snare": ["low"], "s:Vigor": ["raise"],
 	"s:Fury": ["raise"], "s:Haste": ["raise"], "s:Ward": ["raise"], "s:Focus": ["raise"], "s:Edge": ["raise"],
 	"s:Pierce": ["raise"], "m:Ember Bolt": ["hurl", true], "m:Frost Shard": ["hurl", true],

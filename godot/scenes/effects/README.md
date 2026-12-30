@@ -85,7 +85,8 @@ people; keep it so (nor six-pointed stars, nor crosses).
 
 At most 128 small pictures at once in a battle (the oldest go first), 16 from one line, none longer than 1.5 seconds (but
 for `stays` and `worn`) or wider than 7 metres. A file of your own costs one more drawing each time it is seen. What costs a phone most is large pictures lying over one another: at most two or three as wide
-as the skill reaches, the rest small. A whole skill should be over in about a second. What
+as the skill reaches, the rest small. Once all that is seen
+together is larger than 60 square metres, new glows, smoke and shafts of light stay away. A whole skill should be over in about a second. What
 lies on the ground is drawn under the battle's own marks, and smoke behind everything that shines. The red warnings on the ground
 must stay easy to see, so nothing solid and red on the ground.
 
