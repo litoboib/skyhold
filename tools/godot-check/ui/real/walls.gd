@@ -81,7 +81,7 @@ func jumps(R: RefCounted, n: int) -> void:
 		a.dash = null
 		a.cast = null
 		o.pin = 0.0
-		var from := Vector2(a.x, a.y)
+		var living: Array = R.gobs.filter(func(x: RefCounted) -> bool: return not x.dead)
 		var why: Variant = RaidOrders.raid_cast(a, id, NAN, null, null if dice.randf() < 0.5 else {x = at.x, y = at.y})
 		if why == "":
 			did[id] = did.get(id, 0) + 1
@@ -92,10 +92,11 @@ func jumps(R: RefCounted, n: int) -> void:
 			if not Walk.d_walk(u.x, u.y, true):
 				walled[id] = walled.get(id, 0) + 1
 		if why == "" and id == "d:shadowstep":
-			# (It may have chosen another one who is awake.)
-			var near: RefCounted = R.gobs.filter(func(x: RefCounted) -> bool: return not x.dead).reduce(func(b: RefCounted, x: RefCounted) -> RefCounted: return x if Fight2.rdist(x, a) < Fight2.rdist(b, a) else b)
+			# (It may have chosen another one who is awake, and may have killed them.)
+			var near: RefCounted = living.reduce(func(b: RefCounted, x: RefCounted) -> RefCounted: return x if Fight2.rdist(x, a) < Fight2.rdist(b, a) else b)
 			if Fight2.rdist(near, a) > 120:
 				far += 1
+				print("      far off: %s, the nearest %s, meant %s" % [Vector2(a.x, a.y), Vector2(near.x, near.y), at])
 			if not Walk.d_clear(a, near) and Walk.d_path(a, near.x, near.y) == null:
 				stuck += 1
 	print("      ", did)
