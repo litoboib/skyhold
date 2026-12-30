@@ -198,6 +198,31 @@ module.exports = {
       eq([r.evening, r.bed], [[140, 160, 180], 'bed'], 'the next evening');
     }),
 
+  'a paid bed is theirs again the same night after an hour in the kitchen, and is not paid twice':
+    () =>
+      open(1, 200, async game => {
+        const r = await game.evaluate(() => {
+          const c = S.champs[0],
+            out = [];
+          const note = () => out.push([purse(c), sleeps(c)]);
+          live(day(1, 20, 10));
+          note();
+          S.lodge.rooms = S.lodge.rooms.map(n => (n === c.name ? null : n));
+          S.lodge.chefs[0] = c.name;
+          live(day(1, 21, 10));
+          note();
+          S.lodge.chefs[0] = null;
+          live(day(1, 22, 10));
+          note();
+          // Again, but by now somebody else has every bed: the stable, for that night.
+          S.lodge.rooms = S.lodge.rooms.map(() => S.bench[0].name);
+          live(day(1, 23, 10));
+          note();
+          return [...out, c.life.stable.why];
+        });
+        eq(r, [[180, 'bed'], [180, 'kitchen'], [180, 'bed'], [180, 'stable'], 'full']);
+      }),
+
   'each new level asks for three more trips brought home; a lost one does not count': () =>
     open(0, 0, async game => {
       const r = await game.evaluate(() => {

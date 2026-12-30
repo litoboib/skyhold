@@ -96,7 +96,8 @@ export function bedWhy(c, tax) {
  * The inn's evening, run every hour of the town's day (prodHour in js/town.js). In the first hour
  * of the night everyone at home pays for it, or sleeps in the stable; whoever comes home later
  * that night is asked then. Each champion is asked once a night (life.night), whatever the clock
- * does: hours caught up on, a reload, coming home late.
+ * does: hours caught up on, a reload, coming home late. Whoever is back in the same night from the
+ * kitchen, the Mist or a home, with neither bed nor stable, is asked again, but never pays twice (life.paid).
  * Guests keep their beds as long as they pay. A free bed goes to whoever has slept in the stable
  * the most nights in a row; among equals to the party first, then the reserve in its order.
  */
@@ -117,16 +118,20 @@ export function innNight(time = worldNow()) {
   const guest = (/** @type {Champion} */ c) => L.rooms.includes(c.name),
     nights = (/** @type {Champion} */ c) => c.life?.stable?.nights || 0;
   const asked = allC()
-    .filter(c => !isOut(c.name) && !elsewhere(c) && resident(c).night !== night)
+    .filter(c => !isOut(c.name) && !elsewhere(c))
+    .filter(c => resident(c).night !== night || !(guest(c) || resident(c).stable))
     .sort((a, b) => +guest(b) - +guest(a) || nights(b) - nights(a));
   for (const c of asked) {
     const p = resident(c),
       own = L.rooms.indexOf(c.name),
       bed = own >= 0 ? own : L.rooms.indexOf(null),
-      why = bedWhy(c, keepForTax(c, time)) || (bed < 0 ? 'full' : '');
+      paid = p.paid === night,
+      cannot = paid && L.hp > 0 ? '' : bedWhy(c, keepForTax(c, time)),
+      why = cannot || (bed < 0 ? 'full' : '');
     p.night = night;
-    if (!why && pays(c, INN.night)) {
+    if (!why && (paid || pays(c, INN.night))) {
       L.rooms[bed] = c.name;
+      p.paid = night;
       delete p.stable;
     } else {
       if (own >= 0) L.rooms[own] = null;
