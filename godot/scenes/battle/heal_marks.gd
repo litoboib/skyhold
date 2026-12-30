@@ -28,6 +28,11 @@ static func pose(u: Dictionary) -> Dictionary:
 	return {id = last.cast if last.cast else last}
 
 
+## Seconds since their last prayer was heard, while they still hold themself after it (else 9).
+static func since(u: Dictionary) -> float:
+	return Fray.R.t - _done[u.vid].at if not u.get("cast") and _done.has(u.get("vid")) else 9.0
+
+
 ## A fine track fills as the prayer is spoken, outside the gold selection marker.
 static func cast_ring(x: Pen, u: Dictionary) -> void:
 	x.wide = 2
