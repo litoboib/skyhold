@@ -46,6 +46,8 @@ var _down := false  # fallen, as far as anybody can see (Fx.down())
 var _dead_for := 0.0  # seconds since it fell
 var _seen_up := false  # they have seen it alive
 var _melted := 0.0
+var _fresh := true  # nobody has seen it yet
+var _woke := INF  # when it noticed the party (-INF: before anybody saw it)
 var _reeled := false
 var _flinched := false
 var _falls := ""  # how it falls (Falls.how())
@@ -240,7 +242,7 @@ func step(dt: float, gone: float) -> void:
 	var moved := way.length()
 	_was = here
 	var off := _battle.fx.offset(o)
-	position = Vector3((o.x + off.x) * Fray.S, 0, (o.y + off.y) * Fray.S)
+	position = Vector3((o.x + off.x) * Fray.S, _start_up() if monster else 0.0, (o.y + off.y) * Fray.S)
 	var t: float = Fray.R.t
 	# Facing: the way it moves, else toward what it last struck.
 	if moved > 0.05 and not _down:
@@ -779,6 +781,23 @@ func _reel() -> void:
 		return
 	_reeled = k > 0
 	_lean.basis = Basis(Vector3(sin(a), 0, -cos(a)), much) * Basis.from_scale(Vector3.ONE * (_size if _beast else 1.0))
+
+
+## How long ago it noticed the party, in seconds of the battle (INF: long ago, or not yet).
+func noticed() -> float:
+	var since: float = Fray.R.t - _woke
+	return since if since >= 0 and since < Startle.LASTS and not _down and Fray.moves else INF
+
+
+# Noticing the party, a monster gives a start: a hop, before it comes. (Not a troll or a chief: nothing startles them.)
+func _start_up() -> float:
+	if not Fray.yes(o.get("aggro")):
+		_woke = INF
+	elif _woke == INF:
+		var big: bool = Fray.yes(o.get("boss")) or OwnMoves.is_troll(o)
+		_woke = -INF if _fresh or big else Fray.R.t + Startle.wait(o)
+	_fresh = false
+	return Startle.hop(noticed()) * _size
 
 
 # Struck, they flinch: over whatever they do, and under what their arms are at (a skill, a slash, a shield held up). A boss

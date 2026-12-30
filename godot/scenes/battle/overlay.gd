@@ -277,6 +277,9 @@ func _monster(x: Pen, g: Dictionary, crowd: bool, last: Array[Array]) -> void:
 	SupportMarks.dots(x, g, p + Vector2(wide / 2, 0), crowd)
 	x.alpha = 1
 	WoundMarks.draw(x, g, p - Vector2(wide / 2, 0) if hurt else Vector2.INF, _battle.screen(g.x, h * 0.45, g.y), crowd)
+	var f := _battle.fighters.body(g)
+	if f and f.noticed() < INF:
+		Startle.draw(x, _battle.screen(g.x, h * (0.67 if tall < 2 else 0.9) + f.position.y, g.y), f.noticed())
 	if Fray.num(g, "taunt") > 0:
 		x.words("!", p.x, p.y - 10, _font, 14, Pen.hue("#ffb347"))
 
