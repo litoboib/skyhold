@@ -9,6 +9,9 @@ class_name Fx
 const EMBER := Color("#ffc266")
 const HITS := 0.12  ## so long after the rules have struck a weapon, a claw or a bite is at its mark
 const FLIES := 0.15  ## and an arrow or a bolt
+## How whoever is struck flinches: how long (a light blow, a heavy one), how far (the same), how soon they are there and
+## how long they stay, and so long until the next blow makes them flinch again (a heavy one always does after a light one).
+const FLINCH := {secs = [0.42, 0.62], much = [0.6, 1.0], there = 0.07, stays = 0.05, rest = 0.75}
 
 var parts: Array[Dictionary] = []
 var glints: Array[Dictionary] = []
@@ -18,6 +21,7 @@ var last_way := 0.0  ## which way the last blow the rules told of goes
 ## The last blow each one was seen to take (by Fray.id). big; at: when; fell: when it killed; lit: when, if it was held back;
 ## swept: when, if it was a slash; from: where they stood until then.
 var _blows := {}
+var _flinches := {}  # and how they flinched at one (by Fray.id): {at, heavy, a, much, struck: when they last were at all}
 var _shake := 0.0
 var _way := 0.0
 var _swung := 0.0
@@ -83,6 +87,7 @@ func _struck(h: Dictionary, held_back := false, slash := false) -> void:
 		b.swept = _clock
 		b.from = Vector2(h.x, h.y)
 	_blows[Fray.id(o)] = b
+	_flinch(o, h)
 	o.kbAt = Fray.R.t
 	o.kbA = h.a
 	if o.dead and not b.has("fell") and not waits(o):
@@ -351,6 +356,38 @@ func offset(o: Dictionary) -> Vector2:
 	if q >= 0 and q < 1:
 		out += Vector2.from_angle(o.kbA) * (1 - q) * (6.0 if big else 3.5)
 	return out + Vector2.from_angle(Fray.num(o, "kbA")) * 7 * reels(o)
+
+
+# Whoever is struck again and again takes no notice of most of it, and less each time.
+func _flinch(o: Dictionary, h: Dictionary) -> void:
+	var last: Dictionary = _flinches.get(o.vid, {at = -9.0, heavy = false, struck = -9.0})
+	var calm: float = _clock - last.struck
+	last.struck = _clock
+	if _clock - last.at >= FLINCH.rest or (h.big and not last.heavy):
+		var much: float = FLINCH.much[1] if h.big else FLINCH.much[0] * clampf(0.35 + calm * 0.65, 0, 1)
+		_flinches[o.vid] = {at = _clock, heavy = h.big, a = h.a, much = much, struck = _clock}
+
+
+## How far o flinches now, to 1 and a touch back past where they stood; 0: not at all. Which way: flinch_way().
+func flinch(o: Dictionary) -> float:
+	var its: Dictionary = _flinches.get(o.get("vid"), {})
+	if not its.has("a") or not Fray.moves or o.dead:
+		return 0.0
+	var t: float = _clock - its.at
+	var secs: float = FLINCH.secs[1 if its.heavy else 0]
+	if t < 0 or t >= secs:
+		return 0.0
+	if t < FLINCH.there:
+		return its.much * sin(PI / 2 * t / FLINCH.there)
+	# (Seen for a moment, once the flash is off them; then back, a touch past where they stood, and still.)
+	var back: float = FLINCH.there + FLINCH.stays
+	var q := maxf(0, (t - back) / (secs - back))
+	return its.much * (1 - q) * (1 - q) * cos(q * 2.6)
+
+
+## Which way the blow went they flinch at, in the rules' angles.
+func flinch_way(o: Dictionary) -> float:
+	return _flinches[o.vid].a
 
 
 ## How strongly a figure lights up as it is struck, 0 to 1.

@@ -11,6 +11,8 @@ const HANDS := {main = "RightHand", off = "LeftHand"}
 ## How things point on a champion who faces us: a blade ahead and a little up, its edge down; a shield's face to the left.
 const AHEAD := Basis(Vector3(-1, 0, 0), Vector3(0, 0.34, 0.94), Vector3(0, 0.94, -0.34))
 const SIDE := Basis(Vector3(0, 0, -1), Vector3(0, 1, 0), Vector3(1, 0, 0))
+## What bends as they flinch (whichever of these a body has), and how far, in radians.
+const BACK := [[["mixamorig_Spine", "mixamorig:Spine", "spine_01", "Spine"], 0.42], [["mixamorig_Spine2", "mixamorig:Spine2", "spine_03", "UpperChest"], 0.36], [["mixamorig_Head", "mixamorig:Head", "Head"], -0.55]]
 const STEADY := ["idle", "walk", "run"]
 
 ## The models a class or a role wears (MODELS in js/champions.js; T3ROLE in js/town3drig.js).
@@ -44,6 +46,8 @@ var _whats := {}  # what each part's paint is to be made of
 var _faded := {}  # the same paints, see-through (made when first needed)
 var _worn: Array[Array] = []  # who wears which paint, and what that is made of
 var _wields: Variant = null  # how the weapon lies in its hand (wield())
+var _back: Array[Array] = []  # the bones of BACK: [which, how far]
+var _bent := {}  # those bent just now: how they lay before, and since
 var _bow := ""  # the hand that holds a bow
 var _pose := ""
 var _posed := 0.0
@@ -767,6 +771,30 @@ func ink(how: int) -> void:
 	for p in _paints:
 		p.set_shader_parameter("over", Vector4(0, 0, 0, 1) if how else _over)
 		p.set_shader_parameter("glow", (Vector3.ONE * 60 if how == 2 else Vector3.ZERO) if how else _gleam)
+
+
+## Flinches at a blow that goes this way (in this node's measure, level): the back gives, the head goes the other way. k:
+## how far, 0 to 1. Over whatever they do: call it after move(), and once more with 0 when it is over.
+func flinch(way: Vector3, k: float) -> void:
+	# (Nobody may have moved since: what is still bent goes back first.)
+	for i: int in _bent:
+		if bones.get_bone_pose_rotation(i).is_equal_approx(_bent[i][1]):
+			bones.set_bone_pose_rotation(i, _bent[i][0])
+	_bent.clear()
+	if not k:
+		return
+	if _back.is_empty():
+		for part: Array in BACK:
+			for i in bones.get_bone_count():
+				if bones.get_bone_name(i) in part[0]:
+					_back.append([i, part[1]])
+	var axis := _from_bones().basis.orthonormalized().inverse() * Vector3.UP.cross(way).normalized()
+	for part in _back:
+		var i: int = part[0]
+		var was := bones.get_bone_pose_rotation(i)
+		var its := (bones.get_bone_global_pose(i).basis.orthonormalized().inverse() * axis).normalized()
+		bones.set_bone_pose_rotation(i, was * Quaternion(its, part[1] * k))
+		_bent[i] = [was, bones.get_bone_pose_rotation(i)]
 
 
 # Turns a bone so that the next one lies toward this spot (in the skeleton's measure).

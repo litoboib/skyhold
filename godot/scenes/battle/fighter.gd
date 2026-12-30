@@ -45,6 +45,7 @@ var _dead_for := 0.0  # seconds since it fell
 var _seen_up := false  # they have seen it alive
 var _melted := 0.0
 var _reeled := false
+var _flinched := false
 var _parts: Array[MeshInstance3D] = []  # all it is made of (found as it first falls apart)
 var _recline := -1.0
 var _sat := 0.0
@@ -276,6 +277,7 @@ func step(dt: float, gone: float) -> void:
 	if _crown:
 		_crown.visible = not _down
 	_act(moved, gone)
+	_flinch()
 	if _shield and _pack:
 		_brace(gone)
 	if monster and _down and settled and _figure.done():
@@ -631,6 +633,19 @@ func _reel() -> void:
 	var a := Fray.num(o, "kbA")
 	var much := Sweep.REEL * k * (0.4 if Fray.yes(o.get("boss")) else 1.0)
 	_lean.basis = Basis(Vector3(sin(a), 0, -cos(a)), -much) * Basis.from_scale(Vector3.ONE * (_size if _beast else 1.0))
+
+
+# Struck, they flinch: over whatever they do, and under what their arms are at (a skill, a slash, a shield held up). A boss
+# hardly does, and not at all while about to strike.
+func _flinch() -> void:
+	var k := 0.0 if _down else _battle.fx.flinch(o)
+	if k and Fray.yes(o.get("boss")):
+		k = 0.0 if o.get("windup") or o.get("cast") or o.get("charge") or o.get("aim") else k * 0.45
+	if not k and not _flinched:
+		return
+	_flinched = k != 0
+	var a := _battle.fx.flinch_way(o) if k else 0.0
+	_figure.flinch(Vector3(cos(a), 0, sin(a)).rotated(Vector3.UP, -_figure.rotation.y), k)
 
 
 ## A shape of one colour: 1 black, 2 white, 0 themself again.
