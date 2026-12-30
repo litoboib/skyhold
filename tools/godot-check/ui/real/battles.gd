@@ -337,6 +337,10 @@ func mist() -> void:
 	ok("a trip into the Mist begins (%s)" % ", ".join(out), g.F.R != null and g.F.R.get("mist") != null and g.fights.on())
 	if g.F.R == null:
 		return
+	# (Nobody falls before the way home was looked at: one alone, all that the lost battle left, now and then did, on the walk.)
+	for u: RefCounted in g.F.R.units:
+		u.max *= 1000
+		u.hp = u.max
 	await game(4)
 	await shot("the mist")
 	await step_by_step()
@@ -393,6 +397,9 @@ func step_by_step() -> void:
 		await press("To town")
 		await rest(0.3)
 	# (Seven days would take minutes here: the wall pulls them home after one.)
+	for u: RefCounted in g.Trip.trip().units:
+		u.max /= 1000
+		u.hp = minf(u.max, u.hp)
 	var m: Dictionary = g.Trip.trip().mist
 	print("      a trip of %s, an hour is %s" % [m.duration, m.hour])
 	m.duration = m.hour * 24
