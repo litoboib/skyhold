@@ -1,7 +1,6 @@
 // What a house, a snare and an order keep champions and monsters from doing, and what they do not.
-const { eq, ok } = require('../lib'),
-  /* global T, H, A, W, E, put, as, foe, run */
-  { withGame } = require('./lib'),
+/* global T, H, A, W, E, put, as, foe, run -- made in the game by fightstage.js and town() */
+const { withGame, ok, eq } = require('./lib'),
   { stage } = require('./fightstage');
 
 // The town with its houses standing: W and E are the open ground on either side of one of them.
