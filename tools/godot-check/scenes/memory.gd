@@ -19,13 +19,16 @@ func weigh(name: String) -> float:
 	var mb := -1.0
 	var still := Time.get_ticks_msec()
 	var end := still + 15000
-	while Time.get_ticks_msec() < mini(still + 1000, end):
+	var pictures := 0  # (and for so many pictures: on a busy machine one may take that second)
+	while Time.get_ticks_msec() < end and (Time.get_ticks_msec() < still + 1000 or pictures < 8):
 		await RenderingServer.frame_post_draw
+		pictures += 1
 		var now := Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0
 		if absf(now - mb) > 0.05:
 			if mb >= 0:
 				print("  (%s: %.1f MB, then %.1f)" % [name, mb, now])
 			mb = now
+			pictures = 0
 			still = Time.get_ticks_msec()
 	RenderingServer.render_loop_enabled = false
 	print("  %s: %.1f MB" % [name, mb])

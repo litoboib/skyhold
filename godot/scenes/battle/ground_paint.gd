@@ -93,7 +93,7 @@ static func _earth(m: Dictionary, zone: Dictionary, size: Vector2) -> ColorRect:
 		for i in range(1, d.along.size()):
 			drags.append([d.along[i - 1] + d.along[i], [d.grain[i - 1], d.grain[i]]])
 	var paint := ShaderMaterial.new()
-	paint.shader = load("res://scenes/scenery/ground.gdshader")
+	paint.shader = Paint.file("res://scenes/scenery/ground.gdshader")
 	var spots := func(list: Array) -> PackedVector2Array: return PackedVector2Array(list.map(func(o: Dictionary) -> Vector2: return Vector2(o.x, o.y)))
 	var say := {
 		whole = Vector2(m.w, m.h), grain = 1.0 if how.get("spare") else 0.0, outer = how.get("outer", 0.0), paving = how.get("paving", 1.0), wide = how.wide, ragged = how.ragged, plaza = how.plaza,

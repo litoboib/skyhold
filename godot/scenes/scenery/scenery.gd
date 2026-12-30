@@ -405,7 +405,7 @@ func _grass() -> void:
 	var how: Dictionary = _zone.grass
 	var part: Array = Models.parts(Zones.GRASS).filter(func(p: Array) -> bool: return (p[4] as String).contains("grass"))[0]
 	_tuft = ShaderMaterial.new()
-	_tuft.shader = load("res://scenes/scenery/tuft.gdshader")
+	_tuft.shader = Paint.file("res://scenes/scenery/tuft.gdshader")
 	_tuft.set_shader_parameter("picture", part[2])
 	_tuft.set_shader_parameter("dry", how.get("dry", 0.0))
 	_tuft.render_priority = 1  # (over the ground, under all that is drawn on it)
