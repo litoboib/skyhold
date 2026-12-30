@@ -12,6 +12,8 @@ const FAULTS = [
   ['map', '', 'roadland', 'Dice.Seeded.new(310)', 'Dice.Seeded.new(311)'],
   ['map', '', 'roadland', 'guard = int(f[2])', 'guard = 1'],
   // Walking and fighting.
+  ['walks', '2 most=1500', 'raid', 'grown.atk * tougher.atk', 'grown.atk'],
+  ['walks', '2 most=1500', 'raid', 'grown.hp * tougher.hp', 'grown.hp'],
   [
     'walks',
     '2 most=1500',

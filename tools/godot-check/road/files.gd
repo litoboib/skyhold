@@ -3,6 +3,8 @@
 extends SceneTree
 
 const Clock := preload("res://rules/core/clock.gd")
+const Tables := preload("res://rules/core/tables.gd")
+const State := preload("res://rules/core/state.gd")
 const Dice := preload("res://rules/core/dice.gd")
 const Inventory := preload("res://rules/core/inventory.gd")
 const Burial := preload("res://rules/battle/burial.gd")
@@ -154,10 +156,10 @@ func steps(n: int) -> void:
 		RaidFight.raid_step(0.05)
 
 
-## Into a fight with the first camp of three, which has begun and in which one monster has fallen.
+## Into a fight with the camp of five, which has begun and in which one monster has fallen.
 func fight() -> void:
 	Road.road_set_out()
-	var g: F.Body = F.R.gobs[3]
+	var g: F.Body = F.R.gobs[5]
 	at({x = g.x, y = g.y + 120})
 	steps(30)
 	RaidHits.raid_hurt_gob(g, 99999, F.R.lead, "")
@@ -196,13 +198,45 @@ func test_killed_in_a_fight() -> void:
 	var before := money()
 	same_twice("in a fight")
 	check("a heap lies on the ground", F.R.loot.size() >= 1 and F.R.loot[0].n == 1)
-	RaidHits.raid_hurt_gob(F.R.gobs[3], 99999, F.R.lead, "")
+	RaidHits.raid_hurt_gob(F.R.gobs[5], 99999, F.R.lead, "")
 	check("who fell once does not fall again", F.R.killed == 1 and F.R.haul == 1 and money() == before)
 	# (Killed without a last save: what is on the disk is at most two seconds old.)
 	steps(60)
 	var t := F.R.t
 	reopen()
 	check("killed without a word, at most two seconds are gone", F.R != null and F.R.t <= t and F.R.t > t - 2.1)
+
+
+## A walk saved before the goblins became more and stronger (30 December 2026) goes on with those it had.
+func test_a_walk_from_before_it_was_tougher() -> void:
+	found()
+	var trail: Dictionary = Road.trail()
+	var layout: Dictionary = Tables.of("roadtable").ROAD_LAYOUTS[trail.areas[0]]
+	var now := [layout.groups, trail.foes]
+	layout.groups = [now[0][0].slice(0, 1), now[0][1].slice(0, 2), now[0][2].slice(0, 3), now[0][3].slice(0, 2)]
+	trail.foes = [{hp = 1.0, atk = 1.0}, {hp = 1.0, atk = 1.0}]
+	Road.road_set_out()
+	var g: F.Body = F.R.gobs[3]
+	at({x = g.x, y = g.y + 120})
+	steps(30)
+	RaidHits.raid_hurt_gob(g, 99999, F.R.lead, "")
+	steps(3)
+	St.save()
+	var was := whole()
+	layout.groups = now[0]
+	trail.foes = now[1]
+	reopen()
+	check("a walk from before opens as it was, with its eight goblins", F.R != null and F.R.gobs.size() == 8 and whole() == was)
+	same_twice("a walk from before")
+	for i in 400:
+		if F.R and not F.R.over:
+			RaidFight.raid_step(0.05)
+	check("and its fight goes on", F.R.t > 20)
+	Raid.raid_forget()
+	State.RUN.busy = false
+	St.S.road.erase("run")
+	Road.road_set_out()
+	check("the next walk has the new thirteen", F.R.gobs.size() == 13)
 
 
 ## With nothing to save it for, the walk is still saved every other second.
@@ -227,10 +261,10 @@ func test_the_den_sleeps() -> void:
 	var up := func() -> Array: return F.R.gobs.filter(func(g: F.Body) -> bool: return g.aggro)
 	at({x = 1640.0, y = 1350.0})
 	steps(1)
-	check("the den's two sleep on beside the party", up.call().is_empty() and F.R.gobs[6].denSleeper and F.R.gobs[7].denSleeper)
+	check("the den's three sleep on beside the party", up.call().is_empty() and [9, 10, 11].all(func(i: int) -> bool: return F.R.gobs[i].denSleeper))
 	at({x = 1450.0, y = 1450.0})
 	steps(1)
-	check("the lookout wakes them", up.call().size() == 3 and up.call().all(func(g: F.Body) -> bool: return not g.denSleeper))
+	check("the lookout wakes them", up.call().size() == 4 and up.call().all(func(g: F.Body) -> bool: return not g.denSleeper))
 	same_twice("with the den awake")
 
 
@@ -305,12 +339,12 @@ func test_who_falls_is_mourned() -> void:
 func test_a_kill_is_saved_at_once() -> void:
 	found()
 	fight()
-	var g: F.Body = F.R.gobs[4]
+	var g: F.Body = F.R.gobs[6]
 	RaidHits.raid_hurt_gob(g, 99999, F.R.lead, "")
 	var haul := F.R.haul
 	var gear: int = F.R.gear.size()
 	reopen()
-	check("a kill is saved at once, with what it left", F.R.gobs[4].dead and F.R.killed == 2 and F.R.haul == haul and F.R.gear.size() == gear)
+	check("a kill is saved at once, with what it left", F.R.gobs[6].dead and F.R.killed == 2 and F.R.haul == haul and F.R.gear.size() == gear)
 
 
 func test_killed_just_after_a_death() -> void:
