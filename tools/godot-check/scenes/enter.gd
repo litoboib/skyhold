@@ -1,8 +1,10 @@
 # Going into a place again: what stands there is remembered from the last time (Scenery.kept), and it is to the last leaf what
 # is worked out anew; also after a battle that was closed before its first picture. And how long each going in takes by this
-# machine's processor (no phone; no picture is drawn): the first time, and the second.
+# machine's processor (no phone; no picture is drawn): the first time, and the second. Also that all a battle or a room is painted
+# with is made ready in town (Beforehand): after some fighting everywhere none is missing on its list. write=1: writes the list.
+# (The deeper halls are not on it: no deeper level is opened here.)
 #   xvfb-run -a -s "-screen 0 1000x720x24" godot --path godot -s ../tools/godot-check/scenes/enter.gd
-#     --resolution 933x704 --audio-driver Dummy -- size=933x704
+#     --resolution 933x704 --audio-driver Dummy --fixed-fps 60 -- size=933x704 [write=1]
 extends "../ui/real/battles.gd"
 
 const Road := preload("res://rules/battle/road.gd")
@@ -28,7 +30,6 @@ func leave() -> void:
 	await rest(0.5)
 
 
-# Each shader a battle is painted with is on the list of those made ready in town (Beforehand). write=1: writes the list.
 func ready_shaders() -> void:
 	Beforehand._left = [null]
 	Beforehand._kinds = false
@@ -38,16 +39,38 @@ func ready_shaders() -> void:
 	ok("nothing is made ready beforehand while a battle is on", Beforehand._left == [null])
 	await leave()
 	ok("the town makes the battles' shaders ready", await until(func() -> bool: return Beforehand.done()) or asked.has("write"))
-	for place: String in PLACES:
-		enter(place)
+	for place: String in PLACES + ["defense", "woods", "frost"]:
+		match place:
+			"defense":
+				S().breakQ = 1.0
+				g.St.busy = false
+				g.RaidDefense.maybe_defend()
+			"woods", "frost":
+				g.fights.Raid.start_town(1, {region = place, floor = 1.0})
+			_:
+				enter(place)
 		await rest(0.3)
-		await leave()
+		ok("%s: they fight for a while" % place, g.fights.on())
+		if g.fights.on():
+			for u: RefCounted in g.F.R.units:  # (nobody falls)
+				u.max *= 1000
+				u.hp = u.max
+			await game(20)
+			await leave()
+			S().erase("trip")
+	for room: String in ["lodge", "forge", "tower"]:
+		g.rooms.enter(room)
+		if g.rooms.on():
+			await rest(0.3)
+			g.rooms.leave()
+			await rest(0.3)
+			print("  (looked into the %s)" % room)
 	var more := Paint.all().filter(func(k: String) -> bool: return not Beforehand.known.has(k))
 	if asked.has("write"):
 		var all: Array = JSON.parse_string(FileAccess.get_file_as_string(Beforehand.LIST))
 		FileAccess.open(ProjectSettings.globalize_path(Beforehand.LIST), FileAccess.WRITE).store_string(JSON.stringify(all + more, "\t") + "\n")
 	else:
-		ok("and the streets and the battles use no other: %s" % [more], more.is_empty())
+		ok("and the streets, the battles and the rooms use no other: %s" % [more], more.is_empty())
 
 
 # All that stands in the place, in numbers.
