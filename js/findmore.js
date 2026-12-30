@@ -8,6 +8,7 @@ import { TRIP } from './dungeons.js';
 import { FINDS } from './findkinds.js';
 import { hoursOut, note, span } from './mist.js';
 import { onTheWay } from './tripmind.js';
+import { rdist } from './raid.js';
 
 /** @typedef {{ k: string, label: string, sub: string, danger: boolean, odds: number, off: boolean }} Answer */
 /** @returns {Answer} */
@@ -150,13 +151,17 @@ export const MORE_DO = {
   round(r, a) {
     // (Wherever they were being led before the card: this answer is the newer word.)
     r.dest = null;
-    r.mist.round = { x: a.x, y: a.y, until: r.t + FINDS.thick.round * r.mist.hour };
+    r.mist.sleepUntil = 0; // (nobody walks asleep)
+    // (After a fight that led them far off they go round from where they are: tickRound gives up beyond FAR.)
+    const at = rdist(r.lead, a) > FAR / 2 ? r.lead : a;
+    r.mist.round = { x: at.x, y: at.y, until: r.t + FINDS.thick.round * r.mist.hour };
     return t('find.thick.going', { left: FINDS.thick.round });
   },
 };
 
 // ---------- the long way round ----------
 const PACE = 22; // slow going: they feel their way (their time runs faster meanwhile: js/trip.js)
+const FAR = 700; // led further than this from it, they give it up
 // The next bit of the way round the bank: as wide as they can go and meet nobody.
 function nextLeg(/** @type {any} */ r, /** @type {any} */ c) {
   const L = r.lead,
@@ -176,7 +181,7 @@ function tickRound(/** @type {any} */ r) {
   if (
     m.sleepUntil ||
     (r.dest && (r.dest.x !== c.to?.x || r.dest.y !== c.to?.y) && !m.auto) ||
-    Math.hypot(r.lead.x - c.x, r.lead.y - c.y) > 700
+    rdist(r.lead, c) > FAR
   ) {
     m.round = null;
     return note(r, t('find.thick.gaveUp'));
@@ -188,7 +193,7 @@ function tickRound(/** @type {any} */ r) {
     emit('loot', r.lead, FINDS.thick.pays);
     return note(r, t('find.thick.reached', { n: FINDS.thick.pays }));
   }
-  if (r.dest) return;
+  if (r.dest || r.packing) return; // (they stand still while their pack is open)
   c.to = nextLeg(r, c);
   if (!c.to) return;
   r.dest = { ...c.to };
