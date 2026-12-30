@@ -7,8 +7,10 @@ const Road := preload("res://rules/battle/road.gd")
 
 
 func into() -> void:
-	g.Taps.act(g, "enter")
+	# (Level 1 by name: after a win the gate offers the next one, and checks stay on the first.)
+	g.fights.Raid.fight(1.0)
 	await rest(0.4)
+	assert(g.F.R.LS == 1)
 	for o: RefCounted in g.F.R.gobs + g.F.R.units:
 		for k: String in ["cd", "kcd", "ccd", "rcd", "scd", "hgcd", "wcd", "bcd"]:
 			o.set(k, 99.0)
@@ -31,10 +33,14 @@ func play() -> void:
 		await into()
 		var R: RefCounted = g.F.R
 		var fx: Fx = g.fights.view.fx
-		var last: RefCounted = R.gobs[0]
-		for o: RefCounted in R.gobs.slice(1):
-			o.dead = true
-			o.hp = 0.0
+		var last: RefCounted = R.gobs.filter(func(o: RefCounted) -> bool: return o.boss)[-1]
+		for o: RefCounted in R.gobs:
+			if o != last:
+				o.dead = true
+				o.hp = 0.0
+		for k: Dictionary in R.map.camps:
+			k.freed = true
+		R.auto = true  # (else the player has to press Leave)
 		last.hp = 1.0
 		last.x = R.lead.x + 20
 		last.y = R.lead.y
@@ -53,13 +59,14 @@ func play() -> void:
 	Hits.raid_strike(r.lead, r.gobs[0])
 	await process_frame
 	ok("a blow is on its way", not g.fights.view.fx._coming.is_empty())
-	g.fights.Raid.raid_close()
+	var old: Fx = g.fights.view.fx
+	leave()
 	await rest(0.5)
 	await into_town()
 	ok("left meanwhile: the town, and no battle", not g.fights.on() and g.stage.shown[0] == "street")
 	await into()
-	ok("the next battle owes nothing", g.fights.view.fx._coming.is_empty() and seen(g.F.R).all(func(o: Dictionary) -> bool: return not g.fights.view.fx.waits(o)))
-	g.fights.Raid.raid_close()
+	ok("the next battle owes nothing", g.fights.view.fx != old and not seen(g.F.R).any(func(o: Dictionary) -> bool: return old.waits(o)))
+	leave()
 	await into_town()
 	Road.on = true
 	Road.road_set_out()
@@ -74,7 +81,9 @@ func play() -> void:
 	foe.hp = 1.0
 	hurt.hp = 1000.0
 	Hits.raid_strike(r.lead, foe)
-	Hits.raid_strike(r.units[1], hurt)
+	for i in 20:  # (an arrow can miss)
+		if hurt.hp == 1000:
+			Hits.raid_strike(r.units[1], hurt)
 	await process_frame
 	var left: float = hurt.hp
 	ok("on the road: one falls and one is hurt, neither seen yet", foe.dead and left < 1000 and g.fights.view.fx.waits(g.fights.mirror.of(foe)))
@@ -116,11 +125,17 @@ func play() -> void:
 
 func into_town_from(_r: RefCounted) -> void:
 	S().road.erase("run")
-	g.fights.Raid.raid_close()
+	leave()
 	await into_town()
 
 
-func close_it() -> void:
+# (A battle that is not over has no way out for the player.)
+func leave() -> void:
+	g.St.busy = false
 	g.fights.Raid.raid_close()
+
+
+func close_it() -> void:
+	leave()
 	g.over = ""
 	await into_town()
