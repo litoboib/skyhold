@@ -41,7 +41,12 @@ func _ready() -> void:
 ## Android's back button asks "phone_back", with what is open: it does not shut the game by itself.
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST and not Pick.shut_open():
-		asked.emit("phone_back", {page = shown[0], over = shown_over[0]})
+		# (A moment later: while Godot tells everyone of the button, nothing can be laid over the page.)
+		_back.call_deferred()
+
+
+func _back() -> void:
+	asked.emit("phone_back", {page = shown[0], over = shown_over[0]})
 
 
 func fit() -> void:

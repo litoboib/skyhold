@@ -153,6 +153,7 @@ func one() -> void:
 			return
 		root.propagate_notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
 		await rest()
+		ok("after back, what lies over the page (%s) is on the screen" % g.stage.shown_over[0], g.stage.over == null or g.stage.over.is_inside_tree())
 		return
 	if g.fights.on():
 		await in_battle()

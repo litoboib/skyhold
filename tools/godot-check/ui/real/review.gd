@@ -12,7 +12,7 @@ const Money := preload("res://rules/town/money.gd")
 
 
 func play() -> void:
-	for k: String in str(asked.get("only", "jail,work,look,flat,lists,drawn,merchant,keepers,date,leads,corner,dropped,large,tougher,troll,warchief,promised,portal,back,plans")).split(","):
+	for k: String in str(asked.get("only", "jail,work,look,flat,lists,drawn,merchant,keepers,date,leads,corner,dropped,large,tougher,troll,warchief,promised,portal,back,making,plans")).split(","):
 		await fresh()
 		await call(k)
 
@@ -664,3 +664,18 @@ func plans() -> void:
 		for id: String in of[1]:
 			await press(T.t("lobby.tactic." + id))
 			ok("%s: “%s” is chosen by a tap" % [of[0], T.t("lobby.tactic." + id)], plan.call()[of[0]] == id)
+
+
+# The phone's back button on the page of the looks, while the main character is made: that page is there again.
+func making() -> void:
+	g.hero = true
+	g.Start.new_hero()
+	g.draw()
+	await rest(0.3)
+	g.Taps.creator(g, "appearance", {})
+	await rest(0.3)
+	ok("the looks lie over the making of a champion", g.stage.shown_over[0] == "looks")
+	root.propagate_notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	await rest(0.5)
+	ok("back leads to the making again, and it is on the screen", g.stage.shown_over[0] == "creator" and g.stage.over.is_inside_tree())
+	await shot("the making again")
