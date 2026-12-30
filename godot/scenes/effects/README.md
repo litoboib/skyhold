@@ -97,10 +97,10 @@ glows, smoke and shafts of light stay away. When what other skills show is large
 and smaller too, and waves run out less far. So a skill by itself keeps its look.
 
 **The Graphics quality of the settings** counts too, and so does the phone's own stepping down: on Medium three of
-four small pictures, on Low two of four, without glows on the ground, smoke, shafts of light or the magic circles under a
-caster. (A phone on Auto begins on Medium.) How often the whole screen is painted over at the worst moment, at 933x704:
-Inferno, Choir of Dawn and Taunt together 1.5 on High, 1.2 on Medium, 0.75 on Low; three mages with Inferno and Fireball
-2.0, 1.7 and 1.4; the dearest skill alone (Inferno) 1.4 on High; ordinary blows 0.15.
+four small pictures, on Low two of four, without glows on the ground, smoke, and the shafts of light and magic circles
+round a caster. Whom a heal, a shield or a blow reaches shows on every quality. (A phone on Auto begins on Medium.) How often the whole screen is painted over at the worst moment, at 933x704:
+Inferno, Choir of Dawn and Taunt together 1.5 on High, 1.2 on Medium, 0.8 on Low; three mages with Inferno and Fireball
+2.0, 1.6 and 0.8; the dearest skill alone (Inferno) 1.4 on High; ordinary blows 0.15.
 
 Changing Animations to off in the game's settings shows today's marks instead of effects.
 
