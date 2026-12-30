@@ -238,24 +238,38 @@
     "name": "Shield Bubble",
     "cast": [
       {
-        "picture": "spark",
-        "color": "#d8f2ff",
-        "size": 0.8,
-        "grow": 0.4,
-        "time": 0.25,
-        "height": 1.05,
-        "ahead": 0.5
+        "picture": "glow",
+        "color": "#9fdcff",
+        "size": 1.0,
+        "time": 0.35,
+        "strong": 0.6,
+        "body": 0.3,
+        "hot": 0.6,
+        "grow": 1.3,
+        "held": true
       },
       {
-        "picture": "glow",
-        "color": "#6fc4ff",
-        "size": 1.0,
-        "time": 0.3,
-        "height": 1.05,
-        "strong": 0.48,
-        "body": 0.4,
-        "hot": 0.25,
-        "ahead": 0.5
+        "picture": "spark",
+        "color": "#9fdcff",
+        "size": 0.75,
+        "time": 0.35,
+        "spin": 0.4,
+        "strong": 0.9,
+        "held": true
+      },
+      {
+        "picture": "ember",
+        "color": "#9fdcff",
+        "till": "#3f8fe8",
+        "count": 8,
+        "size": 0.13,
+        "spread": 0.16,
+        "rise": 0.35,
+        "time": 0.55,
+        "apart": 0.02,
+        "grow": 0.3,
+        "hot": 0.3,
+        "held": "trail"
       }
     ],
     "hit": [
@@ -395,12 +409,35 @@
         "picture": "glow",
         "color": "#8dffbe",
         "size": 1.0,
-        "time": 0.4,
-        "height": 1.35,
-        "strong": 0.44000000000000006,
-        "body": 0.4,
-        "hot": 0.25,
-        "follows": true
+        "time": 0.6,
+        "strong": 0.6,
+        "body": 0.3,
+        "hot": 0.6,
+        "grow": 1.3,
+        "held": true
+      },
+      {
+        "picture": "spark",
+        "color": "#8dffbe",
+        "size": 0.75,
+        "time": 0.6,
+        "spin": 0.4,
+        "strong": 0.9,
+        "held": true
+      },
+      {
+        "picture": "ember",
+        "color": "#8dffbe",
+        "till": "#ffd27a",
+        "count": 12,
+        "size": 0.13,
+        "spread": 0.16,
+        "rise": 0.35,
+        "time": 0.55,
+        "apart": 0.035,
+        "grow": 0.3,
+        "hot": 0.3,
+        "held": "trail"
       }
     ],
     "flight": [
@@ -483,22 +520,36 @@
       {
         "picture": "glow",
         "color": "#8dffbe",
-        "size": 1.0,
+        "size": 0.9,
         "time": 0.3,
-        "height": 1.2,
-        "strong": 0.48,
-        "body": 0.4,
-        "hot": 0.25,
-        "follows": true
+        "strong": 0.6,
+        "body": 0.3,
+        "hot": 0.6,
+        "grow": 1.3,
+        "held": true
       },
       {
         "picture": "spark",
-        "color": "#e6fff0",
-        "size": 0.8,
-        "grow": 0.4,
-        "time": 0.25,
-        "height": 1.3,
-        "follows": true
+        "color": "#8dffbe",
+        "size": 0.675,
+        "time": 0.3,
+        "spin": 0.4,
+        "strong": 0.9,
+        "held": true
+      },
+      {
+        "picture": "ember",
+        "color": "#8dffbe",
+        "till": "#12a565",
+        "count": 7,
+        "size": 0.13,
+        "spread": 0.16,
+        "rise": 0.35,
+        "time": 0.55,
+        "apart": 0.02,
+        "grow": 0.3,
+        "hot": 0.3,
+        "held": "trail"
       }
     ],
     "flight": [
@@ -569,12 +620,35 @@
         "picture": "glow",
         "color": "#8dffbe",
         "size": 1.0,
-        "time": 0.35,
-        "height": 1.3,
-        "strong": 0.44000000000000006,
-        "body": 0.4,
-        "hot": 0.25,
-        "follows": true
+        "time": 0.45,
+        "strong": 0.6,
+        "body": 0.3,
+        "hot": 0.6,
+        "grow": 1.3,
+        "held": true
+      },
+      {
+        "picture": "spark",
+        "color": "#8dffbe",
+        "size": 0.75,
+        "time": 0.45,
+        "spin": 0.4,
+        "strong": 0.9,
+        "held": true
+      },
+      {
+        "picture": "ember",
+        "color": "#8dffbe",
+        "till": "#12a565",
+        "count": 10,
+        "size": 0.13,
+        "spread": 0.16,
+        "rise": 0.35,
+        "time": 0.55,
+        "apart": 0.03,
+        "grow": 0.3,
+        "hot": 0.3,
+        "held": "trail"
       }
     ],
     "hit": [
@@ -625,12 +699,35 @@
         "picture": "glow",
         "color": "#b4ff9a",
         "size": 1.0,
-        "time": 0.35,
-        "height": 1.3,
-        "strong": 0.44000000000000006,
-        "body": 0.4,
-        "hot": 0.25,
-        "follows": true
+        "time": 0.45,
+        "strong": 0.6,
+        "body": 0.3,
+        "hot": 0.6,
+        "grow": 1.3,
+        "held": true
+      },
+      {
+        "picture": "spark",
+        "color": "#b4ff9a",
+        "size": 0.75,
+        "time": 0.45,
+        "spin": 0.4,
+        "strong": 0.9,
+        "held": true
+      },
+      {
+        "picture": "ember",
+        "color": "#b4ff9a",
+        "till": "#12a565",
+        "count": 10,
+        "size": 0.13,
+        "spread": 0.16,
+        "rise": 0.35,
+        "time": 0.55,
+        "apart": 0.03,
+        "grow": 0.3,
+        "hot": 0.3,
+        "held": "trail"
       }
     ],
     "hit": [
@@ -692,13 +789,36 @@
       {
         "picture": "glow",
         "color": "#ffe6a0",
-        "size": 1.3,
-        "time": 0.5,
-        "height": 1.4,
-        "strong": 0.48,
-        "body": 0.4,
-        "hot": 0.25,
-        "follows": true
+        "size": 1.4,
+        "time": 0.8,
+        "strong": 0.6,
+        "body": 0.3,
+        "hot": 0.6,
+        "grow": 1.3,
+        "held": true
+      },
+      {
+        "picture": "spark",
+        "color": "#ffe6a0",
+        "size": 1.0499999999999998,
+        "time": 0.8,
+        "spin": 0.4,
+        "strong": 0.9,
+        "held": true
+      },
+      {
+        "picture": "ember",
+        "color": "#ffe6a0",
+        "till": "#c9651a",
+        "count": 16,
+        "size": 0.13,
+        "spread": 0.16,
+        "rise": 0.35,
+        "time": 0.55,
+        "apart": 0.03,
+        "grow": 0.3,
+        "hot": 0.3,
+        "held": "trail"
       }
     ],
     "flight": [
@@ -797,12 +917,35 @@
         "picture": "glow",
         "color": "#8dffbe",
         "size": 1.0,
-        "time": 0.4,
-        "height": 1.35,
-        "strong": 0.44000000000000006,
-        "body": 0.4,
-        "hot": 0.25,
-        "follows": true
+        "time": 0.6,
+        "strong": 0.6,
+        "body": 0.3,
+        "hot": 0.6,
+        "grow": 1.3,
+        "held": true
+      },
+      {
+        "picture": "spark",
+        "color": "#8dffbe",
+        "size": 0.75,
+        "time": 0.6,
+        "spin": 0.4,
+        "strong": 0.9,
+        "held": true
+      },
+      {
+        "picture": "ember",
+        "color": "#8dffbe",
+        "till": "#ffd27a",
+        "count": 12,
+        "size": 0.13,
+        "spread": 0.16,
+        "rise": 0.35,
+        "time": 0.55,
+        "apart": 0.035,
+        "grow": 0.3,
+        "hot": 0.3,
+        "held": "trail"
       }
     ],
     "hit": [
@@ -891,12 +1034,35 @@
         "picture": "glow",
         "color": "#8dffbe",
         "size": 1.0,
-        "time": 0.4,
-        "height": 1.35,
-        "strong": 0.44000000000000006,
-        "body": 0.4,
-        "hot": 0.25,
-        "follows": true
+        "time": 0.6,
+        "strong": 0.6,
+        "body": 0.3,
+        "hot": 0.6,
+        "grow": 1.3,
+        "held": true
+      },
+      {
+        "picture": "spark",
+        "color": "#8dffbe",
+        "size": 0.75,
+        "time": 0.6,
+        "spin": 0.4,
+        "strong": 0.9,
+        "held": true
+      },
+      {
+        "picture": "ember",
+        "color": "#8dffbe",
+        "till": "#ffd27a",
+        "count": 12,
+        "size": 0.13,
+        "spread": 0.16,
+        "rise": 0.35,
+        "time": 0.55,
+        "apart": 0.035,
+        "grow": 0.3,
+        "hot": 0.3,
+        "held": "trail"
       }
     ],
     "hit": [
@@ -985,12 +1151,35 @@
         "picture": "glow",
         "color": "#8dffbe",
         "size": 1.0,
-        "time": 0.4,
-        "height": 1.35,
-        "strong": 0.44000000000000006,
-        "body": 0.4,
-        "hot": 0.25,
-        "follows": true
+        "time": 0.6,
+        "strong": 0.6,
+        "body": 0.3,
+        "hot": 0.6,
+        "grow": 1.3,
+        "held": true
+      },
+      {
+        "picture": "spark",
+        "color": "#8dffbe",
+        "size": 0.75,
+        "time": 0.6,
+        "spin": 0.4,
+        "strong": 0.9,
+        "held": true
+      },
+      {
+        "picture": "ember",
+        "color": "#8dffbe",
+        "till": "#ffd27a",
+        "count": 12,
+        "size": 0.13,
+        "spread": 0.16,
+        "rise": 0.35,
+        "time": 0.55,
+        "apart": 0.035,
+        "grow": 0.3,
+        "hot": 0.3,
+        "held": "trail"
       }
     ],
     "hit": [
@@ -1065,13 +1254,36 @@
       {
         "picture": "glow",
         "color": "#d8fff0",
-        "size": 1.0,
-        "time": 0.3,
-        "height": 1.3,
-        "strong": 0.4,
-        "body": 0.4,
-        "hot": 0.25,
-        "follows": true
+        "size": 0.9,
+        "time": 0.35,
+        "strong": 0.6,
+        "body": 0.3,
+        "hot": 0.6,
+        "grow": 1.3,
+        "held": true
+      },
+      {
+        "picture": "spark",
+        "color": "#d8fff0",
+        "size": 0.675,
+        "time": 0.35,
+        "spin": 0.4,
+        "strong": 0.9,
+        "held": true
+      },
+      {
+        "picture": "ember",
+        "color": "#d8fff0",
+        "till": "#3fb8c8",
+        "count": 8,
+        "size": 0.13,
+        "spread": 0.16,
+        "rise": 0.35,
+        "time": 0.55,
+        "apart": 0.02,
+        "grow": 0.3,
+        "hot": 0.3,
+        "held": "trail"
       }
     ],
     "hit": [
@@ -1131,23 +1343,46 @@
       {
         "picture": "burst",
         "color": "#ffa53a",
-        "size": 0.9,
+        "size": 0.95,
         "grow": 1.3,
         "time": 0.18,
-        "height": 1.0,
-        "ahead": 0.55,
+        "held": true,
+        "wait": 0.04,
         "turn": "any"
       },
       {
         "picture": "glow",
         "color": "#ffa53a",
-        "size": 1.3,
-        "time": 0.3,
-        "height": 1.0,
-        "strong": 0.48,
-        "body": 0.4,
-        "hot": 0.25,
-        "ahead": 0.4
+        "size": 1.1,
+        "time": 0.4,
+        "strong": 0.6,
+        "body": 0.3,
+        "hot": 0.6,
+        "grow": 1.3,
+        "held": true
+      },
+      {
+        "picture": "spark",
+        "color": "#ffa53a",
+        "size": 0.8250000000000001,
+        "time": 0.4,
+        "spin": 0.4,
+        "strong": 0.9,
+        "held": true
+      },
+      {
+        "picture": "ember",
+        "color": "#ffa53a",
+        "till": "#c41e08",
+        "count": 9,
+        "size": 0.13,
+        "spread": 0.16,
+        "rise": 0.35,
+        "time": 0.55,
+        "apart": 0.02,
+        "grow": 0.3,
+        "hot": 0.3,
+        "held": "trail"
       },
       {
         "picture": "arcane",
@@ -1252,23 +1487,46 @@
       {
         "picture": "burst",
         "color": "#ffa53a",
-        "size": 0.9,
+        "size": 0.95,
         "grow": 1.3,
         "time": 0.18,
-        "height": 1.0,
-        "ahead": 0.55,
+        "held": true,
+        "wait": 0.04,
         "turn": "any"
       },
       {
         "picture": "glow",
         "color": "#ffa53a",
-        "size": 1.3,
-        "time": 0.3,
-        "height": 1.0,
-        "strong": 0.48,
-        "body": 0.4,
-        "hot": 0.25,
-        "ahead": 0.4
+        "size": 1.1,
+        "time": 0.4,
+        "strong": 0.6,
+        "body": 0.3,
+        "hot": 0.6,
+        "grow": 1.3,
+        "held": true
+      },
+      {
+        "picture": "spark",
+        "color": "#ffa53a",
+        "size": 0.8250000000000001,
+        "time": 0.4,
+        "spin": 0.4,
+        "strong": 0.9,
+        "held": true
+      },
+      {
+        "picture": "ember",
+        "color": "#ffa53a",
+        "till": "#c41e08",
+        "count": 9,
+        "size": 0.13,
+        "spread": 0.16,
+        "rise": 0.35,
+        "time": 0.55,
+        "apart": 0.02,
+        "grow": 0.3,
+        "hot": 0.3,
+        "held": "trail"
       },
       {
         "picture": "arcane",
@@ -1462,6 +1720,40 @@
     "name": "Inferno",
     "cast": [
       {
+        "picture": "glow",
+        "color": "#ffa53a",
+        "size": 1.5,
+        "time": 0.75,
+        "strong": 0.6,
+        "body": 0.3,
+        "hot": 0.6,
+        "grow": 1.3,
+        "held": true
+      },
+      {
+        "picture": "spark",
+        "color": "#ffa53a",
+        "size": 1.125,
+        "time": 0.75,
+        "spin": 0.4,
+        "strong": 0.9,
+        "held": true
+      },
+      {
+        "picture": "ember",
+        "color": "#ffa53a",
+        "till": "#c41e08",
+        "count": 16,
+        "size": 0.13,
+        "spread": 0.16,
+        "rise": 0.35,
+        "time": 0.55,
+        "apart": 0.035,
+        "grow": 0.3,
+        "hot": 0.3,
+        "held": "trail"
+      },
+      {
         "picture": "arcane",
         "color": "#ffa53a",
         "lies": true,
@@ -1601,23 +1893,46 @@
       {
         "picture": "burst",
         "color": "#a6e6ff",
-        "size": 0.9,
+        "size": 0.95,
         "grow": 1.3,
         "time": 0.18,
-        "height": 1.0,
-        "ahead": 0.55,
+        "held": true,
+        "wait": 0.04,
         "turn": "any"
       },
       {
         "picture": "glow",
         "color": "#a6e6ff",
-        "size": 1.3,
-        "time": 0.3,
-        "height": 1.0,
-        "strong": 0.48,
-        "body": 0.4,
-        "hot": 0.25,
-        "ahead": 0.4
+        "size": 1.1,
+        "time": 0.4,
+        "strong": 0.6,
+        "body": 0.3,
+        "hot": 0.6,
+        "grow": 1.3,
+        "held": true
+      },
+      {
+        "picture": "spark",
+        "color": "#a6e6ff",
+        "size": 0.8250000000000001,
+        "time": 0.4,
+        "spin": 0.4,
+        "strong": 0.9,
+        "held": true
+      },
+      {
+        "picture": "ember",
+        "color": "#a6e6ff",
+        "till": "#2358d8",
+        "count": 9,
+        "size": 0.13,
+        "spread": 0.16,
+        "rise": 0.35,
+        "time": 0.55,
+        "apart": 0.02,
+        "grow": 0.3,
+        "hot": 0.3,
+        "held": "trail"
       },
       {
         "picture": "arcane",
@@ -1738,6 +2053,40 @@
   "m:Tidal Crash": {
     "name": "Tidal Crash",
     "cast": [
+      {
+        "picture": "glow",
+        "color": "#a6e6ff",
+        "size": 1.5,
+        "time": 0.75,
+        "strong": 0.6,
+        "body": 0.3,
+        "hot": 0.6,
+        "grow": 1.3,
+        "held": true
+      },
+      {
+        "picture": "spark",
+        "color": "#a6e6ff",
+        "size": 1.125,
+        "time": 0.75,
+        "spin": 0.4,
+        "strong": 0.9,
+        "held": true
+      },
+      {
+        "picture": "ember",
+        "color": "#a6e6ff",
+        "till": "#2358d8",
+        "count": 16,
+        "size": 0.13,
+        "spread": 0.16,
+        "rise": 0.35,
+        "time": 0.55,
+        "apart": 0.035,
+        "grow": 0.3,
+        "hot": 0.3,
+        "held": "trail"
+      },
       {
         "picture": "arcane",
         "color": "#a6e6ff",
@@ -1869,6 +2218,40 @@
     "name": "Maelstrom",
     "cast": [
       {
+        "picture": "glow",
+        "color": "#a6e6ff",
+        "size": 1.5,
+        "time": 0.75,
+        "strong": 0.6,
+        "body": 0.3,
+        "hot": 0.6,
+        "grow": 1.3,
+        "held": true
+      },
+      {
+        "picture": "spark",
+        "color": "#a6e6ff",
+        "size": 1.125,
+        "time": 0.75,
+        "spin": 0.4,
+        "strong": 0.9,
+        "held": true
+      },
+      {
+        "picture": "ember",
+        "color": "#a6e6ff",
+        "till": "#2358d8",
+        "count": 16,
+        "size": 0.13,
+        "spread": 0.16,
+        "rise": 0.35,
+        "time": 0.55,
+        "apart": 0.035,
+        "grow": 0.3,
+        "hot": 0.3,
+        "held": "trail"
+      },
+      {
         "picture": "arcane",
         "color": "#a6e6ff",
         "lies": true,
@@ -1995,23 +2378,46 @@
       {
         "picture": "burst",
         "color": "#e8a85a",
-        "size": 0.9,
+        "size": 0.95,
         "grow": 1.3,
         "time": 0.18,
-        "height": 1.0,
-        "ahead": 0.55,
+        "held": true,
+        "wait": 0.04,
         "turn": "any"
       },
       {
         "picture": "glow",
         "color": "#e8a85a",
-        "size": 1.3,
-        "time": 0.3,
-        "height": 1.0,
-        "strong": 0.48,
-        "body": 0.4,
-        "hot": 0.25,
-        "ahead": 0.4
+        "size": 1.1,
+        "time": 0.4,
+        "strong": 0.6,
+        "body": 0.3,
+        "hot": 0.6,
+        "grow": 1.3,
+        "held": true
+      },
+      {
+        "picture": "spark",
+        "color": "#e8a85a",
+        "size": 0.8250000000000001,
+        "time": 0.4,
+        "spin": 0.4,
+        "strong": 0.9,
+        "held": true
+      },
+      {
+        "picture": "ember",
+        "color": "#e8a85a",
+        "till": "#7a4518",
+        "count": 9,
+        "size": 0.13,
+        "spread": 0.16,
+        "rise": 0.35,
+        "time": 0.55,
+        "apart": 0.02,
+        "grow": 0.3,
+        "hot": 0.3,
+        "held": "trail"
       },
       {
         "picture": "arcane",
@@ -2104,6 +2510,40 @@
   "m:Quake": {
     "name": "Quake",
     "cast": [
+      {
+        "picture": "glow",
+        "color": "#e8a85a",
+        "size": 1.5,
+        "time": 0.75,
+        "strong": 0.6,
+        "body": 0.3,
+        "hot": 0.6,
+        "grow": 1.3,
+        "held": true
+      },
+      {
+        "picture": "spark",
+        "color": "#e8a85a",
+        "size": 1.125,
+        "time": 0.75,
+        "spin": 0.4,
+        "strong": 0.9,
+        "held": true
+      },
+      {
+        "picture": "ember",
+        "color": "#e8a85a",
+        "till": "#7a4518",
+        "count": 16,
+        "size": 0.13,
+        "spread": 0.16,
+        "rise": 0.35,
+        "time": 0.55,
+        "apart": 0.035,
+        "grow": 0.3,
+        "hot": 0.3,
+        "held": "trail"
+      },
       {
         "picture": "arcane",
         "color": "#e8a85a",
@@ -2226,6 +2666,40 @@
     "name": "Landslide",
     "cast": [
       {
+        "picture": "glow",
+        "color": "#e8a85a",
+        "size": 1.5,
+        "time": 0.75,
+        "strong": 0.6,
+        "body": 0.3,
+        "hot": 0.6,
+        "grow": 1.3,
+        "held": true
+      },
+      {
+        "picture": "spark",
+        "color": "#e8a85a",
+        "size": 1.125,
+        "time": 0.75,
+        "spin": 0.4,
+        "strong": 0.9,
+        "held": true
+      },
+      {
+        "picture": "ember",
+        "color": "#e8a85a",
+        "till": "#7a4518",
+        "count": 16,
+        "size": 0.13,
+        "spread": 0.16,
+        "rise": 0.35,
+        "time": 0.55,
+        "apart": 0.035,
+        "grow": 0.3,
+        "hot": 0.3,
+        "held": "trail"
+      },
+      {
         "picture": "arcane",
         "color": "#e8a85a",
         "lies": true,
@@ -2340,23 +2814,46 @@
       {
         "picture": "burst",
         "color": "#c4ffe4",
-        "size": 0.9,
+        "size": 0.95,
         "grow": 1.3,
         "time": 0.18,
-        "height": 1.0,
-        "ahead": 0.55,
+        "held": true,
+        "wait": 0.04,
         "turn": "any"
       },
       {
         "picture": "glow",
         "color": "#c4ffe4",
-        "size": 1.3,
-        "time": 0.3,
-        "height": 1.0,
-        "strong": 0.48,
-        "body": 0.4,
-        "hot": 0.25,
-        "ahead": 0.4
+        "size": 1.1,
+        "time": 0.4,
+        "strong": 0.6,
+        "body": 0.3,
+        "hot": 0.6,
+        "grow": 1.3,
+        "held": true
+      },
+      {
+        "picture": "spark",
+        "color": "#c4ffe4",
+        "size": 0.8250000000000001,
+        "time": 0.4,
+        "spin": 0.4,
+        "strong": 0.9,
+        "held": true
+      },
+      {
+        "picture": "ember",
+        "color": "#c4ffe4",
+        "till": "#2f9f86",
+        "count": 9,
+        "size": 0.13,
+        "spread": 0.16,
+        "rise": 0.35,
+        "time": 0.55,
+        "apart": 0.02,
+        "grow": 0.3,
+        "hot": 0.3,
+        "held": "trail"
       },
       {
         "picture": "arcane",
@@ -2435,6 +2932,40 @@
   "m:Cyclone": {
     "name": "Cyclone",
     "cast": [
+      {
+        "picture": "glow",
+        "color": "#c4ffe4",
+        "size": 1.5,
+        "time": 0.75,
+        "strong": 0.6,
+        "body": 0.3,
+        "hot": 0.6,
+        "grow": 1.3,
+        "held": true
+      },
+      {
+        "picture": "spark",
+        "color": "#c4ffe4",
+        "size": 1.125,
+        "time": 0.75,
+        "spin": 0.4,
+        "strong": 0.9,
+        "held": true
+      },
+      {
+        "picture": "ember",
+        "color": "#c4ffe4",
+        "till": "#2f9f86",
+        "count": 16,
+        "size": 0.13,
+        "spread": 0.16,
+        "rise": 0.35,
+        "time": 0.55,
+        "apart": 0.035,
+        "grow": 0.3,
+        "hot": 0.3,
+        "held": "trail"
+      },
       {
         "picture": "arcane",
         "color": "#c4ffe4",
@@ -2552,6 +3083,40 @@
     "name": "Tempest",
     "cast": [
       {
+        "picture": "glow",
+        "color": "#c4ffe4",
+        "size": 1.5,
+        "time": 0.75,
+        "strong": 0.6,
+        "body": 0.3,
+        "hot": 0.6,
+        "grow": 1.3,
+        "held": true
+      },
+      {
+        "picture": "spark",
+        "color": "#c4ffe4",
+        "size": 1.125,
+        "time": 0.75,
+        "spin": 0.4,
+        "strong": 0.9,
+        "held": true
+      },
+      {
+        "picture": "ember",
+        "color": "#c4ffe4",
+        "till": "#2f9f86",
+        "count": 16,
+        "size": 0.13,
+        "spread": 0.16,
+        "rise": 0.35,
+        "time": 0.55,
+        "apart": 0.035,
+        "grow": 0.3,
+        "hot": 0.3,
+        "held": "trail"
+      },
+      {
         "picture": "arcane",
         "color": "#c4ffe4",
         "lies": true,
@@ -2668,23 +3233,46 @@
       {
         "picture": "burst",
         "color": "#ffe26a",
-        "size": 0.9,
+        "size": 0.95,
         "grow": 1.3,
         "time": 0.18,
-        "height": 1.0,
-        "ahead": 0.55,
+        "held": true,
+        "wait": 0.04,
         "turn": "any"
       },
       {
         "picture": "glow",
         "color": "#ffe26a",
-        "size": 1.3,
-        "time": 0.3,
-        "height": 1.0,
-        "strong": 0.48,
-        "body": 0.4,
-        "hot": 0.25,
-        "ahead": 0.4
+        "size": 1.1,
+        "time": 0.4,
+        "strong": 0.6,
+        "body": 0.3,
+        "hot": 0.6,
+        "grow": 1.3,
+        "held": true
+      },
+      {
+        "picture": "spark",
+        "color": "#ffe26a",
+        "size": 0.8250000000000001,
+        "time": 0.4,
+        "spin": 0.4,
+        "strong": 0.9,
+        "held": true
+      },
+      {
+        "picture": "ember",
+        "color": "#ffe26a",
+        "till": "#ff9a2a",
+        "count": 9,
+        "size": 0.13,
+        "spread": 0.16,
+        "rise": 0.35,
+        "time": 0.55,
+        "apart": 0.02,
+        "grow": 0.3,
+        "hot": 0.3,
+        "held": "trail"
       },
       {
         "picture": "arcane",
@@ -2774,23 +3362,46 @@
       {
         "picture": "burst",
         "color": "#ffe26a",
-        "size": 0.9,
+        "size": 0.95,
         "grow": 1.3,
         "time": 0.18,
-        "height": 1.0,
-        "ahead": 0.55,
+        "held": true,
+        "wait": 0.04,
         "turn": "any"
       },
       {
         "picture": "glow",
         "color": "#ffe26a",
-        "size": 1.3,
-        "time": 0.3,
-        "height": 1.0,
-        "strong": 0.48,
-        "body": 0.4,
-        "hot": 0.25,
-        "ahead": 0.4
+        "size": 1.1,
+        "time": 0.4,
+        "strong": 0.6,
+        "body": 0.3,
+        "hot": 0.6,
+        "grow": 1.3,
+        "held": true
+      },
+      {
+        "picture": "spark",
+        "color": "#ffe26a",
+        "size": 0.8250000000000001,
+        "time": 0.4,
+        "spin": 0.4,
+        "strong": 0.9,
+        "held": true
+      },
+      {
+        "picture": "ember",
+        "color": "#ffe26a",
+        "till": "#ff9a2a",
+        "count": 9,
+        "size": 0.13,
+        "spread": 0.16,
+        "rise": 0.35,
+        "time": 0.55,
+        "apart": 0.02,
+        "grow": 0.3,
+        "hot": 0.3,
+        "held": "trail"
       },
       {
         "picture": "arcane",
@@ -2877,6 +3488,40 @@
   "m:Thunderstorm": {
     "name": "Thunderstorm",
     "cast": [
+      {
+        "picture": "glow",
+        "color": "#ffe26a",
+        "size": 1.5,
+        "time": 0.75,
+        "strong": 0.6,
+        "body": 0.3,
+        "hot": 0.6,
+        "grow": 1.3,
+        "held": true
+      },
+      {
+        "picture": "spark",
+        "color": "#ffe26a",
+        "size": 1.125,
+        "time": 0.75,
+        "spin": 0.4,
+        "strong": 0.9,
+        "held": true
+      },
+      {
+        "picture": "ember",
+        "color": "#ffe26a",
+        "till": "#ff9a2a",
+        "count": 16,
+        "size": 0.13,
+        "spread": 0.16,
+        "rise": 0.35,
+        "time": 0.55,
+        "apart": 0.035,
+        "grow": 0.3,
+        "hot": 0.3,
+        "held": "trail"
+      },
       {
         "picture": "arcane",
         "color": "#ffe26a",
@@ -3006,6 +3651,20 @@
   },
   "d:bleed": {
     "name": "Bleed",
+    "cast": [
+      {
+        "picture": "streak",
+        "color": "#ff8a7a",
+        "till": "#ff3b30",
+        "count": 14,
+        "size": 0.2,
+        "time": 0.22,
+        "apart": 0.0167,
+        "grow": 0.4,
+        "body": 0.6,
+        "held": "edge"
+      }
+    ],
     "hit": [
       {
         "picture": "cut",
@@ -3059,6 +3718,20 @@
   },
   "d:cleave": {
     "name": "Cleave",
+    "cast": [
+      {
+        "picture": "streak",
+        "color": "#ffb070",
+        "till": "#c41e08",
+        "count": 15,
+        "size": 0.26,
+        "time": 0.24,
+        "apart": 0.0167,
+        "grow": 0.4,
+        "body": 0.6,
+        "held": "edge"
+      }
+    ],
     "hit": [
       {
         "picture": "crescent",
@@ -3795,6 +4468,20 @@
   },
   "d:finish": {
     "name": "Finish",
+    "cast": [
+      {
+        "picture": "streak",
+        "color": "#ffd8cc",
+        "till": "#ff3b30",
+        "count": 14,
+        "size": 0.2,
+        "time": 0.22,
+        "apart": 0.0167,
+        "grow": 0.4,
+        "body": 0.6,
+        "held": "edge"
+      }
+    ],
     "hit": [
       {
         "picture": "cut",
@@ -4241,13 +4928,36 @@
       {
         "picture": "glow",
         "color": "#9dff7c",
-        "size": 1.1,
-        "time": 0.35,
-        "height": 1.1,
-        "strong": 0.44000000000000006,
-        "body": 0.4,
-        "hot": 0.25,
-        "ahead": 0.4
+        "size": 1.2,
+        "time": 0.6,
+        "strong": 0.6,
+        "body": 0.3,
+        "hot": 0.6,
+        "grow": 1.3,
+        "held": true
+      },
+      {
+        "picture": "spark",
+        "color": "#9dff7c",
+        "size": 0.8999999999999999,
+        "time": 0.6,
+        "spin": 0.4,
+        "strong": 0.9,
+        "held": true
+      },
+      {
+        "picture": "ember",
+        "color": "#9dff7c",
+        "till": "#1d8a3a",
+        "count": 12,
+        "size": 0.13,
+        "spread": 0.16,
+        "rise": 0.35,
+        "time": 0.55,
+        "apart": 0.03,
+        "grow": 0.3,
+        "hot": 0.3,
+        "held": "trail"
       },
       {
         "picture": "pact",
@@ -4349,13 +5059,36 @@
       {
         "picture": "glow",
         "color": "#9dff7c",
-        "size": 1.1,
-        "time": 0.35,
-        "height": 1.1,
-        "strong": 0.44000000000000006,
-        "body": 0.4,
-        "hot": 0.25,
-        "ahead": 0.4
+        "size": 1.2,
+        "time": 0.6,
+        "strong": 0.6,
+        "body": 0.3,
+        "hot": 0.6,
+        "grow": 1.3,
+        "held": true
+      },
+      {
+        "picture": "spark",
+        "color": "#9dff7c",
+        "size": 0.8999999999999999,
+        "time": 0.6,
+        "spin": 0.4,
+        "strong": 0.9,
+        "held": true
+      },
+      {
+        "picture": "ember",
+        "color": "#9dff7c",
+        "till": "#1d8a3a",
+        "count": 12,
+        "size": 0.13,
+        "spread": 0.16,
+        "rise": 0.35,
+        "time": 0.55,
+        "apart": 0.03,
+        "grow": 0.3,
+        "hot": 0.3,
+        "held": "trail"
       },
       {
         "picture": "pact",
@@ -4463,13 +5196,36 @@
       {
         "picture": "glow",
         "color": "#9dff7c",
-        "size": 1.1,
-        "time": 0.35,
-        "height": 1.1,
-        "strong": 0.44000000000000006,
-        "body": 0.4,
-        "hot": 0.25,
-        "ahead": 0.4
+        "size": 1.2,
+        "time": 0.6,
+        "strong": 0.6,
+        "body": 0.3,
+        "hot": 0.6,
+        "grow": 1.3,
+        "held": true
+      },
+      {
+        "picture": "spark",
+        "color": "#9dff7c",
+        "size": 0.8999999999999999,
+        "time": 0.6,
+        "spin": 0.4,
+        "strong": 0.9,
+        "held": true
+      },
+      {
+        "picture": "ember",
+        "color": "#9dff7c",
+        "till": "#1d8a3a",
+        "count": 12,
+        "size": 0.13,
+        "spread": 0.16,
+        "rise": 0.35,
+        "time": 0.55,
+        "apart": 0.03,
+        "grow": 0.3,
+        "hot": 0.3,
+        "held": "trail"
       },
       {
         "picture": "pact",
@@ -4572,13 +5328,36 @@
       {
         "picture": "glow",
         "color": "#9dff7c",
-        "size": 1.1,
-        "time": 0.35,
-        "height": 1.1,
-        "strong": 0.44000000000000006,
-        "body": 0.4,
-        "hot": 0.25,
-        "ahead": 0.4
+        "size": 1.2,
+        "time": 0.6,
+        "strong": 0.6,
+        "body": 0.3,
+        "hot": 0.6,
+        "grow": 1.3,
+        "held": true
+      },
+      {
+        "picture": "spark",
+        "color": "#9dff7c",
+        "size": 0.8999999999999999,
+        "time": 0.6,
+        "spin": 0.4,
+        "strong": 0.9,
+        "held": true
+      },
+      {
+        "picture": "ember",
+        "color": "#9dff7c",
+        "till": "#1d8a3a",
+        "count": 12,
+        "size": 0.13,
+        "spread": 0.16,
+        "rise": 0.35,
+        "time": 0.55,
+        "apart": 0.03,
+        "grow": 0.3,
+        "hot": 0.3,
+        "held": "trail"
       },
       {
         "picture": "pact",
@@ -4679,13 +5458,36 @@
       {
         "picture": "glow",
         "color": "#9fc4ff",
-        "size": 1.3,
-        "time": 0.4,
-        "height": 1.5,
-        "strong": 0.48,
-        "body": 0.4,
-        "hot": 0.25,
-        "follows": true
+        "size": 1.2,
+        "time": 0.6,
+        "strong": 0.6,
+        "body": 0.3,
+        "hot": 0.6,
+        "grow": 1.3,
+        "held": true
+      },
+      {
+        "picture": "spark",
+        "color": "#9fc4ff",
+        "size": 0.8999999999999999,
+        "time": 0.6,
+        "spin": 0.4,
+        "strong": 0.9,
+        "held": true
+      },
+      {
+        "picture": "ember",
+        "color": "#9fc4ff",
+        "till": "#2f62d8",
+        "count": 12,
+        "size": 0.13,
+        "spread": 0.16,
+        "rise": 0.35,
+        "time": 0.55,
+        "apart": 0.03,
+        "grow": 0.3,
+        "hot": 0.3,
+        "held": "trail"
       }
     ],
     "hit": [
@@ -4771,13 +5573,36 @@
       {
         "picture": "glow",
         "color": "#ff6a3a",
-        "size": 1.3,
-        "time": 0.4,
-        "height": 1.5,
-        "strong": 0.48,
-        "body": 0.4,
-        "hot": 0.25,
-        "follows": true
+        "size": 1.2,
+        "time": 0.6,
+        "strong": 0.6,
+        "body": 0.3,
+        "hot": 0.6,
+        "grow": 1.3,
+        "held": true
+      },
+      {
+        "picture": "spark",
+        "color": "#ff6a3a",
+        "size": 0.8999999999999999,
+        "time": 0.6,
+        "spin": 0.4,
+        "strong": 0.9,
+        "held": true
+      },
+      {
+        "picture": "ember",
+        "color": "#ff6a3a",
+        "till": "#a01808",
+        "count": 12,
+        "size": 0.13,
+        "spread": 0.16,
+        "rise": 0.35,
+        "time": 0.55,
+        "apart": 0.03,
+        "grow": 0.3,
+        "hot": 0.3,
+        "held": "trail"
       }
     ],
     "hit": [
@@ -4860,13 +5685,36 @@
       {
         "picture": "glow",
         "color": "#eaf08a",
-        "size": 1.3,
-        "time": 0.4,
-        "height": 1.5,
-        "strong": 0.48,
-        "body": 0.4,
-        "hot": 0.25,
-        "follows": true
+        "size": 1.2,
+        "time": 0.6,
+        "strong": 0.6,
+        "body": 0.3,
+        "hot": 0.6,
+        "grow": 1.3,
+        "held": true
+      },
+      {
+        "picture": "spark",
+        "color": "#eaf08a",
+        "size": 0.8999999999999999,
+        "time": 0.6,
+        "spin": 0.4,
+        "strong": 0.9,
+        "held": true
+      },
+      {
+        "picture": "ember",
+        "color": "#eaf08a",
+        "till": "#7fae1c",
+        "count": 12,
+        "size": 0.13,
+        "spread": 0.16,
+        "rise": 0.35,
+        "time": 0.55,
+        "apart": 0.03,
+        "grow": 0.3,
+        "hot": 0.3,
+        "held": "trail"
       }
     ],
     "hit": [
@@ -4946,13 +5794,36 @@
       {
         "picture": "glow",
         "color": "#8fc4f0",
-        "size": 1.3,
-        "time": 0.4,
-        "height": 1.5,
-        "strong": 0.48,
-        "body": 0.4,
-        "hot": 0.25,
-        "follows": true
+        "size": 1.2,
+        "time": 0.6,
+        "strong": 0.6,
+        "body": 0.3,
+        "hot": 0.6,
+        "grow": 1.3,
+        "held": true
+      },
+      {
+        "picture": "spark",
+        "color": "#8fc4f0",
+        "size": 0.8999999999999999,
+        "time": 0.6,
+        "spin": 0.4,
+        "strong": 0.9,
+        "held": true
+      },
+      {
+        "picture": "ember",
+        "color": "#8fc4f0",
+        "till": "#2f62b0",
+        "count": 12,
+        "size": 0.13,
+        "spread": 0.16,
+        "rise": 0.35,
+        "time": 0.55,
+        "apart": 0.03,
+        "grow": 0.3,
+        "hot": 0.3,
+        "held": "trail"
       }
     ],
     "hit": [
@@ -5033,13 +5904,36 @@
       {
         "picture": "glow",
         "color": "#ffd34d",
-        "size": 1.3,
-        "time": 0.4,
-        "height": 1.5,
-        "strong": 0.48,
-        "body": 0.4,
-        "hot": 0.25,
-        "follows": true
+        "size": 1.2,
+        "time": 0.6,
+        "strong": 0.6,
+        "body": 0.3,
+        "hot": 0.6,
+        "grow": 1.3,
+        "held": true
+      },
+      {
+        "picture": "spark",
+        "color": "#ffd34d",
+        "size": 0.8999999999999999,
+        "time": 0.6,
+        "spin": 0.4,
+        "strong": 0.9,
+        "held": true
+      },
+      {
+        "picture": "ember",
+        "color": "#ffd34d",
+        "till": "#c97a10",
+        "count": 12,
+        "size": 0.13,
+        "spread": 0.16,
+        "rise": 0.35,
+        "time": 0.55,
+        "apart": 0.03,
+        "grow": 0.3,
+        "hot": 0.3,
+        "held": "trail"
       }
     ],
     "hit": [
@@ -5120,13 +6014,36 @@
       {
         "picture": "glow",
         "color": "#f4efe0",
-        "size": 1.3,
-        "time": 0.4,
-        "height": 1.5,
-        "strong": 0.48,
-        "body": 0.4,
-        "hot": 0.25,
-        "follows": true
+        "size": 1.2,
+        "time": 0.6,
+        "strong": 0.6,
+        "body": 0.3,
+        "hot": 0.6,
+        "grow": 1.3,
+        "held": true
+      },
+      {
+        "picture": "spark",
+        "color": "#f4efe0",
+        "size": 0.8999999999999999,
+        "time": 0.6,
+        "spin": 0.4,
+        "strong": 0.9,
+        "held": true
+      },
+      {
+        "picture": "ember",
+        "color": "#f4efe0",
+        "till": "#a89a78",
+        "count": 12,
+        "size": 0.13,
+        "spread": 0.16,
+        "rise": 0.35,
+        "time": 0.55,
+        "apart": 0.03,
+        "grow": 0.3,
+        "hot": 0.3,
+        "held": "trail"
       }
     ],
     "hit": [
@@ -5209,13 +6126,36 @@
       {
         "picture": "glow",
         "color": "#ffa850",
-        "size": 1.3,
-        "time": 0.4,
-        "height": 1.5,
-        "strong": 0.48,
-        "body": 0.4,
-        "hot": 0.25,
-        "follows": true
+        "size": 1.2,
+        "time": 0.6,
+        "strong": 0.6,
+        "body": 0.3,
+        "hot": 0.6,
+        "grow": 1.3,
+        "held": true
+      },
+      {
+        "picture": "spark",
+        "color": "#ffa850",
+        "size": 0.8999999999999999,
+        "time": 0.6,
+        "spin": 0.4,
+        "strong": 0.9,
+        "held": true
+      },
+      {
+        "picture": "ember",
+        "color": "#ffa850",
+        "till": "#b4540e",
+        "count": 12,
+        "size": 0.13,
+        "spread": 0.16,
+        "rise": 0.35,
+        "time": 0.55,
+        "apart": 0.03,
+        "grow": 0.3,
+        "hot": 0.3,
+        "held": "trail"
       }
     ],
     "hit": [
@@ -5389,13 +6329,36 @@
       {
         "picture": "glow",
         "color": "#a6e6ff",
-        "size": 1.2,
-        "time": 0.4,
-        "height": 1.2,
-        "strong": 0.44000000000000006,
-        "body": 0.4,
-        "hot": 0.25,
-        "ahead": 0.4
+        "size": 1.1,
+        "time": 0.55,
+        "strong": 0.6,
+        "body": 0.3,
+        "hot": 0.6,
+        "grow": 1.3,
+        "held": true
+      },
+      {
+        "picture": "spark",
+        "color": "#a6e6ff",
+        "size": 0.8250000000000001,
+        "time": 0.55,
+        "spin": 0.4,
+        "strong": 0.9,
+        "held": true
+      },
+      {
+        "picture": "ember",
+        "color": "#a6e6ff",
+        "till": "#2358a8",
+        "count": 11,
+        "size": 0.13,
+        "spread": 0.16,
+        "rise": 0.35,
+        "time": 0.55,
+        "apart": 0.03,
+        "grow": 0.3,
+        "hot": 0.3,
+        "held": "trail"
       },
       {
         "picture": "pact",
@@ -5495,13 +6458,36 @@
       {
         "picture": "glow",
         "color": "#d08aff",
-        "size": 1.2,
-        "time": 0.4,
-        "height": 1.2,
-        "strong": 0.44000000000000006,
-        "body": 0.4,
-        "hot": 0.25,
-        "ahead": 0.4
+        "size": 1.1,
+        "time": 0.55,
+        "strong": 0.6,
+        "body": 0.3,
+        "hot": 0.6,
+        "grow": 1.3,
+        "held": true
+      },
+      {
+        "picture": "spark",
+        "color": "#d08aff",
+        "size": 0.8250000000000001,
+        "time": 0.55,
+        "spin": 0.4,
+        "strong": 0.9,
+        "held": true
+      },
+      {
+        "picture": "ember",
+        "color": "#d08aff",
+        "till": "#5a1290",
+        "count": 11,
+        "size": 0.13,
+        "spread": 0.16,
+        "rise": 0.35,
+        "time": 0.55,
+        "apart": 0.03,
+        "grow": 0.3,
+        "hot": 0.3,
+        "held": "trail"
       },
       {
         "picture": "pact",
@@ -5599,13 +6585,36 @@
       {
         "picture": "glow",
         "color": "#a8b0e0",
-        "size": 1.2,
-        "time": 0.4,
-        "height": 1.2,
-        "strong": 0.44000000000000006,
-        "body": 0.4,
-        "hot": 0.25,
-        "ahead": 0.4
+        "size": 1.1,
+        "time": 0.55,
+        "strong": 0.6,
+        "body": 0.3,
+        "hot": 0.6,
+        "grow": 1.3,
+        "held": true
+      },
+      {
+        "picture": "spark",
+        "color": "#a8b0e0",
+        "size": 0.8250000000000001,
+        "time": 0.55,
+        "spin": 0.4,
+        "strong": 0.9,
+        "held": true
+      },
+      {
+        "picture": "ember",
+        "color": "#a8b0e0",
+        "till": "#3a4080",
+        "count": 11,
+        "size": 0.13,
+        "spread": 0.16,
+        "rise": 0.35,
+        "time": 0.55,
+        "apart": 0.03,
+        "grow": 0.3,
+        "hot": 0.3,
+        "held": "trail"
       },
       {
         "picture": "pact",
@@ -5701,13 +6710,36 @@
       {
         "picture": "glow",
         "color": "#d2e07a",
-        "size": 1.2,
-        "time": 0.4,
-        "height": 1.2,
-        "strong": 0.44000000000000006,
-        "body": 0.4,
-        "hot": 0.25,
-        "ahead": 0.4
+        "size": 1.1,
+        "time": 0.55,
+        "strong": 0.6,
+        "body": 0.3,
+        "hot": 0.6,
+        "grow": 1.3,
+        "held": true
+      },
+      {
+        "picture": "spark",
+        "color": "#d2e07a",
+        "size": 0.8250000000000001,
+        "time": 0.55,
+        "spin": 0.4,
+        "strong": 0.9,
+        "held": true
+      },
+      {
+        "picture": "ember",
+        "color": "#d2e07a",
+        "till": "#5a6410",
+        "count": 11,
+        "size": 0.13,
+        "spread": 0.16,
+        "rise": 0.35,
+        "time": 0.55,
+        "apart": 0.03,
+        "grow": 0.3,
+        "hot": 0.3,
+        "held": "trail"
       },
       {
         "picture": "pact",
@@ -5894,11 +6926,10 @@
       {
         "picture": "burst",
         "color": "skill",
-        "size": 0.8,
+        "size": 0.7,
         "grow": 1.2,
         "time": 0.16,
-        "height": 1.0,
-        "ahead": 0.5,
+        "held": true,
         "turn": "any"
       }
     ],
@@ -6046,7 +7077,7 @@
       {
         "picture": "burst",
         "color": "#fff0cc",
-        "size": 1.5,
+        "size": 1.2,
         "grow": 1.4,
         "time": 0.14,
         "height": 0.85,
@@ -6056,11 +7087,11 @@
         "picture": "streak",
         "color": "#ffe0a0",
         "till": "#d8420e",
-        "count": 8,
+        "count": 9,
         "cone": 0.45,
         "turn": "out",
-        "size": 0.54,
-        "speed": 4.8,
+        "size": 0.432,
+        "speed": 5.0,
         "rise": 1.2,
         "fall": 7,
         "time": 0.3,
@@ -6069,7 +7100,7 @@
       {
         "picture": "glow",
         "color": "skill",
-        "size": 1.2000000000000002,
+        "size": 0.96,
         "time": 0.16,
         "height": 0.8,
         "strong": 0.5,

@@ -90,7 +90,7 @@ func play() -> void:
 
 # The table of effects: nothing missing, nothing misspelled, and the red warnings on the ground stay the only ones.
 func picture_table() -> void:
-	const WORDS := ["picture", "color", "till", "size", "reach", "grow", "time", "wait", "count", "apart", "spread", "speed", "rise", "fall", "turn", "spin", "swings", "cone", "along", "height", "lies", "stands", "stretch", "follows", "solid", "frames", "strong", "hot", "body", "over", "rim", "ahead", "again", "lands", "springs", "lean"]
+	const WORDS := ["picture", "color", "till", "size", "reach", "grow", "time", "wait", "count", "apart", "spread", "speed", "rise", "fall", "turn", "spin", "swings", "cone", "along", "height", "lies", "stands", "stretch", "follows", "solid", "frames", "strong", "hot", "body", "over", "rim", "ahead", "again", "lands", "springs", "lean", "held"]
 	var sheet: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Effects.ART + "sheet.json"))
 	var bare := []
 	var wrong := []

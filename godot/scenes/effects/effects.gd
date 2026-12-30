@@ -45,6 +45,7 @@ class Bit:
 	var changes := false
 	var frame := 0
 	var who: Variant = null
+	var hand: Variant = null  # at the end of what this one holds
 	var holds := false  # it stays: there in a moment, gone in a moment
 	var bed := {}  # what it comes from again and again: {at, reach, who, hue, until}
 	var crowd: Flock
@@ -104,6 +105,8 @@ var _tags := {}
 var _met := {}  # the marks met already, by identity
 var _healer: Variant = null
 var _hits: Array[Array] = []
+var _tips := {}  # in this picture, by Fray.id
+var _tips_were := {}  # and in the one before
 var _slams: Array[Dictionary] = []
 var _unseen := 2  # so many pictures more in which every kind is drawn once, too small to see
 
@@ -175,6 +178,11 @@ func _bit(l: Dictionary, i: int, at: Vector2, to: Vector2, reach: float, who: Va
 	var toward := atan2(to.y - at.y, to.x - at.x) if to != Vector2.INF else 0.0
 	var front := Vector3(cos(toward), 0, sin(toward)) * float(l.get("ahead", 0))
 	var here := Vector3(at.x, 0, at.y) * Fray.S + up + front
+	# (What flies comes from the staff, the wand or the bow.)
+	var hand: Variant = who if who and (l.get("held") or (time and not stays)) else null
+	if hand and time and not stays:
+		var tip := _tip(hand)
+		here = tip if tip != Vector3.INF else here
 	var there := here if to == Vector2.INF else Vector3(to.x, 0, to.y) * Fray.S + up
 	var n := clampi(int(l.get("count", 1)), 1, LINE)
 	var spread := float(l.get("spread", 0))
@@ -190,6 +198,8 @@ func _bit(l: Dictionary, i: int, at: Vector2, to: Vector2, reach: float, who: Va
 	b.from = here + side * spread * randf() + Vector3(0, spread * randf() * 0.5, 0)
 	if l.has("over"):  # (scattered over all that the skill reaches, or round its rim)
 		b.from += side * reach * Fray.S * float(l.over) * (1.0 if l.get("rim") else sqrt(randf()))
+	if hand and (l.get("held") or l.get("stretch")):
+		b.hand = hand
 	if time and not stays:
 		b.flies = not l.get("stretch") and not l.get("along")
 		b.till = there
@@ -470,6 +480,8 @@ func show_off(id: String, u: Dictionary, to: Vector2, reach := 0.0, who: Variant
 
 # ---------- every picture ----------
 func step(dt: float) -> void:
+	_tips_were = _tips
+	_tips = {}
 	if on and Fray.moves:
 		var here := {}
 		for f: Dictionary in Fray.R.fx:
@@ -546,6 +558,17 @@ func _place(b: Bit, eye: Basis) -> void:
 		return
 	var l := b.line
 	var k := b.age / b.life
+	if b.hand:
+		var tip := _tip(b.hand)
+		if tip != Vector3.INF:
+			b.from = tip
+		if l.get("held") is String:  # (left behind where that was: a spark, or a piece of a ribbon)
+			b.till = b.from
+			if l.held == "edge":
+				b.from = _tips_were.get(Fray.id(b.hand), b.from)
+				b.from -= (b.till - b.from) * 0.4
+			b.from += Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5) * float(l.get("spread", 0))
+			b.hand = null
 	var at := b.from + b.way * b.age - Vector3(0, b.fall * b.age * b.age / 2, 0)
 	if b.flies:
 		at += (b.till - b.from) * k
@@ -573,7 +596,7 @@ func _place(b: Bit, eye: Basis) -> void:
 		turn -= b.spin / 2
 	var right: Vector3
 	var up: Vector3
-	if l.get("stretch"):
+	if l.get("stretch") or l.get("held") is String and l.held == "edge":
 		# From one end to the other, as a ray (or a lane on the ground).
 		var way := b.till - at
 		up = (Vector3(way.z, 0, -way.x) if l.get("lies") else way.cross(eye.z)).normalized() * size
@@ -602,6 +625,14 @@ func _place(b: Bit, eye: Basis) -> void:
 	if b.frames > 1:
 		part.position.x += part.size.x * ((b.frame + int(b.age * b.plays)) % b.frames)
 	c.put(right, up, Vector3(gone, b.solid, b.hot), at, hue, part)
+
+
+# Where the end of what a champion holds is in this picture.
+func _tip(who: Dictionary) -> Vector3:
+	var id := Fray.id(who)
+	if not _tips.has(id):
+		_tips[id] = _battle.fighters.tip(who)
+	return _tips[id]
 
 
 # Which picture a small one shows, and how.

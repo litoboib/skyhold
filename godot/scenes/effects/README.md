@@ -62,6 +62,7 @@ shows nothing at all.
 | `follows`               | `true`: goes along with whoever it is on                                                      |             |
 | `hot`                   | How white it glows where it is brightest, from 0 to 1                                         | 1           |
 | `body`                  | How much it covers what is behind it, from 0 (pure light) to 1. Lets light show on pale sand  | 0.6         |
+| `held`                  | `true`: at the end of what they hold. `"trail"`: sparks left behind it. `"edge"`: a ribbon    | at the body |
 | `solid`                 | `true`: covers what is behind it (smoke, soot). Otherwise it shines, like light               | shines      |
 | `frames`                | How many pictures stand beside each other in one row of the file: played in turn              | 1           |
 | `strong`                | How strong, from 0 to 1                                                                       | 1           |
