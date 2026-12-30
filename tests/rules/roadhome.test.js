@@ -88,7 +88,7 @@ module.exports = {
       roadSetOut();
       save();
       const c = S.champs[0];
-      c.jail = { at: worldNow(), owes: 1000 };
+      c.jail = { at: worldNow(), debt: 1000 };
       RUN.busy = false;
       const went = roadResume(),
         lead = R.units.includes(R.lead) && !R.lead.dead;
