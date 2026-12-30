@@ -76,7 +76,7 @@ func _chimneys() -> void:
 	_puffs.instance_count = FIRES * PUFFS
 	_puffs.custom_aabb = AABB(Vector3.ONE * -200, Vector3.ONE * 400)
 	_smoke = ShaderMaterial.new()
-	_smoke.shader = load("res://scenes/town/smoke.gdshader")
+	_smoke.shader = Paint.file("res://scenes/town/smoke.gdshader")
 	_smoke.render_priority = 2
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = _puffs
@@ -110,7 +110,7 @@ func _fall(glow: Texture2D) -> void:
 		mesh.add_surface_from_arrays(kind[2], a)
 		mesh.custom_aabb = AABB(Vector3(-3.5, 1.5, -3.5), Vector3(7, 5, 7))
 		var paint := ShaderMaterial.new()
-		paint.shader = load("res://scenes/town/%s.gdshader" % kind[0])
+		paint.shader = Paint.file("res://scenes/town/%s.gdshader" % kind[0])
 		if kind[0] == "drops":
 			paint.set_shader_parameter("picture", glow)
 		_water.append(paint)

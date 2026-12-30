@@ -19,7 +19,7 @@ func _init() -> void:
 	for kind: String in KINDS:
 		var k: Dictionary = KINDS[kind]
 		var paint := ShaderMaterial.new()
-		paint.shader = load("res://scenes/town/fall.gdshader")
+		paint.shader = Paint.file("res://scenes/town/fall.gdshader")
 		paint.render_priority = 5
 		for what: String in ["run", "sway", "size", "wide"]:
 			paint.set_shader_parameter(what, k[what])

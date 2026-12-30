@@ -91,6 +91,11 @@ static func written(code: String) -> Shader:
 	return _shaders[code]
 
 
+## All that were made so far, by their code or their file.
+static func all() -> Array:
+	return _shaders.keys() + _files.keys()
+
+
 ## The shader in this file, kept as well.
 static func file(path: String) -> Shader:
 	if not _files.has(path):

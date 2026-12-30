@@ -1,4 +1,6 @@
 [
+  "shader_type spatial;\nrender_mode unshaded, fog_disabled, cull_back;\n#define PICTURE\n#define OPEN\n#define CASTS\n#include \"res://scenes/paint/thing.gdshaderinc\"",
+  "shader_type spatial;\nrender_mode unshaded, fog_disabled, cull_disabled, depth_draw_never;\n#define SEE_THROUGH\n#define PLAIN\n#define BOTH_SIDES\n#include \"res://scenes/paint/thing.gdshaderinc\"",
   "shader_type spatial;\nrender_mode unshaded, fog_disabled, cull_back;\n#define NIGHT\n#define PICTURE\n#define FOGGED\n#define GROUND\n#include \"res://scenes/paint/thing.gdshaderinc\"",
   "shader_type spatial;\nrender_mode unshaded, fog_disabled, cull_back;\n#define NIGHT\n#define OPEN\n#include \"res://scenes/paint/thing.gdshaderinc\"",
   "shader_type spatial;\nrender_mode unshaded, fog_disabled, cull_back;\n#define NIGHT\n#define PICTURE\n#define CORNERS\n#define FOGGED\n#define HOLE\n#include \"res://scenes/paint/thing.gdshaderinc\"",

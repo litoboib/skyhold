@@ -1,6 +1,8 @@
-## What the battles are painted with is made ready while the town stands: one shader in a picture, behind the start screen or
-## while the champion stands still. Else a phone does it all in the one picture a battle opens with, and stands still for it.
-## battle_shaders.json says which; tools/godot-check/scenes/enter.gd writes it (write=1), and fails when one is missing.
+## What the battles are painted with, and what the town shows only at times (lamplight, rain), is made ready while the town
+## stands: one shader in a picture, behind the start screen or while the champion stands still. Else a phone does it all in
+## the one picture a battle opens with, or in the first step into the street, and stands still for it.
+## battle_shaders.json says which the town does not know of by itself; tools/godot-check/scenes/enter.gd writes it (write=1),
+## and fails when one is missing.
 class_name Beforehand
 extends Node
 
@@ -8,6 +10,7 @@ const LIST := "res://scenes/paint/battle_shaders.json"
 const STILL := 0.5  ## so long, in seconds, has the town's camera not moved
 
 static var _left: Array = [null]  # (null: the list has not been read)
+static var known := {}  ## what has been made ready, or will be
 static var _kinds := false  # every monster's light body is worked out
 var _town: Node3D
 var _was := Vector3.INF
@@ -44,7 +47,13 @@ func _process(dt: float) -> void:
 # thing alone and once for many of a kind.)
 func _step() -> void:
 	if _left == [null]:
-		_left = JSON.parse_string(FileAccess.get_file_as_string(LIST))
+		# (Before the battles' own: what the town has but may not have shown yet, as its lamplight and its rain.)
+		_left = Paint.all()
+		for one: String in JSON.parse_string(FileAccess.get_file_as_string(LIST)):
+			if one not in _left:
+				_left.append(one)
+		for one: String in _left:
+			known[one] = true
 		_set_up()
 		return
 	if not _left:
