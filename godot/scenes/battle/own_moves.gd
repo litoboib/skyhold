@@ -11,7 +11,7 @@ const MOVES := {
 	"goblin": {walk = 0.8, run = 2.3, blow = {from = 0.36, pace = 1.4, time = 0.5}, fall = {from = 1.0, pace = 1.6}},
 	"goblin-archer": {walk = 0.8, run = 2.3, blow = {from = 0.45, pace = 0.0, time = 0.5}, fall = {from = 1.0, pace = 1.6}, bow = true},
 	"goblin-powder": {walk = 0.8, run = 2.3, blow = {from = 0.36, pace = 1.4, time = 0.5}, fall = {from = 1.0, pace = 1.6}, crouch = 1.3},
-	"goblin-shaman": {walk = 0.8, run = 2.3, blow = {from = 0.82, pace = 1.3, time = 0.5}, fall = {from = 1.0, pace = 1.6}, chant = [0.4, 1.3, 2.4]},
+	"goblin-shaman": {walk = 0.8, run = 2.3, blow = {from = 1.0, pace = 1.0, time = 0.5}, fall = {from = 1.0, pace = 1.6}, chant = [0.4, 1.3, 2.4]},
 	"goblin-knight": {walk = 0.9, run = 2.6, blow = {from = 0.34, pace = 1.35, time = 0.5}, fall = {from = 1.0, pace = 1.6}},
 	"goblin-warchief": {walk = 1.3, run = 3.7, blow = {from = 0.86, pace = 1.65, time = 0.6}, fall = {from = 0.25, pace = 1.5}},
 }
@@ -139,6 +139,14 @@ static func set_on(g: Dictionary) -> bool:
 ## How far he leans, in radians: dazed from a wall, he sways back.
 static func lean(g: Dictionary) -> float:
 	return LEAN.dazed if not g.dead and Fray.num(g, "daze") > 0 and g.get("act") != "slam" else 0.0
+
+
+## How far an archer rocks back from a shot, in radians.
+static func kick(g: Dictionary, pack: String) -> float:
+	var since: float = Fray.t() - Fray.num(g, "lgAt", -9)
+	if since >= 0.42 or not MOVES.get(pack, {}).get("bow", false):
+		return 0.0
+	return 0.24 * (sin(PI / 2 * since / 0.07) if since < 0.07 else (1 - (since - 0.07) / 0.35) ** 2)
 
 
 ## The sack he has thrown, on its way: a grain sack turning over in an arc, its shadow under it.
