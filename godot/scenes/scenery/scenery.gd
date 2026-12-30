@@ -17,6 +17,10 @@ const FEET := 16  ## so many who stand near bow the grass (tuft.gdshader)
 
 const Walk := preload("res://rules/battle/delvewalk.gd")
 
+const FLAT := 0.017  ## so high, in metres, may anything reach that lies where people walk (floor_marks.gd lies at 0.02)
+## Round the blades in the picture of a clump: what is empty costs as much to draw as what is not.
+const OUTLINE: Array[Vector2] = [Vector2(0.367, 1), Vector2(0.684, 1), Vector2(1.015, 0.497), Vector2(0.314, 0.107), Vector2(0.226, 0.473)]
+
 var off := false  ## the trial's speed test leaves them out (grass and stones)
 var things_off := false:  ## the same for the larger things
 	set(on):
@@ -27,6 +31,7 @@ var things_off := false:  ## the same for the larger things
 ## What stands there of the table's `things`, for the checks: {kind, at, stands}: its middle on the map, and where its
 ## model stands.
 var things: Array[Dictionary] = []
+var planks: Array[Dictionary] = []  ## the boards over puddles: {at, stands}
 var closed: Closed  ## what stands on closed ground, where the map says what is closed
 var light: Dictionary  ## how the place is lit, if in a way of its own
 static var _meadow := {}
@@ -70,6 +75,7 @@ func _init(of: BattleView, zone: Dictionary) -> void:
 	_note()
 	_stones()
 	_grass()
+	_planks()
 	things = _things()
 	_in_way.clear()
 	renew_quality()
@@ -285,6 +291,25 @@ func _stones() -> void:
 	_crowds.append_array([large, small])
 
 
+# Rough boards laid over some of the puddles, the way the road runs there. (Sunk in, so that what is marked on the
+# floor lies over them: rings, and warnings of blows.)
+func _planks() -> void:
+	var places: Array[Transform3D] = []
+	var part: Array = Models.parts(Models.at("puddle-planks"))[0] if _zone.has("planks") else []
+	var up: float = FLAT - (part[1] * (part[0] as Mesh).get_aabb()).end.y if part else 0.0
+	for i: int in _zone.get("planks", []):
+		var p := Vector2(_pools[i].x, _pools[i].y)
+		var near := _segments[0]
+		for s in _segments:
+			if p.distance_to(Geometry2D.get_closest_point_to_segment(p, s[0], s[1])) < p.distance_to(Geometry2D.get_closest_point_to_segment(p, near[0], near[1])):
+				near = s
+		var stand := Basis(Vector3.UP, -(near[1] - near[0]).angle() + 0.12 * sin(i * 2.0))
+		places.append(Transform3D(stand, Vector3(p.x * Fray.S, up, p.y * Fray.S)) * (part[1] as Transform3D))
+		planks.append({at = p, stands = places[-1]})
+	if places:
+		_battle.goblins.more(part[0], places, Paint.make({picture = part[2], fogged = true, tint = Vector4(0.8, 0.78, 0.76, 1)}), false)
+
+
 # The larger things, each kind drawn in one go with the goblins' own (goblin_props.gd).
 func _things() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
@@ -428,7 +453,7 @@ func _lines(along: String) -> Array[Array]:
 
 
 # The town's clump, cut down for a camera that always looks the same way: two of its cards in place of three, both turned
-# to it, and of each only where the blades are. (What is empty costs as much to draw as what is not.)
+# to it, and of each only where the blades are.
 static func _cut_down(mesh: Mesh) -> ArrayMesh:
 	var a := mesh.surface_get_arrays(0)
 	var spots: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
@@ -440,13 +465,14 @@ static func _cut_down(mesh: Mesh) -> ArrayMesh:
 	out.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for turn: float in [PI - 0.5, 0.5]:
 		var card: Array[Array] = []
-		for uv: Vector2 in [Vector2(0.3, 1), Vector2(0.84, 1), Vector2(1, 0.15), Vector2(0.15, 0.15)]:
+		for uv: Vector2 in OUTLINE:
 			var low: Vector3 = corner[Vector2i(0, 1)].lerp(corner[Vector2i(1, 1)], uv.x)
 			var high: Vector3 = corner[Vector2i(0, 0)].lerp(corner[Vector2i(1, 0)], uv.x)
 			card.append([uv, high.lerp(low, uv.y).rotated(Vector3.UP, turn)])
-		for i: int in [0, 1, 2, 0, 2, 3]:
-			out.set_uv(card[i][0])
-			out.add_vertex(card[i][1])
+		for i in OUTLINE.size() - 2:
+			for k: int in [0, i + 1, i + 2]:
+				out.set_uv(card[k][0])
+				out.add_vertex(card[k][1])
 	out.index()
 	return out.commit()
 

@@ -135,9 +135,15 @@ func thing(mesh: Mesh, paint: Material, at := Transform3D.IDENTITY, casts := fal
 
 
 func _still() -> void:
-	for part in Models.parts(model("still")):
+	var parts := Models.parts(model("still"))
+	var wear := parts.filter(func(p: Array) -> bool:
+		var how: Dictionary = data.notes.still[p[4]].paint
+		return how.transparent and how.kind == "Lambert" and p[2] != null)
+	for part in parts:
+		if part in wear:
+			continue
 		var note: Dictionary = data.notes.still[part[4]]
-		var paint := Models.paint(part, note)
+		var paint := Models.paint(part, note, _worn(part, note, wear))
 		thing(part[0], paint, part[1])
 		if note.cast:
 			_casts.append(part)
@@ -151,6 +157,23 @@ func _still() -> void:
 			_caps = paint
 		elif kind == "Points" or (kind == "Basic" and note.paint.transparent):
 			_unlit.append([paint, paint.get_shader_parameter("tint")])
+
+
+# The wear on the paving (ruts, straw, damp) comes as a see-through sheet a finger's breadth over it. It goes into the
+# paving's own paint, or most of the picture would be painted and lit twice.
+# Which sheet lies on this part, if any: the smallest that covers it.
+func _worn(part: Array, note: Dictionary, wear: Array) -> Dictionary:
+	var box := (part[0] as Mesh).get_aabb()
+	if note.paint.transparent or part[2] == null or box.size.y > 0.01:
+		return {}
+	var over := wear.filter(func(w: Array) -> bool: return _on_map(w[0]).grow(0.01).encloses(_on_map(part[0])))
+	over.sort_custom(func(a: Array, b: Array) -> bool: return (a[0] as Mesh).get_aabb().size.x < (b[0] as Mesh).get_aabb().size.x)
+	return {worn = over[0][2], worn_wide = (over[0][0] as Mesh).get_aabb().size.x} if over else {}
+
+
+static func _on_map(mesh: Mesh) -> Rect2:
+	var box := mesh.get_aabb()
+	return Rect2(box.position.x, box.position.z, box.size.x, box.size.z)
 
 
 ## Things that stand once each and are seen through when they are in the way.
@@ -237,6 +260,7 @@ func hour(now: String, sky := weather, sleeping := late) -> void:
 
 func _glow() -> void:
 	works.pools.set_shader_parameter("tint", Vector4(1, 1, 1, 0.68 * level))
+	works.shine(level > 0)
 	_caps.set_shader_parameter("tint", Vector4(1, 0.41 + 0.33 * level, 0.07 + 0.2 * level, 1))
 	_windows()
 

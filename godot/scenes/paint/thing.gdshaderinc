@@ -37,6 +37,10 @@ varying flat float lit;
 #ifdef GLOWS
 uniform vec3 glow;
 #endif
+#ifdef WORN
+uniform sampler2D worn : filter_linear_mipmap_anisotropic, repeat_disable;
+uniform float worn_wide; // how much ground it lies over, round the middle of the town
+#endif
 #ifdef SKIN
 uniform vec3 dye = vec3(1.0);
 uniform float bone = 0.0;
@@ -218,7 +222,8 @@ void fragment() {
 #ifdef GROUND
 	vec3 light = c.rgb / PI * (spread + (cast.r > 0.001 ? cast * sunlit(at, n) : vec3(0.0)));
 #else
-	vec3 light = c.rgb / PI * light_on(at, n);
+	vec3 falls = light_on(at, n);
+	vec3 light = c.rgb / PI * falls;
 #endif
 #ifdef PANES
 	light += as_light(texture(panes, UV).rgb) * lit;
@@ -234,6 +239,12 @@ void fragment() {
 	vec3 shown = as_shown(clamp(light, 0.0, 1.0));
 #else
 	vec3 shown = finished(light, far);
+#endif
+#ifdef WORN
+	vec4 wear = texture(worn, at.xz / worn_wide + 0.5);
+	if (wear.a > 0.0) {
+		shown = mix(shown, finished(as_light(wear.rgb) / PI * falls, far), wear.a);
+	}
 #endif
 #ifdef FOGGED
 #ifdef GROUND

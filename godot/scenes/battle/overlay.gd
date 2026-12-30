@@ -17,6 +17,7 @@ var took := 0.0  ## how long its drawing took last time, in milliseconds
 var _battle: BattleView
 var _face := Node2D.new()
 var _edges := MeshInstance2D.new()
+var _size := Vector2.ZERO
 var _falls := MeshInstance2D.new()  # rain or snow over the Mist
 var _fell := 0.0
 var _pen := Pen.new()
@@ -41,11 +42,6 @@ func _init(of: BattleView) -> void:
 	m.shader = load("res://scenes/battle/edges.gdshader")
 	m.set_shader_parameter("day", 1.0 if of.day else 0.0)
 	_edges.material = m
-	var grid := PlaneMesh.new()
-	grid.size = Vector2.ONE
-	grid.subdivide_width = 31
-	grid.subdivide_depth = 23
-	_edges.mesh = grid
 	add_child(_edges)
 	var falls := ShaderMaterial.new()
 	falls.shader = load("res://scenes/battle/weather.gdshader")
@@ -67,9 +63,44 @@ func heard(kind: String, a: Array) -> void:
 func step(dt: float) -> void:
 	loot.step(dt * Fray.num(Fray.R, "speed", 1))
 	var size := get_viewport().get_visible_rect().size
-	_edges.material.set_shader_parameter("size", size)
+	if size != _size:
+		_size = size
+		_edges.material.set_shader_parameter("size", size)
+		_edges.mesh = _rim(size, _battle.day)
 	_rain(dt, size)
 	_face.queue_redraw()
+
+
+# The grid that darkens the picture's edges, without the cells it leaves as they are (the sums: edges.gdshader).
+static func _rim(size: Vector2, day: bool) -> ArrayMesh:
+	const COLS := 32
+	const ROWS := 24
+	var spots := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var dark: Array[bool] = []
+	for y in ROWS + 1:
+		for x in COLS + 1:
+			var uv := Vector2(float(x) / COLS, float(y) / ROWS)
+			var off := (uv * size - size * Vector2(0.5, 0.5 if day else 0.48)).length() / (size.length() / 2)
+			spots.append(Vector3.ZERO)  # (the shader puts them where they go)
+			uvs.append(uv)
+			dark.append(off > (0.55 if day else 0.32) or not day and uv.y < 0.45)
+	var index := PackedInt32Array()
+	for y in ROWS:
+		for x in COLS:
+			var i := y * (COLS + 1) + x
+			var four := [i, i + 1, i + COLS + 2, i + COLS + 1]
+			if four.any(func(k: int) -> bool: return dark[k]):
+				for k: int in [0, 1, 2, 0, 2, 3]:
+					index.append(four[k])
+	var all := []
+	all.resize(Mesh.ARRAY_MAX)
+	all[Mesh.ARRAY_VERTEX] = spots
+	all[Mesh.ARRAY_TEX_UV] = uvs
+	all[Mesh.ARRAY_INDEX] = index
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, all)
+	return out
 
 
 # One sheet for the light of the snow, then so many drops or flakes: what each corner says, weather.gdshader reads.
@@ -135,8 +166,6 @@ func _draw_face() -> void:
 	for c in x.writing:
 		RenderingServer.canvas_item_clear(c)
 	shown.clear()
-	if not _battle.day:
-		_shine(x)
 	if R.mode == "raid" and R.map.theme != "road":
 		for camp: Dictionary in R.map.camps:
 			if not Fray.seen(camp):
@@ -394,26 +423,3 @@ static func _flag(x: Pen, free: bool, age: float, wave: float) -> void:
 		for p: Vector2 in [Vector2(-9, -6), Vector2(0, 1), Vector2(9, -6), Vector2(6, 3), Vector2(0, 7), Vector2(-6, 3)]:
 			x.to(p.x, p.y)
 	x.fill()
-
-
-# A warm glow round torches and spells.
-func _shine(x: Pen) -> void:
-	for f in _battle.shown_lights:
-		_glow(x, f.x, f.y + 10, 1.1, 70, Pen.hue("#ff8c32"))
-	for f: Dictionary in Fray.R.fx:
-		if f.get("own"):
-			continue
-		if f.k in ["bolt", "beam"]:
-			_glow(x, f.x2, f.y2, 0.8, 34, Pen.hue("#7dffa8" if f.k == "beam" else "#96b4ff"))
-		elif f.k == "sweep":
-			_glow(x, f.x, f.y, 0.4, f.r, Pen.hue("#e6ff8c"))
-
-
-func _glow(x: Pen, px: float, py: float, h: float, r: float, col: Color) -> void:
-	var p := _battle.screen(px, h, py)
-	var rr := maxf(8, absf(_battle.screen(px + r, h, py).x - p.x))
-	if not get_viewport().get_visible_rect().grow(rr).has_point(p):
-		return
-	x.soft = Pen.sunny(p.x, p.y, rr, [[0.0, Color(col, 0.24)], [1.0, Color(col, 0)]])
-	x.fill_rect(p.x - rr, p.y - rr, rr * 2, rr * 2)
-	x.soft = {}
