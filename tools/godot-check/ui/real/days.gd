@@ -2,11 +2,12 @@
 # the game put away, killed and opened again at any moment. It stops at nothing but tells: an error, a page with no way on, a
 # town that is not the one that was put away, a dead champion who is back, a party that cannot walk.
 # fit=1: each page it comes to is also looked at as demo/fit.gd does (cut words, small or covered buttons).
-#   -- size=844x390 seed=1 [seconds=50] [days=5] [from=<file.json>: an old town, as olddays.js writes them] [fit=1] [text=1: the largest] [road=1: mostly out on the goblin road] [log=1]
+#   -- size=844x390 seed=1 [seconds=50] [days=5] [from=<file.json>: an old town, as olddays.js writes them] [fit=1] [text=1: the largest] [fights=1: mostly in the goblin town, with whoever heals] [road=1: mostly out on the goblin road] [log=1]
 # Buttons that never changed anything are named at the end. (Dungeon level 1 only: the owner's rule.)
 extends "audit.gd"
 
 const Road := preload("res://rules/battle/road.gd")
+const Fray := preload("res://scenes/battle/fray.gd")
 const Prefs2 := preload("res://ui/real/prefs.gd")
 const DAY := 24.0
 
@@ -20,6 +21,7 @@ var last_t := 0
 var went := 0.0  # hours
 var counts := {}
 var fit: GDScript = load("/home/user/skyhold/tools/godot-check/ui/demo/fit.gd")
+var housed := {}
 var looked := {}  # by page and what it says
 var unfit := {}
 
@@ -119,6 +121,21 @@ func one() -> void:
 		Road.road_set_out()
 		said_so("set out", "they set out on the road (%s)" % g.fights.on())
 		await rest()
+		return
+	if asked.has("fights") and not g.fights.on() and not g.stage.shown_over[0] and g.stage.shown[0] in ["street", "town"] and g.fights.Raid.can_fight(1.0):
+		# (Whoever heals, and two of the others: now an archer, now a mage, now an assassin.)
+		var all: Array = (S().champs + S().bench).filter(func(c: Dictionary) -> bool: return not c.get("jail"))
+		var heals: Array = all.filter(func(c: Dictionary) -> bool: return c.role == "healer").slice(0, 1)
+		var rest_of: Array = all.filter(func(c: Dictionary) -> bool: return not c in heals)
+		while rest_of.size() > 3 - heals.size():
+			rest_of.remove_at(dice.randi() % rest_of.size())
+		var jailed: Array = (S().champs + S().bench).filter(func(c: Dictionary) -> bool: return c.get("jail") != null)
+		var go: Array = rest_of + heals
+		S().bench = all.filter(func(c: Dictionary) -> bool: return not c in go) + jailed
+		S().champs = go
+		g.fights.Raid.fight(1.0)
+		said_so("into the goblin town", "into the goblin town with %s" % [S().champs.map(func(c: Dictionary) -> String: return c.cls if c.get("cls") else c.role)])
+		await rest(0.3)
 		return
 	if asked.has("road") and g.fights.on() and dice.randf() < 0.05:
 		await leave_it("put away" if dice.randf() < 0.7 else "killed")
@@ -263,6 +280,16 @@ func in_battle() -> void:
 			o.hp = minf(o.hp, 3.0) if weak else o.hp
 			o.atk *= 1.0 if weak else 8.0
 		return
+	if r < 0.32:
+		# A tap on a monster, or on the ground: everyone on that one, or go there.
+		var spots: Array = R.gobs.filter(func(o: RefCounted) -> bool: return not o.dead).map(func(o: RefCounted) -> Vector2: return on_screen(o))
+		spots = spots.filter(func(p: Vector2) -> bool: return Rect2(Vector2(90, 70), g.stage.size - Vector2(330, 140)).has_point(p))
+		var there := dice.randf() < 0.75 and not spots.is_empty()
+		said_so("taps a monster" if there else "taps the ground", "taps %s" % ("a monster" if there else "the ground"))
+		await press_at(spots[dice.randi() % spots.size()] if there else Vector2(dice.randf_range(100, g.stage.size.x - 240), dice.randf_range(80, g.stage.size.y - 70)))
+		await game(dice.randf_range(0.5, 5.0))
+		in_houses(R)
+		return
 	var home := thumb()
 	var by := Vector2.from_angle(dice.randf() * TAU) * 42
 	var foe: Variant = null
@@ -291,6 +318,26 @@ func in_battle() -> void:
 		touch(w.big.get_global_rect().get_center(), false, 2)
 	touch(home + by, false, 1)
 	await process_frame
+	in_houses(R)
+
+
+func on_screen(o: RefCounted) -> Vector2:
+	var cam: Camera3D = g.fights.view.camera
+	var at := Vector3(o.x * Fray.S, 0.6, o.y * Fray.S)
+	return cam.unproject_position(at) if not cam.is_position_behind(at) else Vector2(-1, -1)
+
+
+# Nobody stands inside a house, seen twice in the same place.
+func in_houses(R: RefCounted) -> void:
+	if R != g.F.R or not R.walled:
+		return
+	var now_in := {}
+	for o: RefCounted in R.units + R.gobs:
+		if not o.dead and not Walk.d_walk(o.x, o.y, true):
+			var at := Vector2(o.x, o.y).round()
+			now_in[o] = at
+			ok("%s stands in a house at %s (%s)" % [o.name if o.name else "a goblin", at, R.mode], housed.get(o) != at)
+	housed = now_in
 
 
 # The game is put away (it is told, and saves) or killed (it is not), and opened again.
