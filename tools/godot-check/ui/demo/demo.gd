@@ -44,6 +44,10 @@ func _ready() -> void:
 		show_sample(i)
 		for k in 5:
 			await get_tree().process_frame
+		# (The road's land comes a moment after its names.)
+		var land: Node = stage.find_child("Land", true, false)
+		while land and not land.ready_to_see():
+			await get_tree().process_frame
 		if args[0] == "shots":
 			RenderingServer.render_loop_enabled = true
 			for k in 3:
