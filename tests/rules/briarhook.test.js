@@ -32,7 +32,7 @@ module.exports = {
         return 'travel';
       if (
         m.blocks.length !== 34 ||
-        R.gobs.length !== 12 ||
+        R.gobs.length !== 18 ||
         R.gobs.some(
           (g, i) =>
             key(g) !== tab.groups.flat()[i][1] ||
@@ -108,11 +108,11 @@ module.exports = {
       step(950, 2850);
       if (!roadOpen(1) || raidAggro().length) return 'circle';
       step(650, 1550);
-      if (!delveShown(R.gobs[3]) || raidAggro().length || R.snares?.length) return 'scout';
+      if (!delveShown(R.gobs[4]) || raidAggro().length || R.snares?.length) return 'scout';
       step(1640, 1350);
-      if (raidAggro().length || !R.gobs[6].denSleeper || !R.gobs[7].denSleeper) return 'sleep';
+      if (raidAggro().length || ![9, 10, 11].every(i => R.gobs[i].denSleeper)) return 'sleep';
       step(1450, 1450);
-      return raidAggro().length === 3 &&
+      return raidAggro().length === 4 &&
         raidAggro().every(g => g.camp === 2 && !g.denSleeper) &&
         !roadTravel(true)
         ? 'ok'

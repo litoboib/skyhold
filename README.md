@@ -1474,6 +1474,7 @@ scripts/artpack.js  How the build writes the 3D art in fewer letters (and checks
 scripts/fonts.py    Trims the fonts in art/fonts into assets/fonts
 scripts/appdownloads.js  What the phone app downloads: first visit, opened again, an update (KB)
 scripts/balance.js  Balance sweep: plays levels headless many times (npm run balance)
+scripts/road.js     The goblin road walked many times by the rules alone (npm run road)
 scripts/trips.js    Whole trips into the Mist, played by the rules alone (npm run trips)
 scripts/kits.js     What a party brings besides a healer, for those two reports
 scripts/tripodds.js Plays many trips and fits the guild's warning to them

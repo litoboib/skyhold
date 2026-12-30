@@ -62,7 +62,12 @@ function start(i, seed, at, /** @type {any[]} */ carry = [], /** @type {any} */ 
   if (at) map.start = map[at];
   for (const c of map.chests) if (c.find && S.road?.found?.includes(c.find)) c.open = true;
   const chance = previous?.road?.chance ?? departure();
-  startTown(1, false, { map, road: { i, seed, layout: trail.areas[i], chance }, carry });
+  startTown(1, false, {
+    map,
+    road: { i, seed, layout: trail.areas[i], chance },
+    tougher: trail.foes[i],
+    carry,
+  });
   if (previous?.road) {
     R.gear = previous.gear || [];
     R.haul = previous.haul || 0;

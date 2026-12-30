@@ -16,7 +16,7 @@ module.exports = {
         const out = [
           m.blocks.length === 30,
           R.gobs.map(g => [g.x, g.y]).join(';') ===
-            '950,2350;1050,1450;950,1350;750,550;650,550;850,550;1750,1850;1850,1850',
+            '950,2350;850,2250;1050,1450;950,1350;1150,1350;750,550;650,550;850,550;750,650;750,450;1750,1850;1850,1850;1750,1750',
         ];
         for (const [x, y] of [
           [700, 2100],
@@ -66,7 +66,7 @@ module.exports = {
         )
           return 'exit';
         if (
-          R.gobs.length !== 8 ||
+          R.gobs.length !== 13 ||
           R.gobs.some((g, i) => {
             const [kind, at] = tab.groups.flat()[i];
             return g.k !== kind || key(g) !== at || rdist(g, m.circle) < 400;
@@ -233,6 +233,34 @@ module.exports = {
       );
     }),
 
+  'each area’s goblins are as much stronger than the town’s as the road’s table says': () =>
+    withGame(trial, async game => {
+      await game.found(2);
+      const a = await game.evaluate(() => {
+        const own = ROADS.goblins.foes,
+          goblin = i => {
+            S.road = { circles: [0, 1], version: 2 };
+            roadSetOut(i);
+            const { max, atk } = R.gobs.find(g => g.k === 'goblin' && R.road.i === i);
+            raidForget();
+            RUN.busy = false;
+            return { max, atk };
+          };
+        const now = [0, 1].map(goblin);
+        ROADS.goblins.foes = own.map(() => ({ hp: 1, atk: 1 }));
+        const plain = [0, 1].map(goblin);
+        ROADS.goblins.foes = own;
+        return now.flatMap((g, i) => [
+          g.max / plain[i].max / own[i].hp,
+          g.atk / plain[i].atk / own[i].atk,
+          own[i].hp > 1 && own[i].atk > 1 ? 1 : 0,
+        ]);
+      });
+      ok(
+        a.every(x => Math.abs(x - 1) < 0.03),
+        JSON.stringify(a),
+      );
+    }),
   'only the trial opens the road': () =>
     withGame(async game => {
       await game.found(0);
@@ -283,7 +311,7 @@ module.exports = {
           false,
           true,
           3,
-          8,
+          13,
           true,
           false,
           false,
