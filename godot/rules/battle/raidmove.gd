@@ -106,6 +106,11 @@ static func raid_nearest_gob(p: Variant, list: Array, max_d := INF) -> F.Body:
 	return b
 
 
+## Those of a list with no wall between them and p: no arrow, bolt or spell goes through a house.
+static func unblocked(p: F.Body, list: Array) -> Array:
+	return list.filter(func(g: F.Body) -> bool: return DelveWalk.d_clear(p, g))
+
+
 ## Whom u's automatic attacks go for, by the party's priority. held: the one they fight now, which they keep to
 ## unless another counts for more.
 static func raid_priority_target(

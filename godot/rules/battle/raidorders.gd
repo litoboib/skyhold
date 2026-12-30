@@ -43,8 +43,12 @@ static func raid_cast_tick(u: F.Body, nd: float, dt: float) -> bool:
 	return true
 
 
+static func _by_hand(u: F.Body) -> bool:
+	return u.beh == "tank" or u.beh == "melee"
+
+
 static func _reach(u: F.Body, g: F.Body) -> float:
-	return 26 + RaidFight.wider(g) if u.beh == "tank" or u.beh == "melee" else Tables.RAID.shootRange
+	return 26 + RaidFight.wider(g) if _by_hand(u) else Tables.RAID.shootRange
 
 
 ## Carries out a player's order. False when the champion should act on their own.
@@ -56,6 +60,12 @@ static func raid_order(u: F.Body, aggro: Array, alive: Array, fighting: bool, dt
 		if g.dead:
 			u.order = null
 			return false
+		# (Healers go on healing: "everyone on that one" is for their shots.)
+		var heals := u.beh == "healer" and RaidCasts.casts_alone(u)
+		if heals:
+			var close := RaidMove.raid_nearest_gob(u, aggro)
+			if raid_cast_tick(u, F.rdist(u, close) if close else INF, dt):
+				return true
 		u.cast = null
 		if o.get("bash"):
 			RaidCasts.bash_on_arrival(u, o)
@@ -66,7 +76,9 @@ static func raid_order(u: F.Body, aggro: Array, alive: Array, fighting: bool, dt
 			return true
 		if GoblinTricks.round_shield(u, [g], dt):
 			return true
-		if F.rdist(u, g) > _reach(u, g) * 0.9:
+		if heals and RaidHeals.raid_heal(u, alive, aggro):
+			return true
+		if F.rdist(u, g) > _reach(u, g) * 0.9 or (not _by_hand(u) and not DelveWalk.d_clear(u, g)):
 			RaidMove.raid_move_to(u, g.x, g.y, u.spd, dt)
 		elif u.cd <= 0:
 			RaidHits.raid_strike(u, g)
@@ -100,8 +112,9 @@ static func raid_order(u: F.Body, aggro: Array, alive: Array, fighting: bool, dt
 		RaidSkills.raid_skill(u, aggro)
 	if u.beh == "healer" and RaidCasts.casts_alone(u) and RaidHeals.raid_heal(u, alive, aggro):
 		return true
-	if u.cd <= 0 and near and not near.dead and nd <= _reach(u, near):
-		RaidHits.raid_strike(u, near)
+	var foe := near if _by_hand(u) else RaidMove.raid_nearest_gob(u, RaidMove.unblocked(u, aggro))
+	if u.cd <= 0 and foe and not foe.dead and F.rdist(u, foe) <= _reach(u, foe):
+		RaidHits.raid_strike(u, foe)
 		u.cd = Tables.RAID.atkCd[u.beh]
 	return true
 

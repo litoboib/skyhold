@@ -47,7 +47,7 @@ static func _thickest(u: F.Body, k: Dictionary, foes: Array, at: Variant, force:
 		return {at = at, hit = Aim.in_area(at, k.range)}
 	var best: F.Body = null
 	var most := 0.0
-	for g: F.Body in _in_turn(u, foes, Tables.RAID.shootRange, force):
+	for g: F.Body in _in_turn(u, RaidMove.unblocked(u, foes), Tables.RAID.shootRange, force):
 		var n := 0.0
 		for o: F.Body in monsters_near(g, foes, k.range):
 			n += worth.call(o) * (2.0 if force and o.boss else 1.0)
@@ -117,8 +117,8 @@ static func takes(u: F.Body, k: Dictionary, foes: Array, at: Variant, force: boo
 			return best
 		"touch":
 			if at:
-				return _one(_meant(u, at, far).pop_front())
-			var worth := monsters_near(u, foes, far).filter(
+				return _one(F.first(_meant(u, at, far), _in_sight(u)))
+			var worth := monsters_near(u, RaidMove.unblocked(u, foes), far).filter(
 				func(g: F.Body) -> bool: return not g.feeble > 0 and (force or g.boss or g.hp > u.atk * 3)
 			)
 			return _one(F.least(worth, func(g: F.Body) -> float: return -g.atk * (3.0 if g.boss else 1.0)))
@@ -158,7 +158,8 @@ static func _finish(u: F.Body, k: Dictionary, foes: Array, force: bool) -> Varia
 
 static func _step(u: F.Body, k: Dictionary, foes: Array, at: Variant, force: bool) -> Variant:
 	if at:
-		return _one(_meant(u, at, k.reach).pop_front())
+		return _one(F.first(_meant(u, at, k.reach), _in_sight(u)))
+	foes = RaidMove.unblocked(u, foes)
 	if k.get("breaks"):
 		var chanter := RaidCasts.casting_near(u, foes, k.reach, not force)
 		if chanter:
@@ -219,6 +220,16 @@ static func _flight(u: F.Body, k: Dictionary, reach: Array, a: float) -> Diction
 		func(g: F.Body) -> bool: return Kit.on_strip(g, u, a, k.wide + RaidFight.wider(g), far + 12)
 	)
 	return {at = {x = u.x + c * far, y = u.y + s * far}, a = a, hit = hit}
+
+
+## The spot `far` behind monster g, as `from` sees it; where a house stands, beside or before it.
+static func land_by(g: F.Body, from: F.Body, far: float) -> Dictionary:
+	var a := Kit.angle(from, g)
+	for turn: float in [0.0, 0.8, -0.8, 1.6, -1.6, 2.4, -2.4, PI]:
+		var p := {x = g.x + Num.cs(a + turn) * far, y = g.y + Num.sn(a + turn) * far}
+		if DelveWalk.d_walk(p.x, p.y, true) and DelveWalk.d_clear(g, p):
+			return p
+	return {x = g.x, y = g.y}
 
 
 ## As far towards a spot as there is open ground all the way, or null. (A short hop is no jump.)
