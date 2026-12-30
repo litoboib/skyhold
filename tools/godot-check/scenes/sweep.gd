@@ -56,6 +56,8 @@ func play() -> void:
 	for m: RefCounted in R.units:
 		m.hp = m.max
 		m.cd = 99.0
+	# (The buttons take up more of a small screen: the fight's picture is judged without them.)
+	g.stage.hide()
 	for i in 20:
 		await process_frame
 		await drawn()
