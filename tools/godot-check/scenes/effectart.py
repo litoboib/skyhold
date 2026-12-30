@@ -1,5 +1,5 @@
 """Draws the pictures of the skill effects, all on one sheet (godot/scenes/effects/art/sheet.png), and writes down where
-each stands on it (sheet.json). All drawn by the sums below, so they are the project's own.
+each stands on it and how little of its place it fills (sheet.json). All drawn by the sums below, so they are the project's own.
     python3 tools/godot-check/scenes/effectart.py      (needs numpy and Pillow)
 Red is how bright a dot is, blue how much it covers what is behind it, green the grain along which it comes apart."""
 import json, os
@@ -571,6 +571,21 @@ def picture(how, w, h, seed):
     return np.stack([light * hush, grain, unit(cover) * hush], 2)
 
 
+def trim(cells):
+    """How to cut the place of a picture (all its frames): left, top, right and bottom as parts of it, how much its corners
+    can go (1: it becomes eight-sided) and how large the hole in its middle can be, with nothing to be seen lost."""
+    seen = (np.maximum(cells[..., 0], cells[..., 2]) > 0.035).any(0)
+    h, w = seen.shape
+    ys, xs = np.where(seen)
+    l, r, t, b = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
+    x = np.abs(xs + 0.5 - (l + r) / 2) / ((r - l) / 2)
+    y = np.abs(ys + 0.5 - (t + b) / 2) / ((b - t) / 2)
+    cut = np.floor(unit((2 - (x + y).max()) / 0.586) * 31) / 31
+    hole = np.maximum(np.maximum(x, y), (x + y) / (2 - 0.586 * cut)).min() * 0.96
+    hole = np.floor(hole * 31) / 31 if hole > 0.15 else 0
+    return [round(float(v), 4) for v in (l / w, t / h, r / w, b / h, cut, hole)]
+
+
 def main():
     sheet = np.zeros((HIGH, WIDE, 3))
     where, x, y, row = {}, 0, 0, 0
@@ -581,7 +596,8 @@ def main():
         assert y + h <= HIGH, (name, x, y)
         for k, how in enumerate(hows):
             sheet[y:y + h, x + k * w:x + (k + 1) * w] = picture(how, w, h, i + 1)
-        where[name] = [x, y, w, h, len(hows)]
+        cells = np.stack([sheet[y:y + h, x + k * w:x + (k + 1) * w] for k in range(len(hows))])
+        where[name] = [x, y, w, h, len(hows)] + trim(cells)
         x, row = x + wide, max(row, h)
     print('used to', y + row, 'of', HIGH)
     Image.fromarray((unit(sheet) * 255 + 0.5).astype('uint8')).save(TO + 'sheet.png', optimize=True)

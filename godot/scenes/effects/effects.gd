@@ -11,8 +11,11 @@ const MOST := 128  ## so many small pictures at once; more push out the oldest
 const LINE := 16  ## so many from one line of the table
 const LONG := 1.5  ## no small picture stays longer (seconds), but for what "stays" or is worn
 const LARGE := 7.0  ## nor is one larger (metres; a champion stands 1.4 high)
-const FULL := 60.0  ## once all of them are so large together (square metres), the soft ones stay away
+const FULL := 60.0  ## once all of them are so large together (square metres), the soft ones stay away,
+const CROWD := 35.0  ## and once those of other skills are, the rest are fewer and smaller too
 const SOFT := ["glow", "smoke", "shaft", "shout"]
+const LESS := {medium = 0.75, low = 0.5}  ## where the quality is lower: so many of each, so much of FULL and CROWD
+const CIRCLES := ["arcane", "sun", "pact", "banner"]  ## these, on Low, only where they stay or are worn
 const SPELLS := ["#ff7b22", "#4fb3ff", "#b08a5a", "#bfe8d0", "#ffe14d"]  ## the colours of the five elements' bolts
 const PLAYS := {fire = 13.0, bolt = 22.0, hand = 2.5}  ## the pictures of the sheet that move, and how many a second
 ## Whose skill each mark on the ground is (f.as). The enhancers' and sabotagers' bear the skill's own name.
@@ -53,6 +56,10 @@ class Bit:
 	var crowd: Flock
 	var place := Rect2(0, 0, 1, 1)
 	var tall := 1.0
+	var of := ""  # the skill
+	var full := Vector2.ONE  # how much of its place it fills,
+	var beside := Vector2.ZERO  # how far the middle of that is from the middle of the place,
+	var cut := Vector2.ZERO  # and what of its corners and its middle is empty: as effects.gdshader has it
 	var frames := 1
 	var plays := 0.0
 	var solid := 1.0  # how much it covers what is behind it
@@ -94,10 +101,11 @@ class Flock:
 static var on := true  ## the trial's Effects button
 static var _table := {}
 static var _ids := {}  # by name
-static var _sheet := {}  # where each picture stands on the sheet: x, y, how wide and high one is, how many
+static var _sheet := {}  # where each picture stands on the sheet: x, y, how wide and high one is, how many, and how to trim it
 static var _shaders := {}
 
 var alive: Array[Bit] = []
+var _of := ""  # the skill that is being sown
 var _battle: BattleView
 var _crowds := {}  # by picture and kind
 var _wears := {}  # what is worn now, by who and what: {who, word, bits}
@@ -146,6 +154,7 @@ func play(id: String, moment: String, at: Vector2, to := Vector2.INF, reach := 0
 	var all: Variant = lines(id, moment)
 	if all == null:
 		return false
+	_of = id
 	for l: Dictionary in all:
 		_sow(l, at, to, reach, who, hue, time if moment in ["flight", "stays"] else 0.0, moment == "stays")
 	return true
@@ -154,10 +163,33 @@ func play(id: String, moment: String, at: Vector2, to := Vector2.INF, reach := 0
 # time: how long it flies, or stays (stays); 0: as the line says.
 func _sow(l: Dictionary, at: Vector2, to: Vector2, reach: float, who: Variant, hue: String, time: float, stays := false) -> Array[Bit]:
 	var out: Array[Bit] = []
-	if l.picture in SOFT and not stays and not l.get("held") and _covered() > FULL:
+	var level := Quality.level()
+	var share: float = LESS.get(level, 1.0)
+	# (What stays is not held back by a crowded moment: it would be thin for as long as it is there.)
+	var there := _others(l) / CROWD / share if not stays else 0.0
+	var much := there > 1
+	# (One burnt ground is enough then, and cracks only where there is not too much else.)
+	if much and l.picture == "scorch" and alive.any(func(b: Bit) -> bool: return b.line.picture == "scorch"):
 		return out
+	if there > 2 and l.picture == "crack":
+		return out
+	if not stays:
+		if l.picture in SOFT and not l.get("held") and (level == "low" or much or _covered() > FULL * share):
+			return out
+		if level == "low" and l.picture in CIRCLES:
+			return out
+	if share < 1 and l.picture == "glow" and l.get("lies"):
+		return out
+	if much:
+		share *= 0.7 if there < 2 else 0.5
+	if l.get("held") is String and l.held == "edge":  # (a ribbon has every piece)
+		share = 1.0
 	for i in clampi(int(l.get("count", 1)), 1, LINE):
+		if i and floori(i * share) == floori((i - 1) * share):
+			continue
 		var b := _bit(l, i, at, to, reach, who, hue, time, stays)
+		if much and b.size > 1 and not l.has("reach"):
+			b.size *= 0.7 if there < 2 else 0.5
 		out.append(b)
 		if stays and l.has("again"):
 			b.bed = {at = at, reach = reach, who = who, hue = hue, left = time - b.age}
@@ -184,6 +216,22 @@ func _covered() -> float:
 	return all
 
 
+# How large those of other skills are than the one line l is of, which is being sown. (Is the same line there already,
+# somebody else has just used the same skill: then all count.)
+func _others(l: Dictionary) -> float:
+	var same := 0.0
+	var other := 0.0
+	var again := false
+	for b in alive:
+		var wide := b.size * maxf(1, b.grown)
+		if b.of == _of:
+			same += wide * wide * b.tall
+			again = again or is_same(b.line, l)
+		else:
+			other += wide * wide * b.tall
+	return other + (same if again else 0.0)
+
+
 # The i-th small picture of a line.
 func _bit(l: Dictionary, i: int, at: Vector2, to: Vector2, reach: float, who: Variant, hue: String, time: float, stays: bool) -> Bit:
 	var b := Bit.new()
@@ -200,6 +248,7 @@ func _bit(l: Dictionary, i: int, at: Vector2, to: Vector2, reach: float, who: Va
 	var n := clampi(int(l.get("count", 1)), 1, LINE)
 	var spread := float(l.get("spread", 0))
 	b.line = l
+	b.of = _of
 	_dress(b, l)
 	b.age = -float(l.get("wait", 0)) - float(l.get("apart", 0)) * i
 	b.life = minf(LONG, float(l.get("time", 0.4 if stays or not time else time)))
@@ -227,7 +276,13 @@ func _bit(l: Dictionary, i: int, at: Vector2, to: Vector2, reach: float, who: Va
 		b.from += Vector3(-0.35 * up.y, 0, 0)
 		b.lands = float(l.lands)
 	b.size = minf(LARGE, reach * Fray.S * 2 * float(l.get("reach", 1)) if l.has("reach") and reach else float(l.get("size", 0.5))) * (1.0 if n == 1 else randf_range(0.7, 1.15))
-	b.grown = minf(float(l.get("grow", 1)), LARGE * 1.1 / b.size)
+	if b.size > 1.8 and not l.has("reach"):
+		b.size *= lerpf(1, LESS.get(Quality.level(), 1.0), 0.5)
+	# (A wave runs out no further than that, and less far where much is going on or the quality is lower.)
+	b.grown = float(l.get("grow", 1))
+	if b.size * b.grown > 3.5:
+		var most: float = LARGE * LESS.get(Quality.level(), 1.0) * (0.5 if _others(l) > CROWD else 1.1)
+		b.grown = minf(b.grown, maxf(1 if b.grown >= 1 else b.grown, most / b.size))
 	b.spin = float(l.get("spin", 0)) * TAU
 	b.turn = float(l.get("lean", 0)) * TAU
 	match l.get("turn", ""):
@@ -451,6 +506,7 @@ func _lasting() -> void:
 			if Fray.num(u, word) > 0 and not _wears.has(key):
 				var all: Variant = lines(WORN[word], "worn")
 				var bits: Array = []
+				_of = WORN[word]
 				for l: Dictionary in all if all else []:
 					bits += _sow(l, Vector2(u.x, u.y), Vector2.INF, 0, u, "", 1e6, true)
 				_wears[key] = {who = u, word = word, bits = bits}
@@ -638,7 +694,10 @@ func _place(b: Bit, eye: Basis) -> void:
 	var part := b.place
 	if b.frames > 1:
 		part.position.x += part.size.x * ((b.frame + int(b.age * b.plays)) % b.frames)
-	c.put(right, up, Vector3(gone, b.solid, b.hot), at, hue, part)
+	part.position += Vector2(b.beside.x + 0.5 - b.full.x / 2, 0.5 - b.beside.y - b.full.y / 2) * part.size
+	part.size *= b.full
+	at += right * b.beside.x + up * b.beside.y
+	c.put(right * b.full.x, up * b.full.y, Vector3(gone + b.cut.x, b.solid + b.cut.y, b.hot), at, hue, part)
 
 
 # Where the end of what a champion holds is in this picture.
@@ -660,6 +719,9 @@ func _dress(b: Bit, l: Dictionary) -> void:
 		var all := Vector2(b.crowd.node.get_meta("size"))
 		b.place = Rect2(Vector2(p[0], p[1]) / all, Vector2(p[2], p[3]) / all)
 		b.tall = float(p[3]) / p[2]
+		b.full = Vector2(p[7] - p[5], p[8] - p[6])
+		b.beside = Vector2(p[7] + p[5] - 1, 1 - p[8] - p[6]) / 2
+		b.cut = Vector2(roundf(p[9] * 31), roundf(p[10] * 31)) * 2
 		b.frames = int(p[4])
 		b.plays = PLAYS.get(l.picture, 0.0)
 	else:
@@ -670,21 +732,20 @@ func _dress(b: Bit, l: Dictionary) -> void:
 		b.tall = size.y / size.x * b.frames
 
 
-# What lies on the ground is round: without its four corners it costs a phone a sixth less.
-static func _eight() -> ArrayMesh:
+# A place for a picture whose corners and middle can be left out (effects.gdshader): what is empty costs a phone as much
+# to paint as what is not.
+static func _frame() -> ArrayMesh:
 	var spots := PackedVector3Array()
-	var uvs := PackedVector2Array()
 	var index := PackedInt32Array()
+	for ring: int in [0, 2]:
+		for c: Array in [[1, 1, 0], [1, 1, 1], [-1, 1, 1], [-1, 1, 0], [-1, -1, 0], [-1, -1, 1], [1, -1, 1], [1, -1, 0]]:
+			spots.append(Vector3(c[0] * 0.5, c[1] * 0.5, c[2] + ring))
 	for i in 8:
-		var p := Vector2.from_angle((i + 0.5) * PI / 4) * 0.5 / cos(PI / 8)
-		spots.append(Vector3(p.x, p.y, 0))
-		uvs.append(Vector2(p.x + 0.5, 0.5 - p.y))
-		if i > 1:
-			index.append_array([0, i, i - 1])
+		var j := (i + 1) % 8
+		index.append_array([i, j, i + 8, j, j + 8, i + 8])
 	var all := []
 	all.resize(Mesh.ARRAY_MAX)
 	all[Mesh.ARRAY_VERTEX] = spots
-	all[Mesh.ARRAY_TEX_UV] = uvs
 	all[Mesh.ARRAY_INDEX] = index
 	var out := ArrayMesh.new()
 	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, all)
@@ -717,7 +778,7 @@ func _crowd(l: Dictionary) -> Flock:
 	c.mesh.transform_format = MultiMesh.TRANSFORM_3D
 	c.mesh.use_colors = true
 	c.mesh.use_custom_data = true
-	c.mesh.mesh = _eight() if lies else QuadMesh.new()
+	c.mesh.mesh = _frame()
 	c.mesh.instance_count = MOST
 	c.mesh.visible_instance_count = 0
 	c.mesh.custom_aabb = AABB(Vector3.ONE * -500, Vector3.ONE * 1000)

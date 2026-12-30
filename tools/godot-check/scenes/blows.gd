@@ -37,6 +37,7 @@ func play() -> void:
 		return not id[0] in ["a", "g", "h"] and not SkillMoves.MOVES.has(id) and not id in ["c:sweep", "k:bash", "d:bleed", "d:finish", "d:whirl", "d:charge"])
 	ok("no skill without a move (%s)" % [bare], bare.is_empty() and SkillMoves.MOVES.values().all(func(m: Array) -> bool: return SkillMoves.POSES.has(m[0])))
 	picture_table()
+	crowd(u)
 	# Two at once, one from near and one from afar, and one of them kills.
 	place(foes, u)
 	await still_now()
@@ -123,6 +124,31 @@ func picture_table() -> void:
 	ok("every skill has its effects (%s)" % [bare], bare.is_empty())
 	ok("every picture and word of them is known (%s)" % [wrong], wrong.is_empty())
 	ok("nothing red and solid on the ground (%s)" % [red], red.is_empty())
+
+
+## Many great skills at once, and the lower qualities: fewer, and never without what tells the skill.
+func crowd(u: RefCounted) -> void:
+	var fx: Effects = view.effects
+	var level: String = Quality._set
+	var watched := Quality.adapts
+	Quality.adapts = false
+	var alone := {}
+	var many := {}
+	for q: String in ["high", "medium", "low"]:
+		Quality.set_level(q)
+		fx.alive.clear()
+		for i in 4:
+			fx.play("m:Inferno", "hit", Vector2(u.x, u.y), Vector2.INF, 80)
+			if i == 0:
+				alone[q] = fx.alive.size()
+				alone[q + " wide"] = fx._covered()
+		many[q] = fx._covered()
+	fx.alive.clear()
+	Quality.adapts = watched
+	Quality.set_level(level)
+	Quality._set = level
+	ok("fewer on Medium, fewer still on Low (%s)" % [alone], alone.high > alone.medium and alone.medium > alone.low and alone.low > 3 and alone["high wide"] > alone["low wide"])
+	ok("four Infernos at once are held back (%s)" % [many], many.high < alone["high wide"] * 3 and many.low < many.high * 0.7)
 
 
 func quiet() -> void:

@@ -1,6 +1,7 @@
 # The same moves as survey.gd, seen larger and with all that goes on round them: to judge the effects, or for a film.
 #   ... -s ../tools/godot-check/design/film.gd --resolution 2532x1170 ... -- size=2532x1170 shots=<folder> who=tank,archer
 #     moves=tank/blow,archer/volley   which of them (else every skill)
+#     quality=medium   as the settings have it (else as on High)
 #     crop=600x472   how large the pictures are     at=0.05,0.2,0.5   when they are taken (else every second picture of 1 s)
 extends "survey.gd"
 
@@ -8,6 +9,9 @@ var large := Vector2(600, 472)
 
 
 func play() -> void:
+	if asked.has("quality"):
+		Quality.adapts = false
+		Quality.set_level(asked.quality)
 	if asked.has("crop"):
 		var c := str(asked.crop).split("x")
 		large = Vector2(float(c[0]), float(c[1]))

@@ -84,11 +84,23 @@ people; keep it so (nor six-pointed stars, nor crosses).
 ## Keeping it quick and readable
 
 At most 128 small pictures at once in a battle (the oldest go first), 16 from one line, none longer than 1.5 seconds (but
-for `stays` and `worn`) or wider than 7 metres. A file of your own costs one more drawing each time it is seen. What costs a phone most is large pictures lying over one another: at most two or three as wide
-as the skill reaches, the rest small. Once all that is seen
-together is larger than 60 square metres, new glows, smoke and shafts of light stay away. A whole skill should be over in about a second. What
-lies on the ground is drawn under the battle's own marks, and smoke behind everything that shines. The red warnings on the ground
-must stay easy to see, so nothing solid and red on the ground.
+for `stays` and `worn`) or wider than 7 metres. A file of your own costs one more drawing each time it is seen. What costs a phone most is large
+pictures lying over one another: at most two or three as wide as the skill reaches, the rest small. What is empty in a
+picture of ours is not painted: its edges, its corners and the hole of a ring are cut away (`sheet.json` says how much).
+
+A whole skill should be over in about a second. What lies on the ground is drawn under the battle's own marks, so the
+red warnings of the enemy lie over all of it, and smoke is drawn behind everything that shines. The warnings must stay easy
+to see, so nothing solid and red on the ground.
+
+**Where much is going on at once:** when all together are larger than 60 square metres (`FULL` in `effects.gd`), new
+glows, smoke and shafts of light stay away. When what other skills show is larger than 35 (`CROWD`), the rest are fewer
+and smaller too, and waves run out less far. So a skill by itself keeps its look.
+
+**The Graphics quality of the settings** counts too, and so does the phone's own stepping down: on Medium three of
+four small pictures, on Low two of four, without glows on the ground, smoke, shafts of light or the magic circles under a
+caster. (A phone on Auto begins on Medium.) How often the whole screen is painted over at the worst moment, at 933x704:
+Inferno, Choir of Dawn and Taunt together 1.5 on High, 1.2 on Medium, 0.75 on Low; three mages with Inferno and Fireball
+2.0, 1.7 and 1.4; the dearest skill alone (Inferno) 1.4 on High; ordinary blows 0.15.
 
 Changing Animations to off in the game's settings shows today's marks instead of effects.
 
