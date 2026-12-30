@@ -67,8 +67,9 @@ func more(mesh: Mesh, places: Array[Transform3D], paint: Material, casts: bool) 
 	look_again()
 
 
-## A great many of one mesh, each in its own colour (as light), over the whole place: looked through by regions.
-func crowd(mesh: Mesh, places: Array[Transform3D], hues: Array[Color], paint: Material, casts: bool) -> void:
+## A great many of one mesh, each in its own colour (as light), over the whole place: looked through by regions. shadow: a
+## rougher mesh of the same size that throws their shadows.
+func crowd(mesh: Mesh, places: Array[Transform3D], hues: Array[Color], paint: Material, casts: bool, shadow: Mesh = null) -> void:
 	var order := range(places.size())
 	var region := func(i: int) -> Vector2i: return Vector2i(floori(places[i].origin.x / REGION), floori(places[i].origin.z / REGION))
 	# (Those nearest the camera first, from the south: what they hide is then not painted.)
@@ -88,7 +89,7 @@ func crowd(mesh: Mesh, places: Array[Transform3D], hues: Array[Color], paint: Ma
 		var last: Dictionary = group.regions[-1]
 		last.to = group.places.size()
 		last.box = (last.box as AABB).merge(group.boxes[-1])
-	group.build(self, mesh, paint)
+	group.build(self, mesh, paint, shadow)
 	_groups.append(group)
 	look_again()
 
@@ -235,7 +236,7 @@ class Group:
 		boxes.append(box)
 		balls.append(Vector4(mid.x, mid.y, mid.z, box.size.length() / 2))
 
-	func build(host: Node, mesh: Mesh, paint: Material) -> void:
+	func build(host: Node, mesh: Mesh, paint: Material, shadow: Mesh = null) -> void:
 		local = mesh.get_aabb()
 		shown.resize(places.size())
 		shown.fill(-1)
@@ -244,7 +245,7 @@ class Group:
 		for box in boxes:
 			bounds = bounds.merge(box)
 		body = _batch(host, bounds, mesh, paint, Paint.MAIN)
-		shade = _batch(host, bounds, mesh, Paint.shade(), Paint.SHADE)
+		shade = _batch(host, bounds, shadow if shadow else mesh, Paint.shade(), Paint.SHADE)
 
 	func _batch(host: Node, bounds: AABB, mesh: Mesh, paint: Material, layer: int) -> MultiMesh:
 		var mm := MultiMesh.new()

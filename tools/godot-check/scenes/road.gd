@@ -75,7 +75,7 @@ func look(name: String) -> void:
 	ok("%s: what lies on open ground is soft: %s" % [name, hard], hard.is_empty())
 	var tall := []
 	for t: Dictionary in shut.out:
-		if t.tall > shut.room(t.at, t.foot * 0.5) + 0.01:
+		if not t.thin and t.tall > shut.room(t.at, t.foot * 0.5) + 0.01:
 			tall.append([t.kind, t.at.round(), t.tall])
 	ok("%s: nothing tall hides open ground: %s" % [name, tall.slice(0, 4)], tall.is_empty())
 	# The circle, first shut and then open.

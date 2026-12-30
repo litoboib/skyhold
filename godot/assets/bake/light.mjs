@@ -19,7 +19,20 @@ const LIGHT = {
   'broken-wall': 560,
   'tall-rock': 380,
   'goblin-tent': 1100,
+  'wild-hedge': 600,
+  'standing-crops': 700,
+  haystack: 620,
+  scarecrow: 1100,
+  'ruined-farmhouse': 2800,
+  'fallen-log': 420,
+  'tree-stump': 460,
+  signpost: 420,
 };
+// Made of many loose pieces (leaves, beams): none of them may go altogether, or holes come and lumps are left. And how
+// far a corner of each may move.
+const LOOSE = { 'wild-hedge': 0.14, 'standing-crops': 0.06, 'ruined-farmhouse': 0.2 };
+// A rougher copy still, <name>-shade, only to throw the shadow.
+const SHADE = { 'ruined-farmhouse': 1200 };
 // The leaves of late autumn. dark, mid, bright: what the green of their picture turns into (bark and blossoms stay as they
 // are, so a tint laid over the whole model in the game only makes one a little redder or paler than the next). Trees and
 // bushes with `cards` get clusters of leaves: so many small squares over what was green, which itself stays as a dark core of
@@ -269,7 +282,11 @@ export async function light(made) {
   await MeshoptSimplifier.ready;
   const io = await glbIO(),
     dir = path.join(made, 'shared/props');
-  for (const [name, tris] of Object.entries(LIGHT)) {
+  const all = [
+    ...Object.entries(LIGHT).map(o => [...o, 'light']),
+    ...Object.entries(SHADE).map(o => [...o, 'shade']),
+  ];
+  for (const [name, tris, as] of all) {
     const doc = await io.read(path.join(dir, `${name}.glb`)),
       before = count(doc);
     for (const p of pieces(doc))
@@ -282,11 +299,16 @@ export async function light(made) {
         leafy(doc, p, leaves, was);
         continue;
       }
-      lighter(p, (tris * p.getIndices().getCount()) / 3 / before, 0.2);
+      lighter(
+        p,
+        (tris * p.getIndices().getCount()) / 3 / before,
+        (as === 'light' && LOOSE[name]) || 0.2,
+        as === 'light' && name in LOOSE,
+      );
       relight(doc, p);
     }
     await doc.transform(prune());
-    fs.writeFileSync(path.join(dir, `${name}-light.glb`), await io.writeBinary(doc));
-    console.log(`${name}-light: ${Math.round(before)} -> ${Math.round(count(doc))} triangles`);
+    fs.writeFileSync(path.join(dir, `${name}-${as}.glb`), await io.writeBinary(doc));
+    console.log(`${name}-${as}: ${Math.round(before)} -> ${Math.round(count(doc))} triangles`);
   }
 }

@@ -80,7 +80,7 @@ const TABLE := {
 			puddle = "#59646a",
 			puddles = 6,
 			outer = 320.0,
-			fine = 0.75,
+			fine = 0.715,
 			spare = true,  # (the picture is large: it is kept in half the memory)
 			beyond = "#6f6a3c",
 			paving = 0.12,
@@ -92,6 +92,8 @@ const TABLE := {
 		},
 		# at: from where, how wide and how deep; lean: how far aside a row runs for each length down.
 		plots = [
+			{at = [180, 2180, 540, 440], lean = 0.0, apart = 25.0, straw = false},
+			{at = [1480, 1180, 240, 240], lean = 0.0, apart = 25.0, straw = false},
 			{at = [0, 2570, 700, 430], lean = 0.12, apart = 27.0, straw = false},
 			{at = [1000, 2650, 1000, 350], lean = -0.08, apart = 25.0, straw = true},
 			{at = [1240, 2230, 480, 360], lean = -0.08, apart = 25.0, straw = true},
@@ -111,13 +113,46 @@ const TABLE := {
 		},
 		# Grass in patches: large: how far from one to the next; bare: how much lies open between them; many: how often a
 		# clump is tried for.
-		meadow = {large = 420.0, bare = 0.06, many = 21000, size = [0.45, 0.85]},
+		meadow = {large = 420.0, bare = 0.06, many = 16500, size = [0.45, 0.85]},
 		stones = {
 			large = {model = "shared/props/mossy-stone.glb", many = 70, size = [0.1, 0.22], color = "#cfc3ad"},
 			small = {many = 700, size = [0.03, 0.07], colors = ["#8d8271", "#776c5c", "#9c8d73"]},
 			clear = {road = 0.0, camps = 0.0, houses = -99.0, solid = 6.0, chests = 24.0, fires = 12.0, puddles = 0.7},
 		},
 		closed = {
+			# Fields that nobody walks through, and the farmhouse by its find: what these blocks (by their northwest
+			# square, from 0) are to the eye.
+			instead = {
+				Vector2i(3, 22): "crops", Vector2i(2, 23): "crops", Vector2i(3, 24): "crops", Vector2i(4, 25): "crops",
+				Vector2i(15, 12): "crops", Vector2i(2, 18): "stacks", Vector2i(16, 21): "farm",
+			},
+			# Signposts: the right arrow points to `to`, the left one the other way.
+			posts = [
+				{model = "signpost-light", at = [1222, 2222], to = [1450, 2050], long = 42, foot = 2.0, thin = true},
+				{model = "signpost-light", at = [672, 2640], to = [950, 2350], long = 42, foot = 2.0, thin = true},
+			],
+			# tile: one to a square, in rows; among: one in the midst of a field.
+			crops = {
+				tile = {model = "standing-crops-light", long = 100, high = 1.25, colors = ["#ffffff", "#fff0d0", "#f4e4b8"], light = 1.5},
+				among = {model = "scarecrow-light", high = 1.75, sink = 0.05, casts = true, light = 1.4},
+			},
+			stacks = {
+				fill = [{model = "haystack-light", high = [1.0, 1.5], many = 0.6, foot = 0.9, sink = 0.03, casts = true, colors = ["#ffffff", "#ffeccc"], light = 1.25}],
+				low = [{model = "flower-bush-light", leafy = true, high = [0.26, 0.42], flat = [0.45, 0.8], sink = 0.16, foot = 0.8, colors = ["#ffffff", "#e8f0b0", "#ffd0b0"], light = 1.3}, {model = "loose-stones", high = [0.12, 0.2], sink = 0.04}],
+				hedge = {gaps = 0.16, piece = [{model = "wild-hedge-light", long = [84, 104], flat = [0.75, 1.0], sink = 0.06, colors = ["#ffffff", "#ffe6c0", "#f0e8b0"], light = 1.15}], bushes = 1, kinds = [{model = "flower-bush-light", leafy = true, high = [0.35, 0.7], flat = [0.45, 0.8], sink = 0.16, foot = 0.8, colors = ["#ffffff", "#e8f0b0", "#ffd0b0"], light = 1.3}]},
+			},
+			farm = {
+				once = [
+					{model = "ruined-farmhouse-light", shade = "ruined-farmhouse-shade", at = [-0.12, 0.3], long = 176, turn = 0.06, casts = true, light = 1.2},
+					{model = "haystack-light", at = [0.72, 0.1], long = 62, turn = 2.0, casts = true, light = 1.25},
+				],
+				fill = [
+					{model = "rubble-heap", high = [0.3, 0.6], many = 0.5, sink = 0.05},
+					{model = "barrel", high = [0.6, 0.75], many = 0.3, casts = true},
+				],
+				low = [{model = "flower-bush-light", leafy = true, high = [0.26, 0.42], flat = [0.45, 0.8], sink = 0.16, foot = 0.8, colors = ["#ffffff", "#e8f0b0", "#ffd0b0"], light = 1.3}, {model = "loose-stones", high = [0.24, 0.36], sink = 0.04}],
+				hedge = {gaps = 0.16, piece = [{model = "wild-hedge-light", long = [84, 104], flat = [0.75, 1.0], sink = 0.06, colors = ["#ffffff", "#ffe6c0", "#f0e8b0"], light = 1.15}], bushes = 1, kinds = [{model = "flower-bush-light", leafy = true, high = [0.35, 0.7], flat = [0.45, 0.8], sink = 0.16, foot = 0.8, colors = ["#ffffff", "#e8f0b0", "#ffd0b0"], light = 1.3}]},
+			},
 			fence = {
 				rim = {model = "broken-fence-light", long = 100, inset = 16, sides = "long", askew = 0.12, casts = true, colors = ["#ffe8c4"], light = 1.7},
 				fill = [
@@ -158,36 +193,33 @@ const TABLE := {
 			bushes = {
 				fill = [
 					{model = "thorn-bush", high = [0.6, 0.85], many = 0.4, sink = 0.03, foot = 0.65},
-					{model = "flower-bush-light", leafy = true, high = [0.5, 0.95], flat = [0.45, 0.8], sink = 0.16, foot = 0.8, many = 0.3, clump = [2, 5], colors = ["#ffffff", "#e8f0b0", "#ffd0b0"], light = 1.3},
+					{model = "flower-bush-light", leafy = true, high = [0.5, 0.95], flat = [0.45, 0.8], sink = 0.16, foot = 0.8, many = 0.08, clump = [2, 4], colors = ["#ffffff", "#e8f0b0", "#ffd0b0"], light = 1.3},
 				],
 				low = [{model = "flower-bush-light", leafy = true, high = [0.26, 0.42], flat = [0.45, 0.8], sink = 0.16, foot = 0.8, colors = ["#ffffff", "#e8f0b0", "#ffd0b0"], light = 1.3}, {model = "flower-bush-light", leafy = true, high = [0.26, 0.42], flat = [0.45, 0.8], sink = 0.16, foot = 0.8, colors = ["#ffffff", "#e8f0b0", "#ffd0b0"], light = 1.3}, {model = "flower-bush-light", leafy = true, high = [0.26, 0.42], flat = [0.45, 0.8], sink = 0.16, foot = 0.8, colors = ["#ffffff", "#e8f0b0", "#ffd0b0"], light = 1.3}, {model = "loose-stones", high = [0.12, 0.2], sink = 0.04}],
-				hedge = {gaps = 0.12, kinds = [{model = "flower-bush-light", leafy = true, high = [0.45, 0.8], flat = [0.45, 0.8], sink = 0.16, foot = 0.8, colors = ["#ffffff", "#e8f0b0", "#ffd0b0"], light = 1.3}, {model = "flower-bush-light", leafy = true, high = [0.6, 1.0], flat = [0.45, 0.8], sink = 0.16, foot = 0.8, colors = ["#ffffff", "#e8f0b0", "#ffd0b0"], light = 1.3}]},
+				hedge = {gaps = 0.12, piece = [{model = "wild-hedge-light", long = [84, 104], flat = [0.75, 1.0], sink = 0.06, colors = ["#ffffff", "#ffe6c0", "#f0e8b0"], light = 1.15}], bushes = 1, kinds = [{model = "flower-bush-light", leafy = true, high = [0.35, 0.7], flat = [0.45, 0.8], sink = 0.16, foot = 0.8, colors = ["#ffffff", "#e8f0b0", "#ffd0b0"], light = 1.3}]},
 			},
 			rocks = {
 				fill = [
 					{model = "tall-rock-light", high = [1.3, 2.2], many = 0.45, foot = 0.9, casts = true, colors = ["#d8cdb8"]},
-					{model = "mossy-stone", high = [0.7, 1.1], many = 1.2, sink = 0.3, foot = 0.85, casts = true, colors = ["#cfc3ad"], light = 1.3},
-					{model = "flat-rock", high = [0.3, 0.42], many = 0.7, foot = 0.9, colors = ["#d8cdb8"]},
+					{model = "mossy-stone", high = [0.7, 1.1], many = 1.6, sink = 0.3, foot = 0.85, colors = ["#cfc3ad"], light = 1.3},
 				],
 				low = [{model = "loose-stones", high = [0.24, 0.36], sink = 0.04}],
 			},
 			trees = {
 				fill = [
-					{model = "tree-square-light", skirt = 3, leafy = true, high = [1.5, 4.6], many = 0.75, deep = 2, sink = 0.04, foot = 0.8, casts = true, colors = ["#ffffff", "#ffd0b0", "#fff0b8", "#f0b89c"], light = 1.6},
-					{model = "tree-cypress-light", high = [2.6, 5.2], many = 0.05, clump = [2, 3], deep = 2, sink = 0.04, foot = 0.6, casts = true, colors = ["#ffffff", "#ffe8c8"], light = 1.7},
-					{model = "flower-bush-light", leafy = true, high = [0.5, 0.95], flat = [0.45, 0.8], sink = 0.16, foot = 0.8, many = 0.3, clump = [2, 5], colors = ["#ffffff", "#e8f0b0", "#ffd0b0"], light = 1.3},
+					{model = "tree-square-light", skirt = 2, leafy = true, high = [1.5, 4.6], many = 0.6, deep = 2, sink = 0.04, foot = 0.8, casts = true, colors = ["#ffffff", "#ffd0b0", "#fff0b8", "#f0b89c"], light = 1.6},
+					{model = "flower-bush-light", leafy = true, high = [0.5, 0.95], flat = [0.45, 0.8], sink = 0.16, foot = 0.8, many = 0.08, clump = [2, 4], colors = ["#ffffff", "#e8f0b0", "#ffd0b0"], light = 1.3},
 				],
 				low = [{model = "flower-bush-light", leafy = true, high = [0.26, 0.42], flat = [0.45, 0.8], sink = 0.16, foot = 0.8, colors = ["#ffffff", "#e8f0b0", "#ffd0b0"], light = 1.3}, {model = "flower-bush-light", leafy = true, high = [0.26, 0.42], flat = [0.45, 0.8], sink = 0.16, foot = 0.8, colors = ["#ffffff", "#e8f0b0", "#ffd0b0"], light = 1.3}, {model = "flower-bush-light", leafy = true, high = [0.26, 0.42], flat = [0.45, 0.8], sink = 0.16, foot = 0.8, colors = ["#ffffff", "#e8f0b0", "#ffd0b0"], light = 1.3}, {model = "loose-stones", high = [0.12, 0.2], sink = 0.04}],
-				hedge = {gaps = 0.3, kinds = [{model = "flower-bush-light", leafy = true, high = [0.45, 0.8], flat = [0.45, 0.8], sink = 0.16, foot = 0.8, colors = ["#ffffff", "#e8f0b0", "#ffd0b0"], light = 1.3}, {model = "flower-bush-light", leafy = true, high = [0.6, 1.0], flat = [0.45, 0.8], sink = 0.16, foot = 0.8, colors = ["#ffffff", "#e8f0b0", "#ffd0b0"], light = 1.3}]},
+				hedge = {gaps = 0.16, piece = [{model = "wild-hedge-light", long = [84, 104], flat = [0.75, 1.0], sink = 0.06, colors = ["#ffffff", "#ffe6c0", "#f0e8b0"], light = 1.15}], bushes = 1, kinds = [{model = "flower-bush-light", leafy = true, high = [0.35, 0.7], flat = [0.45, 0.8], sink = 0.16, foot = 0.8, colors = ["#ffffff", "#e8f0b0", "#ffd0b0"], light = 1.3}]},
 			},
 			beyond = {
 				fill = [
-					{model = "tree-square-light", skirt = 3, leafy = true, high = [1.5, 4.6], many = 0.4, deep = 3, sink = 0.04, foot = 0.8, casts = true, colors = ["#ffffff", "#ffd0b0", "#fff0b8", "#f0b89c"], light = 1.6},
-					{model = "tree-cypress-light", high = [2.6, 5.2], many = 0.05, clump = [2, 3], deep = 3, sink = 0.04, foot = 0.6, casts = true, colors = ["#ffffff", "#ffe8c8"], light = 1.7},
-					{model = "flower-bush-light", leafy = true, high = [0.5, 0.95], flat = [0.45, 0.8], sink = 0.16, foot = 0.8, many = 0.3, clump = [2, 5], colors = ["#ffffff", "#e8f0b0", "#ffd0b0"], light = 1.3},
+					{model = "tree-square-light", skirt = 2, leafy = true, high = [1.5, 4.6], many = 0.26, deep = 3, sink = 0.04, foot = 0.8, casts = true, colors = ["#ffffff", "#ffd0b0", "#fff0b8", "#f0b89c"], light = 1.6},
+					{model = "flower-bush-light", leafy = true, high = [0.5, 0.95], flat = [0.45, 0.8], sink = 0.16, foot = 0.8, many = 0.08, clump = [2, 4], colors = ["#ffffff", "#e8f0b0", "#ffd0b0"], light = 1.3},
 				],
 				low = [{model = "flower-bush-light", leafy = true, high = [0.26, 0.42], flat = [0.45, 0.8], sink = 0.16, foot = 0.8, colors = ["#ffffff", "#e8f0b0", "#ffd0b0"], light = 1.3}, {model = "flower-bush-light", leafy = true, high = [0.26, 0.42], flat = [0.45, 0.8], sink = 0.16, foot = 0.8, colors = ["#ffffff", "#e8f0b0", "#ffd0b0"], light = 1.3}, {model = "flower-bush-light", leafy = true, high = [0.26, 0.42], flat = [0.45, 0.8], sink = 0.16, foot = 0.8, colors = ["#ffffff", "#e8f0b0", "#ffd0b0"], light = 1.3}, {model = "loose-stones", high = [0.12, 0.2], sink = 0.04}],
-				hedge = {gaps = 0.34, kinds = [{model = "flower-bush-light", leafy = true, high = [0.45, 0.8], flat = [0.45, 0.8], sink = 0.16, foot = 0.8, colors = ["#ffffff", "#e8f0b0", "#ffd0b0"], light = 1.3}, {model = "flower-bush-light", leafy = true, high = [0.6, 1.0], flat = [0.45, 0.8], sink = 0.16, foot = 0.8, colors = ["#ffffff", "#e8f0b0", "#ffd0b0"], light = 1.3}]},
+				hedge = {gaps = 0.1, piece = [{model = "wild-hedge-light", long = [84, 104], flat = [0.75, 1.0], sink = 0.06, colors = ["#ffffff", "#ffe6c0", "#f0e8b0"], light = 1.15}], bushes = 1, kinds = [{model = "flower-bush-light", leafy = true, high = [0.35, 0.7], flat = [0.45, 0.8], sink = 0.16, foot = 0.8, colors = ["#ffffff", "#e8f0b0", "#ffd0b0"], light = 1.3}]},
 			},
 		},
 		things = {
@@ -215,7 +247,7 @@ const TABLE := {
 			puddle = "#3f494c",
 			puddles = 9,
 			outer = 320.0,
-			fine = 0.75,
+			fine = 0.73,
 			spare = true,
 			beyond = "#2b2a1a",
 			paving = 0.08,
@@ -233,25 +265,31 @@ const TABLE := {
 			],
 			clear = {road = 64.0, camps = 0.0, houses = -99.0, solid = 4.0, chests = 24.0, fires = 15.0, puddles = 0.95},
 		},
-		meadow = {large = 380.0, bare = 0.16, many = 15000, size = [0.45, 0.8]},
+		meadow = {large = 380.0, bare = 0.16, many = 13500, size = [0.45, 0.8]},
 		stones = {
 			large = {model = "shared/props/mossy-stone.glb", many = 110, size = [0.1, 0.24], color = "#b9b29a"},
 			small = {many = 320, size = [0.03, 0.07], colors = ["#746b5c", "#5f574a", "#81755f"]},
 			clear = {road = 0.0, camps = 0.0, houses = -99.0, solid = 6.0, chests = 24.0, fires = 12.0, puddles = 0.7},
 		},
 		closed = {
+			posts = [
+				{model = "signpost-light", at = [1075, 1682], to = [1450, 1700], long = 42, foot = 3.0, thin = true},
+				{model = "signpost-light", at = [778, 2830], to = [950, 2350], long = 42, foot = 3.0, thin = true},
+			],
 			# (the town's two trees, their leaves turned by assets/bake/light.mjs; burnt ones as the goblins'
 			# end comes near: north, that share of the way only)
 			thicket = {
 				fill = [
 					{model = "burnt-tree-light", high = [2.0, 3.0], many = 0.35, deep = 2, north = 0.3, sink = 0.05, foot = 0.55, casts = true},
-					{model = "tree-square-light", skirt = 3, leafy = true, high = [1.5, 5.0], many = 0.36, deep = 4, sink = 0.04, foot = 0.8, casts = true, colors = ["#ffffff", "#ffd0b0", "#fff0b8", "#f0b89c"], light = 1.6},
-					{model = "tree-cypress-light", high = [3.0, 6.0], many = 0.18, clump = [2, 3], deep = 4, sink = 0.04, foot = 0.6, casts = true, colors = ["#ffffff", "#ffe8c8"], light = 1.7},
-					{model = "flower-bush-light", leafy = true, high = [0.5, 0.95], flat = [0.45, 0.8], sink = 0.16, foot = 0.8, many = 0.3, clump = [2, 5], colors = ["#ffffff", "#e8f0b0", "#ffd0b0"], light = 1.3},
-					{model = "fern", high = [0.3, 0.48], many = 0.6, clump = [2, 3], sink = 0.08, foot = 0.6},
+					{model = "tree-square-light", skirt = 2, leafy = true, high = [1.5, 5.0], many = 0.25, deep = 4, sink = 0.04, foot = 0.8, casts = true, colors = ["#ffffff", "#ffd0b0", "#fff0b8", "#f0b89c"], light = 1.6},
+					{model = "tree-cypress-light", high = [3.0, 6.0], many = 0.15, clump = [2, 3], deep = 4, sink = 0.04, foot = 0.6, casts = true, colors = ["#ffffff", "#ffe8c8"], light = 1.7},
+					{model = "flower-bush-light", leafy = true, high = [0.5, 0.95], flat = [0.45, 0.8], sink = 0.16, foot = 0.8, many = 0.07, clump = [2, 4], colors = ["#ffffff", "#e8f0b0", "#ffd0b0"], light = 1.3},
+					{model = "fallen-log-light", high = [0.45, 0.62], many = 0.14, foot = 0.8, sink = 0.05, light = 1.3},
+					{model = "tree-stump-light", high = [0.42, 0.62], many = 0.18, sink = 0.04, colors = ["#d2b896", "#c0a888"]},
+					{model = "fern", high = [0.3, 0.48], many = 0.35, clump = [2, 3], sink = 0.08, foot = 0.6},
 				],
 				low = [{model = "flower-bush-light", leafy = true, high = [0.26, 0.42], flat = [0.45, 0.8], sink = 0.16, foot = 0.8, colors = ["#ffffff", "#e8f0b0", "#ffd0b0"], light = 1.3}, {model = "flower-bush-light", leafy = true, high = [0.26, 0.42], flat = [0.45, 0.8], sink = 0.16, foot = 0.8, colors = ["#ffffff", "#e8f0b0", "#ffd0b0"], light = 1.3}, {model = "flower-bush-light", leafy = true, high = [0.26, 0.42], flat = [0.45, 0.8], sink = 0.16, foot = 0.8, colors = ["#ffffff", "#e8f0b0", "#ffd0b0"], light = 1.3}, {model = "loose-stones", high = [0.12, 0.2], sink = 0.04}],
-				hedge = {gaps = 0.24, kinds = [{model = "flower-bush-light", leafy = true, high = [0.4, 0.75], flat = [0.45, 0.8], sink = 0.16, foot = 0.8, colors = ["#ffffff", "#e8f0b0", "#ffd0b0"], light = 1.3}, {model = "flower-bush-light", leafy = true, high = [0.55, 0.95], flat = [0.45, 0.8], sink = 0.16, foot = 0.8, colors = ["#ffffff", "#e8f0b0", "#ffd0b0"], light = 1.3}]},
+				hedge = {gaps = 0.22, piece = [{model = "wild-hedge-light", long = [84, 104], flat = [0.75, 1.0], sink = 0.06, colors = ["#ffffff", "#ffe6c0", "#f0e8b0"], light = 1.3}], bushes = 1, kinds = [{model = "flower-bush-light", leafy = true, high = [0.35, 0.7], flat = [0.45, 0.8], sink = 0.16, foot = 0.8, colors = ["#ffffff", "#e8f0b0", "#ffd0b0"], light = 1.3}]},
 			},
 			cart = {
 				once = [
@@ -264,7 +302,7 @@ const TABLE := {
 			rocks = {
 				fill = [
 					{model = "tall-rock-light", high = [1.2, 2.4], many = 0.4, deep = 2, foot = 0.9, casts = true, colors = ["#a8a48e"]},
-					{model = "mossy-stone", high = [0.7, 1.2], many = 1.1, deep = 2, sink = 0.3, foot = 0.85, casts = true, colors = ["#b9b29a"], light = 1.2},
+					{model = "mossy-stone", high = [0.7, 1.2], many = 1.1, deep = 2, sink = 0.3, foot = 0.85, colors = ["#b9b29a"], light = 1.2},
 					{model = "tree-cypress-light", high = [2.6, 5.0], many = 0.3, deep = 2, sink = 0.04, foot = 0.6, casts = true, colors = ["#ffffff", "#ffe8c8"], light = 1.7},
 					{model = "fern", high = [0.3, 0.45], many = 0.8, sink = 0.08, foot = 0.6},
 				],
@@ -275,7 +313,7 @@ const TABLE := {
 				rim = {model = "broken-wall-light", long = 100, inset = 24, askew = 0.2, casts = true, sink = 0.03},
 				fill = [
 					{model = "rubble-heap", high = [0.4, 0.75], many = 0.6, sink = 0.05},
-					{model = "bramble", high = [0.45, 0.6], many = 0.6, sink = 0.12, foot = 0.6},
+					{model = "fern", high = [0.3, 0.45], many = 0.8, sink = 0.08, foot = 0.6},
 				],
 				low = [{model = "loose-stones", high = [0.24, 0.36], sink = 0.04}],
 			},
@@ -293,19 +331,19 @@ const TABLE := {
 			crates = {
 				once = [
 					{model = "goblin-loot", at = [-0.24, -0.2], long = 54, casts = true},
-					{model = "barrel", at = [0.5, 0.4], long = 26},
+					{model = "sack", at = [0.5, 0.4], long = 30},
 				],
 				low = [{model = "fern", high = [0.3, 0.45], sink = 0.08, foot = 0.5}],
 			},
 			beyond = {
 				fill = [
 					{model = "burnt-tree-light", high = [2.0, 3.0], many = 0.35, deep = 3, north = 0.0, sink = 0.05, foot = 0.55, casts = true},
-					{model = "tree-square-light", skirt = 3, leafy = true, high = [1.5, 5.0], many = 0.36, deep = 4, sink = 0.04, foot = 0.8, casts = true, colors = ["#ffffff", "#ffd0b0", "#fff0b8", "#f0b89c"], light = 1.6},
-					{model = "tree-cypress-light", high = [3.0, 6.0], many = 0.18, clump = [2, 3], deep = 4, sink = 0.04, foot = 0.6, casts = true, colors = ["#ffffff", "#ffe8c8"], light = 1.7},
-					{model = "flower-bush-light", leafy = true, high = [0.5, 0.95], flat = [0.45, 0.8], sink = 0.16, foot = 0.8, many = 0.3, clump = [2, 5], colors = ["#ffffff", "#e8f0b0", "#ffd0b0"], light = 1.3},
+					{model = "tree-square-light", skirt = 2, leafy = true, high = [1.5, 5.0], many = 0.25, deep = 4, sink = 0.04, foot = 0.8, casts = true, colors = ["#ffffff", "#ffd0b0", "#fff0b8", "#f0b89c"], light = 1.6},
+					{model = "tree-cypress-light", high = [3.0, 6.0], many = 0.15, clump = [2, 3], deep = 4, sink = 0.04, foot = 0.6, casts = true, colors = ["#ffffff", "#ffe8c8"], light = 1.7},
+					{model = "flower-bush-light", leafy = true, high = [0.5, 0.95], flat = [0.45, 0.8], sink = 0.16, foot = 0.8, many = 0.07, clump = [2, 4], colors = ["#ffffff", "#e8f0b0", "#ffd0b0"], light = 1.3},
 				],
 				low = [{model = "flower-bush-light", leafy = true, high = [0.26, 0.42], flat = [0.45, 0.8], sink = 0.16, foot = 0.8, colors = ["#ffffff", "#e8f0b0", "#ffd0b0"], light = 1.3}, {model = "flower-bush-light", leafy = true, high = [0.26, 0.42], flat = [0.45, 0.8], sink = 0.16, foot = 0.8, colors = ["#ffffff", "#e8f0b0", "#ffd0b0"], light = 1.3}, {model = "flower-bush-light", leafy = true, high = [0.26, 0.42], flat = [0.45, 0.8], sink = 0.16, foot = 0.8, colors = ["#ffffff", "#e8f0b0", "#ffd0b0"], light = 1.3}, {model = "loose-stones", high = [0.12, 0.2], sink = 0.04}],
-				hedge = {gaps = 0.3, kinds = [{model = "flower-bush-light", leafy = true, high = [0.4, 0.75], flat = [0.45, 0.8], sink = 0.16, foot = 0.8, colors = ["#ffffff", "#e8f0b0", "#ffd0b0"], light = 1.3}, {model = "flower-bush-light", leafy = true, high = [0.55, 0.95], flat = [0.45, 0.8], sink = 0.16, foot = 0.8, colors = ["#ffffff", "#e8f0b0", "#ffd0b0"], light = 1.3}]},
+				hedge = {gaps = 0.3, piece = [{model = "wild-hedge-light", long = [84, 104], flat = [0.75, 1.0], sink = 0.06, colors = ["#ffffff", "#ffe6c0", "#f0e8b0"], light = 1.3}], bushes = 1, kinds = [{model = "flower-bush-light", leafy = true, high = [0.35, 0.7], flat = [0.45, 0.8], sink = 0.16, foot = 0.8, colors = ["#ffffff", "#e8f0b0", "#ffd0b0"], light = 1.3}]},
 			},
 		},
 		things = {
@@ -314,7 +352,6 @@ const TABLE := {
 			kinds = [
 				{model = "wayside-shrine", sink = 0.05, tall = true, rows = [{along = "blocks", from = -46, to = -28, many = 2}]},
 				{model = "wayside-grave", sink = 0.05, rows = [{along = "blocks", from = -40, to = -24, many = 4}]},
-				{model = "root-mushrooms", sink = 0.05, soft = true, rows = [{along = "blocks", from = -16, to = 0, many = 34}]},
 				{model = "trampled-grass", sink = 0.04, soft = true, rows = [{along = "road", from = 6, to = 36, many = 14}]},
 			],
 			clear = {road = 56.0, camps = 0.0, houses = -99.0, solid = -99.0, chests = 34.0, fires = 24.0, puddles = 1.0},
