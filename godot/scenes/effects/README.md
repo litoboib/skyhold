@@ -118,7 +118,8 @@ Changing Animations to off in the game's settings shows today's marks instead of
 ## For programmers
 
 The Sweeping Slash is more than small pictures: `scenes/battle/sweep.gd` moves the sword arm along the half circle, draws
-the trail (`sweep.gdshader`), and has the fight stand still for four pictures as it lands, the first two black and white.
+the trail (`sweep.gdshader`), and has the fight stand still for four pictures as it lands. Whoever it strikes, and nothing else, is all white in the first and all black
+in the second.
 All its times are at the top of that file; check: `tools/godot-check/scenes/sweep.gd`.
 
 **A blow is seen when the arm is there.** The rules strike at once; the number, the flash, the recoil, the health bar, the

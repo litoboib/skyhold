@@ -6,7 +6,6 @@ render_mode unshaded, fog_disabled, cull_disabled, depth_draw_never, blend_premu
 uniform float head = 0.0; // where the blade is, and where it began: radians from straight ahead
 uniform float start = -1.7;
 uniform float strong = 0.0;
-uniform int ink = 0; // 1: all black, 2: all white
 
 void fragment() {
 	vec2 p = UV * 2.0 - 1.0;
@@ -29,9 +28,4 @@ void fragment() {
 	float heat = strong * strong;
 	ALBEDO = (vec3(1.0, 0.33, 0.04) * glow * 0.9 + vec3(1.0, 0.93, 0.74) * core) * heat;
 	ALPHA = max(dark * 0.72 * strong, core * heat);
-	if (ink > 0) {
-		float solid = step(0.3, dark);
-		ALBEDO = vec3(ink == 2 ? solid : 0.0);
-		ALPHA = solid;
-	}
 }

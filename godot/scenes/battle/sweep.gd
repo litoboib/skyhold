@@ -1,6 +1,7 @@
 ## The tank's Sweeping Slash as it is seen: the sword arm carries the blade round the half circle, a dark-rimmed, white-hot
-## trail follows it, and where it meets monsters the fight stands still for four pictures, two of them only black and
-## white; then they reel back, lit up. The rules strike at once: all this comes a tenth of a second later, together.
+## trail follows it, and where it meets monsters the fight stands still for four pictures; whoever is struck (nobody
+## and nothing else: the owner, 30 December 2026) is all white in the first and all black in the second; then they reel
+## back, lit up. The rules strike at once: all this comes a tenth of a second later, together.
 ## Only to be seen.
 class_name Sweep
 extends Node3D
@@ -23,10 +24,10 @@ var _met := {}
 var _now: Array[Dictionary] = []  # the slashes going on: {u, a, r, t, hit, lead}
 var _arc := MeshInstance3D.new()
 var _paint := ShaderMaterial.new()
-var _ink := 0  # this picture is only black and white: 1 white behind, 2 black behind
+var _ink := 0  # those who are struck are of one colour in this picture: 2 white, 1 black
 var _ink_left := 0.0
 var _inked: Array[Fighter] = []
-var _back := Color.BLACK
+var _struck: Array = []
 var _unseen := 2  # so many pictures more in which the trail is drawn unseen (a phone stands still for a new shader)
 
 
@@ -38,7 +39,7 @@ func _init(of: BattleView) -> void:
 	_paint.render_priority = 5
 	_arc.mesh = flat
 	_arc.material_override = _paint
-	_arc.layers = Paint.MAIN | Paint.INK
+	_arc.layers = Paint.MAIN
 	_arc.scale = Vector3.ONE * 0.01
 	add_child(_arc)
 
@@ -77,8 +78,6 @@ func look() -> void:
 			if is_instance_valid(f):
 				f.ink(0)
 		_inked.clear()
-		_battle.camera.cull_mask = Paint.MAIN
-		_battle.light.env.background_color = _back
 	var here := {}
 	for f: Dictionary in Fray.R.fx:
 		if f.k != "sweep":
@@ -114,7 +113,7 @@ func step(dt: float, real: float) -> void:
 	if _ink:
 		_ink_left -= real
 		if _ink_left <= 0.001:
-			_ink = (_ink + 1) % 3
+			_ink -= 1
 			_ink_left = FRAME
 	for s in _now:
 		var was: float = s.t
@@ -126,14 +125,15 @@ func step(dt: float, real: float) -> void:
 			_battle.fx.shake(2.2)
 			if s.lead:
 				_battle.fx.freeze(FREEZE)
-				_ink = 1
+				_ink = 2
 				_ink_left = FRAME
+				_struck = s.hit.hits.map(func(h: Dictionary) -> Dictionary: return h.o)
 			else:
 				_battle.fx.freeze(0.05)
 	_now = _now.filter(func(s: Dictionary) -> bool: return s.t < LASTS and not s.u.dead)
 	_draw()
 	if _ink:
-		_only_black_and_white()
+		_flash()
 
 
 func _draw() -> void:
@@ -155,15 +155,12 @@ func _draw() -> void:
 	_paint.set_shader_parameter("head", -_round(s.t))
 	_paint.set_shader_parameter("start", -deg_to_rad(TURNS[1][1]))
 	_paint.set_shader_parameter("strong", 1 - smoothstep(FADES[0], FADES[1], s.t))
-	_paint.set_shader_parameter("ink", _ink)
 
 
-# For one picture everybody is a black shape before white, for the next a white one before black.
-func _only_black_and_white() -> void:
-	_back = _battle.light.env.background_color
-	_battle.light.env.background_color = Color.WHITE if _ink == 1 else Color.BLACK
-	_battle.camera.cull_mask = Paint.INK
-	for f: Node in _battle.fighters.get_children():
-		if f is Fighter and f.visible:
+# For one picture whoever is struck is a white shape, for the next a black one.
+func _flash() -> void:
+	for o: Dictionary in _struck:
+		var f := _battle.fighters.body(o)
+		if f and f.visible and not f in _inked:
 			f.ink(_ink)
 			_inked.append(f)

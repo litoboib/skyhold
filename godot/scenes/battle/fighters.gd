@@ -44,14 +44,19 @@ func _get_or_make(o: Dictionary, monster: bool) -> Fighter:
 	return _all[id]
 
 
-# Whether a figure, or its shadow, may be on the screen: the light stands 7 high, so the further off, the longer
-# the shadow.
+## The figure of champion or monster o, if there is one.
+func body(o: Dictionary) -> Fighter:
+	return _all.get(Fray.id(o))
+
+
 ## Where the far end of what this champion holds is now (Vector3.INF: they are not there to be seen).
 func tip(who: Dictionary) -> Vector3:
 	var f: Fighter = _all.get(Fray.id(who))
 	return f._figure.global_transform * f._figure.end_of("main") if f and f._figure else Vector3.INF
 
 
+# Whether a figure, or its shadow, may be on the screen: the light stands 7 high, so the further off, the longer
+# the shadow.
 func _seen(at: Vector3, light: Vector3, big := 1.0) -> bool:
 	var far := 3.0 if _battle.field else Vector2(at.x - light.x, at.z - light.z).length()
 	return _battle.sees(Vector3(at.x, 0.6 * big, at.z), (1.6 + 0.35 * far) * big)

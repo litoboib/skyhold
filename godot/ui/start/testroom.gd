@@ -150,8 +150,7 @@ func _dress() -> void:
 	var straw := Batch.new()
 	straw.put("p_Dummy", Transform3D(Basis.from_scale(Vector3.ONE * SIZE), Vector3.ZERO))
 	for p in straw.done():
-		# (Seen too in the one white and the one black picture of a slash.)
-		view.thing(p[0], p[1], _stands).layers |= Paint.INK
+		view.thing(p[0], p[1], _stands)
 
 
 static func _line(s: SurfaceTool, a: Vector2, b: Vector2) -> void:

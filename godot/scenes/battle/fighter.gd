@@ -75,7 +75,6 @@ func _init(of: BattleView, who: Dictionary, mon: bool) -> void:
 		_monster()
 	else:
 		_champion()
-	_for_ink()
 
 
 ## A champion who has changed what they wear gets another figure, where they stand (refit in js/delve3dfig.js).
@@ -85,7 +84,6 @@ func dressed() -> void:
 	var was := _figure
 	Paint.night = true
 	_champion()
-	_for_ink()
 	Paint.night = false
 	_figure.yaw = was.yaw
 	_figure.transform = was.transform
@@ -633,12 +631,6 @@ func _reel() -> void:
 	var a := Fray.num(o, "kbA")
 	var much := Sweep.REEL * k * (0.4 if Fray.yes(o.get("boss")) else 1.0)
 	_lean.basis = Basis(Vector3(sin(a), 0, -cos(a)), -much) * Basis.from_scale(Vector3.ONE * (_size if _beast else 1.0))
-
-
-func _for_ink() -> void:
-	for m: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
-		if m.layers & Paint.MAIN:
-			m.layers |= Paint.INK
 
 
 ## A shape of one colour: 1 black, 2 white, 0 themself again.

@@ -1,5 +1,6 @@
 # The tank's Sweeping Slash in the real game, picture by picture: the blade goes round with the trail, the fight stands
-# still for four pictures as it lands, two of them black and white, and the monsters light up and reel back only then.
+# still for four pictures as it lands, whoever is struck is white in the first and black in the second, and nothing else is;
+# they light up and reel back only then.
 #   xvfb-run -a -s "-screen 0 1000x700x24" godot --path godot -s ../tools/godot-check/scenes/sweep.gd --resolution 840x640
 #     --audio-driver Dummy --fixed-fps 60 -- size=840x640 [shots=<folder>] [dir=0] [look=own or usual]
 #     [still=1: with Animations off in the settings]
@@ -25,6 +26,21 @@ func plain(im: Image) -> Vector2:
 			var c := im.get_pixel(x, y)
 			n += Vector2(float(c.get_luminance() > 0.7), float(c.get_luminance() < 0.04)) / (60.0 * 46)
 	return n
+
+
+# How much is all but black, and all but white, where somebody stands on the screen.
+func body(im: Image, view: BattleView, o: Dictionary) -> Vector2:
+	var k := im.get_height() / root.get_visible_rect().size.y
+	var foot: Vector2 = view.screen(o.x, 0, o.y) * k
+	var top: Vector2 = view.screen(o.x, 0.9, o.y) * k
+	var half := (foot.y - top.y) / 3
+	var r := Rect2i(Rect2(foot.x - half, top.y, half * 2, foot.y - top.y)).intersection(Rect2i(Vector2i.ZERO, im.get_size()))
+	var n := Vector2.ZERO
+	for y in range(r.position.y, r.end.y):
+		for x in range(r.position.x, r.end.x):
+			var l := im.get_pixel(x, y).get_luminance()
+			n += Vector2(float(l < 0.08), float(l > 0.85))
+	return n / maxi(1, r.get_area())
 
 
 func play() -> void:
@@ -68,6 +84,7 @@ func play() -> void:
 	var began: float = R.t
 	ok("it swings", Skills.raid_sweep(u, dir))
 	var stood := 0
+	var whole := []
 	var whites := []
 	var blacks := []
 	var lit := []
@@ -82,14 +99,18 @@ func play() -> void:
 			stood += 1
 		last = R.t
 		var p := plain(im)
-		if p.x > 0.4:
+		if p.x > 0.25 or p.y > 0.4:
+			whole.append(i)
+		var c := body(im, view, o0)
+		if c.y > 0.3:
 			whites.append(i)
-		if p.y > 0.6:
+		if c.x > 0.1:
 			blacks.append(i)
 		if view.fx.flash(o0) > 0.5:
 			lit.append(i)
-	print("white %s, black %s, stood still %d pictures, struck lit in %s" % [whites, blacks, stood, lit])
-	ok("one white and one black picture, one after the other", whites.size() == 1 and blacks.size() == 1 and blacks[0] == whites[0] + 1)
+	print("struck: white %s, black %s, stood still %d pictures, lit in %s" % [whites, blacks, stood, lit])
+	ok("whoever is struck is white and then black", whites.size() >= 1 and blacks.size() == 1 and blacks[0] == whites[0] + 1)
+	ok("the screen as a whole does not flash (%s)" % [whole], whole.is_empty())
 	ok("the fight stands still for four pictures, the first of them the one it lands in", stood == 3)
 	ok("they light up as it lands, not before", not lit.is_empty() and lit[0] == whites[0])
 	ok("all is as it was afterwards", view.camera.cull_mask == Paint.MAIN and not view.fx.still and view.sweep._now.is_empty())
