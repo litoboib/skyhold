@@ -107,6 +107,9 @@ func _open() -> void:
 		return
 	_drop()
 	_r = F.R
+	# (Closed while a trial's speed test held it still, a walk was saved as standing: nobody could move ever after.)
+	if (_r.road or _r.roadTown) and _r.speed <= 0:
+		_r.speed = 1.0
 	main = maxi(0, _r.units.find(_r.lead)) if _r.lead else 0
 	g.rooms.leave(true)
 	if g.streets:

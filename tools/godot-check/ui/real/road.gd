@@ -1,7 +1,7 @@
 # The goblin road by a finger's touches: from the South Gate through the Fields and the Wood into the goblin town, home from a
 # circle and back to it, the game closed in the middle of a fight and opened again, a party that falls; and that all is as
 # ever while the road is off.
-#   -- size=844x390 [only=off,setting,home,closed,on,lost]
+#   -- size=844x390 [only=off,setting,home,closed,held,on,lost]
 extends "audit.gd"
 
 const Road := preload("res://rules/battle/road.gd")
@@ -9,7 +9,7 @@ const Roads := preload("res://ui/real/roads.gd")
 
 
 func play() -> void:
-	for k: String in str(asked.get("only", "off,setting,home,closed,on,lost")).split(","):
+	for k: String in str(asked.get("only", "off,setting,home,closed,held,on,lost")).split(","):
 		Road.on = k != "off"
 		await fresh()
 		await call(k)
@@ -267,3 +267,33 @@ func lost() -> void:
 	await rest(0.5)
 	ok("a tap leads back to the town", g.F.R == null and not g.fights.on() and g.stage.shown[0] != "battle")
 	ok("they are dead, and the walk is over", not names.any(func(n: String) -> bool: return g.St.champion(n) != null) and not S().road.get("run"))
+
+
+# Put away while something held the walk still (a trial's speed test, the road's map, the battle's own, a rest), and opened
+# again: they can walk.
+func held() -> void:
+	for what: String in ["speed test", "road map", "map", "rest", "pack"]:
+		await fresh()
+		await set_out()
+		var R: RefCounted = g.F.R
+		match what:
+			"speed test": R.speed = 0.0
+			"road map": await press(T.t("field.road.map"))
+			"map": g._asked("map", {open = true})
+			"rest":
+				for u: RefCounted in R.units:
+					u.hp = u.max * 0.5
+					u.calm = 60.0
+				await game(0.1)
+				g._asked("bar", {k = "rest"})
+			"pack": g.fights.TripGear.pack_wait(R, true)
+		await rest(0.1)
+		g._notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+		await reopen()
+		var was := Vector2(g.F.R.lead.x, g.F.R.lead.y) if g.F.R else Vector2.ZERO
+		var home := thumb()
+		touch(home, true, 1)
+		slide(home + Vector2(45, 0), Vector2(45, 0), 1)
+		await game(1.0)
+		touch(home + Vector2(45, 0), false, 1)
+		ok("closed with the %s on: they walk again after" % what, g.F.R != null and Vector2(g.F.R.lead.x, g.F.R.lead.y).distance_to(was) > 15)
