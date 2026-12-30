@@ -31,6 +31,7 @@ const CARRIES := {
 }
 const PACKED := 1.15  ## every pack is measured to this height (js/town3dart.js)
 static var _made := {}
+static var _measured := {}
 
 
 ## What a monster of this pack holds: [{hand, horn (or null), mesh, picture (or null), at: how it lies in the hand}].
@@ -50,13 +51,27 @@ static func pieces(id: String, in_hand: bool) -> Array:
 
 ## The same of a line like those of MODELS, or like those of GEAR3D in js/gearmodels.js (what champions win from them).
 static func model(how: Dictionary, in_hand: bool) -> Array:
-	var rig: Dictionary = Models.rigs()[how.pack]
+	var rig := _rig(how.pack)
 	var h: float = PACKED / rig.s
 	var k := 1.0 if how.get("flip") else -1.0
 	var turn := Basis(Vector3(0, k, 0), Vector3(0, 0, 1), Vector3(k, 0, 0)) * Basis(Vector3.BACK, how.get("roll", 0.0)) if in_hand else Basis.IDENTITY
 	var at := Transform3D(turn * Basis.from_scale(Vector3.ONE * (how.tall / h)), Vector3.ZERO)
 	at = at.translated_local(Vector3(-rig.cx - how.grip[0] * h, -rig.y0 - how.grip[1] * h, -rig.cz))
 	return Models.parts(Models.at(how.pack)).map(func(p: Array) -> Array: return [p[0], at * (p[1] as Transform3D), p[2]])
+
+
+# How large a model is. (Those that are the Godot game's own are not in that list: they are measured.)
+static func _rig(pack: String) -> Dictionary:
+	if Models.rigs().has(pack):
+		return Models.rigs()[pack]
+	if not _measured.has(pack):
+		var box := AABB()
+		for p in Models.parts(Models.at(pack)):
+			var fills := (p[1] as Transform3D) * (p[0] as Mesh).get_aabb()
+			box = box.merge(fills) if box.size else fills
+		var mid := box.get_center()
+		_measured[pack] = {s = PACKED / box.size.y, cx = mid.x, y0 = box.position.y, cz = mid.z}
+	return _measured[pack]
 
 
 ## The string of a bow of GEAR3D, whose model has none: a list like that of model(), empty for other things.

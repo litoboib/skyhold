@@ -41,6 +41,7 @@ var _paints: Array[ShaderMaterial] = []
 var _whats := {}  # what each part's paint is to be made of
 var _faded := {}  # the same paints, see-through (made when first needed)
 var _worn: Array[Array] = []  # who wears which paint, and what that is made of
+var _wields: Variant = null  # how the weapon lies in its hand (wield())
 var _pose := ""
 var _posed := 0.0
 var _rest: Transform3D
@@ -197,7 +198,9 @@ func _hand(which: String) -> String:
 	for i in bones.get_bone_count():
 		if bones.get_bone_name(i).begins_with("mixamorig") and bones.get_bone_name(i).ends_with(which):
 			return bones.get_bone_name(i)
-	return ""
+	# (the usual bodies)
+	var usual: String = {RightHand = "hand_r", LeftHand = "hand_l"}[which]
+	return usual if bones.find_bone(usual) >= 0 else ""
 
 
 ## How something of OwnArms.of() lies in the hand that holds it, as large as it is to be.
@@ -678,6 +681,33 @@ func reach(which: String, spot: Vector3, k: float) -> void:
 	var along := (a * a + far * far - b * b) / (2 * far)
 	_swing(upper, fore, from + way * along + out * sqrt(maxf(0, a * a - along * along)), k)
 	_swing(fore, hand, from + way * far, k)
+
+
+## The arm with the weapon stretched to a spot, and the weapon pointed along `way`, its flat side to `flat` (all in this
+## node's measure). k: how far, 0 to 1. Over whatever they do: call it after move().
+func wield(spot: Vector3, way: Vector3, flat: Vector3, k: float) -> void:
+	var called := _hand(HANDS.main)
+	if k <= 0 or not called:
+		return
+	reach("main", spot, k)
+	if not _wields:
+		_wields = Basis(Vector3.RIGHT, PI / 2) if called == "hand_r" else Basis(Vector3.BACK, PI / 2)
+		for h in _in_hand:
+			if h[1] == called:
+				_wields = (h[2] as Transform3D).basis.orthonormalized()
+	var across := way.cross(flat).normalized()
+	var turn := Basis(across, way, across.cross(way)) * (_wields as Basis).inverse()
+	var hand := bones.find_bone(called)
+	var to := _from_bones().basis.orthonormalized().inverse() * turn
+	var up := bones.get_bone_global_pose(bones.get_bone_parent(hand)).basis.get_rotation_quaternion()
+	bones.set_bone_pose_rotation(hand, bones.get_bone_pose_rotation(hand).slerp(up.inverse() * to.get_rotation_quaternion(), k))
+
+
+## A shape of one colour: 1 black, 2 white, 0 themself again (scenes/battle/sweep.gd).
+func ink(how: int) -> void:
+	for p in _paints:
+		p.set_shader_parameter("over", Vector4(0, 0, 0, 1) if how else _over)
+		p.set_shader_parameter("glow", (Vector3.ONE * 60 if how == 2 else Vector3.ZERO) if how else _gleam)
 
 
 # Turns a bone so that the next one lies toward this spot (in the skeleton's measure).

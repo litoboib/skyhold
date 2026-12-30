@@ -19,6 +19,12 @@ const ACCENT := {
 	Brawler = 0xdc8e50,
 	sabotager = 0xef6856,
 }
+## Weapons of the champions' own with a model of this game's own: lines like those of GEAR3D. (Its middle, foot and height
+## are measured: own_arms.gd.)
+const OURS := {
+	sword = {on = "hand", like = "sword", pack = "steel-longsword", tall = 1.12, grip = [0, 0.105], turn = 1},
+}
+static var _known := {}
 const STEEL := 0x8faac2
 const OAK := 0x8a4624
 ## Weapons drawn with a piece of the kit: which, and how large.
@@ -68,7 +74,9 @@ static func item(c: Dictionary, slot: String) -> String:
 
 
 static func _models() -> Dictionary:
-	return Tables.of("gearmodels").GEAR3D
+	if _known.is_empty():
+		_known = Tables.of("gearmodels").GEAR3D.merged(OURS)
+	return _known
 
 
 ## The model of its own that the thing in a slot has (a line of GEAR3D), or {}.

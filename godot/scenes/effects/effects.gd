@@ -44,6 +44,7 @@ var _used := {}  # by Fray.id: the last skill each one used {id, at}
 var _tags := {}
 var _met := {}  # the marks met already, by identity
 var _healer: Variant = null
+var _hits: Array[Array] = []
 var _slams: Array[Dictionary] = []
 var _unseen := 2  # so many pictures more in which every kind is drawn once, too small to see
 
@@ -139,7 +140,7 @@ func heard(kind: String, a: Array) -> void:
 	if kind == "hit":
 		var o: Dictionary = a[0]
 		var at := Vector2(o.x, o.y)
-		play("a:big" if Fray.yes(a[3]) else "a:hit", "hit", at, at + Vector2.from_angle(o.kbA) * 20, 0, null, a[2])
+		_hits.append([o, "a:big" if Fray.yes(a[3]) else "a:hit", at, at + Vector2.from_angle(o.kbA) * 20, a[2]])
 	elif kind == "restore":
 		_healer = a[0]
 	elif kind == "slam":
@@ -199,7 +200,8 @@ func _new(f: Dictionary) -> void:
 	var u: Variant = _near(Fray.R.units, at)
 	match f.k:
 		"sweep":
-			f.own = play("c:sweep", "cast", at, at + Vector2.from_angle(f.a) * 20, f.r, u)
+			# (the trail itself: scenes/battle/sweep.gd)
+			f.own = play("c:sweep", "cast", at, at + Vector2.from_angle(f.a) * 20, f.r, u) or f.get("own", false)
 			return
 		"bolt":
 			moment = "flight"
@@ -277,9 +279,17 @@ func step(dt: float) -> void:
 			if not _met.has(key):
 				_new(f)
 		_met = here
+		for h in _hits:
+			# (A slash still on its way: when it lands.)
+			var before := alive.duplicate()
+			if play(h[1], "hit", h[2], h[3], 0, null, h[4]) and _battle.fx.waits(h[0]):
+				for b in alive:
+					if not b in before:
+						b.age -= Sweep.LANDS
 		for s in _slams:
 			play(s.id, "hit", s.at, Vector2.INF, s.r)
 	_slams.clear()
+	_hits.clear()
 	_healer = null
 	for c: Dictionary in _crowds.values():
 		c.n = 0

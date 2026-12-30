@@ -3,6 +3,7 @@ class_name Paint
 
 const MAIN := 1  ## the layer the player's camera sees
 const SHADE := 2  ## the layer only the sun's camera sees: copies that throw shadows
+const INK := 4  ## who is seen in a picture of only black and white (scenes/battle/sweep.gd)
 
 ## While a battle is being made: what is painted takes its light (light.gdshaderinc, NIGHT).
 static var night := false
