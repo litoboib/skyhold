@@ -34,6 +34,7 @@ var _busy := 0.0
 var _swing := 0.0
 var _until := 0.0  # until when their feet are planted for that blow (STAND in rules/battle/freeshot.gd; 0: they are not)
 var _style := ""
+var _ready_k := 0.0  # how far they are on their guard
 var _beat := 0  # which one of their blows in a row this is
 var _shot := false  # the last one was from afar
 var _quick := 1.0  # how fast its clip goes
@@ -294,6 +295,7 @@ func step(dt: float, gone: float) -> void:
 	else:
 		_go_down(gone)
 		_bow()
+		_stand_ready(gone)
 		_skill()
 		_sweep()
 		_rest(gone)
@@ -485,6 +487,18 @@ func _gaze(gone: float) -> float:
 		for u: Dictionary in R.units:
 			mid += Vector2(u.x, u.y) / R.units.size()
 		return atan2(mid.x - o.x, mid.y - o.y)
+	if _ready_k and _now == "idle" and _busy <= 0 and not _down:
+		# (On their guard: at whoever they fight, else at the nearest that comes for the party.)
+		_stood = 0
+		if Fray.R.t - Fray.num(o, "lgAt", -9) < 1.6:
+			return _yaw
+		var best := INF
+		var way := _yaw
+		for g: Dictionary in R.gobs:
+			if not g.dead and Fray.yes(g.get("aggro")) and Fray.apart(g, o) < best:
+				best = Fray.apart(g, o)
+				way = atan2(g.x - o.x, g.y - o.y)
+		return way
 	_stood = _stood + gone if o.get("state") == "idle" and not _down and _busy <= 0 else 0.0
 	if _stood < GAIT.after or not R.get("ex") or not R.get("lead"):
 		return _yaw
@@ -666,6 +680,8 @@ func _catch_up() -> void:
 # The whole of them leans into a blow.
 func _bow() -> void:
 	if not _swing:
+		if not _down:
+			_lean.basis = Basis.IDENTITY
 		return
 	# (deepest as it lands)
 	var since := _swing - _busy
@@ -675,6 +691,35 @@ func _bow() -> void:
 	var turned: float = {slash = 0.42, draw = -0.28}.get(_style, 0.0) * phase
 	_lean.basis = Basis.from_euler(Vector3(power * cos(_yaw), turned, -power * sin(_yaw)), EULER_ORDER_XYZ)
 	_lean.position.y = 0.11 * phase if _style == "cast" else 0.0
+
+
+# On their guard between two blows, while a monster is after them: the arms, over the clip they stand in.
+func _stand_ready(gone: float) -> void:
+	var on := _battle.fighters.on_guard and _now == "idle" and _busy <= 0 and not _down and _prayer == null
+	if not on and not _ready_k:
+		return
+	_figure.brace(0)
+	_ready_k = clampf(_ready_k + gone * (5.0 if on else -14.0), 0, 1)
+	if _down or not _battle.sees(global_position, 1.5):
+		return
+	_figure.brace(smoothstep(0, 1, _ready_k))
+	var style := _style if _style else _way_to_strike()
+	if style == "chop" and o.beh not in ["melee", "tank"]:
+		style = "cast"
+	_hold(SkillMoves.guard(style, Fray.R.t + _nth() * 1.3), smoothstep(0, 1, _ready_k))
+
+
+# Their arms and their back as a move has them (k: how much of it), out of how they are.
+func _hold(its: Dictionary, k: float) -> void:
+	var tall := _figure.tall()
+	if its.lean or its.turn:
+		_lean.basis = _lean.basis.slerp(Basis.from_euler(Vector3(its.lean * cos(_yaw), its.turn, -its.lean * sin(_yaw)), EULER_ORDER_XYZ), k)
+	if its.bow:
+		_figure.draw_bow(its.main * tall, its.way, its.off * tall, k)
+		return
+	_figure.wield(its.main * tall, its.way, Vector3.UP if absf(its.way.y) < 0.9 else Vector3.BACK, k)
+	if its.off:
+		_figure.reach("off", its.off * tall, k)
 
 
 # A skill's own move, or how one holds a bow or a mace that shoots (skill_moves.gd): over whatever their legs do.
@@ -705,15 +750,7 @@ func _skill() -> void:
 		_lean.position.y = its.get("up", 0.0)
 	if not its:
 		return
-	var tall := _figure.tall()
-	if its.lean or its.turn:
-		_lean.basis = Basis.from_euler(Vector3(its.lean * cos(_yaw), its.turn, -its.lean * sin(_yaw)) * its.k, EULER_ORDER_XYZ)
-	if its.bow:
-		_figure.draw_bow(its.main * tall, its.way, its.off * tall, its.k)
-		return
-	_figure.wield(its.main * tall, its.way, Vector3.UP if absf(its.way.y) < 0.9 else Vector3.BACK, its.k)
-	if its.off:
-		_figure.reach("off", its.off * tall, its.k)
+	_hold(its, its.k)
 
 
 # The Sweeping Slash: their arm carries what they hold round the half circle, and the whole of them turns with it.

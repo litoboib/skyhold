@@ -54,6 +54,7 @@ var _pose := ""
 var _posed := 0.0
 var _rest: Transform3D
 var _sits := false
+var _braced := 0.0  # so much lower they stand now, on their guard (brace())
 var _step_at := _next_step()  # where in a step, or a breath, this one begins (0 to 1)
 var _big := 1.0  # how many times as tall as a champion (setup_own)
 static var _faces := {}
@@ -689,6 +690,8 @@ const LIES := [
 	[[[0.06, 0.22, -0.12], [0.05, 0, 1]], [[-0.05, 0.33, -0.02], [-0.05, 0, 1]]],
 ]
 const FEET := [["LeftFoot", "mixamorig_LeftFoot", "mixamorig:LeftFoot", "foot_l", "L_Foot"], ["RightFoot", "mixamorig_RightFoot", "mixamorig:RightFoot", "foot_r", "R_Foot"]]
+## And on their guard: the left foot ahead.
+const STANCE := [[[0.17, 0.075, 0.13], [0.4, 0.1, 1]], [[-0.17, 0.075, -0.1], [-0.5, 0.1, 1]]]
 const SEAT := 0.12  ## how high the hips are, sitting
 
 
@@ -705,6 +708,18 @@ func sit(k: float, how := 0) -> void:
 		return
 	body.position.y -= maxf(0, hips().y - SEAT * tall()) * k
 	_legs(SITS[how], k)
+
+
+## Stands on their guard: feet apart and knees bent (k: how far), over whatever they do. Call it after move().
+func brace(k: float) -> void:
+	if _braced:
+		body.position.y += _braced
+		_braced = 0.0
+	if k <= 0 or _sits or _foot(0) < 0:
+		return
+	_braced = 0.06 * tall() * k
+	body.position.y -= _braced
+	_legs(STANCE, k)
 
 
 ## Where their hips are, in this node's measure.

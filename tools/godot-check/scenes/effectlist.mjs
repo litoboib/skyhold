@@ -42,6 +42,8 @@ const file = new URL('../../../godot/scenes/effects/effects.json', import.meta.u
     ['a:punch', 'A fist lands'],
     ['a:hit', 'Any blow or shot that lands: the sparks'],
     ['a:big', 'The same, for a heavy one'],
+    ['a:take', 'Crystals or gear come into the hands of whoever gathers them'],
+    ['a:open', 'A chest is opened, or a heap in the Mist'],
     ['a:fall', 'A champion falls: as they lie on the ground'],
     ['g:claw', "A monster's ordinary blow"],
     ['g:cleave', "The ordinary blow of the goblin knight's sword and the warchief's cleaver"],

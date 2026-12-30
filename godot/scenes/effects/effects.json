@@ -8571,6 +8571,94 @@
       }
     ]
   },
+  "a:take": {
+    "name": "Crystals or gear come into the hands of whoever gathers them",
+    "hit": [
+      {
+        "picture": "spark",
+        "color": "skill",
+        "count": 4,
+        "size": 0.42,
+        "spread": 0.34,
+        "rise": 0.9,
+        "height": 0.6,
+        "time": 0.5,
+        "apart": 0.05,
+        "spin": 0.3,
+        "body": 0.6,
+        "follows": true
+      },
+      {
+        "picture": "glow",
+        "color": "skill",
+        "size": 0.9,
+        "height": 0.8,
+        "time": 0.28,
+        "strong": 0.45,
+        "body": 0,
+        "follows": true
+      }
+    ]
+  },
+  "a:open": {
+    "name": "A chest is opened, or a heap in the Mist",
+    "hit": [
+      {
+        "picture": "shaft",
+        "color": "#fff0b8",
+        "till": "#e8a83a",
+        "stands": true,
+        "height": 0.1,
+        "size": 1.0,
+        "time": 1.0,
+        "strong": 0.45
+      },
+      {
+        "picture": "spark",
+        "color": "#fff6cc",
+        "count": 5,
+        "size": 0.5,
+        "spread": 0.45,
+        "rise": 0.9,
+        "height": 0.45,
+        "time": 0.75,
+        "apart": 0.08,
+        "spin": 0.3
+      },
+      {
+        "picture": "burst",
+        "color": "#ffe6a0",
+        "size": 0.9,
+        "grow": 1.4,
+        "time": 0.22,
+        "height": 0.45,
+        "turn": "any"
+      },
+      {
+        "picture": "ember",
+        "color": "#fff2b8",
+        "till": "#ffd27a",
+        "count": 12,
+        "size": 0.12,
+        "spread": 0.45,
+        "rise": 1.5,
+        "time": 1.0,
+        "apart": 0.03,
+        "grow": 0.3,
+        "height": 0.35
+      },
+      {
+        "picture": "glow",
+        "color": "#ffd27a",
+        "lies": true,
+        "size": 1.72,
+        "time": 0.49,
+        "strong": 0.625,
+        "body": 0,
+        "hot": 0.2
+      }
+    ]
+  },
   "a:fall": {
     "name": "A champion falls: as they lie on the ground",
     "hit": [

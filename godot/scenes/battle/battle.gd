@@ -98,6 +98,7 @@ func show_battle(battle: Dictionary) -> void:
 	glows = null if day else _part(Glows.new(self))
 	if glows:  # (what puts the bars and numbers out puts these out too: the speed test)
 		over._face.visibility_changed.connect(func() -> void: glows.visible = over._face.visible)
+	over.loot.taken = effects.taken
 	Paint.night = false
 	Light.tell(&"haze", Vector4(1000, 1, 0, 0))
 

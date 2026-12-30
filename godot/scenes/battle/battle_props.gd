@@ -218,6 +218,9 @@ func step(dt: float) -> void:
 		o.hinge.rotation.y = -o.a * 1.6
 		o.node.visible = Fray.seen(o.d)
 	for o in _chests:
+		if o.c.get("open") and not o.get("told", o.a > 0):
+			_battle.effects.play("a:open", "hit", Vector2(o.c.x, o.c.y))
+		o.told = Fray.yes(o.c.get("open"))
 		o.a += ((1.0 if o.c.get("open") else 0.0) - o.a) * minf(1, dt * 5)
 		if o.has("bag"):
 			o.lid.scale = Vector3.ONE * maxf(0.001, 1 - o.a)

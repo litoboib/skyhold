@@ -406,6 +406,15 @@ const BLOWS := {
 	thrust = [["stab", "a:stab"], ["cleave", "a:slash"], ["back", "a:back"]],
 	punch = [["jab", "a:punch"], ["hook", "a:punch"], ["upper", "a:punch"]],
 }
+## How they stand between two blows while a monster is after them, by how they strike: as a key of a move, without its time.
+const GUARD := {
+	slash = [[-0.24, 0.9, 0.32], [0.2, 0.8, 0.6], null, 0.07, -0.25],
+	chop = [[-0.24, 1.04, 0.12], [0.05, 0.85, -0.45], null, 0.07, -0.2],
+	thrust = [[-0.3, 0.86, 0.1], [0.12, 0.2, 1.0], [0.12, 0.96, 0.36], 0.13, -0.35],
+	punch = [[-0.12, 0.93, 0.28], [0.1, 0.8, 0.6], [0.1, 0.97, 0.38], 0.1, -0.25],
+	cast = [[-0.24, 0.94, 0.28], [0.05, 0.9, 0.5], [0.2, 0.92, 0.32], 0.05, 0.1],
+	draw = [[-0.1, 0.86, 0.38], [0.0, -0.12, 1.0], [0.1, 0.84, 0.12], 0.05, -0.3],
+}
 ## Which skill has which move. true: its blow lands as an ordinary one does (Fx.look()).
 const MOVES := {
 	"p:potionS": ["drink"], "p:potion": ["drink"], "p:potionL": ["drink"], "p:tonicS": ["drink"], "p:tonic": ["drink"],
@@ -469,6 +478,16 @@ static func hold(pose: String, t: float) -> Dictionary:
 		main = _spot(a[1]).lerp(_spot(b[1]), q), way = _spot(a[2]).slerp(_spot(b[2]), q).normalized(),
 		off = _spot(a[3]).lerp(_spot(b[3]), q) if a[3] and b[3] else null, lean = lerpf(a[4], b[4], q), turn = lerpf(a[5], b[5], q),
 		k = smoothstep(0, IN, t) * (1 - smoothstep(its.secs - OUT, its.secs, t)), bow = its.get("bow", false),
+	}
+
+
+## That stand, at a moment t: they breathe, and shift a little.
+static func guard(style: String, t: float) -> Dictionary:
+	var its: Array = GUARD.get(style, GUARD.slash)
+	var sway := Vector3(0.012 * sin(t * 1.7), 0.018 * sin(t * 2.6), 0.01 * sin(t * 2.1))
+	return {
+		main = _spot(its[0]) + sway, way = _spot(its[1]).normalized(), off = _spot(its[2]) - sway if its[2] else null,
+		lean = its[3] + 0.015 * sin(t * 2.6), turn = its[4], bow = style == "draw",
 	}
 
 
