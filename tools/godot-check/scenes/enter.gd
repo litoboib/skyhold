@@ -28,6 +28,28 @@ func leave() -> void:
 	await rest(0.5)
 
 
+# Each shader a battle is painted with is on the list of those made ready in town (Beforehand). write=1: writes the list.
+func ready_shaders() -> void:
+	Beforehand._left = [null]
+	Beforehand._kinds = false
+	g.streets.town.add_child(Beforehand.new(g.streets.town))
+	enter("Fields")
+	await rest(1.0)
+	ok("nothing is made ready beforehand while a battle is on", Beforehand._left == [null])
+	await leave()
+	ok("the town makes the battles' shaders ready", await until(func() -> bool: return Beforehand.done()) or asked.has("write"))
+	for place: String in PLACES:
+		enter(place)
+		await rest(0.3)
+		await leave()
+	var more := Paint.all().filter(func(k: String) -> bool: return not Beforehand.known.has(k))
+	if asked.has("write"):
+		var all: Array = JSON.parse_string(FileAccess.get_file_as_string(Beforehand.LIST))
+		FileAccess.open(ProjectSettings.globalize_path(Beforehand.LIST), FileAccess.WRITE).store_string(JSON.stringify(all + more, "\t") + "\n")
+	else:
+		ok("and the streets and the battles use no other: %s" % [more], more.is_empty())
+
+
 # All that stands in the place, in numbers.
 func standing() -> Dictionary:
 	var scenery: Scenery = g.fights.view.scenery
@@ -48,6 +70,7 @@ func play() -> void:
 	Quality._set = "high"
 	await ready_town(3)
 	Road.road_upgrade()
+	await ready_shaders()
 	for place: String in PLACES:
 		Scenery._kept.clear()
 		var first := enter(place)

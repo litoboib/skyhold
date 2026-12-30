@@ -86,7 +86,10 @@ lie: lower than the rings and warnings on the floor. The lookouts' lantern has n
 stands thick, and both the painted ground and the clumps go by it. With `spare` the painted ground is
 kept in half the memory (`tools/godot-check/scenes/memory.gd` weighs the pictures of each place). What grows and stands in a place is worked out
 once and remembered as numbers for the next time (`Scenery.kept`; `tools/godot-check/scenes/enter.gd` checks that it comes out the
-same, and times the going in): whoever changes how something is placed by more than the table must add it to that key. Should the road be slow on
+same, and times the going in): whoever changes how something is placed by more than the table must add it to that key. What a battle is painted with is made ready
+beforehand, a shader in a picture, behind the start screen or while the champion stands still in town
+(`scenes/paint/beforehand.gd`; `enter.gd` fails when a battle uses one that is not on its list, and writes the list with `write=1`):
+so take shaders with `Paint.make` or `Paint.file`, never with `load`. Should the road be slow on
 a phone, lower `Closed.lush` (closed.gd, 1): fewer bushes stand, and they cost the most there. A table with a `light` is lit its own way; one with a
 `sun` is by daylight, without lantern or fog. `road_marks.gd` draws the travel circles and the ways in and out. The trees
 and bushes are lighter copies of the town's with autumn leaves, made by the bake (`assets/bake/light.mjs`), never

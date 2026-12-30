@@ -33,8 +33,8 @@ func shaders() -> Dictionary:
 	var out := {}
 	for k: String in Paint._shaders:
 		out[k.left(400)] = 1
-	for k: bool in Effects._shaders:
-		out["an effect's, solid: %s" % k] = 1
+	for k: String in Paint._files:
+		out[k] = 1
 	return out
 
 

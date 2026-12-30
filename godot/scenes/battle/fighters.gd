@@ -171,7 +171,13 @@ func _ready_soon(lead: Dictionary, keep: Dictionary) -> void:
 
 # The warchief may call a kind that is not here yet: every light body is worked out before the first picture, once
 # for as long as the game is open.
-func _ready_kinds() -> void:
+static func _ready_kinds() -> void:
+	while ready_kind():
+		pass
+
+
+## Works out the next of them. False: all are.
+static func ready_kind() -> bool:
 	for kind: Dictionary in Fray.looks().kinds.values():
 		var pack: String = kind.get("look", {}).get("pack", "")
 		if not CrowdMesh.has(pack) or CrowdMesh.ready(pack) or not Models.rigs().has(pack):
@@ -179,6 +185,8 @@ func _ready_kinds() -> void:
 		var f := Figure.new()
 		f.setup_own(pack, Models.rigs()[pack], 1, OwnArms.of(pack).filter(func(a: Dictionary) -> bool: return a.horn == null), true)
 		f.free()
+		return CrowdMesh.ready(pack)
+	return false
 
 
 # Who of the goblins in sight has the full body.

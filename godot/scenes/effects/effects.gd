@@ -106,7 +106,7 @@ static var on := true  ## the trial's Effects button
 static var _table := {}
 static var _ids := {}  # by name
 static var _sheet := {}  # where each picture stands on the sheet: x, y, how wide and high one is, how many, and how to trim it
-static var _shaders := {}
+static var _kept: Texture2D
 
 var alive: Array[Bit] = []
 var _of := ""  # the skill that is being sown
@@ -144,6 +144,13 @@ static func table() -> Dictionary:
 		for id: String in _table:
 			_ids[_table[id].name] = id
 	return _table
+
+
+## The sheet of pictures, held on to: reading it again took as long as all else that a battle opens with.
+static func sheet() -> Texture2D:
+	if not _kept:
+		_kept = load(ART + "sheet.png")
+	return _kept
 
 
 ## The lines of a skill's moment. Nothing written: null, today's marks stay. "none": an empty list.
@@ -868,17 +875,13 @@ func _crowd(l: Dictionary) -> Flock:
 	var key := "%s %s" % ["" if ours else l.picture, lies]
 	if _crowds.has(key):
 		return _crowds[key]
-	var file := ART + ("sheet" if ours else String(l.picture)) + ".png"
-	var pic: Texture2D = load(file) if ResourceLoader.exists(file) else null
+	var file := ART + String(l.picture) + ".png"
+	var pic: Texture2D = sheet() if ours else (load(file) if ResourceLoader.exists(file) else null)
 	if not pic:
 		push_warning("No picture %s in scenes/effects/art/" % l.picture)
-		pic = load(ART + "sheet.png")
-	if not _shaders.has(true):
-		_shaders[true] = load("res://scenes/effects/effects.gdshader")
+		pic = sheet()
 	var m := ShaderMaterial.new()
-	m.shader = _shaders[true]
-	if ours:
-		_shaders[false] = pic  # (held on to: reading it again took as long as all else that a battle opens with)
+	m.shader = Paint.file("res://scenes/effects/effects.gdshader")
 	m.set_shader_parameter("picture", pic)
 	m.set_shader_parameter("plain", not ours)
 	m.render_priority = 2 if lies else 6

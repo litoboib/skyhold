@@ -92,6 +92,7 @@ func _ready() -> void:
 	none.fill("empty")
 	hour("day")
 	lots.show_lots(none)
+	add_child(Beforehand.new(self))
 
 
 func renew_quality() -> void:
