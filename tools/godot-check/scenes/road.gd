@@ -1,6 +1,6 @@
 # How the two areas of the road to the goblin town look (scenes/scenery/closed.gd, zones.gd): every closed square that meets
 # open ground is covered, and none behind it is bare; nothing that looks solid stands on open ground, the road least of all;
-# nothing tall hides open ground behind it; a travel circle is faint while shut and bright once open; a sleeper has its
+# nothing tall hides open ground behind it; no goblin stands in a puddle; a travel circle is faint while shut and bright once open; a sleeper has its
 # "Zzz"; and no view asks more of the phone than the goblin town's busiest.
 #   xvfb-run -a -s "-screen 0 1000x700x24" godot --path godot -s ../tools/godot-check/scenes/road.gd
 #     --resolution 640x360 --audio-driver Dummy --fixed-fps 60 -- size=640x360 [area=1] [lush=0.4] [shots=<folder>]  (area 1: the Wood;
@@ -78,6 +78,12 @@ func look(name: String) -> void:
 		if not t.thin and t.tall > shut.room(t.at, t.foot * 0.5) + 0.01:
 			tall.append([t.kind, t.at.round(), t.tall])
 	ok("%s: nothing tall hides open ground: %s" % [name, tall.slice(0, 4)], tall.is_empty())
+	var wet := []
+	for gob: RefCounted in R.gobs:
+		for w: Vector4 in view.scenery._pools:
+			if ((Vector2(gob.hx, gob.hy) - Vector2(w.x, w.y)) / Vector2(1, 0.62)).length() < w.z + 8:
+				wet.append(Vector2(gob.hx, gob.hy).round())
+	ok("%s: none of %d goblins stands in one of %d puddles: %s" % [name, R.gobs.size(), view.scenery._pools.size(), wet], wet.is_empty())
 	# The circle, first shut and then open.
 	g.stage.visible = false
 	var m: Dictionary = R.map
