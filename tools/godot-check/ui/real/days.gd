@@ -204,6 +204,13 @@ func tap_any() -> void:
 	# (Out of the game: that is the phone's own business.)
 	if all.is_empty():
 		said_so("no button", "nothing to tap")
+		if g.stage.shown[0] == "fallen" and not g.stage.shown_over[0]:
+			# (Nobody is left: the days fly by until the portal has brought someone.)
+			for i in 60:
+				if g.stage.shown[0] == "fallen":
+					await rest(1.0)
+			ok("nobody was left, and somebody comes", g.stage.shown[0] != "fallen" and not g.St.all_c().is_empty())
+			return
 		if not g.stage.shown[0] in ["street", "battle"]:
 			await rest(1.0)
 			var R: RefCounted = g.F.R
