@@ -54,6 +54,7 @@ var _pose := ""
 var _posed := 0.0
 var _rest: Transform3D
 var _sits := false
+var _head := -2  # which bone is their head (-1: none; -2: not looked for)
 var _braced := 0.0  # so much lower they stand now, on their guard (brace())
 var _step_at := _next_step()  # where in a step, or a breath, this one begins (0 to 1)
 var _big := 1.0  # how many times as tall as a champion (setup_own)
@@ -726,6 +727,16 @@ func brace(k: float) -> void:
 func hips() -> Vector3:
 	var foot := _foot(0)
 	return _from_bones() * bones.get_bone_global_pose(bones.get_bone_parent(bones.get_bone_parent(foot))).origin if foot >= 0 else Vector3.ZERO
+
+
+## Where their head is, in this node's measure (Vector3.INF: this body has none by that name).
+func head() -> Vector3:
+	if _head == -2:
+		_head = -1
+		for i in bones.get_bone_count():
+			if _head < 0 and bones.get_bone_name(i).to_lower().ends_with("head"):
+				_head = i
+	return _from_bones() * bones.get_bone_global_pose(_head).origin if _head >= 0 else Vector3.INF
 
 
 ## Where the front of their feet is, in this node's measure.

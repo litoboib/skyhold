@@ -105,6 +105,17 @@ func play() -> void:
 		starts += 1 if its.noticed() < INF else 0
 	ok("a monster that notices them hops (%.2f m high, %d pictures long)" % [high, starts], high > 0.15 and starts > 20 and starts < 50)
 	ok("and is on the ground again", its.position.y == 0 and its.noticed() == INF)
+	# Dazed, it sways, and stands straight again afterwards.
+	var leans := func() -> float: return its._lean.basis.y.normalized().angle_to(Vector3.UP)
+	foes[0].daze = 1.0
+	for i in 5:
+		R.t += 1.0 / 60
+		g.fights._paint(1.0 / 60)
+	var sways: float = leans.call()
+	foes[0].daze = 0.0
+	R.t += 1.0 / 60
+	g.fights._paint(1.0 / 60)
+	ok("a dazed monster sways (%.2f), and then no more (%.2f)" % [sways, leans.call()], sways > 0.1 and sways < 0.25 and leans.call() < 0.001)
 	for i in was.size():
 		R.gobs[i].aggro = was[i]
 	# What is gathered sparkles in their hands, once.

@@ -769,7 +769,9 @@ func _sweep() -> void:
 
 # Struck by that slash, a monster reels back. (The troll sways in his own way.)
 func _reel() -> void:
-	var k := _battle.fx.reels(o) if not _down and not OwnMoves.is_troll(o) else 0.0
+	if OwnMoves.is_troll(o):
+		return
+	var k := _battle.fx.reels(o) if not _down else 0.0
 	var a := Fray.num(o, "kbA")
 	var much := Sweep.REEL * k * (0.4 if Fray.yes(o.get("boss")) else 1.0)
 	if not k and _pack and not _down and Fray.moves:
@@ -777,10 +779,21 @@ func _reel() -> void:
 		k = OwnMoves.kick(o, _pack)
 		a = -_yaw - PI / 2
 		much = k
+	if not k and not _down and Fray.moves and Fray.num(o, "daze") > 0:
+		# (Dazed, they sway round and round.)
+		k = minf(1, Fray.num(o, "daze") / 0.25)
+		a = Fray.R.t * 4.6
+		much = (0.06 if Fray.yes(o.get("boss")) else 0.17) * k
 	if not k and not _reeled:
 		return
 	_reeled = k > 0
 	_lean.basis = Basis(Vector3(sin(a), 0, -cos(a)), much) * Basis.from_scale(Vector3.ONE * (_size if _beast else 1.0))
+
+
+## Where its head is in the level, or Vector3.INF.
+func head() -> Vector3:
+	var at := _figure.head() if _figure else Vector3.INF
+	return _figure.global_transform * at if at != Vector3.INF else at
 
 
 ## How long ago it noticed the party, in seconds of the battle (INF: long ago, or not yet).
