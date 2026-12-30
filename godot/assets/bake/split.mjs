@@ -3,10 +3,25 @@
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
+import sharp from 'sharp';
 
 const pad = (b, fill) => Buffer.concat([b, Buffer.alloc((4 - (b.length % 4)) % 4, fill)]);
-export function split(made) {
-  const pics = path.join(made, 'pics');
+// What is seen in a picture: two files may hold the same one, with and without a see-through layer that hides nothing.
+async function seen(data) {
+  const im = sharp(data),
+    { isOpaque } = await im.stats(),
+    { data: dots, info } = await (isOpaque ? im.removeAlpha() : im)
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+  return crypto
+    .createHash('sha1')
+    .update(`${info.width}x${info.height}x${info.channels}`)
+    .update(dots)
+    .digest('hex');
+}
+export async function split(made) {
+  const pics = path.join(made, 'pics'),
+    had = new Map();
   fs.mkdirSync(pics, { recursive: true });
   for (const f of fs.readdirSync(made, { recursive: true }).filter(f => f.endsWith('.glb'))) {
     const file = path.join(made, f),
@@ -22,8 +37,11 @@ export function split(made) {
     for (const im of json.images || []) {
       if (im.uri) continue; // (taken out before)
       const data = view(im.bufferView),
-        name = crypto.createHash('sha1').update(data).digest('hex').slice(0, 12) + '.png';
-      fs.writeFileSync(path.join(pics, name), data);
+        is = await seen(data),
+        name =
+          had.get(is) || crypto.createHash('sha1').update(data).digest('hex').slice(0, 12) + '.png';
+      if (!had.has(is)) fs.writeFileSync(path.join(pics, name), data);
+      had.set(is, name);
       out.add(im.bufferView);
       im.uri = path.posix.relative(path.dirname(f), 'pics/' + name);
       delete im.bufferView;

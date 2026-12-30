@@ -208,6 +208,29 @@ window.fetch = async (what, how) => {
   );
   console.log(fs.readdirSync(folder).join(' '));
 }
+// The .apk made smaller (squeeze.py), and signed anew with the key Godot signed it with, as its settings name it.
+function squeeze(file) {
+  const home = path.join(os.homedir(), '.config/godot'),
+    from = fs.readdirSync(home).find(f => /^editor_settings-4.*\.tres$/.test(f)) || '',
+    set = fs.readFileSync(path.join(home, from), 'utf8'),
+    of = (/** @type {string} */ k) =>
+      (set.match(new RegExp(`export/android/${k} = "([^"]*)"`)) || ['', ''])[1],
+    kits = path.join(of('android_sdk_path'), 'build-tools'),
+    kit = path.join(kits, fs.readdirSync(kits).sort().at(-1) || ''),
+    small = file + '.small',
+    run = (/** @type {string} */ what, /** @type {string[]} */ ...with_) => {
+      const r = spawnSync(what, with_, { encoding: 'utf8' });
+      if (r.status) throw new Error(`${path.basename(what)}: ${r.stdout}${r.stderr}`);
+    };
+  run('python3', '-I', path.join(__dirname, 'squeeze.py'), file, small);
+  run(path.join(kit, 'zipalign'), '-f', '4', small, file);
+  fs.unlinkSync(small);
+  run(
+    path.join(kit, 'apksigner'),
+    ...['sign', '--ks', of('debug_keystore'), '--ks-key-alias', of('debug_keystore_user')],
+    ...['--ks-pass', `pass:${of('debug_keystore_pass')}`, file],
+  );
+}
 // An Android trial for a phone: number.apk begins with the page that tells how far the phone comes (ui/start). The
 // project's own settings are changed only while it is made. arch: arm64-v8a, or x86_64 for a pretend phone.
 function phone(file, number, arch = 'arm64-v8a') {
@@ -259,6 +282,7 @@ function phone(file, number, arch = 'arm64-v8a') {
   const wrong = (r.stdout + r.stderr)
     .split('\n')
     .filter(l => /ERROR/.test(l) && !/No project icon/.test(l));
+  if (!wrong.length && !r.status) squeeze(path.resolve(file));
   console.log(wrong.join('\n') || `${file}: ${(fs.statSync(file).size / 1048576).toFixed(1)} MiB`);
   process.exit(wrong.length || r.status ? 1 : 0);
 }
