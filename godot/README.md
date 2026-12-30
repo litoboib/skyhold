@@ -43,7 +43,8 @@ back until it is called. `Quality.adapts = false` stops Auto from stepping down,
 
 `tools/godot-check/scenes/troll.gd` (how to run it: its first lines) plays the Granary Troll with OpenGL ES and reads the
 pictures back: no error, no picture of one colour, and no shader first made in the middle of the fight. `yardfire.gd` beside it sets the
-leader down all round the goblin yards' cooking fires: fire, pot and light must show, and walls must still open. `hides.gd`: all
+leader down all round the goblin yards' cooking fires: fire, pot and light must show, and walls must still open (it counts
+the body and weapon alone, all in one moment: no ring, shadow, flicker or sway). `hides.gd`: all
 three champions show behind walls, houses, trees and hedges (`HOLE` in `paint/thing.gdshaderinc` opens what stands between the
 camera and each of them), and a hedge beside them stays whole. `pack.gd`: what a view costs
 with a whole area's goblins awake at a hedge, and that nobody sees a goblin change to its light body. `behind.gd`: nothing the party leaves behind may cover the picture as it passes

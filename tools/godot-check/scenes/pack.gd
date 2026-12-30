@@ -6,8 +6,8 @@
 extends "road.gd"
 
 const Delve := preload("res://rules/battle/delvewalk.gd")
-const ALL := [70, 170000]  # everyone awake at once (30 December 2026: 69 and 166,540 at 844x390)
-const BAND := [52, 140000]  # the largest band (43 and 138,497; at 840x640 39 and 122,520)
+const ALL := [70, 161311]  # everyone awake at once (30 December 2026: 69 and 157,851 at 844x390)
+const BAND := [52, 122668]  # the largest band (45 and 121,165; at 840x640 41 and 101,945)
 const HEDGES := [[Vector2(1950, 2250), Vector2(1950, 1050), Vector2(1650, 375)], [Vector2(1650, 1350), Vector2(1350, 1950), Vector2(750, 450)]]
 
 
