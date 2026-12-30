@@ -175,9 +175,11 @@ static func settings(g: Node, what: String, with: Dictionary) -> void:
 		Prefs.put(with.key, with.value)
 		if with.key == "ts":
 			g.stage.set_text_size(Prefs.text_size())
-	elif what in ["close", "away", "trial_go"]:
+	elif what in ["close", "away", "trial_go", "trial_room"]:
 		if what == "trial_go" and Prefs.trial_go:
 			Prefs.trial_go[1].call()
+		elif what == "trial_room" and Prefs.trial_room:
+			Prefs.trial_room[1].call()
 		g.over = ""
 		return g.draw()
 	g._show_over()

@@ -2,6 +2,7 @@
 # still for four pictures as it lands, two of them black and white, and the monsters light up and reel back only then.
 #   xvfb-run -a -s "-screen 0 1000x700x24" godot --path godot -s ../tools/godot-check/scenes/sweep.gd --resolution 840x640
 #     --audio-driver Dummy --fixed-fps 60 -- size=840x640 [shots=<folder>] [dir=0] [look=own or usual]
+#     [still=1: with Animations off in the settings]
 extends "../ui/real/battles.gd"
 
 const Skills := preload("res://rules/battle/raidskills.gd")
@@ -58,6 +59,9 @@ func play() -> void:
 	for i in 20:
 		await process_frame
 		await drawn()
+	if asked.has("still"):
+		await without(R, u, dir, foes[2])
+		return
 	u.ccd = 0.0
 	var began: float = R.t
 	ok("it swings", Skills.raid_sweep(u, dir))
@@ -114,3 +118,29 @@ func play() -> void:
 	Skills.raid_sweep(u, dir)
 	await rest(1.5)
 	ok("after the last one falls the picture is as usual", foes[0].dead and view.camera.cull_mask == Paint.MAIN and not view.fx.still and view.fx.flash(g.fights.mirror.of(foes[0])) == 0)
+
+
+## With Animations off: the plain mark of before, and nothing flashes or stands still.
+func without(R: RefCounted, u: RefCounted, dir: float, foe: RefCounted) -> void:
+	g.Prefs.put("anim", false)
+	var view: BattleView = g.fights.view
+	var o: Dictionary = g.fights.mirror.of(foe)
+	u.ccd = 0.0
+	var hp: float = foe.hp
+	ok("it swings", Skills.raid_sweep(u, dir))
+	var bad := []
+	var mark := false
+	var last: float = R.t
+	for i in 34:
+		await process_frame
+		var im := await drawn()
+		if asked.shots:
+			im.save_png("%s/still-%02d.png" % [asked.shots, i])
+		var p := plain(im)
+		if R.t == last or p.x > 0.4 or p.y > 0.6 or view.fx.flash(o) > 0 or view.fx.reels(o) > 0 or view.fx.waits(o) or not view.sweep._now.is_empty():
+			bad.append(i)
+		last = R.t
+		mark = mark or Fray.list(Fray.R, "fx").any(func(f: Dictionary) -> bool: return f.k == "sweep" and not f.get("own"))
+	ok("nothing flashes, stands still or reels (%s)" % [bad], bad.is_empty())
+	ok("the plain mark shows, and the blow counts", mark and foe.hp < hp)
+	g.Prefs.put("anim", true)

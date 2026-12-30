@@ -230,7 +230,7 @@ static func picked_item(c: Dictionary) -> Variant:
 ## The piece they look at, shown large.
 static func large(it: Dictionary) -> Dictionary:
 	var out := {pic = pic(it), col = "#8a7458" if Inv.is_con(it) else Inv.grade_of(it).col}
-	if Tables.of("gearmodels").GEAR3D.get(it.get("b"), {}).get("pack"):
+	if not Inv.is_con(it) and Dress.own({eq = {main = it}}, "main"):
 		out.item = it
 	return out
 
