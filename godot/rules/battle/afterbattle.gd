@@ -56,19 +56,7 @@ static func run_result(w: bool, team: Array, L: float, buried := false) -> Strin
 		names[o.name] = true
 	var in_team := func(c: Dictionary) -> bool: return names.has(c.name)
 	var went := State.all_c().filter(in_team)
-	var rec := []
-	var had := false
-	for d: Dictionary in fell:
-		var n := Burial.worn(d).size()
-		if not n:
-			continue
-		had = true
-		var got := Burial.gear_found(d).size()
-		if got:
-			rec.append(Text.t(
-				"raid.allGear" if got == n and n > 1 else "raid.someItems" if n > 1 else "raid.someItem",
-				{got = got, name = d.name, n = n}
-			))
+	var gear := Burial.gear_found_line(fell)
 	# Only count available reserves. A job is already a posting.
 	for c: Dictionary in Link.free_reserve.call():
 		if Units.fearful(c) or names.has(c.name):
@@ -124,9 +112,6 @@ static func run_result(w: bool, team: Array, L: float, buried := false) -> Strin
 		return Text.joined(list.map(func(c: Dictionary) -> String: return c.name))
 	var m := ""
 	if k:
-		var gear := Text.t("raid.gearLost") if had else ""
-		if rec:
-			gear = Text.t("raid.recovered", {items = Text.joined(rec, Text.t("raid.and"))})
 		m += Text.t("raid.fallen", {names = called.call(dead), gear = gear})
 	if scared:
 		m += " " + Text.t("raid.afraidMany" if scared.size() > 1 else "raid.afraidOne", {names = called.call(scared)})

@@ -38,6 +38,8 @@ const TEXT := {
 	"field.road.town": "Goblin town",
 	"field.road.scout": "Scouts",
 	"field.road.loss": "The party fell on the road.",
+	"field.road.fallen": "Fallen: {names}. They will not return. {gear}",
+	"field.road.back": "Home from the road",
 	"field.road.open": "Travel circle opened · {name}",
 	"field.over": "Pack too heavy",
 	"field.full": "Pack full · Make room and return to this site.",
