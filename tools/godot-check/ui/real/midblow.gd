@@ -143,11 +143,14 @@ func soaked() -> void:
 	o.y = u.y
 	u.def = 0.0
 	u.max = 200.0
+	await game(0.3)
+	# (Only now: a goblin may have struck them meanwhile. And nobody's own blow comes into it.)
+	for x: RefCounted in R.gobs:
+		x.cd = 9.0
 	u.hp = 100.0
 	u.bub = 60.0
 	u.bubT = 9.0
 	R.txt.clear()
-	await game(0.3)
 	g.sound.heard.clear()
 	g.sound._impact = 0
 	g.fights.Hooks.emit("fx", "lunge", o, u)
