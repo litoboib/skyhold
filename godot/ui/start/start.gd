@@ -13,7 +13,7 @@ const MAIN := "res://scenes/main.tscn"
 const NOTE := "user://start.json"
 const ERRORS := "user://errors.txt"  # those of this visit, for the next: closing the game must not lose them
 const LOG := "user://logs/godot.log"
-const PICTURES := 20  # drawn with the game there, before this page goes
+const PICTURES := 8  # drawn with the game there, before this page goes
 const MOST := 12  # different errors told in full
 # What a phone's graphics can do, by the numbers OpenGL gives them.
 const LIMITS := {
@@ -53,7 +53,11 @@ class Ear:
 
 static var ear: Ear = null
 
+static var took := ""  # how long this start took, for the settings page and the speed test
+
 var steps: Array[String] = []
+var _laps := []  # each step's seconds
+var _since := 0  # when the step that runs now began, in ms
 var game: Node  # the game's own, once it is there
 var facts := ""
 var _page := ColorRect.new()
@@ -113,7 +117,7 @@ func _ready() -> void:
 # How sharp the phone draws, for the settings page.
 static func _drawn() -> String:
 	var w: Window = (Engine.get_main_loop() as SceneTree).root
-	return "Drawn: %s, screen %d x %d, density %d, scale %.3f (Godot %.3f), 3D at %.3f, %d pictures a second" % [
+	return "Opened in %s. " % took + "Drawn: %s, screen %d x %d, density %d, scale %.3f (Godot %.3f), 3D at %.3f, %d pictures a second" % [
 		Quality.level(), w.size.x, w.size.y, DisplayServer.screen_get_dpi(), Quality.dots_a_point(), DisplayServer.screen_get_scale(), w.scaling_3d_scale, Engine.get_frames_per_second()
 	]
 
@@ -176,14 +180,24 @@ func _write(at: String) -> void:
 
 # Tells the step that begins now, and lets the page be drawn before it does.
 func _step(what: String) -> void:
-	if steps:
-		steps[-1] += " done"
+	_done()
 	steps.append("%d. %s ..." % [steps.size() + 1, what])
 	print("SKYHOLD start: ", steps[-1])
 	_write(what)
 	_show()
 	for i in 3:
 		await get_tree().process_frame
+	_since = Time.get_ticks_msec()
+
+
+# The step that runs now is over: how long it took is told with it. (The first is the phone's and Godot's own start.)
+func _done() -> void:
+	var now := Time.get_ticks_msec()
+	var s := (now - _since) / 1000.0
+	if steps:
+		steps[-1] += " done, %.1f s" % s
+	_laps.append(s)
+	took = "%.1f s (%s)" % [now / 1000.0, " + ".join(_laps.map(func(x: float) -> String: return "%.1f" % x))]
 
 
 func _begin() -> void:
@@ -204,10 +218,11 @@ func _begin() -> void:
 	await _step("Drawing the first pictures")
 	for i in PICTURES:
 		await get_tree().process_frame
-	steps[-1] += " done"
+	_done()
 	_went = true
 	_note_place()
 	var speed := Speed.new(play)
+	speed.opened = took
 	add_sibling(speed)
 	# (What stands last hears a finger first: the game would take it.)
 	get_parent().move_child(speed, -1)

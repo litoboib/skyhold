@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cm4ft3lxacrnb"
-path="res://.godot/imported/emberlyn.webp-269dfc6348089af1e1f3ed136a5de224.ctex"
+uid="uid://bji00m8426k7k"
+path="res://.godot/imported/drift.webp-e11d29844b98ef09de540d6acab32906.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://ui/icons/emberlyn.webp"
-dest_files=["res://.godot/imported/emberlyn.webp-269dfc6348089af1e1f3ed136a5de224.ctex"]
+source_file="res://ui/roadmap/drift.webp"
+dest_files=["res://.godot/imported/drift.webp-e11d29844b98ef09de540d6acab32906.ctex"]
 
 [params]
 

@@ -16,9 +16,11 @@ static func look(root: Control, stage: Control) -> Array:
 	var top: Control = stage.over if stage.over else stage.page
 	var scrolls := top.find_children("*", "ScrollContainer", true, false).filter(func(s: ScrollContainer) -> bool: return s.is_visible_in_tree())
 	judge(root, top, wrong)
-	for s: ScrollContainer in scrolls:
-		if not is_instance_valid(s):
+	for i in scrolls.size():
+		# (The page may be drawn anew meanwhile.)
+		if not is_instance_valid(scrolls[i]):
 			continue
+		var s: ScrollContainer = scrolls[i]
 		var from := Vector2i(s.scroll_horizontal, s.scroll_vertical)
 		var bar := s.get_v_scroll_bar()
 		var side := s.get_h_scroll_bar()
@@ -34,6 +36,8 @@ static func look(root: Control, stage: Control) -> Array:
 				s.scroll_horizontal = int(at)
 			await root.get_tree().process_frame
 			await root.get_tree().process_frame
+			if not is_instance_valid(s) or not is_instance_valid(top):
+				return wrong.keys()
 			judge(root, top, wrong)
 		s.scroll_horizontal = from.x
 		s.scroll_vertical = from.y

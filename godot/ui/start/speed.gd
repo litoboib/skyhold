@@ -17,6 +17,7 @@ var play: Node  # the game (ui/real/game.gd)
 var asked := false  # the settings' button was tapped: the town, or the next battle, offers it
 var running := false
 var table: Array[String] = []
+var opened := ""  ## how long the game took to open, as the start page (start.gd) measured it
 var _begin := Button.new()
 var _sheet := ColorRect.new()
 var _text := Label.new()
@@ -154,6 +155,8 @@ func run(moving := false) -> void:
 		"%s, %d x %d dots, 3D at %.3f, %d pictures a second" % [Quality.level(), get_window().size.x, get_window().size.y, sharp, roundi(1000 / shown)],
 		"everything: %.2f ms to draw (between %.2f and %.2f)" % [all.reduce(func(a: float, b: float) -> float: return a + b) / all.size(), all.min(), all.max()],
 	]
+	if opened:
+		table[0] += ", opened in " + opened
 	if moving:
 		table[1] = "BIG FIGHT, %d goblins: " % R.gobs.size() + table[1]
 		table.append("as it is played: %.0f pictures a second; 1 in 20 took over %.1f ms, the slowest %.1f" % [1000 * real.size() / real.reduce(func(a: float, b: float) -> float: return a + b), real[int(real.size() * 0.95)], real[-1]])
