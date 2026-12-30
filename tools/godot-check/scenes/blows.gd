@@ -190,7 +190,7 @@ func low_one(b: RefCounted) -> String:
 	return sk.get_bone_name(all[0])
 
 
-# A goblin that is killed goes over the way the blow went, whichever way it falls, and lies there; a champion lies too.
+# A monster that is killed goes down in the way that is its own (a goblin of ours as Falls says), and lies there.
 func falls(o1: RefCounted, o2: RefCounted, u: RefCounted) -> void:
 	for how: Array in [[o1, "light"], [o2, "heavy"]]:
 		var o: RefCounted = how[0]
@@ -210,7 +210,7 @@ func falls(o1: RefCounted, o2: RefCounted, u: RefCounted) -> void:
 				lowest = heights(o).y
 				who = low_one(o)
 		var its: String = body(o)._falls
-		ok("a goblin falls (%s, %s): it lies within 0.85 s and never in the ground (%.2f m high, was %.2f; lowest %.2f %s)" % [how[1], its if its else "sinks", heights(o).x, stood.x, lowest, who], heights(o).x < stood.x * 0.62 and lowest > -0.12 and (its == "heavy" or how[1] != "heavy"))
+		ok("a monster falls (%s, %s): it lies within 0.85 s and never in the ground (%.2f m high, was %.2f; lowest %.2f %s)" % [how[1], its if its else "as its clip has it", heights(o).x, stood.x, lowest, who], heights(o).x < stood.x * 0.62 and lowest > -0.12 and its == (Falls.how(m, body(o)._pack, how[1] == "heavy") if body(o)._pack else ""))
 		await rest(1.4)
 		ok("  and falls apart", body(o) == null or body(o).is_gone())
 
