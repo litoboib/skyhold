@@ -472,7 +472,7 @@ static func promote(g: Node, c: Dictionary) -> void:
 static func party(g: Node, what: String, with: Dictionary) -> void:
 	match what:
 		"go": return tab(g, with.tab)
-		"plan": Acts.set_plan(with.plan, with.choice)
+		"plan": Acts.set_plan(with.k, with.choice)
 		"card", "swap":
 			Ui.usel = int(with.i)
 			Ui.tab = "units"

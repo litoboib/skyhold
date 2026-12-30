@@ -1,6 +1,6 @@
 # What a review of 26 December 2026 found (docs/reviews/GODOT_REVIEW.md on codex/godot-review): each of these failed before
 # it was put right.
-# And what the owner asked for the day after (leads).  -- size=844x390 [only=jail,work,look,flat,lists,drawn,merchant,keepers,date,leads,corner,dropped,large,tougher,troll,warchief,promised,portal,back]
+# And what the owner asked for the day after (leads).  -- size=844x390 [only=jail,work,look,flat,lists,drawn,merchant,keepers,date,leads,corner,dropped,large,tougher,troll,warchief,promised,portal,back,plans]
 extends "audit.gd"
 
 const Check := preload("res://rules/town/savecheck.gd")
@@ -12,7 +12,7 @@ const Money := preload("res://rules/town/money.gd")
 
 
 func play() -> void:
-	for k: String in str(asked.get("only", "jail,work,look,flat,lists,drawn,merchant,keepers,date,leads,corner,dropped,large,tougher,troll,warchief,promised,portal,back")).split(","):
+	for k: String in str(asked.get("only", "jail,work,look,flat,lists,drawn,merchant,keepers,date,leads,corner,dropped,large,tougher,troll,warchief,promised,portal,back,plans")).split(","):
 		await fresh()
 		await call(k)
 
@@ -652,3 +652,15 @@ func warchief() -> void:
 	ok("the warchief sweeps, blows his horn, is answered and rages %s" % [seen.keys()], seen.size() == 4)
 	ok("he is drawn as the rules have him %s" % [wrong.slice(0, 3)], wrong.is_empty())
 	ok("the count has those he called (%d now, %d before)" % [R.gobs.size(), before], R.gobs.size() > before and ("/%d" % R.gobs.size()) in words_of(g.stage.page).replace(" ", ""))
+
+
+# How the party walks and whom they strike first, chosen on its page (each tap once did nothing).
+func plans() -> void:
+	g.Ui.tab = "party"
+	g.draw()
+	await rest(0.3)
+	var plan := func() -> Dictionary: return g.Acts.Tactics.party_plan(S())
+	for of: Array in [["formation", g.Acts.Tactics.FORMATIONS], ["priority", g.Acts.Tactics.PRIORITIES]]:
+		for id: String in of[1]:
+			await press(T.t("lobby.tactic." + id))
+			ok("%s: “%s” is chosen by a tap" % [of[0], T.t("lobby.tactic." + id)], plan.call()[of[0]] == id)
