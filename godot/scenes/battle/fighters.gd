@@ -5,7 +5,7 @@ extends Node3D
 
 ## The nearest goblins to the party that have the full body, if they are this near; the others the light one. Whoever has
 ## it keeps it a little longer, so that two do not swap to and fro.
-const FULL := {most = 6, near = 100.0, more = 2, further = 20.0}
+const FULL := {most = 3, near = 100.0, more = 1, further = 20.0}
 const READY := 400.0  ## monsters this near are built before they can be seen, one in each picture
 
 var _battle: BattleView

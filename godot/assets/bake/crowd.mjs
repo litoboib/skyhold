@@ -45,7 +45,7 @@ export async function crowd(made) {
       triangles.map(i => weld[i]),
       xyz,
       3,
-      1100 * 3,
+      420 * 3,
       1,
       ['Permissive'],
     );
@@ -58,10 +58,10 @@ export async function crowd(made) {
       2,
       [0.4, 0.4],
       null,
-      2000 * 3,
+      1300 * 3,
       1,
     );
-    if (shadow.length > 1200 * 3 || body.length > 2000 * 3)
+    if (shadow.length > 520 * 3 || body.length > 1300 * 3)
       throw new Error('Could not simplify ' + name);
     const data = Buffer.concat([corners(p, shadow), corners(p, body)]);
     fs.writeFileSync(path.join(folder, name + '-crowd.bin'), data);
