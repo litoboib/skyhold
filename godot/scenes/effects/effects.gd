@@ -28,6 +28,7 @@ const MARKS := {
 const PUFFS := ["d:vanish", "d:shadowstep", "d:clone"]  ## what leaves a puff of its own
 ## What a champion wears while something works on them: the skill, by the rules' word for how much is left.
 const WORN := {bubT = "b:bubble", grit = "d:grit", sh = "s:Vigor"}
+const BLOWS := {shield = "g:cleave", chief = "g:cleave", troll = "g:fist"}
 ## What gathers round whoever is still at it: a healer who prays, a shaman who chants, a boss about to strike.
 const GATHERS := ["h:prayer", "g:chanting", "g:gather"]
 
@@ -371,6 +372,17 @@ func _near(list: Array, at: Vector2) -> Variant:
 	return null
 
 
+# What the ordinary blow of a monster looks like that has just struck somebody here, and where it goes: a blade's, a
+# fist's, or claws.
+func _striker(at: Vector2) -> Array:
+	for g in Fray.up:
+		var way := Vector2(at.x - g.x, at.y - g.y)
+		if Fray.R.t - Fray.num(g, "lgAt", -9) < 0.05 and absf(angle_difference(way.angle(), Fray.num(g, "lgA"))) < 0.1:
+			var id: String = BLOWS.get(Fray.kind_of(g).get("trick", ""), "")
+			return [id if id else "g:claw", at + way.normalized() * 20]
+	return ["g:claw", Vector2.INF]
+
+
 # The skill used just now whose name begins so (by u, or by anyone).
 func _just(begins: String, within: float, u: Variant = null) -> String:
 	var best := ""
@@ -411,7 +423,9 @@ func _new(f: Dictionary) -> void:
 			id = "a:slash"
 			to = at + Vector2.from_angle(Fray.num(f, "a")) * 20
 		"claw":
-			id = "g:claw"
+			var by := _striker(at)
+			id = by[0]
+			to = by[1]
 		"beam":
 			moment = "flight"
 			id = _just("h:", 5, _healer)

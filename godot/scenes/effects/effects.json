@@ -7307,6 +7307,104 @@
       }
     ]
   },
+  "g:cleave": {
+    "name": "The ordinary blow of the goblin knight's sword and the warchief's cleaver",
+    "hit": [
+      {
+        "picture": "crescent",
+        "color": "#ffe2d0",
+        "till": "#b8401c",
+        "lies": true,
+        "height": 0.8,
+        "size": 2.3,
+        "ahead": -0.7,
+        "turn": "way",
+        "spin": 0.36,
+        "swings": true,
+        "time": 0.24,
+        "body": 0.7
+      },
+      {
+        "picture": "cut",
+        "color": "#ffd8c0",
+        "till": "#c4401c",
+        "size": 1.35,
+        "lean": 0.12,
+        "height": 0.8,
+        "time": 0.2,
+        "body": 0.85
+      },
+      {
+        "picture": "streak",
+        "color": "#ffd0a0",
+        "till": "#b8401c",
+        "count": 5,
+        "size": 0.36,
+        "speed": 3.6,
+        "rise": 1.6,
+        "fall": 8,
+        "time": 0.35,
+        "height": 0.7,
+        "turn": "out",
+        "cone": 0.4
+      }
+    ]
+  },
+  "g:fist": {
+    "name": "The troll's ordinary blow",
+    "hit": [
+      {
+        "picture": "burst",
+        "color": "#ffe6c0",
+        "size": 1.5,
+        "grow": 1.35,
+        "time": 0.16,
+        "height": 0.7,
+        "turn": "any"
+      },
+      {
+        "picture": "shock",
+        "color": "#ffd8a0",
+        "till": "#7a4518",
+        "lies": true,
+        "reach": 0.45,
+        "grow": 2.6,
+        "time": 0.3,
+        "strong": 0.595,
+        "turn": "any",
+        "hot": 0.35,
+        "body": 0.7
+      },
+      {
+        "picture": "smoke",
+        "color": "#6b5238",
+        "solid": true,
+        "count": 5,
+        "size": 0.64,
+        "grow": 1.6,
+        "spread": 0.5,
+        "rise": 0.5,
+        "time": 0.7,
+        "height": 0.25,
+        "turn": "any",
+        "strong": 0.45,
+        "speed": 1.4
+      },
+      {
+        "picture": "streak",
+        "color": "#e8c890",
+        "till": "#7a4518",
+        "count": 6,
+        "size": 0.32,
+        "speed": 3.4,
+        "rise": 2.4,
+        "fall": 10,
+        "time": 0.45,
+        "height": 0.3,
+        "turn": "out"
+      }
+    ]
+  },
   "g:bolt": {
     "name": "A monster's magic shot",
     "cast": [

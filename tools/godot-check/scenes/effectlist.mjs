@@ -29,6 +29,8 @@ const file = new URL('../../../godot/scenes/effects/effects.json', import.meta.u
     ['a:big', 'The same, for a heavy one'],
     ['a:fall', 'A champion falls: as they lie on the ground'],
     ['g:claw', "A monster's ordinary blow"],
+    ['g:cleave', "The ordinary blow of the goblin knight's sword and the warchief's cleaver"],
+    ['g:fist', "The troll's ordinary blow"],
     ['g:bolt', "A monster's magic shot"],
     ['g:arrow', "A monster's arrow"],
     ['g:aim', "The goblin archer's aimed shot"],

@@ -38,6 +38,7 @@ func play() -> void:
 	ok("no skill without a move (%s)" % [bare], bare.is_empty() and SkillMoves.MOVES.values().all(func(m: Array) -> bool: return SkillMoves.POSES.has(m[0])))
 	await flinches(foes[0], u)
 	await gathering(foes[0], u)
+	strikers(foes[0], u)
 	picture_table()
 	crowd(u)
 	# Two at once, one from near and one from afar, and one of them kills.
@@ -181,6 +182,27 @@ func gathering(o: RefCounted, u: RefCounted) -> void:
 			await process_frame
 		o.boss = was
 		ok("%s: %d small pictures while it lasts, none after" % [what[0], there], there >= 8 and held.call() == 0)
+
+
+# A knight's sword, the warchief's cleaver and a troll's fist look like themselves, and go the way of the blow.
+func strikers(foe: RefCounted, u: RefCounted) -> void:
+	var m: Dictionary = g.fights.mirror.of(foe)
+	var was := [m.get("k"), m.get("lgAt"), m.get("lgA")]
+	var at := Vector2(u.x, u.y)
+	var way := at - Vector2(m.x, m.y)
+	var seen := []
+	var ahead := true
+	for kind: String in ["goblin", "goblin_knight", "goblin_warchief", "granary_troll"]:
+		m.k = kind
+		m.lgAt = R.t - 0.02
+		m.lgA = way.angle()
+		var its: Array = view.effects._striker(at)
+		seen.append(its[0])
+		ahead = ahead and way.dot(its[1] - at) > 0
+	m.k = was[0]
+	m.lgAt = was[1]
+	m.lgA = was[2]
+	ok("each monster's ordinary blow: %s, the way it struck" % [seen], ahead and seen == ["g:claw", "g:cleave", "g:cleave", "g:fist"])
 
 
 func low_one(b: RefCounted) -> String:
