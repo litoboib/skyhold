@@ -7,6 +7,7 @@ extends Node3D
 const SIDE := 120.0  ## a square's side, in the level's lengths
 const MOVED := 0.4  ## the camera must move so far (in metres) before it is asked again which squares are in view
 const FEW := 0.4  ## the share of them on Low
+const SEAT := 50.0  # so far round a goblin's place no puddle begins: half a square of the road's table
 const CELL := 75.0  ## how finely what stands in the way is looked up
 const MEN := 1.3 / 1.8  ## how tall people stand in a battle, beside those the models were made for
 const EDGE := 20.0  ## so near a side of the place a champion's middle may come (rules/battle/delvewalk.gd), and
@@ -148,10 +149,16 @@ func _clump(crowd: Lot, p: Vector2, size: float, hue: Color) -> void:
 
 
 ## Where the puddles lie: [x, y, how large, a number of its own]. In the road and round the plazas, where feet and carts
-## have worn hollows.
+## have worn hollows; but not where goblins of the road's table stand or turn round.
 static func pools(m: Dictionary, zone: Dictionary) -> Array[Vector4]:
 	var out: Array[Vector4] = []
 	var roll := Fray.dice(5501)
+	var taken: Array[Vector2] = []
+	for k: Dictionary in m.camps:
+		for seat: Dictionary in Fray.list(k, "seats"):
+			taken.append(_at(seat))
+			if seat.get("patrol"):
+				taken.append(_at(seat.patrol))
 	for i in 200:
 		if out.size() >= zone.ground.puddles:
 			break
@@ -169,7 +176,10 @@ static func pools(m: Dictionary, zone: Dictionary) -> Array[Vector4]:
 			continue
 		if m.houses.any(func(h: Dictionary) -> bool: return _at(h).distance_to(a) < Vector2(h.w, h.h).length() / 2 + r):
 			continue
-		out.append(Vector4(a.x, a.y, r, roll.call() * 50))
+		var own: float = roll.call() * 50
+		if taken.any(func(s: Vector2) -> bool: return s.distance_to(a) < SEAT + r):
+			continue
+		out.append(Vector4(a.x, a.y, r, own))
 	return out
 
 

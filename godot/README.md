@@ -43,7 +43,9 @@ back until it is called. `Quality.adapts = false` stops Auto from stepping down,
 
 `tools/godot-check/scenes/troll.gd` (how to run it: its first lines) plays the Granary Troll with OpenGL ES and reads the
 pictures back: no error, no picture of one colour, and no shader first made in the middle of the fight. `yardfire.gd` beside it sets the
-leader down all round the goblin yards' cooking fires: fire, pot and light must show, and walls must still open. `behind.gd`: nothing the party leaves behind may cover the picture as it passes
+leader down all round the goblin yards' cooking fires: fire, pot and light must show, and walls must still open. `hides.gd`: all
+three champions show behind walls, houses, trees and hedges (`HOLE` in `paint/thing.gdshaderinc` opens what stands between the
+camera and each of them), and a hedge beside them stays whole. `behind.gd`: nothing the party leaves behind may cover the picture as it passes
 under the camera (a crystal's glow did, all blue: `screen()` in battle.gd). `firstground.gd`: the ground is there, in its own
 colour, from a battle's first picture (it was black until its painted picture was ready).
 
@@ -70,7 +72,7 @@ table's `closed` names for its kind: hedges, fences, trees, ruins. Its rules: no
 stands only as near the open ground behind it as its height allows. Along the edges
 lie long pieces of hedge (`hedge.piece`), with gaps and a bush here and there between them. (The light hedge is not the
 model made simpler, which came out as a chopped box, but a rounded core with clusters of leaves in the colours of its
-picture: `mound` in `assets/bake/light.mjs`.) A field is one piece to a square,
+picture: `mound` in `assets/bake/light.mjs`; each piece runs a little into the next, so that a row is one hedge.) A field is one piece to a square,
 in rows (`tile`), with a scarecrow in its midst (`among`). `instead` names closed blocks that are something else to the eye
 than the rules' map says (a cornfield, a haystack yard, the ruined farmhouse): the same squares stay closed. `posts` are the
 signposts, each with the way its right arrow points (`to`). `shade` names a rougher copy that only throws the shadow. A `meadow` is grass in patches: one small picture says where it

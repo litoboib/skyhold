@@ -201,7 +201,11 @@ seen_fit={
 "type": "vec4",
 "value": Vector4(1, 1, 1, 0)
 }
-leader={
+party_x={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)
+}
+party_z={
+"type": "vec4",
+"value": Vector4(1e6, 1e6, 1e6, 1e6)
 }
