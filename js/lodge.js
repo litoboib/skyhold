@@ -5,7 +5,7 @@ import { FURNITURE, ROOMS } from './roomtables.js';
 import { isGuard } from './defenses.js';
 import { WISH } from './life.js';
 import { COST } from './economy.js';
-import { S, afford, allC, have, save, shuffle } from './core.js';
+import { RUN, S, afford, allC, have, save, shuffle } from './core.js';
 import { wxNow } from './weather.js';
 import { jLv, lodgeMax, prodHour } from './town.js';
 import { worldNow } from './clock.js';
@@ -201,6 +201,9 @@ function hapBase(c, time) {
     : 35;
 }
 export function hapTick() {
+  // The game was closed on the goblin road, and the party is still on it: these hours wait until they are
+  // home, as in any battle.
+  if (S.road?.run && !RUN.busy) return false;
   const now = worldNow(),
     H = 36e5;
   if (!S.hapT) {
