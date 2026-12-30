@@ -48,6 +48,9 @@ func play() -> void:
 	await gathering(foes[0], u)
 	strikers(foes[0], u)
 	await sips(u)
+	await still_now()
+	resting()
+	await still_now()
 	picture_table()
 	crowd(u)
 	# Two at once, one from near and one from afar, and one of them kills.
@@ -244,6 +247,49 @@ func sips(u: RefCounted) -> void:
 	u.mp = most[2]
 	u.tagT = 0.0
 	ok("all that is drunk is seen to be drunk, a larger one more so: %s pictures %s" % [pictures, wrong], wrong.is_empty() and pictures[0] < pictures[1] and pictures[1] < pictures[2] and pictures[3] < pictures[4] and pictures[4] < pictures[5])
+
+
+# A party sits down, and lies down to sleep: near the ground all the way, each in their own way, and on their feet after.
+func resting() -> void:
+	g.process_mode = Node.PROCESS_MODE_DISABLED
+	var paint := func(n: int, each: Callable) -> void:
+		for i in n:
+			R.t += 1.0 / 60
+			g.fights._paint(1.0 / 60)
+			each.call()
+	var figs: Array = R.units.map(func(u: RefCounted) -> Figure: return body(u)._figure)
+	var hips := func() -> Array: return figs.map(func(f: Figure) -> float: return (f.global_transform * f.hips()).y)
+	var stood: Array = hips.call()
+	var mist: Variant = R.mist
+	R.rest = true
+	paint.call(90, func() -> void: pass)
+	var sat: Array = hips.call()
+	var ways := figs.map(func(f: Figure) -> Vector3: return f.hand_at("off").origin.snappedf(0.05))
+	R.rest = false
+	paint.call(60, func() -> void: pass)
+	var up: Array = hips.call()
+	R.mist = {region = "woods", sleepUntil = R.t + 50, camp = {x = R.units[0].x, y = R.units[0].y, wake = R.t + 50}}
+	var most := [0.0]
+	var n := [0]
+	paint.call(180, func() -> void:
+		n[0] += 1
+		if n[0] > 40:
+			most[0] = maxf(most[0], hips.call().max()))
+	var lies: Array = R.units.map(func(u: RefCounted) -> float:
+		var h := heights(u)
+		return h.x - h.y)
+	var asleep: Array = hips.call()
+	R.mist = mist
+	paint.call(60, func() -> void: pass)
+	var woke: Array = hips.call()
+	g.process_mode = Node.PROCESS_MODE_INHERIT
+	ok("they sit by the ground: hips %s, then %s; no two alike" % [round2(stood), round2(sat)], range(3).all(func(i: int) -> bool: return sat[i] < stood[i] * 0.45 and absf(up[i] - stood[i]) < 0.08) and ways[0] != ways[1] and ways[1] != ways[2])
+	ok("they lie down from there, never rising (%.2f at most), and lie flat: %s high" % [most[0], round2(lies)], most[0] < stood.min() * 0.6 and lies.max() < 0.75 and asleep.max() < 0.35)
+	ok("woken, they stand: %s" % [round2(woke)], range(3).all(func(i: int) -> bool: return absf(woke[i] - stood[i]) < 0.08))
+
+
+func round2(all: Array) -> Array:
+	return all.map(func(v: float) -> float: return snappedf(v, 0.01))
 
 
 # How far the left hand is from the head, in metres.

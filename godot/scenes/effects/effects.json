@@ -5599,11 +5599,11 @@
         "grow": 1.25,
         "spin": 0.08,
         "time": 1.0,
-        "strong": 1,
+        "strong": 0.6,
         "till": "#2f62d8",
         "hot": 0.35,
         "body": 0.8,
-        "size": 3.0
+        "size": 2.6
       },
       {
         "picture": "shock",
@@ -5611,9 +5611,9 @@
         "till": "#2f62d8",
         "lies": true,
         "reach": 0.25,
-        "grow": 3.6,
+        "grow": 2.9,
         "time": 0.6,
-        "strong": 0.595,
+        "strong": 0.3825,
         "turn": "any",
         "hot": 0.35,
         "body": 0.7
@@ -5709,16 +5709,29 @@
     "hit": [
       {
         "picture": "fire",
-        "color": "#ff6a3a",
-        "till": "#a01808",
-        "count": 9,
-        "size": 0.95,
-        "over": 0.42,
+        "color": "#ff8a3c",
+        "till": "#b01c06",
+        "count": 15,
+        "size": 0.72,
+        "over": 0.4,
         "rim": true,
-        "time": 0.9,
+        "time": 0.95,
         "stands": true,
         "height": 0,
-        "apart": 0.02
+        "apart": 0.012,
+        "hot": 0.6
+      },
+      {
+        "picture": "shock",
+        "color": "#ff9a4a",
+        "till": "#a01808",
+        "lies": true,
+        "size": 2.75,
+        "grow": 1.04,
+        "time": 0.95,
+        "strong": 0.75,
+        "hot": 0.5,
+        "body": 0.4
       },
       {
         "picture": "shout",
@@ -5728,20 +5741,7 @@
         "reach": 0.3,
         "grow": 3.0,
         "time": 0.5,
-        "strong": 0.765,
-        "turn": "any",
-        "hot": 0.35,
-        "body": 0.7
-      },
-      {
-        "picture": "shock",
-        "color": "#ff6a3a",
-        "till": "#a01808",
-        "lies": true,
-        "reach": 0.2,
-        "grow": 2.6,
-        "time": 0.4,
-        "strong": 0.51,
+        "strong": 0.595,
         "turn": "any",
         "hot": 0.35,
         "body": 0.7
@@ -6025,11 +6025,11 @@
         "grow": 1.2,
         "spin": 0.1,
         "time": 1.1,
-        "strong": 1,
+        "strong": 0.6,
         "till": "#c97a10",
         "hot": 0.35,
         "body": 0.8,
-        "size": 3.0
+        "size": 2.5
       },
       {
         "picture": "sun",
@@ -6319,8 +6319,8 @@
         "till": "#d8420e",
         "lies": true,
         "reach": 0.35,
-        "grow": 2.7,
-        "time": 0.55,
+        "grow": 2.2,
+        "time": 0.5,
         "strong": 0.85,
         "turn": "any",
         "hot": 0.35,
@@ -6330,12 +6330,12 @@
         "picture": "smoke",
         "color": "#6b5238",
         "solid": true,
-        "count": 6,
+        "count": 4,
         "size": 0.64,
         "grow": 1.6,
         "spread": 0.6,
         "rise": 0.5,
-        "time": 0.8,
+        "time": 0.7,
         "height": 0.25,
         "turn": "any",
         "strong": 0.45
@@ -6359,19 +6359,10 @@
         "picture": "banner",
         "color": "#ffb03a",
         "lies": true,
-        "reach": 0.86,
+        "reach": 0.94,
         "spin": 0.02,
-        "strong": 0.5,
+        "strong": 0.6,
         "hot": 0.3
-      },
-      {
-        "picture": "glow",
-        "color": "#ff9a2e",
-        "lies": true,
-        "reach": 1.0,
-        "strong": 0.22,
-        "body": 0,
-        "hot": 0
       },
       {
         "picture": "ember",
@@ -7533,17 +7524,6 @@
         "turn": "any"
       },
       {
-        "picture": "glow",
-        "color": "#ff9a3c",
-        "reach": 1.3,
-        "grow": 1.2,
-        "time": 0.2,
-        "height": 0.6,
-        "strong": 0.5,
-        "body": 0.2,
-        "hot": 0.5
-      },
-      {
         "picture": "shock",
         "color": "#ffa53a",
         "till": "#c41e08",
@@ -7571,21 +7551,6 @@
         "wait": 0.03
       },
       {
-        "picture": "smoke",
-        "color": "#2e2622",
-        "solid": true,
-        "count": 5,
-        "size": 0.88,
-        "grow": 1.6,
-        "spread": 0.7,
-        "rise": 1.0,
-        "time": 1.2,
-        "height": 0.5,
-        "turn": "any",
-        "strong": 0.55,
-        "wait": 0.15
-      },
-      {
         "picture": "streak",
         "color": "#ffd27a",
         "till": "#c41e08",
@@ -7602,7 +7567,7 @@
         "picture": "fire",
         "color": "#ffa53a",
         "till": "#c41e08",
-        "count": 6,
+        "count": 5,
         "size": 0.75,
         "over": 0.6,
         "stands": true,
