@@ -39,6 +39,7 @@ func play() -> void:
 		await look(place)
 		g.St.busy = false
 		Raid.raid_close()
+		g.St.busy = false  # (a battle that is only left, and not ended, says the party is still out)
 		await rest(0.4)
 
 
@@ -158,10 +159,12 @@ func dots(view: Node, u: RefCounted, body: Node3D) -> int:
 # How much of the picture opens for them where they stand now.
 func opened(view: Node) -> float:
 	g.process_mode = Node.PROCESS_MODE_DISABLED
+	view.scenery.visible = false  # (the grass sways on by itself)
 	var a: Image = await picture()
 	RenderingServer.global_shader_parameter_set(&"party_z", Vector4.ONE * 1e6)
 	var b: Image = await picture()
 	RenderingServer.global_shader_parameter_set(&"party_z", places())
+	view.scenery.visible = true
 	g.process_mode = Node.PROCESS_MODE_INHERIT
 	var n := 0
 	for y in range(0, a.get_height(), 2):

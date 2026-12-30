@@ -152,7 +152,7 @@ void fragment() {
 	if (at.y > 0.08 && before != vec4(0.0)) {
 		vec3 eye = CAMERA_POSITION_WORLD;
 		vec4 k = (party_z - eye.z) / (at.z - eye.z); // (what it hides, on the upright plane each of them stands in)
-		vec4 x = (mix(vec4(eye.x), vec4(at.x), k) - party_x) / 0.85;
+		vec4 x = (mix(vec4(eye.x), vec4(at.x), k) - party_x) / 0.62;
 		vec4 y = (mix(vec4(eye.y), vec4(at.y), k) - 0.5) / 1.3;
 		vec4 r = mix(vec4(9.0), x * x + y * y, before);
 		if (min(min(r.x, r.y), min(r.z, r.w)) < 0.55 + 0.45 * fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711056, 0.00583715))))) {
