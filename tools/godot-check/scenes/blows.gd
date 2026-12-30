@@ -1,0 +1,163 @@
+# Ordinary blows in the real game, picture by picture: the number, the flash, the light, the recoil, the health bar and the sound come
+# together, as the arm is there and never more than 0.17 s after the rules struck; whoever dies of it falls only then; so
+# for two at once, for the last blow of a battle, and with Animations off all of it at once.
+#   xvfb-run -a -s "-screen 0 1000x700x24" godot --path godot -s ../tools/godot-check/scenes/blows.gd --resolution 840x640
+#     --audio-driver Dummy --fixed-fps 60 -- size=840x640
+extends "../ui/real/battles.gd"
+
+const Hits := preload("res://rules/battle/raidhits.gd")
+const Monsters := preload("res://rules/battle/raidmonsters.gd")
+const MOST := 0.17  # seconds
+
+var view: BattleView
+var R: RefCounted
+
+
+func play() -> void:
+	await ready_town(3)
+	g.Taps.act(g, "enter")
+	await rest(0.5)
+	R = g.F.R
+	view = g.fights.view
+	# (Nothing here is judged by its pixels.)
+	RenderingServer.render_loop_enabled = false
+	var foes: Array = R.gobs.filter(func(o: RefCounted) -> bool: return not o.dead and not o.boss).slice(0, 4)
+	quiet()
+	for u: RefCounted in R.units:
+		place(foes, u)
+		await still_now()
+		await blow("%s strikes" % u.c.get("cls", u.beh), func() -> void: Hits.raid_strike(u, foes[0]), foes[0], u)
+	var u: RefCounted = R.units[0]
+	for o: RefCounted in foes.slice(0, 2):
+		place([o], u)
+		await still_now()
+		await blow("%s strikes" % o.k, func() -> void: Monsters._strike(o, u, 1.0), u, o)
+	# Every skill has a body move: its own, a clip, or the prayer.
+	var bare := Effects.table().keys().filter(func(id: String) -> bool:
+		return not id[0] in ["a", "g", "h"] and not SkillMoves.MOVES.has(id) and not id in ["c:sweep", "k:bash", "d:bleed", "d:finish", "d:whirl", "d:charge"])
+	ok("no skill without a move (%s)" % [bare], bare.is_empty() and SkillMoves.MOVES.values().all(func(m: Array) -> bool: return SkillMoves.POSES.has(m[0])))
+	# Two at once, one from near and one from afar, and one of them kills.
+	place(foes, u)
+	await still_now()
+	foes[1].hp = 1.0
+	var o1: Dictionary = g.fights.mirror.of(foes[1])
+	Hits.raid_strike(u, foes[1])
+	await process_frame
+	Hits.raid_strike(R.units[1], foes[0])
+	var fell := -1
+	var up := true
+	for i in 16:
+		await process_frame
+		if fell < 0 and view.fx.down(o1):
+			fell = i + 1
+			up = body(foes[1])._now != "death" or view.fx.flash(o1) > 0.5 or view.fx._blows[o1.vid].has("fell")
+	ok("struck dead: dead for the rules at once, seen to fall %d pictures later, thrown back" % fell, foes[1].dead and fell in range(5, 11) and up)
+	ok("two at once: both landed, nothing is left waiting", view.fx._coming.is_empty() and view.fx._told.is_empty())
+	# A blow by somebody who is gone before it lands.
+	place(foes, u)
+	await still_now()
+	Hits.raid_strike(u, foes[0])
+	await process_frame
+	g.Prefs.put("anim", false)
+	await process_frame
+	await process_frame
+	ok("Animations off while one is on its way: it lands", view.fx._coming.is_empty())
+	g.sound.heard.clear()
+	g.sound._impact = 0
+	var hp: float = foes[0].hp
+	Hits.raid_strike(u, foes[0])
+	ok("Animations off: heard at once", not g.sound.heard.is_empty())
+	await process_frame
+	await process_frame
+	var o0: Dictionary = g.fights.mirror.of(foes[0])
+	ok("  and seen at once", foes[0].hp < hp and not view.fx.waits(o0) and view.fx.health(o0) == foes[0].hp and R.txt.all(func(t: Dictionary) -> bool: return view.fx.late(t) != INF) and view.fx.flash(o0) == 0)
+	g.Prefs.put("anim", true)
+	# The last blow.
+	for o: RefCounted in R.gobs:
+		if o != foes[0]:
+			o.dead = true
+			o.hp = 0
+	place(foes.slice(0, 1), u)
+	await rest(0.1)
+	foes[0].hp = 1.0
+	Hits.raid_strike(u, foes[0])
+	# (The rules' clock stands still from here on, as when a battle ends.)
+	R.over = true
+	await rest(1.5)
+	ok("the last blow: it fell, and nothing hangs", foes[0].dead and view.fx.down(o0) and view.fx._coming.is_empty() and view.fx.flash(o0) == 0 and view.fx.offset(g.fights.mirror.of(u)) == Vector2.ZERO)
+
+
+func quiet() -> void:
+	for o: RefCounted in R.gobs + R.units:
+		o.cd = 99.0
+		o.max = 1e6
+		o.hp = 1e6
+	for u: RefCounted in R.units:
+		u.kcd = 99.0
+		u.ccd = 99.0
+		u.rcd = 99.0
+		u.scd = 99.0
+		u.hgcd = 99.0
+		u.wcd = 99.0
+		u.bcd = 99.0
+
+
+func place(foes: Array, u: RefCounted) -> void:
+	quiet()
+	for i in foes.size():
+		foes[i].x = u.x + cos(i * 0.7) * 26
+		foes[i].y = u.y + sin(i * 0.7) * 26
+		foes[i].snared = 99.0
+	g.sound.heard.clear()
+	g.sound._impact = 0
+
+
+func still_now() -> void:
+	for i in 40:
+		quiet()
+		await process_frame
+	R.txt.clear()
+	view.effects.alive.clear()
+	g.sound.heard.clear()
+	g.sound._impact = 0
+
+
+func body(b: RefCounted) -> Node:
+	return view.fighters._all.get(g.fights.mirror.of(b).get("vid"))
+
+
+# In which picture after the blow each part of it first shows.
+func blow(what: String, go: Callable, on: RefCounted, by: RefCounted) -> void:
+	var o: Dictionary = g.fights.mirror.of(on)
+	var hp: float = on.hp
+	var had: int = R.txt.size()
+	go.call()
+	if on.hp == hp:
+		print("      %s: it missed" % what)
+		return
+	var began := {}
+	var arm := 0
+	var furthest := -9.0
+	var way := Vector2(on.x - by.x, on.y - by.y).normalized()
+	for i in range(1, 25):
+		quiet()
+		on.hp = hp - 20
+		await process_frame
+		var now := {
+			flash = view.fx.flash(o) > 0.5, recoil = view.fx.offset(o).length() > 1.5, bar = view.fx.health(o) < hp,
+			light = view.effects.alive.any(func(b: Effects.Bit) -> bool: return b.age >= 0 and Effects.table()["a:hit"].hit.has(b.line) or b.age >= 0 and Effects.table()["a:big"].hit.has(b.line)),
+			sound = not g.sound.heard.is_empty(), number = R.txt.slice(had).any(func(t: Dictionary) -> bool: return view.fx.late(t) != INF),
+		}
+		for k: String in now:
+			if now[k] and not began.has(k):
+				began[k] = i
+		var f: Node = body(by)
+		if f and f._figure:
+			for hand: String in ["main", "off"]:
+				var at: Vector3 = f._figure.hand_at(hand).origin.rotated(Vector3.UP, f._figure.rotation.y)
+				var far := Vector2(at.x, at.z).dot(way)
+				if far > furthest and i < 12:
+					furthest = far
+					arm = i
+	print("      %s: %s, hand furthest %.2f m in picture %d" % [what, began, furthest, arm])
+	ok("%s: all of it in one picture, in time" % what, began.size() == 6 and began.values().max() - began.values().min() <= 1 and began.values().max() <= ceili(MOST * 60) + 1)

@@ -77,6 +77,14 @@ The Sweeping Slash is more than small pictures: `scenes/battle/sweep.gd` moves t
 the trail (`sweep.gdshader`), and has the fight stand still for four pictures as it lands, the first two black and white.
 All its times are at the top of that file; check: `tools/godot-check/scenes/sweep.gd`.
 
+**A blow is seen when the arm is there.** The rules strike at once; the number, the flash, the recoil, the health bar, the
+sparks, the sound and the fall are held back together until the weapon, the arrow or the bolt is at its mark
+(`scenes/battle/fx.gd`: `HITS`, `FLIES`), for ordinary blows, for skills an arm strikes with and for the slash alike. Where
+each body's clip begins for that: `STRIKES` in `fighter.gd`, `blow` in `own_moves.gd`; check: `tools/godot-check/scenes/blows.gd`.
+
+**The body moves of skills** are in `scenes/battle/skill_moves.gd`: `POSES` says where the hands are, moment by moment,
+and `MOVES` which skill has which. A new skill needs a line there (the same check names those without).
+
 `effects.gd` learns which skill was used from the name over its champion's head (`tag`), and where from the battle's
 `fx` marks and signals; the rules know nothing of effects. After a new skill in `js/`:
 `node tools/godot-check/scenes/effectlist.mjs` adds its line. The pictures here are drawn by

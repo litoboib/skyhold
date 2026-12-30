@@ -12,14 +12,14 @@ static func urgent(g: Dictionary) -> bool:
 	return Fray.yes(g.get("cast")) or Fray.yes(g.get("fuse")) or Fray.yes(g.get("aim"))
 
 
-## The boss's health, wider than the others' and framed in gold.
-static func boss_bar(x: Pen, g: Dictionary, p: Vector2, font: Font) -> void:
+## The boss's health (so much is left), wider than the others' and framed in gold.
+static func boss_bar(x: Pen, g: Dictionary, left: float, p: Vector2, font: Font) -> void:
 	var mini_boss := Fray.yes(g.get("mini"))
 	var half := 42.0 if mini_boss else 29.0
 	x.ink = Pen.hue("#0b0605")
 	x.fill_rect(p.x - half - 2, p.y - 2, half * 2 + 4, 11)
 	x.ink = Pen.hue("#e2392f")
-	x.fill_rect(p.x - half, p.y, half * 2 * maxf(0, g.hp / g.max), 7)
+	x.fill_rect(p.x - half, p.y, half * 2 * maxf(0, left / g.max), 7)
 	x.line = Pen.hue("#ffcf5a")
 	x.wide = 1.6
 	x.stroke_rect(p.x - half - 2, p.y - 2, half * 2 + 4, 11)
