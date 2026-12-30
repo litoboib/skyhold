@@ -11,12 +11,14 @@ static var moves := true  ## Animations are on (Settings)
 static var writing := 1.0  ## the size of writing (Settings)
 static var lit: Array[Dictionary] = []  ## all monsters where the party can see now, the fallen too (watch())
 static var up: Array[Dictionary] = []  ## the living monsters the party can see now (watch())
+static var past := 0.0  ## how long ago the battle ended: the rules' clock stands still then (Battle.step())
 static var _next := 1
 static var _looks := {}
 
 
 static func begin(battle: Dictionary) -> void:
 	R = battle
+	past = 0
 
 
 ## The number a fighter, or anything else in the battle, is known by here.
@@ -39,8 +41,9 @@ static func list(o: Dictionary, k: String) -> Array:
 	return v if v is Array else []
 
 
+## The battle's clock, which goes on when all is over: the last blow is seen to its end.
 static func t() -> float:
-	return R.t
+	return R.t + past
 
 
 ## The battle's clock, which stands still with Animations off.

@@ -34,10 +34,13 @@ var _busy := 0.0
 var _swing := 0.0
 var _until := 0.0  # until when their feet are planted for that blow (STAND in rules/battle/freeshot.gd; 0: they are not)
 var _style := ""
+var _shot := false  # the last one was from afar
+var _quick := 1.0  # how fast its clip goes
 var _prayer: Variant = null
 var _owed := 0.0
 var _dim := 0.0
 var _still := false
+var _down := false  # fallen, as far as anybody can see (Fx.down())
 var _dead_for := 0.0  # seconds since it fell
 var _seen_up := false  # they have seen it alive
 var _melted := 0.0
@@ -219,10 +222,11 @@ func wear_light_body(on: bool) -> void:
 
 ## Moves, turns and lights the figure to match o. dt, gone: seconds of the clock, and of the battle.
 func step(dt: float, gone: float) -> void:
+	_down = _battle.fx.down(o)
 	if monster:
 		_fall_apart(gone)
 	if _still:
-		if o.dead:
+		if _down:
 			return
 		_still = false
 	var here := Vector2(o.x, o.y)
@@ -233,20 +237,20 @@ func step(dt: float, gone: float) -> void:
 	position = Vector3((o.x + off.x) * Fray.S, 0, (o.y + off.y) * Fray.S)
 	var t: float = Fray.R.t
 	# Facing: the way it moves, else toward what it last struck.
-	if moved > 0.05 and not o.dead:
+	if moved > 0.05 and not _down:
 		_yaw = atan2(way.x, way.y)
-	elif o.get("lgAt") != null and t - o.lgAt < 0.4:
-		_yaw = atan2(cos(o.lgA), sin(o.lgA))
+	elif not _down and _battle.fx.faces(o) != null:
+		_yaw = PI / 2 - float(_battle.fx.faces(o))
 	if _shield:
 		_carry()
 	# (An archer aiming along its red line looks down it.)
-	if _pack and not o.dead and OwnMoves.MOVES.get(_pack, {}).get("bow") and o.get("aim"):
+	if _pack and not _down and OwnMoves.MOVES.get(_pack, {}).get("bow") and o.get("aim"):
 		_yaw = PI / 2 - o.aim.a
 	if _pack and OwnMoves.is_troll(o):
 		_loom(gone)
 	elif _pack and OwnMoves.is_chief(o):
 		_lead()
-	elif _pack and o.get("cast") and o.get("tgt") and not o.dead:
+	elif _pack and o.get("cast") and o.get("tgt") and not _down:
 		_yaw = atan2(o.tgt.x - o.x, o.tgt.y - o.y)
 	var body: Node3D = _figure if _figure else _beast
 	var slash := {} if monster else _battle.sweep.of(o)
@@ -259,11 +263,11 @@ func step(dt: float, gone: float) -> void:
 	_shine()
 	if monster:
 		# A fallen monster darkens a little as it falls, so that the living stand out.
-		if _dim and not o.dead:
+		if _dim and not _down:
 			_darken(0)
-		elif o.dead and _dim < 1:
+		elif _down and _dim < 1:
 			_darken(minf(1, _dim + gone / 1.2) if Fray.moves else 1.0)
-	var settled := _dim >= 1 and absf(left) < 0.001 and t - Fray.num(o, "kbAt", -9) > 0.5 and t - Fray.num(o, "lgAt", -9) > 0.5
+	var settled := _dim >= 1 and absf(left) < 0.001 and Fray.t() - Fray.num(o, "kbAt", -9) > 0.5 and Fray.t() - Fray.num(o, "lgAt", -9) > 0.5
 	if _beast:
 		var down := _beast.move(o, _size, moved * Fray.S, dt, gone)
 		_reel()
@@ -272,20 +276,21 @@ func step(dt: float, gone: float) -> void:
 	if look.get("ghost"):
 		_figure.position.y = 0.2 + sin(t * 2 + Fray.num(o, "wob")) * 0.06
 	if _crown:
-		_crown.visible = not o.dead
+		_crown.visible = not _down
 	_act(moved, gone)
 	if _shield and _pack:
 		_brace(gone)
-	if monster and o.dead and settled and _figure.done():
+	if monster and _down and settled and _figure.done():
 		_still = true
 	if monster:
 		_reel()
 	else:
 		_bow()
+		_skill()
 		_sweep()
 		_rest(gone)
 	# Whirlwind: round and round, and still again after.
-	if o.get("spin") and not o.dead and Fray.moves:
+	if o.get("spin") and not _down and Fray.moves:
 		_lean.rotation.y = -t * 11
 	elif _whirled:
 		_lean.rotation.y = 0
@@ -293,19 +298,19 @@ func step(dt: float, gone: float) -> void:
 
 
 func _carry() -> void:
-	if o.get("guard") != null and not o.dead:
+	if o.get("guard") != null and not _down:
 		_yaw = PI / 2 - o.guard
 	if _pack:
 		return
 	# (It is not in a hand: it goes when its bearer falls.)
-	_shield.visible = not o.dead
+	_shield.visible = not _down
 	_shield.rotation.x = 1.2 if Fray.num(o, "daze") > 0 else 0.0
 
 
 # The shield on the knight's arm: held up before it, upright, so that its safe side shows; dazed or fallen, the arm goes
 # its own way and the shield with it.
 func _brace(gone: float) -> void:
-	var up := 0.0 if o.dead or Fray.num(o, "daze") > 0 else 1.0
+	var up := 0.0 if _down or Fray.num(o, "daze") > 0 else 1.0
 	_guards = move_toward(_guards, up, gone * 5) if Fray.moves else up
 	_figure.reach("off", HOLDS, smoothstep(0, 1, _guards))
 	var hand := _figure.hand_at("off")
@@ -313,7 +318,7 @@ func _brace(gone: float) -> void:
 		_grip = hand.affine_inverse() * Transform3D(Basis.IDENTITY, hand.origin) * BEFORE
 	_shield.transform = hand * _grip
 	# (Fallen, it comes to lie flat under that hand.)
-	_flat = move_toward(_flat, 1, gone * 1.2) if o.dead and Fray.moves else (1.0 if o.dead else 0.0)
+	_flat = move_toward(_flat, 1, gone * 1.2) if _down and Fray.moves else (1.0 if _down else 0.0)
 	if _flat:
 		var ground := Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3(hand.origin.x, 0.05, hand.origin.z))
 		_shield.transform = _shield.transform.interpolate_with(ground, smoothstep(0, 1, _flat))
@@ -329,7 +334,7 @@ func _shine() -> void:
 	var w := k * 0.9 if monster else 0.0
 	var by := Vector3(maxf(w, k * 0.42), maxf(w, k * 0.16) + c * 0.022, maxf(w, k * 0.1) + c * 0.06) + own
 	if _beast:
-		_beast.paint.set_shader_parameter("glow", by + (Vector3.ZERO if o.dead else _beast.glow))
+		_beast.paint.set_shader_parameter("glow", by + (Vector3.ZERO if _down else _beast.glow))
 	else:
 		_figure.gleam(by)
 
@@ -355,7 +360,7 @@ func is_gone() -> bool:
 
 
 func _fall_apart(gone: float) -> void:
-	if not o.dead:
+	if not _down:
 		if _melted:
 			_melt(0)
 		_seen_up = true
@@ -404,7 +409,7 @@ func _darken(to: float) -> void:
 # either side, each in their own time.
 func _gaze(gone: float) -> float:
 	var R := Fray.R
-	_stood = _stood + gone if o.get("state") == "idle" and not o.dead and _busy <= 0 else 0.0
+	_stood = _stood + gone if o.get("state") == "idle" and not _down and _busy <= 0 else 0.0
 	if _stood < GAIT.after or not R.get("ex") or not R.get("lead"):
 		return _yaw
 	var i := 0
@@ -429,6 +434,14 @@ func _stride(moved: float, gone: float) -> Array:
 	return [k, clampf(_speed / GAIT[k], 0.6, 1.35)]
 
 
+## Where in its clip an arm that strikes begins, and where it is at the mark, in seconds (of the clip each kind of body
+## has for it): so that it is there as the blow is seen to land (Fx.HITS), or as an arrow or a bolt leaves (LEAVES).
+const STRIKES := {
+	attack = [0.27, 0.4], Right_Hand_Sword_Slash = [0.42, 0.57], Charged_Spell_Cast_1 = [1.8, 1.93], monster = [0.32, 0.45],
+}
+const LEAVES := 0.06
+
+
 # How a champion swings what they hold.
 func _way_to_strike() -> String:
 	var eq: Variant = o.c.get("eq") if o.get("c") else null
@@ -448,7 +461,8 @@ func _act(moved: float, gone: float) -> void:
 	var want := _now
 	var speed := 1.0
 	var again := false
-	if o.dead:
+	var from := 0.0
+	if _down:
 		want = "death"
 	elif o.get("lgAt") != null and (_struck == null or o.lgAt != _struck):
 		_catch_up()
@@ -460,18 +474,23 @@ func _act(moved: float, gone: float) -> void:
 		if _until and _now in ["walk", "run"]:
 			_busy = _until - Fray.R.t
 		_swing = _busy
-		var far: bool = Fray.num(o, "rng") > 0 if monster else o.get("beh") in ["ranged", "healer"] or Fray.yes(o.get("rw"))
-		want = "shoot" if far else "attack"
-		speed = 0.45 / _swing
+		_shot = Fx.shoots(o)
+		want = "shoot" if _shot else "attack"
 		again = true
+		if not _pack:
+			var clip := _figure.clip_of(want)
+			var at: Array = STRIKES.monster if clip == "attack" and monster and not String(look.body).begins_with("q-") else STRIKES.get(clip, [0.0, 0.0])
+			_quick = (at[1] - at[0]) / (LEAVES if _shot else Fx.HITS) if at[1] else 0.45 / _swing
+			speed = _quick
+			from = at[0]
 	else:
 		_busy -= gone
 		# (Their feet are free again: off they go. Until they do, they stay as the blow left them for a moment.)
-		if _until and moved > 0.05 and Fray.R.t >= _until:
+		if _until and moved > 0.05 and Fray.t() >= _until:
 			_busy = 0
 			_until = 0
-		if _busy > 0 or (_until and moved <= 0.05 and Fray.R.t < _until + 0.1):
-			speed = 0.45 / _swing
+		if _busy > 0 or (_until and moved <= 0.05 and Fray.t() < _until + 0.1):
+			speed = _quick
 		elif monster:
 			want = "walk" if moved > 0.05 else "idle"
 		else:
@@ -491,7 +510,12 @@ func _act(moved: float, gone: float) -> void:
 	if want != _now or again:
 		_catch_up()
 		_now = want
+	if from:
+		_figure.mixed = LEAVES if _shot else 0.08
 	_figure.pace(want, again, speed)
+	if from:
+		_figure.mixed = 0.12
+		_figure.hold(from)
 	_owed += gone
 	if not monster or visible:
 		_catch_up()
@@ -536,7 +560,7 @@ func _lead() -> void:
 	for h in _horn:
 		h[0].visible = Fray.yes(o.get("cast")) == h[1]
 	OwnMoves.strike(o, _blow)
-	if not o.dead and OwnMoves.striking(o, _blow):
+	if not _down and OwnMoves.striking(o, _blow):
 		_yaw = PI / 2 - _blow.heads
 
 
@@ -551,17 +575,47 @@ func _catch_up() -> void:
 func _bow() -> void:
 	if not _swing:
 		return
-	var phase := 0.0 if o.dead or _busy <= 0 else sin(PI * _busy / _swing)
+	# (deepest as it lands)
+	var since := _swing - _busy
+	var lands := minf(LEAVES if _shot else Fx.HITS, _swing / 2)
+	var phase := 0.0 if _down or _busy <= 0 else sin(PI / 2 * since / lands) if since < lands else cos(PI / 2 * (since - lands) / (_swing - lands))
 	var power: float = phase * {thrust = 0.28, chop = 0.19, draw = -0.09, cast = -0.16}.get(_style, 0.06)
 	var turned: float = {slash = 0.42, draw = -0.28}.get(_style, 0.0) * phase
 	_lean.basis = Basis.from_euler(Vector3(power * cos(_yaw), turned, -power * sin(_yaw)), EULER_ORDER_XYZ)
 	_lean.position.y = 0.11 * phase if _style == "cast" else 0.0
 
 
+# A skill's own move, or how one holds a bow or a mace that shoots (skill_moves.gd): over whatever their legs do.
+func _skill() -> void:
+	if _down or _prayer != null or not Fray.moves:
+		return
+	var its := {}
+	var used := _battle.effects.used(o)
+	var struck := Fray.num(o, "lgAt", -9)
+	if used and used.at >= struck:
+		its = SkillMoves.at(used.id, Fray.t() - used.at)
+	# (Whoever casts with both hands has a clip for it: the others point what they hold.)
+	if not its and _shot and _style == "draw":
+		its = SkillMoves.hold("bow", Fray.t() - struck)
+	elif not its and _shot and (_style == "chop" or _figure.clip_of("shoot") == "shoot"):
+		its = SkillMoves.hold("point", Fray.t() - struck)
+	if not its:
+		return
+	var tall := _figure.tall()
+	if its.lean or its.turn:
+		_lean.basis = Basis.from_euler(Vector3(its.lean * cos(_yaw), its.turn, -its.lean * sin(_yaw)) * its.k, EULER_ORDER_XYZ)
+	if its.bow:
+		_figure.draw_bow(its.main * tall, its.way, its.off * tall, its.k)
+		return
+	_figure.wield(its.main * tall, its.way, Vector3.UP if absf(its.way.y) < 0.9 else Vector3.BACK, its.k)
+	if its.off:
+		_figure.reach("off", its.off * tall, its.k)
+
+
 # The Sweeping Slash: their arm carries what they hold round the half circle, and the whole of them turns with it.
 func _sweep() -> void:
 	var s := _battle.sweep.of(o)
-	if s.is_empty() or o.dead:
+	if s.is_empty() or _down:
 		return
 	var arm := Sweep.arm(s)
 	_lean.basis = Basis(Vector3.UP, -arm.off * 0.32 * arm.k) * Basis(Vector3(sin(s.a), 0, -cos(s.a)), -0.14 * arm.k)
@@ -572,7 +626,7 @@ func _sweep() -> void:
 
 # Struck by that slash, a monster reels back. (The troll sways in his own way.)
 func _reel() -> void:
-	var k := _battle.fx.reels(o) if not o.dead and not OwnMoves.is_troll(o) else 0.0
+	var k := _battle.fx.reels(o) if not _down and not OwnMoves.is_troll(o) else 0.0
 	if not k and not _reeled:
 		return
 	_reeled = k > 0
@@ -600,7 +654,7 @@ func _rest(gone: float) -> void:
 	var R := Fray.R
 	var mist: Variant = R.get("mist")
 	var until := Fray.num(mist, "sleepUntil") if mist else 0.0
-	var sleeping: bool = until > 0 and not R.get("over") and not o.dead
+	var sleeping: bool = until > 0 and not R.get("over") and not _down
 	if _recline < 0:
 		_recline = 1.0 if sleeping and until - R.t < 3 else 0.0
 	_recline = clampf(_recline + gone * (2.1 if sleeping else -3.4), 0, 1)
@@ -612,8 +666,8 @@ func _rest(gone: float) -> void:
 	elif _lean.position.z:
 		_lean.transform = Transform3D.IDENTITY
 	_figure.put_away(tilt >= 0.45)
-	ringed = not o.dead and not sleeping
-	var sits: bool = Fray.yes(R.get("rest")) and not o.dead and o.get("state") != "march"
+	ringed = not _down and not sleeping
+	var sits: bool = Fray.yes(R.get("rest")) and not _down and o.get("state") != "march"
 	_sat = clampf(_sat + gone * (2.4 if sits else -4.0), 0, 1)
 	_figure.sit(_sat * _sat * (3 - 2 * _sat))
 
@@ -629,7 +683,7 @@ func flow(dt: float, first := false) -> void:
 	var left := 0.0
 	for h: Dictionary in Fray.list(o, "hots"):
 		left = maxf(left, h.left)
-	var want := 0.0 if o.dead else minf(1, left / 2)
+	var want := 0.0 if _down else minf(1, left / 2)
 	_flows = 0.021 if first else _flows + (want - _flows) * minf(1, dt * 4)
 	if _flows <= 0.02:
 		if _flow:

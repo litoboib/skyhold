@@ -164,9 +164,14 @@ func step(dt: float, still := false) -> void:
 	var R := Fray.R
 	var gone := dt * Fray.num(R, "speed", 1)
 	time += dt
+	if Fray.yes(R.get("over")):
+		Fray.past += gone
 	Quality.drawn("battle")
 	Fray.watch()
+	for n in effects.look():
+		fx.uses(n[0], n[1])
 	sweep.look()
+	fx.look()
 	# (While a heavy blow lands nobody moves; the view does.)
 	var moves := 0.0 if fx.stands() else dt
 	fx.tick(moves, dt)
@@ -285,7 +290,7 @@ func _light(at: Vector3) -> void:
 		if f.k == "beam":
 			p = Vector2(f.x2, f.y2)
 		elif f.k == "bolt":
-			p = p.lerp(Vector2(f.x2, f.y2), 1 - f.t / 0.22)
+			p = p.lerp(Vector2(f.x2, f.y2), Overlay._flown(f))
 		var hue := Pen.hue(f.get("col") if f.get("col") else "#9ab8ff") if f.k == "bolt" else Pen.hue("#7dffa8")
 		var much: float = 5.0 if f.k == "bolt" else (minf(5, f.t * 10) if Fray.moves else 0.0)
 		light.lamp(n, Vector3(p.x * Fray.S, 0.8, p.y * Fray.S), 4, Paint.light(hue, much), 1.6)

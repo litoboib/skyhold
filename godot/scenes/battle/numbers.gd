@@ -4,13 +4,17 @@ class_name Numbers
 static var _spots := {}  # the place each number took when it first showed, which it keeps (by Fray.id)
 
 
-static func draw(x: Pen, scr: Callable, size: float, font: Font, heavy: Font, crowd: bool) -> void:
+static func draw(x: Pen, scr: Callable, size: float, font: Font, heavy: Font, crowd: bool, fx: Fx) -> void:
 	var list: Array = Fray.R.txt
 	if not list:
 		_spots.clear()
 		return
 	var taken: Array[Rect2] = []
 	for t: Dictionary in list:
+		# (A blow that is still on its way has no number yet.)
+		var late := fx.late(t)
+		if late == INF:
+			continue
 		var big := Fray.yes(t.get("big"))
 		# In a crowd the plain blows and the wounds are small and faint: what your champions lose and gain, and the
 		# heavy blows, are what to look at.
@@ -18,7 +22,7 @@ static func draw(x: Pen, scr: Callable, size: float, font: Font, heavy: Font, cr
 		var minor: bool = crowd and (wounds or t.col == "#fff")
 		var px := size * (0.8 if minor else ((1.15 if crowd else 1.35) if big else (0.88 if wounds else 1.0)))
 		# Crits pop in large, then settle.
-		px *= 1 + maxf(0, t.t - 0.62) * 2.2 if big and Fray.moves else 1.0
+		px *= 1 + maxf(0, t.t + late - 0.62) * 2.2 if big and Fray.moves else 1.0
 		var f := heavy if big else font
 		var whole := Vector2(f.get_string_size(t.s, HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x * px / 32 + px * 0.5, px * 1.5)
 		var id := Fray.id(t)
