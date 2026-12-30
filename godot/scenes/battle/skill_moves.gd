@@ -56,6 +56,12 @@ const POSES := {
 		[0.24, [0.36, 0.75, 0.24], [1.0, -0.2, 0.3], [0.4, 0.85, -0.15], 0.22, 0.55],
 		[0.6, [0.28, 0.75, 0.22], [0.9, -0.1, 0.4], [0.38, 0.8, -0.1], 0.08, 0.3],
 	]},
+	stab = {secs = 0.5, keys = [
+		[0.0, [-0.25, 0.95, -0.12], [0.0, 0.1, 1.0], [0.15, 0.95, 0.25], 0.0, -0.4],
+		[0.12, [-0.05, 0.92, 0.52], [0.0, -0.05, 1.0], [0.3, 0.85, -0.1], 0.25, 0.25],
+		[0.26, [-0.05, 0.92, 0.5], [0.0, -0.05, 1.0], [0.3, 0.85, -0.1], 0.22, 0.22],
+		[0.5, [-0.15, 0.8, 0.25], [0.0, 0.2, 1.0], [0.25, 0.8, 0.05], 0.05, 0.0],
+	]},
 	dare = {secs = 0.95, keys = [
 		[0.0, [-0.25, 0.8, 0.2], [-0.2, 0.7, 0.6], [0.25, 0.85, 0.25], 0.15, 0.0],
 		[0.14, [-0.5, 1.08, 0.08], [-0.7, 0.8, 0.2], [0.48, 1.02, 0.1], -0.22, 0.0],
@@ -86,17 +92,28 @@ const POSES := {
 		[0.55, [-0.34, 0.75, -0.05], [-0.2, 0.5, 1.0], [0.06, 1.0, 0.22], -0.2, 0.0],
 		[0.9, [-0.32, 0.72, 0.05], [-0.1, 0.5, 1.0], [0.15, 0.9, 0.2], -0.05, 0.0],
 	]},
+	hide = {secs = 0.45, keys = [
+		[0.0, [-0.15, 0.9, 0.3], [0.3, 1.0, 0.2], [0.15, 0.9, 0.3], 0.1, 0.0],
+		[0.1, [0.08, 1.0, 0.24], [0.6, 1.0, 0.1], [-0.08, 0.94, 0.28], 0.45, 0.2],
+		[0.45, [0.06, 0.9, 0.24], [0.6, 1.0, 0.1], [-0.06, 0.85, 0.26], 0.4, 0.1],
+	]},
+	split = {secs = 0.65, keys = [
+		[0.0, [0.06, 0.95, 0.26], [0.4, 1.0, 0.2], [-0.06, 0.9, 0.28], 0.2, 0.0],
+		[0.1, [0.06, 0.95, 0.26], [0.4, 1.0, 0.2], [-0.06, 0.9, 0.28], 0.22, 0.0],
+		[0.24, [-0.5, 0.95, 0.12], [-1.0, 0.2, 0.4], [0.5, 0.95, 0.12], -0.12, 0.0],
+		[0.65, [-0.42, 0.88, 0.14], [-0.8, 0.2, 0.6], [0.42, 0.88, 0.14], 0.0, 0.0],
+	]},
 }
 ## Which skill has which move. true: its blow lands as an ordinary one does (Fx.look()).
 const MOVES := {
 	"t:taunt": ["dare"], "w:wall": ["brace"], "r:wind": ["breath"], "b:bubble": ["point"], "d:volley": ["sky"],
 	"d:barrage": ["sky"], "d:pin": ["aim", true], "d:longshot": ["aim", true], "d:cleave": ["cleave", true],
-	"d:grit": ["steel"], "d:thirst": ["raise"], "d:repel": ["push"], "d:blink": ["push"],
-	"m:Ember Bolt": ["hurl", true], "m:Frost Shard": ["hurl", true], "m:Stone Spike": ["hurl", true],
-	"m:Gale Blade": ["hurl", true], "m:Spark": ["hurl", true], "m:Fireball": ["hurl", true],
-	"m:Chain Lightning": ["hurl", true], "m:Inferno": ["crash"], "m:Tidal Crash": ["crash"], "m:Maelstrom": ["crash"],
-	"m:Quake": ["crash"], "m:Landslide": ["crash"], "m:Cyclone": ["crash"], "m:Tempest": ["crash"],
-	"m:Thunderstorm": ["crash"],
+	"d:grit": ["steel"], "d:thirst": ["raise"], "d:vanish": ["hide"], "d:shadowstep": ["stab", true],
+	"d:clone": ["split"], "d:repel": ["push"], "d:blink": ["push"], "m:Ember Bolt": ["hurl", true],
+	"m:Frost Shard": ["hurl", true], "m:Stone Spike": ["hurl", true], "m:Gale Blade": ["hurl", true],
+	"m:Spark": ["hurl", true], "m:Fireball": ["hurl", true], "m:Chain Lightning": ["hurl", true],
+	"m:Inferno": ["crash"], "m:Tidal Crash": ["crash"], "m:Maelstrom": ["crash"], "m:Quake": ["crash"],
+	"m:Landslide": ["crash"], "m:Cyclone": ["crash"], "m:Tempest": ["crash"], "m:Thunderstorm": ["crash"],
 }
 
 
