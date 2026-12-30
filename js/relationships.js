@@ -4,6 +4,7 @@ import { CLASH } from './life.js';
 import { S, allC, rand, rnd } from './core.js';
 import { worldNow } from './clock.js';
 import { jailed } from './jail.js';
+import { isAway } from './wildgate.js';
 
 export const rk = (a, b) => (a < b ? a + '|' + b : b + '|' + a),
   relV = (a, b) => (S.rel || {})[rk(a, b)] || 0;
@@ -83,6 +84,8 @@ export function bfEvents() {
     for (let j = i + 1; j < al.length; j++) {
       const a = al[i],
         b = al[j];
+      // (Out in the Mist and at home, they do not meet.)
+      if (isAway(a.name) !== isAway(b.name)) continue;
       if (relV(a.name, b.name) < 60 || rand() >= 0.02) continue;
       const k = rnd(3);
       let txt;
@@ -120,7 +123,10 @@ export function griefFor(dn, f) {
     const v = relV(c.name, dn);
     if (v >= 30) {
       const big = v >= 60,
-        wed = c.life?.married && c.life.partner === dn;
+        // (Once buried, only the grave still says whom they were married to.)
+        wed =
+          (c.life?.married && c.life.partner === dn) ||
+          S.fallen?.some(f => f.n === dn && f.who?.married && f.who.partner === c.name);
       c.hap = Math.max(0, (c.hap ?? 50) - (big ? 20 : 10) * f);
       c.rs = Math.max(0, (c.rs ?? 50) - (big ? 15 : 8) * f);
       remember(c, { kind: 'grief', who: dn });
