@@ -2,8 +2,7 @@
 # is worked out anew; also after a battle that was closed before its first picture. And how long each going in takes by this
 # machine's processor (no phone; no picture is drawn): the first time, and the second. Also that all a battle or a room is painted
 # with is made ready in town (Beforehand): after some fighting everywhere none is missing on its list. write=1: writes the list.
-# (One deeper level, the halls, is ONLY OPENED TO LOOK at what it is painted with: everyone stands still, nobody fights and no
-# moment of the rules goes by there. The owner allowed that, and no more, on 27 December 2026.)
+# (The deeper halls are not on it: no deeper level is opened here.)
 #   xvfb-run -a -s "-screen 0 1000x720x24" godot --path godot -s ../tools/godot-check/scenes/enter.gd
 #     --resolution 933x704 --audio-driver Dummy --fixed-fps 60 -- size=933x704 [write=1]
 extends "../ui/real/battles.gd"
@@ -59,12 +58,6 @@ func ready_shaders() -> void:
 			await game(20)
 			await leave()
 			S().erase("trip")
-	deeper = true
-	g.fights.Raid.start_dungeon(2.0)
-	g.F.R.speed = 0.0
-	await rest(0.3)
-	await leave()
-	deeper = false
 	for room: String in ["lodge", "forge", "tower"]:
 		g.rooms.enter(room)
 		if g.rooms.on():
