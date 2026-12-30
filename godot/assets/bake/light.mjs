@@ -58,7 +58,7 @@ const LEAVES = {
     leaf: ['#7a4a22', '#96602a', '#ae7c34', '#c09444', '#8a7a34', '#a0562a'],
   },
   // (Simplified it is a chopped box: so a long rounded core of its own, in the colours of the hedge's picture.)
-  'wild-hedge': { mound: true, cards: 104, core: 999, page: 256, wood: 0, size: 0.36 },
+  'wild-hedge': { mound: true, cards: 76, core: 999, page: 256, wood: 0, size: 0.36 },
   'tree-cypress': { turned: ['#1f2410', '#5d5c26', '#a89244'] },
 };
 const PAGE = 512; // (one half of a leafy one's picture, if its `page` says nothing else; the other holds four clusters of leaves)
@@ -78,7 +78,7 @@ function dice(seed) {
 }
 
 // Four clusters of leaves on nothing, as a picture.
-async function clusters(colors, page, many = 88, large = 1) {
+async function clusters(colors, page, many = 88, large = 1, more = () => ({})) {
   const spot = (k, roll) => {
     const half = page / 2,
       way = roll() * 360,
@@ -87,6 +87,7 @@ async function clusters(colors, page, many = 88, large = 1) {
       way,
       x: (k % 2) * half + half / 2 + Math.cos(way) * far,
       y: (k >> 1) * half + half / 2 + Math.sin(way) * far,
+      ...more(k),
     };
   };
   return leafage(colors, page, many, spot, large);
@@ -98,12 +99,10 @@ async function leafage(colors, page, many, spot, large = 1) {
   let out = '';
   for (let k = 0; k < 4; k++)
     for (let i = 0; i < many; i++) {
-      const { way, x, y } = spot(k, roll),
+      const { way, x, y, own = colors, dim: less = 1 } = spot(k, roll),
         size = half * (0.062 + roll() * 0.034) * large,
-        dim = 0.5 + (0.6 * i) / many,
-        c = rgb(colors[Math.floor(roll() * colors.length)]).map(v =>
-          Math.min(255, Math.round(v * dim)),
-        );
+        dim = (0.5 + (0.6 * i) / many) * less,
+        c = rgb(own[Math.floor(roll() * own.length)]).map(v => Math.min(255, Math.round(v * dim)));
       out +=
         `<g transform="translate(${x} ${y}) rotate(${way}) scale(${size})"><path d="M0 -1 C.55 -.6 .62 .2 0 1 C-.62 .2 -.55 -.6 0 -1Z" fill="rgb(${c})"/>` +
         `<path d="M0 -.9 L0 1.2" stroke="rgb(${c.map(v => Math.round(v * 0.6))})" stroke-width=".09"/></g>`;
@@ -153,16 +152,24 @@ async function mound(doc, prim, leaves, pic) {
     }),
     hex = c => `#${c.map(v => v.toString(16).padStart(2, '0')).join('')}`,
     colors = leaf.map(hex),
-    out = await clusters(colors, page, 46, 1.5),
+    // (Its foot is dark and still green, the leaves at its top have turned: the lower two clusters are for down there.)
+    green = [...colors.slice(0, 4), colors[0], colors[1], colors[1]],
+    out = await clusters(colors, page, 46, 1.5, k => (k > 1 ? { own: green, dim: 0.78 } : {})),
     thick = await leafage(
       colors,
       page,
       150,
-      (k, roll) => ({
-        way: roll() * 360,
-        x: roll() * page,
-        y: roll() * page,
-      }),
+      (k, roll) => {
+        const y = roll() * page,
+          low = Math.abs(y / page - 0.5) * 2; // (0: the ridge, 1: the foot)
+        return {
+          way: roll() * 360,
+          x: roll() * page,
+          y,
+          own: low > 0.55 ? green : colors,
+          dim: 1.4 - low * 0.62,
+        };
+      },
       1.5,
     ),
     dark = [38, 27, 14],
@@ -192,15 +199,15 @@ async function mound(doc, prim, leaves, pic) {
     half = low.map((v, j) => (high[j] - v) / 2),
     // (along it: where each ring stands, and how large it is)
     rings = [
-      [-0.96, 0.02],
-      [-0.86, 0.6],
-      [-0.62, 0.86],
-      [-0.32, 0.8],
-      [0, 0.66],
-      [0.3, 0.92],
-      [0.6, 0.74],
-      [0.86, 0.62],
-      [0.96, 0.02],
+      [-1, 0.05],
+      [-0.92, 0.5],
+      [-0.66, 0.84],
+      [-0.33, 0.8],
+      [0, 0.76],
+      [0.3, 0.9],
+      [0.64, 0.8],
+      [0.92, 0.5],
+      [1, 0.05],
     ],
     round = 7,
     P = [],
@@ -209,7 +216,9 @@ async function mound(doc, prim, leaves, pic) {
   rings.forEach(([along, size], r) => {
     for (let k = 0; k <= round; k++) {
       const way = (k / round) * Math.PI,
-        lump = 1 + 0.2 * Math.sin(r * 2.3 + k * 1.9) + 0.13 * Math.sin(r * 4.1 - k * 2.7);
+        // (none at its ends: they would stand up like ears)
+        rough = Math.max(0, 1 - along * along * 1.15),
+        lump = 1 + rough * (0.2 * Math.sin(r * 2.3 + k * 1.9) + 0.13 * Math.sin(r * 4.1 - k * 2.7));
       P.push(
         mid[0] + half[0] * 0.95 * (along + 0.03 * Math.sin(k * 2.1 + r)),
         low[1] + half[1] * 2 * 0.98 * Math.sin(way) ** 0.8 * size * lump,
@@ -334,6 +343,8 @@ function leafy(doc, prim, leaves, was) {
       j => faces.core.reduce((n, v) => n + P(v)[j], 0) / faces.core.length,
     ),
     foot = pos.getMin([])[1],
+    [long, top] = pos.getMax([]),
+    tall = top - foot,
     put = { pos: [], nor: [], uv: [], idx: [] };
   for (let n = 0; n < leaves.cards; n++) {
     const want = ((n + roll()) / leaves.cards) * sum,
@@ -344,17 +355,26 @@ function leafy(doc, prim, leaves, was) {
     if (u + v > 1) [u, v] = [1 - u, 1 - v];
     const at = a.map((x, j) => x + (b[j] - x) * u + (c[j] - x) * v),
       face = unit(cross(minus(b, a), minus(c, a))),
+      // (at a hedge's ends and foot they are smaller, lie close and look up: from behind they are dark)
+      close =
+        leaves.mound && (Math.abs(at[0]) > 0.72 * long || at[1] - foot < 0.3 * tall) ? 0.75 : 1,
       // (out of a long one: from its middle line)
       out = unit(minus(at, leaves.mound ? [at[0] * 0.75, middle[1], middle[2]] : middle)),
       look = unit(
-        face.map((x, j) => x + out[j] * 0.8 + (j === 1 ? 0.5 : 0) + (roll() - 0.5) * 0.9),
+        face.map(
+          (x, j) =>
+            x + out[j] * 0.8 + (j === 1 ? (close < 1 ? 1.7 : 0.5) : 0) + (roll() - 0.5) * 0.9,
+        ),
       ),
-      lit = unit(face.map((x, j) => x * 0.5 + out[j] + (j === 1 ? 0.35 : 0))),
+      lit = unit(face.map((x, j) => x * 0.5 + out[j] + (j === 1 ? (close < 1 ? 1.2 : 0.35) : 0))),
       side0 = unit(cross(look, unit([roll() - 0.5, roll() - 0.5, roll() - 0.5]))),
       up0 = cross(look, side0),
-      half = (leaves.size / 2) * (0.75 + roll() * 0.5),
-      high = leaves.mound ? roll() ** 2 : 0, // (a few stand far out)
-      which = Math.floor(roll() * 4),
+      half = (leaves.size / 2) * (0.75 + roll() * 0.5) * close,
+      high = leaves.mound ? roll() ** 2 * close ** 3 : 0, // (a few stand far out)
+      // (a hedge's lower clusters are for its foot)
+      which = leaves.mound
+        ? Math.floor(roll() * 2) + (at[1] - foot < (0.3 + roll() * 0.25) * tall ? 2 : 0)
+        : Math.floor(roll() * 4),
       base = put.pos.length / 3;
     for (const [x, y] of [
       [-1, -1],

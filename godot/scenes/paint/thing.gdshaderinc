@@ -45,7 +45,8 @@ uniform float bone = 0.0;
 varying flat float house;
 #endif
 #ifdef HOLE
-global uniform vec4 leader; // where they stand
+global uniform vec4 party_x; // where they stand, up to four
+global uniform vec4 party_z;
 #endif
 #ifdef PICTURE
 #ifdef CRISP
@@ -145,11 +146,16 @@ void fragment() {
 	} else {
 #endif
 #ifdef HOLE
-	// A wall in front never hides the party: it opens round the leader, on the camera's side.
-	vec2 off = at.xz - leader.xz;
-	if (at.y > 0.08 && off.y > -0.2) {
-		float r = length(vec2(off.x, off.y * 0.75));
-		if (r < 2.1 && (r < 1.7 || mod(floor(FRAGCOORD.x) + floor(FRAGCOORD.y), 2.0) < 1.0)) {
+	// A wall in front never hides the party: it opens where it stands between the camera and a champion, an oval round
+	// each. What stands beside them stays whole. (Its rim thins out in uneven dots.)
+	vec4 before = step(party_z - 0.2, vec4(at.z));
+	if (at.y > 0.08 && before != vec4(0.0)) {
+		vec3 eye = CAMERA_POSITION_WORLD;
+		vec4 k = (party_z - eye.z) / (at.z - eye.z); // (what it hides, on the upright plane each of them stands in)
+		vec4 x = (mix(vec4(eye.x), vec4(at.x), k) - party_x) / 0.85;
+		vec4 y = (mix(vec4(eye.y), vec4(at.y), k) - 0.5) / 1.3;
+		vec4 r = mix(vec4(9.0), x * x + y * y, before);
+		if (min(min(r.x, r.y), min(r.z, r.w)) < 0.55 + 0.45 * fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711056, 0.00583715))))) {
 			discard;
 		}
 	}

@@ -183,7 +183,14 @@ func step(dt: float, still := false) -> void:
 	planes = camera.get_frustum()
 	var lead: Dictionary = al[0]
 	var at := Vector3(lead.x * Fray.S, 0, lead.y * Fray.S)
-	Light.tell(&"leader", Vector4(at.x, 0, at.z, 0))
+	var xs := Vector4.ZERO
+	var zs := Vector4.ONE * 1e6  # (nobody: before them stands nothing)
+	var up: Array = R.units.filter(func(u: Dictionary) -> bool: return not u.dead)
+	for i in mini(4, up.size()):
+		xs[i] = up[i].x * Fray.S
+		zs[i] = up[i].y * Fray.S
+	Light.tell(&"party_x", xs)
+	Light.tell(&"party_z", zs)
 	_fog()
 	for a in _apart:
 		a.node.visible = sees_box(a.box)

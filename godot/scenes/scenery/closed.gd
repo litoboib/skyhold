@@ -117,16 +117,24 @@ func _hedge(e: Array, how: Dictionary) -> void:
 # lower or higher than the next, and so far in that it does not lean out.
 func _lay(piece: Dictionary, mid: Vector2, away: Vector2) -> void:
 	var box := _box(piece.model)
-	var long: float = lerpf(piece.long[0], piece.long[1], _roll.call())
+	# (It runs into its neighbour where the side goes on or turns inward, and ends short of an outer corner.)
+	var along := away.orthogonal()
+	var ends := [_reach(mid, -along, away), _reach(mid, along, away)]
+	var long: float = SQUARE + ends[0] + ends[1] + _roll.call() * 6
 	var size: float = long / box.size.x * Fray.S
-	var turn: float = atan2(-away.orthogonal().y, away.orthogonal().x) + (PI if _roll.call() < 0.5 else 0.0) + (_roll.call() - 0.5) * 0.3
+	var turn: float = atan2(-away.orthogonal().y, away.orthogonal().x) + (PI if _roll.call() < 0.5 else 0.0) + (_roll.call() - 0.5) * 0.16
 	var inward: float = box.size.z * size / Fray.S / 2 + 4 + _roll.call() * 12
-	var at: Vector2 = mid - away * inward + away.orthogonal() * (_roll.call() - 0.5) * 14
+	var at: Vector2 = mid - away * inward + along * ((ends[1] - ends[0]) / 2 + (_roll.call() - 0.5) * 6)
 	# (Not where a thing stands that has a place of its own: a tree's trunk, a rock, a shed.)
 	for o in _around(at):
 		if o.at.distance_to(at) < o.foot * 0.4 + 12:
 			return
 	_put(piece.merged({long = long}, true), at, size, turn, box.size.z * size / Fray.S / 2, lerpf(piece.flat[0], piece.flat[1], _roll.call()))
+
+
+# How far past its square a hedge may run, the way `along` its side.
+func _reach(mid: Vector2, along: Vector2, away: Vector2) -> float:
+	return -5.0 if open(mid + along * SQUARE * 0.75 - away * 20) else 13.0
 
 
 func _one(kinds: Array) -> Dictionary:
