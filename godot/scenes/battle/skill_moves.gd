@@ -1,0 +1,78 @@
+## The body moves of skills: how a champion holds their arms while they use one, over whatever their legs do. Made of the
+## arm moves every body has (Figure.wield(), reach()), so that no clip is needed. The rules know nothing of them: which
+## skill was used is told by the effects (Effects.used()). Only to be seen.
+class_name SkillMoves
+
+const IN := 0.05  ## seconds until the arms are the move's
+const OUT := 0.2  ## and until they are their own again, at its end
+
+## A move: how long it takes, and what it is made of. Each of `keys` is [when, the weapon hand, which way the weapon
+## points, the other hand (null: as it was), how far they lean forward, how far they turn to their left (both radians)].
+## A place is [to their left, up, ahead] in metres, for one who stands 1.3 high; the weapon hand is the right one.
+const POSES := {
+	bow = {secs = 0.45, bow = true, keys = [
+		[0.0, [-0.1, 1.0, 0.36], [0.0, 0.05, 1.0], [-0.02, 1.0, 0.0], -0.05, -0.35],
+		[0.06, [-0.1, 1.0, 0.42], [0.0, 0.05, 1.0], [0.0, 1.02, -0.08], -0.08, -0.35],
+		[0.45, [-0.1, 0.98, 0.42], [0.0, 0.05, 1.0], [0.08, 0.95, -0.1], -0.03, -0.3],
+	]},
+	point = {secs = 0.45, keys = [
+		[0.0, [-0.2, 0.95, 0.2], [-0.1, 0.5, 0.9], null, 0.0, 0.0],
+		[0.06, [-0.1, 0.98, 0.46], [0.05, 0.15, 1.0], null, 0.12, 0.15],
+		[0.45, [-0.1, 0.96, 0.44], [0.05, 0.12, 1.0], null, 0.08, 0.1],
+	]},
+}
+## Which skill has which move. true: its blow lands as an ordinary one does (Fx.look()).
+const MOVES := {
+}
+
+
+## Whether what this skill strikes is struck by the arm, and so a moment later than the rules say.
+static func strikes(id: String) -> bool:
+	return MOVES.has(id) and MOVES[id].size() > 1
+
+
+## How a champion holds themself so long after they used a skill: {main, way, off, lean, turn, k, bow}, or {}.
+static func at(id: String, t: float) -> Dictionary:
+	return hold(MOVES[id][0], t) if MOVES.has(id) else {}
+
+
+static func hold(pose: String, t: float) -> Dictionary:
+	var its: Dictionary = POSES[pose]
+	if t < 0 or t >= its.secs:
+		return {}
+	var a: Array = its.keys[0]
+	var b := a
+	for key: Array in its.keys:
+		b = key
+		if key[0] >= t:
+			break
+		a = key
+	var q: float = smoothstep(a[0], b[0], t) if b[0] > a[0] else 1.0
+	return {
+		main = _spot(a[1]).lerp(_spot(b[1]), q), way = _spot(a[2]).slerp(_spot(b[2]), q).normalized(),
+		off = _spot(a[3]).lerp(_spot(b[3]), q) if a[3] and b[3] else null, lean = lerpf(a[4], b[4], q), turn = lerpf(a[5], b[5], q),
+		k = smoothstep(0, IN, t) * (1 - smoothstep(its.secs - OUT, its.secs, t)), bow = its.get("bow", false),
+	}
+
+
+static func _spot(p: Array) -> Vector3:
+	return Vector3(p[0], p[1], p[2])
+
+
+## Which way champion u used it just now, in the rules' angles, or null: toward what flies from them, or what they laid.
+static func toward(u: Dictionary, id: String) -> Variant:
+	if id == "b:bubble":
+		var whose := u
+		for o: Dictionary in Fray.R.units:
+			if Fray.num(o, "bubT") > Fray.num(whose, "bubT"):
+				whose = o
+		return null if is_same(whose, u) else atan2(whose.y - u.y, whose.x - u.x)
+	var last: Array = Fray.R.fx.duplicate()
+	last.reverse()
+	for f: Dictionary in last:
+		var by := absf(f.x - u.x) < 8 and absf(f.y - u.y) < 8
+		var to := Vector2(f.x2, f.y2) if by and f.get("x2") != null else Vector2(f.x, f.y)
+		var fresh: bool = f.t > f.full - 0.05 if f.get("full") else f.t > 0.15
+		if fresh and (by or f.get("full")) and to.distance_to(Vector2(u.x, u.y)) > 8:
+			return atan2(to.y - u.y, to.x - u.x)
+	return null

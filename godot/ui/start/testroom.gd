@@ -180,7 +180,7 @@ func _process(_dt: float) -> void:
 	if _stands and is_instance_valid(_stands):
 		var fx: Fx = play.fights.view.fx
 		var o: Dictionary = play.fights.mirror.of(dummy)
-		_stands.rotation.z = 0.0 if fx.waits(o) else maxf(fx.reels(o) * Sweep.REEL, dummy.hitT * 0.8)
+		_stands.rotation.z = maxf(fx.reels(o) * Sweep.REEL, fx.flash(o) * 0.12)
 
 
 # The battle's own touches would take the finger before the button had it: heard first, here.

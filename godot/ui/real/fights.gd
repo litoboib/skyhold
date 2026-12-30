@@ -176,6 +176,14 @@ func _fx(kind: String, a: Variant = null, b: Variant = null, c: Variant = null, 
 	view.heard(kind, args)
 
 
+## Something to be heard of a blow by whoever (null: that which felled one of the party): as it is seen to land.
+func noise(who: Variant, by: Variant, play: Callable) -> void:
+	if view and on() and Fray.moves:
+		view.fx.noise(mirror.as_seen(who), mirror.as_seen(by), play)
+	else:
+		play.call()
+
+
 func _loot(at: Variant, n: Variant) -> void:
 	if view and on():
 		view.heard("loot", [mirror.as_seen(at), n])

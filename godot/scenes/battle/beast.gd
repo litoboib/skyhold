@@ -100,16 +100,17 @@ static func size_of(shape: String) -> float:
 ## Moves its limbs to match monster o. moved: how far it went, in 3D units; gdt, dt: seconds of the battle and of
 ## the clock. True once it is down and lies still.
 func move(o: Dictionary, size: float, moved: float, dt: float, gdt: float) -> bool:
-	var runs: bool = moved > 0.00125 and not o.dead
+	var dead := fx.down(o)
+	var runs: bool = moved > 0.00125 and not dead
 	if runs:
 		_trot += minf(moved * STRIDE / size, gdt * SWIFTEST)
 	_run = move_toward(_run, 1.0 if runs else 0.0, gdt * 7)
-	low = move_toward(low, 1.0 if o.get("aggro") and not o.dead else 0.0, gdt * 4)
-	if o.dead and not fall and o.get("kbAt") != null:
+	low = move_toward(low, 1.0 if o.get("aggro") and not dead else 0.0, gdt * 4)
+	if dead and not fall and o.get("kbAt") != null:
 		# It goes over the way the blow threw it.
 		_side = -1.0 if cos(Fray.num(o, "kbA") + rotation.y) > 0 else 1.0
-	fall = minf(1, fall + dt / DROP) if o.dead else 0.0
-	var q: float = 1.0 if o.get("lgAt") == null or o.dead else (Fray.R.t - o.lgAt) / BITE
+	fall = minf(1, fall + dt / DROP) if dead else 0.0
+	var q: float = 1.0 if o.get("lgAt") == null or dead else (Fray.t() - o.lgAt) / BITE
 	_pose(q if q >= 0 and q < 1 else 1.0, fx.flash(o))
 	return fall == 1
 

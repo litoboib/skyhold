@@ -4,16 +4,16 @@
 class_name OwnMoves
 
 ## How far its feet go in a second of its walk and its run, its blow (`from` seconds into the clip, `pace` times as
-## fast, for `time` seconds) and its fall. bow: it carries one, and its `shoot` clip is held at that moment while it aims
+## fast, for `time` seconds: its arm is at the mark after Fx.HITS) and its fall. bow: it carries one, and its `shoot` clip is held at that moment while it aims
 ## and as it shoots. chant: where its `chant` clip is as a chant begins, once its hands are up, and as it ends. crouch: how
 ## far into its `crouch` clip the powder goblin curls up on its circle, its keg on top.
 const MOVES := {
-	"goblin": {walk = 0.8, run = 2.3, blow = {from = 0.36, pace = 1.3, time = 0.5}, fall = {from = 1.0, pace = 1.6}},
+	"goblin": {walk = 0.8, run = 2.3, blow = {from = 0.36, pace = 1.4, time = 0.5}, fall = {from = 1.0, pace = 1.6}},
 	"goblin-archer": {walk = 0.8, run = 2.3, blow = {from = 0.45, pace = 0.0, time = 0.5}, fall = {from = 1.0, pace = 1.6}, bow = true},
-	"goblin-powder": {walk = 0.8, run = 2.3, blow = {from = 0.36, pace = 1.3, time = 0.5}, fall = {from = 1.0, pace = 1.6}, crouch = 1.3},
-	"goblin-shaman": {walk = 0.8, run = 2.3, blow = {from = 1.05, pace = 1.3, time = 0.5}, fall = {from = 1.0, pace = 1.6}, chant = [0.4, 1.3, 2.4]},
-	"goblin-knight": {walk = 0.9, run = 2.6, blow = {from = 0.45, pace = 1.2, time = 0.5}, fall = {from = 1.0, pace = 1.6}},
-	"goblin-warchief": {walk = 1.3, run = 3.7, blow = {from = 0.7, pace = 1.6, time = 0.6}, fall = {from = 1.0, pace = 1.6}},
+	"goblin-powder": {walk = 0.8, run = 2.3, blow = {from = 0.36, pace = 1.4, time = 0.5}, fall = {from = 1.0, pace = 1.6}, crouch = 1.3},
+	"goblin-shaman": {walk = 0.8, run = 2.3, blow = {from = 0.82, pace = 1.3, time = 0.5}, fall = {from = 1.0, pace = 1.6}, chant = [0.4, 1.3, 2.4]},
+	"goblin-knight": {walk = 0.9, run = 2.6, blow = {from = 0.34, pace = 1.35, time = 0.5}, fall = {from = 1.0, pace = 1.6}},
+	"goblin-warchief": {walk = 1.3, run = 3.7, blow = {from = 0.86, pace = 1.65, time = 0.6}, fall = {from = 1.0, pace = 1.6}},
 }
 const RUNS := 1.5  ## from this many times its walk it runs
 const LEAN := {dazed = -0.16, pace = 9.0}
@@ -82,7 +82,7 @@ static func now(g: Dictionary, pack: String, want: String, speed: float, blow :=
 	var its: Dictionary = MOVES.get(pack, {})
 	if its.is_empty():
 		return {what = want, speed = 1.0}
-	if g.dead:
+	if want == "death":
 		return {what = "death", speed = its.fall.pace, from = its.fall.from}
 	if is_chief(g) and striking(g, blow):
 		return _chief(g, blow)
@@ -91,7 +91,7 @@ static func now(g: Dictionary, pack: String, want: String, speed: float, blow :=
 	if its.has("chant") and g.get("cast"):
 		var q: float = (Fray.R.t - g.cast.from) / (g.cast.end - g.cast.from)
 		return {what = "chant", at = _along([[0.0, its.chant[0]], [0.2, its.chant[1]], [1.0, its.chant[2]]], q)}
-	var since: float = Fray.R.t - Fray.num(g, "lgAt", -9)
+	var since: float = Fray.t() - Fray.num(g, "lgAt", -9)
 	var bow: bool = its.get("bow", false)
 	if since < its.blow.time or (bow and Fray.yes(g.get("aim"))):
 		return {what = "shoot" if Fray.num(g, "rng") > 0 else "attack", at = its.blow.from + since * its.blow.pace}
@@ -109,12 +109,12 @@ static func _along(keys: Array, q: float) -> float:
 
 
 static func _troll(g: Dictionary, want: String) -> Dictionary:
-	if g.dead:
+	if want == "death":
 		return {what = "death", speed = 1.0}
 	var t: float = Fray.R.t
 	var way := func(w: Dictionary) -> float: return Fray.unit((t - w.from) / (w.end - w.from))
 	var daze := Fray.num(g, "daze")
-	var since := t - Fray.num(g, "lgAt", -9)
+	var since := Fray.t() - Fray.num(g, "lgAt", -9)
 	if g.get("windup"):
 		var k := "throw" if g.get("act") == "sack" else "slam"
 		return {what = k, at = _along(TROLL[k], way.call(g.windup))}

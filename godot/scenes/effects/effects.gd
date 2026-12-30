@@ -140,7 +140,7 @@ func heard(kind: String, a: Array) -> void:
 	if kind == "hit":
 		var o: Dictionary = a[0]
 		var at := Vector2(o.x, o.y)
-		_hits.append([o, "a:big" if Fray.yes(a[3]) else "a:hit", at, at + Vector2.from_angle(o.kbA) * 20, a[2]])
+		_hits.append([o, "a:big" if Fray.yes(a[3]) else "a:hit", at, at + Vector2.from_angle(_battle.fx.last_way) * 20, a[2], a[1]])
 	elif kind == "restore":
 		_healer = a[0]
 	elif kind == "slam":
@@ -149,8 +149,16 @@ func heard(kind: String, a: Array) -> void:
 		_slams[-1].id = "g:fuse"
 
 
-# Who has just used what, by the name over their head.
-func _look() -> void:
+## The skill champion u used last: {id, at (of the battle's clock)}, or {}.
+func used(u: Dictionary) -> Dictionary:
+	return _used.get(u.get("vid"), {})
+
+
+## Once for every picture, before anything is drawn: who has just used what, by the name over their head: [[who, skill]].
+func look() -> Array[Array]:
+	var out: Array[Array] = []
+	if not on or not Fray.moves:
+		return out
 	for u: Dictionary in Fray.R.units:
 		var id := Fray.id(u)
 		var left := Fray.num(u, "tagT")
@@ -168,9 +176,11 @@ func _look() -> void:
 		if not skill:
 			continue
 		_used[id] = {id = skill, at = Fray.R.t}
+		out.append([u, skill])
 		# (the slash's own mark says which way it goes)
 		if skill != "c:sweep":
 			play(skill, "cast", Vector2(u.x, u.y), Vector2.INF, 0, u)
+	return out
 
 
 func _near(list: Array, at: Vector2) -> Variant:
@@ -242,22 +252,32 @@ func _new(f: Dictionary) -> void:
 				f.own = lines(id, "cast") != null
 				return
 	if id:
-		f.own = play(id, moment, at, to, Fray.num(f, "r"), u, f.col if f.get("col") else "", f.t)
+		# (An arrow or a bolt is there when it is seen to strike; a slash or a claw shows then too.)
+		var secs: float = Fx.FLIES if f.k in ["bolt", "arrow"] else f.t
+		f.own = _after(Fx.HITS if f.k in ["slash", "claw"] else 0.0, play.bind(id, moment, at, to, Fray.num(f, "r"), u, f.col if f.get("col") else "", secs))
 
 
 # What flies lands when it is there.
 func _soon(id: String, to: Vector2, f: Dictionary) -> void:
-	_later(id, to, f.t, 0, null, f.col if f.get("col") else "")
+	_later(id, to, Fx.FLIES, 0, null, f.col if f.get("col") else "")
 
 
 func _later(id: String, to: Vector2, wait: float, reach: float, who: Variant, hue: String) -> void:
+	_after(wait, play.bind(id, "hit", to, Vector2.INF, reach, who, hue))
+
+
+# Plays it so many seconds from now. True if there is something to be played.
+func _after(wait: float, what: Callable) -> bool:
 	var had := {}
 	for b in alive:
 		had[b] = true
-	if play(id, "hit", to, Vector2.INF, reach, who, hue):
+	if not what.call():
+		return false
+	if wait:
 		for b in alive:
 			if not had.has(b):
 				b.age -= wait
+	return true
 
 
 ## All of a skill for show, one moment after another: from champion u to a spot, or to whoever stands there.
@@ -271,7 +291,6 @@ func show_off(id: String, u: Dictionary, to: Vector2, reach := 0.0, who: Variant
 # ---------- every picture ----------
 func step(dt: float) -> void:
 	if on and Fray.moves:
-		_look()
 		var here := {}
 		for f: Dictionary in Fray.R.fx:
 			var key := Fray.id(f)
@@ -280,12 +299,7 @@ func step(dt: float) -> void:
 				_new(f)
 		_met = here
 		for h in _hits:
-			# (A slash still on its way: when it lands.)
-			var before := alive.duplicate()
-			if play(h[1], "hit", h[2], h[3], 0, null, h[4]) and _battle.fx.waits(h[0]):
-				for b in alive:
-					if not b in before:
-						b.age -= Sweep.LANDS
+			_after(_battle.fx.due(h[0], h[5]), play.bind(h[1], "hit", h[2], h[3], 0, null, h[4]))
 		for s in _slams:
 			play(s.id, "hit", s.at, Vector2.INF, s.r)
 	_slams.clear()

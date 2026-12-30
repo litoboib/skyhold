@@ -42,6 +42,7 @@ var _whats := {}  # what each part's paint is to be made of
 var _faded := {}  # the same paints, see-through (made when first needed)
 var _worn: Array[Array] = []  # who wears which paint, and what that is made of
 var _wields: Variant = null  # how the weapon lies in its hand (wield())
+var _bow := ""  # the hand that holds a bow
 var _pose := ""
 var _posed := 0.0
 var _rest: Transform3D
@@ -280,6 +281,10 @@ func _usual(c: Dictionary) -> void:
 	_suit(dress.out, skin)
 	# (the pieces of the kit lie in the hand a little otherwise than those made here)
 	_arm(c, "main", "hand_r", 1, Basis(Vector3.RIGHT, 1.22), 1)
+	if Dress.item(c, "main").contains("bow"):
+		_bow = "off" if Dress.own(c, "main") else "main"
+		if _bow == "main":
+			_wields = Basis(Vector3.RIGHT, PI / 2 - 0.84)  # (as dress.gd makes it)
 	_arm(c, "off", "hand_l", 1, Basis(Vector3.RIGHT, PI / 2), 1)
 	body.scale = Vector3.ONE * TALL * float({tank = 1.12, sabotager = 0.9}.get(c.role, 1.0))
 	_finish(true)
@@ -570,6 +575,11 @@ func fade(much: float) -> void:
 			w[0].material_override = paint
 
 
+## What the clip of this move is called ("": they have none).
+func clip_of(what: String) -> String:
+	return _clips.get(what, "")
+
+
 ## Whether they know this move.
 func knows(what: String) -> bool:
 	return _clips.has(what)
@@ -681,6 +691,29 @@ func reach(which: String, spot: Vector3, k: float) -> void:
 	var along := (a * a + far * far - b * b) / (2 * far)
 	_swing(upper, fore, from + way * along + out * sqrt(maxf(0, a * a - along * along)), k)
 	_swing(fore, hand, from + way * far, k)
+
+
+## How tall they stand, next to a champion of the usual body.
+func tall() -> float:
+	return body.scale.y / TALL if not grounded else 1.0
+
+
+## Which hand holds a bow: main, off, or "" (they have none).
+func bow_hand() -> String:
+	return _bow
+
+
+## A bow held out at a spot, shot along `way`, and the other hand at its string (all in this node's measure).
+func draw_bow(spot: Vector3, way: Vector3, string: Vector3, k: float) -> void:
+	var up := way.cross(Vector3.RIGHT).normalized()
+	if up.y < 0:
+		up = -up
+	if _bow == "off":
+		reach("off", Vector3(-spot.x, spot.y, spot.z), k)
+		reach("main", Vector3(-string.x, string.y, string.z), k)
+		return
+	wield(spot, up, way.cross(up), k)
+	reach("off", string, k)
 
 
 ## The arm with the weapon stretched to a spot, and the weapon pointed along `way`, its flat side to `flat` (all in this

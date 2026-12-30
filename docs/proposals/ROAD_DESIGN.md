@@ -24,6 +24,8 @@ Each class with its starting weapon and each goblin kind, from the game's camera
 
 Good as they are: Warchief, Goblin Archer's aimed shot, Shaman's chant, Powder Goblin, Goblin Knight.
 
+**Done on 30 December 2026:** the first two (`scenes/battle/fx.gd`, `scenes/battle/skill_moves.gd`; how: `godot/scenes/effects/README.md`).
+
 ## 2. The two areas
 
 - The Fields are bare for whole pictures at a time: the turn to the farm, the stretch before the bend, the farm lane.

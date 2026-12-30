@@ -155,12 +155,21 @@ func _draw_face() -> void:
 	var last: Array[Array] = []
 	for g in Fray.up:
 		_monster(x, g, crowd, last)
+	# (Struck down, but the blow is still on its way: its bar stays that long.)
+	for g in _battle.fx.falling():
+		if Fray.shown(g):
+			_monster(x, g, crowd, last)
+			shown.pop_back()
 	# The guards of the opening's street, and the necromancer's dead: a friend's bar, not a monster's.
 	for k: Dictionary in Fray.list(R, "clones"):
 		if k.get("guard") or k.get("minion"):
 			_bar(x, _battle.screen(k.x, 1.45, k.y), 26, k.hp / k.max, "#6fa8e8" if k.get("guard") else "#9dff9a")
 	for f: Dictionary in R.fx:
-		_flight(x, f, scr)
+		if not Fray.moves or not f.k in ["slash", "claw"]:
+			_flight(x, f, scr)
+	for m in _battle.fx.marks:
+		if m.t <= m.all and not m.f.get("own"):
+			_flight(x, m.f.merged({t = m.t}, true), scr)
 	HitMarks.sparks(x, _battle.fx, scr, 1.4)
 	HitMarks.glints(x, _battle.fx, scr)
 	var goal := MistMarks.target()
@@ -168,11 +177,11 @@ func _draw_face() -> void:
 		var p := _battle.screen(goal.x, 0, goal.y)
 		if p.x >= 0 and p.x <= size.x and p.y >= 0 and p.y <= size.y + 70:
 			MistMarks.beacon(x, goal, p, minf(72, maxf(20, p.y - 24)))
-	Numbers.draw(x, scr, 13 * Fray.writing, _font, _heavy, crowd)
+	Numbers.draw(x, scr, 13 * Fray.writing, _font, _heavy, crowd, _battle.fx)
 	last.sort_custom(func(a: Array, b: Array) -> bool: return a[1].y < b[1].y)
 	for l in last:
 		if l[0].get("boss") and l[0].get("aggro"):
-			TrickMarks.boss_bar(x, l[0], _clear(l[1], 6), _font)
+			TrickMarks.boss_bar(x, l[0], _battle.fx.health(l[0]), _clear(l[1], 6), _font)
 		TrickMarks.over(x, l[0], _clear(l[1], 26), l[2])
 	x.flush()
 	took = (Time.get_ticks_usec() - began) / 1000.0
@@ -184,10 +193,15 @@ func _clear(p: Vector2, up: float) -> Vector2:
 	return p
 
 
+# How far an arrow or a bolt has flown, 0 to 1: it is there as it is seen to strike.
+static func _flown(f: Dictionary) -> float:
+	return Fray.unit(((0.18 if f.k == "arrow" else 0.22) - f.t) / Fx.FLIES)
+
+
 func _champion(x: Pen, u: Dictionary, crowd: bool) -> void:
 	var p := _battle.screen(u.x, 1.45, u.y)
 	shown.append({o = u, unit = true, p = p, foot = _battle.screen(u.x, 0, u.y)})
-	if u.dead:
+	if _battle.fx.down(u):
 		return
 	var bubble := Fray.num(u, "bubT")
 	if bubble > 0:
@@ -203,7 +217,7 @@ func _champion(x: Pen, u: Dictionary, crowd: bool) -> void:
 			x.shift(m.x, m.y)
 			_bubble(x, r, a)
 			x.restore()
-	var much: float = u.hp / u.max
+	var much: float = _battle.fx.health(u) / u.max
 	_bar(x, p, 30, much, "#4fd17a" if much > 0.35 else "#e0402a")
 	var mid := _battle.screen(u.x, 0.7, u.y)
 	WoundMarks.draw(x, u, p - Vector2(15, 0), mid, crowd)
@@ -246,7 +260,8 @@ func _monster(x: Pen, g: Dictionary, crowd: bool, last: Array[Array]) -> void:
 	if not get_viewport().get_visible_rect().grow(120).has_point(p):
 		return
 	var wide := 58.0 if boss else 24.0
-	var hurt: bool = g.get("aggro") and g.hp < g.max
+	var left := _battle.fx.health(g)
+	var hurt: bool = g.get("aggro") and left < g.max
 	var keg := _battle.screen(g.x, 1.2, g.y - 6)
 	# What must be seen at once comes last, over the numbers.
 	var now := TrickMarks.urgent(g)
@@ -258,7 +273,7 @@ func _monster(x: Pen, g: Dictionary, crowd: bool, last: Array[Array]) -> void:
 	if g.get("denSleeper"):  # (asleep until somebody comes near: field.road.sleep in js/text.js)
 		x.words("Zzz", p.x, p.y - 5, _font, 14 * Fray.writing, Pen.hue("#c7eaff"), 3, Pen.hue("#101520"))
 	if hurt and not boss:
-		_bar(x, p, wide, g.hp / g.max, "#d33")
+		_bar(x, p, wide, left / g.max, "#d33")
 	SupportMarks.dots(x, g, p + Vector2(wide / 2, 0), crowd)
 	x.alpha = 1
 	WoundMarks.draw(x, g, p - Vector2(wide / 2, 0) if hurt else Vector2.INF, _battle.screen(g.x, h * 0.45, g.y), crowd)
@@ -272,9 +287,11 @@ func _flight(x: Pen, f: Dictionary, scr: Callable) -> void:
 		return
 	match f.k:
 		"arrow", "bolt", "beam":
+			if f.k != "beam" and Fray.moves and _flown(f) >= 1:
+				return
 			var from := Vector2(f.x, f.y)
 			var till := Vector2(f.x2, f.y2)
-			var q: float = 1.0 if f.k == "beam" else 1 - f.t / (0.18 if f.k == "arrow" else 0.22)
+			var q: float = 1.0 if f.k == "beam" else _flown(f)
 			var head := from.lerp(till, q)
 			var tail := from if f.k == "beam" else head - (till - from).normalized() * 16
 			var a: Vector2 = scr.call(tail.x, 0.75, tail.y)

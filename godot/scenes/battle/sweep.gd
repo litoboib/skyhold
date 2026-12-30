@@ -99,7 +99,7 @@ func _begin(f: Dictionary) -> void:
 		if had:
 			_now.erase(had)
 			_battle.fx.land(had.hit)
-		var hit := _battle.fx.swept(u)
+		var hit := _battle.fx.sent(u, LANDS, true)
 		_now.append({u = u, a = f.a, r = f.r, t = 0.0, hit = hit, lead = is_same(u, _battle.watched()[0])})
 		return
 

@@ -32,13 +32,13 @@ func _ready() -> void:
 		var v := AudioStreamPlayer.new()
 		add_child(v)
 		_voices.append(v)
-	Hooks.on("sound", play)
+	Hooks.on("sound", _told)
 	Hooks.on("fx", _fx)
 	get_tree().node_added.connect(_button)
 
 
 func _exit_tree() -> void:
-	Hooks.off("sound", play)
+	Hooks.off("sound", _told)
 	Hooks.off("fx", _fx)
 	get_tree().node_added.disconnect(_button)
 
@@ -51,6 +51,14 @@ static func path(key: String) -> String:
 static func loud() -> float:
 	var s := Prefs.SET
 	return 0.0 if s.get("muted") else float(s.get("master", 80)) / 100 * float(s.get("sfx", 80)) / 100
+
+
+# (Whoever falls is heard to as the blow that felled them is seen to land.)
+func _told(key: String) -> void:
+	if key == "fallen":
+		get_parent().fights.noise(null, null, play.bind(key))
+	else:
+		play(key)
 
 
 func play(key: String) -> void:
@@ -105,7 +113,7 @@ func _fx(kind: String, a: Variant = null, from: Variant = null, _colour: Variant
 		"hit":
 			if now >= _impact:
 				_impact = now + IMPACT
-				play(impact(a, from, heavy == true))
+				get_parent().fights.noise(a, from, play.bind(impact(a, from, heavy == true)))
 
 
 ## What a blow sounds like: by who takes it, what struck it, and whether it kills.
