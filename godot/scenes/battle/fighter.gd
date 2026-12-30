@@ -626,6 +626,8 @@ func _act_own(want: String, moved: float, gone: float) -> void:
 		_busy = 0
 	var fresh: bool = move.what != _now
 	_now = move.what
+	# (What is thrown leaves at once: so must the arm be up.)
+	_figure.mixed = LEAVES if move.what == "shoot" else 0.12
 	_figure.pace(move.what, false, move.get("speed", 1.0))
 	if fresh and move.has("from"):
 		_figure.hold(move.from)
@@ -684,10 +686,10 @@ func _skill() -> void:
 	var struck := Fray.num(o, "lgAt", -9)
 	if used and used.at >= struck:
 		its = SkillMoves.at(used.id, Fray.t() - used.at)
-	# (Whoever casts with both hands has a clip for it: the others point what they hold.)
+	# (Bows are drawn: all else that shoots is pointed.)
 	if not its and _shot and _style == "draw":
 		its = SkillMoves.hold("bow", Fray.t() - struck)
-	elif not its and _shot and (_style == "chop" or _figure.clip_of("shoot") == "shoot"):
+	elif not its and _shot:
 		its = SkillMoves.hold("flick" if _beat % 2 else "point", Fray.t() - struck)
 	elif not its and not _shot and _struck != null and blow()[0]:
 		its = SkillMoves.hold(blow()[0], Fray.t() - struck)
@@ -724,11 +726,16 @@ func _sweep() -> void:
 # Struck by that slash, a monster reels back. (The troll sways in his own way.)
 func _reel() -> void:
 	var k := _battle.fx.reels(o) if not _down and not OwnMoves.is_troll(o) else 0.0
+	var a := Fray.num(o, "kbA")
+	var much := Sweep.REEL * k * (0.4 if Fray.yes(o.get("boss")) else 1.0)
+	if not k and _pack and not _down and Fray.moves:
+		# (The arrow gone, whoever drew the bow rocks back.)
+		k = OwnMoves.kick(o, _pack)
+		a = -_yaw - PI / 2
+		much = k
 	if not k and not _reeled:
 		return
 	_reeled = k > 0
-	var a := Fray.num(o, "kbA")
-	var much := Sweep.REEL * k * (0.4 if Fray.yes(o.get("boss")) else 1.0)
 	_lean.basis = Basis(Vector3(sin(a), 0, -cos(a)), much) * Basis.from_scale(Vector3.ONE * (_size if _beast else 1.0))
 
 
