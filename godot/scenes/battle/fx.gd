@@ -390,6 +390,12 @@ func flinch_way(o: Dictionary) -> float:
 	return _flinches[o.vid].a
 
 
+## The blow that killed o: {a: which way it went, heavy}.
+func fatal(o: Dictionary) -> Dictionary:
+	var blow: Dictionary = _blows.get(o.get("vid"), {})
+	return {a = Fray.num(o, "kbA"), heavy = blow.get("big", false) or blow.has("swept")}
+
+
 ## How strongly a figure lights up as it is struck, 0 to 1.
 func flash(o: Dictionary) -> float:
 	var blow: Dictionary = _blows.get(o.get("vid"), {})

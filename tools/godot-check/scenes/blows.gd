@@ -56,6 +56,8 @@ func play() -> void:
 			up = body(foes[1])._now != "death" or view.fx.flash(o1) > 0.5 or view.fx._blows[o1.vid].has("fell")
 	ok("struck dead: dead for the rules at once, seen to fall %d pictures later, thrown back" % fell, foes[1].dead and fell in range(5, 11) and up)
 	ok("two at once: both landed, nothing is left waiting", view.fx._coming.is_empty() and view.fx._told.is_empty())
+	# (Not the one the rest of this is tried on.)
+	await falls(foes[2], foes[3], u)
 	# A blow by somebody who is gone before it lands.
 	place(foes, u)
 	await still_now()
@@ -142,6 +144,48 @@ func flinches(o: RefCounted, u: RefCounted) -> void:
 	await process_frame
 	ok("Animations off: nobody flinches", view.fx.flinch(mu) == 0 and body(u)._figure._bent.is_empty())
 	g.Prefs.put("anim", true)
+
+
+# How high the highest and the lowest bone of somebody are, in metres.
+func heights(b: RefCounted) -> Vector2:
+	var sk: Skeleton3D = body(b)._figure.bones
+	var out := Vector2(-9, 9)
+	for i in sk.get_bone_count():
+		var y: float = (sk.global_transform * sk.get_bone_global_pose(i).origin).y
+		out = Vector2(maxf(out.x, y), minf(out.y, y))
+	return out
+
+
+func low_one(b: RefCounted) -> String:
+	var sk: Skeleton3D = body(b)._figure.bones
+	var all := range(sk.get_bone_count())
+	all.sort_custom(func(i: int, j: int) -> bool: return (sk.global_transform * sk.get_bone_global_pose(i).origin).y < (sk.global_transform * sk.get_bone_global_pose(j).origin).y)
+	return sk.get_bone_name(all[0])
+
+
+# A goblin that is killed goes over the way the blow went, whichever way it falls, and lies there; a champion lies too.
+func falls(o1: RefCounted, o2: RefCounted, u: RefCounted) -> void:
+	for how: Array in [[o1, "light"], [o2, "heavy"]]:
+		var o: RefCounted = how[0]
+		place([o], u)
+		await still_now()
+		var m: Dictionary = g.fights.mirror.of(o)
+		m.vid = int(m.vid)
+		var stood := heights(o)
+		view.fx._told.append({o = m, by = null, big = how[1] == "heavy", a = 0.4, hp = m.hp, sparks = [], glint = {}, x = m.x, y = m.y})
+		o.dead = true
+		o.hp = 0.0
+		var lowest := 9.0
+		var who := ""
+		for i in 51:
+			await process_frame
+			if heights(o).y < lowest:
+				lowest = heights(o).y
+				who = low_one(o)
+		var its: String = body(o)._falls
+		ok("a goblin falls (%s, %s): it lies within 0.85 s and never in the ground (%.2f m high, was %.2f; lowest %.2f %s)" % [how[1], its if its else "sinks", heights(o).x, stood.x, lowest, who], heights(o).x < stood.x * 0.62 and lowest > -0.12 and (its == "heavy" or how[1] != "heavy"))
+		await rest(1.4)
+		ok("  and falls apart", body(o) == null or body(o).is_gone())
 
 
 # The table of effects: nothing missing, nothing misspelled, and the red warnings on the ground stay the only ones.

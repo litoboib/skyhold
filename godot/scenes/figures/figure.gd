@@ -728,6 +728,11 @@ func tall() -> float:
 	return body.scale.y / TALL if not grounded else 1.0
 
 
+## How high they stand, in metres.
+func tall_now() -> float:
+	return 1.3 * (_big if grounded else tall())
+
+
 ## Which hand holds a bow: main, off, or "" (they have none).
 func bow_hand() -> String:
 	return _bow
