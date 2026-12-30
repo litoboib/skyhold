@@ -25,9 +25,9 @@ static func _free(from: Variant, p: Dictionary) -> bool:
 
 
 ## The spot a champion holds (u.tether), for one who holds their ground on a level the player leads the party through;
-## null for everybody else.
+## null for everybody else, and while they go after a shooter (hunt).
 static func _tether(u: F.Body) -> Variant:
-	return u.tether if F.R.ex and not F.R.auto and u.stance != "engage" else null
+	return u.tether if F.R.ex and not F.R.auto and u.stance != "engage" and not u.hunt else null
 
 
 ## Spot p, or as far toward it as a leash round t allows.

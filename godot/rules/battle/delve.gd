@@ -24,6 +24,7 @@ const Mist := preload("res://rules/battle/mist.gd")
 const Tactics := preload("res://rules/battle/tactics.gd")
 const TripMind := preload("res://rules/battle/tripmind.gd")
 const DCELL := DelveWalk.DCELL
+const HUNT := 10.0  ## a step more than a shooter's range: the one it shoots at moves too
 
 
 # ---------- setting out ----------
@@ -389,6 +390,36 @@ static func delve_slot(u: F.Body, alive: Array) -> Dictionary:
 	return {x = o.x, y = o.y}
 
 
+## The shooter that follower u, who fights hand to hand, goes after off their leash, or null: once only archers and
+## casters are left in the fight, one that shoots at the party from where nobody who holds their ground can reach it.
+## They keep at it until it is dead, as it backs away from them. When the leader walks off, everyone goes along, and
+## what was left behind out of the leader's sight is let be: the player may mean to slip past.
+static func _hunting(u: F.Body, aggro: Array) -> F.Body:
+	var R := F.R
+	if (R.dest and not _besides(R.dest)) or u == R.lead or u.beh == "ranged" or u.beh == "healer":
+		return null
+	if aggro.any(func(g: F.Body) -> bool: return not g.rng):
+		return null
+	if u.hunt and not u.hunt.dead and not _wakes(u.hunt):
+		return u.hunt
+	return RaidMove.raid_nearest_gob(u, aggro.filter(func(g: F.Body) -> bool:
+		return (
+			F.rdist(g, R.lead) < Tables.DELVE.sight and g.tgt and not g.tgt.dead
+			and F.rdist(g, g.tgt) <= g.rng + HUNT and not _wakes(g)
+		)
+	))
+
+
+## (Not where they would wake a sleeping monster: the leader decides whom the party meets next.)
+static func _wakes(g: F.Body) -> bool:
+	return F.R.gobs.any(func(o: F.Body) -> bool:
+		return (
+			not o.dead and not o.aggro and F.rdist(o, g) < Tables.RAID.aggroR + Tables.RAID.stand.clear
+			and DelveWalk.d_clear(o, g)
+		)
+	)
+
+
 ## A champion without their own orders. Returns false to let the fighting code take over: engaged champions anywhere,
 ## holding ones within their leash.
 static func delve_unit(u: F.Body, aggro: Array, alive: Array, fighting: bool, dt: float) -> bool:
@@ -399,6 +430,7 @@ static func delve_unit(u: F.Body, aggro: Array, alive: Array, fighting: bool, dt
 	else:
 		u.post = null
 		u.led = false  # (walked about in this fight: fightstand.gd, behind)
+	u.hunt = _hunting(u, aggro) if fighting else null
 	if fighting and u.stance == "engage" and not (u == L and R.dest):
 		return false
 	var home: Dictionary
@@ -427,6 +459,8 @@ static func delve_unit(u: F.Body, aggro: Array, alive: Array, fighting: bool, dt
 		if back and F.rdist(u, L) < Tables.RAID.stand.left:
 			u.tether = back
 			return false
+	if u.hunt:
+		return false
 	u.tether = home  # (their leash's end, in a fight: fightstand.gd)
 	var far := F.rdist(u, home)
 	# On the move, keep up. Holding, a champion fights with their usual sense (the tank protects, the wounded fall back,
