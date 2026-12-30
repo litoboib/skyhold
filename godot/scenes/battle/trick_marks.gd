@@ -57,11 +57,6 @@ static func over(x: Pen, g: Dictionary, p: Vector2, keg: Vector2) -> void:
 		x.stroke()
 		x.ink = Pen.hue("#fff2b0")
 		_star(x, p.x, y, 5)
-	if Fray.num(g, "daze") > 0:
-		x.ink = Pen.hue("#ffe27a")
-		for i in 3:
-			var a := Fray.clock() * 5 + i * TAU / 3
-			_star(x, p.x + cos(a) * 13, p.y - 4 + sin(a) * 4, 4)
 	if Fray.num(g, "fury") > 0:
 		x.line = Pen.hue("#ff5a3c")
 		x.wide = 2.5
@@ -70,6 +65,26 @@ static func over(x: Pen, g: Dictionary, p: Vector2, keg: Vector2) -> void:
 			x.lines([Vector2(p.x - 6, y + 4), Vector2(p.x, y), Vector2(p.x + 6, y + 4)])
 	if Fray.kind_of(g).get("trick") == "fuse":
 		_sparks(x, g, keg)
+
+
+## The stars that go round a dazed one's head (at p): those behind it smaller and dimmer.
+static func dizzy(x: Pen, g: Dictionary, p: Vector2) -> void:
+	var left := Fray.num(g, "daze")
+	if left <= 0:
+		return
+	var was := x.alpha
+	var big := 1.4 if g.get("boss") else 1.0
+	for i in 4:
+		var a := Fray.clock() * 4.6 + i * TAU / 4
+		var near := 0.5 + 0.5 * sin(a)
+		var at := p + Vector2(cos(a) * 21, sin(a) * 7.5 - 4) * big
+		var r := lerpf(4.5, 7.5, near) * big
+		x.alpha = lerpf(0.55, 1, near) * minf(1, left / 0.2)
+		x.ink = Pen.hue("#5a3408")
+		_star(x, at.x, at.y, r + 2)
+		x.ink = Pen.hue("#ffe27a" if i % 2 else "#fff6c8")
+		_star(x, at.x, at.y, r)
+	x.alpha = was
 
 
 static func _star(x: Pen, px: float, py: float, r: float) -> void:

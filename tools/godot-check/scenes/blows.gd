@@ -83,12 +83,39 @@ func play() -> void:
 	var was: Array = R.gobs.map(func(o: RefCounted) -> bool: return o.aggro)
 	for o: RefCounted in R.gobs:
 		o.aggro = false
+	# (Only drawn, by hand: the rules would wake those who are near at once.)
 	for i in 40:
 		quiet()
 		for o: RefCounted in R.gobs:
 			o.aggro = false
-		await process_frame
-	ok("nobody after them: they stand at ease", mine._ready_k == 0 and mine._figure._braced == 0)
+		R.t += 1.0 / 60
+		g.fights._paint(1.0 / 60)
+	ok("nobody after them: they stand at ease (%s)" % mine._now, mine._now == "idle" and not view.fighters.on_guard and mine._ready_k == 0 and mine._figure._braced == 0)
+	# A monster that notices them gives a start: up, and down again, and once only.
+	foes[0].aggro = true
+	var starts := 0
+	var high := 0.0
+	var its := body(foes[0])
+	for i in 90:
+		quiet()
+		foes[0].aggro = true
+		R.t += 1.0 / 60
+		g.fights._paint(1.0 / 60)
+		high = maxf(high, its.position.y)
+		starts += 1 if its.noticed() < INF else 0
+	ok("a monster that notices them hops (%.2f m high, %d pictures long)" % [high, starts], high > 0.15 and starts > 20 and starts < 50)
+	ok("and is on the ground again", its.position.y == 0 and its.noticed() == INF)
+	# Dazed, it sways, and stands straight again afterwards.
+	var leans := func() -> float: return its._lean.basis.y.normalized().angle_to(Vector3.UP)
+	foes[0].daze = 1.0
+	for i in 5:
+		R.t += 1.0 / 60
+		g.fights._paint(1.0 / 60)
+	var sways: float = leans.call()
+	foes[0].daze = 0.0
+	R.t += 1.0 / 60
+	g.fights._paint(1.0 / 60)
+	ok("a dazed monster sways (%.2f), and then no more (%.2f)" % [sways, leans.call()], sways > 0.1 and sways < 0.25 and leans.call() < 0.001)
 	for i in was.size():
 		R.gobs[i].aggro = was[i]
 	# What is gathered sparkles in their hands, once.

@@ -306,6 +306,13 @@ func _monster(x: Pen, g: Dictionary, crowd: bool, last: Array[Array]) -> void:
 	SupportMarks.dots(x, g, p + Vector2(wide / 2, 0), crowd)
 	x.alpha = 1
 	WoundMarks.draw(x, g, p - Vector2(wide / 2, 0) if hurt else Vector2.INF, _battle.screen(g.x, h * 0.45, g.y), crowd)
+	var f := _battle.fighters.body(g)
+	var starts := f.noticed() if f else INF
+	if starts < INF or Fray.num(g, "daze") > 0:
+		var top := f.head() if f else Vector3.INF
+		var head := _battle.screen(g.x, h * 0.8, g.y) if top == Vector3.INF else _battle.screen(top.x / Fray.S, top.y + 0.16, top.z / Fray.S)
+		Startle.draw(x, head, starts)
+		TrickMarks.dizzy(x, g, head)
 	if Fray.num(g, "taunt") > 0:
 		x.words("!", p.x, p.y - 10, _font, 14, Pen.hue("#ffb347"))
 
