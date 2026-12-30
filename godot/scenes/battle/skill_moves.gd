@@ -41,7 +41,7 @@ const POSES := {
 }
 ## Which skill has which move. true: its blow lands as an ordinary one does (Fx.look()).
 const MOVES := {
-	"t:taunt": ["dare"], "w:wall": ["brace"], "r:wind": ["breath"],
+	"t:taunt": ["dare"], "w:wall": ["brace"], "r:wind": ["breath"], "b:bubble": ["point"],
 }
 
 
