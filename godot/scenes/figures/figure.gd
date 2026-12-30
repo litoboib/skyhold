@@ -21,6 +21,8 @@ var mixed := 0.15  ## seconds to go over from one move to another
 var fights := false  ## in a battle: can light up and fade, and put down what they hold (say so before setup())
 var _held: Array[MeshInstance3D] = []  # what they hold that is made here
 var _in_hand: Array[Array] = []  # and what comes from the kit: shape, bone, how it lies there, picture
+var _ends := {}  # the far end of it, by hand, in that hand's measure (of what the kit has: added when first asked for)
+var _measured := {}
 var _away := false
 var yaw := 0.0
 var shaded := false  ## whether shadows fall on them
@@ -187,6 +189,7 @@ func _own(c: Dictionary, kind: String, rig: Dictionary) -> void:
 	dress.band = fights
 	dress.hold("main", hands.main)
 	dress.hold("off", hands.off)
+	_ends = dress.ends
 	_models(c, dress, hands, k, _stands(kind))
 	_hold(_suit(dress.out, skin))
 	_arm(c, "main", hands.main, k, hold, 1.0)
@@ -273,6 +276,7 @@ func _usual(c: Dictionary) -> void:
 	dress.band = fights
 	dress.hold("main", "hand_r")
 	dress.hold("off", "hand_l")
+	_ends = dress.ends
 	_models(c, dress, {main = "hand_r", off = "hand_l"})
 	if fights:
 		_hold(_suit(dress.out, skin))
@@ -668,6 +672,28 @@ func sit(k: float) -> void:
 ## Where a hand (main or off) is, in this node's measure.
 func hand_at(which: String) -> Transform3D:
 	return _from_bones() * bones.get_bone_global_pose(bones.find_bone(_hand(HANDS[which]))).orthonormalized()
+
+
+## The far end of what a hand (main or off) holds, in this node's measure: the head of a staff, the point of a sword.
+## The hand itself, if what it holds has no model of its own.
+func end_of(which: String) -> Vector3:
+	var bone := _hand(HANDS[which])
+	if not _measured.has(which):
+		_measured[which] = true
+		var far: Vector3 = _ends.get(which, Vector3.ZERO)
+		for held: Array in _in_hand:
+			if held[1] != bone:
+				continue
+			var box: AABB = (held[0] as Mesh).get_aabb()
+			for axis in 3:
+				for side: float in [-0.5, 0.5]:
+					var p := box.get_center()
+					p[axis] += box.size[axis] * side
+					p = (held[2] as Transform3D) * p
+					if p.length() > far.length():
+						far = p
+		_ends[which] = far
+	return _from_bones() * (bones.get_bone_global_pose(bones.find_bone(bone)) * (_ends[which] as Vector3))
 
 
 ## Stretches the arm of a hand to this spot (in this node's measure), its elbow out and down. k: how far, 0 to 1.

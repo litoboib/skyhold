@@ -17,6 +17,10 @@ const PARTY := {
 	archer = {role = "damage", cls = "Archer"}, mage = {role = "damage", cls = "Mage", el = "fire"},
 	necromancer = {role = "damage", cls = "Necromancer"}, brawler = {role = "damage", cls = "Brawler"},
 	assassin = {role = "damage", cls = "Assassin"}, enhancer = {role = "enhancer"}, sabotager = {role = "sabotager"},
+	# (the same again, with the rest of the skills, for film.gd)
+	water = {role = "damage", cls = "Mage", el = "water"}, earth = {role = "damage", cls = "Mage", el = "earth"},
+	wind = {role = "damage", cls = "Mage", el = "wind"}, storm = {role = "damage", cls = "Mage", el = "lightning"},
+	priest = {role = "healer"}, bard = {role = "enhancer"}, witch = {role = "sabotager"},
 }
 ## Which skills are photographed. The tank's Sweeping Slash is being made anew elsewhere.
 const SKILLS := {
@@ -28,6 +32,10 @@ const SKILLS := {
 	brawler = ["d:cleave", "d:whirl", "d:charge", "d:grit", "d:thirst"],
 	assassin = ["d:bleed", "d:vanish", "d:shadowstep", "d:clone", "d:finish"],
 	enhancer = ["s:Fury", "s:War Banner"], sabotager = ["s:Slow", "s:Snare"],
+	water = ["m:Frost Shard", "m:Tidal Crash", "m:Maelstrom"], earth = ["m:Stone Spike", "m:Quake", "m:Landslide"],
+	wind = ["m:Gale Blade", "m:Cyclone", "m:Tempest"], storm = ["m:Spark", "m:Chain Lightning", "m:Thunderstorm"],
+	priest = ["h:balm", "h:bloom", "h:radiance", "h:tide", "h:cleanse"], bard = ["s:Vigor", "s:Haste", "s:Ward", "s:Focus", "s:Edge", "s:Pierce"],
+	witch = ["s:Hex", "s:Silence", "s:Wither"],
 }
 const FOES := ["goblin", "goblin_archer", "goblin_shaman", "kobold", "hobgoblin", "powder_goblin", "goblin_knight", "goblin_warchief", "granary_troll"]
 const SPOT := Vector2(1000, 2400)  # the clearing by the gate end of the fields
@@ -305,7 +313,7 @@ func _hero(k: String, u: RefCounted) -> void:
 			dead.dead = true
 			if id == "d:boneburst":
 				load("res://rules/battle/classskills.gd").raise_dead(me, dead)
-		if id == "h:chorus" or id == "h:mend" or id == "h:renew" or id == "h:grace":
+		if id[0] == "h":
 			for u2: RefCounted in R.units:
 				u2.hp = u2.max * 0.5
 		var said := [""]

@@ -9,10 +9,16 @@ effect in `effects.json`.
 2. Write a line about it in `art/LICENCES.md`: the file, where it came from, its licence. Without that it does not go in.
 3. Open `effects.json` and find the skill. Every skill of the game is there by name. One with only a name keeps
    today's drawn marks.
-4. Say what is seen at up to three moments:
+4. Say what is seen at each moment (a skill has those that fit it):
    - `cast`: at whoever uses the skill
    - `flight`: on the way to the target (for skills that fly or shine across)
    - `hit`: where it lands
+   - `stays`: on the ground for as long as the skill works there (burning ground, a snare, a banner)
+   - `worn`: on a champion for as long as it works on them (Shield Bubble, Grit, Vigor)
+   - `wide`: once in the middle, for a skill that reaches the whole party
+   - `friend`: at each companion it helps
+   - `puff`: where a champion vanishes or appears
+   - `sure`: only when it struck a sure hit
 5. Look at it: the trial's Battle, button Effects.
 
 Each moment is a list of small pictures, all played at once. A moment that is left out keeps today's mark; `"none"`
@@ -20,15 +26,16 @@ shows nothing at all.
 
 ```json
 "hit": [
-  { "picture": "ring", "color": "#ff8a30", "lies": true, "size": 1.5, "grow": 2, "time": 0.4 },
-  { "picture": "spark", "color": "#ffeeb0", "count": 8, "size": 0.3, "speed": 2, "time": 0.6 }
+  { "picture": "shock", "color": "#ffa53a", "till": "#c41e08", "lies": true, "size": 1.5, "grow": 2, "time": 0.4 },
+  { "picture": "ember", "color": "#ffeeb0", "count": 8, "size": 0.12, "rise": 1.5, "time": 0.8 }
 ]
 ```
 
 | Word                    | What it does                                                                                  | If left out |
 | ----------------------- | --------------------------------------------------------------------------------------------- | ----------- |
-| `picture`               | The file in `art/`, without `.png`                                                            | (needed)    |
+| `picture`               | One of ours (below), or a file in `art/`, without `.png`                                      | (needed)    |
 | `color`                 | Its colour, or `"skill"` for the colour the game gives that shot                              | `"skill"`   |
+| `till`                  | The colour it has at its end                                                                  | the same    |
 | `size`                  | How wide, in metres (a champion stands about 1.4 high)                                        | 0.5         |
 | `reach`                 | Instead of `size`: as wide as the skill reaches (1: exactly; 1.3: a little further)           |             |
 | `grow`                  | How many times as large at its end (0.5: it shrinks)                                          | 1           |
@@ -42,20 +49,45 @@ shows nothing at all.
 | `spin`                  | Turns a second. With `"swings": true` instead: one swing that wide, like a blade              | 0           |
 | `cone`                  | Only toward the target, this part of a full circle (0.25: a quarter)                          | all round   |
 | `along`                 | `true`, in `flight`: `count` of them left behind on the way, like a trail of fire             |             |
+| `over`                  | Scattered over what the skill reaches (1: all of it). With `"rim": true`: round its rim       |             |
+| `ahead`                 | How far in front of the caster, toward the target, in metres                                  | 0           |
+| `again`                 | In `stays` and `worn`: comes again and again elsewhere, at most this many seconds later       | stays put   |
+| `lands`                 | Falls from its `height` and is down after so many seconds (arrows, stones)                    |             |
+| `springs`               | `true`: shoots up out of the ground and sinks back at the end (spikes, hands)                 |             |
+| `lean`                  | Turned from the start, as a part of a full turn                                               | 0           |
 | `height`                | How high above the ground, in metres                                                          | 0.75, or 0  |
 | `lies`                  | `true`: flat on the ground                                                                    | facing us   |
 | `stands`                | `true`: stands up from the ground, like a shaft of light                                      |             |
-| `stretch`               | `true`, in `flight`: one long ray from the caster to the target                               |             |
+| `stretch`               | `true`, in `flight`: one long ray from the caster to the target; with `lies`, on the ground   |             |
 | `follows`               | `true`: goes along with whoever it is on                                                      |             |
+| `hot`                   | How white it glows where it is brightest, from 0 to 1                                         | 1           |
+| `body`                  | How much it covers what is behind it, from 0 (pure light) to 1. Lets light show on pale sand  | 0.6         |
+| `held`                  | `true`: at the end of what they hold. `"trail"`: sparks left behind it. `"edge"`: a ribbon    | at the body |
 | `solid`                 | `true`: covers what is behind it (smoke, soot). Otherwise it shines, like light               | shines      |
 | `frames`                | How many pictures stand beside each other in one row of the file: played in turn              | 1           |
 | `strong`                | How strong, from 0 to 1                                                                       | 1           |
 
+## Our own pictures
+
+All on one sheet, `art/sheet.png`, so that the phone draws them all in one go:
+
+- **On the ground:** `shock` (a wave), `shout` (a wave of voices), `crack`, `scorch`, `swirl`, `web`, `thorns`, and the
+  magic circles `sun` (healing), `arcane` (mages), `pact` (curses and the dead), `banner` (war cries and guards).
+- **Light and blows:** `burst`, `glow`, `spark`, `streak`, `cut`, `crescent`, `shaft`, `bolt` (lightning, moves).
+- **Things:** `fire` (moves), `smoke`, `splash`, `spire` (ice and stone), `orb`, `shield`, `arrow`, `hand`, `wisp`, `bone`,
+  `leaf`, `ember`.
+
+The sheet is not looked through like an ordinary picture: red says how light a spot is, green in which order it comes
+apart as it goes, blue how much of it is there. The signs in the magic circles are made up, and are no letters of any
+people; keep it so (nor six-pointed stars, nor crosses).
+
 ## Keeping it quick and readable
 
-At most 96 small pictures at once in a battle (the oldest go first), 16 from one line, none longer than 1.5 seconds or
-wider than 6 metres. What costs a phone most is large pictures lying over one another: at most two or three as wide
-as the skill reaches, the rest small. A whole skill should be over in about a second. The red warnings on the ground
+At most 128 small pictures at once in a battle (the oldest go first), 16 from one line, none longer than 1.5 seconds (but
+for `stays` and `worn`) or wider than 7 metres. A file of your own costs one more drawing each time it is seen. What costs a phone most is large pictures lying over one another: at most two or three as wide
+as the skill reaches, the rest small. Once all that is seen
+together is larger than 60 square metres, new glows, smoke and shafts of light stay away. A whole skill should be over in about a second. What
+lies on the ground is drawn under the battle's own marks, and smoke behind everything that shines. The red warnings on the ground
 must stay easy to see, so nothing solid and red on the ground.
 
 Changing Animations to off in the game's settings shows today's marks instead of effects.
@@ -87,5 +119,7 @@ and `MOVES` which skill has which. A new skill needs a line there (the same chec
 
 `effects.gd` learns which skill was used from the name over its champion's head (`tag`), and where from the battle's
 `fx` marks and signals; the rules know nothing of effects. After a new skill in `js/`:
-`node tools/godot-check/scenes/effectlist.mjs` adds its line. The pictures here are drawn by
-`tools/godot-check/scenes/effectart.js`.
+`node tools/godot-check/scenes/effectlist.mjs` adds its line. The sheet and `sheet.json` (where each picture is on it) are
+drawn by `python3 tools/godot-check/scenes/effectart.py` (needs Pillow and numpy). `sheet.png` must stay imported without
+loss: squeezed as other pictures are, its three layers run into one another. `blows.gd` checks the table: every skill has
+its effects, every picture is there, every word is known, and nothing red and solid lies on the ground.

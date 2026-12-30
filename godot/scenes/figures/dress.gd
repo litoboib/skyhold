@@ -25,6 +25,7 @@ const OURS := {
 	sword = {on = "hand", like = "sword", pack = "steel-longsword", tall = 1.12, grip = [0, 0.105], turn = 1},
 }
 static var _known := {}
+var ends := {}  ## how far what is made here for a hand (main or off) reaches, in that hand's measure
 const STEEL := 0x8faac2
 const OAK := 0x8a4624
 ## Weapons drawn with a piece of the kit: which, and how large.
@@ -143,6 +144,7 @@ func hold(slot: String, bone: String) -> void:
 		return
 	var trim := gold() if _titled(slot) else STEEL
 	var role := _role()
+	var first := out.size()
 	if key.contains("bow"):
 		var long := 0.72 if key == "longbow" else (0.35 if key.contains("cross") else 0.55)
 		_at = Transform3D(Basis(Vector3.RIGHT, -0.84), Vector3.ZERO)
@@ -176,6 +178,12 @@ func hold(slot: String, bone: String) -> void:
 	if key in ["sickle", "dagger", "sword"]:
 		_gem(0.057, {tank = 0x5cacf1, sabotager = 0xdb657a}.get(role, 0xb784c8), 0, -0.138, 0)
 		_bar(0.078, 0.036, 0.078, gold(), 0, -0.093, 0)
+	if not key.contains("bow"):
+		var back := _skin.get_bind_pose(out.bone)
+		for i in range(first, out.size()):
+			var p := back * out.spots[i]
+			if p.length() > ends.get(slot, Vector3.ZERO).length():
+				ends[slot] = p
 	if slot == "main" and band:
 		_band()
 

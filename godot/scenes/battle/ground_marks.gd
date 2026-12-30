@@ -70,7 +70,7 @@ static func _disc(x: Pen, z: Dictionary, r: float) -> void:
 
 ## Where heavy blows have just landed: the broken ground, and a wave running out from it.
 static func slams(x: Pen, fx: Fx) -> void:
-	if not Fray.moves or not fx.slams:
+	if not Fray.moves or not fx.slams or Effects.lines("g:blow", "hit") != null:
 		return
 	var t: float = Fray.R.t
 	fx.slams = fx.slams.filter(func(s: Dictionary) -> bool: return t - s.at < SLAM)

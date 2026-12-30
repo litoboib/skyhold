@@ -36,6 +36,7 @@ func play() -> void:
 	var bare := Effects.table().keys().filter(func(id: String) -> bool:
 		return not id[0] in ["a", "g", "h"] and not SkillMoves.MOVES.has(id) and not id in ["c:sweep", "k:bash", "d:bleed", "d:finish", "d:whirl", "d:charge"])
 	ok("no skill without a move (%s)" % [bare], bare.is_empty() and SkillMoves.MOVES.values().all(func(m: Array) -> bool: return SkillMoves.POSES.has(m[0])))
+	picture_table()
 	# Two at once, one from near and one from afar, and one of them kills.
 	place(foes, u)
 	await still_now()
@@ -85,6 +86,43 @@ func play() -> void:
 	R.over = true
 	await rest(1.5)
 	ok("the last blow: it fell, and nothing hangs", foes[0].dead and view.fx.down(o0) and view.fx._coming.is_empty() and view.fx.flash(o0) == 0 and view.fx.offset(g.fights.mirror.of(u)) == Vector2.ZERO)
+
+
+# The table of effects: nothing missing, nothing misspelled, and the red warnings on the ground stay the only ones.
+func picture_table() -> void:
+	const WORDS := ["picture", "color", "till", "size", "reach", "grow", "time", "wait", "count", "apart", "spread", "speed", "rise", "fall", "turn", "spin", "swings", "cone", "along", "height", "lies", "stands", "stretch", "follows", "solid", "frames", "strong", "hot", "body", "over", "rim", "ahead", "again", "lands", "springs", "lean", "held"]
+	var sheet: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Effects.ART + "sheet.json"))
+	var bare := []
+	var wrong := []
+	var red := []
+	for id: String in Effects.table():
+		var moments: Dictionary = Effects.table()[id]
+		var seen := false
+		for m: String in moments:
+			if m != "name" and not m in ["cast", "flight", "hit", "stays", "worn", "wide", "friend", "puff", "sure"]:
+				wrong.append([id, m])
+			if not moments[m] is Array:
+				continue
+			for l: Dictionary in moments[m]:
+				seen = true
+				if not sheet.has(l.picture) and not ResourceLoader.exists(Effects.ART + l.picture + ".png"):
+					wrong.append([id, l.picture])
+				for word: String in l:
+					if not word in WORDS:
+						wrong.append([id, word])
+				for c: String in [l.get("color", "skill"), l.get("till", "skill")]:
+					if c == "skill":
+						continue
+					if not Color.html_is_valid(c):
+						wrong.append([id, c])
+					elif l.get("lies") and l.get("solid") and Color(c).h < 0.03 and Color(c).s > 0.6 and Color(c).v > 0.5:
+						red.append(id)
+		# (A bolt of a monster lands as its blow does.)
+		if not seen and id[0] != "g":
+			bare.append(id)
+	ok("every skill has its effects (%s)" % [bare], bare.is_empty())
+	ok("every picture and word of them is known (%s)" % [wrong], wrong.is_empty())
+	ok("nothing red and solid on the ground (%s)" % [red], red.is_empty())
 
 
 func quiet() -> void:
