@@ -831,6 +831,8 @@ func _crowd(l: Dictionary) -> Flock:
 		_shaders[true] = load("res://scenes/effects/effects.gdshader")
 	var m := ShaderMaterial.new()
 	m.shader = _shaders[true]
+	if ours:
+		_shaders[false] = pic  # (held on to: reading it again took as long as all else that a battle opens with)
 	m.set_shader_parameter("picture", pic)
 	m.set_shader_parameter("plain", not ours)
 	m.render_priority = 2 if lies else 6
