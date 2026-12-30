@@ -51,6 +51,57 @@ const WORKING = [[0], [1], [[2, true]], []],
   WAITING = [[null], [], [], [0, 1, 2]];
 
 module.exports = {
+  'guards of a wrecked watchtower keep their work: they are named, wait, and are back once it stands':
+    async () => {
+      await withGame({ seed: 'tower' }, async game => {
+        await game.found(3);
+        await game.evaluate(town);
+        const r = await game.evaluate(() => {
+          S.lodge.chefs = S.lodge.chefs.map(() => null);
+          S.plots = S.plots.map(() => null);
+          S.plots[0] = { k: 'watch', l: 1, hp: 100 };
+          const names = allC()
+              .map(c => c.name)
+              .slice(0, 5),
+            on = () => S.def.guards.map(g => names.indexOf(g.n)),
+            out = [];
+          S.def.guards = names.map((n, i) => ({ n, pat: i === 4 }));
+          defFix();
+          out.push(on());
+          S.plots[0].hp = 0;
+          defFix();
+          backToWork();
+          defFix();
+          out.push(
+            on(),
+            (S.posts || []).map(p => names.indexOf(p.n)),
+          );
+          out.push(names.slice(3).every(n => JSON.stringify(ledger()).includes(n)));
+          S.plots[0].hp = 100;
+          backToWork();
+          defFix();
+          out.push(on(), !!S.posts, S.def.guards[4].pat);
+          // The same when they were out while it fell.
+          leaveJobs(names.slice(3));
+          S.plots[0].hp = 0;
+          backToWork();
+          S.plots[0].hp = 100;
+          backToWork();
+          out.push(on());
+          return out;
+        });
+        eq(r, [
+          [0, 1, 2, 3, 4],
+          [0, 1, 2],
+          [3, 4],
+          true,
+          [0, 1, 2, 3, 4],
+          false,
+          true,
+          [0, 1, 2, 3, 4],
+        ]);
+      });
+    },
   'their work waits during a battle, which costs no pay, and the news says it once': () =>
     open(async game => {
       const r = await game.evaluate(() => {

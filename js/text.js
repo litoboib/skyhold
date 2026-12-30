@@ -1541,6 +1541,7 @@ export const TEXT = {
   'work.waitsNote':
     '{name} is away and comes back to this work by themselves. Choose someone else, and it is theirs instead.',
   'work.left': '{names} left for a while. Their work waits for them.',
+  'work.noPlace': 'No guard post for {names} until a watchtower stands. Their work waits for them.',
   'work.wings': 'Tower wings',
   'work.planned': '🚧 Planned',
   'work.open': '✓ Open',
