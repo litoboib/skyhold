@@ -4,6 +4,9 @@ class_name GroundPaint
 
 const CELL := 120.0
 static var _painters := []
+## The ground as it is being painted: to be shown until its picture is there (which then says that it has changed), or
+## every battle in the open would begin with one picture of bare ground.
+static var wet: ViewportTexture
 
 
 ## The picture of map m's ground, with more drawn on it by extra(pen), in the level's units. (It comes a moment
@@ -53,6 +56,7 @@ static func _draw_into(host: Node, m: Dictionary, extra: Callable, out: ImageTex
 		x.flush()
 	)
 	host.add_child(view)
+	wet = view.get_texture()
 	await RenderingServer.frame_post_draw
 	if not is_instance_valid(view):
 		return
@@ -61,6 +65,7 @@ static func _draw_into(host: Node, m: Dictionary, extra: Callable, out: ImageTex
 	if zone and zone.ground.get("spare"):
 		im.convert(Image.FORMAT_RGB565)  # (two bytes a dot in place of four)
 	out.set_image(im)
+	wet = null
 	view.queue_free()
 
 

@@ -16,9 +16,17 @@ var R: RefCounted
 func play() -> void:
 	await ready_town(3)
 	g.Taps.act(g, "enter")
-	await rest(0.5)
-	R = g.F.R
+	for i in 60:
+		if g.fights.view:
+			break
+		await process_frame
 	view = g.fights.view
+	var ground := func() -> Variant: return view.place._grid.material_override.get_shader_parameter("picture")
+	var first: Variant = ground.call()
+	RenderingServer.render_loop_enabled = true
+	await rest(0.5)
+	ok("no bare ground in a battle's first picture, and its own picture after", first is ViewportTexture and ground.call() is ImageTexture and ground.call().get_width() > 64)
+	R = g.F.R
 	# (Nothing here is judged by its pixels.)
 	RenderingServer.render_loop_enabled = false
 	var foes: Array = R.gobs.filter(func(o: RefCounted) -> bool: return not o.dead and not o.boss).slice(0, 4)

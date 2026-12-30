@@ -7472,27 +7472,98 @@
         "turn": "way",
         "body": 0.95,
         "hot": 0.4
+      },
+      {
+        "picture": "streak",
+        "color": "#e8dcc0",
+        "size": 1.5,
+        "turn": "way",
+        "strong": 0.4,
+        "hot": 0.1
       }
     ]
   },
   "g:aim": {
     "name": "The goblin archer's aimed shot",
+    "cast": [
+      {
+        "picture": "burst",
+        "color": "#ffb080",
+        "size": 1.0,
+        "time": 0.18,
+        "height": 0.8,
+        "ahead": 0.5,
+        "turn": "any"
+      },
+      {
+        "picture": "streak",
+        "color": "#ffd0a0",
+        "till": "#c41e08",
+        "count": 5,
+        "size": 0.3,
+        "speed": 3.0,
+        "rise": 1.0,
+        "fall": 4,
+        "time": 0.3,
+        "height": 0.8,
+        "turn": "out",
+        "cone": 0.3
+      }
+    ],
     "flight": [
       {
         "picture": "arrow",
-        "color": "#ffb080",
-        "size": 2.0,
+        "color": "#ffd0a8",
+        "size": 2.4,
         "turn": "way",
         "body": 0.95
       },
       {
         "picture": "streak",
+        "color": "#ff8a4a",
+        "till": "#c41e08",
+        "size": 2.6,
+        "turn": "way",
+        "strong": 0.85
+      },
+      {
+        "picture": "glow",
+        "color": "#ff7a3a",
+        "size": 1.0,
+        "strong": 0.5,
+        "body": 0
+      },
+      {
+        "picture": "streak",
         "color": "#ff7a4a",
         "till": "#6a0512",
-        "size": 0.3,
+        "size": 0.42,
         "stretch": true,
-        "time": 0.3,
-        "strong": 0.7
+        "time": 0.4,
+        "strong": 0.8
+      },
+      {
+        "picture": "ember",
+        "color": "#ffc48a",
+        "till": "#c41e08",
+        "along": true,
+        "count": 12,
+        "size": 0.13,
+        "spread": 0.15,
+        "rise": 0.5,
+        "time": 0.55
+      },
+      {
+        "picture": "smoke",
+        "color": "#8a7050",
+        "solid": true,
+        "along": true,
+        "count": 6,
+        "size": 0.4,
+        "grow": 1.8,
+        "time": 0.6,
+        "strong": 0.35,
+        "turn": "any"
       }
     ],
     "hit": [
@@ -7517,6 +7588,20 @@
         "time": 0.45,
         "height": 0.5,
         "turn": "out"
+      },
+      {
+        "picture": "smoke",
+        "color": "#6b5238",
+        "solid": true,
+        "count": 3,
+        "size": 0.64,
+        "grow": 1.6,
+        "spread": 0.6,
+        "rise": 0.5,
+        "time": 0.5,
+        "height": 0.25,
+        "turn": "any",
+        "strong": 0.35
       }
     ]
   },

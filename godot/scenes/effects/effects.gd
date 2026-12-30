@@ -418,6 +418,8 @@ func _new(f: Dictionary) -> void:
 		"arrow":
 			moment = "flight"
 			id = "a:arrow" if u else ("g:aim" if Fray.num(f, "n") == 3 else "g:arrow")
+			if id == "g:aim":
+				play(id, "cast", at, to)
 			_soon(id, to, f)
 		"slash":
 			id = "a:slash"
