@@ -71,7 +71,7 @@ static func make(what: Dictionary) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = _shaders[code]
 	m.set_shader_parameter("tint", what.get("tint", Vector4.ONE))
-	for key: String in ["picture", "panes", "size", "glow", "dye", "bone", "whole", "outer"]:
+	for key: String in ["picture", "panes", "alone", "size", "glow", "dye", "bone", "whole", "outer"]:
 		if what.get(key):
 			m.set_shader_parameter(key, what[key])
 	for i: int in what.get("joined", []).size():

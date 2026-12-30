@@ -120,6 +120,14 @@ const TABLE := {
 			clear = {road = 0.0, camps = 0.0, houses = -99.0, solid = 6.0, chests = 24.0, fires = 12.0, puddles = 0.7},
 		},
 		closed = {
+			# The goblins' lookouts, each beside a band, and what goes with them. They come last, over the finished land: what
+			# stood within `clear` of them goes, and all else stays as it was.
+			late = [
+				{model = "goblin-lookout", at = [1262, 2262], turn = -0.3, long = 60, clear = 30, sink = 0.12, thin = true, casts = true, light = 1.3, glow = 1.2},
+				{model = "goods-cart", at = [1342, 2250], turn = 1.25, long = 92, clear = 40, casts = true},
+				{model = "goblin-lookout", at = [1332, 1345], turn = -0.35, long = 60, clear = 30, sink = 0.12, thin = true, casts = true, light = 1.3, glow = 1.2},
+				{model = "goblin-lookout", at = [464, 655], turn = 0.35, long = 60, clear = 95, sink = 0.12, thin = true, casts = true, light = 1.3, glow = 1.2},
+			],
 			# Fields that nobody walks through, and the farmhouse by its find: what these blocks (by their northwest
 			# square, from 0) are to the eye.
 			instead = {
@@ -272,6 +280,9 @@ const TABLE := {
 			clear = {road = 0.0, camps = 0.0, houses = -99.0, solid = 6.0, chests = 24.0, fires = 12.0, puddles = 0.7},
 		},
 		closed = {
+			late = [
+				{model = "goblin-lookout", at = [834, 1385], turn = -0.35, long = 60, clear = 30, sink = 0.12, thin = true, casts = true, light = 1.3, glow = 4.0},
+			],
 			posts = [
 				{model = "signpost-light", at = [1075, 1682], to = [1450, 1700], long = 42, foot = 3.0, thin = true},
 				{model = "signpost-light", at = [778, 2830], to = [950, 2350], long = 42, foot = 3.0, thin = true},

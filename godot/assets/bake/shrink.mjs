@@ -36,6 +36,7 @@ const { ownFolders } = createRequire(import.meta.url)('./places.js'),
     props: { tris: 2000, px: 512, off: 0.03 },
     gear: { tris: 1500, px: 512, off: 0.02 },
   },
+  GLOWS = ['goblin-lookout'], // (made with a picture of what its lantern lights up; what others bring as such is of no use)
   LIMIT = 400 * 1024, // (the most a model may be to download, as in today's game)
   RULES = 1, // (one more when what is done here changes: then all are shrunk again)
   CREASE = Math.cos((48 * Math.PI) / 180);
@@ -129,7 +130,8 @@ export async function shrink(from, to) {
         tris = twin ? count(await io.read(twin)) : kind.tris;
       for (const m of doc.getRoot().listMaterials()) {
         m.setNormalTexture(null).setOcclusionTexture(null);
-        m.setMetallicRoughnessTexture(null).setEmissiveTexture(null);
+        m.setMetallicRoughnessTexture(null);
+        if (!GLOWS.includes(f.slice(0, -4))) m.setEmissiveTexture(null);
       }
       // (The light's directions are split at every seam and would stop the triangles from joining.)
       for (const p of pieces(doc))

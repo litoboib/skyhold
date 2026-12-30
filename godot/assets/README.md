@@ -24,6 +24,8 @@ of its own beside `stonebridge`, with the same three folders.
 - A building's lit windows at night are found by their places on its walls (`scripts/townwindows.mjs`): one of another
   shape needs its own places there, or the wrong spots glow.
 - **A new name** is taken in, but shows nowhere until the game is told where it stands or who wears it.
+- Only the colour picture of a model is kept. (`GLOWS` in `bake/shrink.mjs` names those whose glow picture is wanted too: the
+  goblin lookout, made by `tools/godot-check/design/lookout.py`.)
 - A moving figure (a champion, a keeper) also needs its moves, called as in the old one.
 - **The originals are never committed** (git ignores them; the repository is public and they are 30 to 150 MB each). The
   bake makes a small copy of each, in the same folder of `godot/assets/packs/`, and **that copy is committed**. So only

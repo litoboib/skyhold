@@ -1,6 +1,6 @@
 # How the two areas of the road to the goblin town look (scenes/scenery/closed.gd, zones.gd): every closed square that meets
 # open ground is covered, and none behind it is bare; nothing that looks solid stands on open ground, the road least of all;
-# nothing tall hides open ground behind it; no goblin stands in a puddle; a travel circle is faint while shut and bright once open; a sleeper has its
+# nothing tall hides open ground behind it; the goblins' lookouts are solid, stand by a band and hide nobody; no goblin stands in a puddle; a travel circle is faint while shut and bright once open; a sleeper has its
 # "Zzz"; and no view asks more of the phone than the goblin town's busiest.
 #   xvfb-run -a -s "-screen 0 1000x700x24" godot --path godot -s ../tools/godot-check/scenes/road.gd
 #     --resolution 640x360 --audio-driver Dummy --fixed-fps 60 -- size=640x360 [area=1] [lush=0.4] [shots=<folder>]  (area 1: the Wood;
@@ -10,9 +10,11 @@ extends "../ui/real/battles.gd"
 const Road := preload("res://rules/battle/road.gd")
 const REACH := 14.0  # so far (a third of a metre) a bush or a stone may lean out over open ground, up to a chest's height
 const CHEST := 0.9
+const BY := 330.0  # so near a lookout stands a goblin of its band
+const FARM := 450.0  # and so far from the farmhouse it stays: there is no time to spare
 const BARE := 34.0  # so far from the next thing no spot of a closed square may be
 const DRAWS := 52  # the goblin town at High, 844x390 (28 December 2026)
-const CORNERS := 132072
+const CORNERS := 120719  # (30 December 2026: 107,265 at 844x390, crowds with nobody in view no longer counted)
 
 
 func play() -> void:
@@ -78,6 +80,24 @@ func look(name: String) -> void:
 		if not t.thin and t.tall > shut.room(t.at, t.foot * 0.5) + 0.01:
 			tall.append([t.kind, t.at.round(), t.tall])
 	ok("%s: nothing tall hides open ground: %s" % [name, tall.slice(0, 4)], tall.is_empty())
+	var watch := shut.out.filter(func(t: Dictionary) -> bool: return t.kind == "goblin-lookout")
+	var wrong := []
+	for t: Dictionary in watch:
+		var wide: float = t.foot / 0.8
+		if not view.scenery.shut(t.at, Vector2.ONE * wide, 0.0):
+			wrong.append(["one can walk into it", t.at])
+		if not R.gobs.any(func(o: RefCounted) -> bool: return Vector2(o.hx, o.hy).distance_to(t.at) < BY):
+			wrong.append(["no band near", t.at])
+		for b: Dictionary in R.map.blocks:
+			if shut._kind(b) == "farm" and Vector2(b.x, b.y).distance_to(t.at) < FARM:
+				wrong.append(["by the farmhouse", t.at])
+		# (The camera looks down at 45 degrees: it hides as much ground behind it as it is tall.)
+		var behind := Rect2(t.at.x - wide - 10, t.at.y - t.tall / Fray.S, wide * 2 + 20, t.tall / Fray.S)
+		for o: Dictionary in R.map.camps.reduce(func(all: Array, k: Dictionary) -> Array: return all + Fray.list(k, "seats"), []) + Fray.list(R.map, "chests"):
+			for spot: Variant in [o, o.get("patrol")]:
+				if spot and behind.has_point(Vector2(spot.x, spot.y)):
+					wrong.append(["hides what stands behind it", t.at])
+	ok("%s: %d lookouts, solid, each by its band: %s" % [name, watch.size(), wrong], wrong.is_empty() and watch.size() in range(1, 4))
 	var wet := []
 	for gob: RefCounted in R.gobs:
 		for w: Vector4 in view.scenery._pools:
@@ -105,7 +125,7 @@ func look(name: String) -> void:
 	who.denSleeper = false
 	# Views all over the area.
 	var most := [0, 0, ""]
-	for p: Vector2 in spots(shut, m):
+	for p: Vector2 in spots(shut, m) + watch.map(func(t: Dictionary) -> Vector2: return beside(R, t.at)):
 		await stand(R, view, p)
 		await picture("%s-%d-%d" % [name, p.x, p.y])
 		var now := [Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)]
@@ -116,6 +136,12 @@ func look(name: String) -> void:
 	ok("%s: at most %d draws (%d allowed)" % [name, most[0], DRAWS], most[0] <= DRAWS)
 	ok("%s: at most %d triangles (%d allowed), at %s" % [name, most[1], CORNERS, most[2]], most[1] <= CORNERS)
 	g.stage.visible = true
+
+
+# Where the goblin nearest to p has its place.
+func beside(R: RefCounted, p: Vector2) -> Vector2:
+	var all: Array = R.gobs.map(func(o: RefCounted) -> Vector2: return Vector2(o.hx, o.hy))
+	return all.reduce(func(best: Vector2, at: Vector2) -> Vector2: return at if at.distance_to(p) < best.distance_to(p) else best)
 
 
 # Open spots, a good way from each other.

@@ -8,6 +8,7 @@ extends "../ui/real/battles.gd"
 
 const Delve := preload("res://rules/battle/delve.gd")
 var view: Node
+var moved := 0  # (dots that changed between two pictures of the same moment)
 
 
 # whole: as if the leader stood far away, so that nothing opens before them.
@@ -15,12 +16,11 @@ func picture(whole := false) -> Image:
 	RenderingServer.render_loop_enabled = true
 	if whole:
 		await RenderingServer.frame_pre_draw
-		RenderingServer.global_shader_parameter_set(&"leader", Vector4(-999, 0, -999, 0))
+		RenderingServer.global_shader_parameter_set(&"party_z", Vector4.ONE * 1e6)
 	await RenderingServer.frame_post_draw
 	RenderingServer.render_loop_enabled = false
 	if whole:
-		var u: RefCounted = g.F.R.units[0]
-		RenderingServer.global_shader_parameter_set(&"leader", Vector4(u.x, 0, u.y, 0) * Fray.S)
+		RenderingServer.global_shader_parameter_set(&"party_z", Vector4(g.F.R.units[0].y * Fray.S, 1e6, 1e6, 1e6))
 	var out := root.get_texture().get_image()
 	out.convert(Image.FORMAT_RGB8)
 	return out
@@ -126,8 +126,9 @@ func play() -> void:
 				else:
 					tall = minf(tall, part)
 				break
-	ok("behind a yard %.0f%% of the leader is seen at the least" % (low * 100), low > 0.75)
-	ok("behind ruins, tents and heaps %.0f%%" % (tall * 100), tall > 0.75)
+	ok("nothing moves while they are counted: %d dots" % moved, moved == 0)
+	ok("behind a yard %.1f%% of the leader is seen at the least" % (low * 100), low > 0.9)
+	ok("behind ruins, tents and heaps %.1f%%" % (tall * 100), tall > 0.9)
 
 
 func yard(homes: Array, nth_: int) -> Vector2:
@@ -138,20 +139,32 @@ func yard(homes: Array, nth_: int) -> Vector2:
 	return Vector2(out[nth_].x, out[nth_].y)
 
 
-# What share of the leader's own dots is seen beside what stands before them. (All stands still for it: Animations off.)
+# What share of the leader's own dots (body and weapon; not the ring, nor the shadow on the ground) is seen beside what
+# stands before them. All four pictures are of one moment, and of one pose each time: a flame that flickers or grass
+# that sways between two of them would count as the leader too.
 func clear() -> float:
 	var f: Node3D = view.fighters
+	var who: Fighter = f.get_children().filter(func(n: Node) -> bool: return n is Fighter and not n.monster and n.visible)[0]
+	await rest(0.5)  # (until the light and the camera have settled)
+	g.process_mode = Node.PROCESS_MODE_DISABLED
+	Engine.time_scale = 0.0
 	f._circle.visible = false
-	Fray.moves = false
-	await process_frame
-	await process_frame
+	who._figure.pace("idle", true)
+	who._figure.move(0.5)
+	who._figure.rotation.y = 0
+	view.light.shadows = false
+	await picture()  # (the first after a while undrawn still settles)
 	var with_all: Image = await picture()
-	f.visible = false
+	var again: Image = await picture()
+	moved = maxi(moved, apart(with_all, again))
+	who.visible = false
 	var none: Image = await picture()
 	view.goblins.visible = false
 	var bare: Image = await picture()
-	f.visible = true
+	who.visible = true
 	var alone: Image = await picture()
 	view.goblins.visible = true
-	Fray.moves = true
+	view.light.shadows = true
+	Engine.time_scale = 1.0
+	g.process_mode = Node.PROCESS_MODE_INHERIT
 	return float(apart(with_all, none)) / maxi(1, apart(alone, bare))
