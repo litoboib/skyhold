@@ -64,6 +64,33 @@ func play() -> void:
 		if id == "a:bolt" or not Effects.table()[id].has("flight") or not Effects.table()[id].has("hit"):
 			odd.append(who)
 	ok("every caster has a shot of their own (%s)" % [odd], odd.is_empty())
+	# While a monster is after them they stand on their guard, and turn to it; and no longer than that.
+	place(foes, u)
+	foes[0].aggro = true
+	# (whom they struck before is forgotten by then)
+	for i in 240:
+		quiet()
+		foes[0].aggro = true
+		await process_frame
+	var mine: Fighter = body(u)
+	var feet: Array[Vector3] = mine._figure.toes()
+	ok("on their guard, feet apart: %.2f m (%.2f)" % [feet[0].distance_to(feet[1]), mine._ready_k], mine._ready_k == 1 and feet[0].distance_to(feet[1]) > 0.35)
+	var after: Array = R.gobs.filter(func(o: RefCounted) -> bool: return not o.dead and o.aggro)
+	after.sort_custom(func(a: RefCounted, b: RefCounted) -> bool: return Vector2(a.x - u.x, a.y - u.y).length() < Vector2(b.x - u.x, b.y - u.y).length())
+	var off := absf(angle_difference(mine._figure.rotation.y, atan2(after[0].x - u.x, after[0].y - u.y)))
+	ok("and turned to the monster nearest to them (%.2f off, of %d)" % [off, after.size()], off < 0.15)
+	ok("their feet are on the ground (%.3f, %.3f)" % [feet[0].y, feet[1].y], minf(feet[0].y, feet[1].y) > -0.03 and maxf(feet[0].y, feet[1].y) < 0.12)
+	var was: Array = R.gobs.map(func(o: RefCounted) -> bool: return o.aggro)
+	for o: RefCounted in R.gobs:
+		o.aggro = false
+	for i in 40:
+		quiet()
+		for o: RefCounted in R.gobs:
+			o.aggro = false
+		await process_frame
+	ok("nobody after them: they stand at ease", mine._ready_k == 0 and mine._figure._braced == 0)
+	for i in was.size():
+		R.gobs[i].aggro = was[i]
 	# What is gathered sparkles in their hands, once.
 	view.effects.alive.clear()
 	view.over.loot.drop({x = u.x, y = u.y}, 5.0)
