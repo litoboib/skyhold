@@ -309,6 +309,10 @@ func leave_it(how: String) -> void:
 	# (Half the time it stays closed for a while: up to two days and nights of the town, 2.5 minutes an hour.)
 	var closed := dice.randi_range(1, 48) if dice.randf() < 0.5 else 0
 	var walking: bool = running and g.F.R.road != null
+	# (Who has fallen on the way is buried as the game opens again.)
+	var fell: Array = g.F.R.units.filter(func(u: RefCounted) -> bool: return u.dead).map(func(u: RefCounted) -> String: return u.name) if walking else []
+	if asked.has("log") and walking:
+		print("          on the road: ", g.F.R.units.map(func(u: RefCounted) -> String: return "%s %d%s" % [u.name, u.hp, " fell" if u.dead else ""]))
 	var dead_then: Array = S().get("fallen", []).map(func(f: Dictionary) -> String: return f.n)
 	if closed:
 		said_so("closed on the road" if walking else "closed a while", "it stays closed for %d hours" % closed)
@@ -316,7 +320,7 @@ func leave_it(how: String) -> void:
 		went += closed
 	await reopen()
 	if walking and how == "put away":
-		for n: String in before:
+		for n: String in before.keys().filter(func(x: String) -> bool: return not fell.has(x)):
 			ok("%s, alive on the road as the game was closed for %d hours, still lives" % [n, closed], dead_then.has(n) or g.St.all_c().any(func(c: Dictionary) -> bool: return c.name == n))
 	if how == "put away":
 		if not running and not closed:
