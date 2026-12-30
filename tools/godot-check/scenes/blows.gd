@@ -47,6 +47,7 @@ func play() -> void:
 	await flinches(foes[0], u)
 	await gathering(foes[0], u)
 	strikers(foes[0], u)
+	await sips(u)
 	picture_table()
 	crowd(u)
 	# Two at once, one from near and one from afar, and one of them kills.
@@ -211,6 +212,49 @@ func strikers(foe: RefCounted, u: RefCounted) -> void:
 	m.lgAt = was[1]
 	m.lgA = was[2]
 	ok("each monster's ordinary blow: %s, the way it struck" % [seen], ahead and seen == ["g:claw", "g:cleave", "g:cleave", "g:fist"])
+
+
+# Every potion is drunk: the other hand goes to the mouth, the bottle is there, and what it does is a light of its own.
+func sips(u: RefCounted) -> void:
+	const Orders := preload("res://rules/battle/raidorders.gd")
+	place([], u)
+	var had: Variant = u.c.inv[0]
+	var most := [u.max, u.hp, u.mp]
+	var wrong := []
+	var pictures := []
+	for id: String in ["potionS", "potion", "potionL", "tonicS", "tonic", "tonicL", "stoneskin"]:
+		await still_now()
+		u.hp = u.max * 0.5
+		u.mp = 0.0
+		u.bagCd = 0.0
+		u.tagT = 0.0
+		u.c.inv[0] = {k = id, q = 2.0}
+		var said: Variant = Orders.raid_use_item(u, 0)
+		for i in 18:
+			quiet()
+			await process_frame
+		var its: Array = view.effects.alive.filter(func(b: Effects.Bit) -> bool: return b.of == "p:" + id)
+		var bottle: Array = its.filter(func(b: Effects.Bit) -> bool: return b.line.picture == "bottle")
+		var far := hand_from_head(u)
+		pictures.append(its.size())
+		if said or bottle.size() != 1 or far > 0.4:
+			wrong.append([id, said, bottle.size(), far])
+	u.c.inv[0] = had
+	u.hp = most[1]
+	u.mp = most[2]
+	u.tagT = 0.0
+	ok("all that is drunk is seen to be drunk, a larger one more so: %s pictures %s" % [pictures, wrong], wrong.is_empty() and pictures[0] < pictures[1] and pictures[1] < pictures[2] and pictures[3] < pictures[4] and pictures[4] < pictures[5])
+
+
+# How far the left hand is from the head, in metres.
+func hand_from_head(b: RefCounted) -> float:
+	var sk: Skeleton3D = body(b)._figure.bones
+	var at := {}
+	for i in sk.get_bone_count():
+		var called := sk.get_bone_name(i).to_lower().trim_prefix("mixamorig_").trim_prefix("mixamorig:")
+		if called in ["head", "lefthand", "hand_l", "hand.l"]:
+			at["head" if called == "head" else "hand"] = sk.global_transform * sk.get_bone_global_pose(i).origin
+	return at.head.distance_to(at.hand) if at.size() == 2 else INF
 
 
 func low_one(b: RefCounted) -> String:

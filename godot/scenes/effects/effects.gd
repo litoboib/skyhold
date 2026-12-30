@@ -295,6 +295,8 @@ func _bit(l: Dictionary, i: int, at: Vector2, to: Vector2, reach: float, who: Va
 	match l.get("turn", ""):
 		"way":
 			b.turn += toward
+		"sip":  # (from the mouth of who drinks, its bottom up)
+			b.turn += atan2(sin(toward) * 0.5 - 0.6, cos(toward))
 		"out":
 			b.turn += a
 		"any":
@@ -360,7 +362,7 @@ func look() -> Array[Array]:
 		# (the slash's own mark says which way it goes)
 		if skill != "c:sweep":
 			var at := Vector2(u.x, u.y)
-			var way: Variant = SkillMoves.toward(u, skill)
+			var way: Variant = SkillMoves.toward(u, skill) if not skill.begins_with("p:") else _battle.fighters.left_of(u)
 			play(skill, "cast", at, at + Vector2.from_angle(way if way != null else Fray.num(u, "face")) * 20, 0, u)
 	return out
 
@@ -408,6 +410,9 @@ func _new(f: Dictionary) -> void:
 			return
 		"bolt":
 			moment = "flight"
+			if _just("p:firebomb", 0.1, u):  # (a flask thrown: it bursts where it lands)
+				f.own = play("p:firebomb", "flight", at, to, 0, u, "", Fx.FLIES)
+				return
 			if f.get("col") in SPELLS:
 				id = _just("m:", 0.2)
 			if not id:
@@ -432,6 +437,11 @@ func _new(f: Dictionary) -> void:
 			moment = "flight"
 			id = _just("h:", 5, _healer)
 		"heal":
+			# (What a potion gives has a light of its own.)
+			if _just("p:", 0.1, _near(Fray.R.units, at)):
+				f.own = true
+				f.shines = "#ff7a5a"
+				return
 			id = _just("h:", 5, _healer) if _healer else ""
 			u = _near(Fray.R.units, at)
 		"puff":
@@ -445,6 +455,9 @@ func _new(f: Dictionary) -> void:
 				return
 			elif GroundMarks.CAST.has(f.get("as")):
 				_mark(f, "s:" + f["as"], at, to)
+				return
+			elif f.get("col") == "#ff7b22" and _just("p:firebomb", 0.1):
+				f.own = _after(Fx.FLIES, play.bind("p:firebomb", "hit", at, Vector2.INF, f.r))
 				return
 			elif f.get("col") == "#8fd8ff":
 				id = "b:bubble"

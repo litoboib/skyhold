@@ -3,6 +3,7 @@
 // What is filled in stays as it is. After a new skill in js/:   node tools/godot-check/scenes/effectlist.mjs
 import fs from 'node:fs';
 import { SKILLS, HEAL_SKILLS, DPS_SKILLS, MAGE_SPELLS, TANK_SKILLS } from '../../../js/skills.js';
+import { CONSUMABLE } from '../../../js/gear.js';
 import { t } from '../../../js/text.js';
 const file = new URL('../../../godot/scenes/effects/effects.json', import.meta.url),
   had = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {},
@@ -21,6 +22,7 @@ const file = new URL('../../../godot/scenes/effects/effects.json', import.meta.u
     ...Object.values(SKILLS)
       .flat()
       .map(n => ['s:' + n, n]),
+    ...Object.entries(CONSUMABLE).map(([id, k]) => ['p:' + id, k.n]),
     ['h:prayer', 'A healer prays: for as long as it takes'],
     ['a:bolt', "A mage's or healer's ordinary shot"],
     ['a:arrow', "An archer's ordinary shot"],

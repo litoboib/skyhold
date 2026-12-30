@@ -532,6 +532,21 @@ def splash(x, y):
     return np.maximum(l, pool) * (0.6 + 0.4 * cloud(x * 4 + 5, y * 4 + 5, 92)), unit(np.maximum(l, pool) * 0.9)
 
 
+def bottle(x, y):
+    """A small bottle being emptied: its bottom up, its neck down, the light in what is still in it. (Twice as high as wide.)"""
+    y = y * 2
+    belly = np.maximum(np.abs(x) - 0.5, np.abs(y - 0.7) - 0.75)
+    round_ = hyp(np.maximum(np.abs(x) - 0.5, 0), np.maximum(np.abs(y - 0.7) - 0.75, 0)) - 0.36
+    neck = np.maximum(np.abs(x) - 0.3, np.abs(y + 0.8) - 0.6)
+    lip = np.maximum(np.abs(x) - 0.46, np.abs(y + 1.35) - 0.16)
+    d = np.minimum(np.minimum(np.where(belly < 0, belly - 0.36, round_), neck), lip)
+    glass = soft(0.05, -0.05, d)
+    rim = exp(-(((d + 0.1) / 0.09) ** 2))
+    wet = soft(0.95, 0.75, y) * soft(-0.1, -0.24, d)
+    shine_ = soft(0.2, 0.05, hyp((x + 0.36) * 1.6, y - 0.75))
+    return glass * (0.28 + 0.5 * rim + 0.45 * wet) + shine_, glass
+
+
 # Where each stands: name, how wide and high, its pictures (more than one: beside each other, played in turn).
 ALL = [
     ('shock', 256, 256, [shock]), ('crescent', 256, 256, [crescent]), ('crack', 256, 256, [crack]), ('scorch', 256, 256, [scorch]),
@@ -542,6 +557,7 @@ ALL = [
     ('fire', 128, 192, [fire(i) for i in range(8)]), ('smoke', 128, 128, [smoke(i) for i in range(4)]), ('orb', 192, 192, [orb]), ('shield', 160, 192, [shield]), ('splash', 128, 128, [splash]),
     ('bolt', 256, 64, [bolt(i) for i in range(4)]), ('streak', 128, 32, [streak]), ('cut', 256, 64, [cut]),
     ('arrow', 256, 32, [arrow]), ('glow', 96, 96, [glow]), ('spark', 96, 96, [star]), ('leaf', 48, 48, [leaf]), ('ember', 32, 32, [ember]), ('bone', 64, 64, [bone]),
+    ('bottle', 48, 96, [bottle]),
 ]
 
 

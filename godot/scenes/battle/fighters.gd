@@ -49,6 +49,12 @@ func body(o: Dictionary) -> Fighter:
 	return _all.get(Fray.id(o))
 
 
+## Toward the left hand of champion u and a little ahead, as they stand there now (in the rules' angles).
+func left_of(u: Dictionary) -> float:
+	var f: Fighter = _all.get(Fray.id(u))
+	return (PI / 2 - f._figure.rotation.y if f and f._figure else Fray.num(u, "face")) - PI * 0.3
+
+
 ## Where the far end of what this champion holds is now (Vector3.INF: they are not there to be seen).
 func tip(who: Dictionary) -> Vector3:
 	var f: Fighter = _all.get(Fray.id(who))

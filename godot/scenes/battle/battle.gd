@@ -291,7 +291,7 @@ func _light(at: Vector3) -> void:
 			p = Vector2(f.x2, f.y2)
 		elif f.k == "bolt":
 			p = p.lerp(Vector2(f.x2, f.y2), Overlay._flown(f))
-		var hue := Pen.hue(f.get("col") if f.get("col") else "#9ab8ff") if f.k == "bolt" else Pen.hue("#7dffa8")
+		var hue := Pen.hue(f.get("col") if f.get("col") else "#9ab8ff") if f.k == "bolt" else Pen.hue(f.get("shines", "#7dffa8"))
 		var much: float = 5.0 if f.k == "bolt" else (minf(5, f.t * 10) if Fray.moves else 0.0)
 		light.lamp(n, Vector3(p.x * Fray.S, 0.8, p.y * Fray.S), 4, Paint.light(hue, much), 1.6)
 		n += 1
