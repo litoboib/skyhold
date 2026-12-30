@@ -8,6 +8,7 @@
 extends "../ui/real/battles.gd"
 
 const Raid := preload("res://rules/battle/raidmove.gd")
+const DelveWalk := preload("res://rules/battle/delvewalk.gd")
 const ACROSS := 28
 const DOWN := 20
 
@@ -129,7 +130,10 @@ func play() -> void:
 			await look("quality " + Quality._set)
 		if i % 2 == 0:
 			await look("%s at %.1f s" % [now if now else "between", gone])
-		if seen.has("stuck") and gone > 10 and troll.hp > troll.max * 0.45:
+		# (Until he has thrown his sack, somebody stands where he can: far off, and in his sight.)
+		if seen.has("stuck") and not seen.has("sack") and not troll.windup:
+			stand_off(R.units[2], troll)
+		if seen.has("stuck") and (seen.has("sack") and gone > 10 or gone > 25) and troll.hp > troll.max * 0.45:
 			troll.hp = troll.max * 0.45
 		# The first charge ends at the edge of the town.
 		if troll.charge and not seen.has("dazed") and not troll.dead:
@@ -155,6 +159,19 @@ func play() -> void:
 	ok("the camera always stood somewhere", lost == 0)
 	var late := shaders().keys().filter(func(k: String) -> bool: return not made.has(k))
 	ok("no shader was first made in the fight: %s" % [late], late.is_empty())
+
+
+## Puts u about 150 from him, on open ground that he sees. (They stay where they are if they stand well already.)
+func stand_off(u: RefCounted, troll: RefCounted) -> void:
+	var off := Vector2(u.x - troll.x, u.y - troll.y).length()
+	if off > 115 and off < 250 and DelveWalk.d_clear(troll, u):
+		return
+	for i in 24:
+		var at := Vector2(troll.x, troll.y) + Vector2.from_angle(i * TAU / 24) * 150
+		if at.x > 30 and at.y > 30 and at.x < g.F.R.w - 30 and at.y < g.F.R.h - 30 and DelveWalk.d_walk(at.x, at.y, true) and DelveWalk.d_clear(troll, {x = at.x, y = at.y}):
+			u.x = at.x
+			u.y = at.y
+			return
 
 
 func thumb() -> Vector2:
