@@ -14,7 +14,7 @@ const BY := 330.0  # so near a lookout stands a goblin of its band
 const FARM := 450.0  # and so far from the farmhouse it stays: there is no time to spare
 const BARE := 34.0  # so far from the next thing no spot of a closed square may be
 const DRAWS := 52  # the goblin town at High, 844x390 (28 December 2026)
-const CORNERS := 132072
+const CORNERS := 120719  # (30 December 2026: 107,265 at 844x390, crowds with nobody in view no longer counted)
 
 
 func play() -> void:
