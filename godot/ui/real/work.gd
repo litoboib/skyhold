@@ -208,7 +208,7 @@ static func enchanting(p: Dictionary, ws: Array) -> Array:
 		var with_rune: Dictionary = it.duplicate()
 		with_rune.r = Ui.erune
 		parts.append(C.words("%s<br>%s %s · %s" % [Inv.rune_txt(with_rune), t("ench.cost"), price(cost, cost.keys()), t("ench.chance", {p = J.rounded(Town.ench_chance(ws, Ui.erune) * 100)})], true))
-		parts.append(C.go([C.tap(t("ench.go"), "ea", {k = "go"}, not St.afford(cost))]))
+		parts.append(C.go([C.tap(t("ench.go"), "ea", {k = "go"}, not St.afford(cost) or it.get("r") == Ui.erune)]))
 	out.append(C.box(parts))
 	return out
 
