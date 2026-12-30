@@ -14,7 +14,8 @@ effect in `effects.json`.
    - `flight`: on the way to the target (for skills that fly or shine across)
    - `hit`: where it lands
    - `stays`: on the ground for as long as the skill works there (burning ground, a snare, a banner)
-   - `worn`: on a champion for as long as it works on them (Shield Bubble, Grit, Vigor)
+   - `worn`: on a champion for as long as it works on them (Shield Bubble, Grit, Vigor). Also what gathers round a
+     healer who prays (`h:prayer`), a shaman who chants (`g:chanting`) and a boss about to strike (`g:gather`)
    - `wide`: once in the middle, for a skill that reaches the whole party
    - `friend`: at each companion it helps
    - `puff`: where a champion vanishes or appears

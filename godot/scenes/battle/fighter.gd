@@ -45,6 +45,9 @@ var _dead_for := 0.0  # seconds since it fell
 var _seen_up := false  # they have seen it alive
 var _melted := 0.0
 var _reeled := false
+var _flinched := false
+var _falls := ""  # how it falls (Falls.how())
+var _fallen := false  # and whether it has come down
 var _parts: Array[MeshInstance3D] = []  # all it is made of (found as it first falls apart)
 var _recline := -1.0
 var _sat := 0.0
@@ -129,6 +132,8 @@ func _monster() -> void:
 			_battle.thing(a.mesh, paint, hand, _figure.lies(a))
 			_figure.wears(paint)
 			hand.visible = not a.horn
+			if not a.horn:
+				_figure.ends_at(a.hand, a.mesh, _figure.lies(a))
 			_horn.append([hand, a.horn])
 		if kind.get("trick") == "shield":
 			_board()
@@ -276,13 +281,16 @@ func step(dt: float, gone: float) -> void:
 	if _crown:
 		_crown.visible = not _down
 	_act(moved, gone)
+	_flinch()
 	if _shield and _pack:
 		_brace(gone)
-	if monster and _down and settled and _figure.done():
+	if monster and _down and settled and (_figure.done() or _falls and _dead_for > Falls.lasts(_falls) + 0.1):
 		_still = true
 	if monster:
 		_reel()
+		_topple()
 	else:
+		_go_down(gone)
 		_bow()
 		_skill()
 		_sweep()
@@ -318,7 +326,12 @@ func _brace(gone: float) -> void:
 	# (Fallen, it comes to lie flat under that hand.)
 	_flat = move_toward(_flat, 1, gone * 1.2) if _down and Fray.moves else (1.0 if _down else 0.0)
 	if _flat:
-		var ground := Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3(hand.origin.x, 0.05, hand.origin.z))
+		var into := _lean.transform * _figure.transform
+		var spot := into * hand.origin
+		# (thrown over, it lands beside its bearer)
+		var a := Fray.num(o, "kbA")
+		spot += Vector3(-sin(a), 0, cos(a)) * (0.75 if _falls else 0.0)
+		var ground := into.affine_inverse() * Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3(spot.x, 0.05, spot.z))
 		_shield.transform = _shield.transform.interpolate_with(ground, smoothstep(0, 1, _flat))
 
 
@@ -376,10 +389,63 @@ func _fall_apart(gone: float) -> void:
 	var was := _dead_for
 	_dead_for += maxf(gone, 1e-4)
 	if was < a[0] and _dead_for >= a[0]:
-		_battle.effects.play("g:gone-boss" if Fray.yes(o.get("boss")) else "g:gone", "hit", Vector2(o.x, o.y))
+		_battle.effects.play("g:gone-boss" if Fray.yes(o.get("boss")) else "g:gone", "hit", _lies_at())
 	var to := Fray.unit((_dead_for - a[0]) / a[1])
 	if to:
 		_melt(to if Fray.moves else 1.0)
+
+
+# Where the middle of it lies, once it has fallen.
+func _lies_at() -> Vector2:
+	return Vector2(o.x, o.y) + _battle.fx.offset(o) + Vector2.from_angle(Fray.num(o, "kbA")) * (0.55 / Fray.S if _falls else 0.0)
+
+
+# A champion sinks to the ground as their clip has it; what is seen as they lie there.
+func _go_down(gone: float) -> void:
+	_dead_for = _dead_for + gone if _down else 0.0
+	if not _down:
+		_seen_up = true
+		_fallen = false
+	elif not _fallen and _seen_up and Fray.moves and _dead_for >= (Falls.HERO.own if _figure.grounded else Falls.HERO.usual):
+		_fallen = true
+		_battle.effects.play("a:fall", "hit", Vector2(o.x, o.y), Vector2.INF, 0.0, o)
+
+
+# It goes over the way the blow went (Falls); all of them raise some dust as they come down.
+func _topple() -> void:
+	if not _down:
+		if _fallen or _falls:
+			_lean.transform = Transform3D.IDENTITY
+		_fallen = false
+		_falls = ""
+		return
+	if not _seen_up or not Fray.moves:
+		return
+	var way := _battle.fx.fatal(o)
+	if _falls:
+		var its := Falls.at(_falls, _dead_for, 1.0 if int(o.get("vid", 0)) % 2 else -1.0)
+		var tall := _figure.tall_now()
+		var over := Vector3(sin(way.a), 0, -cos(way.a))
+		_lean.basis = Basis(over, its.tip) * Basis(Vector3.UP, its.turn)
+		_lean.position = Vector3.UP * (its.up + Falls.THICK * tall * sin(its.tip))
+		var into := _lean.transform * _figure.transform
+		var on := Vector3(cos(way.a), 0, sin(way.a))
+		for side: Array in [["main", -1.0], ["off", 1.0]]:
+			if side[0] == "off" and _shield:
+				continue
+			# (flung up as it goes; then on the ground beside it, however it has been turned)
+			var flung: Vector3 = into * (Falls.FLUNG * Vector3(side[1], 1, 1) * tall / 1.3)
+			var beside := signf((into.basis * Vector3(side[1], 0, 0)).dot(over))
+			var lies := (on * Falls.LIES.y + over * Falls.LIES.x * beside + Vector3.UP * Falls.LIES.z) * tall / 1.3
+			var spot := flung.lerp(lies, its.lie)
+			spot.y = maxf(spot.y, Falls.LIES.z)
+			_figure.reach(side[0], into.affine_inverse() * spot, lerpf(0.85, 1, its.lie) * its.arms)
+	if not _fallen and _dead_for >= (Falls.THROWN[_falls].tip if _falls else Falls.lands(_pack)):
+		_fallen = true
+		var big: bool = Fray.yes(o.get("boss")) or _pack == "goblin-knight"
+		_battle.effects.play("g:fall-big" if big else "g:fall", "hit", _lies_at())
+		if Fray.yes(o.get("boss")):
+			_battle.fx.shake(3)
 
 
 func _melt(to: float) -> void:
@@ -462,6 +528,7 @@ func _act(moved: float, gone: float) -> void:
 	var from := 0.0
 	if _down:
 		want = "death"
+		speed = Falls.HERO.pace if not monster and _figure.grounded else 1.0
 	elif o.get("lgAt") != null and (_struck == null or o.lgAt != _struck):
 		_catch_up()
 		_struck = o.lgAt
@@ -526,6 +593,11 @@ func _act_own(want: String, moved: float, gone: float) -> void:
 		var v := minf(moved * Fray.S / gone, 2.3 * 1.5)
 		_speed = _speed + (v - _speed) * minf(1, gone / GAIT.smooth) if _speed else v
 	var move := OwnMoves.now(o, _pack, want, _speed, _blow)
+	if want == "death" and _seen_up and Fray.moves:
+		if not _falls and _now != "death":
+			_falls = Falls.how(o, _pack, _battle.fx.fatal(o).heavy)
+		if _falls:
+			move = {what = "death", at = Falls.LIMP}
 	if move.what != _now:
 		_catch_up()
 	if move.what != "walk" and move.what != "run":
@@ -630,7 +702,20 @@ func _reel() -> void:
 	_reeled = k > 0
 	var a := Fray.num(o, "kbA")
 	var much := Sweep.REEL * k * (0.4 if Fray.yes(o.get("boss")) else 1.0)
-	_lean.basis = Basis(Vector3(sin(a), 0, -cos(a)), -much) * Basis.from_scale(Vector3.ONE * (_size if _beast else 1.0))
+	_lean.basis = Basis(Vector3(sin(a), 0, -cos(a)), much) * Basis.from_scale(Vector3.ONE * (_size if _beast else 1.0))
+
+
+# Struck, they flinch: over whatever they do, and under what their arms are at (a skill, a slash, a shield held up). A boss
+# hardly does, and not at all while about to strike.
+func _flinch() -> void:
+	var k := 0.0 if _down else _battle.fx.flinch(o)
+	if k and Fray.yes(o.get("boss")):
+		k = 0.0 if o.get("windup") or o.get("cast") or o.get("charge") or o.get("aim") else k * 0.45
+	if not k and not _flinched:
+		return
+	_flinched = k != 0
+	var a := _battle.fx.flinch_way(o) if k else 0.0
+	_figure.flinch(Vector3(cos(a), 0, sin(a)).rotated(Vector3.UP, -_figure.rotation.y), k)
 
 
 ## A shape of one colour: 1 black, 2 white, 0 themself again.

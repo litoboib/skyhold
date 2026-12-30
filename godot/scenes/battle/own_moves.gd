@@ -13,7 +13,7 @@ const MOVES := {
 	"goblin-powder": {walk = 0.8, run = 2.3, blow = {from = 0.36, pace = 1.4, time = 0.5}, fall = {from = 1.0, pace = 1.6}, crouch = 1.3},
 	"goblin-shaman": {walk = 0.8, run = 2.3, blow = {from = 0.82, pace = 1.3, time = 0.5}, fall = {from = 1.0, pace = 1.6}, chant = [0.4, 1.3, 2.4]},
 	"goblin-knight": {walk = 0.9, run = 2.6, blow = {from = 0.34, pace = 1.35, time = 0.5}, fall = {from = 1.0, pace = 1.6}},
-	"goblin-warchief": {walk = 1.3, run = 3.7, blow = {from = 0.86, pace = 1.65, time = 0.6}, fall = {from = 1.0, pace = 1.6}},
+	"goblin-warchief": {walk = 1.3, run = 3.7, blow = {from = 0.86, pace = 1.65, time = 0.6}, fall = {from = 0.25, pace = 1.5}},
 }
 const RUNS := 1.5  ## from this many times its walk it runs
 const LEAN := {dazed = -0.16, pace = 9.0}

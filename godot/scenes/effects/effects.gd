@@ -28,6 +28,8 @@ const MARKS := {
 const PUFFS := ["d:vanish", "d:shadowstep", "d:clone"]  ## what leaves a puff of its own
 ## What a champion wears while something works on them: the skill, by the rules' word for how much is left.
 const WORN := {bubT = "b:bubble", grit = "d:grit", sh = "s:Vigor"}
+## What gathers round whoever is still at it: a healer who prays, a shaman who chants, a boss about to strike.
+const GATHERS := ["h:prayer", "g:chanting", "g:gather"]
 
 
 ## One small picture in the air.
@@ -303,6 +305,8 @@ func _bit(l: Dictionary, i: int, at: Vector2, to: Vector2, reach: float, who: Va
 		b.ends = Color(Pen.hue(l.till), b.hue.a)
 	b.frame = i + (randi() % 8 if b.plays else 0)
 	b.who = who if l.get("follows") else null
+	if l.get("springs"):
+		b.from.y = up.y
 	if b.who:
 		b.from -= Vector3(who.x, 0, who.y) * Fray.S
 	return b
@@ -497,7 +501,7 @@ func _lasting() -> void:
 		_laid.clear()
 	for key: String in _wears.keys():
 		var w: Dictionary = _wears[key]
-		if w.who.dead or Fray.num(w.who, w.word) <= 0:
+		if w.who.dead or (gathers(w.who) != w.word if w.word in GATHERS else Fray.num(w.who, w.word) <= 0):
 			for b: Bit in w.bits:
 				b.life = minf(b.life, b.age + 0.3)
 				b.bed = {}
@@ -506,15 +510,37 @@ func _lasting() -> void:
 		if u.dead:
 			continue
 		for word: String in WORN:
-			var key := "%d %s" % [Fray.id(u), word]
-			if Fray.num(u, word) > 0 and not _wears.has(key):
-				var all: Variant = lines(WORN[word], "worn")
-				var bits: Array = []
-				_of = WORN[word]
-				_moment = "worn"
-				for l: Dictionary in all if all else []:
-					bits += _sow(l, Vector2(u.x, u.y), Vector2.INF, 0, u, "", 1e6, true)
-				_wears[key] = {who = u, word = word, bits = bits}
+			if Fray.num(u, word) > 0:
+				_wear(u, word, WORN[word])
+		var id := gathers(u)
+		if id:
+			_wear(u, id, id)
+	for g in Fray.up:
+		var id := gathers(g)
+		if id:
+			_wear(g, id, id)
+
+
+func _wear(who: Dictionary, word: String, id: String) -> void:
+	var key := "%d %s" % [Fray.id(who), word]
+	if _wears.has(key):
+		return
+	var all: Variant = lines(id, "worn")
+	var bits: Array = []
+	_of = id
+	_moment = "worn"
+	for l: Dictionary in all if all else []:
+		bits += _sow(l, Vector2(who.x, who.y), Vector2.INF, 0, who, "", 1e6, true)
+	_wears[key] = {who = who, word = word, bits = bits}
+
+
+## Which of GATHERS there is round o now, or "".
+static func gathers(o: Dictionary) -> String:
+	if o.has("boss"):
+		if Fray.yes(o.boss):
+			return "g:gather" if o.get("windup") else ""
+		return "g:chanting" if o.get("cast") else ""
+	return "h:prayer" if o.get("cast") and o.get("beh") == "healer" else ""
 
 
 ## Whether what champion u wears for this word of the rules is drawn here (and so not on the floor).

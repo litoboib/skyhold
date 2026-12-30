@@ -36,6 +36,8 @@ func play() -> void:
 	var bare := Effects.table().keys().filter(func(id: String) -> bool:
 		return not id[0] in ["a", "g", "h"] and not SkillMoves.MOVES.has(id) and not id in ["c:sweep", "k:bash", "d:bleed", "d:finish", "d:whirl", "d:charge"])
 	ok("no skill without a move (%s)" % [bare], bare.is_empty() and SkillMoves.MOVES.values().all(func(m: Array) -> bool: return SkillMoves.POSES.has(m[0])))
+	await flinches(foes[0], u)
+	await gathering(foes[0], u)
 	picture_table()
 	crowd(u)
 	# Two at once, one from near and one from afar, and one of them kills.
@@ -55,6 +57,8 @@ func play() -> void:
 			up = body(foes[1])._now != "death" or view.fx.flash(o1) > 0.5 or view.fx._blows[o1.vid].has("fell")
 	ok("struck dead: dead for the rules at once, seen to fall %d pictures later, thrown back" % fell, foes[1].dead and fell in range(5, 11) and up)
 	ok("two at once: both landed, nothing is left waiting", view.fx._coming.is_empty() and view.fx._told.is_empty())
+	# (Not the one the rest of this is tried on.)
+	await falls(foes[2], foes[3], u)
 	# A blow by somebody who is gone before it lands.
 	place(foes, u)
 	await still_now()
@@ -87,6 +91,128 @@ func play() -> void:
 	R.over = true
 	await rest(1.5)
 	ok("the last blow: it fell, and nothing hangs", foes[0].dead and view.fx.down(o0) and view.fx._coming.is_empty() and view.fx.flash(o0) == 0 and view.fx.offset(g.fights.mirror.of(u)) == Vector2.ZERO)
+
+
+# How far the head lies from the hips along the way of a blow, in metres.
+func leans(b: RefCounted, by: RefCounted) -> float:
+	var sk: Skeleton3D = body(b)._figure.bones
+	var spots := {}
+	for i in sk.get_bone_count():
+		for part: String in ["Head", "Hips", "pelvis"]:
+			if sk.get_bone_name(i).ends_with(part) and not spots.has(part):
+				spots[part] = sk.global_transform * sk.get_bone_global_pose(i).origin
+	var d: Vector3 = spots.Head - spots.get("Hips", spots.get("pelvis"))
+	return Vector2(d.x, d.z).dot(Vector2(b.x - by.x, b.y - by.y).normalized())
+
+
+# Whoever is struck flinches, away from it; more at a heavy blow, now and then under many; it stops nothing, and is over soon.
+func flinches(o: RefCounted, u: RefCounted) -> void:
+	place([o], u)
+	var far := {}
+	for who: Array in [["a light one", o, u, false], ["a heavy one", o, u, true], ["a champion", u, o, false]]:
+		await still_now()
+		var m: Dictionary = g.fights.mirror.of(who[1])
+		var was := leans(who[1], who[2])
+		var most := 0.0
+		view.fx._told.append({o = m, by = null, big = who[3], a = atan2(who[1].y - who[2].y, who[1].x - who[2].x), hp = m.hp, sparks = [], glint = {}, x = m.x, y = m.y})
+		for i in 45:
+			quiet()
+			await process_frame
+			most = maxf(most, leans(who[1], who[2]) - was)
+		far[who[0]] = snappedf(most, 0.01)
+		ok("  %s: over, nothing stays bent" % who[0], view.fx.flinch(m) == 0 and body(who[1])._figure._bent.is_empty())
+	ok("whoever is struck flinches away from it, more at a heavy blow (%s m)" % far, far["a light one"] > 0.05 and far["a heavy one"] > far["a light one"] * 1.3 and far["a champion"] > 0.08)
+	# Ten blows a second for two seconds, in the middle of a blow of their own.
+	await still_now()
+	var mu: Dictionary = g.fights.mirror.of(u)
+	Hits.raid_strike(u, o)
+	var began := 0
+	var last := 0.0
+	var own := true
+	for i in 120:
+		if i % 6 == 0:
+			view.fx._told.append({o = mu, by = null, big = false, a = 0.0, hp = mu.hp, sparks = [], glint = {}, x = mu.x, y = mu.y})
+		quiet()
+		await process_frame
+		own = own and (i > 10 or body(u)._now == "attack")
+		var at: float = view.fx._flinches.get(mu.vid, {}).get("at", 0.0)
+		began += int(at != last)
+		last = at
+	ok("under ten blows a second they flinch %d times in two seconds, and their own blow goes on" % began, began in [2, 3] and own)
+	g.Prefs.put("anim", false)
+	view.fx._told.append({o = mu, by = null, big = true, a = 0.0, hp = mu.hp, sparks = [], glint = {}, x = mu.x, y = mu.y})
+	await process_frame
+	await process_frame
+	ok("Animations off: nobody flinches", view.fx.flinch(mu) == 0 and body(u)._figure._bent.is_empty())
+	g.Prefs.put("anim", true)
+
+
+# How high the highest and the lowest bone of somebody are, in metres.
+func heights(b: RefCounted) -> Vector2:
+	var sk: Skeleton3D = body(b)._figure.bones
+	var out := Vector2(-9, 9)
+	for i in sk.get_bone_count():
+		var y: float = (sk.global_transform * sk.get_bone_global_pose(i).origin).y
+		out = Vector2(maxf(out.x, y), minf(out.y, y))
+	return out
+
+
+# What gathers round whoever is still at something (a chant, a boss's blow) is there as long as that lasts, and no longer.
+func gathering(o: RefCounted, u: RefCounted) -> void:
+	for what: Array in [["g:chanting", false], ["g:gather", true]]:
+		place([o], u)
+		await still_now()
+		var was: Variant = o.boss
+		o.boss = what[1]
+		var its := {from = R.t, end = R.t + 0.8, x = u.x, y = u.y, radius = 30.0, target = u}
+		if what[1]:
+			o.windup = its
+		else:
+			o.cast = its
+		var held := func() -> int: return view.effects.alive.filter(func(b: Effects.Bit) -> bool: return b.of == what[0]).size()
+		for i in 20:
+			quiet()
+			await process_frame
+		var there: int = held.call()
+		o.windup = null
+		o.cast = null
+		for i in 75:
+			quiet()
+			await process_frame
+		o.boss = was
+		ok("%s: %d small pictures while it lasts, none after" % [what[0], there], there >= 8 and held.call() == 0)
+
+
+func low_one(b: RefCounted) -> String:
+	var sk: Skeleton3D = body(b)._figure.bones
+	var all := range(sk.get_bone_count())
+	all.sort_custom(func(i: int, j: int) -> bool: return (sk.global_transform * sk.get_bone_global_pose(i).origin).y < (sk.global_transform * sk.get_bone_global_pose(j).origin).y)
+	return sk.get_bone_name(all[0])
+
+
+# A goblin that is killed goes over the way the blow went, whichever way it falls, and lies there; a champion lies too.
+func falls(o1: RefCounted, o2: RefCounted, u: RefCounted) -> void:
+	for how: Array in [[o1, "light"], [o2, "heavy"]]:
+		var o: RefCounted = how[0]
+		place([o], u)
+		await still_now()
+		var m: Dictionary = g.fights.mirror.of(o)
+		m.vid = int(m.vid)
+		var stood := heights(o)
+		view.fx._told.append({o = m, by = null, big = how[1] == "heavy", a = 0.4, hp = m.hp, sparks = [], glint = {}, x = m.x, y = m.y})
+		o.dead = true
+		o.hp = 0.0
+		var lowest := 9.0
+		var who := ""
+		for i in 51:
+			await process_frame
+			if heights(o).y < lowest:
+				lowest = heights(o).y
+				who = low_one(o)
+		var its: String = body(o)._falls
+		ok("a goblin falls (%s, %s): it lies within 0.85 s and never in the ground (%.2f m high, was %.2f; lowest %.2f %s)" % [how[1], its if its else "sinks", heights(o).x, stood.x, lowest, who], heights(o).x < stood.x * 0.62 and lowest > -0.12 and (its == "heavy" or how[1] != "heavy"))
+		await rest(1.4)
+		ok("  and falls apart", body(o) == null or body(o).is_gone())
 
 
 # The table of effects: nothing missing, nothing misspelled, and the red warnings on the ground stay the only ones.

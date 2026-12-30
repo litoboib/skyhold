@@ -557,7 +557,7 @@
         "picture": "streak",
         "color": "#8dffbe",
         "till": "#12a565",
-        "size": 0.18,
+        "size": 0.34,
         "stretch": true,
         "time": 0.32,
         "strong": 0.9
@@ -581,32 +581,59 @@
         "till": "#12a565",
         "stands": true,
         "height": 0,
-        "size": 0.7,
-        "time": 0.55,
-        "strong": 0.75,
+        "size": 0.85,
+        "time": 0.65,
+        "strong": 0.85,
+        "follows": true
+      },
+      {
+        "picture": "swirl",
+        "color": "#e2ffe9",
+        "till": "#12a565",
+        "lies": true,
+        "size": 1.5,
+        "grow": 1.25,
+        "spin": -1.1,
+        "time": 0.75,
         "follows": true
       },
       {
         "picture": "ember",
         "color": "#e6fff0",
         "till": "#12a565",
-        "count": 7,
-        "size": 0.12,
+        "count": 9,
+        "size": 0.14,
         "spread": 0.4,
-        "rise": 1.7,
-        "time": 0.6,
+        "rise": 1.9,
+        "time": 0.7,
         "apart": 0.03,
         "grow": 0.3,
         "height": 0.15,
         "follows": true
       },
       {
+        "picture": "leaf",
+        "color": "#b4ff9a",
+        "till": "#1d8a3a",
+        "count": 5,
+        "size": 0.2,
+        "spread": 0.5,
+        "rise": 1.4,
+        "speed": 0.3,
+        "spin": 0.8,
+        "turn": "any",
+        "time": 0.8,
+        "apart": 0.04,
+        "height": 0.2,
+        "follows": true
+      },
+      {
         "picture": "glow",
         "color": "#8dffbe",
-        "size": 1.1,
+        "size": 1.2,
         "time": 0.3,
         "height": 0.8,
-        "strong": 0.44000000000000006,
+        "strong": 0.48,
         "body": 0.4,
         "hot": 0.25,
         "follows": true
@@ -2436,11 +2463,28 @@
     ],
     "flight": [
       {
-        "picture": "streak",
-        "color": "#e8a85a",
-        "size": 1.2,
-        "turn": "way",
+        "picture": "crack",
+        "color": "#ffb45a",
+        "till": "#7a4518",
+        "lies": true,
+        "along": true,
+        "count": 5,
+        "size": 0.9,
+        "time": 0.9,
+        "turn": "any",
         "body": 0.9
+      },
+      {
+        "picture": "spire",
+        "color": "#f0bd86",
+        "along": true,
+        "count": 6,
+        "size": 0.42,
+        "stands": true,
+        "height": 0,
+        "springs": true,
+        "solid": true,
+        "time": 0.75
       },
       {
         "picture": "smoke",
@@ -2469,14 +2513,39 @@
       {
         "picture": "spire",
         "color": "#f0bd86",
-        "count": 3,
-        "size": 0.75,
+        "size": 0.95,
         "stands": true,
         "height": 0,
-        "over": 0.4,
         "time": 1.0,
         "springs": true,
         "solid": true
+      },
+      {
+        "picture": "spire",
+        "color": "#f0bd86",
+        "count": 5,
+        "size": 0.6,
+        "spread": 0.75,
+        "stands": true,
+        "height": 0,
+        "time": 0.95,
+        "springs": true,
+        "solid": true,
+        "apart": 0.03,
+        "wait": 0.04
+      },
+      {
+        "picture": "shock",
+        "color": "#ffd098",
+        "till": "#7a4518",
+        "lies": true,
+        "reach": 0.5,
+        "grow": 2.2,
+        "time": 0.35,
+        "strong": 0.51,
+        "turn": "any",
+        "hot": 0.35,
+        "body": 0.7
       },
       {
         "picture": "smoke",
@@ -2496,10 +2565,10 @@
         "picture": "streak",
         "color": "#e8c08a",
         "till": "#7a4518",
-        "count": 7,
-        "size": 0.26,
-        "speed": 2.6,
-        "rise": 3,
+        "count": 8,
+        "size": 0.3,
+        "speed": 3.0,
+        "rise": 3.4,
         "fall": 10,
         "time": 0.6,
         "height": 0.2,
@@ -3971,17 +4040,29 @@
     "stays": [
       {
         "picture": "arrow",
-        "color": "#ffe9b8",
-        "count": 12,
-        "size": 1.35,
-        "height": 3.4,
-        "over": 0.85,
+        "color": "#fff2cc",
+        "count": 16,
+        "size": 1.75,
+        "height": 3.6,
+        "over": 0.9,
         "lands": 0.17,
-        "body": 0.9,
-        "hot": 0.4,
-        "time": 0.7,
-        "again": 0.35,
-        "apart": 0.06
+        "time": 0.6,
+        "again": 0.25,
+        "apart": 0.045,
+        "body": 0.95,
+        "hot": 0.6
+      },
+      {
+        "picture": "arrow",
+        "color": "#d8b074",
+        "count": 11,
+        "size": 1.15,
+        "lean": -0.2,
+        "height": 0.16,
+        "over": 0.92,
+        "apart": 0.16,
+        "body": 1,
+        "hot": 0
       },
       {
         "picture": "shock",
@@ -4059,16 +4140,47 @@
       },
       {
         "picture": "streak",
-        "color": "#ff3b30",
+        "color": "#ff6a5a",
         "till": "#6a0512",
-        "count": 9,
-        "size": 0.4,
-        "spread": 1.5,
-        "rise": 0.9,
-        "time": 0.5,
-        "height": 0.4,
-        "turn": "any",
-        "body": 0.9
+        "count": 12,
+        "size": 0.7,
+        "speed": -3.2,
+        "rise": 0.6,
+        "spread": 0.2,
+        "time": 0.42,
+        "wait": 0.0,
+        "apart": 0.02,
+        "height": 0.35,
+        "turn": "out",
+        "body": 0.95
+      },
+      {
+        "picture": "shaft",
+        "color": "#ff4a3c",
+        "till": "#6a0512",
+        "stands": true,
+        "height": 0,
+        "size": 1.25,
+        "time": 0.8,
+        "strong": 0.7,
+        "hot": 0.3,
+        "follows": true
+      },
+      {
+        "picture": "wisp",
+        "color": "#ff6a5a",
+        "till": "#6a0512",
+        "count": 5,
+        "size": 0.5,
+        "spread": 0.6,
+        "rise": 1.5,
+        "time": 0.8,
+        "apart": 0.06,
+        "wait": 0.12,
+        "height": 0.3,
+        "strong": 0.85,
+        "hot": 0.5,
+        "follows": true
       },
       {
         "picture": "ember",
@@ -6909,6 +7021,54 @@
       }
     ]
   },
+  "h:prayer": {
+    "name": "A healer prays: for as long as it takes",
+    "worn": [
+      {
+        "picture": "sun",
+        "color": "#ffe6a0",
+        "lies": true,
+        "size": 1.75,
+        "spin": 0.06,
+        "strong": 0.6,
+        "follows": true
+      },
+      {
+        "picture": "ember",
+        "color": "#fff2b8",
+        "till": "#ffd27a",
+        "count": 8,
+        "size": 0.13,
+        "spread": 0.75,
+        "rise": 1.3,
+        "time": 0.95,
+        "again": 0.4,
+        "apart": 0.1,
+        "height": 0.08,
+        "grow": 0.3,
+        "follows": true
+      },
+      {
+        "picture": "shaft",
+        "color": "#ffe9a8",
+        "till": "#e8a83a",
+        "stands": true,
+        "height": 0,
+        "size": 1.0,
+        "strong": 0.4,
+        "follows": true
+      },
+      {
+        "picture": "glow",
+        "color": "#ffe9b8",
+        "size": 0.8,
+        "strong": 0.6,
+        "body": 0.3,
+        "hot": 0.6,
+        "held": true
+      }
+    ]
+  },
   "a:bolt": {
     "name": "A mage's or healer's ordinary shot",
     "cast": [
@@ -7094,6 +7254,49 @@
         "height": 0.8,
         "strong": 0.5,
         "body": 0
+      }
+    ]
+  },
+  "a:fall": {
+    "name": "A champion falls: as they lie on the ground",
+    "hit": [
+      {
+        "picture": "smoke",
+        "color": "#6b5238",
+        "solid": true,
+        "count": 4,
+        "size": 0.56,
+        "grow": 1.6,
+        "spread": 0.45,
+        "rise": 0.35,
+        "time": 0.8,
+        "height": 0.12,
+        "turn": "any",
+        "strong": 0.45,
+        "speed": 0.7
+      },
+      {
+        "picture": "glow",
+        "color": "#9fb8e0",
+        "lies": true,
+        "size": 1.9,
+        "time": 1.3,
+        "strong": 0.35,
+        "body": 0,
+        "hot": 0.2
+      },
+      {
+        "picture": "ember",
+        "color": "#e8f2ff",
+        "till": "#5f7fb0",
+        "count": 7,
+        "size": 0.1,
+        "spread": 0.35,
+        "rise": 0.7,
+        "time": 1.3,
+        "apart": 0.09,
+        "grow": 0.3,
+        "height": 0.15
       }
     ]
   },
@@ -7443,6 +7646,113 @@
       }
     ]
   },
+  "g:chanting": {
+    "name": "The goblin shaman chants: for as long as it takes",
+    "worn": [
+      {
+        "picture": "pact",
+        "color": "#c86aff",
+        "lies": true,
+        "size": 1.7,
+        "spin": -0.08,
+        "strong": 0.7,
+        "follows": true
+      },
+      {
+        "picture": "ember",
+        "color": "#e0b0ff",
+        "till": "#3a1290",
+        "count": 8,
+        "size": 0.14,
+        "spread": 0.7,
+        "rise": 1.3,
+        "time": 0.9,
+        "again": 0.4,
+        "apart": 0.1,
+        "height": 0.08,
+        "grow": 0.3,
+        "follows": true
+      },
+      {
+        "picture": "wisp",
+        "color": "#d49aff",
+        "till": "#3a1290",
+        "count": 2,
+        "size": 0.42,
+        "spread": 0.6,
+        "rise": 0.9,
+        "time": 1.0,
+        "again": 0.5,
+        "apart": 0.4,
+        "height": 0.35,
+        "strong": 0.7,
+        "follows": true
+      },
+      {
+        "picture": "glow",
+        "color": "#c86aff",
+        "size": 0.9,
+        "strong": 0.6,
+        "body": 0.2,
+        "hot": 0.5,
+        "held": true
+      }
+    ]
+  },
+  "g:gather": {
+    "name": "A boss's heavy blow is coming: at the weapon or the fists",
+    "worn": [
+      {
+        "picture": "glow",
+        "color": "#ff9a3a",
+        "size": 1.3,
+        "strong": 0.65,
+        "body": 0.25,
+        "hot": 0.55,
+        "held": true
+      },
+      {
+        "picture": "spark",
+        "color": "#ffe0a0",
+        "size": 1.1,
+        "spin": 0.35,
+        "strong": 0.9,
+        "held": true
+      },
+      {
+        "picture": "ember",
+        "color": "#ffc27a",
+        "till": "#c41e08",
+        "count": 9,
+        "size": 0.16,
+        "spread": 1.1,
+        "rise": 1.7,
+        "time": 0.8,
+        "again": 0.3,
+        "apart": 0.08,
+        "height": 0.1,
+        "grow": 0.3,
+        "follows": true
+      },
+      {
+        "picture": "smoke",
+        "color": "#6b5238",
+        "solid": true,
+        "count": 4,
+        "size": 0.6,
+        "spread": 1.0,
+        "rise": 0.4,
+        "time": 0.8,
+        "again": 0.3,
+        "apart": 0.15,
+        "height": 0.12,
+        "grow": 1.5,
+        "strong": 0.35,
+        "turn": "any",
+        "follows": true
+      }
+    ]
+  },
   "g:snare": {
     "name": "The kobold's snare closes",
     "hit": [
@@ -7482,6 +7792,85 @@
         "height": 0.25,
         "turn": "any",
         "strong": 0.4
+      }
+    ]
+  },
+  "g:fall": {
+    "name": "A killed monster comes down on the ground",
+    "hit": [
+      {
+        "picture": "smoke",
+        "color": "#6b5238",
+        "solid": true,
+        "count": 4,
+        "size": 0.48,
+        "grow": 1.6,
+        "spread": 0.4,
+        "rise": 0.35,
+        "time": 0.65,
+        "height": 0.12,
+        "turn": "any",
+        "strong": 0.45,
+        "speed": 0.7
+      },
+      {
+        "picture": "streak",
+        "color": "#d8bc8a",
+        "till": "#7a4518",
+        "count": 4,
+        "size": 0.18,
+        "speed": 1.6,
+        "rise": 1.5,
+        "fall": 8,
+        "time": 0.35,
+        "height": 0.1,
+        "turn": "out"
+      }
+    ]
+  },
+  "g:fall-big": {
+    "name": "The same, for a boss or a knight in armour",
+    "hit": [
+      {
+        "picture": "shock",
+        "color": "#e8c89a",
+        "till": "#7a4518",
+        "lies": true,
+        "reach": 0.5,
+        "grow": 2.4,
+        "time": 0.4,
+        "strong": 0.51,
+        "turn": "any",
+        "hot": 0.35,
+        "body": 0.7
+      },
+      {
+        "picture": "smoke",
+        "color": "#6b5238",
+        "solid": true,
+        "count": 7,
+        "size": 0.84,
+        "grow": 1.6,
+        "spread": 0.6,
+        "rise": 0.45,
+        "time": 0.95,
+        "height": 0.2,
+        "turn": "any",
+        "strong": 0.5,
+        "speed": 1.3
+      },
+      {
+        "picture": "streak",
+        "color": "#d8bc8a",
+        "till": "#7a4518",
+        "count": 8,
+        "size": 0.28,
+        "speed": 2.8,
+        "rise": 2.4,
+        "fall": 9,
+        "time": 0.5,
+        "height": 0.1,
+        "turn": "out"
       }
     ]
   },

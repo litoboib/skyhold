@@ -111,7 +111,7 @@ func move(o: Dictionary, size: float, moved: float, dt: float, gdt: float) -> bo
 		_side = -1.0 if cos(Fray.num(o, "kbA") + rotation.y) > 0 else 1.0
 	fall = minf(1, fall + dt / DROP) if dead else 0.0
 	var q: float = 1.0 if o.get("lgAt") == null or dead else (Fray.t() - o.lgAt) / BITE
-	_pose(q if q >= 0 and q < 1 else 1.0, fx.flash(o))
+	_pose(q if q >= 0 and q < 1 else 1.0, maxf(0, fx.flinch(o)) * 1.4)
 	return fall == 1
 
 
