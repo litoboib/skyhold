@@ -679,12 +679,17 @@ func _bow() -> void:
 
 # A skill's own move, or how one holds a bow or a mace that shoots (skill_moves.gd): over whatever their legs do.
 func _skill() -> void:
-	if _down or _prayer != null or not Fray.moves:
+	if _down or not Fray.moves:
 		return
 	var its := {}
 	var used := _battle.effects.used(o)
 	var struck := Fray.num(o, "lgAt", -9)
-	if used and used.at >= struck:
+	if _prayer != null:
+		if used and used.id.begins_with("h:"):
+			its = SkillMoves.at(used.id, HealMarks.since(o))
+		if not its:
+			return
+	elif used and used.at >= struck and not used.id.begins_with("h:"):
 		its = SkillMoves.at(used.id, Fray.t() - used.at)
 	# (Bows are drawn: all else that shoots is pointed.)
 	if not its and _shot and _style == "draw":

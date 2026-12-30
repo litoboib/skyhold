@@ -879,7 +879,7 @@
         "height": 0,
         "size": 1.5,
         "time": 1.1,
-        "strong": 0.95,
+        "strong": 0.5,
         "follows": true
       },
       {
@@ -7627,7 +7627,7 @@
     ]
   },
   "a:bolt": {
-    "name": "A mage's or healer's ordinary shot",
+    "name": "An ordinary shot of whoever has none of their own",
     "cast": [
       {
         "picture": "burst",
@@ -7696,6 +7696,680 @@
         "speed": 2.0,
         "rise": 1.4,
         "fall": 5
+      }
+    ]
+  },
+  "a:ember": {
+    "name": "A mage's of fire",
+    "cast": [
+      {
+        "picture": "burst",
+        "color": "#ffa53a",
+        "size": 0.7,
+        "grow": 1.2,
+        "time": 0.16,
+        "held": true,
+        "turn": "any"
+      }
+    ],
+    "flight": [
+      {
+        "picture": "streak",
+        "color": "#ffa53a",
+        "till": "#c41e08",
+        "size": 1.4,
+        "turn": "way"
+      },
+      {
+        "picture": "glow",
+        "color": "#ffa53a",
+        "size": 1.1,
+        "strong": 0.55,
+        "body": 0
+      },
+      {
+        "picture": "glow",
+        "color": "#fff0c8",
+        "size": 0.42,
+        "strong": 0.95
+      },
+      {
+        "picture": "ember",
+        "color": "#ffa53a",
+        "till": "#c41e08",
+        "along": true,
+        "count": 8,
+        "size": 0.13,
+        "spread": 0.1,
+        "time": 0.4,
+        "grow": 0.4
+      }
+    ],
+    "hit": [
+      {
+        "picture": "fire",
+        "color": "#ffa53a",
+        "till": "#c41e08",
+        "count": 3,
+        "size": 0.62,
+        "spread": 0.3,
+        "stands": true,
+        "height": 0,
+        "time": 0.42,
+        "grow": 1.2
+      },
+      {
+        "picture": "ember",
+        "color": "#ffa53a",
+        "till": "#c41e08",
+        "count": 6,
+        "size": 0.12,
+        "time": 0.5,
+        "speed": 1.4,
+        "rise": 2.2,
+        "height": 0.6
+      }
+    ]
+  },
+  "a:frost": {
+    "name": "A mage's of water",
+    "cast": [
+      {
+        "picture": "burst",
+        "color": "#a6e6ff",
+        "size": 0.7,
+        "grow": 1.2,
+        "time": 0.16,
+        "held": true,
+        "turn": "any"
+      }
+    ],
+    "flight": [
+      {
+        "picture": "cut",
+        "color": "#ffffff",
+        "till": "#a6e6ff",
+        "size": 0.95,
+        "turn": "way",
+        "body": 0.9
+      },
+      {
+        "picture": "streak",
+        "color": "#a6e6ff",
+        "till": "#2358d8",
+        "size": 1.3,
+        "turn": "way",
+        "strong": 0.7
+      },
+      {
+        "picture": "glow",
+        "color": "#a6e6ff",
+        "size": 1.0,
+        "strong": 0.55,
+        "body": 0
+      },
+      {
+        "picture": "ember",
+        "color": "#e4f8ff",
+        "till": "#a6e6ff",
+        "along": true,
+        "count": 6,
+        "size": 0.1,
+        "spread": 0.1,
+        "time": 0.4,
+        "grow": 0.4
+      }
+    ],
+    "hit": [
+      {
+        "picture": "spire",
+        "color": "#a6e6ff",
+        "till": "#2358d8",
+        "count": 3,
+        "size": 0.62,
+        "spread": 0.32,
+        "stands": true,
+        "height": 0,
+        "time": 0.42,
+        "body": 0.9
+      },
+      {
+        "picture": "streak",
+        "color": "#e4f8ff",
+        "till": "#a6e6ff",
+        "count": 5,
+        "size": 0.26,
+        "speed": 2.6,
+        "rise": 2.0,
+        "fall": 8,
+        "time": 0.35,
+        "height": 0.6,
+        "turn": "out"
+      }
+    ]
+  },
+  "a:stone": {
+    "name": "A mage's of earth",
+    "cast": [
+      {
+        "picture": "burst",
+        "color": "#e8a85a",
+        "size": 0.7,
+        "grow": 1.2,
+        "time": 0.16,
+        "held": true,
+        "turn": "any"
+      }
+    ],
+    "flight": [
+      {
+        "picture": "ember",
+        "color": "#a8814f",
+        "till": "#7a4518",
+        "size": 0.42,
+        "solid": true,
+        "strong": 1,
+        "hot": 0.1
+      },
+      {
+        "picture": "streak",
+        "color": "#e8a85a",
+        "till": "#7a4518",
+        "size": 1.1,
+        "turn": "way",
+        "strong": 0.5
+      },
+      {
+        "picture": "smoke",
+        "color": "#8a7050",
+        "solid": true,
+        "along": true,
+        "count": 4,
+        "size": 0.3,
+        "grow": 1.6,
+        "time": 0.4,
+        "strong": 0.45,
+        "turn": "any"
+      }
+    ],
+    "hit": [
+      {
+        "picture": "crack",
+        "color": "#e8a85a",
+        "till": "#7a4518",
+        "size": 0.95,
+        "height": 0.7,
+        "grow": 1.3,
+        "time": 0.22,
+        "turn": "any",
+        "body": 0.8
+      },
+      {
+        "picture": "ember",
+        "color": "#a8814f",
+        "till": "#7a4518",
+        "count": 6,
+        "size": 0.17,
+        "solid": true,
+        "speed": 2.4,
+        "rise": 2.4,
+        "fall": 9,
+        "time": 0.45,
+        "height": 0.6
+      },
+      {
+        "picture": "smoke",
+        "color": "#8a7050",
+        "solid": true,
+        "count": 2,
+        "size": 0.56,
+        "grow": 1.6,
+        "spread": 0.3,
+        "rise": 0.5,
+        "time": 0.5,
+        "height": 0.25,
+        "turn": "any",
+        "strong": 0.45
+      }
+    ]
+  },
+  "a:gust": {
+    "name": "A mage's of wind",
+    "cast": [
+      {
+        "picture": "burst",
+        "color": "#c4ffe4",
+        "size": 0.7,
+        "grow": 1.2,
+        "time": 0.16,
+        "held": true,
+        "turn": "any"
+      }
+    ],
+    "flight": [
+      {
+        "picture": "crescent",
+        "color": "#c4ffe4",
+        "till": "#2f9f86",
+        "size": 0.95,
+        "turn": "way",
+        "body": 0.8
+      },
+      {
+        "picture": "streak",
+        "color": "#c4ffe4",
+        "till": "#2f9f86",
+        "size": 1.4,
+        "turn": "way",
+        "strong": 0.55
+      },
+      {
+        "picture": "leaf",
+        "color": "#d8ffe0",
+        "till": "#2f9f86",
+        "along": true,
+        "count": 3,
+        "size": 0.17,
+        "spread": 0.2,
+        "time": 0.45,
+        "turn": "any",
+        "spin": 0.6
+      }
+    ],
+    "hit": [
+      {
+        "picture": "swirl",
+        "color": "#c4ffe4",
+        "till": "#2f9f86",
+        "size": 0.75,
+        "height": 0.75,
+        "grow": 1.7,
+        "spin": 0.7,
+        "time": 0.3,
+        "body": 0.7
+      },
+      {
+        "picture": "leaf",
+        "color": "#d8ffe0",
+        "till": "#2f9f86",
+        "count": 4,
+        "size": 0.18,
+        "speed": 1.8,
+        "rise": 1.5,
+        "fall": 3,
+        "time": 0.55,
+        "height": 0.7,
+        "turn": "any",
+        "spin": 0.8
+      }
+    ]
+  },
+  "a:spark": {
+    "name": "A mage's of lightning",
+    "cast": [
+      {
+        "picture": "burst",
+        "color": "#ffe26a",
+        "size": 0.7,
+        "grow": 1.2,
+        "time": 0.16,
+        "held": true,
+        "turn": "any"
+      }
+    ],
+    "flight": [
+      {
+        "picture": "bolt",
+        "color": "#fff4b8",
+        "till": "#ffe26a",
+        "size": 1.5,
+        "turn": "way",
+        "body": 0.7
+      },
+      {
+        "picture": "spark",
+        "color": "#ffffff",
+        "size": 0.75,
+        "spin": 0.4
+      },
+      {
+        "picture": "glow",
+        "color": "#ffe26a",
+        "size": 1.0,
+        "strong": 0.55,
+        "body": 0
+      }
+    ],
+    "hit": [
+      {
+        "picture": "bolt",
+        "color": "#fff4b8",
+        "till": "#ffe26a",
+        "count": 4,
+        "size": 0.95,
+        "spread": 0.22,
+        "height": 0.7,
+        "time": 0.13,
+        "apart": 0.05,
+        "turn": "any",
+        "body": 0.6
+      },
+      {
+        "picture": "burst",
+        "color": "#ffe26a",
+        "size": 0.9,
+        "grow": 1.2,
+        "time": 0.14,
+        "height": 0.75,
+        "turn": "any"
+      },
+      {
+        "picture": "streak",
+        "color": "#ffe26a",
+        "till": "#7a4dff",
+        "count": 6,
+        "size": 0.24,
+        "speed": 3.4,
+        "rise": 1.8,
+        "fall": 7,
+        "time": 0.32,
+        "height": 0.7,
+        "turn": "out"
+      }
+    ]
+  },
+  "a:soul": {
+    "name": "A necromancer's",
+    "cast": [
+      {
+        "picture": "burst",
+        "color": "#9dff7c",
+        "size": 0.7,
+        "grow": 1.2,
+        "time": 0.16,
+        "held": true,
+        "turn": "any"
+      }
+    ],
+    "flight": [
+      {
+        "picture": "bone",
+        "color": "#f0f4d8",
+        "size": 0.42,
+        "spin": 1.2,
+        "solid": true,
+        "strong": 1
+      },
+      {
+        "picture": "glow",
+        "color": "#9dff7c",
+        "size": 1.2,
+        "strong": 0.6,
+        "body": 0
+      },
+      {
+        "picture": "streak",
+        "color": "#9dff7c",
+        "till": "#1d8a3a",
+        "size": 1.3,
+        "turn": "way",
+        "strong": 0.6
+      },
+      {
+        "picture": "ember",
+        "color": "#9dff7c",
+        "till": "#1d8a3a",
+        "along": true,
+        "count": 7,
+        "size": 0.12,
+        "spread": 0.1,
+        "time": 0.4,
+        "grow": 0.4
+      }
+    ],
+    "hit": [
+      {
+        "picture": "wisp",
+        "color": "#9dff7c",
+        "till": "#1d8a3a",
+        "count": 2,
+        "size": 0.62,
+        "spread": 0.45,
+        "stands": true,
+        "height": 0.1,
+        "rise": 0.7,
+        "time": 0.6,
+        "body": 0.5
+      },
+      {
+        "picture": "bone",
+        "color": "#f0f4d8",
+        "count": 3,
+        "size": 0.2,
+        "solid": true,
+        "speed": 2.0,
+        "rise": 2.2,
+        "fall": 9,
+        "time": 0.45,
+        "height": 0.7,
+        "turn": "any",
+        "spin": 1
+      }
+    ]
+  },
+  "a:light": {
+    "name": "A healer's",
+    "cast": [
+      {
+        "picture": "burst",
+        "color": "#8dffbe",
+        "size": 0.7,
+        "grow": 1.2,
+        "time": 0.16,
+        "held": true,
+        "turn": "any"
+      }
+    ],
+    "flight": [
+      {
+        "picture": "spark",
+        "color": "#ffffff",
+        "size": 0.95,
+        "spin": 0.4
+      },
+      {
+        "picture": "glow",
+        "color": "#8dffbe",
+        "size": 1.2,
+        "strong": 0.6,
+        "body": 0
+      },
+      {
+        "picture": "streak",
+        "color": "#8dffbe",
+        "till": "#12a565",
+        "size": 1.3,
+        "turn": "way",
+        "strong": 0.7
+      },
+      {
+        "picture": "leaf",
+        "color": "#e8ffd8",
+        "till": "#8dffbe",
+        "along": true,
+        "count": 3,
+        "size": 0.17,
+        "spread": 0.14,
+        "time": 0.5,
+        "turn": "any",
+        "spin": 0.5
+      }
+    ],
+    "hit": [
+      {
+        "picture": "sun",
+        "color": "#fff2b8",
+        "till": "#8dffbe",
+        "size": 0.6,
+        "height": 0.75,
+        "grow": 1.4,
+        "spin": 0.15,
+        "time": 0.3,
+        "body": 0.6
+      },
+      {
+        "picture": "leaf",
+        "color": "#e8ffd8",
+        "till": "#8dffbe",
+        "count": 5,
+        "size": 0.18,
+        "speed": 1.8,
+        "rise": 1.4,
+        "fall": 3,
+        "time": 0.55,
+        "height": 0.7,
+        "turn": "any",
+        "spin": 0.7
+      }
+    ]
+  },
+  "a:note": {
+    "name": "An enhancer's",
+    "cast": [
+      {
+        "picture": "burst",
+        "color": "#ffd27a",
+        "size": 0.7,
+        "grow": 1.2,
+        "time": 0.16,
+        "held": true,
+        "turn": "any"
+      }
+    ],
+    "flight": [
+      {
+        "picture": "spark",
+        "color": "#fff6d8",
+        "size": 1.0,
+        "spin": 0.6
+      },
+      {
+        "picture": "glow",
+        "color": "#ffd27a",
+        "size": 1.1,
+        "strong": 0.55,
+        "body": 0
+      },
+      {
+        "picture": "streak",
+        "color": "#ffd27a",
+        "till": "#c9651a",
+        "size": 1.3,
+        "turn": "way",
+        "strong": 0.7
+      },
+      {
+        "picture": "ember",
+        "color": "#fff2b8",
+        "till": "#ffd27a",
+        "along": true,
+        "count": 5,
+        "size": 0.11,
+        "spread": 0.1,
+        "time": 0.4,
+        "grow": 0.4
+      }
+    ],
+    "hit": [
+      {
+        "picture": "shout",
+        "color": "#ffd27a",
+        "till": "#c9651a",
+        "size": 0.6,
+        "height": 0.75,
+        "grow": 2.1,
+        "spin": 0.1,
+        "time": 0.3,
+        "body": 0.7
+      },
+      {
+        "picture": "ember",
+        "color": "#fff2b8",
+        "till": "#ffd27a",
+        "count": 6,
+        "size": 0.12,
+        "time": 0.5,
+        "speed": 1.6,
+        "rise": 1.8,
+        "height": 0.7
+      }
+    ]
+  },
+  "a:thorn": {
+    "name": "A sabotager's",
+    "cast": [
+      {
+        "picture": "burst",
+        "color": "#e0b0ff",
+        "size": 0.7,
+        "grow": 1.2,
+        "time": 0.16,
+        "held": true,
+        "turn": "any"
+      }
+    ],
+    "flight": [
+      {
+        "picture": "cut",
+        "color": "#f4e0ff",
+        "till": "#a05cff",
+        "size": 1.15,
+        "turn": "way",
+        "body": 0.85
+      },
+      {
+        "picture": "glow",
+        "color": "#b070ff",
+        "size": 1.1,
+        "strong": 0.55,
+        "body": 0
+      },
+      {
+        "picture": "ember",
+        "color": "#d8a0ff",
+        "till": "#6a2ab8",
+        "along": true,
+        "count": 6,
+        "size": 0.11,
+        "spread": 0.1,
+        "time": 0.4,
+        "grow": 0.4
+      }
+    ],
+    "hit": [
+      {
+        "picture": "thorns",
+        "color": "#d8a0ff",
+        "till": "#6a2ab8",
+        "size": 0.7,
+        "height": 0.75,
+        "grow": 1.5,
+        "spin": -0.2,
+        "time": 0.32,
+        "body": 0.8
+      },
+      {
+        "picture": "streak",
+        "color": "#e0b0ff",
+        "till": "#6a2ab8",
+        "count": 5,
+        "size": 0.24,
+        "speed": 2.6,
+        "rise": 1.6,
+        "fall": 7,
+        "time": 0.35,
+        "height": 0.7,
+        "turn": "out"
       }
     ]
   },
