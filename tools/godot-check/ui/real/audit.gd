@@ -108,6 +108,8 @@ func empty() -> void:
 # 3. The pack is opened, and the thumb lifted, while the party walks.
 func release() -> void:
 	var R: RefCounted = await set_mist()
+	# (With monsters after them the pack shuts by itself, and Android's back then goes home.)
+	R.gobs.clear()
 	var home := thumb()
 	touch(home, true, 1)
 	slide(home + Vector2(40, 0), Vector2(40, 0), 1)

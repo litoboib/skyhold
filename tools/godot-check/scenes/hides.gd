@@ -33,9 +33,11 @@ func play() -> void:
 			ok("%s: the party sets out" % place, Road.road_set_out(1) if place == "wood" else Road.road_set_out())
 		else:
 			Road.on = false
+			deeper = place == "halls"
 			Raid.start_dungeon(1.0 if place == "goblins" else 2.0)
 		await rest(0.4)
 		await look(place)
+		g.St.busy = false
 		Raid.raid_close()
 		await rest(0.4)
 

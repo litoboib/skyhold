@@ -93,7 +93,9 @@ func play() -> void:
 	print("      ", many, " foes before, after ", r.gobs.size() if r else -1)
 	var now_hurt: Array = r.gobs.filter(func(o: RefCounted) -> bool: return absf(o.hp - left) < 0.01) if r else []
 	ok("put away meanwhile: the dead one stays dead, the hurt one is as hurt", r != null and now_hurt.size() == 1 and r.gobs.filter(func(o: RefCounted) -> bool: return not o.dead).size() == many - 1)
-	await rest(0.3)
+	for o: RefCounted in r.gobs + r.units:  # (nobody strikes anew)
+		o.cd = 99.0
+	await game(0.6)
 	ok("and nothing is owed", settled(g.fights.view.fx, seen(r)))
 	# The whole party falls to blows that are on their way together.
 	await into_town_from(r)

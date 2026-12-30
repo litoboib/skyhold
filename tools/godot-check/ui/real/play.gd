@@ -4,6 +4,7 @@
 #   -- [size=844x390] [shots=<folder>] [days=5]
 extends SceneTree
 
+const Signals := preload("res://rules/core/hooks.gd")
 const T := preload("res://rules/core/text.gd")
 const Walk := preload("res://rules/battle/delvewalk.gd")
 const Route := preload("res://rules/town/stonebridgeroute.gd")
@@ -16,6 +17,7 @@ var now := 1798275600000.0  # (26 December 2026, 9 in the morning)
 var from := 0
 var frozen := false  # the clock stands still but for what a check adds to it
 var nth := 0
+var deeper := false  # whether a deeper level may be looked at
 var Device: GDScript = load("res://rules/town/device.gd")
 var Clock: GDScript = load("res://rules/core/clock.gd")
 
@@ -35,6 +37,7 @@ func _initialize() -> void:
 	# (part=2: goes on from what another run of this left behind.)
 	for f in DirAccess.get_files_at(Device.folder) if asked.get("part", "1") == "1" else PackedStringArray():
 		DirAccess.remove_absolute(Device.folder + "/" + f)
+	Signals.on("raid:open", _only_the_first)
 	from = Time.get_ticks_msec()
 	Device.clock = func() -> float: return now + (0 if frozen else Time.get_ticks_msec() - from)
 	Clock.real = Device.clock
@@ -52,6 +55,15 @@ func _initialize() -> void:
 			DirAccess.remove_absolute(Device.folder + "/" + f)
 		DirAccess.remove_absolute(Device.folder)
 	quit(1 if bad else 0)
+
+
+# Checks stay on dungeon level 1 (the owner's rule), and after a win the gate offers the next one. (Only hides.gd opens a
+# deeper one, to look at: nobody fights there.)
+func _only_the_first() -> void:
+	var R: RefCounted = load("res://rules/battle/fight.gd").R
+	if R and R.mode == "dungeon" and not deeper:
+		print("WRONG  a check opened dungeon level %d: they stay on level 1" % R.LS)
+		quit(1)
 
 
 func open() -> void:
