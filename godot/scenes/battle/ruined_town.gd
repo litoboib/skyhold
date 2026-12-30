@@ -47,6 +47,8 @@ func _ground(pic: Texture2D) -> void:
 	p.subdivide_width = int(GRID.x / STEP) - 1
 	p.subdivide_depth = int(GRID.y / STEP) - 1
 	var paint := Paint.make({picture = pic, fogged = true, ground = true, whole = Vector2(_m.w, _m.h) * Fray.S, outer = Zones.here().get("ground", {}).get("outer", 0.0) * Fray.S})
+	paint.set_shader_parameter("picture", GroundPaint.wet)
+	pic.changed.connect(func() -> void: paint.set_shader_parameter("picture", pic), CONNECT_ONE_SHOT)
 	_grid = _battle.thing(p, paint, self, Transform3D.IDENTITY, false)
 	# (Drawn after what stands on it, which hides much of it.)
 	_grid.sorting_offset = -100

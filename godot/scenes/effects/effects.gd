@@ -28,6 +28,7 @@ const MARKS := {
 const PUFFS := ["d:vanish", "d:shadowstep", "d:clone"]  ## what leaves a puff of its own
 ## What a champion wears while something works on them: the skill, by the rules' word for how much is left.
 const WORN := {bubT = "b:bubble", grit = "d:grit", sh = "s:Vigor"}
+const BLOWS := {shield = "g:cleave", chief = "g:cleave", troll = "g:fist"}
 ## What gathers round whoever is still at it: a healer who prays, a shaman who chants, a boss about to strike.
 const GATHERS := ["h:prayer", "g:chanting", "g:gather"]
 
@@ -294,6 +295,8 @@ func _bit(l: Dictionary, i: int, at: Vector2, to: Vector2, reach: float, who: Va
 	match l.get("turn", ""):
 		"way":
 			b.turn += toward
+		"sip":  # (from the mouth of who drinks, its bottom up)
+			b.turn += atan2(sin(toward) * 0.5 - 0.6, cos(toward))
 		"out":
 			b.turn += a
 		"any":
@@ -359,7 +362,7 @@ func look() -> Array[Array]:
 		# (the slash's own mark says which way it goes)
 		if skill != "c:sweep":
 			var at := Vector2(u.x, u.y)
-			var way: Variant = SkillMoves.toward(u, skill)
+			var way: Variant = SkillMoves.toward(u, skill) if not skill.begins_with("p:") else _battle.fighters.left_of(u)
 			play(skill, "cast", at, at + Vector2.from_angle(way if way != null else Fray.num(u, "face")) * 20, 0, u)
 	return out
 
@@ -369,6 +372,17 @@ func _near(list: Array, at: Vector2) -> Variant:
 		if not o.dead and absf(o.x - at.x) < 14 and absf(o.y - at.y) < 14:
 			return o
 	return null
+
+
+# What the ordinary blow of a monster looks like that has just struck somebody here, and where it goes: a blade's, a
+# fist's, or claws.
+func _striker(at: Vector2) -> Array:
+	for g in Fray.up:
+		var way := Vector2(at.x - g.x, at.y - g.y)
+		if Fray.R.t - Fray.num(g, "lgAt", -9) < 0.05 and absf(angle_difference(way.angle(), Fray.num(g, "lgA"))) < 0.1:
+			var id: String = BLOWS.get(Fray.kind_of(g).get("trick", ""), "")
+			return [id if id else "g:claw", at + way.normalized() * 20]
+	return ["g:claw", Vector2.INF]
 
 
 # The skill used just now whose name begins so (by u, or by anyone).
@@ -396,6 +410,9 @@ func _new(f: Dictionary) -> void:
 			return
 		"bolt":
 			moment = "flight"
+			if _just("p:firebomb", 0.1, u):  # (a flask thrown: it bursts where it lands)
+				f.own = play("p:firebomb", "flight", at, to, 0, u, "", Fx.FLIES)
+				return
 			if f.get("col") in SPELLS:
 				id = _just("m:", 0.2)
 			if not id:
@@ -406,16 +423,25 @@ func _new(f: Dictionary) -> void:
 		"arrow":
 			moment = "flight"
 			id = "a:arrow" if u else ("g:aim" if Fray.num(f, "n") == 3 else "g:arrow")
+			if id == "g:aim":
+				play(id, "cast", at, to)
 			_soon(id, to, f)
 		"slash":
 			id = "a:slash"
 			to = at + Vector2.from_angle(Fray.num(f, "a")) * 20
 		"claw":
-			id = "g:claw"
+			var by := _striker(at)
+			id = by[0]
+			to = by[1]
 		"beam":
 			moment = "flight"
 			id = _just("h:", 5, _healer)
 		"heal":
+			# (What a potion gives has a light of its own.)
+			if _just("p:", 0.1, _near(Fray.R.units, at)):
+				f.own = true
+				f.shines = "#ff7a5a"
+				return
 			id = _just("h:", 5, _healer) if _healer else ""
 			u = _near(Fray.R.units, at)
 		"puff":
@@ -429,6 +455,9 @@ func _new(f: Dictionary) -> void:
 				return
 			elif GroundMarks.CAST.has(f.get("as")):
 				_mark(f, "s:" + f["as"], at, to)
+				return
+			elif f.get("col") == "#ff7b22" and _just("p:firebomb", 0.1):
+				f.own = _after(Fx.FLIES, play.bind("p:firebomb", "hit", at, Vector2.INF, f.r))
 				return
 			elif f.get("col") == "#8fd8ff":
 				id = "b:bubble"

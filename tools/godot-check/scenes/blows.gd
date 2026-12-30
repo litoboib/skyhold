@@ -16,9 +16,17 @@ var R: RefCounted
 func play() -> void:
 	await ready_town(3)
 	g.Taps.act(g, "enter")
-	await rest(0.5)
-	R = g.F.R
+	for i in 60:
+		if g.fights.view:
+			break
+		await process_frame
 	view = g.fights.view
+	var ground := func() -> Variant: return view.place._grid.material_override.get_shader_parameter("picture")
+	var first: Variant = ground.call()
+	RenderingServer.render_loop_enabled = true
+	await rest(0.5)
+	ok("no bare ground in a battle's first picture, and its own picture after", first is ViewportTexture and ground.call() is ImageTexture and ground.call().get_width() > 64)
+	R = g.F.R
 	# (Nothing here is judged by its pixels.)
 	RenderingServer.render_loop_enabled = false
 	var foes: Array = R.gobs.filter(func(o: RefCounted) -> bool: return not o.dead and not o.boss).slice(0, 4)
@@ -38,6 +46,8 @@ func play() -> void:
 	ok("no skill without a move (%s)" % [bare], bare.is_empty() and SkillMoves.MOVES.values().all(func(m: Array) -> bool: return SkillMoves.POSES.has(m[0])))
 	await flinches(foes[0], u)
 	await gathering(foes[0], u)
+	strikers(foes[0], u)
+	await sips(u)
 	picture_table()
 	crowd(u)
 	# Two at once, one from near and one from afar, and one of them kills.
@@ -183,6 +193,70 @@ func gathering(o: RefCounted, u: RefCounted) -> void:
 		ok("%s: %d small pictures while it lasts, none after" % [what[0], there], there >= 8 and held.call() == 0)
 
 
+# A knight's sword, the warchief's cleaver and a troll's fist look like themselves, and go the way of the blow.
+func strikers(foe: RefCounted, u: RefCounted) -> void:
+	var m: Dictionary = g.fights.mirror.of(foe)
+	var was := [m.get("k"), m.get("lgAt"), m.get("lgA")]
+	var at := Vector2(u.x, u.y)
+	var way := at - Vector2(m.x, m.y)
+	var seen := []
+	var ahead := true
+	for kind: String in ["goblin", "goblin_knight", "goblin_warchief", "granary_troll"]:
+		m.k = kind
+		m.lgAt = R.t - 0.02
+		m.lgA = way.angle()
+		var its: Array = view.effects._striker(at)
+		seen.append(its[0])
+		ahead = ahead and way.dot(its[1] - at) > 0
+	m.k = was[0]
+	m.lgAt = was[1]
+	m.lgA = was[2]
+	ok("each monster's ordinary blow: %s, the way it struck" % [seen], ahead and seen == ["g:claw", "g:cleave", "g:cleave", "g:fist"])
+
+
+# Every potion is drunk: the other hand goes to the mouth, the bottle is there, and what it does is a light of its own.
+func sips(u: RefCounted) -> void:
+	const Orders := preload("res://rules/battle/raidorders.gd")
+	place([], u)
+	var had: Variant = u.c.inv[0]
+	var most := [u.max, u.hp, u.mp]
+	var wrong := []
+	var pictures := []
+	for id: String in ["potionS", "potion", "potionL", "tonicS", "tonic", "tonicL", "stoneskin"]:
+		await still_now()
+		u.hp = u.max * 0.5
+		u.mp = 0.0
+		u.bagCd = 0.0
+		u.tagT = 0.0
+		u.c.inv[0] = {k = id, q = 2.0}
+		var said: Variant = Orders.raid_use_item(u, 0)
+		for i in 18:
+			quiet()
+			await process_frame
+		var its: Array = view.effects.alive.filter(func(b: Effects.Bit) -> bool: return b.of == "p:" + id)
+		var bottle: Array = its.filter(func(b: Effects.Bit) -> bool: return b.line.picture == "bottle")
+		var far := hand_from_head(u)
+		pictures.append(its.size())
+		if said or bottle.size() != 1 or far > 0.4:
+			wrong.append([id, said, bottle.size(), far])
+	u.c.inv[0] = had
+	u.hp = most[1]
+	u.mp = most[2]
+	u.tagT = 0.0
+	ok("all that is drunk is seen to be drunk, a larger one more so: %s pictures %s" % [pictures, wrong], wrong.is_empty() and pictures[0] < pictures[1] and pictures[1] < pictures[2] and pictures[3] < pictures[4] and pictures[4] < pictures[5])
+
+
+# How far the left hand is from the head, in metres.
+func hand_from_head(b: RefCounted) -> float:
+	var sk: Skeleton3D = body(b)._figure.bones
+	var at := {}
+	for i in sk.get_bone_count():
+		var called := sk.get_bone_name(i).to_lower().trim_prefix("mixamorig_").trim_prefix("mixamorig:")
+		if called in ["head", "lefthand", "hand_l", "hand.l"]:
+			at["head" if called == "head" else "hand"] = sk.global_transform * sk.get_bone_global_pose(i).origin
+	return at.head.distance_to(at.hand) if at.size() == 2 else INF
+
+
 func low_one(b: RefCounted) -> String:
 	var sk: Skeleton3D = body(b)._figure.bones
 	var all := range(sk.get_bone_count())
@@ -190,7 +264,7 @@ func low_one(b: RefCounted) -> String:
 	return sk.get_bone_name(all[0])
 
 
-# A goblin that is killed goes over the way the blow went, whichever way it falls, and lies there; a champion lies too.
+# A monster that is killed goes down in the way that is its own (a goblin of ours as Falls says), and lies there.
 func falls(o1: RefCounted, o2: RefCounted, u: RefCounted) -> void:
 	for how: Array in [[o1, "light"], [o2, "heavy"]]:
 		var o: RefCounted = how[0]
@@ -210,7 +284,7 @@ func falls(o1: RefCounted, o2: RefCounted, u: RefCounted) -> void:
 				lowest = heights(o).y
 				who = low_one(o)
 		var its: String = body(o)._falls
-		ok("a goblin falls (%s, %s): it lies within 0.85 s and never in the ground (%.2f m high, was %.2f; lowest %.2f %s)" % [how[1], its if its else "sinks", heights(o).x, stood.x, lowest, who], heights(o).x < stood.x * 0.62 and lowest > -0.12 and (its == "heavy" or how[1] != "heavy"))
+		ok("a monster falls (%s, %s): it lies within 0.85 s and never in the ground (%.2f m high, was %.2f; lowest %.2f %s)" % [how[1], its if its else "as its clip has it", heights(o).x, stood.x, lowest, who], heights(o).x < stood.x * 0.62 and lowest > -0.12 and its == (Falls.how(m, body(o)._pack, how[1] == "heavy") if body(o)._pack else ""))
 		await rest(1.4)
 		ok("  and falls apart", body(o) == null or body(o).is_gone())
 

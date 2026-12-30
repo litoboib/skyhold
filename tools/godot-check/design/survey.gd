@@ -158,6 +158,9 @@ func tick(rules := true) -> void:
 		if not b.dead and not (b == me and (b.rush or b.dash)):
 			b.x = where[b].x
 			b.y = where[b].y
+			# (This is where they belong: far from it they would only walk back, and never end a prayer.)
+			if b in R.units:
+				b.home = {x = b.x, y = b.y}
 	R.lead = R.units[0]
 	# (Those who have fallen are out of the way too.)
 	for b: RefCounted in R.units:
