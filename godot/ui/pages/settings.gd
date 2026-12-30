@@ -1,6 +1,6 @@
 # Settings (js/settingsview.js), two columns.
-# state: { set: { master, music, sfx, muted, anim, gfx, lead, ts }, gfxHere, version, errors, trial: words, trialGo, trialRoom: the buttons of a trial build }
-# Asks "set" { key, value }, "errors_copy", "errors_clear", "trial_go", "trial_room", "close".
+# state: { set: { master, music, sfx, muted, anim, gfx, lead, ts }, gfxHere, version, errors, trial: words, trialGo, trialRoom, trialBig: the buttons of a trial build }
+# Asks "set" { key, value }, "errors_copy", "errors_clear", "trial_go", "trial_room", "trial_big", "close".
 extends "res://ui/pages/dialog.gd"
 
 const Slide := preload("res://ui/look/slide.gd")
@@ -32,6 +32,8 @@ func build() -> void:
 		rest.append(K.button(state.trialGo, asks("trial_go"), {wrap = true}))
 	if state.get("trialRoom"):
 		rest.append(K.button(state.trialRoom, asks("trial_room"), {wrap = true}))
+	if state.get("trialBig"):
+		rest.append(K.button(state.trialBig, asks("trial_big"), {wrap = true}))
 	if state.get("errors", 0):
 		rest.append(K.words(t("set.errors") + ": " + str(state.errors)))
 		rest.append(K.row([K.go(t("set.errors.copy"), asks("errors_copy")), K.go(t("set.errors.clear"), asks("errors_clear"))]))

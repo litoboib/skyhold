@@ -12,6 +12,7 @@ static var trial := Callable()
 ## And what its button there does: [its words, the deed], or none.
 static var trial_go := []
 static var trial_room := []  # the same for the test room
+static var trial_big := []  # and for the big fight
 static var SET := {master = 80.0, music = 60.0, sfx = 80.0, muted = false, anim = true}
 
 
@@ -61,4 +62,4 @@ static func text_size() -> float:
 
 
 static func page() -> Dictionary:
-	return {set = SET, gfxHere = Quality.here(), trial = trial.call() if trial else "", trialGo = trial_go[0] if trial_go else "", trialRoom = trial_room[0] if trial_room else "", version = str(ProjectSettings.get_setting("application/config/version", "")), errors = 0}
+	return {set = SET, gfxHere = Quality.here(), trial = trial.call() if trial else "", trialGo = trial_go[0] if trial_go else "", trialRoom = trial_room[0] if trial_room else "", trialBig = trial_big[0] if trial_big else "", version = str(ProjectSettings.get_setting("application/config/version", "")), errors = 0}

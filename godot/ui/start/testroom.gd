@@ -25,6 +25,7 @@ const LINE := 0.035
 const SIZE := 0.75  # the dummy, beside a champion
 const HURT := 0.6  # how much health the tank has there: whoever is unhurt cannot use Second Wind
 
+var called := "The test room"
 var play: Node  # the game (ui/real/game.gd)
 var room: F.Battle = null
 var dummy: F.Body
@@ -58,16 +59,16 @@ static func who() -> Variant:
 ## Why it cannot be entered now ("" if it can).
 func why_not() -> String:
 	if room or St.busy or F.R or Trip.trip() or Road.under_way():
-		return "The test room opens once nobody is out in the Mist, on the road or in a fight."
+		return called + " opens once nobody is out in the Mist, on the road or in a fight."
 	if St.problem or St.closed or who() == null or play.opening_now() or not play.streets:
-		return "The test room opens once your town is ready."
+		return called + " opens once your town is ready."
 	return ""
 
 
 func enter() -> void:
 	var no := why_not()
 	if no:
-		play.told = {title = "Test room", text = no, button = "OK", extra = []}
+		play.told = {title = called, text = no, button = "OK", extra = []}
 		return
 	St.save()
 	var it: Dictionary = who()
@@ -76,9 +77,10 @@ func enter() -> void:
 	St.set_s(_town.duplicate(true))
 	# (As while a town is being loaded: whoever asks for it to be saved is told no, and nothing is written.)
 	St._loading = true
-	room = _battle(St.all_c()[id])
 	play.told = {}
-	Raid.show_battle(room)
+	room = _battle(St.all_c()[id])
+	if F.R != room or not play.fights.on():
+		Raid.show_battle(room)
 	_dress()
 
 

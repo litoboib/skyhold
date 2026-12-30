@@ -8,6 +8,7 @@ const Prefs := preload("res://ui/real/prefs.gd")
 const Screen := preload("res://ui/screen.gd")
 const Speed := preload("res://ui/start/speed.gd")
 const TestRoom := preload("res://ui/start/testroom.gd")
+const BigFight := preload("res://ui/start/bigfight.gd")
 const MAIN := "res://scenes/main.tscn"
 const NOTE := "user://start.json"
 const ERRORS := "user://errors.txt"  # those of this visit, for the next: closing the game must not lose them
@@ -214,9 +215,13 @@ func _begin() -> void:
 	var room := TestRoom.new(play)
 	add_sibling(room)
 	get_parent().move_child(room, -1)
+	var big := BigFight.new(play, speed)
+	add_sibling(big)
+	get_parent().move_child(big, -1)
 	get_parent().move_child(speed, -1)
 	get_parent().move_child(self, -1)
 	Prefs.trial_room = ["Test room: try your tank's skills on a dummy", room.enter]
+	Prefs.trial_big = ["Big fight test: a whole band and every skill at once, about a minute", big.test]
 	Prefs.trial_go = ["Speed test: tap here, then start it in town or in a fight", func() -> void: speed.asked = true]
 	if ear.all():
 		_open("Play")

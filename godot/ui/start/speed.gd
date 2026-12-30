@@ -3,6 +3,8 @@
 # phone: the parts and their names are those of the 3D trial (scenes/trial/fight.gd).
 extends CanvasLayer
 
+const STANDS := ["the ground", "ground and ruins", "trees, walls and wheels", "fires and chests", "dark edges"]  # not asked of a fight that goes on
+
 var rounds := 2  # the whole list so often: a phone grows warm, and is not as fast at the end as at the beginning
 var settle := 4  # pictures that do not count after a change
 var count := 12  # pictures measured for each part, in each round
@@ -10,6 +12,7 @@ var count := 12  # pictures measured for each part, in each round
 # A phone shows no more pictures than its screen has (60, 90 or 120 a second), and one that keeps up would tell the same
 # time for every part: so each is drawn this many times over before it is shown.
 var times := 8
+var pictures := 600  # of a fight that goes on
 var play: Node  # the game (ui/real/game.gd)
 var asked := false  # the settings' button was tapped: the town, or the next battle, offers it
 var running := false
@@ -75,7 +78,8 @@ func _streets() -> bool:
 	return play.streets != null and play.streets.visible and play.stage.shown[0] == "street" and play.stage.over == null
 
 
-func run() -> void:
+## moving: the fight goes on meanwhile (bigfight.gd), and what a picture takes is told as the player has it too.
+func run(moving := false) -> void:
 	var streets := _streets()
 	if running or not (streets or _here()):
 		return
@@ -88,7 +92,7 @@ func run() -> void:
 		# (All of the game waits, as under the errors' page: what is measured is the drawing.)
 		play.let_all_go()
 		play.process_mode = Node.PROCESS_MODE_DISABLED
-	else:
+	elif not moving:
 		R.speed = 0.0
 	var hands: Node = play.stage.page.get("hands")
 	if hands:
@@ -109,6 +113,9 @@ func run() -> void:
 	var smooth := v.msaa_3d
 	var sharp := v.scaling_3d_scale
 	var parts := _town(view) if streets else _battle(view)
+	var real: Array[float] = []
+	if moving:
+		real = await _as_it_is()
 	parts.append_array([
 		["buttons and portraits", func(on: bool) -> void: play.stage.visible = on],
 		["smooth edges", func(on: bool) -> void: v.msaa_3d = smooth if on else Viewport.MSAA_DISABLED],
@@ -119,7 +126,12 @@ func run() -> void:
 	took.resize(parts.size())
 	took.fill(0.0)
 	var all: Array[float] = []
-	for n in rounds:
+	if moving:
+		parts = parts.filter(func(p: Array) -> bool: return not p[0] in STANDS)
+		for i in parts.size():
+			_text.text = "Speed test: %d of %d" % [i + 1, parts.size()]
+			took[i] = await _in_turn(parts[i][1], all, view)
+	for n in 0 if moving else rounds:
 		all.append(await _drawn(times))
 		for i in parts.size():
 			_text.text = "Speed test: round %d of %d, %d of %d" % [n + 1, rounds, i + 1, parts.size()]
@@ -142,6 +154,9 @@ func run() -> void:
 		"%s, %d x %d dots, 3D at %.3f, %d pictures a second" % [Quality.level(), get_window().size.x, get_window().size.y, sharp, roundi(1000 / shown)],
 		"everything: %.2f ms to draw (between %.2f and %.2f)" % [all.reduce(func(a: float, b: float) -> float: return a + b) / all.size(), all.min(), all.max()],
 	]
+	if moving:
+		table[1] = "BIG FIGHT, %d goblins: " % R.gobs.size() + table[1]
+		table.append("as it is played: %.0f pictures a second; 1 in 20 took over %.1f ms, the slowest %.1f" % [1000 * real.size() / real.reduce(func(a: float, b: float) -> float: return a + b), real[int(real.size() * 0.95)], real[-1]])
 	for i in parts.size():
 		table.append("without %s: %+.2f ms" % [parts[i][0], took[i]])
 	print("\n".join(table))
@@ -160,6 +175,7 @@ func run() -> void:
 func _battle(battle: BattleView) -> Array:
 	var shadows := battle.light.shadows
 	var parts := [
+		["the skills' effects", func(on: bool) -> void: battle.effects.visible = on],
 		["grass and stones", func(on: bool) -> void: if battle.scenery: battle.scenery.off = not on],
 		["trees, walls and wheels", func(on: bool) -> void: if battle.scenery: battle.scenery.things_off = not on],
 		["the ground", func(on: bool) -> void: battle.place._grid.visible = on],
@@ -216,6 +232,44 @@ static func _thick(battle: Node) -> Array[MultiMeshInstance3D]:
 func _close() -> void:
 	_sheet.color = Color(0, 0, 0, 0)
 	_sheet.visible = false
+
+
+# What a part of a fight that goes on costs: in every other picture it is left out, so that both see the same fight. all: what
+# the pictures with everything took goes in there.
+func _in_turn(part: Callable, all: Array[float], view: Node) -> float:
+	var took := [0.0, 0.0]
+	for n in count * 2:
+		var on := n % 2 == 0
+		if not is_instance_valid(view):
+			return 0.0
+		part.call(on)
+		for i in 3:  # (the change itself does not count, nor what the phone still has in hand of the last ones)
+			RenderingServer.force_draw(false)
+		var t := Time.get_ticks_usec()
+		for i in times:
+			RenderingServer.force_draw(false)
+		var one := (Time.get_ticks_usec() - t) / 1000.0 / times
+		took[int(on)] += one / count
+		if on:
+			all.append(one)
+		await get_tree().process_frame
+	part.call(true)
+	return took[0] - took[1]
+
+
+# How long each picture takes as the player has it, in milliseconds: the shortest first.
+func _as_it_is() -> Array[float]:
+	var out: Array[float] = []
+	for i in settle:
+		await get_tree().process_frame
+	var t := Time.get_ticks_usec()
+	for i in pictures:
+		await get_tree().process_frame
+		var now := Time.get_ticks_usec()
+		out.append((now - t) / 1000.0)
+		t = now
+	out.sort()
+	return out
 
 
 # How long one picture takes now, in milliseconds, each drawn `over` times.
