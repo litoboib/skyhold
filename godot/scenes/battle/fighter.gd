@@ -34,6 +34,7 @@ var _busy := 0.0
 var _swing := 0.0
 var _until := 0.0  # until when their feet are planted for that blow (STAND in rules/battle/freeshot.gd; 0: they are not)
 var _style := ""
+var _beat := 0  # which one of their blows in a row this is
 var _shot := false  # the last one was from afar
 var _quick := 1.0  # how fast its clip goes
 var _prayer: Variant = null
@@ -515,12 +516,20 @@ const STRIKES := {
 const LEAVES := 0.06
 
 
+## The blow a champion strikes now: [its move, its mark] (SkillMoves.BLOWS).
+func blow() -> Array:
+	var all: Array = SkillMoves.BLOWS.get(_style, SkillMoves.BLOWS.slash)
+	return all[_beat % all.size()]
+
+
 # How a champion swings what they hold.
 func _way_to_strike() -> String:
 	var eq: Variant = o.c.get("eq") if o.get("c") else null
 	var main: Variant = eq.get("main") if eq else null
 	var key: String = "" if not main else String(main.b if main.get("b") else main.k)
-	if key in ["dagger", "spear"]:
+	if key == "knuckles":
+		return "punch"
+	if key.ends_with("dagger") or key == "spear":
 		return "thrust"
 	for k: String in ["axe", "hammer", "mace", "great"]:
 		if key.contains(k):
@@ -540,6 +549,8 @@ func _act(moved: float, gone: float) -> void:
 		speed = Falls.HERO.pace if not monster and _figure.grounded else 1.0
 	elif o.get("lgAt") != null and (_struck == null or o.lgAt != _struck):
 		_catch_up()
+		# (One blow after the other; after a while they begin again from the first.)
+		_beat = _beat + 1 if _struck != null and Fray.num(o, "lgAt") - _struck < 2.5 else 0
 		_struck = o.lgAt
 		_style = _way_to_strike()
 		_busy = {thrust = 0.28, chop = 0.6}.get(_style, 0.45)
@@ -615,6 +626,8 @@ func _act_own(want: String, moved: float, gone: float) -> void:
 		_busy = 0
 	var fresh: bool = move.what != _now
 	_now = move.what
+	# (What is thrown leaves at once: so must the arm be up.)
+	_figure.mixed = LEAVES if move.what == "shoot" else 0.12
 	_figure.pace(move.what, false, move.get("speed", 1.0))
 	if fresh and move.has("from"):
 		_figure.hold(move.from)
@@ -673,11 +686,13 @@ func _skill() -> void:
 	var struck := Fray.num(o, "lgAt", -9)
 	if used and used.at >= struck:
 		its = SkillMoves.at(used.id, Fray.t() - used.at)
-	# (Whoever casts with both hands has a clip for it: the others point what they hold.)
+	# (Bows are drawn: all else that shoots is pointed.)
 	if not its and _shot and _style == "draw":
 		its = SkillMoves.hold("bow", Fray.t() - struck)
-	elif not its and _shot and (_style == "chop" or _figure.clip_of("shoot") == "shoot"):
-		its = SkillMoves.hold("point", Fray.t() - struck)
+	elif not its and _shot:
+		its = SkillMoves.hold("flick" if _beat % 2 else "point", Fray.t() - struck)
+	elif not its and not _shot and _struck != null and blow()[0]:
+		its = SkillMoves.hold(blow()[0], Fray.t() - struck)
 	if not its and _busy <= 0 and _battle.fighters.won < 3:
 		its = SkillMoves.joy(_nth(), _battle.fighters.won)
 	if its.has("up") or _hops:
@@ -711,11 +726,16 @@ func _sweep() -> void:
 # Struck by that slash, a monster reels back. (The troll sways in his own way.)
 func _reel() -> void:
 	var k := _battle.fx.reels(o) if not _down and not OwnMoves.is_troll(o) else 0.0
+	var a := Fray.num(o, "kbA")
+	var much := Sweep.REEL * k * (0.4 if Fray.yes(o.get("boss")) else 1.0)
+	if not k and _pack and not _down and Fray.moves:
+		# (The arrow gone, whoever drew the bow rocks back.)
+		k = OwnMoves.kick(o, _pack)
+		a = -_yaw - PI / 2
+		much = k
 	if not k and not _reeled:
 		return
 	_reeled = k > 0
-	var a := Fray.num(o, "kbA")
-	var much := Sweep.REEL * k * (0.4 if Fray.yes(o.get("boss")) else 1.0)
 	_lean.basis = Basis(Vector3(sin(a), 0, -cos(a)), much) * Basis.from_scale(Vector3.ONE * (_size if _beast else 1.0))
 
 

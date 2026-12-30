@@ -16,6 +16,8 @@ effect in `effects.json`.
    - `stays`: on the ground for as long as the skill works there (burning ground, a snare, a banner)
    - `worn`: on a champion for as long as it works on them (Shield Bubble, Grit, Vigor). Also what gathers round a
      healer who prays (`h:prayer`), a shaman who chants (`g:chanting`) and a boss about to strike (`g:gather`)
+   - Ordinary blows have a mark for each way to strike (`a:slash`, `a:back`, `a:hew`, `a:stab`, `a:punch`); which comes when, and
+     how the body moves, is `BLOWS` in `godot/scenes/battle/skill_moves.gd`
    - What is drunk or thrown from the pack has lines too (`p:potion`, `p:tonicS`, …): health wells up from the ground,
      mana comes down from above, and one, two or three rings tell the sizes apart
    - `wide`: once in the middle, for a skill that reaches the whole party
