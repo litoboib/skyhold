@@ -48,7 +48,8 @@ the body and weapon alone, all in one moment: no ring, shadow, flicker or sway).
 three champions show behind walls, houses, trees and hedges (`HOLE` in `paint/thing.gdshaderinc` opens what stands between the
 camera and each of them), and a hedge beside them stays whole. `pack.gd`: what a view costs
 with a whole area's goblins awake at a hedge, and that nobody sees a goblin change to its light body. `behind.gd`: nothing the party leaves behind may cover the picture as it passes
-under the camera (a crystal's glow did, all blue: `screen()` in battle.gd). `firstground.gd`: the ground is there, in its own
+under the camera (a crystal's glow did, all blue: `screen()` in battle.gd). `cost.py`: how much each part of a picture
+costs, in painted dots, the same every time (for before and after). `firstground.gd`: the ground is there, in its own
 colour, from a battle's first picture (it was black until its painted picture was ready).
 
 **One camera** (`scenes/paint/lens.gd`, today's `CAM3`): how far down it looks, how far off it stands and where a

@@ -17,6 +17,9 @@ const FEET := 16  ## so many who stand near bow the grass (tuft.gdshader)
 
 const Walk := preload("res://rules/battle/delvewalk.gd")
 
+## Round the blades in the picture of a clump: what is empty costs as much to draw as what is not.
+const OUTLINE: Array[Vector2] = [Vector2(0.367, 1), Vector2(0.684, 1), Vector2(1.015, 0.497), Vector2(0.314, 0.107), Vector2(0.226, 0.473)]
+
 var off := false  ## the trial's speed test leaves them out (grass and stones)
 var things_off := false:  ## the same for the larger things
 	set(on):
@@ -428,7 +431,7 @@ func _lines(along: String) -> Array[Array]:
 
 
 # The town's clump, cut down for a camera that always looks the same way: two of its cards in place of three, both turned
-# to it, and of each only where the blades are. (What is empty costs as much to draw as what is not.)
+# to it, and of each only where the blades are.
 static func _cut_down(mesh: Mesh) -> ArrayMesh:
 	var a := mesh.surface_get_arrays(0)
 	var spots: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
@@ -440,13 +443,14 @@ static func _cut_down(mesh: Mesh) -> ArrayMesh:
 	out.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for turn: float in [PI - 0.5, 0.5]:
 		var card: Array[Array] = []
-		for uv: Vector2 in [Vector2(0.3, 1), Vector2(0.84, 1), Vector2(1, 0.15), Vector2(0.15, 0.15)]:
+		for uv: Vector2 in OUTLINE:
 			var low: Vector3 = corner[Vector2i(0, 1)].lerp(corner[Vector2i(1, 1)], uv.x)
 			var high: Vector3 = corner[Vector2i(0, 0)].lerp(corner[Vector2i(1, 0)], uv.x)
 			card.append([uv, high.lerp(low, uv.y).rotated(Vector3.UP, turn)])
-		for i: int in [0, 1, 2, 0, 2, 3]:
-			out.set_uv(card[i][0])
-			out.add_vertex(card[i][1])
+		for i in OUTLINE.size() - 2:
+			for k: int in [0, i + 1, i + 2]:
+				out.set_uv(card[k][0])
+				out.add_vertex(card[k][1])
 	out.index()
 	return out.commit()
 

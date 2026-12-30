@@ -21,7 +21,9 @@ static var _shade: ShaderMaterial
 ## ground: a battle's flat ground, `whole` its size (with fogged), `outer` how far it goes on round that.
 ## joined: several things in one mesh, each with its picture. casts: it throws its own shadow (also on SHADE).
 ## beside: its picture is this many side by side, and each copy says which is its own.
-## ghost: see-through, but hides what is behind its own front. skin: a monster's, which takes bone and dye.
+## worn: a second picture laid over the first, by where it is in town, `worn_wide` across.
+## front: nothing stands before it. ghost: see-through, but hides what is behind its own front.
+## skin: a monster's, which takes bone and dye.
 static func make(what: Dictionary) -> ShaderMaterial:
 	var lines: Array[String] = ["shader_type spatial;"]
 	var modes: Array[String] = ["unshaded", "fog_disabled"]
@@ -29,6 +31,8 @@ static func make(what: Dictionary) -> ShaderMaterial:
 	modes.append("cull_disabled" if what.get("both", false) else "cull_back")
 	if what.get("add", false):
 		modes.append("blend_add")
+	if what.get("front"):
+		modes.append("depth_test_disabled")
 	if through or what.get("ghost"):
 		modes.append("depth_draw_always" if what.get("ghost") else "depth_draw_never")
 		lines.append("#define SEE_THROUGH")
@@ -55,6 +59,7 @@ static func make(what: Dictionary) -> ShaderMaterial:
 		["ground", "GROUND"],
 		["joined", "JOINED"],
 		["casts", "CASTS"],
+		["worn", "WORN"],
 	]:
 		if what.get(piece[0]):
 			lines.append("#define " + piece[1])
@@ -71,7 +76,7 @@ static func make(what: Dictionary) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = _shaders[code]
 	m.set_shader_parameter("tint", what.get("tint", Vector4.ONE))
-	for key: String in ["picture", "panes", "alone", "size", "glow", "dye", "bone", "whole", "outer"]:
+	for key: String in ["picture", "panes", "alone", "size", "glow", "dye", "bone", "whole", "outer", "worn", "worn_wide"]:
 		if what.get(key):
 			m.set_shader_parameter(key, what[key])
 	for i: int in what.get("joined", []).size():
