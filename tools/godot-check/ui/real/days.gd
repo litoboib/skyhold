@@ -2,7 +2,7 @@
 # the game put away, killed and opened again at any moment. It stops at nothing but tells: an error, a page with no way on, a
 # town that is not the one that was put away, a dead champion who is back, a party that cannot walk.
 # fit=1: each page it comes to is also looked at as demo/fit.gd does (cut words, small or covered buttons).
-#   -- size=844x390 seed=1 [seconds=50] [days=5] [from=<file.json>: an old town, as olddays.js writes them] [fit=1] [text=1: the largest] [log=1]
+#   -- size=844x390 seed=1 [seconds=50] [days=5] [from=<file.json>: an old town, as olddays.js writes them] [fit=1] [text=1: the largest] [road=1: mostly out on the goblin road] [log=1]
 # Buttons that never changed anything are named at the end. (Dungeon level 1 only: the owner's rule.)
 extends "audit.gd"
 
@@ -37,10 +37,10 @@ func play() -> void:
 	OS.add_logger(ear)
 	dice.seed = int(asked.get("seed", "1")) * 7919
 	seed(int(asked.get("seed", "1")))
-	Road.on = dice.randf() < 0.7
+	Road.on = dice.randf() < 0.7 or asked.has("road")
 	if asked.has("from"):
 		await old_town(asked.from)
-	elif dice.randf() < 0.6:
+	elif dice.randf() < 0.6 or asked.has("road"):
 		await fresh()
 	var to := Time.get_ticks_msec() + int(asked.get("seconds", "50")) * 1000
 	if asked.has("text"):
@@ -110,6 +110,19 @@ func one() -> void:
 		g.Ui.sel = 1
 		g.draw()
 	var r := dice.randf()
+	if asked.has("road") and g.stage.shown[0] in ["street", "town"] and not g.stage.shown_over[0] and dice.randf() < 0.5:
+		# (Some of them are about to go to jail for the tax: that may come while the game is closed on the way.)
+		for c: Dictionary in S().champs:
+			if dice.randf() < 0.4 and not c.get("jail") and c.get("life"):
+				c.life.coin = 0.0
+				c.tax = {at = Device.clock.call(), asked = Device.clock.call(), hours = float(dice.randi_range(1, 60)) + 940}
+		Road.road_set_out()
+		said_so("set out", "they set out on the road (%s)" % g.fights.on())
+		await rest()
+		return
+	if asked.has("road") and g.fights.on() and dice.randf() < 0.05:
+		await leave_it("put away" if dice.randf() < 0.7 else "killed")
+		return
 	if r < 0.03:
 		await leave_it("put away")
 		return
@@ -293,9 +306,20 @@ func leave_it(how: String) -> void:
 		frozen = true
 		g._notification(Node.NOTIFICATION_APPLICATION_PAUSED)
 	var kept := JSON.stringify([S().plots, S().res, S().get("manaCrystals"), S().get("fallen", []).size()])
+	# (Half the time it stays closed for a while: up to two days and nights of the town, 2.5 minutes an hour.)
+	var closed := dice.randi_range(1, 48) if dice.randf() < 0.5 else 0
+	var walking: bool = running and g.F.R.road != null
+	var dead_then: Array = S().get("fallen", []).map(func(f: Dictionary) -> String: return f.n)
+	if closed:
+		said_so("closed on the road" if walking else "closed a while", "it stays closed for %d hours" % closed)
+		now += closed * 150000.0
+		went += closed
 	await reopen()
+	if walking and how == "put away":
+		for n: String in before:
+			ok("%s, alive on the road as the game was closed for %d hours, still lives" % [n, closed], dead_then.has(n) or g.St.all_c().any(func(c: Dictionary) -> bool: return c.name == n))
 	if how == "put away":
-		if not running:
+		if not running and not closed:
 			ok("the town is as it was put away on " + was, JSON.stringify([S().plots, S().res, S().get("manaCrystals"), S().get("fallen", []).size()]) == kept)
 		from = Time.get_ticks_msec()
 		frozen = false
