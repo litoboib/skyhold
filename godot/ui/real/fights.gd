@@ -7,6 +7,7 @@ const Hud := preload("res://ui/real/hud.gd")
 const Mirror := preload("res://ui/real/mirror.gd")
 const PackPage := preload("res://ui/real/packpage.gd")
 const Prefs := preload("res://ui/real/prefs.gd")
+const Roads := preload("res://ui/real/roads.gd")
 
 const Hooks := preload("res://rules/core/hooks.gd")
 const Clock := preload("res://rules/core/clock.gd")
@@ -31,6 +32,7 @@ const Aimed := preload("res://ui/real/aimed.gd")
 const Stick := preload("res://rules/battle/stick.gd")
 const RaidOrders := preload("res://rules/battle/raidorders.gd")
 const RaidRest := preload("res://rules/battle/raidrest.gd")
+const Road := preload("res://rules/battle/road.gd")
 const RaidResults := preload("res://rules/battle/raidresults.gd")
 const Trip := preload("res://rules/battle/trip.gd")
 const TripGear := preload("res://rules/battle/tripgear.gd")
@@ -41,6 +43,7 @@ const LOOK := 0.1  # seconds between two looks at what lies over the battle
 const REACH := 26.0  # how near a finger must be to a champion
 const FOE := 24.0  # ... and to a monster
 const SPECK := 0.03  # how large, beside their own size
+const DARK := 0.3  # seconds the screen takes to go dark between two areas of the road, and to come back
 const SOON := 600  # ms: how long the answers of a card that came up in the field wait
 
 var g: Node  # game.gd
@@ -56,6 +59,8 @@ var pv := {}  # what is being aimed: { u, ring, id, pick, dir, off, out }
 var foe: F.Body = null  # the monster whose card is open
 var near := {}
 var map_open := false
+var road_open := false  # the map of the goblin road
+var dark: ColorRect = null  # over everything while the party goes from one area of the road to the next
 var aside: Variant = null  # the question the player put aside
 var _asked_at := 0  # when the question on the screen came up
 var _asks: Variant = null
@@ -96,8 +101,15 @@ func on() -> bool:
 # ---------- it begins and ends ----------
 
 func _open() -> void:
+	# (One that is on as the game starts, a walk on the road or a town's defense, waits for the 3D town: that takes the
+	# light and the camera while it is built, and nobody could play yet. game.gd then opens it.)
+	if g.solid and not g.streets:
+		return
 	_drop()
 	_r = F.R
+	# (Closed while a trial's speed test held it still, a walk was saved as standing: nobody could move ever after.)
+	if (_r.road or _r.roadTown) and _r.speed <= 0:
+		_r.speed = 1.0
 	main = maxi(0, _r.units.find(_r.lead)) if _r.lead else 0
 	g.rooms.leave(true)
 	if g.streets:
@@ -111,7 +123,23 @@ func _open() -> void:
 	view.over.layer = -1  # (under the page's buttons)
 	view.camera.make_current()
 	get_viewport().disable_3d = false
+	_lay()
 	g.draw.call_deferred()
+
+
+## The battle that was on before there was a town to stand in opens now.
+func open_late() -> void:
+	if F.R and not on():
+		_open()
+
+
+# What lay on the ground of the road as the game was closed lies there again.
+func _lay() -> void:
+	for l: Dictionary in _r.loot:
+		if l.get("gear"):
+			view.over.loot.lies(l, 0, Inv.grade_name(l.gear))
+		else:
+			view.over.loot.lies(l, l.n)
 
 
 func _drop() -> void:
@@ -121,6 +149,7 @@ func _drop() -> void:
 	foe = null
 	near = {}
 	map_open = false
+	road_open = false
 	aside = null
 	_asks = null
 	_over = false
@@ -171,6 +200,11 @@ func _process(dt: float) -> void:
 	if not on():
 		return
 	var R := _r
+	# (It waits while the screen is dark.)
+	if dark:
+		if view:
+			_paint(0)
+		return
 	# (Upright, nothing of it can be seen: the fight waits. Out in the Mist time goes by without the party.)
 	if g.stage.turn:
 		if R.mist:
@@ -318,6 +352,8 @@ func look() -> void:
 		foe = null
 	near = Hud.near()
 	var hunted := TripGear.hunted(R)
+	if hunted and not _hunted and road_open:
+		_shut()
 	if hunted and not _hunted and (map_open or pack):
 		# (An ambush: the player must see it. Opened in the middle of a fight, it stays.)
 		RaidFight.raid_toast(C.t("raid.mapShut" if map_open else "packui.shut"))
@@ -339,6 +375,9 @@ func look() -> void:
 
 func _shut() -> void:
 	map_open = false
+	if road_open:
+		road_open = false
+		g._show_over.call_deferred()
 	if pack:
 		pack = null
 		TripGear.pack_wait(_r, false)
@@ -349,7 +388,7 @@ func _shut() -> void:
 func over_page() -> Array:
 	var R := _r
 	if not R.over:
-		return ["inventory", pack.state()] if pack else []
+		return ["inventory", pack.state()] if pack else ["road", Roads.chart()] if road_open else []
 	if R.mist:
 		return ["notice", g.Trips.report()] if St.S.get("tripReport") else []
 	if R.mode == "street":
@@ -393,6 +432,14 @@ func asked(what: String, with: Dictionary) -> void:
 			return
 		g._show_over()
 		return look()
+	if road_open and g.stage.shown_over[0] == "road":
+		if what in ["close", "phone_back", "walk"]:
+			_shut()
+			if what == "walk" and not g.twice():
+				Road.road_walk(with.circle, with.east)
+		return
+	if dark and what != "steer":
+		return
 	match what:
 		"steer": _push(with.dir)
 		"tap": _tap(with.at)
@@ -454,6 +501,7 @@ func asked(what: String, with: Dictionary) -> void:
 		"aside": aside = R.mist.get("ask") if R.mist else null
 		"again": aside = null
 		"bar": _bar(with.k)
+		"way": _way(with.k)
 		"phone_back": _back()
 		_: return
 	look()
@@ -505,6 +553,41 @@ func _bar(k: String) -> void:
 					Raid.raid_close()
 			elif R.won and not g.twice():
 				RaidResults.raid_finish(true)
+
+
+# On the goblin road: its map, the way home, and the way on. The screen goes dark before the next area, or the town, and
+# comes back once that is there: the change itself is not seen.
+func _way(k: String) -> void:
+	if k == "map":
+		foe = null
+		pv = {}
+		road_open = true
+		_hunted = TripGear.hunted(_r)
+		return g._show_over()
+	if dark or not Road.road_calm() or not (Road.road_home_near() if k == "home" else Road.road_exit_near()):
+		return
+	_shut()
+	dark = ColorRect.new()
+	dark.color = Color(0, 0, 0, 0)
+	dark.mouse_filter = Control.MOUSE_FILTER_STOP
+	dark.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var over := CanvasLayer.new()
+	over.layer = 90
+	over.add_child(dark)
+	add_child(over)
+	await create_tween().tween_property(dark, "color:a", 1.0, DARK).finished
+	Road.road_travel(k == "home")
+	# (The first pictures of a new place take longest.)
+	for i in 4:
+		await get_tree().process_frame
+	var hands: Variant = g.stage.page.get("hands") if g.stage.page else null
+	if hands and on():
+		# (A thumb still on the stick leads on.)
+		Stick.steer([hands.steer.x, hands.steer.y] if hands.steer else null)
+	var back := create_tween()
+	back.tween_property(dark, "color:a", 0.0, DARK)
+	dark = null
+	back.finished.connect(over.queue_free)
 
 
 # A question in the field: its answers wait a moment, for a finger that came to strike or to walk.

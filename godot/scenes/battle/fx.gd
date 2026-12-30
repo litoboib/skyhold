@@ -2,6 +2,8 @@
 ## of the camera, the glint of a blow and the ground it breaks. Only to be seen.
 class_name Fx
 
+const EMBER := Color("#ffc266")
+
 var parts: Array[Dictionary] = []
 var glints: Array[Dictionary] = []
 var slams: Array[Dictionary] = []
@@ -10,6 +12,11 @@ var _shake := 0.0
 var _way := 0.0
 var _swung := 0.0
 var _hold := 0.0
+var still := false  ## the fight stands still for this picture
+var _asked := false  # whoever moves the fight on still asks (not once it is over)
+var _clock := 0.0
+var _told: Array[Dictionary] = []  # who was struck since the last picture, and by whom: {o, by}
+var _late: Array[Dictionary] = []  # sparks of a slash that has not landed yet
 
 
 ## The rules' signal "fx": what happened, and to whom.
@@ -28,7 +35,7 @@ func heard(kind: String, a: Array) -> void:
 		"shake":
 			shake(a[0])
 		"freeze":
-			_hold = maxf(_hold, minf(0.08, a[0]))
+			freeze(a[0])
 		"slam":
 			burst(a[0], a[1], "#6d5a48", 14, 120)
 			shake(4)
@@ -41,6 +48,7 @@ func _hit(o: Dictionary, from: Variant, col: String, big: Variant) -> void:
 	var known: bool = from is Dictionary and from.get("x") != null
 	o.kbAt = t
 	o.kbA = atan2(o.y - from.y, o.x - from.x) if known else randf() * 7
+	_told.append({o = o, by = from})
 	_blows[Fray.id(o)] = {big = Fray.yes(big), fell = t if o.hp <= 0 else null}
 	# (scenes/effects/ may have sparks of its own for it)
 	var own: bool = Effects.lines("a:big" if Fray.yes(big) else "a:hit", "hit") != null
@@ -73,14 +81,63 @@ func shake(v: float) -> void:
 		_way = randf() * 7
 
 
+## The fight is to stand still for so many seconds.
+func freeze(secs: float) -> void:
+	_hold = maxf(_hold, minf(0.08, secs))
+
+
+## Whom champion u struck since the last picture, with a slash that is still on its way: until it lands (land()) nothing
+## shows on them, and the fight goes on.
+func swept(u: Dictionary) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for h in _told:
+		if h.by is Dictionary and is_same(h.by, u) and not out.any(func(o: Dictionary) -> bool: return is_same(o, h.o)):
+			out.append(h.o)
+			_blows[Fray.id(h.o)].merge({waits = true, x = h.o.x, y = h.o.y, by = u}, true)
+			h.o.kbAt = -9
+	if out:
+		_hold = 0
+		_late.append_array(parts.filter(func(p: Dictionary) -> bool: return p.t == 0))
+		parts = parts.filter(func(p: Dictionary) -> bool: return p.t > 0)
+	return out
+
+
+## Whether a slash that struck o has not landed on it yet.
+func waits(o: Dictionary) -> bool:
+	return _blows.get(o.get("vid"), {}).get("waits", false)
+
+
+## The slash lands on these.
+func land(all: Array[Dictionary]) -> void:
+	var t: float = Fray.R.t
+	for o in all:
+		var b: Dictionary = _blows.get(o.get("vid"), {})
+		if not b.get("waits"):
+			continue
+		b.waits = false
+		b.swept = _clock
+		o.kbAt = t
+		if b.fell != null:
+			b.fell = t
+	for p in _late:
+		p.c = EMBER  # (as the trail, not the yellow-green of the mark it stands in for)
+	parts.append_array(_late)
+	_late.clear()
+
+
+## How far o reels back from a slash, 0 to 1.
+func reels(o: Dictionary) -> float:
+	var q: float = (_clock - _blows.get(o.get("vid"), {}).get("swept", -9.0)) / Sweep.REELS
+	return (1 - q) * (1 - q) if q >= 0 and q < 1 and Fray.moves else 0.0
+
+
 ## A heavy blow lands: whether the fight stands still for this picture, dt seconds long, while the view goes on.
 ## Whoever moves the fight on asks once a picture, before it does.
 func held(dt: float) -> bool:
-	if _hold <= 0 or not Fray.moves:
-		_hold = 0
-		return false
-	_hold -= dt
-	return true
+	_asked = true
+	still = _hold > 0 and Fray.moves
+	_hold = _hold - dt if still else 0.0
+	return still
 
 
 ## The camera's nudge: one push that swings back and settles, never a rattle.
@@ -98,25 +155,44 @@ func offset(o: Dictionary) -> Vector2:
 	if p >= 0 and p < 1:
 		out += Vector2.from_angle(o.lgA) * sin(p * PI) * 6
 	var blow: Dictionary = _blows.get(o.get("vid"), {})
+	if blow.has("x"):
+		# (The rules push it at once: it is seen to go once the blade is there.)
+		var late: float = 1.0 if blow.waits else 1 - Fray.unit((_clock - blow.swept) / 0.1)
+		out += (Vector2(blow.x, blow.y) - Vector2(o.x, o.y)) * late * late
 	if o.dead:
 		# Thrown back by the blow that killed it, and there it lies.
 		var f := Fray.unit((t - blow.fell) / 0.35) if blow and blow.fell != null else 0.0
-		return Vector2.from_angle(Fray.num(o, "kbA")) * 11 * (1 - pow(1 - f, 3))
+		return out + Vector2.from_angle(Fray.num(o, "kbA")) * 11 * (1 - pow(1 - f, 3))
 	var big: bool = blow.get("big", false)
 	var q := (t - Fray.num(o, "kbAt", -9)) / (0.2 if big else 0.15)
 	if q >= 0 and q < 1:
 		out += Vector2.from_angle(o.kbA) * (1 - q) * (6.0 if big else 3.5)
-	return out
+	return out + Vector2.from_angle(Fray.num(o, "kbA")) * 7 * reels(o)
 
 
 ## How strongly a figure lights up as it is struck, 0 to 1.
-static func flash(o: Dictionary) -> float:
+func flash(o: Dictionary) -> float:
+	var blow: Dictionary = _blows.get(o.get("vid"), {})
+	if blow.get("waits"):
+		return 0.0
+	if blow.has("swept") and (_clock - blow.swept) < 0.1 and Fray.moves:
+		return 1 - Fray.unit(((_clock - blow.swept) - 0.025) / 0.075)
 	return 0.0 if o.dead or not Fray.moves else Fray.unit((Fray.num(o, "hitT") - 0.04) * 6)
 
 
-func tick(dt: float) -> void:
-	_shake *= pow(0.0004, dt)
-	_swung += dt
+## Whether nobody moves in this picture.
+func stands() -> bool:
+	still = still and _asked
+	_asked = false
+	return still
+
+
+## dt: how far the fight goes on; real: how long this picture is.
+func tick(dt: float, real: float) -> void:
+	_told.clear()
+	_clock += dt
+	_shake *= pow(0.0004, real)
+	_swung += real
 	var slow := pow(0.05, dt)
 	for p in parts:
 		p.t += dt

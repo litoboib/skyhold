@@ -60,15 +60,17 @@ static func start_town(L: float, mist: Variant = null, journey := {}) -> void:
 		TownWalls.no_walls(map)  # (the Mist keeps the land, not the houses)
 		for k: Dictionary in map.camps:
 			k.erase("mini")  # (nor the Granary, so no troll lives there)
+	var tougher: Dictionary = journey.get("tougher", {hp = 1.0, atk = 1.0})  # (the road's own: js/roadtable.js)
 	var cfg := {
 		mode = "road" if journey.has("road") else "raid", L = L, map = map, mist = mist,
 		mon = {
-			name = Text.t("raid.goblins"), hp = M.hp * RAID.gobHp * grown.hp, atk = M.atk * RAID.gobAtk * grown.atk, def = _armor(L),
-			spd = RAID.gobSpeed, cd = RAID.gobCd,
+			name = Text.t("raid.goblins"), hp = M.hp * RAID.gobHp * grown.hp * tougher.hp,
+			atk = M.atk * RAID.gobAtk * grown.atk * tougher.atk, def = _armor(L), spd = RAID.gobSpeed, cd = RAID.gobCd,
 		},
 		boss = {hp = RAID.bossHp, atk = RAID.bossAtk},
 	}
 	cfg.merge(journey)
+	cfg.erase("tougher")
 	start_battle(cfg)
 
 

@@ -13,9 +13,11 @@ const Guild := preload("res://ui/real/guild.gd")
 const Map := preload("res://ui/real/map.gd")
 const Journal := preload("res://ui/real/journal.gd")
 const Start := preload("res://ui/real/start.gd")
+const Roads := preload("res://ui/real/roads.gd")
 const Trips := preload("res://ui/real/trips.gd")
 const OpeningStreet := preload("res://rules/battle/openingstreet.gd")
 const Raid := preload("res://rules/battle/raid.gd")
+const Road := preload("res://rules/battle/road.gd")
 
 const D := preload("res://rules/town/data.gd")
 const St := preload("res://rules/town/state.gd")
@@ -56,6 +58,7 @@ static func go(g: Node, what: String, with: Dictionary) -> void:
 		"told": return shut_told(g)
 		"settings": return settings(g, what, with)
 		"journal": return journal(g, what, with)
+		"road": return road(g, what, with)
 		"creator": return creator(g, what, with)
 		"looks":
 			if Start.looks_tap(what, with):
@@ -81,7 +84,7 @@ static func back(g: Node, with: Dictionary) -> void:
 	match with.over:
 		"ask", "notice": return  # (a question is answered with its own buttons)
 		"told": return shut_told(g)
-		"settings", "journal": g.over = ""
+		"settings", "journal", "road": g.over = ""
 		"creator": return creator(g, "later", {})
 		"looks": Start.looks_tap("cancel", {})
 		_:
@@ -172,12 +175,32 @@ static func settings(g: Node, what: String, with: Dictionary) -> void:
 		Prefs.put(with.key, with.value)
 		if with.key == "ts":
 			g.stage.set_text_size(Prefs.text_size())
-	elif what in ["close", "away", "trial_go"]:
+	elif what in ["close", "away", "trial_go", "trial_room"]:
 		if what == "trial_go" and Prefs.trial_go:
 			Prefs.trial_go[1].call()
+		elif what == "trial_room" and Prefs.trial_room:
+			Prefs.trial_room[1].call()
 		g.over = ""
 		return g.draw()
 	g._show_over()
+
+
+# ---------- the road to the goblin town ----------
+
+## The South Gate was asked for: the road's map opens.
+static func open_road(g: Node) -> void:
+	if Roads.on_foot() and not St.busy:
+		g.over = "road"
+		g.draw()
+
+
+static func road(g: Node, what: String, with: Dictionary) -> void:
+	if what == "set_out" and (g.twice() or not Road.road_ready()):
+		return
+	g.over = ""
+	if what == "set_out" and Road.road_set_out(int(with.i)):
+		return
+	g.draw()
 
 
 # ---------- the journal ----------
@@ -449,7 +472,7 @@ static func promote(g: Node, c: Dictionary) -> void:
 static func party(g: Node, what: String, with: Dictionary) -> void:
 	match what:
 		"go": return tab(g, with.tab)
-		"plan": Acts.set_plan(with.plan, with.choice)
+		"plan": Acts.set_plan(with.k, with.choice)
 		"card", "swap":
 			Ui.usel = int(with.i)
 			Ui.tab = "units"
@@ -949,8 +972,9 @@ static func act(g: Node, k: String) -> void:
 		"found":
 			g.ask({title = t("ask.found"), text = t("ask.foundWhy"), yes = t("ask.foundYes"), no = t("ask.foundNo")}, func() -> void: found(g))
 			return
+		"road": return open_road(g)
 		"enter":
-			if g.twice() or St.busy:
+			if g.twice() or St.busy or (Ui.sel == 1 and Roads.on_foot()):
 				return
 			Raid.fight(Ui.sel)
 		"mist":

@@ -3,31 +3,6 @@
     "name": "Sweeping Slash",
     "cast": [
       {
-        "picture": "crescent",
-        "color": "#ffe9b8",
-        "lies": true,
-        "height": 0.45,
-        "reach": 1.05,
-        "turn": "way",
-        "spin": 0.42,
-        "swings": true,
-        "time": 0.28,
-        "strong": 0.95
-      },
-      {
-        "picture": "crescent",
-        "color": "#ff9d3c",
-        "lies": true,
-        "height": 0.3,
-        "reach": 0.95,
-        "turn": "way",
-        "spin": 0.42,
-        "swings": true,
-        "time": 0.38,
-        "wait": 0.03,
-        "strong": 0.5
-      },
-      {
         "picture": "streak",
         "color": "#ffd27a",
         "count": 7,

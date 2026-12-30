@@ -166,7 +166,7 @@ run(async () => {
     'on the first trip a crystal for each monster',
     wrong(gd, o => {
       const x = o.find(q => q.what === 'cleared');
-      return x.haul === x.killed && x.killed === 8;
+      return x.haul === x.killed && x.killed === 13;
     }),
   );
   say(

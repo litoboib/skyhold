@@ -41,6 +41,7 @@ var _still := false
 var _dead_for := 0.0  # seconds since it fell
 var _seen_up := false  # they have seen it alive
 var _melted := 0.0
+var _reeled := false
 var _parts: Array[MeshInstance3D] = []  # all it is made of (found as it first falls apart)
 var _recline := -1.0
 var _sat := 0.0
@@ -71,6 +72,7 @@ func _init(of: BattleView, who: Dictionary, mon: bool) -> void:
 		_monster()
 	else:
 		_champion()
+	_for_ink()
 
 
 ## A champion who has changed what they wear gets another figure, where they stand (refit in js/delve3dfig.js).
@@ -80,6 +82,7 @@ func dressed() -> void:
 	var was := _figure
 	Paint.night = true
 	_champion()
+	_for_ink()
 	Paint.night = false
 	_figure.yaw = was.yaw
 	_figure.transform = was.transform
@@ -107,6 +110,7 @@ func _monster() -> void:
 		var own := kind if kind.has("shape") else Fray.family_of(o)
 		var shape: String = own["chief" if boss else "shape"]
 		_beast = Beast.new(shape)
+		_beast.fx = _battle.fx
 		_lean.add_child(_beast)
 		_size *= Beast.size_of(shape)
 		_lean.scale = Vector3.ONE * _size
@@ -245,10 +249,13 @@ func step(dt: float, gone: float) -> void:
 	elif _pack and o.get("cast") and o.get("tgt") and not o.dead:
 		_yaw = atan2(o.tgt.x - o.x, o.tgt.y - o.y)
 	var body: Node3D = _figure if _figure else _beast
+	var slash := {} if monster else _battle.sweep.of(o)
+	if slash:
+		_yaw = PI / 2 - slash.a
 	var calm: bool = not monster and o.get("state") in ["idle", "march", "lead"]
 	var to := _yaw if monster else _gaze(gone)
 	var left := angle_difference(body.rotation.y, to)
-	body.rotation.y += left * minf(1, dt * (GAIT.gaze if to != _yaw else (GAIT.turn if calm else 14.0)))
+	body.rotation.y += left * minf(1, dt * (GAIT.gaze if to != _yaw else (45.0 if slash else GAIT.turn if calm else 14.0)))
 	_shine()
 	if monster:
 		# A fallen monster darkens a little as it falls, so that the living stand out.
@@ -259,6 +266,7 @@ func step(dt: float, gone: float) -> void:
 	var settled := _dim >= 1 and absf(left) < 0.001 and t - Fray.num(o, "kbAt", -9) > 0.5 and t - Fray.num(o, "lgAt", -9) > 0.5
 	if _beast:
 		var down := _beast.move(o, _size, moved * Fray.S, dt, gone)
+		_reel()
 		_still = down and settled
 		return
 	if look.get("ghost"):
@@ -270,8 +278,11 @@ func step(dt: float, gone: float) -> void:
 		_brace(gone)
 	if monster and o.dead and settled and _figure.done():
 		_still = true
-	if not monster:
+	if monster:
+		_reel()
+	else:
 		_bow()
+		_sweep()
 		_rest(gone)
 	# Whirlwind: round and round, and still again after.
 	if o.get("spin") and not o.dead and Fray.moves:
@@ -312,7 +323,7 @@ func _brace(gone: float) -> void:
 func _shine() -> void:
 	if look.get("ghost"):
 		return
-	var k := Fx.flash(o)
+	var k := _battle.fx.flash(o)
 	var c := 1.0 if WoundMarks.chilled(o) else 0.0
 	var own := TrickMarks.glow(o) if monster else (RISEN if o.get("minion") else Vector3.ZERO)
 	var w := k * 0.9 if monster else 0.0
@@ -545,6 +556,43 @@ func _bow() -> void:
 	var turned: float = {slash = 0.42, draw = -0.28}.get(_style, 0.0) * phase
 	_lean.basis = Basis.from_euler(Vector3(power * cos(_yaw), turned, -power * sin(_yaw)), EULER_ORDER_XYZ)
 	_lean.position.y = 0.11 * phase if _style == "cast" else 0.0
+
+
+# The Sweeping Slash: their arm carries what they hold round the half circle, and the whole of them turns with it.
+func _sweep() -> void:
+	var s := _battle.sweep.of(o)
+	if s.is_empty() or o.dead:
+		return
+	var arm := Sweep.arm(s)
+	_lean.basis = Basis(Vector3.UP, -arm.off * 0.32 * arm.k) * Basis(Vector3(sin(s.a), 0, -cos(s.a)), -0.14 * arm.k)
+	_lean.position.y = 0
+	var into := (_lean.transform * _figure.transform).affine_inverse()
+	_figure.wield(into * (arm.spot as Vector3), (into.basis * (arm.way as Vector3)).normalized(), (into.basis * Vector3.UP).normalized(), arm.k)
+
+
+# Struck by that slash, a monster reels back. (The troll sways in his own way.)
+func _reel() -> void:
+	var k := _battle.fx.reels(o) if not o.dead and not OwnMoves.is_troll(o) else 0.0
+	if not k and not _reeled:
+		return
+	_reeled = k > 0
+	var a := Fray.num(o, "kbA")
+	var much := Sweep.REEL * k * (0.4 if Fray.yes(o.get("boss")) else 1.0)
+	_lean.basis = Basis(Vector3(sin(a), 0, -cos(a)), -much) * Basis.from_scale(Vector3.ONE * (_size if _beast else 1.0))
+
+
+func _for_ink() -> void:
+	for m: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
+		if m.layers & Paint.MAIN:
+			m.layers |= Paint.INK
+
+
+## A shape of one colour: 1 black, 2 white, 0 themself again.
+func ink(how: int) -> void:
+	if _beast:
+		_beast.ink(how)
+	else:
+		_figure.ink(how)
 
 
 # Lying asleep in the Mist, or sitting down for a rest.

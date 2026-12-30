@@ -20,6 +20,7 @@ const Money := preload("res://rules/town/money.gd")
 const Portal := preload("res://rules/town/portal.gd")
 const Lodge := preload("res://rules/town/lodge.gd")
 const Weather := preload("res://rules/town/weather.gd")
+const Roads := preload("res://ui/real/roads.gd")
 const Wild := preload("res://rules/town/wildgate.gd")
 
 
@@ -93,6 +94,8 @@ static func tip() -> String:
 		return t("trip.tip")
 	if opens == "wait":
 		return t("tip.openingWait", {n = S.opening.get("wins", 1.0)})
+	if S.unlocked == 1 and Roads.on_foot():
+		return t("field.road.townHint")
 	if S.get("last") == "loss":
 		return t("tip.lost" if S.unlocked > 1 else "tip.lostFirst")
 	if S.unlocked == 1 and not S.get("gear"):

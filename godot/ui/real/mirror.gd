@@ -123,6 +123,10 @@ func _foe(b: F.Body, d: Dictionary) -> void:
 	d.lay = b.lay
 	d.guard = _known(b.guard)
 	d.rangAt = _known(b.rangAt)
+	# (On the goblin road: one asleep until it is woken, and one who walks to and fro; back: on the way back.)
+	d.denSleeper = b.denSleeper
+	d.patrol = b.patrol
+	d.back = b.back
 
 
 ## Everything as it stands now.

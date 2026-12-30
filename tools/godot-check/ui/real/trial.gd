@@ -61,8 +61,33 @@ func errors(s: CanvasLayer, R: RefCounted) -> void:
 	push_error("made by the check, no fault")
 	await rest(0.3)
 	ok("the counter shows (%s)" % s._chip.text, s._chip.visible)
+	# (The Rest button shows only to a party that is hurt and out of the fight: the owner's picture, 29 December 2026.)
+	# (Nobody near who could fight on: without pictures to draw, seconds of the battle go by in each rest here.)
+	for o: RefCounted in R.gobs:
+		if o.aggro or Vector2(o.x - R.lead.x, o.y - R.lead.y).length() < 700:
+			o.hp = 0.0
+			o.dead = true
+	for u: RefCounted in R.units:
+		u.hp = u.max * 0.4
+		u.calm = 60.0
+	await game(0.2)
+	ok("the Rest button is there", buttons().any(func(b: BaseButton) -> bool: return words_of(b).begins_with(T.t("raid.rest").split("{")[0].strip_edges())))
 	await shot("counter")
 	covered(s)
+	var number: String = s._chip.text
+	s._chip.text = "Errors: 1200"
+	await game(0.1)
+	covered(s)
+	s._chip.text = number
+	# (Those of an earlier start: told in the town only, until they were read.)
+	var had := [s._seen, s._old]
+	s._seen = 0
+	s._old = "1"
+	s._tell()
+	ok("errors of the last time do not lie over a battle", not s._chip.visible)
+	s._seen = had[0]
+	s._old = had[1]
+	s._tell()
 	await press_at(s._chip.get_global_rect().get_center())
 	ok("a tap on it opens the page", s._page.visible and "made by the check" in s._text.text and "[a battle]" in s._text.text)
 	await shot("errors")

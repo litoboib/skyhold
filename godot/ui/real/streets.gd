@@ -22,6 +22,7 @@ const Looks := preload("res://rules/town/townlooks.gd")
 const Places := preload("res://rules/town/townplaces.gd")
 const Units := preload("res://rules/town/units.gd")
 const Weather := preload("res://rules/town/weather.gd")
+const Roads := preload("res://ui/real/roads.gd")
 const Wild := preload("res://rules/town/wildgate.gd")
 
 const VOICES := 2.5  # your champion hears people talk this near
@@ -178,6 +179,8 @@ func state() -> Dictionary:
 		out.panel = {parts = [C.words(C.t("walk.heading", {name = sel.get("name", "")}) + "<br>" + C.t("walk.time", {seconds = seconds()})), {k = "go", list = [tap]}]}
 	elif panel:
 		out.panel = panel
+	elif gate >= 0 and Roads.leads(gate):
+		out.panel = Chat.panel(C.t("sbm.gate.%d" % gate), [C.tap(C.t("field.road.set"), "road").merged({kind = "go"})])
 	elif gate >= 0:
 		out.panel = Chat.panel(C.t("walk.barred", {gate = C.t("sbm.gate.%d" % gate)}), [C.tap(C.t("walk.guild"), "visit", {k = "wild"}).merged({kind = "go"})])
 	elif note:
@@ -869,6 +872,7 @@ func tapped(what: String, with: Dictionary) -> void:
 		"ex": to_map("wild", "openwild")
 		"contracts": to_map("wild", "contracts")
 		"journal": Taps.open_journal(g, with.k)
+		"road": Taps.open_road(g)
 		"fed", "hold": pass
 		_: _chat(what)
 
@@ -986,6 +990,9 @@ func _on_world(px: Vector2) -> void:
 		return meet(best)
 	var from := town.camera.project_ray_origin(px)
 	var way := town.camera.project_ray_normal(px)
+	var way_out := Roads.door()
+	if Roads.on_foot() and at.distance_to(way_out) < 18 and AABB(Vector3(way_out.x - 2, -1, way_out.y), Vector3(4, 6, 3)).intersects_ray(from, way) != null:
+		return lead_to("sbm.gate.%d" % Roads.gate())
 	var on := {}
 	var reach := INF
 	for p in places:

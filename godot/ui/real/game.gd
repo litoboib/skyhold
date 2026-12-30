@@ -26,6 +26,7 @@ const Trips := preload("res://ui/real/trips.gd")
 const Stage := preload("res://ui/stage.gd")
 const K := preload("res://ui/kit.gd")
 const Iron := preload("res://ui/look/iron.gd")
+const Roads := preload("res://ui/real/roads.gd")
 const Pick := preload("res://ui/look/pick.gd")
 
 const St := preload("res://rules/town/state.gd")
@@ -47,6 +48,7 @@ const F := preload("res://rules/battle/fight.gd")
 const Grave := preload("res://rules/battle/burial.gd")
 const JoinTown := preload("res://rules/battle/jointown.gd")
 const RaidDefense := preload("res://rules/battle/raiddefense.gd")
+const Road := preload("res://rules/battle/road.gd")
 const Trip := preload("res://rules/battle/trip.gd")
 
 const TICK := 30.0  # seconds from one look at the town's hours to the next
@@ -61,7 +63,7 @@ var streets: Streets = null  # the 3D town, once it is there
 var fights := Fights.new(self)  # the battle, while there is one
 var rooms := Rooms.new(self)  # the room inside a building, while the player is in one
 var sound := Sound.new()
-var over := ""  # "settings", "journal", or ""
+var over := ""  # "settings", "journal", "road", or ""
 var journal_said := ""
 var told := {}  # words over the page, with a button
 var question := {}  # { title, text, yes, no, then }
@@ -138,6 +140,7 @@ func _build_town() -> void:
 	hold.queue_free()
 	wait.queue_free()
 	streets = town
+	fights.open_late()
 	if fights.on() or rooms.on():
 		streets.make_room(true)
 		get_viewport().disable_3d = false
@@ -169,9 +172,14 @@ func begin() -> void:
 	Lodge.hap_tick()
 	Ui.sel = Combat.party_cap()
 	Trip.recover_mist()
+	Road.road_upgrade()
 	_weather = weather()
 	draw()
 	St.finish_load()
+	if Road.road_resume():
+		# (Home from it is the town, not the start screen.)
+		Ui.view = "game"
+		Ui.tab = "town"
 	RaidDefense.maybe_defend.call_deferred()
 
 
@@ -315,6 +323,8 @@ func _show_over() -> void:
 		stage.show_over("looks", Start.looks())
 	elif over == "journal" and St.S.get("started") and not St.busy:
 		stage.show_over("journal", Journal.now(journal_said))
+	elif over == "road" and Roads.on_foot() and Ui.view == "game":
+		stage.show_over("road", Roads.chart())
 	elif hero or hero_wanted():
 		if not hero:
 			hero = true
@@ -580,7 +590,7 @@ func put_away() -> void:
 	if not St.S:
 		return
 	Clock.clock_pause()
-	if St.S.get("started") and (not St.busy or Trip.trip()):
+	if St.S.get("started") and (not St.busy or Trip.trip() or Road.under_way()):
 		St.save()
 
 

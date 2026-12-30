@@ -362,4 +362,28 @@ module.exports = {
       parts: [],
     }),
   },
+  'the road to the goblin town': {
+    page: 'road',
+    state: () => ({
+      gate: t('sbm.gate.180'),
+      title: t('field.road.path'),
+      stops: [
+        {
+          i: 0,
+          name: t('field.road.fields'),
+          state: 'reached',
+          say: t('field.road.travel'),
+          jump: true,
+        },
+        { i: 1, name: t('field.road.woods'), state: 'here', say: t('field.road.here') },
+        { i: 2, name: t('field.road.unknown'), state: 'unknown', say: '' },
+      ],
+      line: t('field.road.jump'),
+      go: [
+        { t: t('field.road.walk'), what: 'walk', with: { circle: true, east: false } },
+        { t: t('field.road.west'), what: 'walk', with: { circle: false, east: false } },
+        { t: t('field.road.east'), what: 'walk', with: { circle: false, east: true } },
+      ],
+    }),
+  },
 };

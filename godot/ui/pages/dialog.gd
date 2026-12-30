@@ -21,6 +21,10 @@ func slab(inside: Control, wide: float, away := "", look := "slab", pad: Variant
 	add_child(p)
 	p.set_meta("wide", wide)
 	p.minimum_size_changed.connect(place.bind(p))
+	# (Words that wrap ask for less height once they have their width.)
+	var scrolls: Control = p.find_child("Body", true, false)
+	if scrolls:
+		scrolls.get_child(0).minimum_size_changed.connect(place.bind(p), CONNECT_DEFERRED)
 	place.call_deferred(p)
 	return p
 

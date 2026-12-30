@@ -150,6 +150,7 @@ static func _start(i: int, from: int, at := "", carry: Array[F.Body] = [], previ
 	var chance: float = previous.road.chance if previous else _departure()
 	Raid.start_town(1, null, {
 		map = map, road = {i = float(i), seed = float(from), layout = trail().areas[i], chance = chance}, carry = carry,
+		tougher = trail().foes[i],
 	})
 	if previous:
 		F.R.gear = previous.gear

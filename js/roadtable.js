@@ -98,19 +98,26 @@ export const ROAD_LAYOUTS = {
       ['bushes', 'D10', 'E10'],
     ],
     groups: [
-      [['goblin', 'J24', 'K23']],
+      [
+        ['goblin', 'J24', 'K23'],
+        ['goblin', 'I23'],
+      ],
       [
         ['goblin', 'K15'],
         ['goblin_archer', 'J14'],
+        ['goblin', 'L14'],
       ],
       [
         ['goblin', 'H6'],
         ['goblin', 'G6'],
         ['goblin_archer', 'I6'],
+        ['goblin', 'H7'],
+        ['goblin_shaman', 'H5'],
       ],
       [
         ['kobold', 'R19'],
         ['goblin', 'S19'],
+        ['goblin_archer', 'R18'],
       ],
     ],
     finds: [
@@ -168,21 +175,27 @@ export const ROAD_LAYOUTS = {
         ['goblin', 'J23'],
         ['goblin', 'H23'],
         ['goblin_archer', 'L23'],
+        ['goblin', 'K22'],
       ],
       [
         ['goblin', 'F14'],
         ['goblin_archer', 'G13'],
+        ['goblin', 'E14'],
+        ['goblin_shaman', 'F13'],
       ],
       [
         ['goblin', 'O14'],
         ['goblin', 'P14', 'sleep'],
         ['kobold', 'N13', 'sleep'],
+        ['goblin_archer', 'O13', 'sleep'],
       ],
       [
         ['hobgoblin', 'J4'],
         ['goblin', 'H4'],
         ['goblin', 'L4'],
         ['goblin_archer', 'K3'],
+        ['goblin', 'I3'],
+        ['goblin_shaman', 'J3'],
       ],
     ],
     finds: [
@@ -235,7 +248,13 @@ export const ROADS = {
     gate: 180,
     food: 0,
     repeatTown: true,
-
+    // How much more health and attack each area's goblins have than the goblin town's, whose packs are three times
+    // as large (the owner, 30 December 2026: "Both tougher"; before it nobody fell in 800 measured trips). Measured
+    // with new parties: `npm run road`.
+    foes: [
+      { hp: 1.4, atk: 1.8 },
+      { hp: 1.35, atk: 1.7 },
+    ],
     gearFactor: 0.75,
     crystalFactor: 0.5,
     points: ['fields', 'woods', 'town'],

@@ -73,6 +73,10 @@ Changing Animations to off in the game's settings shows today's marks instead of
 
 ## For programmers
 
+The Sweeping Slash is more than small pictures: `scenes/battle/sweep.gd` moves the sword arm along the half circle, draws
+the trail (`sweep.gdshader`), and has the fight stand still for four pictures as it lands, the first two black and white.
+All its times are at the top of that file; check: `tools/godot-check/scenes/sweep.gd`.
+
 `effects.gd` learns which skill was used from the name over its champion's head (`tag`), and where from the battle's
 `fx` marks and signals; the rules know nothing of effects. After a new skill in `js/`:
 `node tools/godot-check/scenes/effectlist.mjs` adds its line. The pictures here are drawn by

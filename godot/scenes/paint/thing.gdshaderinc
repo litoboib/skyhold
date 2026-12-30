@@ -137,7 +137,7 @@ void fragment() {
 	}
 #endif
 #ifdef CASTS
-	if ((CAMERA_VISIBLE_LAYERS & 1u) == 0u) {
+	if ((CAMERA_VISIBLE_LAYERS & 5u) == 0u) {
 		float a = floor(clamp(deep, 0.0, 0.99999) * 16777216.0);
 		ALBEDO = on_screen(vec3(floor(a / 65536.0), mod(floor(a / 256.0), 256.0), mod(a, 256.0)) / 255.0);
 #ifdef SEE_THROUGH
