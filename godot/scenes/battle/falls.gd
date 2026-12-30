@@ -41,6 +41,7 @@ static func at(way: String, t: float, side: float) -> Dictionary:
 	if b > 0 and b < 1:
 		tip -= k.beat * sin(b * PI)
 		hop += k.beat * 0.25 * sin(b * PI)
+	hop += 0.05 * k.turn * q  # (on its side it is wider than thick)
 	return {tip = tip, up = hop, turn = k.turn * side * q, arms = sin(q * PI / 2), lie = smoothstep(0.6, 1.0, t / (k.tip + k.rest)), down = q >= 1}
 
 

@@ -684,20 +684,24 @@ func end_of(which: String) -> Vector3:
 	var bone := _hand(HANDS[which])
 	if not _measured.has(which):
 		_measured[which] = true
-		var far: Vector3 = _ends.get(which, Vector3.ZERO)
 		for held: Array in _in_hand:
-			if held[1] != bone:
-				continue
-			var box: AABB = (held[0] as Mesh).get_aabb()
-			for axis in 3:
-				for side: float in [-0.5, 0.5]:
-					var p := box.get_center()
-					p[axis] += box.size[axis] * side
-					p = (held[2] as Transform3D) * p
-					if p.length() > far.length():
-						far = p
-		_ends[which] = far
+			if held[1] == bone:
+				ends_at(which, held[0], held[2])
+	if not _ends.has(which):
+		_ends[which] = Vector3.ZERO
 	return _from_bones() * (bones.get_bone_global_pose(bones.find_bone(bone)) * (_ends[which] as Vector3))
+
+
+## A hand holds this, which lies in it so: its far end counts for end_of().
+func ends_at(which: String, mesh: Mesh, how: Transform3D) -> void:
+	var box := mesh.get_aabb()
+	for axis in 3:
+		for side: float in [-0.5, 0.5]:
+			var p := box.get_center()
+			p[axis] += box.size[axis] * side
+			p = how * p
+			if p.length() > (_ends.get(which, Vector3.ZERO) as Vector3).length():
+				_ends[which] = p
 
 
 ## Stretches the arm of a hand to this spot (in this node's measure), its elbow out and down. k: how far, 0 to 1.

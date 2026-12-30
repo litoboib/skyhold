@@ -37,6 +37,7 @@ func play() -> void:
 		return not id[0] in ["a", "g", "h"] and not SkillMoves.MOVES.has(id) and not id in ["c:sweep", "k:bash", "d:bleed", "d:finish", "d:whirl", "d:charge"])
 	ok("no skill without a move (%s)" % [bare], bare.is_empty() and SkillMoves.MOVES.values().all(func(m: Array) -> bool: return SkillMoves.POSES.has(m[0])))
 	await flinches(foes[0], u)
+	await gathering(foes[0], u)
 	picture_table()
 	crowd(u)
 	# Two at once, one from near and one from afar, and one of them kills.
@@ -154,6 +155,32 @@ func heights(b: RefCounted) -> Vector2:
 		var y: float = (sk.global_transform * sk.get_bone_global_pose(i).origin).y
 		out = Vector2(maxf(out.x, y), minf(out.y, y))
 	return out
+
+
+# What gathers round whoever is still at something (a chant, a boss's blow) is there as long as that lasts, and no longer.
+func gathering(o: RefCounted, u: RefCounted) -> void:
+	for what: Array in [["g:chanting", false], ["g:gather", true]]:
+		place([o], u)
+		await still_now()
+		var was: Variant = o.boss
+		o.boss = what[1]
+		var its := {from = R.t, end = R.t + 0.8, x = u.x, y = u.y, radius = 30.0, target = u}
+		if what[1]:
+			o.windup = its
+		else:
+			o.cast = its
+		var held := func() -> int: return view.effects.alive.filter(func(b: Effects.Bit) -> bool: return b.of == what[0]).size()
+		for i in 20:
+			quiet()
+			await process_frame
+		var there: int = held.call()
+		o.windup = null
+		o.cast = null
+		for i in 75:
+			quiet()
+			await process_frame
+		o.boss = was
+		ok("%s: %d small pictures while it lasts, none after" % [what[0], there], there >= 8 and held.call() == 0)
 
 
 func low_one(b: RefCounted) -> String:

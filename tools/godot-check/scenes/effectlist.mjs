@@ -21,6 +21,7 @@ const file = new URL('../../../godot/scenes/effects/effects.json', import.meta.u
     ...Object.values(SKILLS)
       .flat()
       .map(n => ['s:' + n, n]),
+    ['h:prayer', 'A healer prays: for as long as it takes'],
     ['a:bolt', "A mage's or healer's ordinary shot"],
     ['a:arrow', "An archer's ordinary shot"],
     ['a:slash', 'An ordinary blow with a weapon'],
@@ -34,6 +35,8 @@ const file = new URL('../../../godot/scenes/effects/effects.json', import.meta.u
     ['g:blow', "A captain's or boss's heavy blow (the red circle)"],
     ['g:fuse', "The powder goblin's keg bursts"],
     ['g:chant', "The goblin shaman's chant is finished"],
+    ['g:chanting', 'The goblin shaman chants: for as long as it takes'],
+    ['g:gather', "A boss's heavy blow is coming: at the weapon or the fists"],
     ['g:snare', "The kobold's snare closes"],
     ['g:fall', 'A killed monster comes down on the ground'],
     ['g:fall-big', 'The same, for a boss or a knight in armour'],

@@ -132,6 +132,8 @@ func _monster() -> void:
 			_battle.thing(a.mesh, paint, hand, _figure.lies(a))
 			_figure.wears(paint)
 			hand.visible = not a.horn
+			if not a.horn:
+				_figure.ends_at(a.hand, a.mesh, _figure.lies(a))
 			_horn.append([hand, a.horn])
 		if kind.get("trick") == "shield":
 			_board()
@@ -387,10 +389,15 @@ func _fall_apart(gone: float) -> void:
 	var was := _dead_for
 	_dead_for += maxf(gone, 1e-4)
 	if was < a[0] and _dead_for >= a[0]:
-		_battle.effects.play("g:gone-boss" if Fray.yes(o.get("boss")) else "g:gone", "hit", Vector2(o.x, o.y))
+		_battle.effects.play("g:gone-boss" if Fray.yes(o.get("boss")) else "g:gone", "hit", _lies_at())
 	var to := Fray.unit((_dead_for - a[0]) / a[1])
 	if to:
 		_melt(to if Fray.moves else 1.0)
+
+
+# Where the middle of it lies, once it has fallen.
+func _lies_at() -> Vector2:
+	return Vector2(o.x, o.y) + _battle.fx.offset(o) + Vector2.from_angle(Fray.num(o, "kbA")) * (0.55 / Fray.S if _falls else 0.0)
 
 
 # A champion sinks to the ground as their clip has it; what is seen as they lie there.
@@ -436,7 +443,7 @@ func _topple() -> void:
 	if not _fallen and _dead_for >= (Falls.THROWN[_falls].tip if _falls else Falls.lands(_pack)):
 		_fallen = true
 		var big: bool = Fray.yes(o.get("boss")) or _pack == "goblin-knight"
-		_battle.effects.play("g:fall-big" if big else "g:fall", "hit", Vector2(o.x, o.y) + _battle.fx.offset(o) + Vector2.from_angle(way.a) * (0.55 / Fray.S if _falls else 0.0))
+		_battle.effects.play("g:fall-big" if big else "g:fall", "hit", _lies_at())
 		if Fray.yes(o.get("boss")):
 			_battle.fx.shake(3)
 
