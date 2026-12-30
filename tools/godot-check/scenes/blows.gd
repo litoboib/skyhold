@@ -32,6 +32,10 @@ func play() -> void:
 		place([o], u)
 		await still_now()
 		await blow("%s strikes" % o.k, func() -> void: Monsters._strike(o, u, 1.0), u, o)
+	# Every skill has a body move: its own, a clip, or the prayer.
+	var bare := Effects.table().keys().filter(func(id: String) -> bool:
+		return not id[0] in ["a", "g", "h"] and not SkillMoves.MOVES.has(id) and not id in ["c:sweep", "k:bash", "d:bleed", "d:finish", "d:whirl", "d:charge"])
+	ok("no skill without a move (%s)" % [bare], bare.is_empty() and SkillMoves.MOVES.values().all(func(m: Array) -> bool: return SkillMoves.POSES.has(m[0])))
 	# Two at once, one from near and one from afar, and one of them kills.
 	place(foes, u)
 	await still_now()
