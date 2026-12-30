@@ -15,12 +15,11 @@ func picture(whole := false) -> Image:
 	RenderingServer.render_loop_enabled = true
 	if whole:
 		await RenderingServer.frame_pre_draw
-		RenderingServer.global_shader_parameter_set(&"leader", Vector4(-999, 0, -999, 0))
+		RenderingServer.global_shader_parameter_set(&"party_z", Vector4.ONE * 1e6)
 	await RenderingServer.frame_post_draw
 	RenderingServer.render_loop_enabled = false
 	if whole:
-		var u: RefCounted = g.F.R.units[0]
-		RenderingServer.global_shader_parameter_set(&"leader", Vector4(u.x, 0, u.y, 0) * Fray.S)
+		RenderingServer.global_shader_parameter_set(&"party_z", Vector4(g.F.R.units[0].y * Fray.S, 1e6, 1e6, 1e6))
 	var out := root.get_texture().get_image()
 	out.convert(Image.FORMAT_RGB8)
 	return out

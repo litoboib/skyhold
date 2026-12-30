@@ -1,5 +1,7 @@
 # A sample prop, made in code: the goblin lookout. Three crooked poles, a perch, a rag roof, a stolen lantern and an alarm
-# of pans. At most 2,000 triangles and one 512 picture (colour with its own soft shade baked in).
+# of pans. At most 2,000 triangles and one 512 picture (colour with its own soft shade baked in), and a small one of what the
+# lantern lights up, so that the game needs no light for it. The game's copy: put goblin-lookout.glb in
+# godot/assets/models/shared/props/ and run godot/assets/bake/bake.js.
 #   python lookout.py <folder>   writes goblin-lookout.glb, lookout-close.png, lookout-game.png (as the game's camera sees it)
 import bpy, bmesh, math, random, sys
 from mathutils import Vector, Matrix
@@ -16,7 +18,7 @@ def mat(name, a, b, scale, stretch=(1, 1, 1), rough=.9):
     l.new(r.outputs[0], mx.inputs[6]); l.new(ao.outputs[0], mx.inputs[7]); l.new(mx.outputs[2], B.inputs['Base Color']); return m
 WOOD = mat('wood', (.050, .030, .017), (.20, .125, .068), 7, (3, 3, .5)); PALE = mat('pale', (.13, .080, .042), (.36, .245, .14), 9, (1, 5, 5))
 ROPE = mat('rope', (.16, .11, .055), (.40, .29, .15), 40); RED = mat('cloth', (.085, .012, .008), (.27, .040, .020), 5); SACK = mat('sack', (.13, .10, .06), (.36, .29, .18), 7)
-TIN = mat('tin', (.10, .055, .03), (.42, .39, .34), 8, rough=.5); GLOW = mat('glow', (1, .45, .10), (1, .75, .28), 3); IRON = mat('iron', (.02, .018, .016), (.075, .065, .055), 14)
+TIN = mat('tin', (.10, .055, .03), (.42, .39, .34), 8, rough=.5); GLOW = mat('glow', (.15, .045, .005), (.18, .07, .01), 3); IRON = mat('iron', (.02, .018, .016), (.075, .065, .055), 14)
 objs = []
 def add(v, f, m, smooth=True):
     me = bpy.data.meshes.new('p'); me.from_pydata([tuple(q) for q in v], [], f); me.materials.append(m)
@@ -107,7 +109,18 @@ im = bpy.data.images.new('lookout', 512, 512)
 for m in o.data.materials: t = m.node_tree.nodes.new('ShaderNodeTexImage'); t.image = im; m.node_tree.nodes.active = t
 sc.render.bake.use_pass_direct = sc.render.bake.use_pass_indirect = False; sc.render.bake.margin = 4; bpy.ops.object.bake(type='DIFFUSE', pass_filter={'COLOR'})
 im.filepath_raw = OUT+'/goblin-lookout.png'; im.file_format = 'PNG'; im.save()
+# What the lantern lights up (only it: there is no other light yet), and the lantern itself.
+gl = bpy.data.images.new('lookout-glow', 256, 256)
+for m in o.data.materials:
+    t = m.node_tree.nodes['Image Texture']; t.image = gl
+    if m == GLOW:   # (it shines, and takes no light from the lamp beside it: else it is white)
+        B = m.node_tree.nodes['Principled BSDF']; k = B.inputs['Base Color'].links[0]; m.node_tree.links.new(k.from_socket, B.inputs['Emission Color']); m.node_tree.links.remove(B.inputs['Base Color'].links[0])
+        B.inputs['Base Color'].default_value = (0, 0, 0, 1); B.inputs['Emission Strength'].default_value = 1.5
+p = bpy.data.lights.new('p', 'POINT'); p.energy = 10; p.color = (1, .36, .07); p.shadow_soft_size = .02; q = bpy.data.objects.new('p', p); q.location = L+Vector((.02, -.16, 0)); sc.collection.objects.link(q)
+sc.render.bake.use_pass_direct = sc.render.bake.use_pass_indirect = sc.render.bake.use_pass_diffuse = sc.render.bake.use_pass_color = sc.render.bake.use_pass_emit = True; sc.render.bake.use_pass_glossy = sc.render.bake.use_pass_transmission = False
+sc.cycles.samples = 64; bpy.ops.object.bake(type='COMBINED'); gl.filepath_raw = OUT+'/goblin-lookout-glow.png'; gl.file_format = 'PNG'; gl.save(); bpy.data.objects.remove(q)
 one = bpy.data.materials.new('goblin-lookout'); one.use_nodes = True; n = one.node_tree; t = n.nodes.new('ShaderNodeTexImage'); t.image = im; B = n.nodes['Principled BSDF']; n.links.new(t.outputs[0], B.inputs['Base Color']); B.inputs['Roughness'].default_value = .9; B.inputs['Specular IOR Level'].default_value = .2
+t = n.nodes.new('ShaderNodeTexImage'); t.image = gl; n.links.new(t.outputs[0], B.inputs['Emission Color']); B.inputs['Emission Strength'].default_value = 1
 o.data.materials.clear(); o.data.materials.append(one)
 for p in o.data.polygons: p.material_index = 0
 bpy.ops.export_scene.gltf(filepath=OUT+'/goblin-lookout.glb', use_selection=True)

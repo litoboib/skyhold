@@ -60,6 +60,13 @@ func look(place: String) -> void:
 	var road := place in ["fields", "wood"]  # (there next to nothing tall stands before open ground: closed.gd)
 	if road:
 		spots = spots.slice(0, 40)
+		for t: Dictionary in view.scenery.closed.out:  # (and close behind a goblin lookout, where one can stand there)
+			if t.kind == "goblin-lookout":
+				for off in range(30, 100, 10):
+					if Delve.d_walk(t.at.x, t.at.y - off, true):
+						spots.push_front(t.at - Vector2(0, off))
+						print("      behind the lookout at ", t.at, ": ", spots[0])
+						break
 		spots.push_front(Vector2(1950, 2250) if place == "fields" else Vector2(1350, 1950))  # (hedges on both sides, a hedge)
 	var least := 1.0
 	var torn := 1.0

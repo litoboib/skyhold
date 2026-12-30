@@ -40,7 +40,7 @@ the owner's to decide.
 
 | Prop                                 | Why                                                           | Made by     |
 | ------------------------------------ | ------------------------------------------------------------- | ----------- |
-| Goblin lookout (sample made)         | Seen from afar over flat fields; says why a band stands there | Blender     |
+| Goblin lookout (in the game)         | Seen from afar over flat fields; says why a band stands there | Blender     |
 | Drag marks and spilled grain, flat   | Leads the eye from the road to the goblins; can be walked on  | Blender     |
 | Rough planks over a puddle, flat     | Gives puddles a use and shows a path that is used             | Blender     |
 | Line of pans and bones between trees | Warns of the den at the fork                                  | Blender     |
