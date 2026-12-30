@@ -24,7 +24,7 @@ func play() -> void:
 	var ground := func() -> Variant: return view.place._grid.material_override.get_shader_parameter("picture")
 	var first: Variant = ground.call()
 	RenderingServer.render_loop_enabled = true
-	await rest(0.5)
+	await game(0.5)
 	ok("no bare ground in a battle's first picture, and its own picture after", first is ViewportTexture and ground.call() is ImageTexture and ground.call().get_width() > 64)
 	R = g.F.R
 	# (Nothing here is judged by its pixels.)
@@ -97,12 +97,12 @@ func play() -> void:
 			o.dead = true
 			o.hp = 0
 	place(foes.slice(0, 1), u)
-	await rest(0.1)
+	await game(0.1)
 	foes[0].hp = 1.0
 	Hits.raid_strike(u, foes[0])
 	# (The rules' clock stands still from here on, as when a battle ends.)
 	R.over = true
-	await rest(1.5)
+	await game(1.5)
 	ok("the last blow: it fell, and nothing hangs", foes[0].dead and view.fx.down(o0) and view.fx._coming.is_empty() and view.fx.flash(o0) == 0 and view.fx.offset(g.fights.mirror.of(u)) == Vector2.ZERO)
 
 
@@ -125,6 +125,8 @@ func flinches(o: RefCounted, u: RefCounted) -> void:
 	for who: Array in [["a light one", o, u, false], ["a heavy one", o, u, true], ["a champion", u, o, false]]:
 		await still_now()
 		var m: Dictionary = g.fights.mirror.of(who[1])
+		# (Each time from the same moment of their breath, which moves the head as well.)
+		body(who[1])._figure._player.seek(0, true)
 		var was := leans(who[1], who[2])
 		var most := 0.0
 		view.fx._told.append({o = m, by = null, big = who[3], a = atan2(who[1].y - who[2].y, who[1].x - who[2].x), hp = m.hp, sparks = [], glint = {}, x = m.x, y = m.y})
@@ -331,7 +333,7 @@ func falls(o1: RefCounted, o2: RefCounted, u: RefCounted) -> void:
 				who = low_one(o)
 		var its: String = body(o)._falls
 		ok("a monster falls (%s, %s): it lies within 0.85 s and never in the ground (%.2f m high, was %.2f; lowest %.2f %s)" % [how[1], its if its else "as its clip has it", heights(o).x, stood.x, lowest, who], heights(o).x < stood.x * 0.62 and lowest > -0.12 and its == (Falls.how(m, body(o)._pack, how[1] == "heavy") if body(o)._pack else ""))
-		await rest(1.4)
+		await game(1.4)
 		ok("  and falls apart", body(o) == null or body(o).is_gone())
 
 

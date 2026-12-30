@@ -5,12 +5,15 @@ extends Node3D
 
 const HEARTH := 0.66  ## how far east of the camp's middle the fire burns
 
-var _flames: Array[Node3D] = []
-var _sparks: Array[Node3D] = []
+const LICK := 0.2  ## a new flame, so often (s)
+
+var _of: BattleView
+var _next := 0.0  # when the next flame leaps up (Fray.clock())
 
 
 func _init(of: BattleView) -> void:
 	visible = false
+	_of = of
 	var s := Shapes.new()
 	var canvas := Shapes.hue(0x477871)
 	var edge := Shapes.hue(0xe5ad65)
@@ -25,20 +28,9 @@ func _init(of: BattleView) -> void:
 		var a := i * PI / 5
 		s.add(Shapes.ball(0.103, 6, 4), Shapes.hue(0x685c55), Shapes.put(HEARTH + 0.36 * cos(a), 0.07, 0.36 * sin(a)))
 	of.thing(s.mesh(), Paint.make({corners = true, open = true}), self, Transform3D.IDENTITY, false)
-	for i in 3:
-		var hue: int = [0xff6c20, 0xffcd4b, 0xfff5b7][i]
-		_flames.append(_burning(of, Shapes.cone(0.16 - i * 0.027, 0.56 - i * 0.09, 6), hue, Vector3(0.58 + i * 0.09, 0.35, i * 0.075)))
-	for i in 6:
-		_sparks.append(_burning(of, Shapes.ball(0.021, 4, 3), 0xffbe5a, Vector3.ZERO))
 
 
-func _burning(of: BattleView, shape: Array, hex: int, at: Vector3) -> Node3D:
-	var s := Shapes.new()
-	s.add(shape, Shapes.hue(hex))
-	return of.thing(s.mesh(), Paint.make({corners = true, plain = true}), self, Transform3D(Basis.IDENTITY, at), false)
-
-
-## Shows the camp behind whoever leads, while they sleep. Its fire goes by the battle's clock.
+## Shows the camp behind whoever leads, while they sleep.
 func step() -> void:
 	var R := Fray.R
 	var mist: Variant = R.get("mist")
@@ -46,15 +38,13 @@ func step() -> void:
 	if not visible:
 		return
 	var lead: Dictionary = R.lead if R.get("lead") else R.units[0]
-	var t: float = R.t
 	position = Vector3(lead.x * Fray.S, 0, lead.y * Fray.S - 1.56)
-	for i in 3:
-		_flames[i].scale.y = 1 + 0.21 * sin(15 * t + i * 4)
-		_flames[i].rotation.z = 0.2 * sin(9 * t + i)
-	for i in 6:
-		var age := fposmod(t * 1.2 + i / 6.0, 1)
-		_sparks[i].position = Vector3(HEARTH + sin(i * 5 + age * 4) * 0.14 + 0.24 * age, 0.38 + age, cos(i * 2) * 0.13)
-		_sparks[i].scale = Vector3.ONE * maxf(0.001, 1 - age)
+	# (Its flames are pictures of scenes/effects/, each there for a moment. They go by the clock, not by the battle's
+	# time: that runs faster while everybody sleeps.)
+	var now := Fray.clock()
+	if now >= _next or now < _next - 1:
+		_next = now + LICK
+		_of.effects.play("g:campfire", "hit", Vector2(position.x + HEARTH, position.z) / Fray.S)
 
 
 ## Where the party's lamp hangs while they sleep.

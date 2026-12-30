@@ -147,38 +147,72 @@ static func banners(x: Pen, scr: Callable, crowd: bool) -> void:
 	for l: Dictionary in Fray.R.laid:
 		if l.k != BANNER:
 			continue
-		var foot: Vector2 = scr.call(l.x, 0, l.y)
-		var high: float = foot.y - scr.call(l.x, 1.9, l.y).y
-		var y := foot.y - high * (minf(1, (t - l.from) / 0.2) if Fray.moves else 1.0)
-		var wide := high * 0.52
-		var long := high * 0.55
-		var wave := func(q: float) -> float: return sin(Fray.clock() * 5 - q * 4) * high * 0.035 * q
-		x.alpha = clampf(l.end - t, 0, 1)
-		x.round_ends = true
-		for b: Array in [["#1a0f06", 0.075], ["#d9a55c", 0.045]]:
-			x.line = Pen.hue(b[0])
-			x.wide = maxf(1.5, high * b[1])
-			x.lines([foot, Vector2(foot.x, y - high * 0.06)])
-		x.round_ends = false
-		# The cloth: red with a gold edge, cut to two points, lifting in the wind.
-		x.begin()
-		x.move(foot.x, y)
-		for i in range(1, 7):
-			x.to(foot.x + wide * i / 6, y + wave.call(i / 6.0))
-		x.to(foot.x + wide * 0.74, y + long / 2 + wave.call(0.7))
-		for i in range(6, -1, -1):
-			x.to(foot.x + wide * i / 6, y + long + wave.call(i / 6.0))
-		x.shut()
-		# (In a crowd one sees through it: a red circle may be behind.)
-		x.alpha *= 0.5 if crowd else 1.0
-		x.ink = Pen.hue("#b3262e")
-		x.fill()
-		x.line = Pen.hue("#ffd98a")
-		x.wide = maxf(1.2, high * 0.028)
-		x.stroke()
-		x.ink = Pen.hue("#ffe9a8")
-		x.ring(foot.x + wide * 0.36, y + long / 2 + wave.call(0.4), long * 0.17)
-		x.fill()
-		x.ring(foot.x, y - high * 0.07, maxf(2, high * 0.045))
-		x.fill()
+		# (A little behind whoever planted it, and to their side: they are not to be hidden.)
+		var foot: Vector2 = scr.call(l.x + 11, 0, l.y - 13)
+		var high: float = foot.y - scr.call(l.x + 11, 1.9, l.y - 13).y
+		var up: float = minf(1, (t - l.from) / 0.3) if Fray.moves else 1.0
+		up = 1 + 2.7 * pow(up - 1, 3) + 1.7 * pow(up - 1, 2)  # (it overshoots a little, and settles)
+		_flag(x, foot, Vector2(foot.x, foot.y - high * up), high, clampf(l.end - t, 0, 1), 0.75 if crowd else 1.0)
 	x.alpha = 1
+
+
+# One banner on the screen, from its foot to its top. The wind runs along the cloth, and its folds catch the light.
+static func _flag(x: Pen, foot: Vector2, top: Vector2, high: float, alpha: float, cloth: float) -> void:
+	var wide := high * 0.62
+	var long := high * 0.46
+	var run := Fray.clock() * 5.5
+	x.alpha = alpha
+	x.round_ends = true
+	for b: Array in [["#2e1a0c", 0.052, 0.0], ["#8a5a2a", 0.034, 0.0], ["#e2b877", 0.014, -0.012]]:
+		x.line = Pen.hue(b[0])
+		x.wide = maxf(1, high * b[1])
+		x.lines([foot + Vector2(high * b[2], 0), top + Vector2(high * b[2], -high * 0.05)])
+	x.round_ends = false
+	# Where the cloth is, so far along it and so far down.
+	var at := func(q: float, down: float) -> Vector2:
+		var lift := sin(run - q * 5.2) * 0.055 * minf(1, q * 2.2)
+		return top + Vector2(wide * (q - 0.03 * sin(run - q * 5.2 + 1) * q), high * (lift + 0.05 * q) + long * (down + (0.5 - down) * 0.14 * q))
+	x.alpha = alpha * cloth
+	var hem: Array[Vector2] = []
+	var folds := []
+	for i in 13:
+		var q := i / 12.0
+		var lit := cos(run - q * 5.2) * minf(1, 0.25 + q * 1.6)
+		hem.append(at.call(q, 0.0))
+		folds.append([q, Pen.hue("#c22a34").lerp(Pen.hue("#ff7a5c") if lit > 0 else Pen.hue("#5e0f20"), absf(lit) * (0.5 if lit > 0 else 0.75))])
+	hem.append(at.call(0.72, 0.5))
+	for i in range(12, -1, -1):
+		hem.append(at.call(i / 12.0, 1.0))
+	x.soft = Pen.sloping(top, top + Vector2(wide, 0), folds)
+	_shape(x, hem)
+	x.soft = {}
+	# Its golden hem, and a sun on it.
+	x.wide = maxf(1.2, high * 0.026)
+	x.line = Pen.hue("#ffd98a")
+	x.lines(hem + [hem[0]] as Array[Vector2])
+	x.ink = Pen.hue("#ffe3a0")
+	var sun: Array[Vector2] = []
+	for i in 16:
+		var out := Vector2.from_angle(i * TAU / 16) * (0.2 if i % 2 else 0.36)
+		sun.append(at.call(0.36 + out.x * long / wide, 0.5 + out.y))
+	_shape(x, sun)
+	x.ink = Pen.hue("#c22a34")
+	var mid: Vector2 = at.call(0.36, 0.5)
+	x.ring(mid.x, mid.y, long * 0.11)
+	x.fill()
+	# The spearhead.
+	x.alpha = alpha
+	var tip := top - Vector2(0, high * 0.05)
+	for b: Array in [["#2e1a0c", 1.22], ["#ffe9a8", 1.0]]:
+		x.ink = Pen.hue(b[0])
+		var k: float = high * 0.1 * b[1]
+		_shape(x, [tip + Vector2(0, -k * 1.5), tip + Vector2(k * 0.5, -k * 0.35), tip + Vector2(0, k * 0.35), tip + Vector2(-k * 0.5, -k * 0.35)])
+
+
+static func _shape(x: Pen, round: Array) -> void:
+	x.begin()
+	x.move(round[0].x, round[0].y)
+	for p: Vector2 in round.slice(1):
+		x.to(p.x, p.y)
+	x.shut()
+	x.fill()
