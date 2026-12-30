@@ -104,10 +104,11 @@ func _hedge(e: Array, how: Dictionary) -> void:
 	var mid: Vector2 = (e[0] + e[1]) / 2
 	if how.has("piece") and grown.call(mid) and not e.slice(0, 2).any(func(p: Vector2) -> bool: return _on_the_way(p.lerp(mid, 0.1) - e[2] * 20)):
 		_lay(_one(how.piece), mid, e[2])
-	for i in how.get("bushes", 5):
+	var bushes := floori(how.get("bushes", 5) + _roll.call())
+	for i in bushes:
 		if lush < 1 and _roll.call() > lush:
 			continue
-		var p: Vector2 = (e[0] as Vector2).lerp(e[1], (i + _roll.call()) / how.get("bushes", 5))
+		var p: Vector2 = (e[0] as Vector2).lerp(e[1], (i + _roll.call()) / bushes)
 		if grown.call(p):
 			_try(_one(how.kinds), p - e[2] * (16 + _roll.call() * 34), 0.4)
 
