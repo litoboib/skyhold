@@ -45,7 +45,8 @@ back until it is called. `Quality.adapts = false` stops Auto from stepping down,
 pictures back: no error, no picture of one colour, and no shader first made in the middle of the fight. `yardfire.gd` beside it sets the
 leader down all round the goblin yards' cooking fires: fire, pot and light must show, and walls must still open. `hides.gd`: all
 three champions show behind walls, houses, trees and hedges (`HOLE` in `paint/thing.gdshaderinc` opens what stands between the
-camera and each of them), and a hedge beside them stays whole. `behind.gd`: nothing the party leaves behind may cover the picture as it passes
+camera and each of them), and a hedge beside them stays whole. `pack.gd`: what a view costs
+with a whole area's goblins awake at a hedge, and that nobody sees a goblin change to its light body. `behind.gd`: nothing the party leaves behind may cover the picture as it passes
 under the camera (a crystal's glow did, all blue: `screen()` in battle.gd). `firstground.gd`: the ground is there, in its own
 colour, from a battle's first picture (it was black until its painted picture was ready).
 
