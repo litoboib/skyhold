@@ -691,8 +691,6 @@ const LIES := [
 	[[[0.06, 0.22, -0.12], [0.05, 0, 1]], [[-0.05, 0.33, -0.02], [-0.05, 0, 1]]],
 ]
 const FEET := [["LeftFoot", "mixamorig_LeftFoot", "mixamorig:LeftFoot", "foot_l", "L_Foot"], ["RightFoot", "mixamorig_RightFoot", "mixamorig:RightFoot", "foot_r", "R_Foot"]]
-## And on their guard: the left foot ahead.
-const STANCE := [[[0.17, 0.075, 0.13], [0.4, 0.1, 1]], [[-0.17, 0.075, -0.1], [-0.5, 0.1, 1]]]
 const SEAT := 0.12  ## how high the hips are, sitting
 
 
@@ -711,8 +709,9 @@ func sit(k: float, how := 0) -> void:
 	_legs(SITS[how], k)
 
 
-## Stands on their guard: feet apart and knees bent (k: how far), over whatever they do. Call it after move().
-func brace(k: float) -> void:
+## Stands on their guard: feet apart and knees bent (k: how far; left: where their left foot goes, to the left and ahead;
+## the right one goes just as far the other way), over whatever they do. Call it after move().
+func brace(k: float, left := Vector2.ZERO) -> void:
 	if _braced:
 		body.position.y += _braced
 		_braced = 0.0
@@ -720,7 +719,9 @@ func brace(k: float) -> void:
 		return
 	_braced = 0.06 * tall() * k
 	body.position.y -= _braced
-	_legs(STANCE, k)
+	for side: int in [0, 1]:
+		var way := left if side == 0 else -left
+		_limb(_foot(side), Vector3(way.x, 0.075, way.y) * tall(), Vector3(way.x * 1.8, 0.1, 1), k)
 
 
 ## Where their hips are, in this node's measure.

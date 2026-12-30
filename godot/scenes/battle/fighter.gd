@@ -48,6 +48,7 @@ var _seen_up := false  # they have seen it alive
 var _melted := 0.0
 var _fresh := true  # nobody has seen it yet
 var _woke := INF  # when it noticed the party (-INF: before anybody saw it)
+var _spread := Vector2.ZERO  # where their left foot is on their guard, to the left and ahead
 var _reeled := false
 var _flinched := false
 var _falls := ""  # how it falls (Falls.how())
@@ -704,7 +705,14 @@ func _stand_ready(gone: float) -> void:
 	_ready_k = clampf(_ready_k + gone * (5.0 if on else -14.0), 0, 1)
 	if _down or not _battle.sees(global_position, 1.5):
 		return
-	_figure.brace(smoothstep(0, 1, _ready_k))
+	# Their feet are apart across the screen, whichever way they face: the left one to the left or ahead of the other.
+	var wide := _battle.camera.global_basis.x
+	var by := _figure.global_basis.orthonormalized()
+	var left := Vector2(wide.dot(by.x), wide.dot(by.z))
+	left *= -1 if left.x + left.y * 0.5 < 0 else 1
+	left = Vector2(maxf(0.07, left.x * 0.18), left.y * 0.2)
+	_spread = left if _ready_k < 0.2 else _spread.lerp(left, minf(1, gone * 9))
+	_figure.brace(smoothstep(0, 1, _ready_k), _spread)
 	var style := _style if _style else _way_to_strike()
 	if style == "chop" and o.beh not in ["melee", "tank"]:
 		style = "cast"
