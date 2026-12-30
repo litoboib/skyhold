@@ -20,6 +20,21 @@ func page_says() -> String:
 	return words_of(g.stage.over if g.stage.over else g.stage.page)
 
 
+## The road's map, once its land has come out of the dark: how far the mist has burnt away. (-1: it does not come.)
+func land() -> int:
+	var map: RoadMap = g.stage.over.find_child("Land", true, false)
+	for i in 600:
+		if map.ready_to_see():
+			return map.reached
+		await process_frame
+	return -1
+
+
+## Whether nothing of its pictures is left.
+func let_go() -> bool:
+	return not ["land", "mist-0", "mist-1", "mist-2", "mist-3"].any(func(f: String) -> bool: return ResourceLoader.has_cached("res://ui/roadmap/%s.webp" % f))
+
+
 func has_way(k: String) -> bool:
 	return Roads.ways().any(func(w: Dictionary) -> bool: return w.k == k)
 
@@ -87,11 +102,13 @@ func setting() -> void:
 	ok("the South Gate leads out", T.t("field.road.set") in page_says() and not T.t("walk.guild") in page_says())
 	await press(T.t("field.road.set"))
 	ok("the road's map opens", g.stage.shown_over[0] == "road")
+	ok("mist lies over all but the town", await land() == 0)
 	await shot("the road's map")
 	ok("one stop is next, the others unknown", Road.road_stops().map(func(s: Dictionary) -> String: return s.state) == ["next", "unknown", "unknown"])
 	root.propagate_notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
 	await rest(0.4)
 	ok("Android's back closes it", g.stage.shown_over[0] == "")
+	ok("and its pictures are let go", let_go())
 	g.Ui.town = "map"
 	g.Ui.msel = "portal"
 	g.Ui.sel = 1
@@ -170,6 +187,7 @@ func home() -> void:
 	ok("home, with what they found", g.F.R == null and g.fights.dark == null and g.stage.shown[0] in ["street", "town"] and S().manaCrystals > had)
 	g.Taps.act(g, "road")
 	await rest(0.6)
+	ok("the mist has burnt away as far as the Fields", await land() == 1)
 	await shot("a circle to travel to")
 	await press_at(g.stage.over.find_child("Stop0", true, false).get_global_rect().get_center())
 	await rest(0.4)
@@ -235,6 +253,8 @@ func on() -> void:
 	ok("until it lifts", g.fights.Stick.dir == null)
 	await shot("the Wood")
 	await press(T.t("field.road.map"))
+	if g.fights.road_open:
+		await land()
 	await shot("two ways")
 	ok("two ways lead on", find(T.t("field.road.west")) != null and find(T.t("field.road.east")) != null)
 	if g.fights.road_open:  # (an ambush may have shut it)

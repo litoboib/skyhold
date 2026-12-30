@@ -20431,5 +20431,83 @@
     }
    ]
   }
+ },
+ {
+  "name": "the goblin road, nothing found yet",
+  "page": "road",
+  "state": {
+   "gate": "South Gate",
+   "title": "Road to the goblin town",
+   "stops": [
+    {
+     "i": 0,
+     "name": "Old Furrow Fields",
+     "state": "next",
+     "say": "Next"
+    },
+    {
+     "i": 1,
+     "name": "Unknown",
+     "state": "unknown",
+     "say": ""
+    },
+    {
+     "i": 2,
+     "name": "Unknown",
+     "state": "unknown",
+     "say": ""
+    }
+   ],
+   "line": "Follow the trail north. Step into a blue circle to link it to the gate.",
+   "go": [
+    {
+     "t": "Set out",
+     "what": "set_out",
+     "with": {
+      "i": -1
+     }
+    }
+   ]
+  }
+ },
+ {
+  "name": "the goblin road, all of it found",
+  "page": "road",
+  "state": {
+   "gate": "South Gate",
+   "title": "Road to the goblin town",
+   "stops": [
+    {
+     "i": 0,
+     "name": "Old Furrow Fields",
+     "state": "reached",
+     "say": "Travel",
+     "jump": true
+    },
+    {
+     "i": 1,
+     "name": "Briarhook Wood",
+     "state": "reached",
+     "say": "Travel",
+     "jump": true
+    },
+    {
+     "i": 2,
+     "name": "Goblin town",
+     "state": "reached",
+     "say": "Reached"
+    }
+   ],
+   "line": "Choose a lit circle to travel there, or set out on foot.",
+   "go": [
+    {
+     "t": "Set out",
+     "what": "set_out",
+     "with": {
+      "i": -1
+     }
+    }
+   ]
+  }
  }
 ]
