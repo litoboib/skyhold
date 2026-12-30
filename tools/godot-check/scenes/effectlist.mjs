@@ -46,6 +46,7 @@ const file = new URL('../../../godot/scenes/effects/effects.json', import.meta.u
     ['g:fall-big', 'The same, for a boss or a knight in armour'],
     ['g:gone', 'A fallen monster falls apart into sparks'],
     ['g:gone-boss', 'A fallen boss falls apart into sparks'],
+    ['g:campfire', "The party's campfire: one lick of flame, again and again"],
   ],
   out = Object.fromEntries(all.map(([id, name]) => [id, { ...had[id], name }])),
   gone = Object.keys(had).filter(id => !out[id]);
