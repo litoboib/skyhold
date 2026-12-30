@@ -44,6 +44,27 @@ func play() -> void:
 	var bare := Effects.table().keys().filter(func(id: String) -> bool:
 		return not id[0] in ["a", "g", "h"] and not SkillMoves.MOVES.has(id) and not id in ["c:sweep", "k:bash", "d:bleed", "d:finish", "d:whirl", "d:charge"])
 	ok("no skill without a move (%s)" % [bare], bare.is_empty() and SkillMoves.MOVES.values().all(func(m: Array) -> bool: return SkillMoves.POSES.has(m[0])))
+	# Every ordinary blow of a row is at its mark when the number shows: the hand that strikes is furthest out, or on its way down.
+	var late := []
+	for how: String in SkillMoves.BLOWS:
+		for its: Array in SkillMoves.BLOWS[how]:
+			if not Effects.table()[its[1]].has("hit"):
+				late.append(its)
+			if its[0]:
+				var far := func(t: float) -> float:
+					var h := SkillMoves.hold(its[0], t)
+					return maxf(h.main.z, h.off.z if h.off != null else 0.0)
+				if far.call(Fx.HITS) < 0.45 or far.call(0.02) > 0.3 or far.call(Fx.HITS) < far.call(0.3) - 0.01:
+					late.append(its)
+	ok("each blow in a row has a move and a mark, and is at its mark in time (%s)" % [late], late.is_empty())
+	place(foes, u)
+	await still_now()
+	var row := []
+	for i in 3:
+		Hits.raid_strike(u, foes[0])
+		await game(0.5)
+		row.append(body(u).blow())
+	ok("three blows in a row are not three times the same: %s" % [row], row[0] != row[1] and row[1] != row[2])
 	await flinches(foes[0], u)
 	await gathering(foes[0], u)
 	strikers(foes[0], u)

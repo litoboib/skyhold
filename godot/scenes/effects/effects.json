@@ -7729,13 +7729,96 @@
         "color": "#fff0cc",
         "till": "#e08a2c",
         "lies": true,
-        "height": 0.75,
-        "size": 2.1,
+        "height": 0.8,
+        "size": 2.0,
+        "ahead": 0.12,
         "turn": "way",
-        "spin": 0.3,
+        "spin": -0.34,
         "swings": true,
-        "time": 0.22,
+        "time": 0.18,
         "strong": 0.95,
+        "body": 0.6
+      }
+    ]
+  },
+  "a:back": {
+    "name": "The same, back from the other side",
+    "hit": [
+      {
+        "picture": "crescent",
+        "color": "#fff0cc",
+        "till": "#e08a2c",
+        "lies": true,
+        "height": 0.8,
+        "size": 2.0,
+        "ahead": 0.12,
+        "turn": "way",
+        "spin": 0.34,
+        "swings": true,
+        "time": 0.18,
+        "strong": 0.95,
+        "body": 0.6
+      }
+    ]
+  },
+  "a:hew": {
+    "name": "An axe, a mace or a hammer comes down",
+    "hit": [
+      {
+        "picture": "cut",
+        "color": "#fff0cc",
+        "till": "#e08a2c",
+        "size": 1.5,
+        "lean": 1.35,
+        "height": 0.7,
+        "time": 0.18,
+        "body": 0.8
+      },
+      {
+        "picture": "streak",
+        "color": "#ffe0a0",
+        "till": "#c9651a",
+        "count": 5,
+        "size": 0.3,
+        "speed": 2.6,
+        "rise": 2.4,
+        "fall": 9,
+        "time": 0.35,
+        "height": 0.35,
+        "turn": "out"
+      }
+    ]
+  },
+  "a:stab": {
+    "name": "A dagger or a spear goes in",
+    "hit": [
+      {
+        "picture": "streak",
+        "color": "#ffffff",
+        "till": "#ffb45a",
+        "size": 1.25,
+        "ahead": 0.05,
+        "height": 0.85,
+        "turn": "way",
+        "time": 0.14,
+        "body": 0.85,
+        "hot": 0.7
+      }
+    ]
+  },
+  "a:punch": {
+    "name": "A fist lands",
+    "hit": [
+      {
+        "picture": "shock",
+        "color": "#fff0cc",
+        "till": "#ff9a3a",
+        "size": 0.5,
+        "grow": 1.75,
+        "ahead": -0.1,
+        "height": 0.9,
+        "time": 0.18,
+        "strong": 0.9,
         "body": 0.6
       }
     ]

@@ -113,6 +113,7 @@ var _moment := ""  # and which moment of it
 var _battle: BattleView
 var _crowds := {}  # by picture and kind
 var _wears := {}  # what is worn now, by who and what: {who, word, bits}
+var _blows: Array[Dictionary] = []  # ordinary blows of champions on their way: {who, at, left (s)}
 var _laid: Array[Dictionary] = []  # the banners and snares that have been met
 var _used := {}  # by Fray.id: the last skill each one used {id, at}
 var _tags := {}
@@ -385,6 +386,34 @@ func _striker(at: Vector2) -> Array:
 	return ["g:claw", Vector2.INF]
 
 
+# The champion who has struck somebody at this spot just now, if it was one.
+func _slasher(at: Vector2) -> Variant:
+	var best: Variant = null
+	var near := 60.0
+	for u: Dictionary in Fray.R.units:
+		var far := at.distance_to(Vector2(u.x, u.y))
+		if not u.dead and Fray.R.t - Fray.num(u, "lgAt", -9) < 0.05 and far < near:
+			best = u
+			near = far
+	return best
+
+
+# Those blows of champions that are at their mark now.
+func _strike(dt: float) -> void:
+	for b in _blows.duplicate():
+		b.left -= dt
+		if b.left > 0:
+			continue
+		_blows.erase(b)
+		var f: Fighter = _battle.fighters.body(b.who)
+		var from := Vector2(b.who.x, b.who.y)
+		var mark: String = f.blow()[1] if f and Fray.R.t - used(b.who).get("at", -9.0) > 0.3 else "a:slash"
+		if mark in ["a:slash", "a:back"]:
+			play(mark, "hit", from, b.at)
+		else:
+			play(mark, "hit", b.at, b.at * 2 - from)
+
+
 # The skill used just now whose name begins so (by u, or by anyone).
 func _just(begins: String, within: float, u: Variant = null) -> String:
 	var best := ""
@@ -429,6 +458,12 @@ func _new(f: Dictionary) -> void:
 		"slash":
 			id = "a:slash"
 			to = at + Vector2.from_angle(Fray.num(f, "a")) * 20
+			var whose: Variant = _slasher(at)
+			if whose:
+				# (An arc is drawn about whoever strikes; the rest where it goes in. Only by then is it known which blow it is.)
+				_blows.append({who = whose, at = at, left = Fx.HITS})
+				f.own = true
+				return
 		"claw":
 			var by := _striker(at)
 			id = by[0]
@@ -610,6 +645,7 @@ func show_off(id: String, u: Dictionary, to: Vector2, reach := 0.0, who: Variant
 
 # ---------- every picture ----------
 func step(dt: float) -> void:
+	_strike(dt)
 	_tips_were = _tips
 	_tips = {}
 	if on and Fray.moves:
