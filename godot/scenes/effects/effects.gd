@@ -7,11 +7,22 @@ extends Node3D
 
 const TABLE := "res://scenes/effects/effects.json"
 const ART := "res://scenes/effects/art/"
-const MOST := 96  ## so many small pictures at once; more push out the oldest
+const MOST := 128  ## so many small pictures at once; more push out the oldest
 const LINE := 16  ## so many from one line of the table
-const LONG := 1.5  ## no small picture stays longer (seconds)
-const LARGE := 6.0  ## nor is one larger (metres; a champion stands 1.4 high)
+const LONG := 1.5  ## no small picture stays longer (seconds), but for what "stays" or is worn
+const LARGE := 7.0  ## nor is one larger (metres; a champion stands 1.4 high)
 const SPELLS := ["#ff7b22", "#4fb3ff", "#b08a5a", "#bfe8d0", "#ffe14d"]  ## the colours of the five elements' bolts
+const PLAYS := {fire = 13.0, bolt = 22.0, hand = 2.5}  ## the pictures of the sheet that move, and how many a second
+## Whose skill each mark on the ground is (f.as). The enhancers' and sabotagers' bear the skill's own name.
+const MARKS := {
+	cleave = "d:cleave", volley = "d:volley", rend = "d:bleed", taunt = "t:taunt", spin = "d:whirl", rush = "d:charge",
+	grit = "d:grit", finish = "d:finish", pin = "d:pin", line = "d:longshot", rain = "d:barrage", burn = "m:Fireball",
+	hands = "d:gravehands", blink = "d:blink", repel = "d:repel", raise = "d:raise", bones = "d:boneburst",
+	touch = "d:withertouch", cleanse = "h:cleanse",
+}
+const PUFFS := ["d:vanish", "d:shadowstep", "d:clone"]  ## what leaves a puff of its own
+## What a champion wears while something works on them: the skill, by the rules' word for how much is left.
+const WORN := {bubT = "b:bubble", grit = "d:grit", sh = "s:Vigor"}
 
 
 ## One small picture in the air.
@@ -22,6 +33,7 @@ class Bit:
 	var from := Vector3.ZERO
 	var till := Vector3.ZERO
 	var flies := false
+	var lands := 0.0  # it falls, and is down after so many seconds
 	var way := Vector3.ZERO
 	var fall := 0.0
 	var size := 1.0
@@ -29,17 +41,64 @@ class Bit:
 	var turn := 0.0
 	var spin := 0.0
 	var hue := Color.WHITE
+	var ends := Color.WHITE
+	var changes := false
 	var frame := 0
 	var who: Variant = null
+	var holds := false  # it stays: there in a moment, gone in a moment
+	var bed := {}  # what it comes from again and again: {at, reach, who, hue, until}
+	var crowd: Flock
+	var place := Rect2(0, 0, 1, 1)
+	var tall := 1.0
+	var frames := 1
+	var plays := 0.0
+	var solid := 1.0  # how much it covers what is behind it
+	var hot := 1.0  # how white its light is where it is strongest
+
+
+## All that is drawn in one go: the pictures of our sheet, on the ground or in the air, or those of a file of its own.
+class Flock:
+	var mesh := MultiMesh.new()
+	var node := MultiMeshInstance3D.new()
+	var buffer := PackedFloat32Array()
+	var n := 0
+
+	func put(right: Vector3, up: Vector3, how: Vector3, at: Vector3, c: Color, part: Rect2) -> void:
+		var i := n * 20
+		n += 1
+		buffer[i] = right.x
+		buffer[i + 1] = up.x
+		buffer[i + 2] = how.x
+		buffer[i + 3] = at.x
+		buffer[i + 4] = right.y
+		buffer[i + 5] = up.y
+		buffer[i + 6] = how.y
+		buffer[i + 7] = at.y
+		buffer[i + 8] = right.z
+		buffer[i + 9] = up.z
+		buffer[i + 10] = how.z
+		buffer[i + 11] = at.z
+		buffer[i + 12] = c.r
+		buffer[i + 13] = c.g
+		buffer[i + 14] = c.b
+		buffer[i + 15] = c.a
+		buffer[i + 16] = part.position.x
+		buffer[i + 17] = part.position.y
+		buffer[i + 18] = part.size.x
+		buffer[i + 19] = part.size.y
 
 
 static var on := true  ## the trial's Effects button
 static var _table := {}
 static var _ids := {}  # by name
+static var _sheet := {}  # where each picture stands on the sheet: x, y, how wide and high one is, how many
+static var _shaders := {}
 
 var alive: Array[Bit] = []
 var _battle: BattleView
-var _crowds := {}  # by picture and kind: a MultiMesh, its buffer and how many
+var _crowds := {}  # by picture and kind
+var _wears := {}  # what is worn now, by who and what: {who, word, bits}
+var _laid: Array[Dictionary] = []  # the banners and snares that have been met
 var _used := {}  # by Fray.id: the last skill each one used {id, at}
 var _tags := {}
 var _met := {}  # the marks met already, by identity
@@ -83,54 +142,88 @@ func play(id: String, moment: String, at: Vector2, to := Vector2.INF, reach := 0
 	if all == null:
 		return false
 	for l: Dictionary in all:
-		_sow(l, at, to, reach, who, hue, time if moment == "flight" else 0.0)
+		_sow(l, at, to, reach, who, hue, time if moment in ["flight", "stays"] else 0.0, moment == "stays")
 	return true
 
 
-func _sow(l: Dictionary, at: Vector2, to: Vector2, reach: float, who: Variant, hue: String, flight: float) -> void:
+# time: how long it flies, or stays (stays); 0: as the line says.
+func _sow(l: Dictionary, at: Vector2, to: Vector2, reach: float, who: Variant, hue: String, time: float, stays := false) -> Array[Bit]:
+	var out: Array[Bit] = []
+	for i in clampi(int(l.get("count", 1)), 1, LINE):
+		var b := _bit(l, i, at, to, reach, who, hue, time, stays)
+		out.append(b)
+		if stays and l.has("again"):
+			b.bed = {at = at, reach = reach, who = who, hue = hue, left = time - b.age}
+	alive.append_array(out)
+	# (The oldest make room, but for what still works.)
+	var over := alive.size() - MOST
+	if over > 0:
+		var kept: Array[Bit] = []
+		for b in alive:
+			if over > 0 and not b.holds:
+				over -= 1
+			else:
+				kept.append(b)
+		alive = kept
+	return out
+
+
+# The i-th small picture of a line.
+func _bit(l: Dictionary, i: int, at: Vector2, to: Vector2, reach: float, who: Variant, hue: String, time: float, stays: bool) -> Bit:
+	var b := Bit.new()
 	var up := Vector3(0, float(l.get("height", 0.0 if l.get("lies") else 0.75)), 0)
-	var here := Vector3(at.x, 0, at.y) * Fray.S + up
-	var there := here if to == Vector2.INF else Vector3(to.x, 0, to.y) * Fray.S + up
 	var toward := atan2(to.y - at.y, to.x - at.x) if to != Vector2.INF else 0.0
-	var spread := float(l.get("spread", 0))
+	var front := Vector3(cos(toward), 0, sin(toward)) * float(l.get("ahead", 0))
+	var here := Vector3(at.x, 0, at.y) * Fray.S + up + front
+	var there := here if to == Vector2.INF else Vector3(to.x, 0, to.y) * Fray.S + up
 	var n := clampi(int(l.get("count", 1)), 1, LINE)
-	for i in n:
-		var b := Bit.new()
-		b.line = l
-		b.age = -float(l.get("wait", 0)) - float(l.get("apart", 0)) * i
-		b.life = minf(LONG, float(l.get("time", flight if flight else 0.4)))
-		var a := TAU * (i + randf()) / n if not l.has("cone") else toward + (randf() - 0.5) * TAU * float(l.cone)
-		var side := Vector3(cos(a), 0, sin(a))
-		b.from = here + side * spread * randf() + Vector3(0, spread * randf() * 0.5, 0)
-		if flight:
-			b.flies = not l.get("stretch") and not l.get("along")
-			b.till = there
-			b.life = flight if b.flies else b.life
-			if l.get("along"):
-				b.from += (there - here) * (i + 0.5) / n
-				b.age -= flight * (i + 0.5) / n
-		b.way = side * float(l.get("speed", 0)) * randf_range(0.6, 1.2) + Vector3(0, float(l.get("rise", 0)) * randf_range(0.7, 1.2), 0)
-		b.fall = float(l.get("fall", 0))
-		b.size = minf(LARGE, reach * Fray.S * 2 * float(l.get("reach", 1)) if l.has("reach") and reach else float(l.get("size", 0.5))) * (1 if n == 1 else randf_range(0.7, 1.15))
-		b.grown = float(l.get("grow", 1))
-		b.spin = float(l.get("spin", 0)) * TAU
-		b.turn = float(l.get("lean", 0)) * TAU
-		match l.get("turn", ""):
-			"way":
-				b.turn += toward
-			"out":
-				b.turn += a
-			"any":
-				b.turn += randf() * TAU
-		b.hue = Pen.hue(hue if hue and l.get("color") == "skill" else ("#ffffff" if l.get("color", "skill") == "skill" else l.color))
-		b.hue.a *= float(l.get("strong", 1))
-		b.frame = i
-		b.who = who if l.get("follows") else null
-		if b.who:
-			b.from -= Vector3(who.x, 0, who.y) * Fray.S
-		alive.append(b)
-	if alive.size() > MOST:
-		alive = alive.slice(-MOST)
+	var spread := float(l.get("spread", 0))
+	b.line = l
+	_dress(b, l)
+	b.age = -float(l.get("wait", 0)) - float(l.get("apart", 0)) * i
+	b.life = minf(LONG, float(l.get("time", 0.4 if stays or not time else time)))
+	if stays and not l.has("again"):
+		b.holds = true
+		b.life = time + b.age
+	var a := TAU * (i + randf()) / n if not l.has("cone") else toward + (randf() - 0.5) * TAU * float(l.cone)
+	var side := Vector3(cos(a), 0, sin(a))
+	b.from = here + side * spread * randf() + Vector3(0, spread * randf() * 0.5, 0)
+	if l.has("over"):  # (scattered over all that the skill reaches, or round its rim)
+		b.from += side * reach * Fray.S * float(l.over) * (1.0 if l.get("rim") else sqrt(randf()))
+	if time and not stays:
+		b.flies = not l.get("stretch") and not l.get("along")
+		b.till = there
+		b.life = time if b.flies else b.life
+		if l.get("along"):
+			b.from += (there - here) * (i + 0.5) / n
+			b.age -= time * (i + 0.5) / n
+	b.way = side * float(l.get("speed", 0)) * randf_range(0.6, 1.2) + Vector3(0, float(l.get("rise", 0)) * randf_range(0.7, 1.2), 0)
+	b.fall = float(l.get("fall", 0))
+	if l.has("lands"):  # (from high up and a little from the left)
+		b.till = b.from - up
+		b.from += Vector3(-0.35 * up.y, 0, 0)
+		b.lands = float(l.lands)
+	b.size = minf(LARGE, reach * Fray.S * 2 * float(l.get("reach", 1)) if l.has("reach") and reach else float(l.get("size", 0.5))) * (1.0 if n == 1 else randf_range(0.7, 1.15))
+	b.grown = float(l.get("grow", 1))
+	b.spin = float(l.get("spin", 0)) * TAU
+	b.turn = float(l.get("lean", 0)) * TAU
+	match l.get("turn", ""):
+		"way":
+			b.turn += toward
+		"out":
+			b.turn += a
+		"any":
+			b.turn += randf() * TAU
+	b.hue = Pen.hue(hue if hue and l.get("color") == "skill" else ("#ffffff" if l.get("color", "skill") == "skill" else l.color))
+	b.hue.a *= float(l.get("strong", 1))
+	b.changes = l.has("till")
+	if b.changes:
+		b.ends = Color(Pen.hue(l.till), b.hue.a)
+	b.frame = i + (randi() % 8 if b.plays else 0)
+	b.who = who if l.get("follows") else null
+	if b.who:
+		b.from -= Vector3(who.x, 0, who.y) * Fray.S
+	return b
 
 
 # ---------- what the rules tell ----------
@@ -179,7 +272,9 @@ func look() -> Array[Array]:
 		out.append([u, skill])
 		# (the slash's own mark says which way it goes)
 		if skill != "c:sweep":
-			play(skill, "cast", Vector2(u.x, u.y), Vector2.INF, 0, u)
+			var at := Vector2(u.x, u.y)
+			var way: Variant = SkillMoves.toward(u, skill)
+			play(skill, "cast", at, at + Vector2.from_angle(way if way != null else Fray.num(u, "face")) * 20, 0, u)
 	return out
 
 
@@ -237,8 +332,34 @@ func _new(f: Dictionary) -> void:
 		"heal":
 			id = _just("h:", 5, _healer) if _healer else ""
 			u = _near(Fray.R.units, at)
+		"puff":
+			id = _just("d:", 0.1)
+			if id in PUFFS:
+				f.own = play(id, "puff", at)
+			return
 		"ring":
-			if f.get("as") == "spell":
+			if MARKS.has(f.get("as")):
+				_mark(f, MARKS[f["as"]], at, to)
+				return
+			elif GroundMarks.CAST.has(f.get("as")):
+				_mark(f, "s:" + f["as"], at, to)
+				return
+			elif f.get("col") == "#8fd8ff":
+				id = "b:bubble"
+			elif f.get("col") == "#ffe9a8":
+				_mark(f, "k:bash", at, to)
+				return
+			elif f.get("col") == "#9fc4ff" and _just("s:Vigor", 0.1):
+				id = "s:Vigor"
+				moment = "friend"
+			elif f.get("col") == "#7dffa8" and _healer:
+				# (A prayer for all: its light runs out from the healer. For one: it stands in for the ring.)
+				id = _just("h:", 5, _healer)
+				f.own = lines(id, "hit") != null
+				if f.r > 30:
+					f.own = play(id, "wide", at, Vector2.INF, f.r, u) or f.own
+				return
+			elif f.get("as") == "spell":
 				id = _just("m:", 0.6)
 			elif f.get("col") == "#ffb060":
 				id = "g:snare"
@@ -255,6 +376,65 @@ func _new(f: Dictionary) -> void:
 		# (An arrow or a bolt is there when it is seen to strike; a slash or a claw shows then too.)
 		var secs: float = Fx.FLIES if f.k in ["bolt", "arrow"] else f.t
 		f.own = _after(Fx.HITS if f.k in ["slash", "claw"] else 0.0, play.bind(id, moment, at, to, Fray.num(f, "r"), u, f.col if f.get("col") else "", secs))
+
+
+# The mark of a skill of champions: where it strikes ("hit"), what lies there for as long as it works ("stays"), and what
+# goes from one spot to another ("flight").
+func _mark(f: Dictionary, id: String, at: Vector2, to: Vector2) -> void:
+	var r := Fray.num(f, "r")
+	var on_whom: Variant = f.get("on") if f.get("on") else _near(Fray.R.units, at)
+	var hue: String = f.col if f.get("col") else ""
+	var wait: float = Fx.HITS if SkillMoves.strikes(id) or id in ["k:bash", "d:bleed", "d:finish"] else 0.0
+	var played := false
+	match f["as"] if f.get("as") else "":
+		"blink":
+			played = play(id, "cast", at, to, r)
+			at = to
+		"rush":  # (told where they came from)
+			played = play(id, "flight", to, at, r, null, hue, 0.12)
+			to = at + (at - to)
+		"line":
+			played = play(id, "flight", at, to, r, null, hue, 0.2)
+			at = to
+	if f.get("full") and f.full >= 1:
+		played = play(id, "stays", at, to, r, on_whom, hue, f.t) or played
+	if Fray.yes(f.get("sure")):
+		played = _after(wait, play.bind(id, "sure", at, to, r, on_whom, hue)) or played
+	played = _after(wait, play.bind(id, "hit", at, to, r, on_whom, hue)) or played
+	f.own = played
+
+
+# What lies on the ground for a while, and what champions wear while it works on them.
+func _lasting() -> void:
+	for l: Dictionary in Fray.R.laid:
+		if not _laid.any(func(had: Dictionary) -> bool: return is_same(had, l)):
+			_laid.append(l)
+			play("s:" + String(l.k), "stays", Vector2(l.x, l.y), Vector2.INF, l.r, null, "", l.end - Fray.R.t)
+	if Fray.R.laid.is_empty():
+		_laid.clear()
+	for key: String in _wears.keys():
+		var w: Dictionary = _wears[key]
+		if w.who.dead or Fray.num(w.who, w.word) <= 0:
+			for b: Bit in w.bits:
+				b.life = minf(b.life, b.age + 0.3)
+				b.bed = {}
+			_wears.erase(key)
+	for u: Dictionary in Fray.R.units:
+		if u.dead:
+			continue
+		for word: String in WORN:
+			var key := "%d %s" % [Fray.id(u), word]
+			if Fray.num(u, word) > 0 and not _wears.has(key):
+				var all: Variant = lines(WORN[word], "worn")
+				var bits: Array = []
+				for l: Dictionary in all if all else []:
+					bits += _sow(l, Vector2(u.x, u.y), Vector2.INF, 0, u, "", 1e6, true)
+				_wears[key] = {who = u, word = word, bits = bits}
+
+
+## Whether what champion u wears for this word of the rules is drawn here (and so not on the floor).
+static func wears(word: String) -> bool:
+	return lines(WORN[word], "worn") != null
 
 
 # What flies lands when it is there.
@@ -293,22 +473,31 @@ func step(dt: float) -> void:
 	if on and Fray.moves:
 		var here := {}
 		for f: Dictionary in Fray.R.fx:
-			var key := Fray.id(f)
-			here[key] = true
-			if not _met.has(key):
+			# (A mark on somebody is a new one in every picture: known by whose it is, and by its time running down.)
+			var key: Variant = "%s %d" % [f.get("as"), Fray.id(f.on)] if f.get("on") else Fray.id(f)
+			var was: Dictionary = _met.get(key, {})
+			if was and f.t <= was.t:
+				if was.own:
+					f.own = true
+			else:
 				_new(f)
+			here[key] = {t = f.t, own = Fray.yes(f.get("own"))}
 		_met = here
 		for h in _hits:
 			_after(_battle.fx.due(h[0], h[5]), play.bind(h[1], "hit", h[2], h[3], 0, null, h[4]))
 		for s in _slams:
 			play(s.id, "hit", s.at, Vector2.INF, s.r)
+		_lasting()
+	elif alive or _wears:
+		alive.clear()
+		_wears.clear()
 	_slams.clear()
 	_hits.clear()
 	_healer = null
-	for c: Dictionary in _crowds.values():
+	for c: Flock in _crowds.values():
 		c.n = 0
 		if _unseen:
-			(c.buffer as PackedFloat32Array).fill(0)
+			c.buffer.fill(0)
 			c.n = 1
 	_unseen = maxi(0, _unseen - 1)
 	if alive:
@@ -316,121 +505,161 @@ func step(dt: float) -> void:
 		var eye := _battle.camera.global_basis
 		for b in alive:
 			b.age += dt
-			if b.age < b.life:
+			if b.age >= b.life and b.bed:
+				b = _anew(b)
+			if b and b.age < b.life:
 				kept.append(b)
-				if b.age >= 0:
-					_place(b, eye)
 		alive = kept
-	for c: Dictionary in _crowds.values():
-		var mm: MultiMesh = c.mesh
+		# (Smoke first: before a fire it would turn it olive.)
+		for smoke: bool in [true, false]:
+			for b in alive:
+				if b.age >= 0 and (b.solid >= 1 and b.hot <= 0) == smoke:
+					_place(b, eye)
+	for c: Flock in _crowds.values():
 		c.node.visible = c.n > 0
 		if c.n:
-			mm.buffer = c.buffer
-			mm.visible_instance_count = c.n
+			c.mesh.buffer = c.buffer
+			c.mesh.visible_instance_count = c.n
+
+
+# Another one like it, somewhere else in the same bed, while that lasts. (Worn by somebody: their pictures are known.)
+func _anew(b: Bit) -> Bit:
+	var bed := b.bed
+	bed.left -= b.life
+	if bed.left < b.life * 0.5:
+		return null
+	var l := b.line
+	var at: Vector2 = Vector2(bed.who.x, bed.who.y) if bed.who and l.get("follows") else bed.at
+	var next := _bit(l, randi() % LINE, at, Vector2.INF, bed.reach, bed.who, bed.hue, 1, true)
+	next.age = -randf() * float(l.again)
+	next.bed = bed
+	for w: Dictionary in _wears.values():
+		var i: int = w.bits.find(b)
+		if i >= 0:
+			w.bits[i] = next
+	return next
 
 
 func _place(b: Bit, eye: Basis) -> void:
-	var l := b.line
-	var k := b.age / b.life
-	var c: Dictionary = _crowd(l)
+	var c := b.crowd
 	if c.n >= MOST:
 		return
+	var l := b.line
+	var k := b.age / b.life
 	var at := b.from + b.way * b.age - Vector3(0, b.fall * b.age * b.age / 2, 0)
 	if b.flies:
 		at += (b.till - b.from) * k
+	elif b.lands:
+		at = b.from.lerp(b.till, minf(1, b.age / b.lands))
 	elif b.who:
 		at += Vector3(b.who.x, 0, b.who.y) * Fray.S
-	var size := b.size * lerpf(1, b.grown, 1 - (1 - k) * (1 - k))
-	var high: float = size * c.tall
+	# Quickly there; then it goes out, coming apart.
+	var shown := minf(1, k * 9) * (1 - k * k * k)
+	var gone := smoothstep(0.3, 1.0, k)
+	if b.flies:
+		shown = minf(1, k * 6)
+		gone = 0.0
+	elif b.holds:
+		shown = minf(1, b.age * 6) * clampf((b.life - b.age) * 3, 0, 1)
+		gone = 1 - clampf((b.life - b.age) * 3, 0, 1)
+	var size := b.size * (lerpf(1, b.grown, 1 - (1 - k) * (1 - k)) if not b.holds else lerpf(0.6, 1, minf(1, b.age * 5)))
+	var high := size * b.tall
+	if l.get("springs"):  # (up out of the ground, and at the last back into it)
+		var up_now := minf(1, b.age * 7)
+		high *= minf(1.0 + 0.12 * sin(up_now * PI), up_now * 1.12) * clampf((b.life - b.age) * 5, 0, 1)
+		gone *= 0.3
 	var turn := b.turn + b.spin * (k if l.get("swings") else b.age)
 	if l.get("swings"):
 		turn -= b.spin / 2
 	var right: Vector3
 	var up: Vector3
-	if l.get("lies"):
-		right = Vector3(cos(turn), 0, sin(turn))
-		up = Vector3(sin(turn), 0, -cos(turn))
-		at.y = maxf(at.y, 0.035)
-	elif l.get("stretch"):
-		# From one end to the other, as a ray.
+	if l.get("stretch"):
+		# From one end to the other, as a ray (or a lane on the ground).
 		var way := b.till - at
-		right = way.normalized()
-		up = right.cross(eye.z).normalized() * size
+		up = (Vector3(way.z, 0, -way.x) if l.get("lies") else way.cross(eye.z)).normalized() * size
 		at += way / 2
 		right = way
-		high = 1
-		size = 1
+		if l.get("lies"):
+			at.y = 0.035
+	elif l.get("lies"):
+		right = Vector3(cos(turn), 0, sin(turn)) * size
+		up = Vector3(sin(turn), 0, -cos(turn)) * high
+		at.y = maxf(at.y, 0.035)
 	else:
-		if l.get("turn") in ["way", "out"]:
-			var to := Vector3(cos(turn), 0, sin(turn))
+		if l.get("turn") in ["way", "out"] or b.lands:
+			var to := b.till - b.from if b.lands else Vector3(cos(turn), 0, sin(turn))
 			turn = atan2(to.dot(eye.y), to.dot(eye.x))
-		right = eye.x * cos(turn) + eye.y * sin(turn)
-		up = eye.y * cos(turn) - eye.x * sin(turn)
+		right = (eye.x * cos(turn) + eye.y * sin(turn)) * size
+		up = (eye.y * cos(turn) - eye.x * sin(turn)) * high
 		if l.get("stands"):
-			up = Vector3(0, 1, 0)
+			up = Vector3(0, high, 0)
 			at.y += high / 2
-	right *= size
-	up *= high
-	if b.flies and l.get("turn") == "way":
+	if (b.flies and l.get("turn") == "way") or b.lands:
 		at -= right * 0.36  # (its head, at the right end of the picture, leads)
-	# Quickly there, slowly gone.
-	var shown := minf(1, k * 8) * (1 - k * k) if not b.flies else minf(1, k * 6)
-	var buffer: PackedFloat32Array = c.buffer
-	var i: int = c.n * 20
-	c.n += 1
-	var frames: int = c.frames
-	var one := 1.0 / frames
-	var part := (b.frame + int(b.age * 12)) % frames
-	for v: float in [right.x, up.x, 0.0, at.x, right.y, up.y, 0.0, at.y, right.z, up.z, 1.0, at.z, b.hue.r, b.hue.g, b.hue.b, b.hue.a * shown, part * one, 0.0, one, 1.0]:
-		buffer[i] = v
-		i += 1
-	c.buffer = buffer
+	var hue := b.hue.lerp(b.ends, k) if b.changes else b.hue
+	hue.a *= shown
+	var part := b.place
+	if b.frames > 1:
+		part.position.x += part.size.x * ((b.frame + int(b.age * b.plays)) % b.frames)
+	c.put(right, up, Vector3(gone, b.solid, b.hot), at, hue, part)
 
 
-# Everything that shows the same picture is drawn in one go.
-func _crowd(l: Dictionary) -> Dictionary:
+# Which picture a small one shows, and how.
+func _dress(b: Bit, l: Dictionary) -> void:
+	b.crowd = _crowd(l)
 	var solid: bool = l.get("solid", false)
-	var key := "%s %s %s" % [l.picture, solid, l.get("lies", false)]
+	b.solid = float(l.get("body", 1.0 if solid else 0.6))
+	b.hot = float(l.get("hot", 0.0 if solid else 1.0))
+	var p: Variant = _sheet.get(l.picture)
+	if p:
+		var all := Vector2(b.crowd.node.get_meta("size"))
+		b.place = Rect2(Vector2(p[0], p[1]) / all, Vector2(p[2], p[3]) / all)
+		b.tall = float(p[3]) / p[2]
+		b.frames = int(p[4])
+		b.plays = PLAYS.get(l.picture, 0.0)
+	else:
+		b.frames = maxi(1, int(l.get("frames", 1)))
+		b.plays = 12.0
+		b.place = Rect2(0, 0, 1.0 / b.frames, 1)
+		var size: Vector2 = b.crowd.node.get_meta("size")
+		b.tall = size.y / size.x * b.frames
+
+
+# Everything of our sheet is drawn in one go (what lies on the ground in another), and each picture of its own in one.
+# What lies on the ground goes under the drawn marks, so that nothing of ours hides a red warning.
+func _crowd(l: Dictionary) -> Flock:
+	if _sheet.is_empty():
+		_sheet = JSON.parse_string(FileAccess.get_file_as_string(ART + "sheet.json"))
+	var ours := _sheet.has(l.picture)
+	var lies: bool = l.get("lies", false) and not l.get("height")
+	var key := "%s %s" % ["" if ours else l.picture, lies]
 	if _crowds.has(key):
 		return _crowds[key]
-	var file := ART + String(l.picture) + ".png"
+	var file := ART + ("sheet" if ours else String(l.picture)) + ".png"
 	var pic: Texture2D = load(file) if ResourceLoader.exists(file) else null
 	if not pic:
 		push_warning("No picture %s in scenes/effects/art/" % l.picture)
-		pic = load(ART + "glow.png")
+		pic = load(ART + "sheet.png")
+	if not _shaders.has(true):
+		_shaders[true] = load("res://scenes/effects/effects.gdshader")
 	var m := ShaderMaterial.new()
-	m.shader = _shader(solid)
+	m.shader = _shaders[true]
 	m.set_shader_parameter("picture", pic)
-	m.render_priority = 4 if l.get("lies") else 6 - int(solid)
-	var frames := maxi(1, int(l.get("frames", 1)))
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_colors = true
-	mm.use_custom_data = true
-	mm.mesh = QuadMesh.new()
-	mm.instance_count = MOST
-	mm.visible_instance_count = 0
-	mm.custom_aabb = AABB(Vector3.ONE * -500, Vector3.ONE * 1000)
-	var node := MultiMeshInstance3D.new()
-	node.multimesh = mm
-	node.material_override = m
-	node.layers = Paint.MAIN
-	add_child(node)
-	var buffer := PackedFloat32Array()
-	buffer.resize(MOST * 20)
-	_crowds[key] = {mesh = mm, node = node, buffer = buffer, n = 0, frames = frames, tall = float(pic.get_height()) / pic.get_width() * frames}
-	return _crowds[key]
-
-
-static var _shaders := {}
-
-
-# Light is added to what is behind it; smoke and burnt ground cover it (solid).
-static func _shader(solid: bool) -> Shader:
-	if not _shaders.has(solid):
-		var s := Shader.new()
-		s.code = (load("res://scenes/effects/effects.gdshader") as Shader).code
-		if not solid:
-			s.code = s.code.replace("blend_mix", "blend_add")
-		_shaders[solid] = s
-	return _shaders[solid]
+	m.set_shader_parameter("plain", not ours)
+	m.render_priority = 2 if lies else 6
+	var c := Flock.new()
+	c.mesh.transform_format = MultiMesh.TRANSFORM_3D
+	c.mesh.use_colors = true
+	c.mesh.use_custom_data = true
+	c.mesh.mesh = QuadMesh.new()
+	c.mesh.instance_count = MOST
+	c.mesh.visible_instance_count = 0
+	c.mesh.custom_aabb = AABB(Vector3.ONE * -500, Vector3.ONE * 1000)
+	c.node.multimesh = c.mesh
+	c.node.material_override = m
+	c.node.layers = Paint.MAIN
+	c.node.set_meta("size", pic.get_size())
+	add_child(c.node)
+	c.buffer.resize(MOST * 20)
+	_crowds[key] = c
+	return c

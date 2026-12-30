@@ -58,7 +58,9 @@ static func laid(x: Pen) -> void:
 		# Unrolls at first, fades at the last.
 		var grow := minf(1, (t - l.from) / 0.25) if Fray.moves else 1.0
 		x.alpha = clampf(l.end - t, 0, 1)
-		if l.k == "Snare":
+		if Effects.lines("s:" + String(l.k), "stays") != null:  # (scenes/effects/ draws it: here only how far it reaches)
+			_reach(x, l, l.r * grow)
+		elif l.k == "Snare":
 			_snare(x, l, l.r * grow)
 		else:
 			_banner(x, l, l.r * grow)
@@ -66,6 +68,24 @@ static func laid(x: Pen) -> void:
 	for g: Dictionary in Fray.R.gobs:
 		if Fray.num(g, "snared") > 0 and not g.dead:
 			_ropes(x, g)
+
+
+static func _reach(x: Pen, l: Dictionary, r: float) -> void:
+	x.line = Pen.hue("rgba(199,155,255,.5)" if l.k == "Snare" else "rgba(255,196,90,.45)")
+	x.wide = 1.5
+	x.ring(l.x, l.y, r)
+	x.stroke()
+	if l.k == "Snare":
+		_pegs(x, l, r)
+
+
+# A peg for each monster it can still hold.
+static func _pegs(x: Pen, l: Dictionary, r: float) -> void:
+	x.ink = Pen.hue("#f0dcff")
+	for i in int(Fray.num(l, "left")):
+		var a := -PI / 2 + i * TAU / 3
+		x.ring(l.x + cos(a) * r, l.y + sin(a) * r, 4)
+		x.fill()
 
 
 static func _banner(x: Pen, l: Dictionary, r: float) -> void:
@@ -95,7 +115,7 @@ static func _snare(x: Pen, l: Dictionary, r: float) -> void:
 		x.line = Pen.hue(b[0])
 		x.wide = b[1]
 		x.stroke()
-	# A web of cords, and a peg for each monster it can still hold.
+	# A web of cords.
 	x.line = Pen.hue("rgba(214,184,255,.75)")
 	x.wide = 1.5
 	x.begin()
@@ -107,11 +127,7 @@ static func _snare(x: Pen, l: Dictionary, r: float) -> void:
 			x.move(l.x + cos(a) * r * f, l.y + sin(a) * r * f)
 			x.to(l.x + cos(a + PI / 4) * r * f, l.y + sin(a + PI / 4) * r * f)
 	x.stroke()
-	x.ink = Pen.hue("#f0dcff")
-	for i in int(Fray.num(l, "left")):
-		var a := -PI / 2 + i * TAU / 3
-		x.ring(l.x + cos(a) * r, l.y + sin(a) * r, 4)
-		x.fill()
+	_pegs(x, l, r)
 
 
 # Two loops round the feet, drawn tight as the time runs out.

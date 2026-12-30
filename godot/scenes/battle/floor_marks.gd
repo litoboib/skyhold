@@ -141,7 +141,7 @@ static func _unit(x: Pen, u: Dictionary, reached: bool) -> void:
 		x.dash = []
 	# A Shield Bubble: a faint blue one round them while it lasts (flickering out at the end).
 	var bubble := Fray.num(u, "bubT")
-	if bubble > 0:
+	if bubble > 0 and not Effects.wears("bubT"):
 		var a: float = 0.5 + 0.5 * sin(R.t * 20) if bubble < 1 else 1.0
 		x.ink = Color(Pen.hue("#8fd8ff"), 0.16 * a)
 		x.line = Color(Pen.hue("#beebff"), 0.55 * a)
@@ -151,7 +151,7 @@ static func _unit(x: Pen, u: Dictionary, reached: bool) -> void:
 		x.stroke()
 	for s: Array in [
 		[u.get("state") == "retreat", "rgba(125,255,168,.6)", 2, 17],
-		[Fray.num(u, "sh") > 0, "rgba(159,196,255,.8)", 2, 16],
+		[Fray.num(u, "sh") > 0 and not Effects.wears("sh"), "rgba(159,196,255,.8)", 2, 16],
 		[reached, "rgba(125,255,168,.95)", 3, 17],
 	]:
 		if s[0]:

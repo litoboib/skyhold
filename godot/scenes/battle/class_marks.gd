@@ -200,7 +200,7 @@ static func _floor(x: Pen, f: Dictionary, p: Vector2, q: float) -> void:
 ## left end (Vector2.INF: none shows); mid: the middle of the body.
 static func body(x: Pen, o: Dictionary, bar: Vector2, mid: Vector2) -> void:
 	var grit := Fray.num(o, "grit")
-	if grit > 0:
+	if grit > 0 and not Effects.wears("grit"):
 		x.alpha = minf(1, grit * 3)
 		for b: Array in [["rgba(30,14,4,.8)", 7], ["#ffb45a", 4]]:
 			x.line = Pen.hue(b[0])
