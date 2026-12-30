@@ -57,6 +57,13 @@ func play() -> void:
 				if far.call(Fx.HITS) < 0.45 or far.call(0.02) > 0.3 or far.call(Fx.HITS) < far.call(0.3) - 0.01:
 					late.append(its)
 	ok("each blow in a row has a move and a mark, and is at its mark in time (%s)" % [late], late.is_empty())
+	# Whoever shoots has a shot of their own, that flies and lands.
+	var odd := []
+	for who: Array in [["Mage", "fire"], ["Mage", "water"], ["Mage", "earth"], ["Mage", "wind"], ["Mage", "lightning"], ["Necromancer", null], ["Healer", null]]:
+		var id := Effects.shot({c = {cls = who[0], el = who[1], role = "healer" if who[0] == "Healer" else "damage"}})
+		if id == "a:bolt" or not Effects.table()[id].has("flight") or not Effects.table()[id].has("hit"):
+			odd.append(who)
+	ok("every caster has a shot of their own (%s)" % [odd], odd.is_empty())
 	place(foes, u)
 	await still_now()
 	var row := []

@@ -17,6 +17,7 @@ const SOFT := ["glow", "smoke", "shaft", "shout"]
 const LESS := {medium = 0.75, low = 0.5}  ## where the quality is lower: so many of each, so much of FULL and CROWD and MOST
 const CIRCLES := ["arcane", "sun", "pact", "banner"]  ## these, on Low, only small ones at whom a skill reaches, and what stays or is worn
 const SPELLS := ["#ff7b22", "#4fb3ff", "#b08a5a", "#bfe8d0", "#ffe14d"]  ## the colours of the five elements' bolts
+const ELEMENTS := {fire = "a:ember", water = "a:frost", earth = "a:stone", wind = "a:gust", lightning = "a:spark"}
 const PLAYS := {fire = 13.0, bolt = 22.0, hand = 2.5}  ## the pictures of the sheet that move, and how many a second
 ## Whose skill each mark on the ground is (f.as). The enhancers' and sabotagers' bear the skill's own name.
 const MARKS := {
@@ -426,6 +427,15 @@ func _just(begins: String, within: float, u: Variant = null) -> String:
 	return best
 
 
+## A champion's ordinary shot, by what they are.
+static func shot(u: Dictionary) -> String:
+	if u.c.get("cls") == "Mage":
+		return ELEMENTS.get(u.c.get("el"), "a:bolt")
+	if u.c.get("cls") == "Necromancer":
+		return "a:soul"
+	return {healer = "a:light", enhancer = "a:note", sabotager = "a:thorn"}.get(u.c.role, "a:bolt")
+
+
 func _new(f: Dictionary) -> void:
 	var at := Vector2(f.x, f.y)
 	var to := Vector2(f.x2, f.y2) if f.get("x2") != null else Vector2.INF
@@ -445,8 +455,8 @@ func _new(f: Dictionary) -> void:
 			if f.get("col") in SPELLS:
 				id = _just("m:", 0.2)
 			if not id:
-				id = "a:bolt" if u else "g:bolt"
-			if id == "a:bolt" or id == "g:bolt":
+				id = shot(u) if u else "g:bolt"
+			if id[0] in ["a", "g"]:
 				play(id, "cast", at, to, 0, u, f.get("col", ""))
 				_soon(id, to, f)
 		"arrow":
