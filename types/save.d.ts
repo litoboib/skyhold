@@ -56,6 +56,8 @@ interface HoldResident {
   illUntil?: number;
   /** the last night they were asked to pay the inn for (nightOf in js/lodge.js) */
   night?: number;
+  /** the last night they paid the inn for */
+  paid?: number;
   /** without a bed: how many nights in a row, and why the last time (a 'lodge.why.' key) */
   stable?: { nights: number; why: string };
   partner?: string;

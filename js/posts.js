@@ -58,10 +58,11 @@ export function leaveJobs(names) {
 /**
  * Whoever is home goes back to the work that waits for them, if nobody else has it by now and
  * they may work (jobEligible in js/wildgate.js). Nobody does while a battle is on, but for those
- * the caller knows to be home (a trip that ends meanwhile).
+ * the caller knows to be home (a trip that ends meanwhile). A walk on the goblin road that the closed
+ * game broke off is still on.
  * @param {string[]} [home]
  */
-export function backToWork(home = RUN.busy ? [] : allC().map(c => c.name)) {
+export function backToWork(home = RUN.busy || S.road?.run ? [] : allC().map(c => c.name)) {
   for (const p of (S.posts || []).slice()) {
     const alive = allC().some(c => c.name === p.n),
       chefs = S.lodge?.chefs || [],

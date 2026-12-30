@@ -9,7 +9,7 @@ import { formationSlots } from './tactics.js';
 import { t } from './text.js';
 import { emit } from './hooks.js';
 import { CONSUMABLE } from './gear.js';
-import { DELVE, RAID } from './dungeons.js';
+import { DELVE, DUNGEON, RAID } from './dungeons.js';
 import { S, rand, save } from './core.js';
 import { flag } from './platform.js';
 import { newConsumable, stashAdd } from './inventory.js';
@@ -214,7 +214,8 @@ function delveChest(c) {
     }
     c.open = true;
     if (!S.road || S.road.found?.includes(c.find)) return;
-    const n = Math.floor(winPays(1) * DELVE.chestShare);
+    // (Each is found once in a game: what a chest pays on the first win of a day, however many came before.)
+    const n = Math.floor(DUNGEON.crystals.first * DELVE.chestShare);
     (S.road.found ??= []).push(c.find);
     townGain(n);
     raidToast(t('field.road.' + c.find, { n }));

@@ -148,7 +148,7 @@ function nearDelve() {
       fx: c.x,
       fy: c.y,
       r: 16,
-      name: t('near.chest'),
+      name: t(c.find ? 'near.road.' + c.find : 'near.chest'),
       icon: '🧰',
       verb: t('near.open'),
       key: c,

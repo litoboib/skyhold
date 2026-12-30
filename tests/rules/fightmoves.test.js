@@ -208,7 +208,9 @@ module.exports = {
         const said = [raidCast(H, 'b:bubble')],
           bub = [A.bub, !!U.bub, H.mp];
         raidHurtUnit(A, 50, R.gobs[0]);
+        const told = [R.txt.at(-1).s];
         raidHurtUnit(A, 50, R.gobs[0]);
+        told.push(R.txt.at(-1).s);
         const soaked = [A.bub, A.hp];
         said.push(raidCast(H, 'b:bubble')); // again at once
         step(RAID.bubble.cd + 0.05);
@@ -229,6 +231,7 @@ module.exports = {
           want: ['', t('raid.notReady', { skill: nm }), t('raid.noAlly'), '', t('raid.noMana')],
           bub,
           soaked,
+          told,
           late,
           over,
         };
@@ -236,6 +239,7 @@ module.exports = {
       eq(r.said, r.want, 'what the button answers');
       eq(r.bub, [60, false, 75], '30% of 200 health on the one in reach, for 25 mana');
       eq(r.soaked, [0, 60], 'the first 60 of 100 damage, then health');
+      eq(r.told, ['Blocked', '-40'], 'a blow soaked whole says so, not "-0"');
       eq([r.late, r.over], [60, 0], 'after 4.9 and 5.1 seconds');
     }),
 

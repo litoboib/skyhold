@@ -221,8 +221,8 @@ export function raidHurtUnit(u, d, from, kind) {
   R.txt.push({
     x: u.x,
     y: u.y - 16,
-    s: '-' + d,
-    col: kind === 'ail' ? '#ff4d5e' : '#ff8a7a',
+    s: d ? '-' + d : t('raid.blocked'), // (all of it soaked by a bubble or a shield)
+    col: !d ? '#b9d4ea' : kind === 'ail' ? '#ff4d5e' : '#ff8a7a',
     t: 0.8,
   });
   if (u.hp > 0) return;
