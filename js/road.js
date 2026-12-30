@@ -1,6 +1,6 @@
 // One expedition, with permanent circles and a fresh layout on the next departure.
 // Only the seed and changes to the instance are saved.
-import { rand, S, RUN, save } from './core.js';
+import { allC, rand, S, RUN, save } from './core.js';
 import { ROAD_LAYOUTS, ROADS } from './roadtable.js';
 import { DCELL } from './delvewalk.js';
 import { previewOption } from './platform.js';
@@ -143,6 +143,7 @@ export function roadStep() {
     fallen();
     R.over = true;
     RUN.busy = false;
+    delete S.road?.run;
     R.result = t('field.road.loss');
     backToWork();
     save();
@@ -189,13 +190,18 @@ export function roadResume() {
   if (r.start) map.start = r.start;
   map.camps.forEach((k, j) => (k.freed = r.freed[j]));
   map.chests.forEach((c, j) => (c.open = r.open[j]));
-  for (const u of r.units) {
-    const own = S.champs.find(c => c.name === u.name && c.id === u.c.id);
-    if (!own || isOut(u.name)) u.dead = true;
-    else u.c = own;
-  }
+  // Who is no more fell; who lives, but is not with the party now (in jail), is left out, and never buried.
+  r.units = r.units.filter(u => {
+    const is = (/** @type {Champion} */ c) => c.name === u.name && c.id === u.c.id,
+      own = S.champs.find(is);
+    if (own && !isOut(u.name)) u.c = own;
+    else u.dead = true; // (and no monster's target any more)
+    return !u.dead || !allC().some(is);
+  });
+  if (!r.units.includes(r.lead)) r.lead = r.units.find(u => !u.dead);
   if (!r.units.some(u => !u.dead)) {
     delete S.road.run;
+    backToWork();
     save();
     return false;
   }

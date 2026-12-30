@@ -115,10 +115,14 @@ static func grief_hour() -> void:
 static func bf_events() -> void:
 	var S := State.S
 	var al := State.all_c().filter(func(c: Dictionary) -> bool: return not c.get("jail"))
+	var away: Array = S.trip.team if S.get("trip") else []
 	for i in al.size():
 		for j in range(i + 1, al.size()):
 			var a: Dictionary = al[i]
 			var b: Dictionary = al[j]
+			# (Out in the Mist and at home, they do not meet.)
+			if away.has(a.name) != away.has(b.name):
+				continue
 			if rel_v(a.name, b.name) < 60 or Dice.rand() >= 0.02:
 				continue
 			var k := Dice.rnd(3)
@@ -158,6 +162,11 @@ static func rel_fix() -> void:
 ## The friends of dn, who died, grieve (f: how hard). Gives what to tell the player.
 static func grief_for(dn: String, f: float) -> Array:
 	var out := []
+	# (Once buried, only the grave still says whom they were married to.)
+	var mates := []
+	for grave: Dictionary in State.S.get("fallen", []):
+		if grave.n == dn and grave.get("who") and grave.who.get("married"):
+			mates.append(grave.who.get("partner"))
 	for c: Dictionary in State.all_c():
 		if c.name == dn:
 			continue
@@ -166,7 +175,7 @@ static func grief_for(dn: String, f: float) -> Array:
 			continue
 		var big := v >= 60
 		var life: Dictionary = c.life if c.get("life") else {}
-		var wed: bool = life.get("married", false) and life.get("partner") == dn
+		var wed: bool = life.get("married", false) and life.get("partner") == dn or mates.has(c.name)
 		c.hap = maxf(0, _num(c, "hap", 50) - (20 if big else 10) * f)
 		c.rs = maxf(0, _num(c, "rs", 50) - (15 if big else 8) * f)
 		remember(c, {kind = "grief", who = dn})

@@ -102,7 +102,8 @@ static func bed_why(c: Dictionary, tax: Variant = null) -> String:
 
 ## The inn's evening, run every hour of the town's day. In the first hour of the night everyone at
 ## home pays for it, or sleeps in the stable; whoever comes home later that night is asked then. Each
-## champion is asked once a night (life.night). Guests keep their beds as long as they pay. A free
+## champion is asked once a night (life.night); whoever is back in the same night from the kitchen, the
+## Mist or a home, with neither bed nor stable, is asked again, but never pays twice (life.paid). Guests keep their beds as long as they pay. A free
 ## bed goes to whoever has slept in the stable the most nights in a row; among equals to the party
 ## first, then the reserve in its order.
 static func inn_night(time: float) -> void:
@@ -124,7 +125,8 @@ static func inn_night(time: float) -> void:
 		return c.get("life", {}).get("stable", {}).get("nights", 0.0)
 	var guest := func(c: Dictionary) -> float: return 1 if L.rooms.has(c.name) else 0
 	var asked := St.all_c().filter(func(c): return (
-		not Wild.is_out(c.name) and elsewhere(c) == "" and Hold.resident(c).get("night") != night))
+		not Wild.is_out(c.name) and elsewhere(c) == ""
+		and (Hold.resident(c).get("night") != night or not (guest.call(c) or Hold.resident(c).has("stable")))))
 	J.sort_by(asked, func(a, b):
 		var d: float = guest.call(b) - guest.call(a)
 		return d if d else nights.call(b) - nights.call(a))
@@ -132,12 +134,14 @@ static func inn_night(time: float) -> void:
 		var p := Hold.resident(c)
 		var own: float = L.rooms.find(c.name)
 		var bed: float = own if own >= 0 else L.rooms.find(null)
-		var why := bed_why(c, keep_for_tax(c, time))
+		var paid: bool = p.get("paid") == night
+		var why := "" if paid and L.hp > 0 else bed_why(c, keep_for_tax(c, time))
 		if not why and bed < 0:
 			why = "full"
 		p.night = night
-		if not why and Money.pays(c, INN.night):
+		if not why and (paid or Money.pays(c, INN.night)):
 			L.rooms[bed] = c.name
+			p.paid = night
 			p.erase("stable")
 		else:
 			if own >= 0:
@@ -222,6 +226,10 @@ static func _hap_base(c: Dictionary, time: float) -> Variant:
 ## any. Screens call it often; it does its own counting.
 static func hap_tick() -> bool:
 	var S := St.S
+	# The game was closed on the goblin road, and the party is still on it: these hours wait until they are
+	# home, as in any battle.
+	if S.get("road") and S.road.get("run") and not St.busy:
+		return false
 	var now := Clock.world_now()
 	const H := Clock.HOUR
 	if not S.get("hapT", 0.0):

@@ -54,6 +54,15 @@ module.exports = {
       );
     });
   },
+  'every find of the road has a name to tap and words for what is in it': async () => {
+    const bare = await trial(() =>
+      R.map.chests
+        .filter(c => c.find)
+        .flatMap(c => ['near.road.' + c.find, 'field.road.' + c.find])
+        .filter(k => !TEXT[k]),
+    );
+    eq(bare, []);
+  },
   'kills persist before reload and a dead monster cannot drop twice': async () => {
     const result = await trial(() => {
       const killed = () => [R.killed, R.haul, R.gear || [], R.road.chance, S.road.trips.n];

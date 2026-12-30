@@ -102,6 +102,7 @@ function dungeonFinish(win) {
     (hurt.length ? ' ' + t('raid.recovering', { names: hurt.map(u => u.name).join(', ') }) : '');
   RUN.busy = false;
   // Back at work before the town lives the hours of the battle, so no pay is missed.
+  delete S.road?.run;
   backToWork();
   S.last = win ? 'win' : 'loss';
   openingHome(win && town);
