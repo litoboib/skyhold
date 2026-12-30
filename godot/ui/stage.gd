@@ -9,6 +9,7 @@ const Screen := preload("res://ui/screen.gd")
 const Words := preload("res://ui/words.gd")
 const HEAD := 280.0  # how much of a battle's top line the champion's portrait and bars take
 const PAGES := "res://ui/pages/%s.gd"
+const FIRST := ["street", "battle", "champion", "units", "inventory", "party", "town", "sheet", "store", "room", "notice", "told", "find", "journal", "settings", "road", "ask", "looks", "opening"]
 
 signal asked(what: String, with: Dictionary)
 
@@ -21,6 +22,25 @@ var notice: Control  # a warning that stays (put_notice)
 var above := 0.0  # the room it takes above the page
 var shown := ["", {}]
 var shown_over := ["", {}]
+
+
+static var _pages := {}  # the pages' own scripts, kept once read: reading one takes a phone a moment
+
+
+## A page's script.
+static func page_of(name: String) -> GDScript:
+	if not _pages.has(name):
+		_pages[name] = load(PAGES % name)
+	return _pages[name]
+
+
+## Reads the next page ahead, so that it opens at once when it is asked for; false when all are read.
+static func read_ahead() -> bool:
+	for name: String in FIRST:
+		if not _pages.has(name):
+			page_of(name)
+			return true
+	return false
 
 
 func _init() -> void:
@@ -36,6 +56,10 @@ func _ready() -> void:
 	get_window().size_changed.connect(fit)
 	get_tree().quit_on_go_back = false
 	fit()
+
+
+func _exit_tree() -> void:
+	_pages.clear()
 
 
 ## Android's back button asks "phone_back", with what is open: it does not shut the game by itself.
@@ -84,7 +108,7 @@ func show_page(name: String, state: Dictionary, bare := false) -> Control:
 		if page:
 			safe.remove_child(page)
 			page.queue_free()
-		page = load(PAGES % name).new()
+		page = page_of(name).new()
 		page.name = "Page"
 		page.asked.connect(func(what: String, with: Dictionary) -> void: asked.emit(what, with))
 		safe.add_child(page)
@@ -114,7 +138,7 @@ func show_over(name := "", state := {}) -> Control:
 		_fingers()
 		return null
 	if not over:
-		over = load(PAGES % name).new()
+		over = page_of(name).new()
 		over.name = "Over"
 		over.asked.connect(func(what: String, with: Dictionary) -> void: asked.emit(what, with))
 		add_child(over)

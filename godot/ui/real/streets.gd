@@ -119,7 +119,6 @@ func show_town(on: bool) -> void:
 	if on:
 		_called.clear()
 		_call_next = _t + CALL.next
-		_drawn = ""
 		look_round()
 	else:
 		push = Vector2.ZERO
