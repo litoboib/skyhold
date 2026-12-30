@@ -473,12 +473,16 @@ func _darken(to: float) -> void:
 # either side, each in their own time.
 func _gaze(gone: float) -> float:
 	var R := Fray.R
+	if Fray.yes(R.get("rest")) and not _down and R.units.size() > 1:
+		# (Sitting, they all look to the middle of their circle.)
+		var mid := Vector2.ZERO
+		for u: Dictionary in R.units:
+			mid += Vector2(u.x, u.y) / R.units.size()
+		return atan2(mid.x - o.x, mid.y - o.y)
 	_stood = _stood + gone if o.get("state") == "idle" and not _down and _busy <= 0 else 0.0
 	if _stood < GAIT.after or not R.get("ex") or not R.get("lead"):
 		return _yaw
-	var i := 0
-	while i < R.units.size() and not is_same(R.units[i], o):
-		i += 1
+	var i := _nth()
 	var n := floori(R.t / GAIT.look + i * 0.37)
 	var which := (n * 7 + i * 3 + ((n * n) % 5)) % 5
 	var leads := Fray.leads(o)
@@ -734,19 +738,50 @@ func _rest(gone: float) -> void:
 	var sleeping: bool = until > 0 and not R.get("over") and not _down
 	if _recline < 0:
 		_recline = 1.0 if sleeping and until - R.t < 3 else 0.0
-	_recline = clampf(_recline + gone * (2.1 if sleeping else -3.4), 0, 1)
-	var tilt := _recline * _recline * (3 - 2 * _recline)
+	var nth := _nth()
+	var how := nth % 3
+	# (Each in their own time: nobody sits down, lies down or gets up on the same beat as the others.)
+	var own := 1.0 - 0.17 * (nth % 4)
+	_recline = clampf(_recline + gone * (0.95 * own if sleeping else -3.4), 0, 1)
+	# They sit down first, and lie down from there.
+	var tilt := smoothstep(0.38, 1, _recline)
 	if tilt > 0:
-		_figure.rotation.y *= 1 - tilt
-		_lean.basis = Basis.from_euler(Vector3(-tilt * 1.49, 0, tilt * 0.17), EULER_ORDER_XYZ)
-		_lean.position = Vector3(0, tilt * (0.17 + 0.016 * sin(R.t * 3 + o.x)), tilt * 0.66)
+		_figure.rotation.y = lerp_angle(_figure.rotation.y, [0.0, -1.25, 1.25][how], tilt)
+		# (Their heads lie each another way, about the fire.)
+		var turn := Basis(Vector3.UP, [0.45, 1.25, -1.15][how] * tilt)
+		_lean.basis = turn * Basis(Vector3.RIGHT, -tilt * 1.52)
+		_lean.position = turn * Vector3(0, 0, tilt * 0.66)
 	elif _lean.position.z:
 		_lean.transform = Transform3D.IDENTITY
 	_figure.put_away(tilt >= 0.45)
 	ringed = not _down and not sleeping
 	var sits: bool = Fray.yes(R.get("rest")) and not _down and o.get("state") != "march"
-	_sat = clampf(_sat + gone * (2.4 if sits else -4.0), 0, 1)
-	_figure.sit(_sat * _sat * (3 - 2 * _sat))
+	_sat = clampf(_sat + gone * (1.9 * own if sits else -4.0 * own), 0, 1)
+	var down := maxf(smoothstep(0, 1, _sat), smoothstep(0, 0.36, _recline) * (1 - tilt) if sleeping else 0.0)
+	_figure.sit(down, how)
+	_figure.curl(tilt, how)
+	if tilt > 0:
+		# (Their hips stay by the ground all the way down.)
+		var high := lerpf(_figure.SEAT, [0.13, 0.17, 0.17][how], tilt) * _figure.tall() + 0.014 * tilt * sin(R.t * 2.2 + o.x)
+		_lean.position.y += high - (_lean.transform * (_figure.transform * _figure.hips())).y
+	if down <= 0 and tilt <= 0:
+		return
+	# Their hands rest on their knees, and what they fight with lies across their lap; asleep, one is under the head.
+	var tall := _figure.tall()
+	if down > 0:
+		_figure.reach("off", [Vector3(0.3, 0.23, 0.24), Vector3(0.17, 0.42, 0.22), Vector3(0.14, 0.42, 0.24)][how] * tall, down)
+		_figure.wield([Vector3(-0.16, 0.27, 0.26), Vector3(-0.16, 0.27, 0.26), Vector3(-0.3, 0.12, 0.12)][how] * tall, ([Vector3(1, 0.05, 0.25), Vector3(1, 0.12, 0.3), Vector3(-0.1, -0.02, 1)][how] as Vector3).normalized(), Vector3.UP, down)
+	if tilt > 0:
+		_figure.reach("off", [Vector3(0.05, 0.58, 0.13), Vector3(-0.07, 0.98, 0.11), Vector3(0.13, 1.03, 0.08)][how] * tall, tilt)
+		_figure.reach("main", [Vector3(-0.07, 0.63, 0.13), Vector3(-0.13, 1.03, 0.08), Vector3(0.07, 0.98, 0.11)][how] * tall, tilt)
+
+
+# Which one of the party they are.
+func _nth() -> int:
+	var i := 0
+	while i < Fray.R.units.size() and not is_same(Fray.R.units[i], o):
+		i += 1
+	return i
 
 
 ## Faint while they hide, or while a heal being aimed does not reach them.
