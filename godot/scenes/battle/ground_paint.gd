@@ -60,10 +60,20 @@ static func _draw_into(host: Node, m: Dictionary, extra: Callable, out: ImageTex
 	await RenderingServer.frame_post_draw
 	if not is_instance_valid(view):
 		return
-	var im := view.get_texture().get_image()
-	im.generate_mipmaps()
-	if zone and zone.ground.get("spare"):
-		im.convert(Image.FORMAT_RGB565)  # (two bytes a dot in place of four)
+	# (One step in each picture: together they would hold up one of them for a tenth of a second and more.)
+	var im: Image
+	for go in 3:
+		await host.get_tree().process_frame
+		if not is_instance_valid(view):
+			return
+		match go:
+			0:
+				im = view.get_texture().get_image()
+			1:
+				im.generate_mipmaps()
+			2:
+				if zone and zone.ground.get("spare"):
+					im.convert(Image.FORMAT_RGB565)  # (two bytes a dot in place of four)
 	out.set_image(im)
 	wet = null
 	view.queue_free()

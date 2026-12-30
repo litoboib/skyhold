@@ -34,6 +34,10 @@ var things: Array[Dictionary] = []
 var planks: Array[Dictionary] = []  ## the boards over puddles: {at, stands}
 var closed: Closed  ## what stands on closed ground, where the map says what is closed
 var light: Dictionary  ## how the place is lit, if in a way of its own
+## What was worked out for the last places, by all it goes by: it always comes out the same, and takes a phone a good part of
+## a second. Numbers only: no models, nor their pictures.
+static var _kept := {}
+const PLACES := 3
 static var _meadow := {}
 var _battle: BattleView
 var _m: Dictionary
@@ -45,6 +49,7 @@ var _rocks: Array[Vector2] = []
 var _roll: Callable
 var _in_way := {}  # by [column, row] of CELL: what may not be grown over there, [kind, thing]
 var _crowds: Array[Lot] = []
+var _green := {}  # where the stones and the grass of this place stand, once that is worked out: by kind, and `rocks`
 var _tuft: ShaderMaterial
 var _looked := Vector3.INF
 var _size := Vector2.ZERO
@@ -73,8 +78,14 @@ func _init(of: BattleView, zone: Dictionary) -> void:
 		var h: Dictionary = _m.houses[i]
 		_boxes.append({kind = homes[i].kind, at = _at(h), half = Vector2(h.w, h.h) / 2, rot = h.rot, far = Vector2(h.w, h.h).length() / 2})
 	_note()
+	var key := str("green ", [zone, _m.w, _m.h, _in_way, _boxes, _segments, _pools, Fray.list(_m, "patches"), closed.edges if closed else []].hash())
+	_green = kept(key, func() -> Dictionary: return {})
 	_stones()
 	_grass()
+	for crowd in _crowds:
+		crowd.prepare()  # (now: a battle that is closed before its first picture must not leave bare ground behind for the next)
+	_green.rocks = _rocks
+	_green.done = true
 	_planks()
 	things = _things()
 	_in_way.clear()
@@ -102,9 +113,19 @@ static func meadow(m: Dictionary, zone: Dictionary) -> ImageTexture:
 		return null
 	var key := str(zone.meadow, m.blocks)
 	if _meadow.get("key") != key:
-		_meadow = {key = key, image = _grown(m, zone)}
+		_meadow = {key = key, image = kept("meadow " + key, func() -> Image: return _grown(m, zone))}
 		_meadow.picture = ImageTexture.create_from_image(_meadow.image)
 	return _meadow.picture
+
+
+## What `make` gives, or gave the last time for the same key.
+static func kept(key: String, make: Callable) -> Variant:
+	var had: Variant = _kept.get(key)
+	_kept.erase(key)
+	while _kept.size() >= PLACES * 3:
+		_kept.erase(_kept.keys()[0])  # (the longest unused)
+	_kept[key] = had if had != null else make.call()
+	return _kept[key]
 
 
 static func _grown(m: Dictionary, zone: Dictionary) -> Image:
@@ -250,6 +271,16 @@ func _stones() -> void:
 	var paint := Paint.make({picture = part[2], fogged = true, open = true, tint = Vector4(hue.r, hue.g, hue.b, 1)})
 	var large := Lot.new(self, part[0], paint)
 	var clear: Dictionary = how.clear.merged({road = 45.0, camps = 104.0}, true)
+	var pebble := Shapes.new()
+	pebble.flat = true
+	pebble.add(Shapes.ball(1, 5, 3), Color.WHITE)
+	var small := Lot.new(self, pebble.mesh(), Paint.make({corners = true, fogged = true, open = true}))
+	_crowds.append_array([large, small])
+	large.keep(_green, "large")
+	small.keep(_green, "small")
+	if _green.get("done"):
+		_rocks = _green.rocks
+		return
 	for i in how.large.many * 4:
 		if _rocks.size() >= how.large.many:
 			break
@@ -272,10 +303,6 @@ func _stones() -> void:
 		var size := lerpf(how.large.size[0], how.large.size[1], _roll.call())
 		var turn := Basis.from_euler(Vector3(_roll.call(), _roll.call() * TAU, _roll.call())) * Basis.from_scale(Vector3.ONE * size)
 		large.add(Transform3D(turn, Vector3(p.x * Fray.S, size * 0.25, p.y * Fray.S)) * (part[1] as Transform3D), Color.WHITE)
-	var pebble := Shapes.new()
-	pebble.flat = true
-	pebble.add(Shapes.ball(1, 5, 3), Color.WHITE)
-	var small := Lot.new(self, pebble.mesh(), Paint.make({corners = true, fogged = true, open = true}))
 	for i in how.small.many:
 		# (Most lie by the road, the rest anywhere.)
 		var p := Vector2(_roll.call() * _m.w, _roll.call() * _m.h)
@@ -288,7 +315,6 @@ func _stones() -> void:
 		var size := lerpf(how.small.size[0], how.small.size[1], _roll.call())
 		var turn := Basis(Vector3.UP, _roll.call() * TAU) * Basis.from_scale(Vector3(size * 1.3, size * 0.7, size))
 		small.add(Transform3D(turn, Vector3(p.x * Fray.S, size * 0.2, p.y * Fray.S)), Color(c).srgb_to_linear())
-	_crowds.append_array([large, small])
 
 
 # Rough boards laid over some of the puddles, the way the road runs there. (Sunk in, so that what is marked on the
@@ -384,6 +410,10 @@ func _grass() -> void:
 	_tuft.set_shader_parameter("dry", how.get("dry", 0.0))
 	_tuft.render_priority = 1  # (over the ground, under all that is drawn on it)
 	var crowd := Lot.new(self, _cut_down(part[0]), _tuft)
+	_crowds.append(crowd)
+	crowd.keep(_green, "grass")
+	if _green.get("done"):
+		return
 	for row: Dictionary in how.rows:
 		var colors: Array = row.get("colors", how.colors).map(func(c: String) -> Color: return Color(c).srgb_to_linear() * row.get("light", 1.0))
 		for line: Array in _lines(row.along):
@@ -400,7 +430,6 @@ func _grass() -> void:
 				_clump(crowd, p, lerpf(row.size[0], row.size[1], k), colors[int(_roll.call() * colors.size())])
 	if _zone.has("meadow"):
 		_patches(crowd, _zone.meadow, how.colors.map(func(c: String) -> Color: return Color(c).srgb_to_linear()))
-	_crowds.append(crowd)
 
 
 func _lines(along: String) -> Array[Array]:
@@ -529,12 +558,18 @@ class Lot:
 		_node.layers = Paint.MAIN
 		host.add_child(_node)
 
+	# What stands in each square is written down there for the next time, or read from it.
+	func keep(where: Dictionary, called: String) -> void:
+		if not where.has(called):
+			where[called] = _ready
+		_ready = where[called]
+
 	func add(at: Transform3D, hue: Color) -> void:
 		var key := Vector2i((at.origin / (SIDE * Fray.S)).floor().x, floori(at.origin.z / (SIDE * Fray.S)))
 		(_squares.get_or_add(key, []) as Array).append([at, hue])
 
 	# In the order they are drawn: from the north, so that those in front lie over those behind.
-	func _prepare() -> void:
+	func prepare() -> void:
 		var keys := _squares.keys()
 		keys.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.y < b.y or a.y == b.y and a.x < b.x)
 		for key: Vector2i in keys:
@@ -555,8 +590,6 @@ class Lot:
 		return out
 
 	func step(planes: Array[Plane]) -> void:
-		if _squares:
-			_prepare()
 		var now := PackedInt32Array([int(share * 8)])
 		for i in _ready.size():
 			var at: Vector3 = _ready[i].at
