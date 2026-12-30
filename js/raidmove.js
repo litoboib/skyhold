@@ -77,6 +77,9 @@ export function raidNearestGob(p, list, maxD = Infinity) {
   });
   return b;
 }
+/** Those of a list with no wall between them and p: no arrow, bolt or spell goes through a house.
+ * @param {any} p @param {any[]} list */
+export const unblocked = (p, list) => list.filter(g => dClear(p, g));
 // Only automatic basic attacks use this policy. Orders, aimed spells and the
 // nearest-enemy button have their own targets. A melee attacker won't cross
 // the whole battlefield to finish a distant enemy. held: the one they fight now, which they keep
