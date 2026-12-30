@@ -64,6 +64,15 @@ func play() -> void:
 		if id == "a:bolt" or not Effects.table()[id].has("flight") or not Effects.table()[id].has("hit"):
 			odd.append(who)
 	ok("every caster has a shot of their own (%s)" % [odd], odd.is_empty())
+	# What is gathered sparkles in their hands, once.
+	view.effects.alive.clear()
+	view.over.loot.drop({x = u.x, y = u.y}, 5.0)
+	var sparkled := [0, 0]
+	for i in 150:
+		await game(1.0 / 60)
+		var now: int = view.effects.alive.filter(func(b: Effects.Bit) -> bool: return b.of == "a:take").size()
+		sparkled = [maxi(sparkled[0], now), now]
+	ok("crystals gathered sparkle for a moment, and no longer: %s" % [sparkled], sparkled[0] > 0 and sparkled[1] == 0)
 	place(foes, u)
 	await still_now()
 	var row := []

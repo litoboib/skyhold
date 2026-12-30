@@ -338,6 +338,11 @@ func used(u: Dictionary) -> Dictionary:
 	return _used.get(u.get("vid"), {})
 
 
+## A champion has gathered what lay on the ground (gear, or crystals): it sparkles as it comes into their hands.
+func taken(u: Dictionary, gear: bool) -> void:
+	_after(Loot.FLY, play.bind("a:take", "hit", Vector2(u.x, u.y), Vector2.INF, 0.0, u, "#ffd98a" if gear else "#9fe9ff"))
+
+
 ## Once for every picture, before anything is drawn: who has just used what, by the name over their head: [[who, skill]].
 func look() -> Array[Array]:
 	var out: Array[Array] = []

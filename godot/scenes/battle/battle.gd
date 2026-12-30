@@ -94,6 +94,7 @@ func show_battle(battle: Dictionary) -> void:
 	effects = _part(Effects.new(self))
 	sweep = _part(Sweep.new(self))
 	over = _part(Overlay.new(self))
+	over.loot.taken = effects.taken
 	Paint.night = false
 	Light.tell(&"haze", Vector4(1000, 1, 0, 0))
 

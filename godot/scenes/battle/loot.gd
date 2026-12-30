@@ -13,6 +13,7 @@ const MOST := 24
 const HEAP := [[-0.3, -0.02, 0.3, -0.35], [0.28, -0.04, 0.34, 0.3], [0.0, 0.0, 0.5, 0.05], [-0.14, 0.1, 0.26, -0.7], [0.2, 0.11, 0.24, 0.75]]
 
 var words := "%d crystals"  ## how the count is written (raid.crystals in js/text.js)
+var taken := Callable()  ## told who gathered a heap, and whether it was gear, as it comes into their hands
 var _heaps: Array[Dictionary] = []
 var _now := 0.0  # (its own clock: the battle's stops as it is won)
 
@@ -68,6 +69,8 @@ func draw(x: Pen, scr: Callable, font: Font, text: float) -> void:
 				if not u.dead and Fray.apart(u, l) < NEAR:
 					l.by = u
 					l.gone = t
+					if taken.is_valid():
+						taken.call(u, l.name != "")
 					if l.name:
 						R.txt.append({x = u.x, y = u.y - 20, s = "+ " + l.name, col = "#ffd98a", t = 1.0})
 					elif l.n:
