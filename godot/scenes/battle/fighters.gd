@@ -14,6 +14,7 @@ var _rings := MultiMesh.new()
 var _circle := MultiMeshInstance3D.new()
 var _first := true
 var _wait := 0
+var won := INF  ## so long ago (s) the party took a place from the monsters, with none of them after it now
 ## So many pictures more in which the champions are drawn with the paints of see-through figures and of the healer's
 ## stream, all but as usual: a phone stands still a moment for a paint it meets for the first time.
 var _opening := 2
@@ -69,6 +70,11 @@ func _seen(at: Vector3, light: Vector3, big := 1.0) -> bool:
 
 
 func step(dt: float, gone: float) -> void:
+	won = INF
+	for k: Dictionary in Fray.list(Fray.R.map, "camps"):
+		won = minf(won, 4 - Fray.num(k, "cheer")) if Fray.yes(k.get("freed")) and Fray.num(k, "cheer") > 0 else won
+	if won < 3 and Fray.R.gobs.any(func(o: Dictionary) -> bool: return not o.dead and Fray.yes(o.get("aggro"))):
+		won = INF
 	var R := Fray.R
 	var keep := {}
 	var lead: Dictionary = R.lead if R.get("lead") else R.units[0]

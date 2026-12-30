@@ -24,7 +24,7 @@ func play() -> void:
 	var ground := func() -> Variant: return view.place._grid.material_override.get_shader_parameter("picture")
 	var first: Variant = ground.call()
 	RenderingServer.render_loop_enabled = true
-	await rest(0.5)
+	await game(0.5)
 	ok("no bare ground in a battle's first picture, and its own picture after", first is ViewportTexture and ground.call() is ImageTexture and ground.call().get_width() > 64)
 	R = g.F.R
 	# (Nothing here is judged by its pixels.)
@@ -48,6 +48,9 @@ func play() -> void:
 	await gathering(foes[0], u)
 	strikers(foes[0], u)
 	await sips(u)
+	await still_now()
+	resting()
+	await still_now()
 	picture_table()
 	crowd(u)
 	# Two at once, one from near and one from afar, and one of them kills.
@@ -94,12 +97,12 @@ func play() -> void:
 			o.dead = true
 			o.hp = 0
 	place(foes.slice(0, 1), u)
-	await rest(0.1)
+	await game(0.1)
 	foes[0].hp = 1.0
 	Hits.raid_strike(u, foes[0])
 	# (The rules' clock stands still from here on, as when a battle ends.)
 	R.over = true
-	await rest(1.5)
+	await game(1.5)
 	ok("the last blow: it fell, and nothing hangs", foes[0].dead and view.fx.down(o0) and view.fx._coming.is_empty() and view.fx.flash(o0) == 0 and view.fx.offset(g.fights.mirror.of(u)) == Vector2.ZERO)
 
 
@@ -122,6 +125,8 @@ func flinches(o: RefCounted, u: RefCounted) -> void:
 	for who: Array in [["a light one", o, u, false], ["a heavy one", o, u, true], ["a champion", u, o, false]]:
 		await still_now()
 		var m: Dictionary = g.fights.mirror.of(who[1])
+		# (Each time from the same moment of their breath, which moves the head as well.)
+		body(who[1])._figure._player.seek(0, true)
 		var was := leans(who[1], who[2])
 		var most := 0.0
 		view.fx._told.append({o = m, by = null, big = who[3], a = atan2(who[1].y - who[2].y, who[1].x - who[2].x), hp = m.hp, sparks = [], glint = {}, x = m.x, y = m.y})
@@ -246,6 +251,72 @@ func sips(u: RefCounted) -> void:
 	ok("all that is drunk is seen to be drunk, a larger one more so: %s pictures %s" % [pictures, wrong], wrong.is_empty() and pictures[0] < pictures[1] and pictures[1] < pictures[2] and pictures[3] < pictures[4] and pictures[4] < pictures[5])
 
 
+# A party sits down, and lies down to sleep: near the ground all the way, each in their own way, and on their feet after.
+func resting() -> void:
+	g.process_mode = Node.PROCESS_MODE_DISABLED
+	var paint := func(n: int, each: Callable) -> void:
+		for i in n:
+			R.t += 1.0 / 60
+			g.fights._paint(1.0 / 60)
+			each.call()
+	var figs: Array = R.units.map(func(u: RefCounted) -> Figure: return body(u)._figure)
+	var hips := func() -> Array: return figs.map(func(f: Figure) -> float: return (f.global_transform * f.hips()).y)
+	var stood: Array = hips.call()
+	var mist: Variant = R.mist
+	# (First: a place is won. Everybody shows their joy, hands up, and some hop; then it is over.)
+	var k: Dictionary = R.map.camps[0]
+	var was := [k.freed, k.cheer]
+	k.freed = true
+	var highest := [0.0, 0.0, 0.0]
+	var hop := [0.0]
+	k.cheer = 4.0
+	paint.call(2, func() -> void: pass)
+	ok("a place is won: no joy while a monster is after them", view.fighters.won == INF)
+	var after: Array = R.gobs.map(func(o: RefCounted) -> Variant: return o.aggro)
+	for o: RefCounted in R.gobs:
+		o.aggro = false
+	paint.call(150, func() -> void:
+		k.cheer = maxf(0, k.cheer - 1.0 / 60)
+		for i in 3:
+			highest[i] = maxf(highest[i], maxf(figs[i].hand_at("main").origin.y, figs[i].hand_at("off").origin.y) / figs[i].tall())
+			hop[0] = maxf(hop[0], figs[i].get_parent().position.y))
+	k.freed = was[0]
+	k.cheer = was[1]
+	for i in after.size():
+		R.gobs[i].aggro = after[i]
+	paint.call(20, func() -> void: pass)
+	ok("  and else hands up %s, a hop of %.2f, and it is over" % [round2(highest), hop[0]], highest.min() > 1.15 and hop[0] > 0.08 and figs.all(func(f: Figure) -> bool: return f.get_parent().position.y == 0.0))
+	R.rest = true
+	paint.call(90, func() -> void: pass)
+	var sat: Array = hips.call()
+	var ways := figs.map(func(f: Figure) -> Vector3: return f.hand_at("off").origin.snappedf(0.05))
+	R.rest = false
+	paint.call(60, func() -> void: pass)
+	var up: Array = hips.call()
+	R.mist = {region = "woods", sleepUntil = R.t + 50, camp = {x = R.units[0].x, y = R.units[0].y, wake = R.t + 50}}
+	var most := [0.0]
+	var n := [0]
+	paint.call(180, func() -> void:
+		n[0] += 1
+		if n[0] > 40:
+			most[0] = maxf(most[0], hips.call().max()))
+	var lies: Array = R.units.map(func(u: RefCounted) -> float:
+		var h := heights(u)
+		return h.x - h.y)
+	var asleep: Array = hips.call()
+	R.mist = mist
+	paint.call(60, func() -> void: pass)
+	var woke: Array = hips.call()
+	g.process_mode = Node.PROCESS_MODE_INHERIT
+	ok("they sit by the ground: hips %s, then %s; no two alike" % [round2(stood), round2(sat)], range(3).all(func(i: int) -> bool: return sat[i] < stood[i] * 0.45 and absf(up[i] - stood[i]) < 0.08) and ways[0] != ways[1] and ways[1] != ways[2])
+	ok("they lie down from there, never rising (%.2f at most), and lie flat: %s high" % [most[0], round2(lies)], most[0] < stood.min() * 0.6 and lies.max() < 0.75 and asleep.max() < 0.35)
+	ok("woken, they stand: %s" % [round2(woke)], range(3).all(func(i: int) -> bool: return absf(woke[i] - stood[i]) < 0.08))
+
+
+func round2(all: Array) -> Array:
+	return all.map(func(v: float) -> float: return snappedf(v, 0.01))
+
+
 # How far the left hand is from the head, in metres.
 func hand_from_head(b: RefCounted) -> float:
 	var sk: Skeleton3D = body(b)._figure.bones
@@ -285,7 +356,7 @@ func falls(o1: RefCounted, o2: RefCounted, u: RefCounted) -> void:
 				who = low_one(o)
 		var its: String = body(o)._falls
 		ok("a monster falls (%s, %s): it lies within 0.85 s and never in the ground (%.2f m high, was %.2f; lowest %.2f %s)" % [how[1], its if its else "as its clip has it", heights(o).x, stood.x, lowest, who], heights(o).x < stood.x * 0.62 and lowest > -0.12 and its == (Falls.how(m, body(o)._pack, how[1] == "heavy") if body(o)._pack else ""))
-		await rest(1.4)
+		await game(1.4)
 		ok("  and falls apart", body(o) == null or body(o).is_gone())
 
 

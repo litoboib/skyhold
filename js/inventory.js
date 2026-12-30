@@ -302,14 +302,19 @@ export function setBonus(c) {
   }
   return q;
 }
+// The places it can go to. (With a two-handed weapon in the main hand, the other hand is not free.)
+/** @param {Champion} c */
+const placesFor = (c, it) => {
+  const G = gearOf(it.k);
+  return G.off && dual(c) && !two(c.eq?.main) ? [...G.slots, 'off'] : G.slots;
+};
 // The piece that equipping `it` would send to the bag, or null (equip() puts it in the first free
 // slot, else the first).
 /** @param {Champion} c @param {any} it */
 export function wornFor(c, it) {
   if (!it || isCon(it) || useWhy(c, it)) return null;
   const eq = c.eq || {},
-    G = gearOf(it.k),
-    cand = G.off && dual(c) ? [...G.slots, 'off'] : G.slots;
+    cand = placesFor(c, it);
   return two(it) || cand.every(s => eq[s]) ? eq[two(it) ? 'main' : cand[0]] || null : null;
 }
 /** @param {Champion} c */
@@ -321,8 +326,7 @@ export function equip(c, idx) {
   if (useWhy(c, it)) return useWhy(c, it);
   have(c.eq);
   const eq = c.eq,
-    G = gearOf(it.k),
-    cand = G.off && dual(c) ? [...G.slots, 'off'] : G.slots;
+    cand = placesFor(c, it);
   let s;
   if (two(it)) {
     if (eq.off) return t('inv.freeOff');

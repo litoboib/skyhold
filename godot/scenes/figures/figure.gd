@@ -14,6 +14,7 @@ const SIDE := Basis(Vector3(0, 0, -1), Vector3(0, 1, 0), Vector3(1, 0, 0))
 ## What bends as they flinch (whichever of these a body has), and how far, in radians.
 const BACK := [[["mixamorig_Spine", "mixamorig:Spine", "spine_01", "Spine"], 0.42], [["mixamorig_Spine2", "mixamorig:Spine2", "spine_03", "UpperChest"], 0.36], [["mixamorig_Head", "mixamorig:Head", "Head"], -0.55]]
 const STEADY := ["idle", "walk", "run"]
+const STRIDES := ["walk", "run"]
 
 ## The models a class or a role wears (MODELS in js/champions.js; T3ROLE in js/town3drig.js).
 const CLASS_MODELS := {Mage = ["battlemage", "battlemage-petite"]}
@@ -53,6 +54,7 @@ var _pose := ""
 var _posed := 0.0
 var _rest: Transform3D
 var _sits := false
+var _step_at := _next_step()  # where in a step, or a breath, this one begins (0 to 1)
 var _big := 1.0  # how many times as tall as a champion (setup_own)
 static var _faces := {}
 static var _kit := {}
@@ -598,11 +600,25 @@ func done() -> bool:
 	return not _player.is_playing()
 
 
+# (As far from the last few as can be.)
+static var _steps := 0.0
+
+
+static func _next_step() -> float:
+	_steps = fposmod(_steps + 0.618, 1)
+	return _steps
+
+
 ## idle, walk, run, attack, shoot, heal or death. speed: how fast it goes.
 func pace(what: String, again := false, speed := 1.0) -> void:
 	if what == _now and not again:
 		_player.speed_scale = speed
 		return
+	# (Each begins to stand or to walk at a moment of their own, or a whole party would go in step. Whoever breaks into a
+	# run, or slows to a walk, goes on with the same foot.)
+	var going := _step_at
+	if _now in STRIDES and what in STRIDES and _player.current_animation_length:
+		going = _player.current_animation_position / _player.current_animation_length
 	_now = what
 	var clip: String = _clips.get(what, _clips.get("shoot" if what == "heal" else "idle", _clips.idle))
 	_player.get_animation(clip).loop_mode = Animation.LOOP_LINEAR if what in STEADY else Animation.LOOP_NONE
@@ -610,6 +626,8 @@ func pace(what: String, again := false, speed := 1.0) -> void:
 		_player.stop(true)
 	_player.speed_scale = speed
 	_player.play(clip, mixed)
+	if what in STEADY and not again:
+		_player.seek(going * _player.current_animation_length)
 
 
 ## At this moment of the move they are at, once the next move(late) is done.
@@ -657,20 +675,74 @@ func move(dt: float, pose := "", t := 0.0) -> void:
 			_bend("Head", 0.11 * wave * much)
 
 
-## Sits down on the ground (k: how far, 0 to 1), over whatever they do. Call it after move().
-func sit(k: float) -> void:
+## How they sit on the ground, one way or another: where their left foot and their right one are, and which way the knee
+## goes (to their left, up, ahead; in metres, for one who stands 1.3 high).
+const SITS := [
+	[[[-0.1, 0.07, 0.25], [1, 0.25, 0.45]], [[0.1, 0.05, 0.31], [-1, 0.25, 0.45]]],
+	[[[0.13, 0.05, 0.37], [0.2, 1, 0.3]], [[0.06, 0.05, 0.22], [-1, 0.25, 0.5]]],
+	[[[0.1, 0.05, 0.4], [0.15, 1, 0.3]], [[-0.13, 0.05, 0.34], [-0.25, 1, 0.3]]],
+]
+## And how they lie asleep: on their back with a knee up, curled up on one side, or on the other. (As if they stood.)
+const LIES := [
+	[[[0.12, 0.27, -0.06], [0.2, 0, 1]], [[-0.13, 0.05, -0.03], [-0.3, 0, 1]]],
+	[[[0.05, 0.33, -0.02], [0.05, 0, 1]], [[-0.06, 0.22, -0.12], [-0.05, 0, 1]]],
+	[[[0.06, 0.22, -0.12], [0.05, 0, 1]], [[-0.05, 0.33, -0.02], [-0.05, 0, 1]]],
+]
+const FEET := [["LeftFoot", "mixamorig_LeftFoot", "mixamorig:LeftFoot", "foot_l", "L_Foot"], ["RightFoot", "mixamorig_RightFoot", "mixamorig:RightFoot", "foot_r", "R_Foot"]]
+const SEAT := 0.12  ## how high the hips are, sitting
+
+
+## Sits down on the ground (k: how far, 0 to 1; how: which of SITS), over whatever they do. Call it after move().
+func sit(k: float, how := 0) -> void:
 	if not k:
 		if _sits:
 			body.position.y = _rest.origin.y
 			_sits = false
 		return
 	_sits = true
-	body.position.y = _rest.origin.y - 0.42 * k
-	for side: String in ["l", "r"]:
-		_bend("thigh_" + side, -1.75 * k)
-		_bend("calf_" + side, 1.7 * k)
-	_bend("spine_01", 0.2 * k)
-	_bend("Head", 0.12 * k)
+	body.position.y = _rest.origin.y
+	if _foot(0) < 0:
+		return
+	body.position.y -= maxf(0, hips().y - SEAT * tall()) * k
+	_legs(SITS[how], k)
+
+
+## Where their hips are, in this node's measure.
+func hips() -> Vector3:
+	var foot := _foot(0)
+	return _from_bones() * bones.get_bone_global_pose(bones.get_bone_parent(bones.get_bone_parent(foot))).origin if foot >= 0 else Vector3.ZERO
+
+
+## Where the front of their feet is, in this node's measure.
+func toes() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for side in 2:
+		var foot := _foot(side)
+		if foot >= 0:
+			var on := bones.get_bone_children(foot)
+			out.append(_from_bones() * bones.get_bone_global_pose(on[0] if on else foot).origin)
+	return out
+
+
+## Asleep: their legs as one of LIES has them (k: how far). What lays them down is the fighter's own.
+func curl(k: float, how: int) -> void:
+	if k > 0 and _foot(0) >= 0:
+		_legs(LIES[how], k)
+
+
+func _legs(pose: Array, k: float) -> void:
+	for side in 2:
+		var spot: Array = pose[side][0]
+		var knee: Array = pose[side][1]
+		_limb(_foot(side), Vector3(spot[0], spot[1], spot[2]) * tall(), Vector3(knee[0], knee[1], knee[2]), k)
+
+
+func _foot(side: int) -> int:
+	for called: String in FEET[side]:
+		var i := bones.find_bone(called)
+		if i >= 0:
+			return i
+	return -1
 
 
 ## Where a hand (main or off) is, in this node's measure.
@@ -709,7 +781,11 @@ func ends_at(which: String, mesh: Mesh, how: Transform3D) -> void:
 func reach(which: String, spot: Vector3, k: float) -> void:
 	if k <= 0:
 		return
-	var hand := bones.find_bone(_hand(HANDS[which]))
+	_limb(bones.find_bone(_hand(HANDS[which])), spot, Vector3(0.6 if which == "off" else -0.6, -1, -0.2), k)
+
+
+# An arm or a leg stretched so that its end (a hand, a foot) is at this spot, its elbow or knee toward `side`.
+func _limb(hand: int, spot: Vector3, side: Vector3, k: float) -> void:
 	var fore := bones.get_bone_parent(hand)
 	var upper := bones.get_bone_parent(fore)
 	var from := bones.get_bone_global_pose(upper).origin
@@ -720,7 +796,7 @@ func reach(which: String, spot: Vector3, k: float) -> void:
 	var way := into * spot - from
 	var far := clampf(way.length(), absf(a - b) * 1.01, (a + b) * 0.99)
 	way = way.normalized()
-	var out := into.basis * Vector3(0.6 if which == "off" else -0.6, -1, -0.2)
+	var out := into.basis * side
 	out = (out - way * out.dot(way)).normalized()
 	var along := (a * a + far * far - b * b) / (2 * far)
 	_swing(upper, fore, from + way * along + out * sqrt(maxf(0, a * a - along * along)), k)

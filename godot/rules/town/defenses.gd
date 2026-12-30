@@ -7,6 +7,7 @@ const J = preload("js.gd")
 const St = preload("state.gd")
 const Clock = preload("clock.gd")
 const Lodge = preload("lodge.gd")
+const Posts = preload("posts.gd")
 const Town = preload("town.gd")
 const Wild = preload("wildgate.gd")
 
@@ -34,7 +35,8 @@ static func def_fix() -> void:
 		St.champion(g.n) != null
 		and not (S.has("lodge") and S.lodge.chefs.has(g.n))
 		and not Wild.is_out(g.n)
-		and not Wild.is_worker(g.n))).slice(0, g_slots())
+		and not Wild.is_worker(g.n)))
+	Posts.spare_guards()
 
 
 static func guard_eligible() -> Array:
