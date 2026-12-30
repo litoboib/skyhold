@@ -20,8 +20,8 @@ const EDGE = 20,
 const free = (from, p) => inside(p) && dWalk(p.x, p.y, true) && dClear(from, p);
 
 // The spot a champion holds (js/delve.js: u.tether), for one who holds their ground on a level the
-// player leads the party through; null for everybody else.
-const tether = u => (R.ex && !R.auto && u.stance !== 'engage' ? u.tether : null);
+// player leads the party through; null for everybody else, and while they go after a shooter (hunt).
+const tether = u => (R.ex && !R.auto && u.stance !== 'engage' && !u.hunt ? u.tether : null);
 const MOST = DELVE.leash - K.leash;
 // Spot p, or as far toward it as a leash round t allows.
 function within(t, p) {

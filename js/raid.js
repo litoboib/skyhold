@@ -95,16 +95,17 @@ export function startTown(L, mist = false, /** @type {any} */ journey = {}) {
     map = journey.map || (mist ? noWalls(levelMap(L)) : levelMap(L)); // (the Mist keeps the land, not the houses)
   // (Nor the Granary, so no troll lives there.)
   if (mist) map.camps.forEach((/** @type {any} */ k) => delete k.mini);
+  const { tougher = { hp: 1, atk: 1 }, ...rest } = journey; // (the road's own: js/roadtable.js)
   startBattle({
-    ...journey,
+    ...rest,
     mode: journey.road ? 'road' : 'raid',
     mist,
     L,
     map,
     mon: {
       name: t('raid.goblins'),
-      hp: M.hp * RAID.gobHp * grown.hp,
-      atk: M.atk * RAID.gobAtk * grown.atk,
+      hp: M.hp * RAID.gobHp * grown.hp * tougher.hp,
+      atk: M.atk * RAID.gobAtk * grown.atk * tougher.atk,
       def: Math.round(1.5 * Math.pow(1.1, L - 1) * DUNGEON.monDef),
       spd: RAID.gobSpeed,
       cd: RAID.gobCd,

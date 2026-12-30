@@ -11,7 +11,8 @@ import { RAID } from './dungeons.js';
 import { PARTY_MAX } from './champions.js';
 import { isOut } from './wildgate.js';
 import { leaveJobs, backToWork } from './posts.js';
-import { bury, fellHow } from './burial.js';
+import { bury, fellHow, gearFound } from './burial.js';
+import { griefFor } from './relationships.js';
 import { packTrip, unpackTrip } from './mistpack.js';
 import { on, emit } from './hooks.js';
 import { dayId } from './hold.js';
@@ -61,7 +62,12 @@ function start(i, seed, at, /** @type {any[]} */ carry = [], /** @type {any} */ 
   if (at) map.start = map[at];
   for (const c of map.chests) if (c.find && S.road?.found?.includes(c.find)) c.open = true;
   const chance = previous?.road?.chance ?? departure();
-  startTown(1, false, { map, road: { i, seed, layout: trail.areas[i], chance }, carry });
+  startTown(1, false, {
+    map,
+    road: { i, seed, layout: trail.areas[i], chance },
+    tougher: trail.foes[i],
+    carry,
+  });
   if (previous?.road) {
     R.gear = previous.gear || [];
     R.haul = previous.haul || 0;
@@ -81,9 +87,10 @@ export function roadSetOut(i = -1) {
   );
   return true;
 }
+// Whoever fell here is buried and mourned, and some of their gear may be found, as after a dungeon.
 function fallen() {
   const dead = R.units.filter(u => u.dead);
-  bury(
+  const now = bury(
     dead.map(u => u.c),
     c =>
       fellHow(
@@ -91,6 +98,8 @@ function fallen() {
         dead.find(u => u.name === c.name),
       ),
   );
+  now.forEach(gearFound);
+  now.forEach(c => griefFor(c.name, 1));
 }
 export function roadTravel(home = false) {
   if (!roadCalm() || RUN.closed) return false;
