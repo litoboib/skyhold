@@ -14,7 +14,7 @@ import { elMul } from './combat.js';
 import { R, RELEM, rdist } from './raid.js';
 import { angle, skillBlow, skillUsed, turn } from './fightkit.js';
 import { delveShown } from './delve.js';
-import { takes } from './classpick.js';
+import { landBy, takes } from './classpick.js';
 import { classSkill, shove, spellGround, spellTouch } from './classskills.js';
 import { raidWind, startLeech } from './selfheal.js';
 import { breakCast, castingNear, raidBash } from './raidcasts.js';
@@ -22,7 +22,7 @@ import { raidAimDir } from './raidorders.js';
 import { aimedAt, inArea } from './aim.js';
 import { raidSupportCast } from './supportskills.js';
 import { raidAggro } from './raidfight.js';
-import { raidNearestGob } from './raidmove.js';
+import { raidNearestGob, unblocked } from './raidmove.js';
 import { raidBuffMul, raidHurtGob, raidShotLands, raidStrike } from './raidhits.js';
 
 // Skills that spend mana.
@@ -42,7 +42,7 @@ export function raidDps(u, aggro, only) {
       R.fx.push({ k: 'ring', x: u.x, y: u.y, r: k.range, t: 0.3, col: '#ff6b5a', as: 'cleave' });
     } else if (k.type === 'volley') {
       const spot = aimedAt(u),
-        g = spot || raidNearestGob(u, aggro, reach);
+        g = spot || raidNearestGob(u, unblocked(u, aggro), reach);
       if (!g) continue;
       const group = spot ? inArea(spot, k.range) : aggro.filter(o => rdist(o, g) < k.range);
       if (group.length < (force ? 1 : 3)) continue;
@@ -72,17 +72,13 @@ export function raidDps(u, aggro, only) {
       });
       R.fx.push({ k: 'puff', x: u.x, y: u.y, t: 0.6 });
     } else if (k.type === 'step') {
+      if (!force && u.retreat) continue; // (hurt and on the way back: not in among them again)
       const g = takes(u, k, aggro, aimedAt(u), force)?.g,
         chanter = k.breaks && castingNear(u, aggro, k.reach, !force);
       // (By themselves not for a short hop, but to break a cast.)
       if (!g || (!force && g !== chanter && rdist(g, u) < 60)) continue;
       R.fx.push({ k: 'puff', x: u.x, y: u.y, t: 0.4 });
-      const tg = g.tgt || u,
-        dx = g.x - tg.x,
-        dy = g.y - tg.y,
-        dd = Math.hypot(dx, dy) || 1;
-      u.x = g.x + (dx / dd) * 18;
-      u.y = g.y + (dy / dd) * 18;
+      Object.assign(u, landBy(g, g.tgt || u, 18));
       R.fx.push({ k: 'puff', x: u.x, y: u.y, t: 0.4 });
       if (k.breaks) breakCast(g);
       skillBlow(u, g, k.pow);
@@ -166,13 +162,14 @@ export function raidMage(u, aggro, only) {
         ...more,
       });
   };
-  const col = RELEM[el] || '#fff';
+  const col = RELEM[el] || '#fff',
+    seen = unblocked(u, aggro);
   for (const sp of ready) {
     const spot = aimedAt(u),
       g =
         spot ||
-        (sp.breaks && castingNear(u, aggro, RAID.shootRange, !force)) ||
-        raidNearestGob(u, aggro, RAID.shootRange);
+        (sp.breaks && castingNear(u, seen, RAID.shootRange, !force)) ||
+        raidNearestGob(u, seen, RAID.shootRange);
     if (!g) return false;
     const group = spot
       ? inArea(spot, sp.range)
@@ -203,7 +200,10 @@ export function raidMage(u, aggro, only) {
       for (let j = 0; j < sp.jumps; j++) {
         const nx = raidNearestGob(
           cur,
-          aggro.filter(o => !hitList.includes(o)),
+          unblocked(
+            cur,
+            aggro.filter(o => !hitList.includes(o)),
+          ),
           RAID.leap,
         );
         if (!nx) break;

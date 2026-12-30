@@ -287,7 +287,7 @@ Object.assign(DPS_SKILLS, {
     cd: 14,
     pow: 2,
     dur: 3,
-    d: 'Melts into the shadows for 3 seconds. Monsters lose track, and the next strike deals double damage.',
+    d: 'Melts into the shadows for 3 seconds. Monsters lose track, and their next ordinary blow deals double damage.',
   },
   shadowstep: {
     n: 'Shadow Step',
