@@ -53,6 +53,7 @@ func play() -> void:
 		await until(func() -> bool: return g.over != "" or g.stage.shown_over[0] != "", 6)
 		print("      over: ", g.over, " / ", g.stage.shown_over[0])
 		await close_it()
+	await soaked()
 	# Left, and put away, with blows on their way.
 	await into()
 	var r: RefCounted = g.F.R
@@ -127,6 +128,43 @@ func play() -> void:
 
 func into_town_from(_r: RefCounted) -> void:
 	S().road.erase("run")
+	leave()
+	await into_town()
+
+
+# A blow that a Shield Bubble soaks whole says so, not "-0", and its word and its sound come together (tests/rules/fightmoves.test.js).
+func soaked() -> void:
+	await into()
+	var R: RefCounted = g.F.R
+	var fx: Fx = g.fights.view.fx
+	var u: RefCounted = R.units[0]
+	var o: RefCounted = R.gobs[0]
+	o.x = u.x + 20
+	o.y = u.y
+	u.def = 0.0
+	u.max = 200.0
+	u.hp = 100.0
+	u.bub = 60.0
+	u.bubT = 9.0
+	R.txt.clear()
+	await game(0.3)
+	g.sound.heard.clear()
+	g.sound._impact = 0
+	g.fights.Hooks.emit("fx", "lunge", o, u)
+	Hits.raid_hurt_unit(u, 50.0, o)
+	var word: Dictionary = R.txt[-1]
+	ok("a blow soaked whole says “%s”" % word.s, word.s == T.t("raid.blocked") and u.bub == 10 and u.hp == 100)
+	var seen_at := -1
+	var heard_at := -1
+	for i in 20:
+		await process_frame
+		if seen_at < 0 and fx.late(word) != INF:
+			seen_at = i
+		if heard_at < 0 and "struck" in g.sound.heard:
+			heard_at = i
+	ok("  its word and its sound come together (pictures %d and %d), as the arm arrives" % [seen_at, heard_at], seen_at == heard_at and seen_at in range(4, 11))
+	Hits.raid_hurt_unit(u, 50.0, o)
+	ok("  the next, soaked in part, tells the rest: %s" % R.txt[-1].s, R.txt[-1].s == "-40" and u.hp == 60)
 	leave()
 	await into_town()
 

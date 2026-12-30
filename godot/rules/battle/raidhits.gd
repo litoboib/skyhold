@@ -223,9 +223,10 @@ static func raid_hurt_unit(u: F.Body, d: float, from: F.Body, kind := "") -> voi
 	if kind != "ail":
 		Hooks.emit("fx", "hit", u, from, "#e04a3a", d > u.max * 0.18 or (from != null and from.boss))
 	u.hits += 1
-	R.txt.append(
-		{x = u.x, y = u.y - 16, s = "-" + Num.shown(d), col = "#ff4d5e" if kind == "ail" else "#ff8a7a", t = 0.8}
-	)
+	R.txt.append({
+		x = u.x, y = u.y - 16, s = "-" + Num.shown(d) if d else Text.t("raid.blocked"),  # (all of it soaked by a bubble or a shield)
+		col = "#b9d4ea" if not d else "#ff4d5e" if kind == "ail" else "#ff8a7a", t = 0.8,
+	})
 	if u.hp > 0:
 		return
 	u.foe = from.k if from else ""  # for the memorial

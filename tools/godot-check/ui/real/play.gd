@@ -54,6 +54,10 @@ func _initialize() -> void:
 		for f in DirAccess.get_files_at(Device.folder):
 			DirAccess.remove_absolute(Device.folder + "/" + f)
 		DirAccess.remove_absolute(Device.folder)
+	# (Godot calls a sound that still plays as it closes a leak: the game goes first, and the sounds have a moment to end.)
+	if is_instance_valid(g):
+		g.queue_free()
+	await rest(0.3)
 	quit(1 if bad else 0)
 
 

@@ -41,6 +41,8 @@ func _exit_tree() -> void:
 	Hooks.off("sound", _told)
 	Hooks.off("fx", _fx)
 	get_tree().node_added.disconnect(_button)
+	for v in _voices:
+		v.stop()
 
 
 static func path(key: String) -> String:
