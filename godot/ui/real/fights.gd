@@ -402,7 +402,7 @@ func over_page() -> Array:
 	if R.mode == "street":
 		var name: String = R.units[0].name
 		return ["told", {title = C.t("open.held" if R.won else "open.fell", {name = name}), text = C.bare(C.t("open.heldSay" if R.won else "open.fellSay", {name = name})), button = C.t("open.next"), extra = []}]
-	var title := ("raid.end.hit" if R.breached else "raid.end.defended") if R.mode == "defense" else "raid.end.defeat" if not R.won else "raid.end.liberated" if R.mode == "raid" else "raid.end.victory"
+	var title := ("raid.end.hit" if R.breached else "raid.end.defended") if R.mode == "defense" else "field.road.back" if R.road and not R.won and R.units.any(func(u: RefCounted) -> bool: return not u.dead) else "raid.end.defeat" if not R.won else "raid.end.liberated" if R.mode == "raid" else "raid.end.victory"
 	return ["told", {title = C.t(title), text = C.bare(R.result), button = C.t("raid.end.return"), extra = []}]
 
 

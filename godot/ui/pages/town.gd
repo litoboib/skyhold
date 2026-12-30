@@ -46,7 +46,7 @@ func inside(room: Control) -> void:
 		var said := guide()
 		room.add_child(said)
 		K.settle(said, minf(300 * lerpf(1, Iron.ts, 0.5), room_wide() * 0.5), func(c: Control) -> void: c.position = Vector2(8, 8 + 30 * Iron.ts))
-	if state.get("tale"):
+	if state.get("tale") and not state.get("panel") and not state.get("build"):  # (not over an open place: its buttons would be under it)
 		tale(room)
 	elif state.get("find") and not state.get("panel") and not state.get("build"):
 		finder(room)

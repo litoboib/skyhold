@@ -29,6 +29,9 @@ uniform float turned[48];
 uniform int house_count = 0;
 uniform vec4 pools[24]; // the middle, how large, and a number of its own
 uniform int pool_count = 0;
+uniform vec4 drags[8]; // where something heavy was dragged: from, to
+uniform vec2 spilled[8]; // how much grain lies there, at its beginning and at its end
+uniform int drag_count = 0;
 uniform vec3 earth;
 uniform vec3 burnt;
 uniform vec3 dusty;
@@ -182,6 +185,24 @@ void fragment() {
 	vec2 loose = stones(p / 9.0);
 	float there = step(0.9, loose.y) * smoothstep(0.42, 0.6, loose.x) * smoothstep(40.0, 0.0, off);
 	c = mix(c, cobble * 0.8, there * 0.7);
+
+	// Drag marks: the ground scraped bare in long streaks, a low rim on both sides, and grain that ran out.
+	vec2 bend = p + (vec2(noise(p / 46.0 + 8.0), noise(p / 46.0 + 71.0)) - 0.5) * 16.0;
+	float dragged = 0.0;
+	float grains = 0.0;
+	for (int i = 0; i < drag_count; i++) {
+		vec2 a = drags[i].xy;
+		vec2 b = drags[i].zw - a;
+		float t = clamp(dot(bend - a, b) / dot(b, b), 0.0, 1.0);
+		float aside = distance(bend, a + b * t);
+		float side = dot(bend - a, normalize(vec2(b.y, -b.x)));
+		float streaks = 0.3 + 0.7 * smoothstep(0.25, 0.7, noise(vec2(side / 2.6, dot(bend - a, normalize(b)) / 60.0 + float(i) * 9.0)));
+		dragged = max(dragged, smoothstep(14.0, 9.0, aside) * streaks);
+		float lies = mix(spilled[i].x, spilled[i].y, t);
+		grains = max(grains, lies * smoothstep(24.0, 0.0, aside + (noise(p / 11.0 + 30.0) - 0.5) * 24.0) * smoothstep(0.38, 0.62, cloud(p / 38.0 + 140.0) + lies * 0.12));
+	}
+	c = mix(c, burnt * 0.72, dragged * 0.8);
+	c = mix(c, straw * (0.75 + 0.5 * noise(p / 1.7)), clamp(grains * 1.5 - noise(p / 1.9 + 5.0) * 0.95, 0.0, 1.0) * 0.9);
 
 	c *= 0.86 + 0.28 * grit;
 	// (short dry blades, lying one way and another)

@@ -228,7 +228,8 @@ static func ench_cost(it: Dictionary) -> Dictionary:
 ## fizzled, null if it could not be tried (no apprentice, or not enough to pay).
 static func enchant(p: Dictionary, it: Dictionary, r: String) -> Variant:
 	var ws: Array = p.get("w", []).map(St.champion).filter(func(c): return c != null)
-	if ws.is_empty() or not Money.spend(ench_cost(it)):
+	# (Nor for a rune it already has: that would change nothing.)
+	if ws.is_empty() or it.get("r") == r or not Money.spend(ench_cost(it)):
 		return null
 	if Dice.rand() >= ench_chance(ws, r):
 		return false

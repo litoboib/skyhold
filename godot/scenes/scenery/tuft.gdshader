@@ -12,6 +12,7 @@ uniform vec4 feet[16]; // who stands near: where, and how wide they are
 uniform int many = 0;
 uniform float dry = 0.0; // how far the green has gone out of it: its colour then is the clump's own
 varying vec3 lit;
+const float TOP = 0.387885; // how tall a clump is as it comes
 
 void vertex() {
 	vec3 foot = MODEL_MATRIX[3].xyz;
@@ -38,7 +39,9 @@ void vertex() {
 	if (max(lit.r, lit.g) < 0.012) {
 		VERTEX = foot; // black on black: left out
 	}
-	lit *= 0.5 + 0.5 * smoothstep(0.0, 0.2, high);
+	// (evenly from the foot to the top, wherever the outline has corners between: scenery.gd, OUTLINE)
+	float top = TOP * length(MODEL_MATRIX[1].xyz);
+	lit *= 0.5 + 0.5 * smoothstep(0.0, 0.2, top) * high / top;
 }
 
 void fragment() {

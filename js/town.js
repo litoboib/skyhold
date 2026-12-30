@@ -182,11 +182,12 @@ export const enchCost = it => ({
   ore: Math.round(ENCHANT.ore[0] + ENCHANT.ore[1] * it.p),
 });
 // Try to put rune r on item it at tower p: pays the cost, then true if it took, false if it
-// fizzled, null if it could not be tried (no apprentice, or not enough to pay).
+// fizzled, null if it could not be tried (no apprentice, the same rune, or not enough to pay).
 export function enchant(p, it, r) {
   const ws = (p.w || []).map(n => allC().find(c => c.name === n)).filter(Boolean),
     c = enchCost(it);
-  if (!ws.length || !spend(c)) return null;
+  // (Nor for a rune it already has: that would change nothing.)
+  if (!ws.length || it.r === r || !spend(c)) return null;
   if (rand() >= enchChance(ws, r)) return false;
   it.r = r;
   return true;

@@ -16,6 +16,7 @@ const Road := preload("res://rules/battle/road.gd")
 const RoadLand := preload("res://rules/battle/roadland.gd")
 const Trip := preload("res://rules/battle/trip.gd")
 const Device := preload("res://rules/town/device.gd")
+const Lodge := preload("res://rules/town/lodge.gd")
 const Money := preload("res://rules/town/money.gd")
 const Notes := preload("res://rules/town/deathnote.gd")
 const Opening := preload("res://rules/town/opening.gd")
@@ -23,6 +24,7 @@ const St := preload("res://rules/town/state.gd")
 const Town := preload("res://rules/town/town.gd")
 const Units := preload("res://rules/town/units.gd")
 
+const HOUR := 3600000.0
 var time := 1780304400000.0
 var bad := 0
 var good := 0
@@ -84,6 +86,7 @@ func reopen() -> Array:
 	Trip.recover_mist()
 	Road.road_upgrade()
 	Town.tidy()
+	Lodge.hap_tick()
 	St.finish_load()
 	Road.road_resume()
 	return fell
@@ -569,3 +572,58 @@ func test_old_saves() -> void:
 		n += 1
 		check("a damaged walk (%d) is over and nobody dies of it" % n, reopen() == [] and F.R == null and not St.S.road.has("run") and names() == champs)
 	check("the party can go again", Road.road_set_out() and F.R != null)
+
+
+## Time runs out for the tax while the game is closed on the way: jail waits until they are home, and nobody is buried.
+func test_jail_waits() -> void:
+	found()
+	var c: Dictionary = St.S.champs[1]
+	var all := names()
+	St.S.hapT = Clock.world_now()
+	c.life = {coin = 0.0, trust = 0.0, training = 0.0, room = "x"}
+	c.tax = {at = Clock.world_now(), asked = Clock.world_now(), hours = 1000.0}
+	Road.road_set_out()
+	St.save()
+	St.S.hapT -= 5 * HOUR
+	St.save()
+	reopen()
+	check("the walk goes on", F.R != null and F.R.units.all(func(u: F.Body) -> bool: return not u.dead))
+	check("and no hour of the town has passed", not St.champion(c.name).get("jail") and St.S.hapT < Clock.world_now() - 4 * HOUR)
+	at(F.R.map.entrance)
+	calm()
+	check("they go home", Road.road_travel(true))
+	Lodge.hap_tick()
+	check("all of them live", names() == all and not St.S.get("fallen"))
+	check("and now the hours pass", St.S.hapT > Clock.world_now() - HOUR)
+
+
+## A walk saved by an earlier trial, with somebody of it in jail since.
+func test_in_jail_by_now() -> void:
+	found()
+	Road.road_set_out()
+	var c: Dictionary = F.R.lead.c
+	c.jail = {at = Clock.world_now(), debt = 1000.0}
+	St.save()
+	reopen()
+	check("they walk on without who is in jail", F.R != null and F.R.units.size() == St.S.champs.size() - 1 and F.R.units.has(F.R.lead))
+	at(F.R.map.entrance)
+	calm()
+	Road.road_travel(true)
+	check("who is alive, and in no grave", names().has(c.name) and graves(c.name) == 0)
+
+
+func test_work_waits() -> void:
+	found()
+	var n: String = St.S.champs[0].name
+	St.S.lodge.chefs[0] = n
+	St.S.lodge.rooms = St.S.lodge.rooms.map(func(r: Variant) -> Variant: return null if r == n else r)
+	Road.road_set_out()
+	for i in 3:
+		St.save()
+		reopen()
+	check("their work waits through every reopening", St.S.lodge.chefs[0] == null and St.S.posts.size() == 1)
+	check("and is told of once", St.S.journal.news.filter(func(x: Dictionary) -> bool: return x.line.contains(n) and x.line.contains("waits")).size() == 1)
+	at(F.R.map.entrance)
+	calm()
+	Road.road_travel(true)
+	check("then they go back to it", St.S.lodge.chefs[0] == n)

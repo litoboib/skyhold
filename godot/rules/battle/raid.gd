@@ -109,6 +109,8 @@ static func fight(L: float, mist: Variant = null) -> void:
 	# They are on their way (a trip can be refused): whatever work they had waits for them.
 	if State.RUN.busy:
 		Link.leave_jobs.call(State.S.champs.map(func(c: Dictionary) -> String: return c.name))
+		if mist != null:
+			State.save()  # (the trip is in the save already: their work must be too)
 
 
 ## A dungeon level, fought in real time. Monsters grow 10% per level (mon() in combat.gd). mist: what is packed for a

@@ -15,6 +15,7 @@ import { raidMoveTo, raidWake } from './raidmove.js';
 import { raidShotLands } from './raidhits.js';
 import { leapt, walkOver } from './delve.js';
 import { dClear, dWalk } from './delvewalk.js';
+import { heldFast } from './goblintricks.js';
 import { aimedAt } from './aim.js';
 import { monstersNear as near, takes } from './classpick.js';
 
@@ -175,6 +176,7 @@ const CAST = {
   rush(u, k, foes, force) {
     // By themselves: only while healthy.
     if (!force && u.hp / u.max < 0.5) return false;
+    if (heldFast(u)) return false; // (caught in a snare nobody runs)
     const g = takes(u, k, foes, aimedAt(u), force)?.g;
     if (!g) return false;
     u.rush = { g, pow: k.pow, push: k.push, from: { x: u.x, y: u.y }, end: R.t + 0.8 };

@@ -77,6 +77,7 @@ var _second := 1.0
 var _walk := 0.0
 var _weather := ""
 var _owed := false
+var _reads := true  # pages are still to be read ahead (stage.gd)
 var _wait: Control  # lies over everything while a party in the Mist catches up with the clock
 var _press := Vector2(-999, -999)
 var _press_at := -SOON
@@ -471,6 +472,9 @@ func _process(dt: float) -> void:
 	if _catching():
 		return
 	_out(dt)
+	# (Behind the start screen, which stands still: one page in a picture, and none from under a finger.)
+	if _reads and streets and Ui.view == "lobby" and _hands_off():
+		_reads = stage.read_ahead()
 	if _owed and _hands_off():
 		anew()
 	if not streets and Ui.view == "game" and Ui.tab == "town" and stage.shown[0] == "town" and Prefs.SET.get("anim", true):

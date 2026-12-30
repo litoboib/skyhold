@@ -22,7 +22,6 @@ const Link := preload("res://rules/battle/townlink.gd")
 const Raid := preload("res://rules/battle/raid.gd")
 const RaidFight := preload("res://rules/battle/raidfight.gd")
 const RaidMap := preload("res://rules/battle/raidmap.gd")
-const RaidResults := preload("res://rules/battle/raidresults.gd")
 const RoadLand := preload("res://rules/battle/roadland.gd")
 const TripSave := preload("res://rules/battle/tripsave.gd")
 const NEAR := 68.0  # how close the leader must be to a circle or a way out
@@ -173,8 +172,9 @@ static func road_set_out(i := -1) -> bool:
 	return true
 
 
-## Whoever fell on this walk is buried and mourned, and some of their gear may be found, as after a dungeon.
-static func _fallen() -> void:
+## Whoever fell on this walk is buried and mourned, and some of their gear may be found, as after a dungeon. Gives the
+## words for it ("" if nobody fell).
+static func _fallen() -> String:
 	var how := {}
 	var dead := []
 	for u in F.R.units:
@@ -182,10 +182,13 @@ static func _fallen() -> void:
 			dead.append(u.c)
 			how[u.name] = u
 	var now := Burial.bury(dead, func(c: Dictionary) -> Dictionary: return Burial.fell_how(F.R, how[c.name]))
-	for c: Dictionary in now:
-		Burial.gear_found(c)
+	var gear := Burial.gear_found_line(now)
 	for c: Dictionary in now:
 		Relationships.grief_for(c.name, 1.0)
+	if not dead:
+		return ""
+	var names := Text.joined(dead.map(func(c: Dictionary) -> String: return c.name))
+	return Text.t("field.road.fallen", {names = names, gear = gear}).strip_edges()
 
 
 ## What startBattle brings along (js/raid.js): whose road it is, and how those who come from the last area are.
@@ -200,6 +203,10 @@ static func carry_on(cfg: Dictionary, R: F.Battle) -> void:
 			u.calm = old.calm
 			u.bagCd = old.bagCd
 			u.hcd = old.hcd
+			u.rcd = old.rcd
+			u.wcd = old.wcd
+			u.kcd = old.kcd
+			u.bcd = old.bcd
 		elif R.road:
 			u.calm = Tables.RAID.calm
 
@@ -211,7 +218,7 @@ static func road_travel(home := false) -> bool:
 	var S := State.S
 	var was := F.R
 	var i := int(was.road.i)
-	_fallen()
+	var lost := _fallen()
 	if home or i == _last():
 		Link.town_gain.call(was.haul)
 		for it: Dictionary in was.gear:
@@ -223,7 +230,12 @@ static func road_travel(home := false) -> bool:
 		was.over = true
 		Link.back_to_work.call()
 		State.save()
-		Raid.raid_close()
+		if not lost:
+			Raid.raid_close()
+			return true
+		# (Somebody is not with them: the page says who before the town is there.)
+		was.result = lost
+		Hooks.emit("raid:hud", true)
 		return true
 	Hooks.emit("raid:close")
 	Raid.raid_forget()
@@ -233,6 +245,9 @@ static func road_travel(home := false) -> bool:
 		State.save()
 	else:
 		_start(i + 1, int(was.road.seed), "", carry, was)
+	if lost:
+		F.R.msg = lost
+		F.R.msgT = 8.0
 	return true
 
 
@@ -242,10 +257,11 @@ static func road_step() -> void:
 	var R := F.R
 	var i := int(R.road.i)
 	if R.units.all(func(u: F.Body) -> bool: return u.dead):
-		_fallen()
+		var lost := _fallen()
 		R.over = true
 		State.RUN.busy = false
-		R.result = Text.t("field.road.loss")
+		State.S.road.erase("run")
+		R.result = Text.t("field.road.loss") + " " + lost
 		Link.back_to_work.call()
 		State.save()
 		Hooks.emit("raid:hud", true)
@@ -318,7 +334,8 @@ static func find(c: Dictionary) -> void:
 	var found: Array = State.have(State.S.road, "found", [])
 	if found.has(c.find):
 		return
-	var n := floorf(RaidResults.win_pays(1) * Tables.DELVE.chestShare)
+	# (Each is found once in a game: what a chest pays on the first win of a day, however many came before.)
+	var n := floorf(Tables.DUNGEON.crystals.first * Tables.DELVE.chestShare)
 	found.append(c.find)
 	Link.town_gain.call(n)
 	RaidFight.raid_toast(Text.t("field.road." + c.find, {n = n}))
@@ -458,6 +475,7 @@ static func road_resume() -> bool:
 	if not r:
 		# (Damaged: the walk is over with nothing for it, and nobody dies of that.)
 		S.road.erase("run")
+		Link.back_to_work.call()
 		State.save()
 		return false
 	if r.road:
@@ -478,16 +496,26 @@ static func road_resume() -> bool:
 	for j in mini(map.chests.size(), run.open.size()):
 		map.chests[j].open = run.open[j]
 	var standing := []
+	# Who is no more fell; who lives, but is not with the party now (in jail), is left out, and never buried.
+	var left := []
 	for u in r.units:
-		var own: Variant = F.first(S.champs, func(c: Dictionary) -> bool: return c.name == u.name and c.get("id") == u.c.get("id"))
+		var is_it := func(c: Dictionary) -> bool: return c.name == u.name and c.get("id") == u.c.get("id")
+		var own: Variant = F.first(S.champs, is_it)
 		if not own or Link.is_out.call(u.name):
-			u.dead = true
+			u.dead = true  # (and no monster's target any more)
+			if State.all_c().any(is_it):
+				left.append(u)
 		else:
 			u.c = own
 		if not u.dead:
 			standing.append(u.name)
+	for u in left:
+		r.units.erase(u)
+	if not r.units.has(r.lead):
+		r.lead = F.first(r.units, func(u: F.Body) -> bool: return not u.dead)
 	if not standing:
 		S.road.erase("run")
+		Link.back_to_work.call()
 		r.clear()
 		State.save()
 		return false

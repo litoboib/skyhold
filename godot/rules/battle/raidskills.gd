@@ -62,7 +62,7 @@ static func _use(u: F.Body, k: Dictionary, aggro: Array, force: bool) -> bool:
 			var spot: Variant = Aim.aimed_at(u)
 			var g: Variant = spot
 			if not g:
-				g = RaidMove.raid_nearest_gob(u, aggro, RAID.hand if u.beh == "melee" else RAID.shootRange)
+				g = RaidMove.raid_nearest_gob(u, RaidMove.unblocked(u, aggro), RAID.hand if u.beh == "melee" else RAID.shootRange)
 			if not g:
 				return false
 			var group := Aim.in_area(spot, k.range) if spot else _within(aggro, g, k.range)
@@ -93,6 +93,8 @@ static func _use(u: F.Body, k: Dictionary, aggro: Array, force: bool) -> bool:
 				g.tgt = null
 			R.fx.append({k = "puff", x = u.x, y = u.y, t = 0.6})
 		"step":
+			if not force and u.retreat:
+				return false  # (hurt and on the way back: not in among them again)
 			var g := ClassPick.takes_one(u, k, aggro, Aim.aimed_at(u), force)
 			var chanter: F.Body = null
 			if k.get("breaks"):
@@ -101,14 +103,9 @@ static func _use(u: F.Body, k: Dictionary, aggro: Array, force: bool) -> bool:
 			if not g or (not force and g != chanter and F.rdist(g, u) < 60):
 				return false
 			R.fx.append({k = "puff", x = u.x, y = u.y, t = 0.4})
-			var tg := g.tgt if g.tgt else u
-			var dx := g.x - tg.x
-			var dy := g.y - tg.y
-			var dd := Num.hyp(dx, dy)
-			if not dd:
-				dd = 1.0
-			u.x = g.x + (dx / dd) * 18
-			u.y = g.y + (dy / dd) * 18
+			var to := ClassPick.land_by(g, g.tgt if g.tgt else u, 18)
+			u.x = to.x
+			u.y = to.y
 			R.fx.append({k = "puff", x = u.x, y = u.y, t = 0.4})
 			if k.get("breaks"):
 				RaidCasts.break_cast(g)
@@ -223,15 +220,16 @@ static func raid_mage(u: F.Body, aggro: Array, only := "") -> bool:
 	)
 	ready.reverse()
 	var col: String = F.RELEM.get(u.c.get("el"), "#fff")
+	var seen := RaidMove.unblocked(u, aggro)
 	for sp: Dictionary in ready:
 		var wide: float = sp.get("range", 0.0)
 		var breaks: bool = sp.get("breaks", false)
 		var spot: Variant = Aim.aimed_at(u)
 		var g: Variant = spot
 		if not g and breaks:
-			g = RaidCasts.casting_near(u, aggro, RAID.shootRange, not force)
+			g = RaidCasts.casting_near(u, seen, RAID.shootRange, not force)
 		if not g:
-			g = RaidMove.raid_nearest_gob(u, aggro, RAID.shootRange)
+			g = RaidMove.raid_nearest_gob(u, seen, RAID.shootRange)
 		if not g:
 			return false
 		var many: bool = sp.type == "volley" or sp.type == "slow"
@@ -258,7 +256,7 @@ static func raid_mage(u: F.Body, aggro: Array, only := "") -> bool:
 			var cur: Variant = g
 			for j in int(sp.jumps):
 				var left := aggro.filter(func(o: F.Body) -> bool: return not hit.has(o))
-				var nx := RaidMove.raid_nearest_gob(cur, left, RAID.leap)
+				var nx := RaidMove.raid_nearest_gob(cur, RaidMove.unblocked(cur, left), RAID.leap)
 				if not nx:
 					break
 				hit.append(nx)

@@ -61,7 +61,7 @@ func look(place: String) -> void:
 	if road:
 		spots = spots.slice(0, 40)
 		for t: Dictionary in view.scenery.closed.out:  # (and close behind a goblin lookout, where one can stand there)
-			if t.kind == "goblin-lookout":
+			if t.kind in ["goblin-lookout", "warning-line", "harvest-cart"]:
 				for off in range(30, 100, 10):
 					if Delve.d_walk(t.at.x, t.at.y - off, true):
 						spots.push_front(t.at - Vector2(0, off))

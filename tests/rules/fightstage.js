@@ -39,4 +39,4 @@ const fight = (seed, third, fn) => () =>
     await fn(game);
   });
 
-module.exports = { fight };
+module.exports = { fight, stage };

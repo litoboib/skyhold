@@ -1,6 +1,6 @@
 // One expedition, with permanent circles and a fresh layout on the next departure.
 // Only the seed and changes to the instance are saved.
-import { rand, S, RUN, save } from './core.js';
+import { allC, rand, S, RUN, save } from './core.js';
 import { ROAD_LAYOUTS, ROADS } from './roadtable.js';
 import { DCELL } from './delvewalk.js';
 import { previewOption } from './platform.js';
@@ -11,7 +11,7 @@ import { RAID } from './dungeons.js';
 import { PARTY_MAX } from './champions.js';
 import { isOut } from './wildgate.js';
 import { leaveJobs, backToWork } from './posts.js';
-import { bury, fellHow, gearFound } from './burial.js';
+import { bury, fellHow, gearFoundLine } from './burial.js';
 import { griefFor } from './relationships.js';
 import { packTrip, unpackTrip } from './mistpack.js';
 import { on, emit } from './hooks.js';
@@ -88,6 +88,7 @@ export function roadSetOut(i = -1) {
   return true;
 }
 // Whoever fell here is buried and mourned, and some of their gear may be found, as after a dungeon.
+// Gives the words for it ('' if nobody fell).
 function fallen() {
   const dead = R.units.filter(u => u.dead);
   const now = bury(
@@ -98,8 +99,11 @@ function fallen() {
         dead.find(u => u.name === c.name),
       ),
   );
-  now.forEach(gearFound);
+  const gear = gearFoundLine(now);
   now.forEach(c => griefFor(c.name, 1));
+  return dead.length
+    ? t('field.road.fallen', { names: dead.map(u => u.name).join(', '), gear }).trim()
+    : '';
 }
 export function roadTravel(home = false) {
   if (!roadCalm() || RUN.closed) return false;
@@ -112,7 +116,8 @@ export function roadTravel(home = false) {
       : !roadNear(R.map.exit)
   )
     return false;
-  fallen();
+  const lost = fallen(),
+    tell = () => lost && Object.assign(R, { msg: lost, msgT: 8 });
   const previous = R;
   if (home || i === last()) {
     townGain(R.haul || 0);
@@ -125,7 +130,10 @@ export function roadTravel(home = false) {
     R.over = true;
     backToWork();
     save();
-    raidClose();
+    if (!lost) return (raidClose(), true);
+    // (Somebody is not with them: the page says who before the town is there.)
+    R.result = lost;
+    emit('raid:hud', true);
   } else {
     emit('raid:close');
     raidForget();
@@ -134,16 +142,18 @@ export function roadTravel(home = false) {
       startTown(1, false, { carry, roadTown: true });
       save();
     } else start(i + 1, seed, '', carry, previous);
+    tell();
   }
   return true;
 }
 export function roadStep() {
   const { i } = R.road;
   if (R.units.every(u => u.dead)) {
-    fallen();
+    const lost = fallen();
     R.over = true;
     RUN.busy = false;
-    R.result = t('field.road.loss');
+    delete S.road?.run;
+    R.result = t('field.road.loss') + ' ' + lost;
     backToWork();
     save();
     emit('raid:hud', true);
@@ -189,13 +199,18 @@ export function roadResume() {
   if (r.start) map.start = r.start;
   map.camps.forEach((k, j) => (k.freed = r.freed[j]));
   map.chests.forEach((c, j) => (c.open = r.open[j]));
-  for (const u of r.units) {
-    const own = S.champs.find(c => c.name === u.name && c.id === u.c.id);
-    if (!own || isOut(u.name)) u.dead = true;
-    else u.c = own;
-  }
+  // Who is no more fell; who lives, but is not with the party now (in jail), is left out, and never buried.
+  r.units = r.units.filter(u => {
+    const is = (/** @type {Champion} */ c) => c.name === u.name && c.id === u.c.id,
+      own = S.champs.find(is);
+    if (own && !isOut(u.name)) u.c = own;
+    else u.dead = true; // (and no monster's target any more)
+    return !u.dead || !allC().some(is);
+  });
+  if (!r.units.includes(r.lead)) r.lead = r.units.find(u => !u.dead);
   if (!r.units.some(u => !u.dead)) {
     delete S.road.run;
+    backToWork();
     save();
     return false;
   }

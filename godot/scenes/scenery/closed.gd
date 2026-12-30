@@ -18,6 +18,7 @@ static var lush := 1.0
 var out: Array[Dictionary] = []  ## what stands there: {kind, at, stands, wide, tall, on}
 var squares := {}  ## the closed ones, by [column, row]: their kind
 var edges: Array[Array] = []  ## where closed ground meets open: [from, to, the way out]
+const MODEL := {0: 0, 1: 1, 4: 2, 8: 3}  ## which entries of a lot come from its model: from which part of that
 var _s: Scenery
 var _m: Dictionary
 var _how: Dictionary
@@ -31,6 +32,28 @@ func _init(of: Scenery, m: Dictionary, how: Dictionary) -> void:
 	_s = of
 	_m = m
 	_how = how
+	# (Worked out once for each place: Scenery.kept.)
+	var had: Dictionary = Scenery.kept(str("closed ", [how, m.blocks, m.w, m.h, m.width, m.entrance, m.exit, lush].hash()), func() -> Dictionary: return {})
+	if not had:
+		_work_out()
+		had.merge({out = out, squares = squares, edges = edges, near = _near, lots = _lots.duplicate(true)})
+		for lot: Array in had.lots.values():
+			for i: int in MODEL:
+				lot[i] = null
+		return
+	out = had.out
+	squares = had.squares
+	edges = had.edges
+	_near = had.near
+	_lots = had.lots.duplicate(true)
+	for model: String in _lots:
+		var part: Array = Models.parts(Models.at(model))[0]
+		for i: int in MODEL:
+			_lots[model][i] = part[MODEL[i]]
+
+
+func _work_out() -> void:
+	var m := _m
 	var dice := RandomNumberGenerator.new()
 	dice.seed = 6151
 	_roll = dice.randf

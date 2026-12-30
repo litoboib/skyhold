@@ -2,6 +2,37 @@
 const { withGame, ok, eq } = require('./lib');
 
 module.exports = {
+  'who can hold two weapons swaps a two-handed one straight for a one-handed one': async () => {
+    let r;
+    await withGame(async game => {
+      await game.found(1);
+      r = await game.evaluate(() => {
+        const c = allC()[0];
+        Object.assign(c, { role: 'damage', cls: 'Brawler' });
+        c.inv = c.inv.map(() => null);
+        const [big, axe] = ['warhammer', 'axe'].map(b => newItem(1, b));
+        c.eq = { main: big };
+        c.inv[0] = axe;
+        const now = wornFor(c, axe) === big;
+        return [now, equip(c, 0), c.eq.main === axe, c.inv[0] === big, !!c.eq.off];
+      });
+    });
+    eq(r, [true, '', true, true, false]);
+  },
+  'the enchanter takes nothing for the rune an item already has': async () => {
+    let r;
+    await withGame(async game => {
+      await game.found(1);
+      r = await game.evaluate(() => {
+        const c = allC()[0],
+          it = Object.assign(newItem(1, 'axe'), { r: 'fire' });
+        S.manaCrystals = 9999;
+        S.res.ore = 99;
+        return [enchant({ k: 'tower', w: [c.name] }, it, 'fire'), S.manaCrystals, S.res.ore];
+      });
+    });
+    eq(r, [null, 9999, 99]);
+  },
   'plain items give the stats they always have': () =>
     withGame(async game => {
       // The formulas from before gear.js existed; items from old saves must keep these stats.

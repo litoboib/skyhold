@@ -45,6 +45,18 @@ export function takeOff(names) {
   return posts;
 }
 /**
+ * Takes away the guards there is no place for any more (a watchtower was wrecked). Their work waits, as with
+ * those who go out, and the town's news says so.
+ */
+export function spareGuards() {
+  const over = S.def?.guards.splice(gSlots());
+  if (!over?.length) return;
+  S.posts = (S.posts || [])
+    .filter(p => !over.some(g => g.n === p.n))
+    .concat(over.map(g => ({ n: g.n, at: /** @type {const} */ ('guard'), pat: g.pat })));
+  reportTown(t('work.noPlace', { names: over.map(g => g.n).join(', ') }));
+}
+/**
  * These champions go out on a trip or into a battle: their work waits for them, and the town's
  * news says so (once: nothing is said when they are back at it).
  * @param {string[]} names
@@ -58,10 +70,11 @@ export function leaveJobs(names) {
 /**
  * Whoever is home goes back to the work that waits for them, if nobody else has it by now and
  * they may work (jobEligible in js/wildgate.js). Nobody does while a battle is on, but for those
- * the caller knows to be home (a trip that ends meanwhile).
+ * the caller knows to be home (a trip that ends meanwhile). A walk on the goblin road that the closed
+ * game broke off is still on.
  * @param {string[]} [home]
  */
-export function backToWork(home = RUN.busy ? [] : allC().map(c => c.name)) {
+export function backToWork(home = RUN.busy || S.road?.run ? [] : allC().map(c => c.name)) {
   for (const p of (S.posts || []).slice()) {
     const alive = allC().some(c => c.name === p.n),
       chefs = S.lodge?.chefs || [],
@@ -72,10 +85,12 @@ export function backToWork(home = RUN.busy ? [] : allC().map(c => c.name)) {
       continue;
     }
     if (isOut(p.n) || !home.includes(p.n)) continue;
+    // No guard place while the watchtower lies in ruins: theirs waits until it stands again.
+    if (p.at === 'guard' && S.def && S.def.guards.length >= gSlots()) continue;
     dropPost(p.n);
     if (!jobEligible().some(c => c.name === p.n)) continue;
     if (p.at === 'guard') {
-      if (S.def && S.def.guards.length < gSlots()) S.def.guards.push({ n: p.n, pat: !!p.pat });
+      S.def?.guards.push({ n: p.n, pat: !!p.pat });
     } else if (p.at === 'plot') {
       if (plot && (plot.w || []).length < slots(plot)) plot.w = (plot.w || []).concat(p.n);
     } else if (S.lodge && p.i !== undefined && p.i < chefs.length) {

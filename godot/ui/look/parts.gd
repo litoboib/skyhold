@@ -69,7 +69,7 @@ static func part(p: Dictionary, ask: Callable) -> Control:
 		"chips":
 			return K.flow(p.list.map(func(b: Dictionary) -> Control: return tap(b, ask, {kind = "choice", fill = false, size = 13, wrap = false})), 6)
 		"cards":
-			return K.grid(p.list.map(func(c: Dictionary) -> Control: return card(c, ask)), p.get("least", 100) * lerpf(1, Iron.ts, 0.7), 6)
+			return K.grid(p.list.map(func(c: Dictionary) -> Control: return card(c, ask)), maxf(p.get("least", 100) * lerpf(1, Iron.ts, 0.7), longest(p.list) + 18), 6)
 		"go":
 			# (What matters fills the line; the rest are as wide as their words.)
 			var plain: bool = not p.get("two") and p.list.all(func(b: Dictionary) -> bool: return b.get("kind", "go") == "btn")
@@ -148,6 +148,15 @@ static func rows(p: Dictionary) -> Control:
 		row.modulate.a = 0.6 if r.get("dim") else 1.0
 		out.append(row)
 	return K.col(out, 5)
+
+
+## The longest word over these cards, in points: a card is at least so wide, or it would be broken in two.
+static func longest(cards: Array) -> float:
+	var out := 0.0
+	for c: Dictionary in cards:
+		for word: String in str(c.get("t", "")).split(" "):
+			out = maxf(out, Iron.font("bold").get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, Iron.px(13)).x)
+	return out
 
 
 static func card(c: Dictionary, ask: Callable) -> Control:

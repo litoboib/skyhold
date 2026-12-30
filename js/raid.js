@@ -222,6 +222,10 @@ export function startBattle(cfg) {
         calm: old.calm,
         bagCd: old.bagCd,
         hcd: old.hcd,
+        rcd: old.rcd,
+        wcd: old.wcd,
+        kcd: old.kcd,
+        bcd: old.bcd,
       });
     if (cfg.road && !old) u.calm = RAID.calm;
   }

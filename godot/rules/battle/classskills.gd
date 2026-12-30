@@ -15,6 +15,7 @@ const Aim := preload("res://rules/battle/aim.gd")
 const ClassPick := preload("res://rules/battle/classpick.gd")
 const Delve := preload("res://rules/battle/delve.gd")
 const DelveWalk := preload("res://rules/battle/delvewalk.gd")
+const GoblinTricks := preload("res://rules/battle/goblintricks.gd")
 const RaidFight := preload("res://rules/battle/raidfight.gd")
 const RaidMove := preload("res://rules/battle/raidmove.gd")
 const RaidHits := preload("res://rules/battle/raidhits.gd")
@@ -235,6 +236,8 @@ static func _rush(u: F.Body, k: Dictionary, foes: Array, force: bool) -> bool:
 	# By themselves: only while healthy.
 	if not force and u.hp / u.max < 0.5:
 		return false
+	if GoblinTricks.held_fast(u):
+		return false  # (caught in a snare nobody runs)
 	var g := ClassPick.takes_one(u, k, foes, Aim.aimed_at(u), force)
 	if not g:
 		return false

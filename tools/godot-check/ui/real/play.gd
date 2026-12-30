@@ -603,6 +603,7 @@ func town_days() -> void:
 # The game is gone from the phone's memory, and is opened again from what it saved.
 func reopen() -> void:
 	g.F.R = null
+	g.St.battle = null
 	g.St.busy = false
 	root.remove_child(g)
 	g.queue_free()

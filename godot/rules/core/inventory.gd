@@ -368,9 +368,11 @@ static func set_bonus(c: Dictionary) -> Dictionary:
 	return q
 
 
+## (With a two-handed weapon in the main hand, the other hand is not free.)
 static func _places(c: Dictionary, it: Dictionary) -> Array:
 	var kind := gear_of(it.k)
-	return kind.slots + (["off"] if kind.get("off") and wield_of(c).get("dual") else [])
+	var both: bool = kind.get("off") and wield_of(c).get("dual") and not two(c.eq.get("main") if c.get("eq") else null)
+	return kind.slots + (["off"] if both else [])
 
 
 ## The piece that equipping `it` would send to the bag, or null.

@@ -17,7 +17,7 @@ func _init(of: BattleView, left: float) -> void:
 	_left = left
 	layers = Paint.MAIN
 	var m := ShaderMaterial.new()
-	m.shader = load("res://scenes/battle/snowfall.gdshader")
+	m.shader = Paint.file("res://scenes/battle/snowfall.gdshader")
 	m.set_shader_parameter("left", left)
 	material_override = m
 	add_to_group("quality")

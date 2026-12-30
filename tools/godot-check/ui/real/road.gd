@@ -282,6 +282,7 @@ func lost() -> void:
 		u.dead = true
 	await rest(1.2)
 	ok("the page says that they fell on the road", g.F.R != null and g.F.R.over and g.stage.shown_over[0] == "told" and T.t("field.road.loss") in page_says())
+	ok("and names them", names.all(func(n: String) -> bool: return n in page_says()))
 	await shot("lost")
 	await press(T.t("raid.end.return"))
 	await rest(0.5)

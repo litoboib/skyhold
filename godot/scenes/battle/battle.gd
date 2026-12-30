@@ -30,6 +30,7 @@ var camp: Camp
 var fighters: Fighters
 var marks: FloorMarks
 var over: Overlay
+var glows: Glows  ## by night
 var fx: Fx
 var effects: Effects
 var sweep: Sweep
@@ -94,6 +95,9 @@ func show_battle(battle: Dictionary) -> void:
 	effects = _part(Effects.new(self))
 	sweep = _part(Sweep.new(self))
 	over = _part(Overlay.new(self))
+	glows = null if day else _part(Glows.new(self))
+	if glows:  # (what puts the bars and numbers out puts these out too: the speed test)
+		over._face.visibility_changed.connect(func() -> void: glows.visible = over._face.visible)
 	over.loot.taken = effects.taken
 	Paint.night = false
 	Light.tell(&"haze", Vector4(1000, 1, 0, 0))
@@ -215,6 +219,8 @@ func step(dt: float, still := false) -> void:
 	effects.step(moves)
 	sweep.step(moves, dt)
 	marks.step()
+	if glows:
+		glows.step()
 	over.step(dt)
 
 

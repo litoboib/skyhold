@@ -85,6 +85,11 @@ func renew(beds: Array) -> void:
 		_ground.mesh = _joined(_light, lights)
 
 
+## The light on the ground is only drawn while there is some.
+func shine(on: bool) -> void:
+	_ground.visible = on
+
+
 static func _joined(from: Dictionary, names: Array) -> Mesh:
 	if names.is_empty():
 		return null
