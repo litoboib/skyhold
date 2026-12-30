@@ -11,6 +11,7 @@ const Text := preload("res://rules/core/text.gd")
 const Mist := preload("res://rules/battle/mist.gd")
 const TripMind := preload("res://rules/battle/tripmind.gd")
 const PACE := 22.0  # slow going: they feel their way (their time runs faster meanwhile: trip.gd)
+const FAR := 700.0  # led further than this from it, they give it up
 static var FINDS: Dictionary = Tables.of("findkinds").FINDS
 
 
@@ -162,7 +163,10 @@ static func do_answer(r: F.Battle, k: String, a: Dictionary) -> String:
 		"round":
 			# (Wherever they were being led before the card: this answer is the newer word.)
 			r.dest = null
-			m.round = {x = a.x, y = a.y, until = r.t + FINDS.thick.round * m.hour}
+			m.sleepUntil = 0.0  # (nobody walks asleep)
+			# (After a fight that led them far off they go round from where they are: _tick_round gives up beyond FAR.)
+			var at: Variant = r.lead if Num.hyp(r.lead.x - a.x, r.lead.y - a.y) > FAR / 2 else a
+			m.round = {x = at.x, y = at.y, until = r.t + FINDS.thick.round * m.hour}
 			return Text.t("find.thick.going", {left = FINDS.thick.round})
 	return ""
 
@@ -188,7 +192,7 @@ static func _tick_round(r: F.Battle) -> void:
 	var to: Variant = c.get("to")
 	var led: bool = r.dest and not m.auto and (not to or r.dest.x != to.x or r.dest.y != to.y)
 	# Led elsewhere, or put to bed: they gave it up.
-	if m.get("sleepUntil") or led or Num.hyp(r.lead.x - c.x, r.lead.y - c.y) > 700:
+	if m.get("sleepUntil") or led or Num.hyp(r.lead.x - c.x, r.lead.y - c.y) > FAR:
 		m.round = null
 		Mist.note(r, Text.t("find.thick.gaveUp"))
 		return
@@ -199,7 +203,7 @@ static func _tick_round(r: F.Battle) -> void:
 		Hooks.emit("loot", r.lead, FINDS.thick.pays)
 		Mist.note(r, Text.t("find.thick.reached", {n = FINDS.thick.pays}))
 		return
-	if r.dest:
+	if r.dest or r.packing:  # (they stand still while their pack is open)
 		return
 	c.to = _next_leg(r, c)
 	if not c.to:
