@@ -24,7 +24,7 @@ var _how: Dictionary
 var _roll: Callable
 var _boxes := {}  # by model: how large it is made
 var _near := {}  # by square: what stands there
-var _lots := {}  # by model: [mesh, where it is in it, places, colours, picture, whether it throws a shadow, whether it is made of leaves]
+var _lots := {}  # by model: [mesh, where it is in it, places, colours, picture, whether it throws a shadow, whether it is made of leaves, the model that throws it]
 
 
 func _init(of: Scenery, m: Dictionary, how: Dictionary) -> void:
@@ -37,7 +37,7 @@ func _init(of: Scenery, m: Dictionary, how: Dictionary) -> void:
 	for b: Dictionary in m.blocks:
 		for c in range(floori((b.x - b.w / 2) / SQUARE), ceili((b.x + b.w / 2) / SQUARE)):
 			for r in range(floori((b.y - b.h / 2) / SQUARE), ceili((b.y + b.h / 2) / SQUARE)):
-				squares[Vector2i(c, r)] = b.kind
+				squares[Vector2i(c, r)] = _kind(b)
 	var size := Vector2i(ceili(m.w / SQUARE), ceili(m.h / SQUARE))
 	for c in range(-BEYOND, size.x + BEYOND):
 		for r in range(-BEYOND, size.y + 1):
@@ -52,7 +52,11 @@ func _init(of: Scenery, m: Dictionary, how: Dictionary) -> void:
 			var side := Vector2(way).orthogonal() * SQUARE / 2
 			edges.append([mid - side, mid + side, Vector2(way)])
 	for b: Dictionary in m.blocks:
-		_whole(b, _how.get(b.kind, {}))
+		_whole(b, _how.get(_kind(b), {}))
+	for post: Dictionary in _how.get("posts", []):
+		var at := Vector2(post.at[0], post.at[1])
+		var way := Vector2(post.to[0], post.to[1]) - at
+		_put(post, at, post.long / _box(post.model).size.x * Fray.S, atan2(-way.y, way.x))
 	var order := squares.keys()
 	order.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.y < b.y or a.y == b.y and a.x < b.x)
 	# First the trees, then the hedges, then all that is low, each from the north.
@@ -62,6 +66,12 @@ func _init(of: Scenery, m: Dictionary, how: Dictionary) -> void:
 		_hedge(e, _how.get(squares[Vector2i((((e[0] + e[1]) / 2 - e[2] * 5) / SQUARE).floor())], {}).get("hedge", {}))
 	for at: Vector2i in order:
 		_square(at, _how.get(squares[at], {}), false)
+
+
+# What stands on block b: what its kind says, but for those the table names (by their northwest square) to be something
+# else to the eye.
+func _kind(b: Dictionary) -> String:
+	return _how.get("instead", {}).get(Vector2i(roundi((b.x - b.w / 2) / SQUARE), roundi((b.y - b.h / 2) / SQUARE)), b.kind)
 
 
 ## Whether the ground at p is open: somebody can walk there, or it is the road going on beyond the place.
@@ -86,16 +96,36 @@ func room(p: Vector2, wide: float) -> float:
 	return INF
 
 
-# Bushes grown together along a side of the closed ground, then a gap, and so on.
+# A hedge along a side of the closed ground, then a gap, and so on, with bushes about its ends.
 func _hedge(e: Array, how: Dictionary) -> void:
 	if not how:
 		return
-	for i in 5:
+	var grown := func(p: Vector2) -> bool: return absf(sin(p.x / 97.0 + sin(p.y / 61.0) * 1.3) * cos(p.y / 113.0 + p.x / 240.0)) > how.gaps
+	var mid: Vector2 = (e[0] + e[1]) / 2
+	if how.has("piece") and grown.call(mid) and not e.slice(0, 2).any(func(p: Vector2) -> bool: return _on_the_way(p.lerp(mid, 0.1) - e[2] * 20)):
+		_lay(_one(how.piece), mid, e[2])
+	for i in how.get("bushes", 5):
 		if lush < 1 and _roll.call() > lush:
 			continue
-		var p: Vector2 = (e[0] as Vector2).lerp(e[1], (i + _roll.call()) / 5)
-		if absf(sin(p.x / 97.0 + sin(p.y / 61.0) * 1.3) * cos(p.y / 113.0 + p.x / 240.0)) > how.gaps:
+		var p: Vector2 = (e[0] as Vector2).lerp(e[1], (i + _roll.call()) / how.get("bushes", 5))
+		if grown.call(p):
 			_try(_one(how.kinds), p - e[2] * (16 + _roll.call() * 34), 0.4)
+
+
+# One long piece along the side whose middle is `mid` (out: the way to the open ground), turned about, longer or shorter,
+# lower or higher than the next, and so far in that it does not lean out.
+func _lay(piece: Dictionary, mid: Vector2, away: Vector2) -> void:
+	var box := _box(piece.model)
+	var long: float = lerpf(piece.long[0], piece.long[1], _roll.call())
+	var size: float = long / box.size.x * Fray.S
+	var turn: float = atan2(-away.orthogonal().y, away.orthogonal().x) + (PI if _roll.call() < 0.5 else 0.0) + (_roll.call() - 0.5) * 0.3
+	var inward: float = box.size.z * size / Fray.S / 2 + 4 + _roll.call() * 12
+	var at: Vector2 = mid - away * inward + away.orthogonal() * (_roll.call() - 0.5) * 14
+	# (Not where a thing stands that has a place of its own: a tree's trunk, a rock, a shed.)
+	for o in _around(at):
+		if o.at.distance_to(at) < o.foot * 0.4 + 12:
+			return
+	_put(piece.merged({long = long}, true), at, size, turn, box.size.z * size / Fray.S / 2, lerpf(piece.flat[0], piece.flat[1], _roll.call()))
 
 
 func _one(kinds: Array) -> Dictionary:
@@ -151,6 +181,14 @@ func _square(at: Vector2i, how: Dictionary, trees: bool) -> void:
 				if _try(kind, mid + Vector2(_roll.call() - 0.5, _roll.call() - 0.5) * SQUARE):
 					_beside(kind, how)
 					break
+	if trees and how.has("tile"):  # (a field: one piece to a square, in rows, and in its midst a scarecrow. Never turned about: the leaves have one side.)
+		var tile: Dictionary = how.tile
+		var box := _box(tile.model)
+		var size: float = tile.long / box.size.x * Fray.S
+		_put(tile, mid + Vector2(_roll.call() - 0.5, _roll.call() - 0.5) * 5, size, (_roll.call() - 0.5) * 0.08, SQUARE / 2, tile.high / (box.size.y * size))
+		if how.get("among") and _midst(at):
+			var who: Dictionary = how.among
+			_put(who, mid + Vector2(SQUARE * 0.32, 0), who.high / _box(who.model).size.y, 0.2)
 	# Whatever is still bare is closed with something low; further in, one will do.
 	if trees or not how.get("low"):
 		return
@@ -161,6 +199,13 @@ func _square(at: Vector2i, how: Dictionary, trees: bool) -> void:
 			for go in 5:
 				if _try(low, p + Vector2(_roll.call() - 0.5, _roll.call() - 0.5) * go * 9, 0.4):
 					break
+
+
+# Whether a square of a field has more of it on three sides at least, and no scarecrow is near.
+func _midst(at: Vector2i) -> bool:
+	var beside := [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT].filter(func(way: Vector2i) -> bool: return squares.get(at + way) == squares[at])
+	var mid := (Vector2(at) + Vector2.ONE / 2) * SQUARE
+	return beside.size() > 2 and not out.any(func(o: Dictionary) -> bool: return o.kind == _how[squares[at]].among.model and o.at.distance_to(mid) < SQUARE * 5)
 
 
 # What grows with the thing just put there: more of its kind close about it, or bushes round a tree's foot.
@@ -232,18 +277,20 @@ func _put(kind: Dictionary, p: Vector2, size: float, turn: float, foot := -1.0, 
 		foot = maxf(box.size.x, box.size.z) / 2 * size / Fray.S * kind.get("foot", 0.8)
 	if not _lots.has(kind.model):
 		var part: Array = Models.parts(Models.at(kind.model))[0]
-		_lots[kind.model] = [part[0], part[1], [] as Array[Transform3D], [] as Array[Color], part[2], false, kind.get("leafy", false)]
+		_lots[kind.model] = [part[0], part[1], [] as Array[Transform3D], [] as Array[Color], part[2], false, kind.get("leafy", false), kind.get("shade", "")]
 	var lot: Array = _lots[kind.model]
 	var colors: Array = kind.get("colors", ["#ffffff"])
 	var hue := Color(colors[int(_roll.call() * colors.size())]).srgb_to_linear() * float(kind.get("light", 1.0))
-	var up := size * minf(1.0, room(p, foot * 0.5) / (box.size.y * size)) if kind.has("long") else size * flat
-	var stand := Basis(Vector3.UP, turn) * Basis.from_scale(Vector3(size, up, size * (lerpf(0.72, 1.0, _roll.call()) if flat < 1 else 1.0)))
+	var up := size * flat
+	if kind.has("long") and not kind.get("thin"):  # (thin: a post hides nobody)
+		up = minf(up, room(p, foot * 0.5) / box.size.y)
+	var stand := Basis(Vector3.UP, turn) * Basis.from_scale(Vector3(size, up, size * (lerpf(0.72, 1.0, _roll.call()) if flat < 1 and not kind.has("long") else 1.0)))
 	var at := Transform3D(stand, Vector3(p.x * Fray.S, -box.position.y * up - kind.get("sink", 0.0) * size, p.y * Fray.S))
 	at = at.translated_local(Vector3(-box.get_center().x, 0, -box.get_center().z))  # (its middle on the spot)
 	lot[2].append(at * (lot[1] as Transform3D))
 	lot[3].append(Color(hue.r, hue.g, hue.b))
 	lot[5] = lot[5] or kind.get("casts", false)
-	var one := {kind = kind.model, at = p, stands = lot[2][-1], foot = foot, tall = box.size.y * up}
+	var one := {kind = kind.model, at = p, stands = lot[2][-1], foot = foot, tall = box.size.y * up, thin = kind.get("thin", false)}
 	one.wide = maxf(box.size.x, box.size.z) / 2 * size / Fray.S * 0.8
 	out.append(one)
 	(_near.get_or_add(Vector2i((p / SQUARE).floor()), []) as Array).append(one)
@@ -255,4 +302,4 @@ func build(to: GoblinProps) -> void:
 		var paint := {picture = lot[4], corners = true, fogged = true, hole = true}
 		if lot[6]:  # (made of leaves: assets/bake/light.mjs)
 			paint.merge({cut = 0.4, open = true})  # (no shadow is looked up for each leaf: there are many, one over another)
-		to.crowd(lot[0], lot[2], lot[3], Paint.make(paint), lot[5])
+		to.crowd(lot[0], lot[2], lot[3], Paint.make(paint), lot[5], Models.parts(Models.at(lot[7]))[0][0] if lot[7] else null)

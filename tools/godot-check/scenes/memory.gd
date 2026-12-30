@@ -7,17 +7,27 @@ extends "../ui/real/battles.gd"
 const Road := preload("res://rules/battle/road.gd")
 const State := preload("res://rules/core/state.gd")
 const MORE := 5.0  # so many MB the road may weigh more than the goblin town
-const SLACK := 0.5
+const SLACK := 2.0  # (small pictures fetched once and kept, as skills and wounds first show; a ground left behind is 12)
 
 
 func weigh(name: String) -> float:
 	for i in 6:
 		await process_frame
 	RenderingServer.render_loop_enabled = true
-	for i in 4:
+	# (Until it has stood still for a second by the clock: the loader's threads bring pictures in and let go of them in their
+	# own time, and here the game's clock runs far ahead of them.)
+	var mb := -1.0
+	var still := Time.get_ticks_msec()
+	var end := still + 15000
+	while Time.get_ticks_msec() < mini(still + 1000, end):
 		await RenderingServer.frame_post_draw
+		var now := Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0
+		if absf(now - mb) > 0.05:
+			if mb >= 0:
+				print("  (%s: %.1f MB, then %.1f)" % [name, mb, now])
+			mb = now
+			still = Time.get_ticks_msec()
 	RenderingServer.render_loop_enabled = false
-	var mb := Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0
 	print("  %s: %.1f MB" % [name, mb])
 	return mb
 
@@ -35,6 +45,17 @@ func play() -> void:
 	await ready_town(3)
 	Road.on = true
 	var rounds := []
+	# (The letters of the numbers over a blow are made at the first blow and kept, some 3 MB: once for good, so before the
+	# first weighing. Else it is luck in which round the goblin town's first fight breaks out.)
+	S().road = {circles = [0.0, 1.0], version = 2.0}
+	State.RUN.busy = false
+	Road.road_set_out(0)
+	await rest(0.4)
+	for i in 12:
+		var who: Object = g.F.R.units[0]
+		g.F.R.txt.append({x = who.x, y = who.y, s = "%d Aa+-!" % (1234567890 + i), col = "#fff", t = 0.9, big = i % 2 == 1})
+	await weigh("(the first numbers)")
+	await shut_fight()
 	for turn in 2:
 		var was := {}
 		for i in 2:
