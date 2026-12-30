@@ -27,6 +27,11 @@ func build() -> void:
 func hall() -> Control:
 	var c: Dictionary = state.who[state.at]
 	var name := K.title((str(c.get("crest", "☀️")) + " " if c.get("hero") else "") + c.name, 19)
+	# (One line, however long the name and large the text: on a second the slots under it left the screen.)
+	name.autowrap_mode = TextServer.AUTOWRAP_OFF
+	var room := (size.x - 26) * (1.32 / 2.32 if size.x > 700 else 1.18 / 2.18) * 0.34 - 4
+	var wide := name.get_theme_font("font").get_string_size(name.text, HORIZONTAL_ALIGNMENT_LEFT, -1, Iron.px(19)).x
+	name.add_theme_font_size_override("font_size", int(Iron.px(19) * clampf(room / wide, 0.5, 1)))
 	var head := K.col([name, K.words(state.sub, {size = 12, col = Iron.MUTE})], 0)
 	var row := K.row([], 5)
 	for i: int in state.who.size():
