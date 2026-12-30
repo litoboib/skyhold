@@ -16,7 +16,7 @@ export const TEXT = {
   'field.road.unknown': 'Unknown',
   'field.road.travel': 'Travel',
   'field.road.lock': 'Wait for calm',
-  'field.road.guide': 'Follow the trail north. Step into a blue circle to link it to the gate.',
+  'field.road.guide': 'Follow the trail. Step into a blue circle to link it to the gate.',
   'field.road.jump': 'Choose a lit circle to travel there, or set out on foot.',
   'field.road.walk': 'Walk to circle',
   'field.road.exit': 'Walk to exit',
