@@ -68,7 +68,7 @@ func _init() -> void:
 	over.add_child(_face)
 	_face.draw.connect(_draw_face)
 	var m := ShaderMaterial.new()
-	m.shader = load("res://scenes/rooms/edges.gdshader")
+	m.shader = Paint.file("res://scenes/rooms/edges.gdshader")
 	_edges.material = m
 	_edges.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_edges.set_anchors_preset(Control.PRESET_FULL_RECT)
