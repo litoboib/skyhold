@@ -19,7 +19,7 @@ const LIGHT = {
   'broken-wall': 560,
   'tall-rock': 380,
   'goblin-tent': 1100,
-  'wild-hedge': 600,
+  'wild-hedge': 0,
   'standing-crops': 700,
   haystack: 620,
   scarecrow: 1100,
@@ -30,7 +30,7 @@ const LIGHT = {
 };
 // Made of many loose pieces (leaves, beams): none of them may go altogether, or holes come and lumps are left. And how
 // far a corner of each may move.
-const LOOSE = { 'wild-hedge': 0.14, 'standing-crops': 0.06, 'ruined-farmhouse': 0.2 };
+const LOOSE = { 'standing-crops': 0.06, 'ruined-farmhouse': 0.2 };
 // A rougher copy still, <name>-shade, only to throw the shadow.
 const SHADE = { 'ruined-farmhouse': 1200 };
 // The leaves of late autumn. dark, mid, bright: what the green of their picture turns into (bark and blossoms stay as they
@@ -57,6 +57,8 @@ const LEAVES = {
     size: 0.46,
     leaf: ['#7a4a22', '#96602a', '#ae7c34', '#c09444', '#8a7a34', '#a0562a'],
   },
+  // (Simplified it is a chopped box: so a long rounded core of its own, in the colours of the hedge's picture.)
+  'wild-hedge': { mound: true, cards: 104, core: 999, page: 256, wood: 0, size: 0.36 },
   'tree-cypress': { turned: ['#1f2410', '#5d5c26', '#a89244'] },
 };
 const PAGE = 512; // (one half of a leafy one's picture, if its `page` says nothing else; the other holds four clusters of leaves)
@@ -76,18 +78,29 @@ function dice(seed) {
 }
 
 // Four clusters of leaves on nothing, as a picture.
-async function clusters(colors, page) {
+async function clusters(colors, page, many = 88, large = 1) {
+  const spot = (k, roll) => {
+    const half = page / 2,
+      way = roll() * 360,
+      far = Math.sqrt(roll()) * half * 0.4;
+    return {
+      way,
+      x: (k % 2) * half + half / 2 + Math.cos(way) * far,
+      y: (k >> 1) * half + half / 2 + Math.sin(way) * far,
+    };
+  };
+  return leafage(colors, page, many, spot, large);
+}
+// so many leaves in each quarter, each where `spot` says.
+async function leafage(colors, page, many, spot, large = 1) {
   const roll = dice(77),
     half = page / 2;
   let out = '';
   for (let k = 0; k < 4; k++)
-    for (let i = 0; i < 88; i++) {
-      const way = roll() * 360,
-        far = Math.sqrt(roll()) * half * 0.4,
-        x = (k % 2) * half + half / 2 + Math.cos(way) * far,
-        y = (k >> 1) * half + half / 2 + Math.sin(way) * far,
-        size = half * (0.062 + roll() * 0.034),
-        dim = 0.5 + (0.6 * i) / 88,
+    for (let i = 0; i < many; i++) {
+      const { way, x, y } = spot(k, roll),
+        size = half * (0.062 + roll() * 0.034) * large,
+        dim = 0.5 + (0.6 * i) / many,
         c = rgb(colors[Math.floor(roll() * colors.length)]).map(v =>
           Math.min(255, Math.round(v * dim)),
         );
@@ -103,6 +116,119 @@ async function clusters(colors, page) {
     .ensureAlpha()
     .raw()
     .toBuffer();
+}
+
+// A long mound in place of a hedge's own shape, as long, high and wide: nothing of it is flat. Its picture: leaves in the
+// hedge's own colours, thick on the dark for the mound, in clusters for what grows out of it.
+async function mound(doc, prim, leaves, pic) {
+  const page = leaves.page || PAGE,
+    pos = prim.getAttribute('POSITION'),
+    uv = prim.getAttribute('TEXCOORD_0'),
+    idx = prim.getIndices().getArray(),
+    { data, info } = await sharp(pic.getImage())
+      .removeAlpha()
+      .raw()
+      .toBuffer({ resolveWithObject: true }),
+    seen = [];
+  for (let i = 0; i < idx.length; i += 3) {
+    const at = [0, 1].map(j =>
+        [0, 1, 2].reduce((n, k) => n + uv.getElement(idx[i + k], [])[j] / 3, 0),
+      ),
+      dot = (v, n) => Math.min(n - 1, Math.floor((v - Math.floor(v)) * n)),
+      o = (dot(at[1], info.height) * info.width + dot(at[0], info.width)) * 3;
+    seen.push([data[o], data[o + 1], data[o + 2]]);
+  }
+  // From the greenest to the reddest in four parts, of each a middling and a bright one.
+  const bright = c => c[0] * 0.3 + c[1] * 0.6 + c[2] * 0.1;
+  seen.sort((a, b) => a[0] / (a[1] + 9) - b[0] / (b[1] + 9));
+  const leaf = [0, 1, 2, 3].flatMap(k => {
+      const part = seen
+        .slice(Math.floor((k * seen.length) / 4), Math.floor(((k + 1) * seen.length) / 4))
+        .sort((a, b) => bright(a) - bright(b));
+      return [0.4, 0.75].map(q => {
+        const c = part[Math.floor(part.length * q)],
+          grey = bright(c);
+        return c.map(v => Math.max(0, Math.min(255, Math.round(grey + (v - grey) * 1.3))));
+      });
+    }),
+    hex = c => `#${c.map(v => v.toString(16).padStart(2, '0')).join('')}`,
+    colors = leaf.map(hex),
+    out = await clusters(colors, page, 46, 1.5),
+    thick = await leafage(
+      colors,
+      page,
+      150,
+      (k, roll) => ({
+        way: roll() * 360,
+        x: roll() * page,
+        y: roll() * page,
+      }),
+      1.5,
+    ),
+    dark = [38, 27, 14],
+    both = Buffer.alloc(page * page * 8);
+  for (let y = 0; y < page; y++)
+    for (let x = 0; x < page; x++) {
+      const o = (y * page + x) * 4,
+        to = y * page * 8;
+      for (let j = 0; j < 3; j++) {
+        const over = thick[o + 3] / 255;
+        both[to + x * 4 + j] = dark[j] * (1 - over) + thick[o + j] * 0.62 * over;
+        both[to + (page + x) * 4 + j] = out[o + 3] > 8 ? out[o + j] : leaf[4][j] * 0.7;
+      }
+      both[to + x * 4 + 3] = 255;
+      both[to + (page + x) * 4 + 3] = out[o + 3];
+    }
+  pic
+    .setImage(
+      await sharp(both, { raw: { width: page * 2, height: page, channels: 4 } })
+        .png()
+        .toBuffer(),
+    )
+    .setMimeType('image/png');
+  const low = pos.getMin([]),
+    high = pos.getMax([]),
+    mid = low.map((v, j) => (v + high[j]) / 2),
+    half = low.map((v, j) => (high[j] - v) / 2),
+    // (along it: where each ring stands, and how large it is)
+    rings = [
+      [-0.96, 0.02],
+      [-0.86, 0.6],
+      [-0.62, 0.86],
+      [-0.32, 0.8],
+      [0, 0.66],
+      [0.3, 0.92],
+      [0.6, 0.74],
+      [0.86, 0.62],
+      [0.96, 0.02],
+    ],
+    round = 7,
+    P = [],
+    U = [],
+    I = [];
+  rings.forEach(([along, size], r) => {
+    for (let k = 0; k <= round; k++) {
+      const way = (k / round) * Math.PI,
+        lump = 1 + 0.2 * Math.sin(r * 2.3 + k * 1.9) + 0.13 * Math.sin(r * 4.1 - k * 2.7);
+      P.push(
+        mid[0] + half[0] * 0.95 * (along + 0.03 * Math.sin(k * 2.1 + r)),
+        low[1] + half[1] * 2 * 0.98 * Math.sin(way) ** 0.8 * size * lump,
+        mid[2] + half[2] * (0.86 * Math.cos(way) * size * lump + 0.16 * Math.sin(r * 1.7 + 0.6)),
+      );
+      U.push((along + 1) / 2, k / round);
+      if (r && k) {
+        const a = (r - 1) * (round + 1) + k - 1,
+          b = a + round + 1;
+        I.push(a, b, a + 1, a + 1, b, b + 1);
+      }
+    }
+  });
+  const buffer = doc.getRoot().listBuffers()[0],
+    give = (type, a) => doc.createAccessor().setType(type).setArray(a).setBuffer(buffer);
+  prim
+    .setAttribute('POSITION', give('VEC3', new Float32Array(P)))
+    .setAttribute('TEXCOORD_0', give('VEC2', new Float32Array(U)))
+    .setIndices(give('SCALAR', new Uint32Array(I)));
 }
 
 async function turn(pic, leaves) {
@@ -207,6 +333,7 @@ function leafy(doc, prim, leaves, was) {
   const middle = [0, 1, 2].map(
       j => faces.core.reduce((n, v) => n + P(v)[j], 0) / faces.core.length,
     ),
+    foot = pos.getMin([])[1],
     put = { pos: [], nor: [], uv: [], idx: [] };
   for (let n = 0; n < leaves.cards; n++) {
     const want = ((n + roll()) / leaves.cards) * sum,
@@ -217,7 +344,8 @@ function leafy(doc, prim, leaves, was) {
     if (u + v > 1) [u, v] = [1 - u, 1 - v];
     const at = a.map((x, j) => x + (b[j] - x) * u + (c[j] - x) * v),
       face = unit(cross(minus(b, a), minus(c, a))),
-      out = unit(minus(at, middle)),
+      // (out of a long one: from its middle line)
+      out = unit(minus(at, leaves.mound ? [at[0] * 0.75, middle[1], middle[2]] : middle)),
       look = unit(
         face.map((x, j) => x + out[j] * 0.8 + (j === 1 ? 0.5 : 0) + (roll() - 0.5) * 0.9),
       ),
@@ -225,6 +353,7 @@ function leafy(doc, prim, leaves, was) {
       side0 = unit(cross(look, unit([roll() - 0.5, roll() - 0.5, roll() - 0.5]))),
       up0 = cross(look, side0),
       half = (leaves.size / 2) * (0.75 + roll() * 0.5),
+      high = leaves.mound ? roll() ** 2 : 0, // (a few stand far out)
       which = Math.floor(roll() * 4),
       base = put.pos.length / 3;
     for (const [x, y] of [
@@ -234,7 +363,13 @@ function leafy(doc, prim, leaves, was) {
       [-1, 1],
     ]) {
       put.pos.push(
-        ...at.map((q, j) => q + out[j] * half * 0.25 + (side0[j] * x + up0[j] * y) * half),
+        ...at.map((q, j) => {
+          const to =
+            q +
+            out[j] * half * (leaves.mound ? 0.08 + 0.45 * high : 0.25) +
+            (side0[j] * x + up0[j] * y) * half;
+          return leaves.mound && j === 1 ? Math.max(to, foot) : to; // (none hangs under its foot)
+        }),
       );
       put.nor.push(...lit);
       put.uv.push(0.5 + ((which % 2) + (x + 1) / 2) * 0.25, ((which >> 1) + (y + 1) / 2) * 0.5);
@@ -249,7 +384,8 @@ function leafy(doc, prim, leaves, was) {
   ]) {
     if (!want || !faces[what].length) continue;
     prim.getIndices().setArray(new Uint32Array(faces[what]));
-    lighter(prim, want, what === 'core' ? 1 : 0.5, what === 'core');
+    if (want * 3 < faces[what].length)
+      lighter(prim, want, what === 'core' ? 1 : 0.5, what === 'core');
     done.push(...prim.getIndices().getArray());
   }
   prim.getIndices().setArray(new Uint32Array(done));
@@ -293,8 +429,10 @@ export async function light(made) {
       for (const a of ['NORMAL', 'TANGENT', 'TEXCOORD_1']) p.setAttribute(a, null);
     await doc.transform(weld());
     const leaves = LEAVES[name],
-      was = leaves && (await turn(doc.getRoot().listTextures()[0], leaves));
+      pic = doc.getRoot().listTextures()[0],
+      was = leaves?.turned && (await turn(pic, leaves));
     for (const p of pieces(doc)) {
+      if (leaves?.mound) await mound(doc, p, leaves, pic);
       if (leaves?.cards) {
         leafy(doc, p, leaves, was);
         continue;

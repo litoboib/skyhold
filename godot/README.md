@@ -68,7 +68,9 @@ as many.
 what ground is closed (`blocks`). `closed.gd` covers every such square, and the land round the place, with what the
 table's `closed` names for its kind: hedges, fences, trees, ruins. Its rules: nothing on open ground, and what is tall
 stands only as near the open ground behind it as its height allows. Along the edges
-lie long pieces of hedge (`hedge.piece`), with gaps and a bush here and there between them. A field is one piece to a square,
+lie long pieces of hedge (`hedge.piece`), with gaps and a bush here and there between them. (The light hedge is not the
+model made simpler, which came out as a chopped box, but a rounded core with clusters of leaves in the colours of its
+picture: `mound` in `assets/bake/light.mjs`.) A field is one piece to a square,
 in rows (`tile`), with a scarecrow in its midst (`among`). `instead` names closed blocks that are something else to the eye
 than the rules' map says (a cornfield, a haystack yard, the ruined farmhouse): the same squares stay closed. `posts` are the
 signposts, each with the way its right arrow points (`to`). `shade` names a rougher copy that only throws the shadow. A `meadow` is grass in patches: one small picture says where it
