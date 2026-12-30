@@ -22,7 +22,6 @@ const Link := preload("res://rules/battle/townlink.gd")
 const Raid := preload("res://rules/battle/raid.gd")
 const RaidFight := preload("res://rules/battle/raidfight.gd")
 const RaidMap := preload("res://rules/battle/raidmap.gd")
-const RaidResults := preload("res://rules/battle/raidresults.gd")
 const RoadLand := preload("res://rules/battle/roadland.gd")
 const TripSave := preload("res://rules/battle/tripsave.gd")
 const NEAR := 68.0  # how close the leader must be to a circle or a way out
@@ -245,6 +244,7 @@ static func road_step() -> void:
 		_fallen()
 		R.over = true
 		State.RUN.busy = false
+		State.S.road.erase("run")
 		R.result = Text.t("field.road.loss")
 		Link.back_to_work.call()
 		State.save()
@@ -318,7 +318,8 @@ static func find(c: Dictionary) -> void:
 	var found: Array = State.have(State.S.road, "found", [])
 	if found.has(c.find):
 		return
-	var n := floorf(RaidResults.win_pays(1) * Tables.DELVE.chestShare)
+	# (Each is found once in a game: what a chest pays on the first win of a day, however many came before.)
+	var n := floorf(Tables.DUNGEON.crystals.first * Tables.DELVE.chestShare)
 	found.append(c.find)
 	Link.town_gain.call(n)
 	RaidFight.raid_toast(Text.t("field.road." + c.find, {n = n}))
@@ -458,6 +459,7 @@ static func road_resume() -> bool:
 	if not r:
 		# (Damaged: the walk is over with nothing for it, and nobody dies of that.)
 		S.road.erase("run")
+		Link.back_to_work.call()
 		State.save()
 		return false
 	if r.road:
@@ -478,16 +480,26 @@ static func road_resume() -> bool:
 	for j in mini(map.chests.size(), run.open.size()):
 		map.chests[j].open = run.open[j]
 	var standing := []
+	# Who is no more fell; who lives, but is not with the party now (in jail), is left out, and never buried.
+	var left := []
 	for u in r.units:
-		var own: Variant = F.first(S.champs, func(c: Dictionary) -> bool: return c.name == u.name and c.get("id") == u.c.get("id"))
+		var is_it := func(c: Dictionary) -> bool: return c.name == u.name and c.get("id") == u.c.get("id")
+		var own: Variant = F.first(S.champs, is_it)
 		if not own or Link.is_out.call(u.name):
-			u.dead = true
+			u.dead = true  # (and no monster's target any more)
+			if State.all_c().any(is_it):
+				left.append(u)
 		else:
 			u.c = own
 		if not u.dead:
 			standing.append(u.name)
+	for u in left:
+		r.units.erase(u)
+	if not r.units.has(r.lead):
+		r.lead = F.first(r.units, func(u: F.Body) -> bool: return not u.dead)
 	if not standing:
 		S.road.erase("run")
+		Link.back_to_work.call()
 		r.clear()
 		State.save()
 		return false

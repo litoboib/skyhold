@@ -65,11 +65,11 @@ static func leave_jobs(names: Array) -> void:
 
 ## Whoever is home goes back to the work that waits for them, if nobody else has it by now and they
 ## may work. Nobody does while a battle is on, but for those the caller knows to be home (a trip that
-## ends meanwhile).
+## ends meanwhile). A walk on the goblin road that the closed game broke off is still on.
 static func back_to_work(home: Variant = null) -> void:
 	var S := St.S
 	if home == null:
-		home = [] if St.busy else St.all_c().map(func(c): return c.name)
+		home = [] if St.busy or S.get("road") and S.road.get("run") else St.all_c().map(func(c): return c.name)
 	for p in S.get("posts", []).duplicate():
 		var chefs: Array = S.lodge.chefs if S.has("lodge") else []
 		var plot: Variant = S.plots[p.i] if p.has("i") and p.i < S.plots.size() else null

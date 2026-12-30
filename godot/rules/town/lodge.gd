@@ -226,6 +226,10 @@ static func _hap_base(c: Dictionary, time: float) -> Variant:
 ## any. Screens call it often; it does its own counting.
 static func hap_tick() -> bool:
 	var S := St.S
+	# The game was closed on the goblin road, and the party is still on it: these hours wait until they are
+	# home, as in any battle.
+	if S.get("road") and S.road.get("run") and not St.busy:
+		return false
 	var now := Clock.world_now()
 	const H := Clock.HOUR
 	if not S.get("hapT", 0.0):

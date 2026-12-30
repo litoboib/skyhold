@@ -121,6 +121,8 @@ static func _dungeon_finish(win: bool) -> void:
 		})
 	State.RUN.busy = false
 	# Back at work before the town lives the hours of the battle, so no pay is missed.
+	if S.get("road"):
+		S.road.erase("run")
 	Link.back_to_work.call()
 	S.last = "win" if win else "loss"
 	Link.opening_home.call(win and town)
