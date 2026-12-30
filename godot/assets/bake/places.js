@@ -56,6 +56,7 @@ const PLACES = {
     'goblin-campfire.glb',
     'goblin-drum.glb',
     'goblin-greatbanner.glb',
+    'goblin-lookout.glb',
     'goblin-loot.glb',
     'goblin-ruin.glb',
     'goblin-tent.glb',

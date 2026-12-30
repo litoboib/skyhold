@@ -224,6 +224,7 @@ class Group:
 	var casting := PackedInt32Array()
 	var body: MultiMesh
 	var shade: MultiMesh
+	var nodes: Array[MultiMeshInstance3D] = []  # that draw the two
 	var casts := true
 	var thin := false
 	var hues: Array[Color] = []  # (of a crowd)
@@ -259,6 +260,7 @@ class Group:
 		node.layers = layer
 		node.material_override = paint
 		host.add_child(node)
+		nodes.append(node)
 		return mm
 
 
@@ -320,10 +322,16 @@ func step(source: Vector3, axis: Vector3, angle: float) -> void:
 				group.shade.set_instance_transform(shadows, at)
 				group.casting[shadows] = i
 			shadows += 1
-		if group.body.visible_instance_count != seen:
-			group.body.visible_instance_count = seen
-		if group.shade.visible_instance_count != shadows:
-			group.shade.visible_instance_count = shadows
+		_show(group.body, group.nodes[0], seen, Paint.MAIN)
+		_show(group.shade, group.nodes[1], shadows, Paint.SHADE)
+
+
+# (One with none in view is on no layer: else it is still handed to the graphics card, empty. Not by `visible`: that is
+# the speed test's.)
+func _show(many: MultiMesh, node: VisualInstance3D, count: int, layer: int) -> void:
+	if many.visible_instance_count != count:
+		many.visible_instance_count = count
+		node.layers = layer if count > 0 else 0
 
 
 # Which of a group are looked at one by one: of a crowd, those in the regions that touch the view.

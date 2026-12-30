@@ -24,7 +24,7 @@ var _how: Dictionary
 var _roll: Callable
 var _boxes := {}  # by model: how large it is made
 var _near := {}  # by square: what stands there
-var _lots := {}  # by model: [mesh, where it is in it, places, colours, picture, whether it throws a shadow, whether it is made of leaves, the model that throws it]
+var _lots := {}  # by model: [mesh, where it is in it, places, colours, picture, whether it throws a shadow, whether it is made of leaves, the model that throws it, a picture of what its lantern lights up, and how brightly]
 
 
 func _init(of: Scenery, m: Dictionary, how: Dictionary) -> void:
@@ -54,9 +54,7 @@ func _init(of: Scenery, m: Dictionary, how: Dictionary) -> void:
 	for b: Dictionary in m.blocks:
 		_whole(b, _how.get(_kind(b), {}))
 	for post: Dictionary in _how.get("posts", []):
-		var at := Vector2(post.at[0], post.at[1])
-		var way := Vector2(post.to[0], post.to[1]) - at
-		_put(post, at, post.long / _box(post.model).size.x * Fray.S, atan2(-way.y, way.x))
+		_post(post)
 	var order := squares.keys()
 	order.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.y < b.y or a.y == b.y and a.x < b.x)
 	# First the trees, then the hedges, then all that is low, each from the north.
@@ -66,6 +64,36 @@ func _init(of: Scenery, m: Dictionary, how: Dictionary) -> void:
 		_hedge(e, _how.get(squares[Vector2i((((e[0] + e[1]) / 2 - e[2] * 5) / SQUARE).floor())], {}).get("hedge", {}))
 	for at: Vector2i in order:
 		_square(at, _how.get(squares[at], {}), false)
+	for post: Dictionary in _how.get("late", []):
+		_make_room(Vector2(post.at[0], post.at[1]), post.clear)
+	for post: Dictionary in _how.get("late", []):
+		_post(post)
+		# (What has become bare about it.)
+		for way in 9:
+			var at := Vector2i((Vector2(post.at[0], post.at[1]) / SQUARE).floor()) + Vector2i(way % 3 - 1, way / 3 - 1)
+			if squares.has(at):
+				_low(at, _how.get(squares[at], {}))
+
+
+func _post(post: Dictionary) -> void:
+	var at := Vector2(post.at[0], post.at[1])
+	var turn: float = post.get("turn", 0.0)
+	if post.has("to"):
+		turn = -(Vector2(post.to[0], post.to[1]) - at).angle()
+	var box := _box(post.model)
+	_put(post, at, post.long / maxf(box.size.x, box.size.z) * Fray.S, turn)
+
+
+# Takes away what stands so near to p.
+func _make_room(p: Vector2, near: float) -> void:
+	for o in _around(p):
+		if o.at.distance_to(p) < near + o.foot * 0.8 and not o.thin:
+			var lot: Array = _lots[o.kind]
+			var i: int = lot[2].find(o.stands)
+			lot[2].remove_at(i)
+			lot[3].remove_at(i)
+			out.erase(o)
+			(_near[Vector2i((o.at / SQUARE).floor())] as Array).erase(o)
 
 
 # What stands on block b: what its kind says, but for those the table names (by their northwest square) to be something
@@ -198,9 +226,16 @@ func _square(at: Vector2i, how: Dictionary, trees: bool) -> void:
 		if how.get("among") and _midst(at):
 			var who: Dictionary = how.among
 			_put(who, mid + Vector2(SQUARE * 0.32, 0), who.high / _box(who.model).size.y, 0.2)
-	# Whatever is still bare is closed with something low; further in, one will do.
-	if trees or not how.get("low"):
+	if not trees:
+		_low(at, how)
+
+
+# Whatever is still bare is closed with something low; further in, one will do.
+func _low(at: Vector2i, how: Dictionary) -> void:
+	var deep := _deep(at)
+	if deep > DEEPEST or not how.get("low"):
 		return
+	var mid := (Vector2(at) + Vector2.ONE / 2) * SQUARE
 	for i: int in range(9) if deep == 1 else [4]:
 		var p := mid + Vector2(i % 3 - 1, i / 3 - 1) * SQUARE / 3
 		if not _on_the_way(p) and not covered(p, 26.0 if deep == 1 else SQUARE / 2):
@@ -286,7 +321,7 @@ func _put(kind: Dictionary, p: Vector2, size: float, turn: float, foot := -1.0, 
 		foot = maxf(box.size.x, box.size.z) / 2 * size / Fray.S * kind.get("foot", 0.8)
 	if not _lots.has(kind.model):
 		var part: Array = Models.parts(Models.at(kind.model))[0]
-		_lots[kind.model] = [part[0], part[1], [] as Array[Transform3D], [] as Array[Color], part[2], false, kind.get("leafy", false), kind.get("shade", "")]
+		_lots[kind.model] = [part[0], part[1], [] as Array[Transform3D], [] as Array[Color], part[2], false, kind.get("leafy", false), kind.get("shade", ""), part[3], kind.get("glow", 0.0)]
 	var lot: Array = _lots[kind.model]
 	var colors: Array = kind.get("colors", ["#ffffff"])
 	var hue := Color(colors[int(_roll.call() * colors.size())]).srgb_to_linear() * float(kind.get("light", 1.0))
@@ -308,7 +343,11 @@ func _put(kind: Dictionary, p: Vector2, size: float, turn: float, foot := -1.0, 
 ## Hands it all to whoever draws it (goblin_props.gd): one crowd for each model, all in one kind of paint.
 func build(to: GoblinProps) -> void:
 	for lot: Array in _lots.values():
+		if not lot[2]:
+			continue
 		var paint := {picture = lot[4], corners = true, fogged = true, hole = true}
 		if lot[6]:  # (made of leaves: assets/bake/light.mjs)
 			paint.merge({cut = 0.4, open = true})  # (no shadow is looked up for each leaf: there are many, one over another)
+		if lot[9]:
+			paint.merge({panes = lot[8], alone = lot[9]})
 		to.crowd(lot[0], lot[2], lot[3], Paint.make(paint), lot[5], Models.parts(Models.at(lot[7]))[0][0] if lot[7] else null)
