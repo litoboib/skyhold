@@ -51,6 +51,7 @@ var _fallen := false  # and whether it has come down
 var _parts: Array[MeshInstance3D] = []  # all it is made of (found as it first falls apart)
 var _recline := -1.0
 var _sat := 0.0
+var _hops := false  # for joy
 var _whirled := false
 var _shield: Node3D
 var _guards := 1.0  # how far the knight's arm holds its shield up
@@ -440,6 +441,9 @@ func _topple() -> void:
 			var spot := flung.lerp(lies, its.lie)
 			spot.y = maxf(spot.y, Falls.LIES.z)
 			_figure.reach(side[0], into.affine_inverse() * spot, lerpf(0.85, 1, its.lie) * its.arms)
+		# (In whatever step it was struck: no foot goes into the ground as it tips over.)
+		for toe in _figure.toes():
+			_lean.position.y += maxf(0, -0.03 - (_lean.transform * (_figure.transform * toe)).y)
 	if not _fallen and _dead_for >= (Falls.THROWN[_falls].tip if _falls else Falls.lands(_pack)):
 		_fallen = true
 		var big: bool = Fray.yes(o.get("boss")) or _pack == "goblin-knight"
@@ -473,8 +477,9 @@ func _darken(to: float) -> void:
 # either side, each in their own time.
 func _gaze(gone: float) -> float:
 	var R := Fray.R
-	if Fray.yes(R.get("rest")) and not _down and R.units.size() > 1:
-		# (Sitting, they all look to the middle of their circle.)
+	var glad: bool = _battle.fighters.won < 2.6 and o.get("state") == "idle" and _busy <= 0
+	if (Fray.yes(R.get("rest")) or glad) and not _down and R.units.size() > 1:
+		# (Sitting, or glad of a place won, they all look to the middle of their circle.)
 		var mid := Vector2.ZERO
 		for u: Dictionary in R.units:
 			mid += Vector2(u.x, u.y) / R.units.size()
@@ -673,6 +678,11 @@ func _skill() -> void:
 		its = SkillMoves.hold("bow", Fray.t() - struck)
 	elif not its and _shot and (_style == "chop" or _figure.clip_of("shoot") == "shoot"):
 		its = SkillMoves.hold("point", Fray.t() - struck)
+	if not its and _busy <= 0 and _battle.fighters.won < 3:
+		its = SkillMoves.joy(_nth(), _battle.fighters.won)
+	if its.has("up") or _hops:
+		_hops = its.has("up")
+		_lean.position.y = its.get("up", 0.0)
 	if not its:
 		return
 	var tall := _figure.tall()

@@ -713,6 +713,17 @@ func hips() -> Vector3:
 	return _from_bones() * bones.get_bone_global_pose(bones.get_bone_parent(bones.get_bone_parent(foot))).origin if foot >= 0 else Vector3.ZERO
 
 
+## Where the front of their feet is, in this node's measure.
+func toes() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for side in 2:
+		var foot := _foot(side)
+		if foot >= 0:
+			var on := bones.get_bone_children(foot)
+			out.append(_from_bones() * bones.get_bone_global_pose(on[0] if on else foot).origin)
+	return out
+
+
 ## Asleep: their legs as one of LIES has them (k: how far). What lays them down is the fighter's own.
 func curl(k: float, how: int) -> void:
 	if k > 0 and _foot(0) >= 0:

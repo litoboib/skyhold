@@ -263,6 +263,29 @@ func resting() -> void:
 	var hips := func() -> Array: return figs.map(func(f: Figure) -> float: return (f.global_transform * f.hips()).y)
 	var stood: Array = hips.call()
 	var mist: Variant = R.mist
+	# (First: a place is won. Everybody shows their joy, hands up, and some hop; then it is over.)
+	var k: Dictionary = R.map.camps[0]
+	var was := [k.freed, k.cheer]
+	k.freed = true
+	var highest := [0.0, 0.0, 0.0]
+	var hop := [0.0]
+	k.cheer = 4.0
+	paint.call(2, func() -> void: pass)
+	ok("a place is won: no joy while a monster is after them", view.fighters.won == INF)
+	var after: Array = R.gobs.map(func(o: RefCounted) -> Variant: return o.aggro)
+	for o: RefCounted in R.gobs:
+		o.aggro = false
+	paint.call(150, func() -> void:
+		k.cheer = maxf(0, k.cheer - 1.0 / 60)
+		for i in 3:
+			highest[i] = maxf(highest[i], maxf(figs[i].hand_at("main").origin.y, figs[i].hand_at("off").origin.y) / figs[i].tall())
+			hop[0] = maxf(hop[0], figs[i].get_parent().position.y))
+	k.freed = was[0]
+	k.cheer = was[1]
+	for i in after.size():
+		R.gobs[i].aggro = after[i]
+	paint.call(20, func() -> void: pass)
+	ok("  and else hands up %s, a hop of %.2f, and it is over" % [round2(highest), hop[0]], highest.min() > 1.15 and hop[0] > 0.08 and figs.all(func(f: Figure) -> bool: return f.get_parent().position.y == 0.0))
 	R.rest = true
 	paint.call(90, func() -> void: pass)
 	var sat: Array = hips.call()
