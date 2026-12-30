@@ -55,8 +55,12 @@ func _initialize() -> void:
 			DirAccess.remove_absolute(Device.folder + "/" + f)
 		DirAccess.remove_absolute(Device.folder)
 	# (Godot calls a sound that still plays as it closes a leak: the game goes first, and the sounds have a moment to end.)
-	if is_instance_valid(g):
-		g.queue_free()
+	# (With whatever holds it: the start page looks at its game in every picture.)
+	if is_instance_valid(g) and g.is_inside_tree():
+		var top: Node = g
+		while top.get_parent() != root:
+			top = top.get_parent()
+		top.queue_free()
 	await rest(0.3)
 	quit(1 if bad else 0)
 
