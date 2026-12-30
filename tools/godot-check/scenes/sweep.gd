@@ -28,19 +28,18 @@ func plain(im: Image) -> Vector2:
 	return n
 
 
-# How much is all but black, and all but white, where somebody stands on the screen.
-func body(im: Image, view: BattleView, o: Dictionary) -> Vector2:
-	var k := im.get_height() / root.get_visible_rect().size.y
-	var foot: Vector2 = view.screen(o.x, 0, o.y) * k
-	var top: Vector2 = view.screen(o.x, 0.9, o.y) * k
-	var half := (foot.y - top.y) / 3
-	var r := Rect2i(Rect2(foot.x - half, top.y, half * 2, foot.y - top.y)).intersection(Rect2i(Vector2i.ZERO, im.get_size()))
-	var n := Vector2.ZERO
-	for y in range(r.position.y, r.end.y):
-		for x in range(r.position.x, r.end.x):
-			var l := im.get_pixel(x, y).get_luminance()
-			n += Vector2(float(l < 0.08), float(l > 0.85))
-	return n / maxi(1, r.get_area())
+# What somebody's own paint makes of them in this picture: "white", "black" or "" (themselves). (On a small screen sparks
+# and numbers cover most of a goblin: the picture alone does not tell.)
+func inked(view: BattleView, o: Dictionary) -> String:
+	var f: Fighter = view.fighters.body(o)
+	if not f:
+		return ""
+	var says := {}
+	for p: ShaderMaterial in ([f._beast.paint] if f._beast else f._figure._paints):
+		var glow: Variant = p.get_shader_parameter("glow")
+		var flat: bool = p.get_shader_parameter("over") == Vector4(0, 0, 0, 1)
+		says["" if not flat else "white" if glow == Vector3.ONE * 60 else "black" if glow == Vector3.ZERO else ""] = true
+	return says.keys()[0] if says.size() == 1 else "in part"
 
 
 func play() -> void:
@@ -85,6 +84,7 @@ func play() -> void:
 	ok("it swings", Skills.raid_sweep(u, dir))
 	var stood := 0
 	var whole := []
+	var others := []
 	var whites := []
 	var blacks := []
 	var lit := []
@@ -101,15 +101,21 @@ func play() -> void:
 		var p := plain(im)
 		if p.x > 0.25 or p.y > 0.4:
 			whole.append(i)
-		var c := body(im, view, o0)
-		if c.y > 0.3:
+		var is_now := foes.map(func(o: RefCounted) -> String: return inked(view, g.fights.mirror.of(o)))
+		if is_now.all(func(c: String) -> bool: return c == "white"):
 			whites.append(i)
-		if c.x > 0.1:
+		elif is_now.all(func(c: String) -> bool: return c == "black"):
 			blacks.append(i)
+		elif is_now.any(func(c: String) -> bool: return c != ""):
+			others.append(i)
+		for m: RefCounted in R.units + R.gobs.filter(func(o: RefCounted) -> bool: return not o in foes):
+			if inked(view, g.fights.mirror.of(m)):
+				others.append(i)
 		if view.fx.flash(o0) > 0.5:
 			lit.append(i)
 	print("struck: white %s, black %s, stood still %d pictures, lit in %s" % [whites, blacks, stood, lit])
-	ok("whoever is struck is white and then black", whites.size() >= 1 and blacks.size() == 1 and blacks[0] == whites[0] + 1)
+	ok("whoever is struck is white in one picture and black in the next", whites.size() == 1 and blacks.size() == 1 and blacks[0] == whites[0] + 1)
+	ok("and nobody else ever is (%s)" % [others], others.is_empty())
 	ok("the screen as a whole does not flash (%s)" % [whole], whole.is_empty())
 	ok("the fight stands still for four pictures, the first of them the one it lands in", stood == 3)
 	ok("they light up as it lands, not before", not lit.is_empty() and lit[0] == whites[0])
