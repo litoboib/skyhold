@@ -104,6 +104,10 @@ import * as m_raidhits from './raidhits.js';
 import * as m_dash from './dash.js';
 import * as m_raidskills from './raidskills.js';
 import * as m_raidheals from './raidheals.js';
+import * as m_pathtables from './pathtables.js';
+import * as m_guardpath from './guardpath.js';
+import * as m_pathfight from './pathfight.js';
+import * as m_pathskills from './pathskills.js';
 import * as m_oldtanks from './oldtanks.js';
 import * as m_relearn from './relearn.js';
 import * as m_classskillart from './classskillart.js';
@@ -421,6 +425,10 @@ for (const m of [
   m_dash,
   m_raidskills,
   m_raidheals,
+  m_pathtables,
+  m_guardpath,
+  m_pathfight,
+  m_pathskills,
   m_oldtanks,
   m_relearn,
   m_classskillart,

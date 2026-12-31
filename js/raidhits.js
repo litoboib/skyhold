@@ -22,6 +22,7 @@ import { openTo, trollFell } from './troll.js';
 import { raidAlive, raidToast } from './raidfight.js';
 import { raidWake } from './raidmove.js';
 import { note } from './mist.js';
+import { blowLanded, blowPow, landsNow, pathTakes, soaked, threatOf } from './pathfight.js';
 
 // Gear a fallen monster leaves. In the Mist it goes into the packs, if there is room; in a dungeon it
 // is the party's once the battle is won (js/raidresults.js). A town's defense and the street pay none.
@@ -91,7 +92,11 @@ export function raidHurtGob(g, d, u, kind) {
   if (kind !== 'bleed')
     emit('fx', 'hit', g, u, FXCOL[g.family || R.mon] || '#d0453a', kind === 'crit');
   if (!g.aggro) raidWake(g);
-  if (u) g.threat.set(u, (g.threat.get(u) || 0) + d * (u.beh === 'tank' ? RAID.tankThreat : 1));
+  if (u)
+    g.threat.set(
+      u,
+      (g.threat.get(u) || 0) + d * (u.beh === 'tank' ? RAID.tankThreat * threatOf(u) : 1),
+    );
   if (d >= 1 && kind !== 'burst')
     R.txt.push({
       x: g.x,
@@ -169,26 +174,30 @@ export const raidAilMul = (u, eff) =>
     1,
   );
 // kind 'ail': health lost to an ailment (a bleed...), which armor, walls and wards do not lessen
-// and no friend can step in front of. Kind 'slam': a red circle, which alone reaches a dashing one.
+// and no friend can step in front of. Kind 'debt': a part of an earlier blow that lands only now (a
+// Revenant's, js/pathfight.js): nothing lessens it a second time. Kind 'slam': a red circle, which alone reaches a dashing one.
 export function raidHurtUnit(u, d, from, kind) {
   // (Not a Shoulder Charge, js/classskills.js: whoever runs at a monster can be hit.)
   if (u.dead || (u.dash && !kind)) return;
   u.calm = 0; // in combat (see raidStep)
+  const blow = kind !== 'ail' && kind !== 'debt';
   if (kind === 'ail') d = Math.max(1, Math.round(d));
-  else
+  else if (blow)
     d = Math.max(
       1,
       Math.round(
         d *
           (u.wall > 0 ? RAID.wallTakes : 1) *
           gritted(u) *
+          pathTakes(u, from) *
           (R.buff.Ward > 0 ? SUPPORT.Ward : 1) *
           (u.c && u.c.legend === 'emberlyn' && !u.clone ? 0.75 : 1) -
           u.def,
       ),
     );
   // A close friend may throw themselves in front of a killing blow, once per battle.
-  if (kind !== 'ail' && !u.clone && u.hp + (u.sh || 0) + (u.bub || 0) - d <= 0 && !u.saved) {
+  const soaks = (u.sh || 0) + (u.bub || 0) + (u.bar || 0);
+  if (blow && !u.clone && u.hp + soaks - d <= 0 && !u.saved) {
     const bf = raidAlive().find(
       o =>
         o !== u &&
@@ -207,22 +216,25 @@ export function raidHurtUnit(u, d, from, kind) {
     }
   }
   // A healer's Shield Bubble soaks damage first, then a Vigor shield.
-  const bb = Math.min(u.bub || 0, d);
-  if (bb) u.bub -= bb;
-  d -= bb;
-  const ab = Math.min(u.sh || 0, d);
-  if (ab) u.sh -= ab;
-  d -= ab;
+  // (Between the two a barrier, js/pathfight.js.)
+  if (kind !== 'debt') {
+    const bb = Math.min(u.bub || 0, d);
+    if (bb) u.bub -= bb;
+    d = soaked(u, d - bb);
+    const ab = Math.min(u.sh || 0, d);
+    if (ab) u.sh -= ab;
+    d -= ab;
+  }
+  if (blow) d = landsNow(u, d, from);
   u.hp -= d;
   u.hitT = 0.15;
-  if (kind !== 'ail')
-    emit('fx', 'hit', u, from, '#e04a3a', d > u.max * 0.18 || (from && from.boss));
+  if (blow) emit('fx', 'hit', u, from, '#e04a3a', d > u.max * 0.18 || (from && from.boss));
   u.hits = (u.hits || 0) + 1;
   R.txt.push({
     x: u.x,
     y: u.y - 16,
-    s: d ? '-' + d : t('raid.blocked'), // (all of it soaked by a bubble or a shield)
-    col: !d ? '#b9d4ea' : kind === 'ail' ? '#ff4d5e' : '#ff8a7a',
+    s: d ? '-' + Math.max(1, Math.round(d)) : t('raid.blocked'), // (all of it soaked by a bubble or a shield)
+    col: !d ? '#b9d4ea' : !blow ? '#ff4d5e' : '#ff8a7a',
     t: 0.8,
   });
   if (u.hp > 0) return;
@@ -302,7 +314,8 @@ export function raidStrike(u, g, swung = false) {
       });
     R.fx.push({ k: 'bolt', x: u.x, y: u.y, x2: g.x, y2: g.y, t: 0.22, col: RCOL[u.c.role] });
   } else {
-    raidHurtGob(g, hit(1), u, crit ? 'crit' : '');
+    raidHurtGob(g, hit(blowPow(u)), u, crit ? 'crit' : '');
+    blowLanded(u, g);
     R.fx.push({ k: 'slash', x: g.x, y: g.y, a: u.face, t: 0.2 });
   }
 }

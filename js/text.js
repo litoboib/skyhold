@@ -1016,6 +1016,7 @@ export const TEXT = {
   'raid.ab.bash': 'Shield Bash',
   'raid.ab.bashNote':
     'Strikes one monster with the shield, breaks its cast, dazes it for a moment and angers it. Bosses are not dazed. Needs a shield in the off hand.',
+  'raid.ab.bare': '{skill} needs a shield in the off hand',
   'raid.ab.bashBare': 'Shield Bash needs a shield in the off hand',
   'raid.broken': 'Broken!',
   'raid.blocked': 'Blocked',

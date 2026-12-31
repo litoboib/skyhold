@@ -194,6 +194,10 @@ const SAVE_STEPS = [
   // 11 → 12: Shield Bash needs a shield, and tanks start with one. Those from before are handed the
   // plainest, once: the owner decided it (31 December 2026), though else no step gives anything.
   s => handShields(s),
+  // 12 → 13: a Guardian can choose a path (c.path, js/guardpath.js). Nothing to reshape and nothing
+  // given: those from before have none, and fight as they did, until the player chooses. The new
+  // version is there so that an older copy of the game, which would not read it, leaves the town alone.
+  s => s,
 ];
 export const SAVE_V = SAVE_STEPS.length;
 // Set when the save cannot be used as it is: 'newer' (made by a newer version of the game, so

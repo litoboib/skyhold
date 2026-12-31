@@ -10,6 +10,7 @@
 // shot from a healer, with a monster near or none (the end of this file).
 // (Companions the computer plays choose their targets as before: js/raidfight.js, js/fightstand.js.
 // The touch is in js/fireview.js.)
+import { paceOf } from './pathfight.js';
 import { RAID } from './dungeons.js';
 import { R, RCOL, rdist } from './raid.js';
 import { raidAggro, raidAlive, wider } from './raidfight.js';
@@ -184,7 +185,7 @@ function swing(/** @type {any} */ u, /** @type {number} */ a) {
   const g = inSwing(u, a),
     at = { x: u.x + Math.cos(a) * SWING.reach, y: u.y + Math.sin(a) * SWING.reach };
   u.face = a;
-  u.cd = RAID.atkCd[u.beh];
+  u.cd = paceOf(u);
   if (g) return raidStrike(u, g);
   R.swing = { who: u.name, a, end: R.t + SWING.time };
   emit('fx', 'lunge', u, at);

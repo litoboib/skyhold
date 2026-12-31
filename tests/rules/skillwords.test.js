@@ -13,7 +13,7 @@ module.exports = {
             Object.values(o).flatMap(v => (typeof v === 'number' ? [v] : v?.pow ? deep(v) : [])),
           out = [],
           check = (n, words, amounts) => {
-            const may = amounts.flatMap(told).map(x => Math.round(x * 10) / 10);
+            const may = amounts.flatMap(told).map(x => Math.round(x * 100) / 100);
             for (const x of nums(words))
               if (!may.includes(x) && !may.map(Math.round).includes(x)) out.push(`${n}: ${x}`);
           };
@@ -29,6 +29,16 @@ module.exports = {
           check(k.n, k.d, [...deep(k), ...(k.jumps ? [k.jumps + 1] : [])]);
         for (const k of Object.values(CONSUMABLE))
           check(k.n, k.d, [...[k.heal, k.mana, k.ward, k.bomb].filter(Boolean), 0.5]);
+        // (A Guardian's paths, js/pathtables.js: what a row holds in rows of its own counts too.)
+        const all = o =>
+          Object.values(o).flatMap(v =>
+            typeof v === 'number' ? [v] : v && typeof v === 'object' ? all(v) : [],
+          );
+        for (const k of Object.values(PATH_SKILLS)) check(k.n, k.d, all(k));
+        for (const { passive: p, masteries } of Object.values(PATHS)) {
+          p.d.forEach(d => check(p.n, d, all(p)));
+          for (const m of Object.values(masteries)) check(m.n, m.d, all(m));
+        }
         check('Taunt', t('raid.ab.tauntNote'), [RAID.tauntTime]);
         check('Shield Wall', t('raid.ab.wallNote'), [RAID.wallTime]);
         check('Shield Bubble', t('raid.ab.bubbleNote'), [RAID.bubble.time]);
@@ -55,6 +65,11 @@ module.exports = {
             Object.values(T).map(k => k.d),
           ),
           ...Object.values(MAGE_SPELLS).flatMap(p => p.map(k => k.d)),
+          ...Object.values(PATH_SKILLS).map(k => k.d),
+          ...Object.values(PATHS).flatMap(P => [
+            ...[P.d, P.weak, ...P.passive.d],
+            ...Object.values(P.masteries).map(m => m.d),
+          ]),
         ];
         return [less, all.filter(d => /\bteam\b|\benem(y|ies)\b|\bfoes?\b|skeleton/i.test(d))];
       });
