@@ -23,7 +23,8 @@ with no home and stay at an inn (details to design with the owner).
 
 - **Permadeath.** Fallen champions stay dead. Never add save export/import, save slots, or
   anything else that would let a player undo a loss.
-- **Save versions are fine** as long as an upgrade never makes the game easier.
+- **Save versions are fine** as long as an upgrade never makes the game easier. (The one gift, by the
+  owner's word, 31 December 2026: tanks of a kept town without a shield were handed a basic one.)
 - **No healing in combat.** A champion is in combat until they have gone RAID.calm (8) seconds
   without attacking, casting a spell, being hit, being a monster's target or standing within an
   awake monster's attack range, and nobody rests while the party has a fight on (25 December
