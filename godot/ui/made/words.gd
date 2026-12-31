@@ -44,7 +44,7 @@ const TEXT := {
 	"field.road.side.bank": "Bank path",
 	"field.road.side.briar": "Briar Walk",
 	"field.road.sideHint.bank": "The bank path leaves the road past the farm track and meets it again before the bridge.",
-	"field.road.sideHint.briar": "Three paths lead north. The den lies east, the Briar Walk between.",
+	"field.road.sideHint.briar": "Three paths lead north. The den lies east, the Briar Walk west.",
 	"field.road.named.sackfingers": "Sackfingers",
 	"field.road.named.bramble": "Mother Bramble",
 	"field.road.band.crop": "Watchers in the crop",
