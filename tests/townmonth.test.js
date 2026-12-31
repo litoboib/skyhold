@@ -116,6 +116,10 @@ module.exports = {
       });
       ok(quest.includes('Dungeon portal'), 'where to go: ' + quest);
       ok(/1 win\b/.test(hall), 'one win: ' + hall);
+      ok(
+        /Guardian/.test(hall) && !/Tank/.test(hall),
+        'a grave from before the tank was renamed: ' + hall,
+      );
     }),
 
   'the room of the Town Hall has its name, the one on the map and its sign': () =>
