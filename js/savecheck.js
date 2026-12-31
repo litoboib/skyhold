@@ -58,6 +58,11 @@ export function champion(c) {
     c.tier < MULT.length &&
     (c.inv == null || list(c.inv, slot)) &&
     (c.eq == null || (record(c.eq) && Object.values(c.eq).every(slot))) &&
+    (c.path == null ||
+      (record(c.path) &&
+        name(c.path.id) &&
+        list(c.path.slots, name) &&
+        (c.path.mastery == null || name(c.path.mastery)))) &&
     ['heals', 'dskills', 'sskills', 'tskills', 'wish'].every(k => c[k] == null || list(c[k], name))
   );
 }

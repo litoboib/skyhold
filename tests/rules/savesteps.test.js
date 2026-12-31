@@ -108,6 +108,7 @@ function want(s, now) {
   if (v < 12)
     for (const c of people(w))
       if (c.role === 'tank' && c.eq.off?.k !== 'shield') c.eq.off = { ...SHIELD };
+  // (12 → 13 gives nobody a path: they choose it themselves.)
   // (Every town there was is Hardcore: the fallen never return.)
   if (v < 14) w.mode = 'hardcore';
   // (A number of their own, for whoever had none.)

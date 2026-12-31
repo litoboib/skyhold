@@ -35,6 +35,7 @@ import { raidMoveTo, raidNearestGob, raidWake } from './raidmove.js';
 import { championStep, refreshEnemies } from './raidchampions.js';
 import { monsterStep } from './raidmonsters.js';
 import { noticesFrom, standsStill } from './roadside.js';
+import { pathStep } from './pathfight.js';
 
 export function raidAlive() {
   return R.units.filter(u => !u.dead);
@@ -289,6 +290,7 @@ export function raidStep(dt) {
   gatherStep();
   classStep(dt);
   supportStep(dt);
+  pathStep(dt);
   restStep();
   /** @type {import('./raidchampions.js').Step} */
   const f = {

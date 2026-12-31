@@ -35,6 +35,7 @@ import { eqBonus, rangedOf } from './inventory.js';
 import { GEAR_REGEN } from './gear.js';
 import { invHtml } from './invview.js';
 import { skillPic } from './skillart.js';
+import { pathSummary } from './pathview.js';
 import { recall, bondMul, relLab, relV } from './relationships.js';
 import { homeTxt, mood } from './lodge.js';
 import { jLv, jobTxt } from './town.js';
@@ -239,8 +240,10 @@ export function skillsHtml(c) {
     c.role === 'healer'
       ? own('b:bubble', t('raid.ab.bubble'), t('raid.ab.bubbleNote'), RAID.bubble.mp)
       : '';
-  const role =
-    c.role === 'tank'
+  const paths = c.role === 'tank' ? pathSummary(c) : null;
+  const role = paths?.table
+    ? paths.table
+    : c.role === 'tank'
       ? own('t:taunt', t('raid.ab.taunt'), t('raid.ab.tauntNote'), RAID.skill.tank.mp) +
         own('c:sweep', t('raid.ab.sweep'), t('raid.ab.sweepNote')) +
         own('w:wall', t('raid.tag.shieldWall'), t('raid.ab.wallNote')) +
@@ -255,7 +258,7 @@ export function skillsHtml(c) {
             .join('')
         : '';
   const roles = role
-    ? `<h2 style="margin:4px 0 6px">${t('skills.combat')}</h2><table>${role}</table>${SKILLS[c.role] && supportOf(c).length < SUPPORT_LEARN[SUPPORT_LEARN.length - 1] ? `<p class="syp">${t('skills.moreStars', { n: supportOf(c).length, most: SUPPORT_LEARN[SUPPORT_LEARN.length - 1] })}</p>` : ''}`
+    ? `${paths?.button || ''}<h2 style="margin:4px 0 6px">${t('skills.combat')}</h2><table>${role}</table>${SKILLS[c.role] && supportOf(c).length < SUPPORT_LEARN[SUPPORT_LEARN.length - 1] ? `<p class="syp">${t('skills.moreStars', { n: supportOf(c).length, most: SUPPORT_LEARN[SUPPORT_LEARN.length - 1] })}</p>` : ''}`
     : '';
   const heal =
     hs.length || bubble

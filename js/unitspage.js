@@ -14,6 +14,7 @@ import { askPromote } from './ask.js';
 import { townPay } from './money.js';
 import { draw, leaveScreen } from './ui.js';
 import { page } from './pages.js';
+import { openPaths } from './pathview.js';
 
 // The Champions page: one champion's page or the grid of them all, and what its buttons do.
 export function showUnits() {
@@ -141,6 +142,15 @@ export function showUnits() {
           UI.utab = b.dataset.ut || 'combat';
           UI.imsg = '';
           draw();
+        }),
+    );
+  g('units')
+    .querySelectorAll('[data-paths]')
+    .forEach(
+      b =>
+        (b.onclick = () => {
+          const u = allUnits()[UI.usel];
+          if (u) openPaths(u.c);
         }),
     );
   g('units')

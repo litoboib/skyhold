@@ -49,7 +49,9 @@ export const RAID = {
   // Enhancers and sabotagers who act by themselves keep their mana for a fight with this many
   // monsters awake, or a captain or a boss.
   real: 3,
-  wheel: 4, // abilities on the battle's button wheel (the rest go in a row beside it)
+  // Abilities on the battle's button wheel (the rest go in a row beside it). With the attack button that
+  // is six; 4 here goes back to five. The first four circles always show, the fifth only for a skill.
+  wheel: 5,
   wallAt: 0.4, // tanks raise Shield Wall below this share of health...
   wallTakes: 0.5, // ...taking this share of the damage...
   wallTime: 5, // ...for this long

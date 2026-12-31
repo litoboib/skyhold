@@ -9,6 +9,7 @@ import { BAG, CONSUMABLE } from './gear.js';
 import { RAID } from './dungeons.js';
 import { healRing, restWhy, supportRing, windRing, winded } from './supportpick.js';
 import { magePath } from './units.js';
+import { ultimateOf } from './guardpath.js';
 import { R, RELEM, rdist } from './raid.js';
 import { raidAggro, raidAlive, wider, raidToast } from './raidfight.js';
 import { raidMoveTo, raidNearestGob, unblocked } from './raidmove.js';
@@ -25,6 +26,8 @@ import { classRing, classWhy } from './classskills.js';
 import { delveShown } from './delve.js';
 import { dClear, dSnap } from './delvewalk.js';
 import { aimsOwn, presser, raidFire } from './freeshot.js';
+import { paceOf, walks } from './pathfight.js';
+import { castPath, pathAbilities, runToBreak } from './pathskills.js';
 // A healer's long heal: keeps casting, or is interrupted by a monster in reach.
 export function raidCastTick(u, nd, dt) {
   if (!u.cast) return false;
@@ -70,7 +73,7 @@ export function raidOrder(u, aggro, alive, fighting, dt) {
       raidMoveTo(u, o.g.x, o.g.y, u.spd, dt);
     else if (u.cd <= 0) {
       raidStrike(u, o.g);
-      u.cd = RAID.atkCd[u.beh];
+      u.cd = paceOf(u);
     }
     u.state = 'attack';
     return true;
@@ -103,7 +106,7 @@ export function raidOrder(u, aggro, alive, fighting, dt) {
   const foe = hand ? near : raidNearestGob(u, unblocked(u, aggro));
   if (u.cd <= 0 && foe && !foe.dead && rdist(u, foe) <= reachOf(foe)) {
     raidStrike(u, foe);
-    u.cd = RAID.atkCd[u.beh];
+    u.cd = paceOf(u);
   }
   return true;
 }
@@ -257,7 +260,10 @@ export function raidAbilities(u) {
           wait: () => Math.max(u.hcd[id] || 0, u.scd),
         });
     });
-  if (c.role === 'tank')
+  // (A Guardian with a path has its skills in place of these, js/pathskills.js.)
+  const path = c.role === 'tank' && !!walks(u);
+  if (path) out.push(...pathAbilities(u));
+  if (c.role === 'tank' && !path)
     out.push(
       {
         id: 't:taunt',
@@ -293,12 +299,12 @@ export function raidAbilities(u) {
       },
     );
   const wind = windOf(c);
-  if (wind) {
+  if (wind && !(path && ultimateOf(c))) {
     const { n, d, mp, cd } = TANK_SKILLS[wind];
     out.push({ id: 'r:' + wind, e: '💚', n, d, mp, cd, ring: windRing(u), wait: () => u.rcd || 0 });
   }
   // (Last of the tank's: where they have five, it stands beside the wheel of four.)
-  if (c.role === 'tank')
+  if (c.role === 'tank' && !path)
     out.push({
       id: 'w:wall',
       e: '🛡️',
@@ -348,6 +354,7 @@ export function raidCast(u, id, dir, to, at) {
       t: () => raidTaunt(u, aggro, true),
       k: () => runToBash(u) || raidBash(u, true),
       s: () => raidSupportCast(u, aggro, k),
+      p: () => (dir == null && runToBreak(u, k)) || castPath(u, k, true, dir),
     }[id[0]]();
   return ok
     ? ''

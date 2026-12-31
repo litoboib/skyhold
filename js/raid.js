@@ -70,6 +70,7 @@ import { townPay } from './money.js';
 import { levelMap, packSizes, packSpots } from './raidmap.js';
 import { maybeDefend } from './raiddefense.js';
 import { noWalls, seatAt } from './townwalls.js';
+import { pathOf } from './guardpath.js';
 /**
  * What the player packs for the Mist (js/map.js): days of food each, camp kits, a lantern, a pack
  * frame, and a job from the notice board of one region.
@@ -196,7 +197,11 @@ export function startBattle(cfg) {
       mmax: RAID.mana[b],
       atk: s.atk * bm,
       def: s.def,
-      spd: RAID.speed[b] * ((c.recoveringUntil || 0) > worldNow() ? 0.92 : 1) * (1 + runeFx(c).spd),
+      spd:
+        RAID.speed[b] *
+        ((c.recoveringUntil || 0) > worldNow() ? 0.92 : 1) *
+        (1 + runeFx(c).spd) *
+        (pathOf(c)?.speed ?? 1),
       rune: runeFx(c),
       cd: rand(),
       scd: 2 + rand() * 2,
@@ -226,6 +231,8 @@ export function startBattle(cfg) {
         wcd: old.wcd,
         kcd: old.kcd,
         bcd: old.bcd,
+        // (Of a Guardian's path, js/pathfight.js: what is still to land goes with them.)
+        ...{ debt: old.debt, bells: old.bells, bar: old.bar, barT: old.barT, fort: old.fort },
       });
     if (cfg.road && !old) u.calm = RAID.calm;
   }

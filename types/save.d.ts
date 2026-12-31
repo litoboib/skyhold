@@ -131,6 +131,8 @@ interface Champion {
   dskills?: string[];
   /** what a tank has learned (TANK_SKILLS) */
   tskills?: string[];
+  /** a Guardian's path, the five skills they chose and the mastery (js/guardpath.js) */
+  path?: { id: string; slots: string[]; mastery?: string };
   /** skill levels by skill */
   sk?: Record<string, number>;
   /** the player's hero */

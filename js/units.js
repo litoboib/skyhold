@@ -44,6 +44,7 @@ import { mood } from './lodge.js';
 import { worldNow } from './clock.js';
 import { isOut, outTxt } from './wildgate.js';
 import { spend } from './money.js';
+import { pathOf } from './guardpath.js';
 export const vr = () => Math.round((0.9 + rand() * 0.2) * 100) / 100;
 export function newName() {
   S.used = S.used || [];
@@ -124,7 +125,9 @@ export function stats(c) {
   const k = CLS[c.cls] || { hp: 1, atk: 1, def: 0 };
   const q = eqBonus(c),
     set = setBonus(c),
-    hp = Math.round(b.hp * m * k.hp * (1 + WORKS.barracks * S.b.barracks)) + q.hp,
+    hp =
+      Math.round(b.hp * m * k.hp * (1 + WORKS.barracks * S.b.barracks) * (pathOf(c)?.hp ?? 1)) +
+      q.hp,
     atk = Math.round(b.atk * m * k.atk * (1 + WORKS.forge * S.b.forge)) + q.atk;
   return {
     // (A set always adds at least 1. A hair off, so that 5% of 100 is not 6.)

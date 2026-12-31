@@ -30,6 +30,7 @@ import { delveShown } from './delve.js';
 import { dClear, dWalk } from './delvewalk.js';
 import { inSnare, silenced } from './supportskills.js';
 import { chantLasts } from './roadside.js';
+import { breakOnArrival } from './pathskills.js';
 
 // ---------- who the player leads ----------
 /** Whether the player steers champion u: the one picked, else (exploring) the party's leader. Nobody,
@@ -140,7 +141,8 @@ export function breakCast(g) {
   if (!R.auto) emit('sound', 'broken');
 }
 /** Whether u can use Shield Bash: a tank who holds a shield (the owner, 31 December 2026). */
-export const bashes = u => u.beh === 'tank' && u.c?.eq?.off?.k === 'shield';
+export const bashes = u => u.beh === 'tank' && hasShield(u);
+export const hasShield = u => u.c?.eq?.off?.k === 'shield';
 /**
  * Tank: Shield Bash, struck with the shield. It goes for a casting monster in reach first, then the one they are told to
  * attack, then the nearest. force: the player asked for it; by themselves they keep it for casts.
@@ -177,6 +179,8 @@ export function runToBash(u) {
 }
 /** Under such an order: bashes once there. */
 export function bashOnArrival(u, order) {
+  // (A skill of their path: js/pathskills.js.)
+  if (typeof order.bash === 'string') return breakOnArrival(u, order);
   if (inBash(u, order.g) && raidBash(u, true)) order.bash = false;
 }
 

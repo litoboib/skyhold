@@ -124,14 +124,17 @@ async function play(row) {
     'never ended': trips.filter(x => x.late).length,
   };
 }
-(async () => {
+const report = async () => {
   const out = await Promise.all(rows.map(play));
   for (const { party, ...o } of out) {
     console.log(party + ' (' + count + ' trips)');
     for (const k in o) console.log('  ' + k + ': ' + o[k]);
   }
   process.exit(0);
-})().catch(e => {
-  console.error(e);
-  process.exit(1);
-});
+};
+module.exports = { trip };
+if (require.main === module)
+  report().catch(e => {
+    console.error(e);
+    process.exit(1);
+  });
