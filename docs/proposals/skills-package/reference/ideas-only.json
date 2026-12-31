@@ -1,0 +1,33 @@
+{
+  "status": "Brainstorm only. Excluded from the path actions, progression and balance baselines.",
+  "test_only": {
+    "attack_power": 1200,
+    "max_targets_per_pulse": 12,
+    "mob_hp": 3600,
+    "boss_hp": 180000,
+    "overlap_rule": "One hit per target per pulse across all images and effects. No added resource, drain or hit triggers."
+  },
+  "concepts": [
+    {
+      "path": "Vanguard",
+      "idea": "Sunwake",
+      "pulses": 6,
+      "damage_ap_per_pulse": 0.5,
+      "shape": "Moving holy ring for six seconds after a successful block."
+    },
+    {
+      "path": "Revenant",
+      "idea": "Echo Reap",
+      "pulses": 4,
+      "damage_ap_per_pulse": 0.75,
+      "shape": "After canceling a wound, two echoes whirl with the next spin. Shared hit list."
+    },
+    {
+      "path": "Gravewarden",
+      "idea": "Last Procession",
+      "pulses": 3,
+      "damage_ap_per_pulse": 1,
+      "shape": "A full coffin releases three forward waves of spirits in a fan."
+    }
+  ]
+}

@@ -1,0 +1,981 @@
+{
+  "title": "Mistbound / Guardian paths",
+  "mode": "Normal",
+  "revision": "0.2",
+  "status": "Proposed design for PvE playtesting. Tuning values are provisional. Engine integration requires mapping these fields to runtime abilities.",
+  "party_size_max": 3,
+  "slots": [
+    "primary",
+    "signature",
+    "flex",
+    "flex",
+    "flex",
+    "ultimate"
+  ],
+  "levels": [
+    {
+      "level": 1,
+      "reward": "basic_and_taunt"
+    },
+    {
+      "level": 3,
+      "reward": "bash"
+    },
+    {
+      "level": 5,
+      "reward": "sweep"
+    },
+    {
+      "level": 7,
+      "reward": "guard"
+    },
+    {
+      "level": 9,
+      "reward": "recovery"
+    },
+    {
+      "level": 10,
+      "reward": "preview_trials"
+    },
+    {
+      "level": 15,
+      "reward": "specialize_and_gain_passive"
+    },
+    {
+      "level": 18,
+      "reward": "primary_choice"
+    },
+    {
+      "level": 20,
+      "reward": "passive_rank_2"
+    },
+    {
+      "level": 22,
+      "reward": "interrupt_choice"
+    },
+    {
+      "level": 26,
+      "reward": "area_choice"
+    },
+    {
+      "level": 30,
+      "reward": "recovery_evolves"
+    },
+    {
+      "level": 40,
+      "reward": "choose_one_mastery"
+    }
+  ],
+  "guardian_stats": {
+    "hp_scale": 1,
+    "reduction": 0.2,
+    "speed_mps": 4,
+    "threat_per_damage": 3
+  },
+  "guardian_actions": [
+    {
+      "slot": 1,
+      "role": "primary",
+      "level": 1,
+      "name": "Basic Attack",
+      "cooldown_s": 0,
+      "effect": "One sword hit deals 100% AP every 1.0s.",
+      "attack_interval_s": 1,
+      "damage_ap": 1,
+      "id": "guardian_basic_attack",
+      "allowed_slots": [
+        1
+      ],
+      "default_slot": 1
+    },
+    {
+      "slot": 2,
+      "role": "taunt",
+      "level": 1,
+      "name": "Taunt",
+      "cooldown_s": 10,
+      "effect": "Call up to six enemies within 6 m. They focus you for 3s.",
+      "id": "guardian_taunt",
+      "allowed_slots": [
+        2
+      ],
+      "default_slot": 2
+    },
+    {
+      "slot": 3,
+      "role": "interrupt",
+      "level": 3,
+      "name": "Shield Bash",
+      "cooldown_s": 8,
+      "effect": "Hit one enemy for 120% AP. Interrupt its cast and stun for 1s.",
+      "damage_ap": 1.2,
+      "id": "guardian_shield_bash",
+      "allowed_slots": [
+        3
+      ],
+      "default_slot": 3
+    },
+    {
+      "slot": 4,
+      "role": "area",
+      "level": 5,
+      "name": "Sweeping Slash",
+      "cooldown_s": 6,
+      "effect": "Swing through a 120° arc in front of you for 150% AP per enemy.",
+      "damage_ap": 1.5,
+      "id": "guardian_sweeping_slash",
+      "allowed_slots": [
+        4
+      ],
+      "default_slot": 4
+    },
+    {
+      "slot": 5,
+      "role": "guard",
+      "level": 7,
+      "name": "Shield Wall",
+      "cooldown_s": 18,
+      "effect": "Raise your shield to reduce incoming damage by 35% for 4s.",
+      "id": "guardian_shield_wall",
+      "allowed_slots": [
+        5
+      ],
+      "default_slot": 5
+    },
+    {
+      "slot": 6,
+      "role": "recovery",
+      "level": 9,
+      "name": "Second Wind",
+      "cooldown_s": 36,
+      "effect": "Restore 2% of maximum HP each second for 6s, for 12% total.",
+      "id": "guardian_second_wind",
+      "allowed_slots": [
+        6
+      ],
+      "default_slot": 6
+    }
+  ],
+  "paths": [
+    {
+      "name": "Vanguard",
+      "gear": "Sword and shield",
+      "identity": "Turn the pack away from your party. Hold the choke point and cover both allies.",
+      "trial": "Keep two porters safe while goblins rush the Stonebridge gate.",
+      "stats": {
+        "hp_scale": 1.1,
+        "reduction": 0.28,
+        "speed_mps": 3.8,
+        "threat_per_damage": 3
+      },
+      "passive": "Stand Fast",
+      "passive_rule": "Three frontal hits prime your shield for 5s. The next frontal hit deals 35% less damage, or 50% less at level 20. That hit resets the count.",
+      "weakness": "A flanking enemy bypasses Stand Fast. Face the largest threat before bracing.",
+      "sequence": "Roar, step past the pack and turn. Bash the caster. Save Iron Fortress for the heaviest hit.",
+      "actions": [
+        {
+          "role": "primary",
+          "level": 15,
+          "name": "Shielded Strike",
+          "cooldown_s": 0,
+          "effect": "Deal 90% AP per hit. Every third hit slows the target by 20% for 2s.",
+          "attack_interval_s": 0.9,
+          "damage_ap": 0.9,
+          "id": "vanguard_shielded_strike",
+          "default": true,
+          "bank": "primary",
+          "allowed_slots": [
+            1
+          ],
+          "default_slot": 1,
+          "required": false
+        },
+        {
+          "role": "taunt",
+          "level": 15,
+          "name": "Commanding Roar",
+          "cooldown_s": 10,
+          "effect": "Taunt. Affected enemies deal 15% less damage to your allies for 4s.",
+          "id": "vanguard_commanding_roar",
+          "default": true,
+          "bank": "signature",
+          "allowed_slots": [
+            2
+          ],
+          "default_slot": 2,
+          "required": true
+        },
+        {
+          "role": "interrupt",
+          "level": 15,
+          "name": "Crushing Bash",
+          "cooldown_s": 8,
+          "effect": "Smash one target for 140% AP and stun it for 1.5s.",
+          "damage_ap": 1.4,
+          "id": "vanguard_crushing_bash",
+          "default": true,
+          "bank": "flex",
+          "allowed_slots": [
+            3,
+            4,
+            5
+          ],
+          "default_slot": 3,
+          "required": false
+        },
+        {
+          "role": "area",
+          "level": 15,
+          "name": "Whirlwind Slash",
+          "cooldown_s": 6,
+          "effect": "Sweep a full circle within 3 m for 160% AP per enemy.",
+          "damage_ap": 1.6,
+          "id": "vanguard_whirlwind_slash",
+          "default": true,
+          "bank": "flex",
+          "allowed_slots": [
+            3,
+            4,
+            5
+          ],
+          "default_slot": 4,
+          "required": false
+        },
+        {
+          "role": "guard",
+          "level": 15,
+          "name": "Iron Fortress",
+          "cooldown_s": 18,
+          "effect": "For 4s, take 45% less damage. Allies within 4 m take 20% less.",
+          "id": "vanguard_iron_fortress",
+          "default": true,
+          "bank": "flex",
+          "allowed_slots": [
+            3,
+            4,
+            5
+          ],
+          "default_slot": 5,
+          "required": false
+        },
+        {
+          "role": "recovery",
+          "level": 30,
+          "name": "Unbreakable",
+          "cooldown_s": 36,
+          "effect": "Gain Second Wind. For 6s, resist knockback and take 25% less damage.",
+          "id": "vanguard_unbreakable",
+          "default": true,
+          "bank": "ultimate",
+          "allowed_slots": [
+            6
+          ],
+          "default_slot": 6,
+          "required": false
+        },
+        {
+          "role": "primary",
+          "level": 18,
+          "name": "Sentry Cut",
+          "cooldown_s": 0,
+          "effect": "Deal 110% AP. Every third hit gives the nearest ally a 3% barrier for 4s.",
+          "attack_interval_s": 1.2,
+          "damage_ap": 1.1,
+          "id": "vanguard_sentry_cut",
+          "default": false,
+          "bank": "primary",
+          "allowed_slots": [
+            1
+          ],
+          "default_slot": null,
+          "required": false
+        },
+        {
+          "role": "interrupt",
+          "level": 22,
+          "name": "Shield Rush",
+          "cooldown_s": 10,
+          "effect": "Charge up to 5 m. Hit the first enemy for 110% AP and stun for 1s.",
+          "damage_ap": 1.1,
+          "id": "vanguard_shield_rush",
+          "default": false,
+          "bank": "flex",
+          "allowed_slots": [
+            3,
+            4,
+            5
+          ],
+          "default_slot": null,
+          "required": false
+        },
+        {
+          "role": "area",
+          "level": 26,
+          "name": "Hold the Line",
+          "cooldown_s": 8,
+          "effect": "Deal 130% AP in a 5 m cone. Slow enemies by 45% for 3s.",
+          "damage_ap": 1.3,
+          "id": "vanguard_hold_the_line",
+          "default": false,
+          "bank": "flex",
+          "allowed_slots": [
+            3,
+            4,
+            5
+          ],
+          "default_slot": null,
+          "required": false
+        }
+      ],
+      "masteries": [
+        {
+          "name": "Bulwark",
+          "effect": "Iron Fortress protects allies out to 7 m and reduces their damage taken by 25%.",
+          "requires_equipped": [
+            "vanguard_iron_fortress"
+          ],
+          "id": "vanguard_bulwark"
+        },
+        {
+          "name": "Reprisal",
+          "effect": "When Stand Fast fires, the next primary within 4s deals an extra 120% AP.",
+          "requires_equipped": [],
+          "id": "vanguard_reprisal"
+        }
+      ],
+      "signature_id": "vanguard_commanding_roar",
+      "example": {
+        "name": "Hold the gate",
+        "tip": "Stop two casters in succession. Give up a wide sweep for a second interrupt.",
+        "equipped": [
+          "vanguard_sentry_cut",
+          "vanguard_commanding_roar",
+          "vanguard_crushing_bash",
+          "vanguard_shield_rush",
+          "vanguard_iron_fortress",
+          "vanguard_unbreakable"
+        ],
+        "level": 30
+      },
+      "path_id": "vanguard",
+      "passive_id": "vanguard_stand_fast"
+    },
+    {
+      "name": "Revenant",
+      "gear": "Two-handed runeblade",
+      "identity": "Take a share of your allies’ wounds. Stay in melee to strike away the damage before it lands.",
+      "trial": "Survive a training duel in the College vault by striking away two delayed wounds.",
+      "stats": {
+        "hp_scale": 1.0,
+        "reduction": 0.18,
+        "speed_mps": 4.2,
+        "threat_per_damage": 2.73
+      },
+      "passive": "Borrowed Time",
+      "passive_rule": "Delay 20% of damage for 5s, rising to 30% at level 20. Each primary hit cancels pending damage equal to 1.5% of max HP, oldest first.",
+      "weakness": "Strike to clear it. Unpaid wounds can defeat you.",
+      "sequence": "Blood Pact moves 25% of allies’ damage within 6 m into your debt, up to 10% of your max HP per cast.",
+      "actions": [
+        {
+          "role": "primary",
+          "level": 15,
+          "name": "Runeblade Strike",
+          "cooldown_s": 0,
+          "effect": "Deal 121% AP per swing. Trigger Borrowed Time once on hit.",
+          "attack_interval_s": 1.1,
+          "damage_ap": 1.21,
+          "id": "revenant_runeblade_strike",
+          "default": true,
+          "bank": "primary",
+          "allowed_slots": [
+            1
+          ],
+          "default_slot": 1,
+          "required": false
+        },
+        {
+          "role": "taunt",
+          "level": 15,
+          "name": "Death Grip",
+          "cooldown_s": 10,
+          "effect": "Taunt and pull up to three movable foes. Protect nearby allies with Blood Pact for 4s.",
+          "id": "revenant_death_grip",
+          "default": true,
+          "bank": "signature",
+          "allowed_slots": [
+            2
+          ],
+          "default_slot": 2,
+          "required": true
+        },
+        {
+          "role": "interrupt",
+          "level": 15,
+          "name": "Blood Strike",
+          "cooldown_s": 8,
+          "effect": "Deal 160% AP to one enemy. Mark it for 4s. Primary hits on it clear an extra 1% of max HP in debt.",
+          "damage_ap": 1.6,
+          "id": "revenant_blood_strike",
+          "default": true,
+          "bank": "flex",
+          "allowed_slots": [
+            3,
+            4,
+            5
+          ],
+          "default_slot": 3,
+          "required": false
+        },
+        {
+          "role": "area",
+          "level": 15,
+          "name": "Soul Cleave",
+          "cooldown_s": 6,
+          "effect": "Deal 185% AP in a 150° arc. Clear debt worth 1% of max HP per enemy hit, up to 3%.",
+          "damage_ap": 1.85,
+          "id": "revenant_soul_cleave",
+          "default": true,
+          "bank": "flex",
+          "allowed_slots": [
+            3,
+            4,
+            5
+          ],
+          "default_slot": 4,
+          "required": false
+        },
+        {
+          "role": "guard",
+          "level": 15,
+          "name": "Bone Armor",
+          "cooldown_s": 18,
+          "effect": "Reduce incoming damage by 30% for 4s and clear half the current debt on cast.",
+          "id": "revenant_bone_armor",
+          "default": true,
+          "bank": "flex",
+          "allowed_slots": [
+            3,
+            4,
+            5
+          ],
+          "default_slot": 5,
+          "required": false
+        },
+        {
+          "role": "recovery",
+          "level": 30,
+          "name": "Refuse Death",
+          "cooldown_s": 36,
+          "effect": "Gain Second Wind and clear all current debt. For 4s, stop the first lethal hit at 1 HP.",
+          "id": "revenant_refuse_death",
+          "default": true,
+          "bank": "ultimate",
+          "allowed_slots": [
+            6
+          ],
+          "default_slot": 6,
+          "required": false
+        },
+        {
+          "role": "primary",
+          "level": 18,
+          "name": "Quick Draw",
+          "cooldown_s": 0,
+          "effect": "Deal 82% AP per hit. Faster swings clear debt more often.",
+          "attack_interval_s": 0.8,
+          "damage_ap": 0.82,
+          "id": "revenant_quick_draw",
+          "default": false,
+          "bank": "primary",
+          "allowed_slots": [
+            1
+          ],
+          "default_slot": null,
+          "required": false
+        },
+        {
+          "role": "interrupt",
+          "level": 22,
+          "name": "Grave Step",
+          "cooldown_s": 10,
+          "effect": "Dash up to 6 m to hit a foe for 130% AP. Clear debt worth 2% of max HP.",
+          "damage_ap": 1.3,
+          "id": "revenant_grave_step",
+          "default": false,
+          "bank": "flex",
+          "allowed_slots": [
+            3,
+            4,
+            5
+          ],
+          "default_slot": null,
+          "required": false
+        },
+        {
+          "role": "area",
+          "level": 26,
+          "name": "Reaping Wheel",
+          "cooldown_s": 8,
+          "effect": "Spin for 200% AP within 3 m. Gain a 4% barrier for 3s if you hit a foe.",
+          "damage_ap": 2.0,
+          "id": "revenant_reaping_wheel",
+          "default": false,
+          "bank": "flex",
+          "allowed_slots": [
+            3,
+            4,
+            5
+          ],
+          "default_slot": null,
+          "required": false
+        }
+      ],
+      "masteries": [
+        {
+          "name": "Long Fuse",
+          "effect": "Borrowed Time gives you 7s to clear a wound. The delayed percentage stays the same.",
+          "requires_equipped": [],
+          "id": "revenant_long_fuse"
+        },
+        {
+          "name": "Red Reckoning",
+          "effect": "After clearing debt with three primary hits, your next primary adds 90% AP. Reset the count.",
+          "requires_equipped": [],
+          "id": "revenant_red_reckoning"
+        }
+      ],
+      "signature_id": "revenant_death_grip",
+      "example": {
+        "name": "Clear the pack",
+        "tip": "Pull foes into two area attacks. Bring an ally who can interrupt casts.",
+        "equipped": [
+          "revenant_runeblade_strike",
+          "revenant_death_grip",
+          "revenant_soul_cleave",
+          "revenant_reaping_wheel",
+          "revenant_bone_armor",
+          "revenant_refuse_death"
+        ],
+        "level": 30
+      },
+      "path_id": "revenant",
+      "passive_id": "revenant_borrowed_time"
+    },
+    {
+      "name": "Gravewarden",
+      "gear": "Hammer and coffin shield",
+      "identity": "Charge the coffin with hammer strikes. Spend the bells on a barrier or save them for a burst.",
+      "trial": "Carry a sealed coffin across a training crypt and block a hammer blow at the third bell.",
+      "stats": {
+        "hp_scale": 1.15,
+        "reduction": 0.22,
+        "speed_mps": 3.5,
+        "threat_per_damage": 3.16
+      },
+      "passive": "Soul Reservoir",
+      "passive_rule": "Each landed primary adds one bell, up to three. Store charges until spent. Burial Shroud gains 2% of max HP per bell, or 3% at level 20.",
+      "weakness": "The slowest tank needs time to charge. A fresh barrier replaces a weaker one.",
+      "sequence": "Bell to group enemies, Slam to stop a cast, then swing three times. Watch the boss before spending.",
+      "actions": [
+        {
+          "role": "primary",
+          "level": 15,
+          "name": "Executioner’s Hammer",
+          "cooldown_s": 0,
+          "effect": "Deal 114% AP to one foe and store one bell.",
+          "attack_interval_s": 1.2,
+          "damage_ap": 1.14,
+          "id": "gravewarden_executioners_hammer",
+          "default": true,
+          "bank": "primary",
+          "allowed_slots": [
+            1
+          ],
+          "default_slot": 1,
+          "required": false
+        },
+        {
+          "role": "taunt",
+          "level": 15,
+          "name": "Funeral Bell",
+          "cooldown_s": 10,
+          "effect": "Taunt. Each affected enemy is slowed by 30% for 3s.",
+          "id": "gravewarden_funeral_bell",
+          "default": true,
+          "bank": "signature",
+          "allowed_slots": [
+            2
+          ],
+          "default_slot": 2,
+          "required": true
+        },
+        {
+          "role": "interrupt",
+          "level": 15,
+          "name": "Coffin Slam",
+          "cooldown_s": 8,
+          "effect": "Hit a 90° cone for 130% AP. Knock ordinary enemies down for 1s.",
+          "damage_ap": 1.3,
+          "id": "gravewarden_coffin_slam",
+          "default": true,
+          "bank": "flex",
+          "allowed_slots": [
+            3,
+            4,
+            5
+          ],
+          "default_slot": 3,
+          "required": false
+        },
+        {
+          "role": "area",
+          "level": 15,
+          "name": "Soul Harvest",
+          "cooldown_s": 6,
+          "effect": "Deal 145% AP within 3 m. Store one bell if you hit any enemy, including a lone boss.",
+          "damage_ap": 1.45,
+          "id": "gravewarden_soul_harvest",
+          "default": true,
+          "bank": "flex",
+          "allowed_slots": [
+            3,
+            4,
+            5
+          ],
+          "default_slot": 4,
+          "required": false
+        },
+        {
+          "role": "guard",
+          "level": 15,
+          "name": "Burial Shroud",
+          "cooldown_s": 18,
+          "effect": "Spend all bells for a 6s barrier. Start at 8% of max HP and add the passive bonus per bell.",
+          "id": "gravewarden_burial_shroud",
+          "default": true,
+          "bank": "flex",
+          "allowed_slots": [
+            3,
+            4,
+            5
+          ],
+          "default_slot": 5,
+          "required": false
+        },
+        {
+          "role": "recovery",
+          "level": 30,
+          "name": "Open the Coffin",
+          "cooldown_s": 36,
+          "effect": "Gain Second Wind. Spend all bells to deal 200% AP plus 60% AP per bell within 5 m.",
+          "damage_ap": 2,
+          "id": "gravewarden_open_the_coffin",
+          "default": true,
+          "bank": "ultimate",
+          "allowed_slots": [
+            6
+          ],
+          "default_slot": 6,
+          "required": false
+        },
+        {
+          "role": "primary",
+          "level": 18,
+          "name": "Knell",
+          "cooldown_s": 0,
+          "effect": "Deal 76% AP per hit. Shorter strikes fill the coffin sooner.",
+          "attack_interval_s": 0.9,
+          "damage_ap": 0.76,
+          "id": "gravewarden_knell",
+          "default": false,
+          "bank": "primary",
+          "allowed_slots": [
+            1
+          ],
+          "default_slot": null,
+          "required": false
+        },
+        {
+          "role": "interrupt",
+          "level": 22,
+          "name": "Pallbearer’s Hook",
+          "cooldown_s": 10,
+          "effect": "Strike one target for 100% AP from up to 6 m. Pull it to you if movable.",
+          "damage_ap": 1,
+          "id": "gravewarden_pallbearers_hook",
+          "default": false,
+          "bank": "flex",
+          "allowed_slots": [
+            3,
+            4,
+            5
+          ],
+          "default_slot": null,
+          "required": false
+        },
+        {
+          "role": "area",
+          "level": 26,
+          "name": "Grave Circle",
+          "cooldown_s": 8,
+          "effect": "Hit a 4 m circle for 170% AP. Root ordinary foes for 1.5s.",
+          "damage_ap": 1.7,
+          "id": "gravewarden_grave_circle",
+          "default": false,
+          "bank": "flex",
+          "allowed_slots": [
+            3,
+            4,
+            5
+          ],
+          "default_slot": null,
+          "required": false
+        }
+      ],
+      "masteries": [
+        {
+          "name": "Shelter",
+          "effect": "Burial Shroud also gives allies within 4 m a 6% barrier for 6s when it spends three bells.",
+          "requires_equipped": [
+            "gravewarden_burial_shroud"
+          ],
+          "id": "gravewarden_shelter"
+        },
+        {
+          "name": "Last Toll",
+          "effect": "After a three-bell Open the Coffin, repeat 120% AP once in the same area after 1s.",
+          "requires_equipped": [
+            "gravewarden_open_the_coffin"
+          ],
+          "id": "gravewarden_last_toll"
+        }
+      ],
+      "signature_id": "gravewarden_funeral_bell",
+      "example": {
+        "name": "Pin the archers",
+        "tip": "Hook a distant archer, root the group and build a barrier with rapid hits.",
+        "equipped": [
+          "gravewarden_knell",
+          "gravewarden_funeral_bell",
+          "gravewarden_pallbearers_hook",
+          "gravewarden_grave_circle",
+          "gravewarden_burial_shroud",
+          "gravewarden_open_the_coffin"
+        ],
+        "level": 30
+      },
+      "path_id": "gravewarden",
+      "passive_id": "gravewarden_soul_reservoir"
+    }
+  ],
+  "defaults": {
+    "level_15": "Choose one path. Replace slots 1-5 with its defaults. Keep Second Wind through level 29. Slot 6 evolves at level 30 and keeps its healing.",
+    "choices": "Use layout C. Pick one primary and any three different flexible skills from the same path. Equip the path signature in position 2 and the current recovery or ultimate in position 6. Choose a mastery at level 40.",
+    "retraining": "Preview each path with practice gear at the Guild. Retrain in Stonebridge outside combat. Preserve level, HP fraction and cooldowns by skill ID when reordering. Carry the remaining cooldown into each replacement and keep any longer timer on the incoming skill. Clear barriers and charges. Settle wounds first.",
+    "defeat": "Follow the normal recovery system at zero HP. No permanent loss. Timing and location of respawns remain open. Refuse Death is a pre-defeat save."
+  },
+  "tuning": {
+    "benchmark_level": 30,
+    "base_hp_at_level_1": 420,
+    "hp_per_level": 20,
+    "ap_at_level_1": 42,
+    "ap_per_level": 2,
+    "illustrative_level_range": [
+      1,
+      40
+    ],
+    "front_arc_degrees": 120,
+    "melee_range_m": 2.5,
+    "default_cone_range_m": 3.5,
+    "max_targets": 6,
+    "taunt_radius_m": 6,
+    "taunt_duration_s": 3,
+    "taunt_threat_factor": 1.1,
+    "taunt_flat": 1,
+    "second_wind_pct_max_hp_per_tick": 0.02,
+    "second_wind_ticks": 6,
+    "second_wind_interval_s": 1,
+    "barrier_cap_pct_recipient": 0.25,
+    "reduction_cap": 0.8,
+    "passive_ranks": {
+      "vanguard": [
+        0.35,
+        0.5
+      ],
+      "revenant": [
+        0.2,
+        0.3
+      ],
+      "gravewarden": [
+        0.02,
+        0.03
+      ]
+    },
+    "debt_window_s": 5,
+    "primary_debt_clear_pct_hp": 0.015,
+    "blood_pact": {
+      "radius_m": 6,
+      "transfer_pct": 0.25,
+      "max_hp_cap": 0.1,
+      "duration_s": 4
+    },
+    "shroud_base_pct_hp": 0.08,
+    "max_bells": 3
+  },
+  "rules": [
+    "Power is the damage of a 100% AP strike before enemy defenses. damage_ap is per target, before optional bonus effects. Only primary attacks use attack_interval_s. Other actions use cooldown_s.",
+    "Taunt affects up to six enemies within 6 m. Set threat to 110% of the current leader plus one. Force focus for 3s on ordinary foes. Boss threat still rises, but scripted attacks finish. Damage adds threat per target.",
+    "Skills tagged interrupt stop marked casts from any flex position. Bosses ignore displacement, stuns, knockdowns, roots and slows. Basic melee reaches 2.5 m and cones reach 3.5 m unless specified.",
+    "Apply damage reduction multiplicatively up to 80%, then existing barriers, then split Revenant debt. Due debt bypasses both reduction and barriers. Resolve a lethal save last. Each pending hit keeps its own due time.",
+    "Death Grip activates Blood Pact. While an ally is within range, transfer one quarter of the damage they would lose after mitigation and barriers into the Revenant’s debt. Cap all transfers across both allies at 10% of Revenant maximum HP per cast. Each transfer uses the usual debt timer. A hit transfers only once. Delayed damage cannot transfer again.",
+    "Barrier size uses recipient maximum HP. Keep the stronger remaining barrier, cap at 25%. No stacking or extension from weaker shields. Area hits and damage over time cannot double-trigger a primary effect.",
+    "Stand Fast counts frontal direct hits, one per 0.5s. Reset on four seconds without a qualifying hit before priming. A primed charge lasts five seconds. Reset counters on leaving combat. Debt persists until cleared or due.",
+    "Second Wind healing in combat is a proposed exception to the older healer and potion rule. At full health, any excess healing is lost. Each evolved slot 6 includes this heal once. No class requires a death, kill or corruption to function.",
+    "For automated parties, locate skills by their role. Interrupt marked casts if equipped, taunt when a foe turns to an ally, guard if available before a heavy hit and use recovery below 40% HP. Do not interrupt a windup already being countered."
+  ],
+  "loadout": {
+    "model": "C",
+    "mode": "partially customizable",
+    "starts_at_level": 15,
+    "rule": "One primary, one required signature with taunt, three distinct flex skills from this path in any order, one ultimate. Second Wind fills position 6 before level 30.",
+    "flex_slots": [
+      3,
+      4,
+      5
+    ],
+    "roles_in_flex": [
+      "interrupt",
+      "area",
+      "guard"
+    ],
+    "allow_repeated_roles": true,
+    "allow_duplicate_skills": false,
+    "validation": "Warn about missing guard or interrupt without blocking the build. Flag any inactive mastery whose required action is absent. Choose a compatible mastery or restore the missing action.",
+    "starter": "Guardian training uses the six original actions as they unlock before level 15.",
+    "counting": "Changing button order does not create a new build. Counts exclude passives, mastery choices and hypothetical follow-ups.",
+    "loadouts_per_path_by_level": {
+      "15": 1,
+      "18": 2,
+      "22": 8,
+      "26": 20,
+      "30": 20,
+      "40": 20
+    },
+    "draft_chain": "An optional chain uses its opener’s button while available. Reserve no extra slot. Keep cooldowns on the opener."
+  },
+  "benchmarks": {
+    "scope": "Arithmetic checks at level 30, not gameplay measurements.",
+    "reference_order": [
+      "Guardian",
+      "Vanguard",
+      "Revenant",
+      "Gravewarden"
+    ],
+    "baseline": [
+      {
+        "hp": 1000,
+        "ap": 100,
+        "flat_dr_pct": 20,
+        "speed_mps": 4,
+        "dps": 100.0,
+        "threat_s": 300.0,
+        "ehp": 1250,
+        "raw_400_hit": 320.0
+      },
+      {
+        "hp": 1100,
+        "ap": 100,
+        "flat_dr_pct": 28,
+        "speed_mps": 3.8,
+        "dps": 100.0,
+        "threat_s": 300.0,
+        "ehp": 1528,
+        "raw_400_hit": 288.0
+      },
+      {
+        "hp": 1000,
+        "ap": 100,
+        "flat_dr_pct": 18,
+        "speed_mps": 4.2,
+        "dps": 110.0,
+        "threat_s": 300.3,
+        "ehp": 1220,
+        "raw_400_hit": 328.0
+      },
+      {
+        "hp": 1150,
+        "ap": 100,
+        "flat_dr_pct": 22,
+        "speed_mps": 3.5,
+        "dps": 95.0,
+        "threat_s": 300.2,
+        "ehp": 1474,
+        "raw_400_hit": 312.0
+      }
+    ],
+    "repeat_hit_rule": "Ten frontal raw hits of 100 each at times 0s to 9s. Default primary first lands after a full interval and repeats until just before 10s. No cooldowns except in the Shroud variant, which spends three bells at 3.6s. Count all remaining debt when due.",
+    "repeat_hit_runs": {
+      "Vanguard": {
+        "hp_lost": 648.0,
+        "hp_left": 452.0,
+        "percent_left": 41.1,
+        "primary_hits": 11,
+        "debt_canceled": 0,
+        "absorbed": 0,
+        "bells_held": 0
+      },
+      "Revenant": {
+        "hp_lost": 685.0,
+        "hp_left": 315.0,
+        "percent_left": 31.5,
+        "primary_hits": 9,
+        "debt_canceled": 135.0,
+        "absorbed": 0,
+        "bells_held": 0
+      },
+      "Gravewarden": {
+        "hp_lost": 780.0,
+        "hp_left": 370.0,
+        "percent_left": 32.2,
+        "primary_hits": 8,
+        "debt_canceled": 0,
+        "absorbed": 0,
+        "bells_held": 3
+      },
+      "Revenant out of reach": {
+        "hp_lost": 820.0,
+        "hp_left": 180.0,
+        "percent_left": 18.0,
+        "primary_hits": 0,
+        "debt_canceled": 0,
+        "absorbed": 0,
+        "bells_held": 0
+      },
+      "Gravewarden using Shroud": {
+        "hp_lost": 584.5,
+        "hp_left": 565.5,
+        "percent_left": 49.2,
+        "primary_hits": 8,
+        "debt_canceled": 0,
+        "absorbed": 195.5,
+        "bells_held": 3
+      }
+    },
+    "blood_pact_example": {
+      "nearby_allies": 2,
+      "damage_each_after_mitigation": 200,
+      "damage_saved_per_ally": 50.0,
+      "initial_debt": 0,
+      "transferred_debt": 100.0,
+      "primary_hits": 3,
+      "debt_cleared": 45.0,
+      "hp_due": 55.0
+    }
+  },
+  "schema_version": 1,
+  "legacy_skill_ids": {
+    "gravewarden_executioner’s_hammer": "gravewarden_executioners_hammer",
+    "gravewarden_pallbearer’s_hook": "gravewarden_pallbearers_hook"
+  },
+  "progression_scope": "Normal PvE. The level range in this draft ends at 40. Numbers are tuning proposals."
+}
