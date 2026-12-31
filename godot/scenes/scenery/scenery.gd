@@ -97,12 +97,15 @@ static func _at(o: Dictionary) -> Vector2:
 	return Vector2(o.x, o.y)
 
 
-## The roads of a map: the main one, and another off it if there is one. That to the goblin town goes on past its ends.
+## The roads of a map: the main one, another off it if there is one (else none), and after them a footpath if there is one.
+## That to the goblin town goes on past its ends.
 static func ways(m: Dictionary) -> Array[Array]:
 	var out: Array[Array] = [m.road, []]
 	if m.has("blocks"):
 		out[0] = [{x = m.entrance.x, y = m.h + 400.0}] + m.road + [{x = m.exit.x, y = -400.0}]
 		out[1] = m.eastRoad
+	if m.get("sideRoad"):  # (a footpath off the road: the ground paints it narrow and without stones)
+		out.append(m.sideRoad)
 	return out
 
 

@@ -41,6 +41,7 @@ var _quick := 1.0  # how fast its clip goes
 var _prayer: Variant = null
 var _owed := 0.0
 var _dim := 0.0
+var _hue := Vector3.ONE  # the colour of a monster with a name of its own, laid over it
 var _still := false
 var _down := false  # fallen, as far as anybody can see (Fx.down())
 var _dead_for := 0.0  # seconds since it fell
@@ -82,6 +83,8 @@ func _init(of: BattleView, who: Dictionary, mon: bool) -> void:
 	add_child(_lean)
 	if mon:
 		_monster()
+		if _hue != Vector3.ONE:
+			_darken(0)
 	else:
 		_champion()
 
@@ -115,7 +118,12 @@ func _monster() -> void:
 	look = Fray.look_of(o)
 	var kind := Fray.kind_of(o)
 	var boss: bool = o.get("boss") != null and Fray.yes(o.boss)
-	_size = 1.5 if boss else 1.0
+	var own_look := Fray.named_look(o)  # (one with a name of its own stands larger than its kind, in its own colour)
+	var named := Fray.named(o) != ""
+	_size = 1.5 if boss else float(own_look[0])
+	if named:
+		var c := Color(str(own_look[1])).srgb_to_linear() * 1.25
+		_hue = Vector3(c.r, c.g, c.b)
 	if look.get("wolf"):
 		var own := kind if kind.has("shape") else Fray.family_of(o)
 		var shape: String = own["chief" if boss else "shape"]
@@ -131,7 +139,7 @@ func _monster() -> void:
 		_figure.mixed = 0.12
 		_lean.add_child(_figure)
 		var arms := OwnArms.of(_pack).filter(func(a: Dictionary) -> bool: return a.horn == null)
-		_figure.setup_own(_pack, Models.rigs()[_pack], float(look.get("tall", CHAMPION)) / CHAMPION, arms, not boss)
+		_figure.setup_own(_pack, Models.rigs()[_pack], float(look.get("tall", CHAMPION)) / CHAMPION * (1.0 if boss else _size), arms, not boss and not named)
 		for a in OwnArms.of(_pack).filter(func(a: Dictionary) -> bool: return a.horn != null):
 			var paint := Paint.make({picture = a.picture, open = true, glow = Vector3.ONE * 1e-6})
 			var hand := _figure.in_hand(a.hand)
@@ -474,9 +482,9 @@ func _darken(to: float) -> void:
 	_dim = to
 	var k := 1 - (0.75 if _beast else 0.55) * to
 	if _beast:
-		_beast.paint.set_shader_parameter("over", Vector4(k, k, k, 1))
+		_beast.paint.set_shader_parameter("over", Vector4(k * _hue.x, k * _hue.y, k * _hue.z, 1))
 	else:
-		_figure.tint(Vector4(k, k, k, 1))
+		_figure.tint(Vector4(k * _hue.x, k * _hue.y, k * _hue.z, 1))
 
 
 # Where a champion looks once they have stood a while with nothing to do: at the leader, ahead, or a little to

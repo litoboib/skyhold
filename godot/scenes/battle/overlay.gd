@@ -283,7 +283,7 @@ func _monster(x: Pen, g: Dictionary, crowd: bool, last: Array[Array]) -> void:
 	var look := Fray.look_of(g)
 	var tall := 1.7 if String(look.get("body", "")).begins_with("q-") else 3.4
 	var boss := Fray.yes(g.get("boss"))
-	var h: float = (0.9 if look.get("wolf") else float(look.get("s", 1)) * tall) * (1.5 if boss else 1.0) + (0.45 if g.get("mini") else 0.2)
+	var h: float = (0.9 if look.get("wolf") else float(look.get("s", 1)) * tall) * (1.5 if boss else float(Fray.named_look(g)[0])) + (0.45 if g.get("mini") else 0.2)
 	var p := _battle.screen(g.x, h, g.y)
 	shown.append({o = g, unit = false, p = p, foot = _battle.screen(g.x, 0, g.y)})
 	if not get_viewport().get_visible_rect().grow(120).has_point(p):
@@ -299,6 +299,13 @@ func _monster(x: Pen, g: Dictionary, crowd: bool, last: Array[Array]) -> void:
 	else:
 		TrickMarks.over(x, g, p, keg)
 	x.alpha = 0.5 if crowd and not now and not is_same(g, Fray.after()) else 1.0
+	var own := Fray.named(g)
+	if own and not g.get("dead"):  # (a name of its own, over its head: the rules hand it over as it is to be read)
+		# (Just over its head; over its bar once it is hurt.)
+		var it := _battle.fighters.body(g)
+		var crown := it.head() if it else Vector3.INF
+		var over := p if hurt or crown == Vector3.INF else _battle.screen(crown.x / Fray.S, crown.y + 0.3, crown.z / Fray.S)
+		x.words(own, over.x, over.y - 9, _font, 12 * Fray.writing, Pen.hue("#ffe2a0"), 3, Pen.hue("#1a1208"))
 	if g.get("denSleeper"):  # (asleep until somebody comes near: field.road.sleep in js/text.js)
 		x.words("Zzz", p.x, p.y - 5, _font, 14 * Fray.writing, Pen.hue("#c7eaff"), 3, Pen.hue("#101520"))
 	if hurt and not boss:

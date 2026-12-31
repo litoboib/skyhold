@@ -1,7 +1,8 @@
 # The way through the two areas of the road as the player sees it: a picture every so often along it, and one before each
 # goblin group; walk.json says where things stand in each picture (in dots of it). For the layout review; changes nothing.
 #   xvfb-run -a -s "-screen 0 1000x700x24" godot --path godot -s ../tools/godot-check/design/walk.gd
-#     --resolution 844x390 --audio-driver Dummy --fixed-fps 60 -- size=844x390 shots=<folder> [area=1]
+#     --resolution 844x390 --audio-driver Dummy --fixed-fps 60 -- size=844x390 shots=<folder> [area=1] [way=J24,G22,E20]
+#   way: only along these squares, in place of the area's roads
 extends "../scenes/road.gd"
 
 const WAYS := [
@@ -17,7 +18,7 @@ func look(name: String) -> void:
 	g.stage.visible = false
 	var said := {}
 	var n := 0
-	for way: String in WAYS[int(R.road.i)]:
+	for way: String in [asked.way.replace(",", " ")] if asked.has("way") else WAYS[int(R.road.i)]:
 		var p := PackedVector2Array()
 		for at: String in way.split(" "):
 			p.append(Vector2((at.unicode_at(0) - 65) * 100 + 50, int(at.substr(1)) * 100 - 50))
