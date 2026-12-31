@@ -120,13 +120,18 @@ module.exports = Object.fromEntries(
           'the button says who',
         );
         eq(await clashes(page), [], 'names clear of each other and the controls');
+        // (The greeting names the time of day, which may turn between the tap and the look at the box:
+        // theirs is the one of before or of after, no other.)
+        const greeting = () => page.evaluate(() => hello(men[0].c, TW.you.c));
+        const before = await greeting();
         await button.tap();
         await talking(page);
-        const said = await page.evaluate(() => {
-          const el = byId('tpan');
+        const said = await page.evaluate(was => {
+          const el = byId('tpan'),
+            roll = qs(el, '.tk-roll').textContent;
           return {
             name: qs(el, '#tkname').textContent.startsWith(men[0].c.name),
-            words: qs(el, '.tk-roll').textContent.includes(hello(men[0].c, TW.you.c)),
+            words: roll.includes(was) || roll.includes(hello(men[0].c, TW.you.c)),
             label: qs(el, '.tk-box').getAttribute('aria-labelledby'),
             live: el.getAttribute('aria-live'),
             acts: [...el.querySelectorAll('.tk-acts button')].map(b => b.dataset.ta),
@@ -136,7 +141,7 @@ module.exports = Object.fromEntries(
                 ?.checkVisibility({ visibilityProperty: true }),
             ),
           };
-        });
+        }, before);
         eq(
           said,
           {
