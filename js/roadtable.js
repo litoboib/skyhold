@@ -125,6 +125,35 @@ export const ROAD_LAYOUTS = {
       ['supply', 'F4', 2],
       ['farm', 'S21', 3],
     ],
+    // The bank path (docs/proposals/FIRST_ZONE.md, step 1): a loop that leaves the road after the farm track and
+    // joins it again before the bridge. What stands on it comes after the road's own (bands 4 and up), so the
+    // road is as it was.
+    side: {
+      name: 'bank',
+      road: 'L18 I19 F18 D15 C13 F13 H12',
+      width: 200,
+      groups: [
+        // (a) The scarecrow that moves, with two lying in the crop.
+        [
+          ['goblin', 'H19', { role: 'scarecrow' }],
+          ['goblin', 'H20', 'sleep'],
+          ['goblin_archer', 'G20', 'sleep'],
+        ],
+        // Sackfingers, at the hayricks. Hurt, he runs to band 6.
+        [['kobold', 'E17', { named: 'sackfingers' }]],
+        // (b) The tipped harvest cart, and those who empty it.
+        [
+          ['goblin', 'E13'],
+          ['goblin_archer', 'E14'],
+        ],
+        // (c) The lookout on the bank. His horn readies band 2, at the bridge.
+        [['goblin_archer', 'B13', { role: 'lookout' }]],
+      ],
+      names: ['crop', 'hayricks', 'cart', 'lookout'],
+      finds: [['harvestCart', 'D12', 6]],
+      flee: { named: 'sackfingers', to: 6 },
+      horn: { readies: 2 },
+    },
   },
   briarhook: {
     entrance: 'J30',
@@ -144,14 +173,15 @@ export const ROAD_LAYOUTS = {
       ['thicket', 'A9', 'E9'],
       ['thicket', 'P9', 'T9'],
       ['thicket', 'A10', 'D10'],
-      ['thicket', 'J10', 'L10'],
+      ['thicket', 'K10', 'L10'],
       ['thicket', 'Q10', 'T10'],
       ['thicket', 'A11', 'C17'],
-      ['thicket', 'I11', 'L11'],
+      ['thicket', 'I11', 'I11'],
+      ['thicket', 'K11', 'L11'],
       ['thicket', 'R11', 'T11'],
       ['thicket', 'S12', 'T12'],
       ['thicket', 'T13', 'T15'],
-      ['thicket', 'J16', 'L16'],
+      ['thicket', 'K16', 'L16'],
       ['thicket', 'S16', 'T16'],
       ['thicket', 'K17', 'L17'],
       ['thicket', 'P17', 'T18'],
@@ -164,7 +194,8 @@ export const ROAD_LAYOUTS = {
       ['thicket', 'A26', 'H30'],
       ['thicket', 'L26', 'T30'],
       ['cart', 'D17', 'E17'],
-      ['rocks', 'I12', 'L15'],
+      ['rocks', 'I12', 'I15'],
+      ['rocks', 'L12', 'L15'],
       ['ruined', 'R13', 'S14'],
       ['tent', 'R15', 'S15'],
       ['campfire', 'R16', 'R16'],
@@ -204,6 +235,39 @@ export const ROAD_LAYOUTS = {
       ['denGoods', 'Q16', 2],
       ['watchSupply', 'H2', 3],
     ],
+    // The Briar Walk (FIRST_ZONE.md, step 1): a third way, between the west trail and the den track, past the
+    // hollow oak. It comes out where the other two do. (Squares J10, J11, J16 and J12 to K15 were thicket and rock.)
+    side: {
+      name: 'briar',
+      road: 'J20 J17 J14 J11 J9 J7',
+      width: 100,
+      groups: [
+        // Mother Bramble, in the hollow oak, with two guards.
+        [
+          ['goblin_shaman', 'K15', { named: 'bramble' }],
+          ['goblin', 'J15'],
+          ['goblin', 'K14'],
+        ],
+        // (f) The thorn arch: these drop from the trees once its snare has somebody.
+        [
+          ['goblin', 'J9', { role: 'drop' }],
+          ['goblin', 'J11', { role: 'drop' }],
+          ['goblin_archer', 'J8', { role: 'drop' }],
+        ],
+      ],
+      names: ['oak', 'arch'],
+      finds: [],
+      arch: { at: 'J10', drops: 5 },
+      // (e) The warning line stands across both of today's trails, a little past the fork: whoever crosses it
+      // finds band 3, at the way out, as it is today. Who comes by the Briar Walk finds them off their guard.
+      line: {
+        zones: [
+          ['G16', 'H17'],
+          ['M18', 'N19'],
+        ],
+        readies: 3,
+      },
+    },
   },
   test: {
     rows: [
@@ -240,6 +304,32 @@ export const ROAD_LAYOUTS = {
     ],
     packs: { a: ['goblin', 'goblin_archer'] },
   },
+};
+// The named monsters of the side paths: today's kinds, larger. What each is times its kind is set so that it is
+// about what a hobgoblin is in its area (1.4 of a goblin's health, 1.15 of its blow) and no more: Sackfingers has
+// the kobold's snare and its speed, so less of a blow; Mother Bramble shoots from afar and chants, so the same.
+// Their names are in js/text.js ('field.road.named.' + the key) and nowhere else.
+// (All of it proposed: the owner may change any.)
+export const ROAD_NAMED = {
+  sackfingers: { hp: 1.4 / 0.6, atk: 1 / 0.7, size: 1.3 },
+  bramble: { hp: 1.4 / 0.75, atk: 1, size: 1.25, chant: 2 }, // chant: how many times as long her chant's fury lasts
+};
+// The small events of the side paths. Distances in steps, times in seconds.
+export const ROAD_SIDE = {
+  // The goblin that stands as a scarecrow springs at whoever comes within `near`. Nobody having struck it or been
+  // told to attack it, its first blow is `blow` times a plain one.
+  scarecrow: { near: 46, blow: 2 },
+  // Hurt to under `below` of his health, Sackfingers runs to his friends, `haste` times as fast; within `reach` of
+  // one of them they are all up.
+  flee: { below: 0.4, haste: 1.1, reach: 50 },
+  // The lookout sees `sight` times as far as a goblin does. His horn takes `time`.
+  horn: { sight: 1.6, time: 4 },
+  // A band on its guard (the horn was blown) notices the party from `ready` times the usual distance. One off its
+  // guard (nobody crossed the warning line) stands dazed for `unready` seconds when it notices them.
+  ready: 1.5,
+  unready: 2.5,
+  // The thorn arch holds whoever steps within `r` of it for `hold`.
+  arch: { r: 26, hold: 2 },
 };
 // Gate bearings match SB.streets. Consecutive entries connect. The last circle
 // stands at the exit from the final stretch, immediately before level one.

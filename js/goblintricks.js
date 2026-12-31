@@ -19,6 +19,7 @@ import { byHand, teach } from './raidcasts.js';
 import { dClear, dWalk } from './delvewalk.js';
 import { trollStep } from './troll.js';
 import { chiefStep } from './warchief.js';
+import { sideTrick } from './roadside.js';
 
 // Distances are in level units, times in seconds, angles in radians.
 export const TRICK = {
@@ -49,6 +50,7 @@ const late = () => R.t + TRICK.late[0] + rand() * TRICK.late[1];
 /** Monster g's turn when it is up to one of these tricks; false: it fights as usual. */
 export function ownTrick(g, dt, dazed) {
   const trick = kindOf(g).trick;
+  if ((g.named || g.role) && sideTrick(g, dt, dazed)) return true;
   if (trick === 'shield') guard(g, dt, dazed);
   else if (trick === 'snare') return kobold(g, dt, dazed);
   else if (trick === 'aim') return archer(g, dazed);
@@ -184,13 +186,17 @@ function snap(s) {
   if (R.t < s.arm) return false;
   const u = raidAlive().find(u => !u.dash && rdist(u, s) < s.r);
   if (!u) return false;
-  u.held = R.t + TRICK.snare.hold;
+  hold(u, s, TRICK.snare.hold);
+  return true;
+}
+/** A snare at s shuts on champion u, for so many seconds. (The thorn arch is one too: js/roadside.js.) */
+export function hold(u, s, secs) {
+  u.held = R.t + secs;
   u.calm = 0;
   u.tag = t('raid.held.tag');
-  u.tagT = TRICK.snare.hold;
+  u.tagT = secs;
   R.fx.push({ k: 'ring', x: s.x, y: s.y, r: s.r, t: 0.4, col: '#ffb060' });
   if (!R.auto) emit('sound', 'snap');
-  return true;
 }
 /** Whether champion u stands caught in a snare. They can strike and cast, not walk; a dash tears
  * them loose. */

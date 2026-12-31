@@ -3,6 +3,7 @@
 // They keep to the road (half of them by the side track), rest after each fight and leave the finds be.
 // Usage: npm run road                      four parties, 40 trips each (about a minute)
 //        npm run road -- 100 1:Mage:careless 3:Archer:person     so many trips each; stars:third champion:player
+//        npm run road -- 1:Mage:careless:side      the same party by the side paths (js/roadside.js)
 //        npm run road -- town              the goblin town at the end of it too (much slower)
 //        npm run road -- foes='[{"hp":1,"atk":1},{"hp":1,"atk":1}]'    other strengths, for this run only
 // The dice are seeded. With 40 trips a share near one half can be off by 15 in 100 through luck alone, with 100 by 10.
@@ -16,11 +17,21 @@ const args = process.argv.slice(2),
   asked = args.filter(a => /^\d:/.test(a)),
   rows = asked.length
     ? asked
-    : ['1:Assassin:person', '1:Assassin:careless', '1:Mage:careless', '3:Assassin:careless'];
+    : [
+        '1:Assassin:person',
+        '1:Assassin:careless',
+        '1:Mage:careless',
+        '3:Assassin:careless',
+        // By the side paths (the bank path, the Briar Walk): rows of their own.
+        '1:Assassin:person:side',
+        '1:Assassin:careless:side',
+        '1:Mage:careless:side',
+        '3:Assassin:careless:side',
+      ];
 
 /* global balancePerson -- put into the game by person() */
 /** One trip, in the game. */
-const trip = ([who, east, toTheEnd]) => {
+const trip = ([who, east, toTheEnd, side]) => {
   delete S.road;
   delete S.opening;
   RUN.busy = false;
@@ -34,7 +45,7 @@ const trip = ([who, east, toTheEnd]) => {
     if (R.road) {
       if (R.dest) return;
       if (roadNear(R.map.exit)) roadTravel(false);
-      else roadWalk(false, east);
+      else roadWalk(false, east, side);
       return;
     }
     const camp = R.map.camps.find(k => !k.freed && !k.side),
@@ -75,7 +86,7 @@ const trip = ([who, east, toTheEnd]) => {
 };
 
 async function play(row) {
-  const [star, third, who] = row.split(':'),
+  const [star, third, who, way] = row.split(':'),
     game = await openGame({
       seed: 'road' + row,
       init: () => {
@@ -89,7 +100,7 @@ async function play(row) {
     if (foes) await game.evaluate(f => void (ROADS.goblins.foes = f), JSON.parse(foes));
     for (let i = 0; i < count; i++) {
       await game.evaluate(party, [1, +star, ...third.split('+')]);
-      trips.push(await game.evaluate(trip, [who, i % 2 === 1, town]));
+      trips.push(await game.evaluate(trip, [who, i % 2 === 1, town, way === 'side']));
     }
   } finally {
     await game.close();

@@ -34,6 +34,7 @@ import { raidHurtGob } from './raidhits.js';
 import { raidMoveTo, raidNearestGob, raidWake } from './raidmove.js';
 import { championStep, refreshEnemies } from './raidchampions.js';
 import { monsterStep } from './raidmonsters.js';
+import { noticesFrom, standsStill } from './roadside.js';
 
 export function raidAlive() {
   return R.units.filter(u => !u.dead);
@@ -134,12 +135,13 @@ function wakeStep(alive) {
       !g.dead &&
       !g.aggro &&
       !g.denSleeper &&
+      !standsStill(g) &&
       (!R.mist || !g.returning) &&
       R.t >= g.spawnAt &&
       alive.some(
         u =>
-          Math.abs(u.x - g.x) < RAID.aggroR && // (most of the map is further off than this alone)
-          rdist(u, g) < RAID.aggroR &&
+          Math.abs(u.x - g.x) < noticesFrom(g) && // (most of the map is further off than this alone)
+          rdist(u, g) < noticesFrom(g) &&
           dClear(u, g) &&
           guards(R, g, u),
       )

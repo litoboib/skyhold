@@ -41,12 +41,13 @@ function chart() {
   d.id = 'roadChart';
   d.setAttribute('aria-labelledby', 'roadTitle');
   const ready = roadReady(),
-    fork = !atGate && R.map.fork;
+    fork = !atGate && R.map.fork,
+    side = !atGate && R.map.zone?.name;
   d.innerHTML = `<header><span>${t('sbm.gate.' + trail.gate)}</span><h2 id="roadTitle">${t('field.road.path')}</h2><button data-do="close" aria-label="${t('field.road.close')}">×</button></header>
  <section><svg class="roadLine" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><path d="M167 61 C300 61 370 39 500 39 S700 61 833 61"/></svg>
  ${trail.points.map((_, i) => point(i, here, atGate)).join('')}</section>
- <footer><span>${t(fork ? 'field.road.fork' : atGate && !ready ? 'field.road.need' : atGate && S.road?.circles.length ? 'field.road.jump' : 'field.road.guide')}</span>
- ${atGate ? `<button data-do="go" ${ready ? '' : 'disabled'}>${t('field.road.set')}</button>` : `<button data-do="circle">${t('field.road.walk')}</button><button data-do="exit">${t(fork ? 'field.road.west' : 'field.road.exit')}</button>${fork ? `<button data-do="east">${t('field.road.east')}</button>` : ''}`}</footer>`;
+ <footer><span>${t(side ? 'field.road.sideHint.' + side : fork ? 'field.road.fork' : atGate && !ready ? 'field.road.need' : atGate && S.road?.circles.length ? 'field.road.jump' : 'field.road.guide')}</span>
+ ${atGate ? `<button data-do="go" ${ready ? '' : 'disabled'}>${t('field.road.set')}</button>` : `<button data-do="circle">${t('field.road.walk')}</button><button data-do="exit">${t(fork ? 'field.road.west' : 'field.road.exit')}</button>${fork ? `<button data-do="east">${t('field.road.east')}</button>` : ''}${side ? `<button data-do="side">${t('field.road.side.' + side)}</button>` : ''}`}</footer>`;
   document.body.append(d);
   d.onclose = () => d.remove();
   d.onclick = e => {
@@ -57,7 +58,7 @@ function chart() {
     if (b.dataset.do === 'close') return;
     if (atGate) roadSetOut(Number(b.dataset.stop ?? -1));
     else if (R?.road && !R.over) {
-      roadWalk(b.dataset.do === 'circle', b.dataset.do === 'east');
+      roadWalk(b.dataset.do === 'circle', b.dataset.do === 'east', b.dataset.do === 'side');
     }
   };
   d.showModal();

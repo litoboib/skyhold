@@ -30,10 +30,13 @@ module.exports = {
         [m.entrance, m.circle, m.exit].map(key).join() !== 'J30,J29,J1'
       )
         return 'travel';
+      // (Two walls more than before the Briar Walk cut a way through the middle; its own six monsters are
+      // tests/rules/roadside.test.js's to judge.)
+      const own = R.gobs.filter(g => !m.camps[g.camp].side);
       if (
-        m.blocks.length !== 34 ||
-        R.gobs.length !== 18 ||
-        R.gobs.some(
+        m.blocks.length !== 36 ||
+        own.length !== 18 ||
+        own.some(
           (g, i) =>
             key(g) !== tab.groups.flat()[i][1] ||
             g.k !== tab.groups.flat()[i][0] ||

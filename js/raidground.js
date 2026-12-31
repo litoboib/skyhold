@@ -442,7 +442,7 @@ function furrows(x, m, vis, baked) {
       x.fill();
     }
     x.lineCap = x.lineJoin = 'round';
-    for (const line of [m.road, m.eastRoad]) {
+    for (const line of [m.road, m.eastRoad, ...(m.sideRoad ? [m.sideRoad] : [])]) {
       const path = new Path2D();
       for (const p of line) path.lineTo(p.x, p.y);
       for (const [width, c] of m.daylight
