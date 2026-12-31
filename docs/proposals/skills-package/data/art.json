@@ -1,0 +1,52 @@
+{
+  "sizes_px": [
+    32,
+    48,
+    64,
+    128,
+    256,
+    512
+  ],
+  "icons": {
+    "guardian_basic_attack": "assets/icons/guardian_basic_attack/{size}.png",
+    "guardian_taunt": "assets/icons/guardian_taunt/{size}.png",
+    "guardian_shield_bash": "assets/icons/guardian_shield_bash/{size}.png",
+    "guardian_sweeping_slash": "assets/icons/guardian_sweeping_slash/{size}.png",
+    "guardian_shield_wall": "assets/icons/guardian_shield_wall/{size}.png",
+    "guardian_second_wind": "assets/icons/guardian_second_wind/{size}.png"
+  },
+  "specialization_placeholders": {
+    "vanguard_shielded_strike": "guardian_basic_attack",
+    "vanguard_commanding_roar": "guardian_taunt",
+    "vanguard_crushing_bash": "guardian_shield_bash",
+    "vanguard_whirlwind_slash": "guardian_sweeping_slash",
+    "vanguard_iron_fortress": "guardian_shield_wall",
+    "vanguard_unbreakable": "guardian_second_wind",
+    "vanguard_sentry_cut": "guardian_basic_attack",
+    "vanguard_shield_rush": "guardian_shield_bash",
+    "vanguard_hold_the_line": "guardian_sweeping_slash",
+    "revenant_runeblade_strike": "guardian_basic_attack",
+    "revenant_death_grip": "guardian_taunt",
+    "revenant_blood_strike": "guardian_shield_bash",
+    "revenant_soul_cleave": "guardian_sweeping_slash",
+    "revenant_bone_armor": "guardian_shield_wall",
+    "revenant_refuse_death": "guardian_second_wind",
+    "revenant_quick_draw": "guardian_basic_attack",
+    "revenant_grave_step": "guardian_shield_bash",
+    "revenant_reaping_wheel": "guardian_sweeping_slash",
+    "gravewarden_executioners_hammer": "guardian_basic_attack",
+    "gravewarden_funeral_bell": "guardian_taunt",
+    "gravewarden_coffin_slam": "guardian_shield_bash",
+    "gravewarden_soul_harvest": "guardian_sweeping_slash",
+    "gravewarden_burial_shroud": "guardian_shield_wall",
+    "gravewarden_open_the_coffin": "guardian_second_wind",
+    "gravewarden_knell": "guardian_basic_attack",
+    "gravewarden_pallbearers_hook": "guardian_shield_bash",
+    "gravewarden_grave_circle": "guardian_sweeping_slash"
+  },
+  "scene_art": {
+    "vanguard-portrait": "assets/scene/vanguard-portrait.webp",
+    "three-paths": "assets/scene/three-paths.webp",
+    "mistbound-homecoming": "assets/scene/mistbound-homecoming.webp"
+  }
+}

@@ -1,0 +1,384 @@
+/* A Guardian's Skills panel (js/pathview.js): over the whole screen of a phone held sideways, the six
+   places always at the foot, only the skills and the words between scrolling. */
+#pathdlg {
+  --mute: var(--slab-mute);
+  box-sizing: border-box;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: max(6px, var(--st)) max(10px, var(--sr)) max(4px, var(--sb)) max(10px, var(--sl));
+  border: 0;
+  background: var(--slab);
+  color: var(--slab-ink);
+  font:
+    calc(13.5px * var(--ts, 1)) / 1.35 'Nunito Sans',
+    system-ui,
+    sans-serif;
+}
+#pathdlg[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  gap: 5px;
+}
+#pathdlg :is(p, h3, ol) {
+  margin: 0;
+}
+#pathdlg button {
+  min-height: 44px;
+  border: 1px solid var(--btn-edge);
+  border-radius: var(--r);
+  background: var(--btn);
+  box-shadow: var(--btn-in);
+  color: var(--btn-ink);
+  font:
+    600 calc(13.5px * var(--ts, 1)) / 1.2 'Nunito Sans',
+    system-ui,
+    sans-serif;
+  cursor: pointer;
+}
+#pathdlg button.cta {
+  width: 100%;
+  margin: 0;
+  border-color: var(--go-edge);
+  background: var(--go);
+  box-shadow: var(--go-in);
+  color: var(--go-ink);
+}
+#pathdlg button.cta:disabled {
+  border-color: var(--off-edge);
+  background: var(--off);
+  box-shadow: none;
+  color: var(--off-ink);
+}
+#pathdlg header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#pathdlg header > b {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--title);
+  font:
+    400 calc(17px * var(--ts, 1)) / 1.1 'MedievalSharp',
+    Georgia,
+    serif;
+  text-overflow: ellipsis;
+}
+#pathdlg header small {
+  display: block;
+  color: var(--slab-mute);
+  font:
+    600 calc(11.5px * var(--ts, 1)) / 1.2 'Nunito Sans',
+    system-ui,
+    sans-serif;
+}
+#pathdlg nav {
+  display: flex;
+  gap: 5px;
+}
+#pathdlg header button {
+  padding: 4px 11px;
+}
+#pathdlg :is([aria-selected='true'], [aria-pressed='true']) {
+  border-color: var(--on-edge);
+  background: var(--on);
+  box-shadow: var(--on-in);
+  color: var(--on-ink);
+}
+#pathdlg h3 {
+  color: var(--title);
+  font:
+    400 calc(17px * var(--ts, 1)) / 1.2 'MedievalSharp',
+    Georgia,
+    serif;
+}
+#pathdlg section {
+  box-sizing: border-box;
+  padding: 7px 10px;
+  border: 1px solid var(--slab-line);
+  border-radius: var(--r);
+  background: #0004;
+}
+#pathdlg section > p {
+  margin-top: 4px;
+}
+.pfacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.pfacts span {
+  padding: 1px 7px;
+  border: 1px solid #3c7f80;
+  border-radius: var(--r);
+  color: #8fe0dc;
+  font-size: calc(12px * var(--ts, 1));
+}
+.psmall {
+  color: var(--slab-mute);
+  font-size: calc(12.5px * var(--ts, 1));
+}
+.pwarn {
+  color: #ffb27a;
+}
+.pmast {
+  padding-left: 7px;
+  border-left: 3px solid var(--trim);
+}
+
+/* ---------- The skills, and the one looked at ---------- */
+.pmain.skills {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  gap: 8px;
+}
+.pmain > * {
+  min-height: 0;
+  max-height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.pgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(max(calc(66px * var(--ts, 1)), 17.5%), 1fr));
+  align-content: start;
+  gap: 5px;
+}
+#pathdlg .pgrid button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 0;
+}
+.pgrid .iart {
+  flex: none;
+  width: 40px;
+  height: 40px;
+}
+/* (The game's own letters, the same width on every phone; a long word breaks rather than leave its card.) */
+.pgrid b {
+  max-width: 100%;
+  font-size: calc(10.5px * var(--ts, 1));
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.pgrid small {
+  color: #ffb27a;
+  font-size: calc(11px * var(--ts, 1));
+}
+.pgrid .shut .iart {
+  opacity: 0.4;
+}
+#pathdlg :is(.pgrid, .pplaces) i {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  min-width: 16px;
+  padding: 1px 0;
+  border: 1px solid var(--trim);
+  background: #14110a;
+  color: var(--num);
+  font:
+    700 11px/1.2 'Nunito Sans',
+    system-ui,
+    sans-serif;
+  text-align: center;
+}
+.pskill {
+  display: flex;
+  flex-direction: column;
+}
+.pdo {
+  position: sticky;
+  bottom: -7px;
+  margin-top: auto;
+  padding: 6px 0;
+  background: #131518;
+}
+.pdo button {
+  width: 100%;
+}
+.phow {
+  padding: 4px 0 6px;
+  color: var(--num);
+  font-weight: 600;
+}
+
+/* ---------- The six places ---------- */
+.pplaces {
+  display: flex;
+  justify-content: center;
+  gap: 7px;
+  padding: 0;
+  list-style: none;
+}
+#pathdlg .pplaces button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  padding: 3px;
+}
+.pplaces .iart {
+  width: 46px;
+  height: 46px;
+}
+#pathdlg .pplaces .sel {
+  border-color: var(--on-edge);
+  box-shadow: inset 0 0 0 2px var(--trim);
+}
+#pathdlg .pplaces .glow {
+  border-color: #6fd0cc;
+}
+#pathdlg .pplaces .here {
+  border-color: #8ff5ee;
+  box-shadow: 0 0 0 2px #46c6bf;
+}
+.pplaces em {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background: #0b2c2de6;
+  color: #a9fff8;
+  font:
+    700 11px/1.35 'Nunito Sans',
+    system-ui,
+    sans-serif;
+}
+#pathdlg .pplaces button:disabled {
+  opacity: 0.55;
+}
+.pnote {
+  min-height: 1.35em;
+  color: var(--num);
+  text-align: center;
+}
+
+/* ---------- The passive and the masteries; the three paths ---------- */
+.ppass {
+  display: grid;
+  grid-template-columns: 1fr 1.5fr;
+  gap: 8px;
+}
+.pmain:is(.passives, .paths) {
+  min-height: 0;
+}
+.pmcard {
+  margin-top: 6px;
+}
+#pathdlg .pmcard button {
+  width: 100%;
+  padding: 6px 10px;
+  text-align: left;
+}
+#pathdlg .pmcard button:disabled {
+  background: var(--off);
+}
+#pathdlg .pmcard button[data-mastery] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 1px 8px;
+}
+.pmcard span {
+  flex: 1 0 100%;
+}
+.pmcard b {
+  color: var(--title);
+}
+.pmcard small {
+  color: #8fe0dc;
+}
+.pmcard span {
+  font-weight: 400;
+}
+.pmcard em {
+  margin-left: auto;
+  color: var(--num);
+}
+.pways {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+#pathdlg .pways section {
+  display: flex;
+  flex-direction: column;
+}
+#pathdlg .pways .pdo {
+  bottom: 0;
+}
+#pathdlg .pways .on {
+  border-color: var(--on-edge);
+}
+.ppics .iart {
+  width: 30px;
+  height: 30px;
+}
+
+/* ---------- With height to spare (an unfolded phone, a tablet) ---------- */
+.pmore,
+.pbeside {
+  display: none;
+}
+@media (min-height: 560px) {
+  #pathdlg[open] {
+    gap: 9px;
+  }
+  .pmain.skills {
+    grid-template-rows: minmax(0, auto) minmax(0, 1fr);
+  }
+  .pgrid {
+    grid-row: 1 / 3;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-rows: minmax(min-content, 1fr);
+    align-content: stretch;
+    gap: 8px;
+  }
+  #pathdlg .pgrid button {
+    justify-content: center;
+    gap: 5px;
+    padding: 8px 4px;
+  }
+  .pgrid .iart {
+    width: 62px;
+    height: 62px;
+  }
+  .pgrid b {
+    font-size: calc(14.5px * var(--ts, 1));
+    letter-spacing: 0;
+  }
+  .pgrid small,
+  .pmore {
+    font-size: calc(12.5px * var(--ts, 1));
+  }
+  .pmore {
+    display: block;
+    color: #8fe0dc;
+    font-weight: 500;
+  }
+  .pbeside {
+    display: block;
+  }
+  #pathdlg .pbeside p + h3 {
+    margin-top: 12px;
+  }
+  #pathdlg .pplaces button {
+    width: 76px;
+    height: 76px;
+  }
+  .pplaces .iart {
+    width: 62px;
+    height: 62px;
+  }
+}

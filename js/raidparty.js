@@ -10,6 +10,9 @@ import { fxOn } from './fx.js';
 import { portrait } from './hero.js';
 import { ICONS } from './icons.js';
 import { R } from './raid.js';
+import { pathSlots } from './guardpath.js';
+import { debtOf } from './pathfight.js';
+import { PATH_SKILLS } from './pathtables.js';
 import { raidHide, raidSay, raidWheelUnit } from './raidcontrol.js';
 import { skillSrc } from './skillart.js';
 import { BUFF_ICON, DPS_SKILLS, HEAL_SKILLS } from './skills.js';
@@ -234,6 +237,21 @@ function unitHud(/** @type {HTMLElement} */ el, /** @type {any} */ u, /** @type 
     const by = bannerBy(u);
     if (by) timed(by.k, by.end - R.t, skillSrc('s:' + by.k));
     if (u.wall > 0) timed(t('raid.tag.shieldWall'), u.wall, ICONS.buffs[BUFF_ICON.wall]);
+    // A Guardian's path: their guards and barrier; and among the ailments, the wounds still to land.
+    for (const p of [u.fort, u.pact, u.firm, u.refuse])
+      if (p) timed(PATH_SKILLS[p.id].n, p.left, skillSrc('p:' + p.id));
+    if (u.bar > 0 && u.barT > 0)
+      good.push({
+        left: u.barT,
+        title: t('raid.barrierLeft', { n: Math.ceil(u.bar), s: Math.ceil(u.barT) }),
+        icon: skillSrc('p:' + u.barBy),
+      });
+    if (debtOf(u) >= 1)
+      bad.push({
+        left: Infinity,
+        title: t('raid.debtLeft', { n: Math.ceil(debtOf(u)) }),
+        icon: skillSrc('p:' + pathSlots(u.c)[0]),
+      });
     if (u.grit > 0) timed(DPS_SKILLS.grit.n, u.grit, skillSrc('d:grit'));
     for (const [n, left, k] of selfHeals(u)) timed(n, left, ICONS.buffs[BUFF_ICON[k]]);
     if (u.bubT > 0)
