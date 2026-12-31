@@ -27,6 +27,7 @@ const Wild := preload("res://rules/town/wildgate.gd")
 
 const VOICES := 2.5  # your champion hears people talk this near
 const SPEED := 4.5  # units a second
+const AHEAD := {ms = 2500, at_once = 6}  # behind the start screen: so long at most for the battles' shaders, so many in a picture
 const FIRST := {far = 60, step = 12}  # where draw_once() looks: metres from the middle, and from look to look
 const START := Vector2(0, 11)  # just south of the fountain
 const REACH := 2.6  # how near a place's front must be for its button to show
@@ -139,9 +140,30 @@ func draw_once() -> void:
 			if town.ground.is_open(x, z):
 				town.follow(x, z, 0)
 				await get_tree().process_frame
+	await _battles_ready()
 	town.zoom = Lens.ZOOM[2]
 	town.look = Vector3(at.x, town.ground.height(at.x, at.y), at.y)
 	show_town(false)
+
+
+# What the battles and rooms are painted with is made ready by the town while it stands still (Beforehand). Whoever
+# walks straight to the portal gave it no such moment, and the first battle stood still for it: so as much of it as
+# AHEAD.ms allow is done here, behind the start screen, several at once. (A phone that kept them from the last time
+# is through in a few pictures.)
+func _battles_ready() -> void:
+	visible = false  # (not drawn meanwhile: Beforehand goes on with every picture then)
+	var more: Array[Node] = []
+	for i: int in AHEAD.at_once - 1:
+		more.append(Beforehand.new(town))
+		town.add_child(more[-1])
+	var to: int = Time.get_ticks_msec() + AHEAD.ms
+	while not Beforehand.done() and Time.get_ticks_msec() < to and not (g.fights.on() or g.rooms.on()):
+		await get_tree().process_frame
+	# (At once, not at the end of this picture: one that went on meanwhile would take a shader along that is never drawn.)
+	for one in more:
+		if is_instance_valid(one) and not one.is_queued_for_deletion():
+			one.free()
+	visible = true
 
 
 ## A battle is on: nothing here is drawn, and the light (which every 3D view shares) is the battle's. Afterwards it

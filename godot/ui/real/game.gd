@@ -17,6 +17,7 @@ const Journal := preload("res://ui/real/journal.gd")
 const Start := preload("res://ui/real/start.gd")
 const Taps := preload("res://ui/real/taps.gd")
 const Streets := preload("res://ui/real/streets.gd")
+const Ahead := preload("res://ui/look/ahead.gd")
 const Fights := preload("res://ui/real/fights.gd")
 const Rooms := preload("res://ui/real/rooms.gd")
 const Sound := preload("res://ui/real/sound.gd")
@@ -92,6 +93,8 @@ var _seen: JavaScriptObject = null  # (a web page's own way to say that it is ou
 
 func _ready() -> void:
 	add_child(stage)
+	# (Behind every page: one of each kind of thing they draw, so that a phone has made them ready.)
+	stage.add_child(Ahead.new())
 	add_child(fights)
 	add_child(rooms)
 	add_child(sound)

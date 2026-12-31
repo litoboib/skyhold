@@ -54,5 +54,6 @@
   "shader_type spatial;\nrender_mode unshaded, fog_disabled, cull_back;\n#define NIGHT\n#define OPEN\n#define JOINED\n#define CASTS\n#include \"res://scenes/paint/thing.gdshaderinc\"",
   "shader_type spatial;\nrender_mode unshaded, fog_disabled, cull_back, depth_draw_never;\n#define SEE_THROUGH\n#define NIGHT\n#define GLOWS\n#define OPEN\n#include \"res://scenes/paint/thing.gdshaderinc\"",
   "res://scenes/battle/snowfall.gdshader",
-  "res://scenes/rooms/edges.gdshader"
+  "res://scenes/rooms/edges.gdshader",
+  "shader_type spatial;\nrender_mode unshaded, fog_disabled, cull_back;\n#define NIGHT\n#define PICTURE\n#define OPEN\n#define CASTS\n#include \"res://scenes/paint/thing.gdshaderinc\""
 ]
