@@ -23,6 +23,7 @@ const Raid := preload("res://rules/battle/raid.gd")
 const RaidFight := preload("res://rules/battle/raidfight.gd")
 const RaidMap := preload("res://rules/battle/raidmap.gd")
 const RoadLand := preload("res://rules/battle/roadland.gd")
+const RoadSide := preload("res://rules/battle/roadside.gd")
 const TripSave := preload("res://rules/battle/tripsave.gd")
 const NEAR := 68.0  # how close the leader must be to a circle or a way out
 const EVERY := 2.0  # seconds of battle between two saves
@@ -154,6 +155,7 @@ static func _start(i: int, from: int, at := "", carry: Array[F.Body] = [], previ
 	if previous:
 		F.R.gear = previous.gear
 		F.R.haul = previous.haul
+	RoadSide.side_start()
 	F.R.msg = road_name(i)
 	State.save()
 
@@ -256,6 +258,7 @@ static func road_travel(home := false) -> bool:
 static func road_step() -> void:
 	var R := F.R
 	var i := int(R.road.i)
+	RoadSide.side_step()
 	if R.units.all(func(u: F.Body) -> bool: return u.dead):
 		var lost := _fallen()
 		R.over = true
@@ -346,12 +349,19 @@ static func find(c: Dictionary) -> void:
 
 # ---------- walking by the map ----------
 ## The leader walks to the circle, or to the way out; east: by the den track, where the road forks. Follows each bend until
-## a fight or another order; only the numbers of the bends still ahead go with the order (R.dest.bends).
-static func road_walk(to_circle: bool, east := false) -> void:
+## a fight or another order; only the numbers of the bends still ahead go with the order (R.dest.bends). side: by the
+## area's side path (roadside.gd).
+static func road_walk(to_circle: bool, east := false, side := false) -> void:
 	var R := F.R
 	if not on_road() or R.over:
 		return
 	var m := R.map
+	if side and not to_circle and m.has("sideRoad"):
+		var by := RoadSide.side_walk(m, R.lead)
+		if by:
+			next_bend(by)
+			return
+		east = false
 	var L := R.lead
 	var target: Dictionary = m.circle if to_circle else m.exit
 	# On the way back stay on the party's side of the ridge.
@@ -375,7 +385,7 @@ static func next_bend(steps: Array) -> void:
 	var R := F.R
 	var m := R.map
 	var i := int(steps.pop_front())
-	var p: Dictionary = m.circle if i == -1 else m.exit if i == -2 else (
+	var p: Dictionary = m.circle if i == -1 else m.exit if i == -2 else m.sideRoad[i - RoadSide.SIDE] if i >= RoadSide.SIDE else (
 		m.road[i] if i < m.road.size() else m.eastRoad[i - m.road.size()]
 	)
 	Delve.delve_tap(p.x, p.y, false, false, true)

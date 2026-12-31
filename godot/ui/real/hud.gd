@@ -481,7 +481,7 @@ static func map() -> Dictionary:
 	var out := {
 		title = title, w = m.w, h = m.h, cols = R.fog.cols, rows = R.fog.rows, seen = bits(R.fog.seen), vis = bits(R.fog.vis),
 		open = bits(m.grid) if m.has("rooms") and m.has("grid") else "", divide = split,
-		roads = [m.get("road"), m.get("eastRoad")].filter(func(x: Variant) -> bool: return Is.yes(x)).map(func(x: Array) -> Array: return x.map(xy)),
+		roads = [m.get("road"), m.get("eastRoad"), m.get("sideRoad")].filter(func(x: Variant) -> bool: return Is.yes(x)).map(func(x: Array) -> Array: return x.map(xy)),
 		trees = m.get("trees", []).slice(0, 400).map(func(o: Dictionary) -> Array: return [o.x, o.y, o.get("s", 1.0)]),
 		houses = (m.get("houses", []) + m.get("solid", [])).map(func(o: Dictionary) -> Array: return [o.x, o.y, o.w, o.h, o.get("rot", 0.0)]),
 		doors = m.get("doors", []).map(func(o: Dictionary) -> Array: return [o.x, o.y, Is.yes(o.get("vert"))]),

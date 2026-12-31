@@ -444,7 +444,7 @@ func asked(what: String, with: Dictionary) -> void:
 		if what in ["close", "phone_back", "walk"]:
 			_shut()
 			if what == "walk" and not g.twice():
-				Road.road_walk(with.circle, with.east)
+				Road.road_walk(with.circle, with.east, with.get("side", false))
 		return
 	if dark and what != "steer":
 		return

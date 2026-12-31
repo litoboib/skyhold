@@ -13,6 +13,7 @@ const ClassSkills := preload("res://rules/battle/classskills.gd")
 const GoblinTricks := preload("res://rules/battle/goblintricks.gd")
 const Dash := preload("res://rules/battle/dash.gd")
 const Pack := preload("res://rules/battle/pack.gd")
+const RoadSide := preload("res://rules/battle/roadside.gd")
 
 
 static func _wake(g: F.Body, woke: Array[F.Body]) -> void:
@@ -22,6 +23,7 @@ static func _wake(g: F.Body, woke: Array[F.Body]) -> void:
 	if R.mist:
 		g.returning = false
 	g.denSleeper = false
+	RoadSide.caught_out(g)
 	g.aggro = true
 	R.noisy = true
 	woke.append(g)

@@ -163,7 +163,13 @@ static func start_battle(cfg: Dictionary) -> void:
 		if not R.road:
 			k.n = fewer(k.n)
 	for k: Dictionary in map.camps:
-		_camp(k, map, cfg, R.gobs)
+		# (A side path's bands roll dice of their own, so that the road's are what they were without them: roadside.gd.)
+		if k.get("side"):
+			Dice.with_dice(int(cfg.road.seed) + 7919 * (int(k.i) + 1), func() -> bool:
+				_camp(k, map, cfg, R.gobs)
+				return true)
+		else:
+			_camp(k, map, cfg, R.gobs)
 	R.mode = cfg.mode
 	R.plan = null if cfg.mode == "defense" else Tactics.party_plan(S)
 	R.LS = cfg.L
@@ -289,6 +295,8 @@ static func _camp(k: Dictionary, map: Dictionary, cfg: Dictionary, gobs: Array[F
 		g.k = k.foes[place[1]] if road else fam.mini if boss and mini else fam.boss if boss else Combat.roll_kind(fam)
 		g.patrol = seat.get("patrol")
 		g.denSleeper = seat.get("denSleeper", false)
+		g.named = seat.get("named", "")
+		g.role = seat.get("role", "")
 		var K := Combat.kind_of(g)
 		# What a boss is above its kind; a mini boss's kind says it all.
 		var big: Dictionary = cfg.boss if boss and not mini else {hp = 1.0, atk = 1.0}

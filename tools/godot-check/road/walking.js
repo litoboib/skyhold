@@ -8,7 +8,7 @@ const roadDo = c => {
     case 'setout':
       return String(roadSetOut(c.i));
     case 'walk':
-      return void roadWalk(c.circle, c.east);
+      return void roadWalk(c.circle, c.east, c.side);
     case 'travel':
       return String(roadTravel(c.home));
     case 'shut': // (the page's button after a lost walk)
@@ -70,19 +70,41 @@ const walker = (own, way) => {
       rdist(c, R.lead) < 700 &&
       (c.guard < 0 || m.camps[c.guard].freed || way.nosy),
   );
-  const to = chest || goal;
+  // By the side path, a held stick is steered from bend to bend of it.
+  const alt = way.side && !way.back && m.sideRoad;
+  if (alt) {
+    if (way.area !== R.road.i) [way.area, way.bend] = [R.road.i, 0];
+    while (way.bend < alt.length && rdist(R.lead, alt[way.bend]) < 70) way.bend++;
+  }
+  const to = chest || (alt && alt[way.bend]) || goal;
   if (way.stick) return { k: 'stick', dir: own() < 0.05 ? null : heading(to) };
   if (R.dest) return null;
   return chest
     ? { k: 'tap', x: chest.x, y: chest.y }
-    : { k: 'walk', circle: way.back, east: way.east };
+    : { k: 'walk', circle: way.back, east: way.east, ...(way.side && { side: true }) };
 };
 /** The numbers of the road itself, beside those of every battle. */
 const roadPicture = () => {
   let a =
     (R.haul || 0) + 3 * (R.gear || []).length + 7 * (R.snares || []).length + (R.savedAt ?? 0);
   if (R.road) a += 11 * R.road.i + R.road.chance;
-  for (const g of R.gobs) a += (g.back ? 1 : 0) + (g.denSleeper ? 5 : 0);
+  for (const g of R.gobs)
+    a +=
+      (g.back ? 1 : 0) +
+      (g.denSleeper ? 5 : 0) +
+      // (What a side path's own are up to: js/roadside.js.)
+      (g.ready ? 29 : 0) +
+      (g.unready ? 31 : 0) +
+      (g.sprung ? 37 : 0) +
+      (g.flee ? 41 : 0) +
+      (g.fled ? 43 : 0) +
+      (g.horned ? 47 : 0);
+  for (const [k, n] of [
+    ['line', 53],
+    ['arch', 59],
+    ['horn', 61],
+  ])
+    if (R.side?.[k]) a += n;
   for (const c of R.map.chests) a += (c.open ? 17 : 0) + (c.blocked ? 19 : 0);
   return a + 23 * (R.dest?.bends?.length ?? 0);
 };
@@ -96,6 +118,8 @@ const walked = (seed, most, look) => {
   const own = seededRng(seed + 9e6),
     way = {
       east: seed % 2 === 1,
+      // (Some go by the side path of each area: the bank path, the Briar Walk.)
+      side: seed % 9 === 4 || seed % 9 === 7,
       stick: seed % 4 > 1,
       careful: seed % 3 > 0,
       nosy: seed % 5 === 0,
@@ -134,6 +158,13 @@ const walked = (seed, most, look) => {
       reopened: 0,
       killed: 0,
       east: 0,
+      side: 0,
+      named: 0,
+      scarecrow: 0,
+      fled: 0,
+      horn: 0,
+      line: 0,
+      arch: 0,
     };
   const order = (i, c) => {
     for (const o of [c, c.at, c.dir])
@@ -195,6 +226,14 @@ const walked = (seed, most, look) => {
       steps.push([...picture(), roadPicture()]);
       if (R.road) did[R.road.i ? 'wood' : 'fields']++;
       if (R.road?.i === 1 && R.lead.x > 1300 && R.lead.y < 1900) did.east = 1;
+      // (On the side path: by its middle bend, far from the road.)
+      const mid = R.road && R.map.sideRoad?.[3];
+      if (mid && rdist(R.lead, mid) < 80) did.side = 1;
+      if (R.gobs.some(g => g.named && g.dead)) did.named = 1;
+      if (R.gobs.some(g => g.sprung && g.cd > 0 && R.msg === t('field.road.scarecrow')))
+        did.scarecrow = 1;
+      if (R.gobs.some(g => g.fled && !g.flee && !g.dead)) did.fled = 1;
+      for (const k of ['horn', 'line', 'arch']) if (R.side?.[k]) did[k] = 1;
       if (Math.abs(i - look) < 3) shown.push([i, everybody()]);
       if (R.msg !== msg) said.push([i, (msg = R.msg)]);
     }
