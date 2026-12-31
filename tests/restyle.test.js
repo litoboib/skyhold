@@ -16,8 +16,18 @@ async function battle(page) {
   });
 }
 // How many elements the browser styles anew for what `change` does to the page (as its own
-// developer tools count them: "Recalculate style").
-async function restyled(page, change) {
+// developer tools count them: "Recalculate style"). The recording holds a mark before the change and
+// one after it: without both, the browser did not record that moment, and it is measured again.
+// (`change` may come more than once, each time after `before`.)
+async function restyled(page, before, change) {
+  for (let i = 0; i < 3; i++) {
+    await page.evaluate(before);
+    const { marks, count } = await recorded(page, change);
+    if (marks === 2) return count;
+  }
+  throw new Error('the browser recorded nothing, three times over');
+}
+async function recorded(page, change) {
   const tools = await page.context().newCDPSession(page),
     seen = [];
   tools.on('Tracing.dataCollected', e => seen.push(...e.value));
@@ -25,14 +35,17 @@ async function restyled(page, change) {
     transferMode: 'ReportEvents',
     traceConfig: { includedCategories: ['devtools.timeline'] },
   });
-  await page.evaluate(change);
+  await page.evaluate(`console.timeStamp('restyle'); (${change})(); console.timeStamp('restyle');`);
   const done = new Promise(ok => tools.once('Tracing.tracingComplete', ok));
   await tools.send('Tracing.end');
   await done;
   await tools.detach();
-  return seen
-    .filter(e => e.name === 'UpdateLayoutTree')
-    .reduce((n, e) => n + (e.args.elementCount || 0), 0);
+  return {
+    marks: seen.filter(e => e.name === 'TimeStamp' && e.args.data.message === 'restyle').length,
+    count: seen
+      .filter(e => e.name === 'UpdateLayoutTree')
+      .reduce((n, e) => n + (e.args.elementCount || 0), 0),
+  };
 }
 
 module.exports = {
@@ -43,14 +56,20 @@ module.exports = {
         await battle(page);
         const all = await page.evaluate(() => document.querySelectorAll('*').length);
         // Someone starts a cast: their bar shows.
-        const bar = await restyled(page, () => {
+        const noBar = () => {
+          R.units[0].cast = null;
+          partyHud();
+          byId('rcv').getBoundingClientRect();
+        };
+        const bar = await restyled(page, noBar, () => {
           R.units[0].cast = { left: 1, full: 2 };
           partyHud();
           byId('rcv').getBoundingClientRect();
         });
         eq(await page.isVisible('#rparty .rpm .rcast'), true, 'the bar shows');
         // The strip along the top is written anew.
-        const top = await restyled(page, () => {
+        const nothing = () => {};
+        const top = await restyled(page, nothing, () => {
           R.killed++;
           raidHud();
           byId('rcv').getBoundingClientRect();
