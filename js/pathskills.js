@@ -62,7 +62,7 @@ function broken(/** @type {any} */ g, /** @type {any} */ K) {
 /** @typedef {(u: any, K: any, id: string, o: { force: boolean, dir?: number }) => boolean} Cast */
 /** @type {Record<string, Cast>} */
 const JOB = {
-  taunt(u, K, _id, { force }) {
+  taunt(u, K, id, { force }) {
     const aggro = raidAggro();
     if (!raidTaunt(u, aggro, force)) return false;
     const near = aggro.filter((/** @type {any} */ g) => rdist(g, u) < RAID.tauntR);
@@ -76,7 +76,7 @@ const JOB = {
         .sort((/** @type {any} */ a, /** @type {any} */ b) => rdist(a, u) - rdist(b, u))
         .slice(0, K.pulls)
         .forEach((/** @type {any} */ g) => shove(g, u, -rdist(g, u)));
-    if (K.pact) u.pact = { left: K.last, share: K.pact, room: u.max * K.most, r: K.r };
+    if (K.pact) u.pact = { id, left: K.last, share: K.pact, room: u.max * K.most, r: K.r };
     return true;
   },
   break(u, K, id, { force, dir }) {
@@ -144,18 +144,18 @@ const JOB = {
     if (more) {
       u.hcd['+' + id] = K.rest;
       if (more.clear) clearDebt(u, u.max * more.clear * Math.min(more.most, hit.length));
-      if (more.barrier) barrier(u, more.barrier, more.last);
+      if (more.barrier) barrier(u, more.barrier, more.last, id);
       if (more.bells) ring(u, more.bells);
     }
     swing(u, K, way);
     return true;
   },
-  guard(u, K, _id, { force }) {
+  guard(u, K, id, { force }) {
     if (!force && u.hp / u.max >= RAID.wallAt) return false;
     const M = masteryOf(u.c);
     if (K.takes) {
       const wide = M?.id === 'vanguard_bulwark' ? M : K;
-      u.fort = { left: K.last, takes: K.takes, ally: K.ally ? wide.ally : 0, r: wide.r || 0 };
+      u.fort = { id, left: K.last, takes: K.takes, ally: K.ally ? wide.ally : 0, r: wide.r || 0 };
       if (u.fort.ally) circle(u, u.fort.r, colorOf(u));
     }
     if (K.undo) clearDebt(u, debtOf(u) * K.undo);
@@ -163,22 +163,22 @@ const JOB = {
       const n = u.bells || 0,
         each = pathOf(u.c).passive.each[pathRank(u.c) - 1];
       u.bells = 0;
-      barrier(u, K.barrier + n * each, K.last);
+      barrier(u, K.barrier + n * each, K.last, id);
       if (M?.id === 'gravewarden_shelter' && n >= M.bells)
         for (const o of raidAlive())
-          if (o !== u && rdist(o, u) <= M.r) barrier(o, M.barrier, M.last);
+          if (o !== u && rdist(o, u) <= M.r) barrier(o, M.barrier, M.last, id);
     }
     drawOn(u, RAID.tankDraw.wall, inEarshot(u, raidAggro()));
     circle(u, 24, '#9fc4ff');
     sound('grit');
     return true;
   },
-  last(u, K, _id, { force }) {
+  last(u, K, id, { force }) {
     const W = TANK_SKILLS.wind;
     if (!force && (u.hp / u.max >= W.at || !worthIt(u, raidAggro()))) return false;
     // (Second Wind once, as it is for every Guardian: its mana and wait are this skill's.)
     windBlows(u, W, raidAggro());
-    if (K.takes) u.firm = { left: K.last, takes: K.takes };
+    if (K.takes) u.firm = { id, left: K.last, takes: K.takes };
     if (K.undo) clearDebt(u, debtOf(u) * K.undo);
     if (K.pow) {
       const n = u.bells || 0,

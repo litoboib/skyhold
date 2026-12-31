@@ -68,7 +68,7 @@ export function blowLanded(u, g) {
         const o = raidAlive()
           .filter(a => a !== u)
           .sort((a, b) => rdist(a, u) - rdist(b, u))[0];
-        if (o) barrier(o, K.third.barrier, K.third.last);
+        if (o) barrier(o, K.third.barrier, K.third.last, pathSlots(u.c)[0]);
       }
     }
   }
@@ -106,11 +106,12 @@ export function ring(u, n = 1) {
 
 // ---------- barriers ----------
 /** Champion o gets a barrier of this share of their health; the stronger of two stays.
- * @param {any} o @param {number} share @param {number} secs */
-export function barrier(o, share, secs) {
+ * @param {any} o @param {number} share @param {number} secs @param {string} by the skill it is of */
+export function barrier(o, share, secs, by) {
   const amt = Math.min(share, PATH_CAP.barrier) * o.max;
   if (o.dead || (o.bar || 0) > amt) return;
   o.bar = amt;
+  o.barBy = by;
   o.barT = secs;
   R.fx.push({ k: 'ring', x: o.x, y: o.y, r: 22, t: 0.5, col: '#9fc4ff' });
 }

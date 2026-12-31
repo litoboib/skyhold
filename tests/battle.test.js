@@ -463,7 +463,7 @@ module.exports = {
         return [wheel, hit, R.lead === next, first === raidAbilities(next)[0]?.id, !!byId('rsel')];
       });
       eq(r, [true, true, true, true, false], 'the leader, then the one tapped');
-      // Always four circles: black ones where no skill has been learned.
+      // Always four circles: black ones where no skill has been learned. A fifth only for a skill.
       const circles = await page.evaluate(() =>
         R.units.map(u => {
           raidSelect(u);
@@ -472,7 +472,8 @@ module.exports = {
             more = document.querySelectorAll('#rwheel .rmore [data-ra]').length;
           return (
             all.every((b, k) => b.classList.contains('none') === k >= n) &&
-            more === Math.max(0, n - 4)
+            !!document.querySelector('#rwheel > .rwb.s4') === n > 4 &&
+            more === Math.max(0, n - 5)
           );
         }),
       );
@@ -621,8 +622,8 @@ module.exports = {
       );
       eq(
         await page.locator('#rwheel > [data-ra]').count(),
-        await page.evaluate(() => Math.min(4, raidAbilities(R.lead).length)),
-        'up to four abilities on the wheel',
+        await page.evaluate(() => Math.min(5, raidAbilities(R.lead).length)),
+        'up to five abilities on the wheel',
       );
       const wcd = await page.evaluate(() => R.lead.wcd || 0);
       await page.click('#rwheel [data-ra="w:wall"]');
