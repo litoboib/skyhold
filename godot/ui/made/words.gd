@@ -907,7 +907,7 @@ const TEXT := {
 	"raid.teach.charge": "He is about to charge! Step off the red line",
 	"raid.teach.horn": "The warchief lifts his war horn! Break it with Shield Bash",
 	"raid.teach.hornKill": "The warchief lifts his war horn! More goblins are coming",
-	"raid.teach.lookout": "The lookout lifts his horn! Break it with Shield Bash, or bring him down",
+	"raid.teach.lookout": "The lookout lifts his horn! Shield Bash him, or kill him",
 	"raid.teach.lookoutKill": "The lookout lifts his horn! Bring him down before it sounds",
 	"raid.chief.sweep": "Wide swing! Get behind him",
 	"raid.chief.called": "The war horn sounds: more goblins!",
