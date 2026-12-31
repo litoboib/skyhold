@@ -811,6 +811,19 @@ someone), the pantry spoils and every building needs repair. The dead stay dead.
 already fallen before this rule stays fallen (`S.fell`), and the player must found a new one.
 Past towns are remembered (`S.towns`).
 
+### Normal and Hardcore
+
+A town has a mode, chosen when it is founded and shown first of all (`js/mode.js`, `js/modeview.js`).
+**Hardcore** is all of the above: the fallen never return. In a **Normal** town whoever falls is
+carried home and wakes at the inn, hurt (`js/hurt.js`): three days in bed (about three hours with the
+game open), no fights, no work, their gear kept. A fight is the same in both; only what follows a fall
+differs, at one place, `bury()` in `js/burial.js`. What a Normal town does differently is one table,
+`NORMAL` in `js/mode.js`, one line for each decision.
+
+A Normal town can become Hardcore (the journal, Heroes), never the other way: the change is written
+down as a death is, so an older copy of the save does not undo it. Every town from before there were
+modes is Hardcore. Hardcore earns honor only: its black pennant, and records of its own.
+
 ## Money and the portal
 
 Mana crystals (◆) are the only money. The rules are in `js/money.js`: the town's crystals are
@@ -1282,6 +1295,9 @@ js/                 Game code, loaded in this order. Data and rules files never 
                     relics, level climbs
   burial.js         Rules: every death passes through here (battles, trips, hunger, the promotion
                     rite); a death in a battle is saved at once, and buried even if the app is closed
+  mode.js           Rules: Normal or Hardcore, chosen once; the table of what Normal does differently
+  hurt.js           Rules: in a Normal town, who fell and lies in bed, and for how long
+  modeview.js       The choice of a mode, the mark of a Hardcore town, its records, who is hurt
   deathnote.js      Rules: a line written down at each death, in two places, and read as the game opens,
                     so the fallen stay dead even when the save was refused or came too late
   raid.js           Real-time battles: the battle in progress, and starting one (party, monsters)
