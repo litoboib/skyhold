@@ -22,7 +22,15 @@ import { openTo, trollFell } from './troll.js';
 import { raidAlive, raidToast } from './raidfight.js';
 import { raidWake } from './raidmove.js';
 import { note } from './mist.js';
-import { blowLanded, blowPow, landsNow, pathTakes, soaked, threatOf } from './pathfight.js';
+import {
+  blowLanded,
+  blowPow,
+  landsNow,
+  pathTakes,
+  soaked,
+  threatOf,
+  refuses,
+} from './pathfight.js';
 
 // Gear a fallen monster leaves. In the Mist it goes into the packs, if there is room; in a dungeon it
 // is the party's once the battle is won (js/raidresults.js). A town's defense and the street pay none.
@@ -195,9 +203,10 @@ export function raidHurtUnit(u, d, from, kind) {
           u.def,
       ),
     );
+  // (Nobody needs to while the champion refuses to die: Refuse Death, js/pathfight.js.)
   // A close friend may throw themselves in front of a killing blow, once per battle.
   const soaks = (u.sh || 0) + (u.bub || 0) + (u.bar || 0);
-  if (blow && !u.clone && u.hp + soaks - d <= 0 && !u.saved) {
+  if (blow && !u.clone && !u.refuse && u.hp + soaks - d <= 0 && !u.saved) {
     const bf = raidAlive().find(
       o =>
         o !== u &&
@@ -226,6 +235,7 @@ export function raidHurtUnit(u, d, from, kind) {
     d -= ab;
   }
   if (blow) d = landsNow(u, d, from);
+  const had = u.hp;
   u.hp -= d;
   u.hitT = 0.15;
   if (blow) emit('fx', 'hit', u, from, '#e04a3a', d > u.max * 0.18 || (from && from.boss));
@@ -237,7 +247,7 @@ export function raidHurtUnit(u, d, from, kind) {
     col: !d ? '#b9d4ea' : !blow ? '#ff4d5e' : '#ff8a7a',
     t: 0.8,
   });
-  if (u.hp > 0) return;
+  if (u.hp > 0 || refuses(u, had)) return;
   u.foe = from?.k; // for the memorial (js/burial.js)
   raidFall(u, t(u.minion ? 'raid.crumbles' : 'raid.fell', { name: u.name }));
 }

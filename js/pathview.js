@@ -62,6 +62,9 @@ function barHtml(/** @type {Champion} */ c) {
     })
     .join('')}</ol>`;
 }
+// How often it comes: a strike's pace, any other's wait.
+const paceSaid = (/** @type {any} */ K) =>
+  K.every ? t('paths.every', { s: K.every }) : K.cd ? t('paths.wait', { s: K.cd }) : '';
 function gridHtml(/** @type {Champion} */ c) {
   const now = places(c),
     lv = pathLevel(c);
@@ -72,7 +75,7 @@ function gridHtml(/** @type {Champion} */ c) {
       const K = PATH_SKILLS[id],
         n = now.indexOf(id) + 1,
         shut = K.lv > lv;
-      return `<button data-skill="${id}" class="${shut ? 'shut' : ''}" aria-pressed="${at.sel === id}">${pic(id)}${n ? `<i>${n}</i>` : ''}<b>${K.n}</b>${shut ? `<small>${t('paths.atLv', { lv: K.lv })}</small>` : ''}</button>`;
+      return `<button data-skill="${id}" class="${shut ? 'shut' : ''}" aria-pressed="${at.sel === id}">${pic(id)}${n ? `<i>${n}</i>` : ''}<b>${K.n}</b><span class="pmore">${t('paths.job.' + K.job)}<br>${paceSaid(K)}</span>${shut ? `<small>${t('paths.atLv', { lv: K.lv })}</small>` : ''}</button>`;
     })
     .join('')}</div>`;
 }
@@ -101,6 +104,13 @@ function skillHtml(/** @type {Champion} */ c) {
         ? `<p class="phow">${t(K.job === 'strike' ? 'paths.inUse' : 'paths.always', { n: n || 6 })}</p>`
         : `<button class="cta" data-do="place" ${home ? '' : 'disabled'}>${t(n ? 'paths.move' : 'paths.equip')}</button>`;
   return `<section class="pskill"><h3>${K.n}</h3><p class="pfacts">${facts.map(fact).join('')}</p><p>${K.d}</p>${K.shield ? `<p class="${hasShield({ c }) ? 'psmall' : 'pwarn'}">${t(hasShield({ c }) ? 'paths.shield' : 'paths.shieldNone')}</p>` : ''}${m && changes(c, m.id) === id ? `<p class="pmast"><b>${m.n}:</b> ${m.d}</p>` : ''}<div class="pdo">${do_}</div></section>`;
+}
+// On a screen with the height for it (css/looks/paths.css), the passive and the mastery in view too.
+function besideHtml(/** @type {Champion} */ c) {
+  const P = pathOf(c),
+    M = c.path?.mastery && P.masteries[c.path.mastery],
+    asleep = M && !masteryOf(c);
+  return `<section class="pbeside"><h3>${P.passive.n}</h3><p>${P.passive.d[pathRank(c) - 1]}</p><h3>${M ? M.n : t('paths.mastery')}</h3><p>${M ? M.d : t(pathLevel(c) >= PATH_LV.mastery ? 'paths.masteryPick' : 'paths.masteryAt', { lv: PATH_LV.mastery })}</p>${asleep ? `<p class="pwarn">${t('paths.asleep')}</p>` : ''}</section>`;
 }
 function passivesHtml(/** @type {Champion} */ c) {
   const P = pathOf(c),
@@ -162,7 +172,7 @@ function paint() {
     ),
     key = had && Object.entries(had.dataset)[0],
     down = [...el.querySelectorAll('.pmain > *, .pmain')].map(x => x.scrollTop);
-  el.innerHTML = `<header><b>${c.name}<small>${P ? P.n + ' · ' : ''}${t('walk.lv', { l: c.lv || 1 })}</small></b><nav role="tablist">${tabs.map(v => `<button role="tab" data-view="${v}" aria-selected="${view === v}">${t('paths.tab.' + v)}</button>`).join('')}</nav><button data-do="close">${t('paths.done')}</button></header><div class="pmain ${view}">${view === 'paths' ? pathsHtml(c) : view === 'passives' ? passivesHtml(c) : gridHtml(c) + skillHtml(c)}</div>${P && view !== 'paths' ? barHtml(c) : ''}<p class="pnote" role="status">${noteOf(c)}</p>`;
+  el.innerHTML = `<header><b>${c.name}<small>${P ? P.n + ' · ' : ''}${t('walk.lv', { l: c.lv || 1 })}</small></b><nav role="tablist">${tabs.map(v => `<button role="tab" data-view="${v}" aria-selected="${view === v}">${t('paths.tab.' + v)}</button>`).join('')}</nav><button data-do="close">${t('paths.done')}</button></header><div class="pmain ${view}">${view === 'paths' ? pathsHtml(c) : view === 'passives' ? passivesHtml(c) : gridHtml(c) + skillHtml(c) + besideHtml(c)}</div>${P && view !== 'paths' ? barHtml(c) : ''}<p class="pnote" role="status">${noteOf(c)}</p>`;
   if (key)
     /** @type {HTMLElement | null} */ (
       el.querySelector(`[data-${key[0]}="${key[1]}"]:not(:disabled)`) ||

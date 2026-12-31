@@ -10,6 +10,7 @@
 //   bar, barT                   a barrier: what it still holds, and for how long
 //   fort { left, takes, ally, r }   Iron Fortress and its like: for the guardian, and allies in reach
 //   firm { left, takes }        an ultimate's own protection
+//   refuse { left }             Refuse Death: the first killing blow leaves them at 1 health
 //   pact { left, share, room, r }   Death Grip: the share of allies' blows taken on, and how much more
 //   blows, reprise, wins, reckon    every third attack; Reprisal's seconds; Red Reckoning
 // On a monster: drag, dragPace (walks slower), cowed, cowedBy, cowedTo (does less to the others),
@@ -205,6 +206,16 @@ export function clearDebt(u, amt) {
   return amt - left;
 }
 
+/** Champion u's health is gone: whether Refuse Death holds them at 1 health, this once. It never gives
+ * health back: `had` is what they had before. @param {any} u @param {number} had */
+export function refuses(u, had) {
+  if (!u.refuse) return false;
+  u.refuse = null;
+  u.hp = Math.min(1, had);
+  R.fx.push({ k: 'ring', x: u.x, y: u.y, r: 26, t: 0.6, col: '#ff7a86' });
+  return true;
+}
+
 // ---------- step by step ----------
 const runs = (/** @type {any} */ o, /** @type {string} */ k, /** @type {number} */ dt) => {
   if (o[k] > 0) o[k] = Math.max(0, o[k] - dt);
@@ -215,12 +226,13 @@ export function pathStep(dt) {
   for (const g of R.gobs) for (const k of ['drag', 'cowed', 'marked']) runs(g, k, dt);
   for (const u of R.units) {
     if (u.dead) {
-      u.fort = u.pact = u.firm = null;
+      u.fort = u.pact = u.firm = u.refuse = null;
       continue;
     }
     for (const k of ['barT', 'reprise']) runs(u, k, dt);
     if (!u.barT) u.bar = 0;
-    for (const k of ['fort', 'firm', 'pact']) if (u[k] && (u[k].left -= dt) <= 1e-6) u[k] = null;
+    for (const k of ['fort', 'firm', 'pact', 'refuse'])
+      if (u[k] && (u[k].left -= dt) <= 1e-6) u[k] = null;
     if (u.brace?.primed > 0) {
       runs(u.brace, 'primed', dt);
       if (!u.brace.primed) u.brace.n = 0;

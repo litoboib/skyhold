@@ -144,6 +144,7 @@ module.exports = {
       [640, 360, 1.3],
       [844, 390, 1],
       [933, 704, 1],
+      [933, 704, 1.3],
     ].map(([w, h, ts]) => [
       `the panel fits ${w}x${h}${ts > 1 ? ' with large text' : ''}: all six places in sight, every button a finger wide, no word cut off`,
       () =>
@@ -179,6 +180,18 @@ module.exports = {
               if (d.scrollHeight > d.clientHeight + 1) bad.push('the panel itself scrolls');
               const main = d.querySelector('.pmain').getBoundingClientRect();
               if (main.height < innerHeight * 0.45) bad.push('no room to read: ' + main.height);
+              // With height to spare the nine skills fill it, with their role and wait, and the passive
+              // stands beside them; nothing there needs a swipe.
+              const grid = d.querySelector('.pgrid');
+              if (grid && innerHeight > 560) {
+                const low = Math.max(
+                  ...[...grid.children].map(x => x.getBoundingClientRect().bottom),
+                );
+                if (low < main.bottom - 4) bad.push('room left under the skills');
+                for (const x of d.querySelectorAll('.pmain.skills > *, .pmore'))
+                  if (!x.checkVisibility() || x.scrollHeight > x.clientHeight + 1)
+                    bad.push('hidden or cut: ' + x.className);
+              }
               return bad;
             });
           const all = { paths: await look() };

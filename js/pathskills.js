@@ -180,6 +180,7 @@ const JOB = {
     windBlows(u, W, raidAggro());
     if (K.takes) u.firm = { id, left: K.last, takes: K.takes };
     if (K.undo) clearDebt(u, debtOf(u) * K.undo);
+    if (K.saves) u.refuse = { id, left: K.saves };
     if (K.pow) {
       const n = u.bells || 0,
         M = masteryOf(u.c);

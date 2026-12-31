@@ -238,7 +238,7 @@ function unitHud(/** @type {HTMLElement} */ el, /** @type {any} */ u, /** @type 
     if (by) timed(by.k, by.end - R.t, skillSrc('s:' + by.k));
     if (u.wall > 0) timed(t('raid.tag.shieldWall'), u.wall, ICONS.buffs[BUFF_ICON.wall]);
     // A Guardian's path: their guards and barrier; and among the ailments, the wounds still to land.
-    for (const p of [u.fort, u.pact, u.firm])
+    for (const p of [u.fort, u.pact, u.firm, u.refuse])
       if (p) timed(PATH_SKILLS[p.id].n, p.left, skillSrc('p:' + p.id));
     if (u.bar > 0 && u.barT > 0)
       good.push({

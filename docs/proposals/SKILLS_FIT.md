@@ -80,8 +80,8 @@ The first answer is the one I recommend. "Now" is what gets built until you answ
    - B. One at a time. New Guardians would be much weaker than today.
 3. **Refuse Death (Revenant's ultimate): for 4 seconds the first killing blow leaves them at 1
    health. Is that allowed with permanent death?**
-   - **A. Yes.** They never died, and a good friend can already step in front of such a blow.
-   - B. No. It keeps its other parts: Second Wind, and clearing all debt. _(now)_
+   - **Answered: "Yes, allow it" (31 December 2026).** Built: once in its 4 seconds, whatever deals the
+     blow. The next one kills, for good.
 4. **Can a path be changed later?**
    - **A. Yes, free, at home in Stonebridge.** _(now)_
    - B. Yes, for mana crystals.
@@ -90,10 +90,8 @@ The first answer is the one I recommend. "Now" is what gets built until you answ
    - **A. Only at home, never on a trip or in a battle.** _(now)_
    - B. Also on a trip, while nobody is fighting.
 6. **Which path skills need a shield, as Shield Bash does?**
-   - **A. The blows struck with it: Crushing Bash, Shield Rush and Coffin Slam.** Revenants may use any
-     weapon. _(now)_
-   - B. Each path needs its own gear: Vanguard and Gravewarden a shield, Revenant a two-handed weapon.
-   - C. None of them.
+   - **Answered: "The three bash skills" (31 December 2026):** Crushing Bash, Shield Rush and Coffin
+     Slam. The rest work with any weapon.
 7. **Where is the path chosen?** The package says at the Guild. Ours, the Explorers' Guild, plans
    trips into the Mist.
    - **A. On the champion's own Skills page.** _(now)_

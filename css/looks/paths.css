@@ -306,3 +306,60 @@
   width: 30px;
   height: 30px;
 }
+
+/* ---------- With height to spare (an unfolded phone, a tablet) ---------- */
+.pmore,
+.pbeside {
+  display: none;
+}
+@media (min-height: 560px) {
+  #pathdlg[open] {
+    gap: 9px;
+  }
+  .pmain.skills {
+    grid-template-rows: minmax(0, auto) minmax(0, 1fr);
+  }
+  .pgrid {
+    grid-row: 1 / 3;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-rows: minmax(min-content, 1fr);
+    align-content: stretch;
+    gap: 8px;
+  }
+  #pathdlg .pgrid button {
+    justify-content: center;
+    gap: 5px;
+    padding: 8px 4px;
+  }
+  .pgrid .iart {
+    width: 62px;
+    height: 62px;
+  }
+  .pgrid b {
+    font-size: calc(14.5px * var(--ts, 1));
+    letter-spacing: 0;
+  }
+  .pgrid small,
+  .pmore {
+    font-size: calc(12.5px * var(--ts, 1));
+  }
+  .pmore {
+    display: block;
+    color: #8fe0dc;
+    font-weight: 500;
+  }
+  .pbeside {
+    display: block;
+  }
+  #pathdlg .pbeside p + h3 {
+    margin-top: 12px;
+  }
+  #pathdlg .pplaces button {
+    width: 76px;
+    height: 76px;
+  }
+  .pplaces .iart {
+    width: 62px;
+    height: 62px;
+  }
+}

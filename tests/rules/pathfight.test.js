@@ -147,6 +147,50 @@ module.exports = {
       eq(r, [true, true, true, 'goblin']);
     }),
 
+  'Refuse Death: for 4 seconds the first killing blow, of any kind, leaves them at 1 health; the next kills':
+    async () => {
+      const kinds = { blow: '', ail: 'ail', debt: 'debt' };
+      for (const kind of Object.values(kinds))
+        await fight({ path: 'revenant' }, async run =>
+          eq(
+            await run(`() => {
+              u.hp = u.max * 0.4;
+              u.debt = [{ amt: 5, left: 3 }];
+              const said = cast('refuse_death'), owed = debtOf(u);
+              go(3.8);
+              raidHurtUnit(u, 1e6, g, '${kind}');
+              const once = [u.dead, u.hp];
+              u.debt = [];
+              raidHurtUnit(u, 1e6, g, '${kind}');
+              return [said, owed, once, u.dead, S.champs.length];
+            }`),
+            ['', 0, [false, 1], true, 2],
+            kind,
+          ),
+        );
+      // After its 4 seconds it saves nobody; nobody else has it; and it never gives health back.
+      await fight({ path: 'revenant' }, async run =>
+        eq(
+          await run(() => {
+            u.hp = u.max * 0.4;
+            cast('refuse_death');
+            u.hp = 0.5;
+            raidHurtUnit(u, 1e6, g);
+            const low = u.hp;
+            raidHurtUnit(ally, 1e6, g);
+            Object.assign(u, { hp: u.max * 0.4, mp: 150, debt: [] });
+            u.hcd.revenant_refuse_death = 0;
+            const again = cast('refuse_death');
+            go(4.1);
+            const over = u.refuse;
+            raidHurtUnit(u, 1e6, g);
+            return [low, ally.dead, again, over, u.dead];
+          }),
+          [0.5, true, '', null, true],
+        ),
+      );
+    },
+
   'Long Fuse gives 7 seconds; Red Reckoning a harder blow after three that cleared a wound':
     async () => {
       await fight({ path: 'revenant', mastery: 'revenant_long_fuse' }, async run =>
@@ -516,10 +560,12 @@ module.exports = {
         Object.assign(u, { bells: 2, bar: 30, barT: 4, hcd: { revenant_blood_strike: 5 } });
         cast('death_grip');
         cast('bone_armor');
+        u.refuse = { id: 'revenant_refuse_death', left: 2 };
         // (Through text, as the save goes: js/mistpack.js.)
         const kept = unpackTrip(JSON.parse(JSON.stringify(packTrip(R)))),
           w = kept.units[0],
-          of = o => JSON.stringify([o.debt, o.bells, o.bar, o.barT, o.hcd, o.pact, o.fort]);
+          of = o =>
+            JSON.stringify([o.debt, o.bells, o.bar, o.barT, o.hcd, o.pact, o.fort, o.refuse]);
         return [of(w) === of(u), w.debt.length, w.pact.share, w.fort.takes, w !== u];
       });
       eq(r, [true, 1, 0.25, 0.57, true]);

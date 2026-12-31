@@ -276,7 +276,8 @@ export const PATH_SKILLS = {
     ...{ n: 'Refuse Death', job: 'last', bank: 'ultimate', lv: 30, slot: 6 },
     ...{ mp: 30, cd: 40 },
     undo: 1,
-    d: 'Second Wind, and every wound still to land is cleared at once.',
+    saves: 4, // (the owner's word, 31 December 2026: allowed with permanent death)
+    d: 'Second Wind, every wound still to land is cleared at once, and for 4 seconds the first killing blow leaves them at 1 health.',
   },
   revenant_quick_draw: {
     ...{ n: 'Quick Draw', job: 'strike', bank: 'primary', lv: 18, slot: 0 },
