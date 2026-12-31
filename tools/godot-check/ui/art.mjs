@@ -2,7 +2,7 @@
 // screen's land) for Godot: godot/ui/made/drawings.gd, each as SVG under a name. Godot draws them at
 // the size they are shown in, so they are sharp on every phone.
 //   node tools/godot-check/ui/art.mjs
-import { readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 const root = new URL('../../../', import.meta.url);
 registerHooks({
@@ -13,7 +13,7 @@ const from = f => import(new URL('js/' + f, root).href);
 const read = f => readFileSync(new URL(f, root), 'utf8');
 const { BASES, CONSUMABLE, GEAR, SLOTS } = await from('gear.js');
 const { itemPic, slotPic } = await from('itemart.js');
-const { skillSrc } = await from('skillart.js');
+const { skillSrc, PAINTED } = await from('skillart.js');
 const { findPic } = await from('findart.js');
 const { PATCH, ART } = await from('mapart.js');
 const plain = src => decodeURIComponent(src.replace(/^data:image\/svg\+xml,/, ''));
@@ -30,7 +30,14 @@ for (const [s] of SLOTS) out['slot:' + s] = inImg(slotPic(s));
 const drawn = [read('js/skillart.js'), read('js/classskillart.js')].join('\n');
 for (const [, a, b] of drawn.matchAll(/^ {2}(?:'([^']+)'|(\w+)): \[$/gm)) {
   const src = skillSrc(a || b);
-  if (src) out['skill:' + (a || b)] = plain(src);
+  if (src && !PAINTED[a || b]) out['skill:' + (a || b)] = plain(src);
+}
+// Painted pictures go as they are, into godot/ui/icons/ (art.gd shows them from there).
+const painted = {};
+for (const [id, file] of Object.entries(PAINTED)) {
+  const name = file.split('/').pop();
+  copyFileSync(new URL(file, root), new URL('godot/ui/icons/' + name, root));
+  painted['skill:' + id] = name;
 }
 for (const [, k] of read('js/findart.js').matchAll(/^ {2}(\w+): \(\) =>/gm))
   out['find:' + k] = findPic(k).replace(
@@ -61,6 +68,9 @@ writeFileSync(
   '# Made from the drawings in js/ by tools/godot-check/ui/art.mjs: change them there, not here.\n' +
     'const NAMES := ' +
     JSON.stringify(names, null, '\t') +
+    '\n' +
+    'const PAINTED := ' +
+    JSON.stringify(painted, null, '\t') +
     '\n' +
     'const SVG := [\n' +
     [...once.keys()].map(s => '\t' + JSON.stringify(s) + ',\n').join('') +

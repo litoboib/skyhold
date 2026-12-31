@@ -1,6 +1,6 @@
 // The game's icons: small pictures in assets/icons/, each under a plain name, in four lists:
 // - spells: a spell's own picture, for its button and the skills list (a spell's `icon` in
-//   skills.js). None yet: spells show an emoji until they have one.
+//   skills.js, or PAINTED in skillart.js); the rest show their drawing there.
 // - buffs: something helpful working on a champion (a heal over time, a party skill, a shield),
 //   shown on the right of their portrait, outlined green, while it lasts (a spell's `buff` and
 //   BUFF_ICON in skills.js).
@@ -12,7 +12,12 @@
 // where it is used. The single-file build carries every picture listed here.
 export const ICONS = {
   /** @type {Record<string, string>} */
-  spells: {},
+  spells: {
+    // The Guardian's roar: a bearded man shouting (the owner's picture, 31 December 2026).
+    taunt: 'assets/icons/spells/taunt.webp',
+    // Shield Bash: a red shield with a golden sun, striking sparks (the owner's picture, 31 December 2026).
+    'shield-bash': 'assets/icons/spells/shield-bash.webp',
+  },
   /** @type {Record<string, string>} */
   buffs: {
     // A glowing leaf in green and gold light (the owner's picture, its dark parts see-through).

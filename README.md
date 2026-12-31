@@ -625,6 +625,8 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
     their own spell. The next comes after 4 seconds (`DASH` in `js/dash.js`): the ring round the button
     fills up until then. One slide is one dash. The small arrow under the button glows while they stand
     in a red circle; for whoever cannot slide it is a button too (screen readers and the Tab key find it).
+  - **The tank is called the Guardian on screen** (the owner, 31 December 2026); the code and saves keep
+    `tank`. Their Taunt is a roar: its picture is a man shouting (the owner's).
   - **Tank: 🗡️ Sweeping Slash** (RAID.sweep): hold the bubble and a blue half circle shows in
     front of the tank; slide the thumb to turn it, let go to slash. Every monster inside is hit
     and turns on the tank. Free, 1.5 second cooldown. A quick tap (or the keyboard) aims at the
@@ -1089,7 +1091,11 @@ Small pictures live in `assets/icons/`, each under a plain name listed in `js/ic
 groups (one folder each):
 
 - **Spells** (`spells/`, `ICONS.spells`): a spell's own picture, for its button. A spell names it
-  as `icon` in `js/skills.js`. None yet; spells show an emoji until they have one.
+  as `icon` in `js/skills.js`; for the skill circles and the Skills page `PAINTED` in
+  `js/skillart.js` names it, and the rest show their drawing. So far:
+  - `taunt`: a bearded man shouting, the Guardian's Taunt (the owner's picture, 256 pixels across).
+  - `shield-bash`: a red shield with a golden sun, striking sparks (the owner's picture).
+  A painted one fills its round button to the ring; the drawn ones are shown larger than before too.
 - **Buffs** (`buffs/`, `ICONS.buffs`): something helpful working on a champion, shown on the
   **right** of their portrait (for the champion you play: beside the mana bar), outlined **green**. A
   spell names it as `buff`.
