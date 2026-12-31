@@ -24,7 +24,7 @@ import { tankFoe } from './aggro.js';
 import { closeIn, standBack } from './fightstand.js';
 import { exhausted } from './camping.js';
 import { raidAilMul, raidHurtUnit, raidStrike } from './raidhits.js';
-import { raidMoveTo, raidNearestGob, raidPriorityTarget } from './raidmove.js';
+import { raidMoveTo, raidNearestGob, raidPriorityTarget, unblocked } from './raidmove.js';
 import { wider } from './raidfight.js';
 
 /** What everyone's turn in one step goes by (made in raidStep).
@@ -167,15 +167,17 @@ function backTurn(/** @type {Step} */ f, u, near, nd, side) {
   u.state = standBack(u, spot, near, nd, f.aggro, away, placed, dt);
   if (u.state === 'kite') u.kites = (u.kites || 0) + dt;
   if (u.beh === 'healer') {
-    if (!(castsAlone(u) && raidHeal(u, alive, f.aggro)) && u.cd <= 0 && nd < RAID.shootRange) {
-      raidStrike(u, near);
+    const healed = castsAlone(u) && raidHeal(u, alive, f.aggro),
+      foe = !healed && u.cd <= 0 && raidNearestGob(u, unblocked(u, f.aggro), RAID.shootRange);
+    if (foe) {
+      raidStrike(u, foe);
       u.cd = RAID.atkCd.ranged;
     }
   } else if (u.cd <= 0) {
     const foe = R.plan
       ? raidPriorityTarget(u, f.aggro, tank, R.plan.priority, RAID.shootRange, kept(u))
       : (tank && f.aggro.filter(g => g.tgt === tank && rdist(g, u) < RAID.shootRange)[0]) ||
-        raidNearestGob(u, f.aggro, RAID.shootRange);
+        raidNearestGob(u, unblocked(u, f.aggro), RAID.shootRange);
     if (foe) {
       u.fights = foe;
       raidStrike(u, foe);

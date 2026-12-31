@@ -6,6 +6,7 @@ import { BREAK } from './dungeons.js';
 import { COST } from './economy.js';
 import { RUN, S, allC, have, pick, rand, save } from './core.js';
 import { lodgeFix } from './lodge.js';
+import { spareGuards } from './posts.js';
 import { calcB, hpFix, jLv } from './town.js';
 import { isOut, isWorker, jobEligible } from './wildgate.js';
 import { worldNow } from './clock.js';
@@ -23,15 +24,14 @@ export const wallCost = n => ({ wood: 40 * n, stone: 80 * n, crystals: COST.wall
 export function defFix() {
   S.def = S.def || { wall: 0, guards: [], found: {} };
   const all = new Set(allC().map(c => c.name));
-  S.def.guards = S.def.guards
-    .filter(
-      g =>
-        all.has(g.n) &&
-        !(S.lodge && S.lodge.chefs.includes(g.n)) &&
-        !isOut(g.n) &&
-        !S.plots.some(p => p && (p.w || []).includes(g.n)),
-    )
-    .slice(0, gSlots());
+  S.def.guards = S.def.guards.filter(
+    g =>
+      all.has(g.n) &&
+      !(S.lodge && S.lodge.chefs.includes(g.n)) &&
+      !isOut(g.n) &&
+      !S.plots.some(p => p && (p.w || []).includes(g.n)),
+  );
+  spareGuards();
 }
 export const guardEligible = () => jobEligible().sort((a, b) => (a.rs ?? 50) - (b.rs ?? 50));
 export const DAY = 864e5,

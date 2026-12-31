@@ -19,7 +19,7 @@ export const RAID = {
     { name: 'Town hall', x: 450, y: 340, n: 18, boss: 1 },
   ],
   gobHp: 6, // goblin health and attack, times a level-1 dungeon monster (mon() in combat.js)
-  gobAtk: 1.2, // tuned so a 1-star party wins the town about 9 times in 10 (npm run balance)
+  gobAtk: 1.35, // tuned so a 1-star party wins the town about 9 times in 10 (npm run balance)
   bossHp: 12, // the warchief at the town hall
   bossAtk: 2.5,
   // The goblins grow with the party's stars (the owner, 27 December 2026: "Tougher as the stars go

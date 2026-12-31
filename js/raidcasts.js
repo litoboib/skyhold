@@ -138,14 +138,16 @@ export function breakCast(g) {
   R.txt.push({ x: g.x, y: g.y - 34, s: t('raid.broken'), col: '#d9b3ff', big: true, t: 1 });
   if (!R.auto) emit('sound', 'broken');
 }
+/** Whether u can use Shield Bash: a tank who holds a shield (the owner, 31 December 2026). */
+export const bashes = u => u.beh === 'tank' && u.c?.eq?.off?.k === 'shield';
 /**
- * Tank: Shield Bash. It goes for a casting monster in reach first, then the one they are told to
+ * Tank: Shield Bash, struck with the shield. It goes for a casting monster in reach first, then the one they are told to
  * attack, then the nearest. force: the player asked for it; by themselves they keep it for casts.
  * Returns true if it landed.
  */
 export function raidBash(u, force) {
   const B = RAID.bash;
-  if ((u.kcd || 0) > 0.05 || u.mp < B.mp) return false;
+  if (!bashes(u) || (u.kcd || 0) > 0.05 || u.mp < B.mp) return false;
   const near = R.gobs.filter(g => !g.dead && R.t >= g.spawnAt && delveShown(g) && inBash(u, g)),
     told = u.order?.k === 'attack' && near.includes(u.order.g) ? u.order.g : null,
     g = castingNear(u, near, Infinity, !force) || (force && (told || raidNearestGob(u, near)));
@@ -168,7 +170,7 @@ const inBash = (u, g) => rdist(g, u) <= RAID.bash.r + wider(g);
 /** The player tapped Shield Bash and the monster casting is out of reach: the tank runs up to it. */
 export function runToBash(u) {
   const g = castingNear(u, R.gobs.filter(delveShown), RAID.bash.seek);
-  if (!g || inBash(u, g) || u.kcd > 0.05) return false;
+  if (!g || !bashes(u) || inBash(u, g) || u.kcd > 0.05) return false;
   u.order = { k: 'attack', g, bash: true };
   return true;
 }
@@ -205,9 +207,9 @@ export function trickStep(g, alive, dt) {
     if (R.t < g.chantAt || silenced() || !choir(g).length) return false;
     g.cast = { from: R.t, end: R.t + RAID.chant.time };
     if (!R.auto) emit('sound', 'chant');
-    // (A party without a tank has no Shield Bash to break it with.)
-    const tank = R.units.some(u => !u.dead && u.beh === 'tank');
-    teach(tank ? 'raid.teach.chant' : 'raid.teach.chantKill');
+    // (Without a tank who holds a shield there is no Shield Bash to break it with.)
+    const bash = R.units.some(u => !u.dead && bashes(u));
+    teach(bash ? 'raid.teach.chant' : 'raid.teach.chantKill');
     return true;
   }
   return false;

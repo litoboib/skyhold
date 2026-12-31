@@ -95,6 +95,7 @@ function pin(geo, /** @type {number} */ bone) {
  * @param {import('three').Object3D} o @param {Champion} c
  */
 export function d3Suit(o, c, all = false) {
+  if (all) hold(o);
   // (a changed build stretches the bones, and joined pieces would be shaded a little differently)
   if (lookIndex(c, 'build')) return;
   /** @type {import('three').SkinnedMesh | null} */
@@ -145,6 +146,39 @@ export function d3Suit(o, c, all = false) {
     m.geometry.dispose();
     m.material.dispose();
   }
+}
+/** Joins what they hold from the kit, which shares one picture (heldAsOne in js/town3dart.js). */
+function hold(/** @type {import('three').Object3D} */ o) {
+  /** @type {import('three').SkinnedMesh | null} */
+  let body = null;
+  /** @type {import('three').Mesh<import('three').BufferGeometry, any>[]} */
+  const on = [];
+  o.traverse(x => {
+    const m = /** @type {any} */ (x);
+    if (m.isSkinnedMesh) body ||= m;
+    else if (m.isMesh && m.userData.sharedKit) on.push(m);
+  });
+  const skin = /** @type {import('three').SkinnedMesh | null} */ (body);
+  if (!skin || !skin.parent || on.length < 2) return;
+  const bones = skin.skeleton.bones,
+    at = on.map(m => bones.indexOf(/** @type {any} */ (m.parent?.parent)));
+  if (at.includes(-1) || on.some(m => m.material !== on[0].material)) return;
+  const geos = on.map((m, i) => {
+      const g = m.geometry.clone(),
+        grip = /** @type {import('three').Object3D} */ (m.parent);
+      grip.updateMatrix();
+      g.applyMatrix4(skin.skeleton.boneInverses[at[i]].clone().invert().multiply(grip.matrix));
+      return pin(g, at[i]);
+    }),
+    geo = THREE.mergeGeometries(geos);
+  geos.forEach(g => g.dispose());
+  if (!geo) return;
+  const both = new THREE.SkinnedMesh(geo, on[0].material);
+  both.castShadow = true;
+  both.frustumCulled = false;
+  skin.parent.add(both);
+  both.bind(skin.skeleton, new THREE.Matrix4());
+  on.forEach(m => m.parent?.removeFromParent());
 }
 
 // ---------- falling snow ----------

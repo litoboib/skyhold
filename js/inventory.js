@@ -196,7 +196,7 @@ function starterClothes(c) {
     if (!c.eq[slot]) c.eq[slot] = { k: B.k, p: STARTER_P, n: B.n, b };
   }
 }
-// Every champion gets one common, low-grade weapon for their class, once (c.sw marks it):
+// Every champion gets one common, low-grade weapon for their class (a tank a shield too), once (c.sw marks it):
 // when summoned, recruited or made, and champions from older saves with empty hands.
 /** @param {Champion} c */
 function starterWeapon(c) {
@@ -205,13 +205,21 @@ function starterWeapon(c) {
   have(c.eq); // ensureInv sets these up just before
   have(c.inv);
   if (c.eq.main || c.inv.some(it => it && !isCon(it) && isWeapon(it.k))) return;
-  const w = wieldOf(c).start,
-    B = BASES[w],
+  const { start, startOff } = wieldOf(c);
+  c.eq.main = worn(c, start) || c.eq.main;
+  // (The newly summoned only, who have no clothes yet: tanks of a kept town were handed theirs, once,
+  // by js/oldtanks.js.)
+  if (startOff && !c.sc && !c.eq.off) c.eq.off = worn(c, startOff);
+}
+/** @param {Champion} c @param {string} w an item type (BASES) or a gear kind */
+function worn(c, w) {
+  const B = BASES[w],
     k = B ? B.k : w;
-  if (GEAR[k] && canUse(c, k)) {
-    c.eq.main = { k, p: STARTER_P, n: t('inv.starter', { item: B ? B.n : GEAR[k].n }) };
-    if (B) c.eq.main.b = w;
-  }
+  if (!GEAR[k] || !canUse(c, k)) return undefined;
+  /** @type {Item} */
+  const it = { k, p: STARTER_P, n: t('inv.starter', { item: B ? B.n : GEAR[k].n }) };
+  if (B) it.b = w;
+  return it;
 }
 // What a champion can wield: by class for damage dealers, by role for everyone else.
 /** @param {Champion} c */
@@ -302,14 +310,19 @@ export function setBonus(c) {
   }
   return q;
 }
+// The places it can go to. (With a two-handed weapon in the main hand, the other hand is not free.)
+/** @param {Champion} c */
+const placesFor = (c, it) => {
+  const G = gearOf(it.k);
+  return G.off && dual(c) && !two(c.eq?.main) ? [...G.slots, 'off'] : G.slots;
+};
 // The piece that equipping `it` would send to the bag, or null (equip() puts it in the first free
 // slot, else the first).
 /** @param {Champion} c @param {any} it */
 export function wornFor(c, it) {
   if (!it || isCon(it) || useWhy(c, it)) return null;
   const eq = c.eq || {},
-    G = gearOf(it.k),
-    cand = G.off && dual(c) ? [...G.slots, 'off'] : G.slots;
+    cand = placesFor(c, it);
   return two(it) || cand.every(s => eq[s]) ? eq[two(it) ? 'main' : cand[0]] || null : null;
 }
 /** @param {Champion} c */
@@ -321,8 +334,7 @@ export function equip(c, idx) {
   if (useWhy(c, it)) return useWhy(c, it);
   have(c.eq);
   const eq = c.eq,
-    G = gearOf(it.k),
-    cand = G.off && dual(c) ? [...G.slots, 'off'] : G.slots;
+    cand = placesFor(c, it);
   let s;
   if (two(it)) {
     if (eq.off) return t('inv.freeOff');

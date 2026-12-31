@@ -11,19 +11,19 @@ import { healRing, restWhy, supportRing, windRing, winded } from './supportpick.
 import { magePath } from './units.js';
 import { R, RELEM, rdist } from './raid.js';
 import { raidAggro, raidAlive, wider, raidToast } from './raidfight.js';
-import { raidMoveTo, raidNearestGob } from './raidmove.js';
+import { raidMoveTo, raidNearestGob, unblocked } from './raidmove.js';
 import { raidHurtGob, raidStrike } from './raidhits.js';
 import { raidDps, raidMage, raidSkill, raidSweep, raidTaunt, raidWall } from './raidskills.js';
 import { healReach, raidBubble, raidHeal, raidHealUnit } from './raidheals.js';
 import { raidSupportCast, supportOf } from './supportskills.js';
 import { raidWind, windOf } from './selfheal.js';
-import { bashOnArrival, castsAlone, raidBash, runToBash } from './raidcasts.js';
+import { bashes, bashOnArrival, castsAlone, raidBash, runToBash } from './raidcasts.js';
 import { roundShield } from './goblintricks.js';
 import { angle } from './fightkit.js';
 import { aimRing, castAt, inArea } from './aim.js';
 import { classRing, classWhy } from './classskills.js';
 import { delveShown } from './delve.js';
-import { dSnap } from './delvewalk.js';
+import { dClear, dSnap } from './delvewalk.js';
 import { aimsOwn, presser, raidFire } from './freeshot.js';
 // A healer's long heal: keeps casting, or is interrupted by a monster in reach.
 export function raidCastTick(u, nd, dt) {
@@ -46,13 +46,17 @@ export function raidCastTick(u, nd, dt) {
 // Carries out a player's order. Returns false when the champion should act on their own.
 export function raidOrder(u, aggro, alive, fighting, dt) {
   const o = u.order,
-    reachOf = (/** @type {any} */ g) =>
-      u.beh === 'tank' || u.beh === 'melee' ? 26 + wider(g) : RAID.shootRange;
+    hand = u.beh === 'tank' || u.beh === 'melee',
+    reachOf = (/** @type {any} */ g) => (hand ? 26 + wider(g) : RAID.shootRange);
   if (o.k === 'attack') {
     if (o.g.dead) {
       u.order = null;
       return false;
     }
+    // (Healers go on healing: "everyone on that one" is for their shots.)
+    const heals = u.beh === 'healer' && castsAlone(u),
+      near = heals && raidNearestGob(u, aggro);
+    if (heals && raidCastTick(u, near ? rdist(u, near) : Infinity, dt)) return true;
     u.cast = null;
     if (o.bash) bashOnArrival(u, o);
     if (castsAlone(u) && fighting) raidSkill(u, aggro);
@@ -61,7 +65,9 @@ export function raidOrder(u, aggro, alive, fighting, dt) {
       return true;
     }
     if (roundShield(u, [o.g], dt)) return true;
-    if (rdist(u, o.g) > reachOf(o.g) * 0.9) raidMoveTo(u, o.g.x, o.g.y, u.spd, dt);
+    if (heals && raidHeal(u, alive, aggro)) return true;
+    if (rdist(u, o.g) > reachOf(o.g) * 0.9 || (!hand && !dClear(u, o.g)))
+      raidMoveTo(u, o.g.x, o.g.y, u.spd, dt);
     else if (u.cd <= 0) {
       raidStrike(u, o.g);
       u.cd = RAID.atkCd[u.beh];
@@ -94,8 +100,9 @@ export function raidOrder(u, aggro, alive, fighting, dt) {
   if (raidCastTick(u, nd, dt)) return true;
   if (castsAlone(u)) raidSkill(u, aggro);
   if (u.beh === 'healer' && castsAlone(u) && raidHeal(u, alive, aggro)) return true;
-  if (u.cd <= 0 && near && !near.dead && nd <= reachOf(near)) {
-    raidStrike(u, near);
+  const foe = hand ? near : raidNearestGob(u, unblocked(u, aggro));
+  if (u.cd <= 0 && foe && !foe.dead && rdist(u, foe) <= reachOf(foe)) {
+    raidStrike(u, foe);
     u.cd = RAID.atkCd[u.beh];
   }
   return true;
@@ -281,6 +288,7 @@ export function raidAbilities(u) {
         mp: RAID.bash.mp,
         cd: RAID.bash.cd,
         breaks: true,
+        lacks: () => (bashes(u) ? '' : t('raid.ab.bashBare')),
         wait: () => u.kcd || 0,
       },
     );
@@ -349,6 +357,7 @@ export function raidCast(u, id, dir, to, at) {
 // Why champion u cannot cast ability a now ('' if they can; null if the battle is over).
 export function raidCantCast(u, a) {
   if (u.dead || R.over) return null;
+  if (a.lacks?.()) return a.lacks();
   if (u.cast) return t('raid.busy', { name: u.name });
   if (a.wait() > 0.05) return t('raid.notReady', { skill: a.n });
   if (u.mp < a.mp) return t('raid.noMana');

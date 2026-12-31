@@ -14,7 +14,7 @@ import { agiOf, kindOf } from './combat.js';
 import { R, rdist } from './raid.js';
 import { raidAlive, raidToast, reachOf } from './raidfight.js';
 import { raidHurtUnit } from './raidhits.js';
-import { teach } from './raidcasts.js';
+import { bashes, teach } from './raidcasts.js';
 import { angle, inZone, monsterBlow } from './fightkit.js';
 import { silenced } from './supportskills.js';
 import { dClear } from './delvewalk.js';
@@ -90,9 +90,9 @@ function lift(/** @type {any} */ g) {
   g.horns = (g.horns || 0) + 1;
   g.cast = { from: R.t, end: R.t + CHIEF.horn.time, horn: true };
   if (!R.auto) emit('sound', 'chant');
-  // (A party without a tank has no Shield Bash to break it with.)
-  const tank = R.units.some(u => !u.dead && u.beh === 'tank');
-  teach(tank ? 'raid.teach.horn' : 'raid.teach.hornKill');
+  // (Without a tank who holds a shield there is no Shield Bash to break it with.)
+  const bash = R.units.some(u => !u.dead && bashes(u));
+  teach(bash ? 'raid.teach.horn' : 'raid.teach.hornKill');
   return true;
 }
 function horn(/** @type {any} */ g) {

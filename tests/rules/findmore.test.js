@@ -229,6 +229,42 @@ module.exports = {
       );
     },
   ),
+  'round it pays also after they had gone to bed, or were led far off; and they wait while the pack is open':
+    out('roundagain', async game => {
+      const r = await game.evaluate(() => {
+        alone();
+        const res = [],
+          go = () => {
+            const m = trip().mist,
+              had = m.crystals;
+            askChoose(trip(), 'round');
+            for (let i = 0; m.round && i < 90; i++) goOn(0.05);
+            return m.crystals - had;
+          };
+        const r = meet('thick', 5),
+          m = r.mist;
+        m.camp = { x: r.lead.x, y: r.lead.y, wake: r.t + m.nap };
+        m.sleepUntil = m.camp.wake;
+        res.push(go(), !!m.sleepUntil);
+        meet('thick', 6);
+        askChoose(r, 'round');
+        goOn(0.1);
+        packWait(r, true);
+        goOn(0.02);
+        const at = { x: r.lead.x, y: r.lead.y };
+        goOn(0.3);
+        res.push(Math.round(rdist(at, r.lead)));
+        packWait(r, false);
+        goOn(0.05);
+        res.push(rdist(at, r.lead) > 20);
+        meet('thick', 7);
+        const by = r.lead.x > r.map.w / 2 ? -770 : 770;
+        for (const u of r.units) u.x += by;
+        res.push(go());
+        return res;
+      });
+      eq(r, [60, false, 0, true, 60]);
+    }),
   'a fight on the way round is fought at the pace of any other: only the walk goes by faster': out(
     'roundfight',
     async game => {

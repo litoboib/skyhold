@@ -171,7 +171,8 @@ export function monsterStep(g, alive, dt) {
   const slow = slowed(g) * haste(g);
   // Melee monsters close in; archers and casters attack from their range.
   if (R.ex && g.rng && d < 54 && !g.taunt) stepBack(g, t, d, slow, dt);
-  if (d > reachOf(g)) {
+  // (No shot goes through a house, nor does a boss's red circle: they walk until they see whom they are after.)
+  if (d > reachOf(g) || ((g.rng || g.boss) && !dClear(g, t))) {
     closeOn(g, t, d, slow, dt);
   } else if (R.ex && g.cd <= 0 && !t.clone && ((g.boss && !g.mini) || (g.captain && !g.warned))) {
     windUp(g, t);

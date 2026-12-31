@@ -6,6 +6,7 @@
 //   buryLeft(), buryLater()   as the game opens: whoever is known to have fallen but is alive in
 //                     the saved town (a battle the app was closed in, a save that was refused)
 // Whoever calls die() or bury() saves the town afterwards.
+import { t } from './text.js';
 import { ROLE } from './champions.js';
 import { S, allC, rand, rnd, save, shuffle } from './core.js';
 import { laterNotes, named, noteDeath, readNotes } from './deathnote.js';
@@ -88,6 +89,26 @@ export function gearFound(c) {
   for (const it of got) if (it.saga) it.saga.heir = c.name;
   got.forEach(stashAdd);
   return got;
+}
+
+/** What is found of the gear of these who fell far away, in words. @param {Champion[]} fell */
+export function gearFoundLine(fell) {
+  const rec = [];
+  let had = false;
+  for (const d of fell) {
+    const n = worn(d).length;
+    if (!n) continue;
+    had = true;
+    const got = gearFound(d).length;
+    if (got)
+      rec.push(
+        got === n && n > 1
+          ? t('raid.allGear', { name: d.name })
+          : t(n > 1 ? 'raid.someItems' : 'raid.someItem', { got, name: d.name, n }),
+      );
+  }
+  if (rec.length) return t('raid.recovered', { items: rec.join(t('raid.and')) });
+  return had ? t('raid.gearLost') : '';
 }
 
 /**

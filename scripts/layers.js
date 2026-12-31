@@ -98,6 +98,7 @@ module.exports = {
     'gather.js',
     'aim.js',
     'relearn.js',
+    'oldtanks.js',
     'raidrest.js',
     'raidfight.js',
     'raidchampions.js',

@@ -7,7 +7,7 @@
 import { RAID } from './dungeons.js';
 import { R, rdist } from './raid.js';
 import { wider } from './raidfight.js';
-import { raidNearestGob } from './raidmove.js';
+import { raidNearestGob, unblocked } from './raidmove.js';
 import { angle, dangerSpots, onMap, onStrip, spotOn } from './fightkit.js';
 import { dClear, dWalk } from './delvewalk.js';
 import { inArea } from './aim.js';
@@ -43,7 +43,7 @@ const thickest = worth => (u, k, foes, at, force) => {
   if (at) return { at, hit: inArea(at, k.range) };
   let best = /** @type {any} */ (null),
     most = 0;
-  for (const g of inTurn(u, foes, RAID.shootRange, force)) {
+  for (const g of inTurn(u, unblocked(u, foes), RAID.shootRange, force)) {
     const n = monstersNear(g, foes, k.range).reduce((a, o) => a + worth(o) * boss(o, force), 0);
     if (n > most) [best, most] = [g, n];
   }
@@ -88,7 +88,8 @@ const PICK = {
     );
   },
   step(u, k, foes, at, force) {
-    if (at) return one(meant(u, at, k.reach)[0]);
+    if (at) return one(meant(u, at, k.reach).find(g => dClear(u, g)));
+    foes = unblocked(u, foes);
     const chanter = k.breaks && castingNear(u, foes, k.reach, !force);
     return one(
       chanter ||
@@ -165,10 +166,10 @@ const PICK = {
     return best?.hit.length ? best : null;
   },
   touch(u, k, foes, at, force) {
-    if (at) return one(meant(u, at, RAID.shootRange)[0]);
+    if (at) return one(meant(u, at, RAID.shootRange).find(g => dClear(u, g)));
     const worth = (/** @type {any} */ g) => g.atk * (g.boss ? 3 : 1);
     return one(
-      monstersNear(u, foes, RAID.shootRange)
+      monstersNear(u, unblocked(u, foes), RAID.shootRange)
         .filter(g => !(g.feeble > 0) && (force || g.boss || g.hp > u.atk * 3))
         .sort((a, b) => worth(b) - worth(a))[0],
     );
@@ -178,6 +179,16 @@ const PICK = {
  * @type {Picker} */
 export const takes = (u, k, foes, at, force) => PICK[k.type]?.(u, k, foes, at, force) || null;
 
+/** The spot `far` behind monster g, as `from` sees it; where a house stands, beside or before it.
+ * @param {any} g @param {Spot} from @param {number} far @returns {Spot} */
+export function landBy(g, from, far) {
+  const a = angle(from, g);
+  for (const turn of [0, 0.8, -0.8, 1.6, -1.6, 2.4, -2.4, Math.PI]) {
+    const p = { x: g.x + Math.cos(a + turn) * far, y: g.y + Math.sin(a + turn) * far };
+    if (dWalk(p.x, p.y, true) && dClear(g, p)) return p;
+  }
+  return { x: g.x, y: g.y };
+}
 // As far towards a spot as there is open ground all the way. (A short hop is no jump.)
 function towards(/** @type {any} */ u, /** @type {Spot} */ at) {
   const d = rdist(u, at);

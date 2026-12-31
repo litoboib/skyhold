@@ -44,6 +44,8 @@ export const TEXT = {
   'field.road.town': 'Goblin town',
   'field.road.scout': 'Scouts',
   'field.road.loss': 'The party fell on the road.',
+  'field.road.fallen': 'Fallen: {names}. They will not return. {gear}',
+  'field.road.back': 'Home from the road',
   'field.road.open': 'Travel circle opened · {name}',
 
   'field.over': 'Pack too heavy',
@@ -926,6 +928,8 @@ export const TEXT = {
   'raid.found': 'Found: {items} (potions to the town, other items to your stash).',
   'raid.freed':
     'Level {level} cleared: the town is free! All {n} goblins were driven out. The champions return with {loot}.',
+  'raid.chiefSlain':
+    'Level {level} cleared: the warchief is slain and the town is free! {killed} of {n} goblins fell, and the rest fled. The champions return with {loot}.',
   'raid.cleared':
     'Level {level} cleared! The champions return with {loot} and a new piece of gear.',
   'raid.beaten':
@@ -986,7 +990,8 @@ export const TEXT = {
     'Hold to aim, let go to slash every monster in front and knock them back a little. They turn on the tank.',
   'raid.ab.bash': 'Shield Bash',
   'raid.ab.bashNote':
-    'Strikes one monster, breaks its cast, dazes it for a moment and angers it. Bosses are not dazed.',
+    'Strikes one monster with the shield, breaks its cast, dazes it for a moment and angers it. Bosses are not dazed. Needs a shield in the off hand.',
+  'raid.ab.bashBare': 'Shield Bash needs a shield in the off hand',
   'raid.broken': 'Broken!',
   'raid.blocked': 'Blocked',
   'raid.held.tag': 'Snared!',
@@ -1056,6 +1061,7 @@ export const TEXT = {
   'raid.busy': '{name} is already casting',
   'raid.notReady': '{skill} is not ready yet',
   'raid.needs': '{n} mana',
+  'raid.needsShield': 'No shield',
   'raid.noMana': 'Not enough mana',
   'raid.minimap': 'Map',
   'raid.minimapOpen': 'Map of the level: what the party has explored. Drag to look around.',
@@ -1539,6 +1545,7 @@ export const TEXT = {
   'work.waitsNote':
     '{name} is away and comes back to this work by themselves. Choose someone else, and it is theirs instead.',
   'work.left': '{names} left for a while. Their work waits for them.',
+  'work.noPlace': 'No guard post for {names} until a watchtower stands. Their work waits for them.',
   'work.wings': 'Tower wings',
   'work.planned': '🚧 Planned',
   'work.open': '✓ Open',
@@ -2263,6 +2270,7 @@ export const TEXT = {
   'raid.recovering': 'Recovering for 10 min (−8% speed): {names}',
   'raid.pickFirst': 'Tap a champion to command them',
   'raid.risen': 'Risen {name}',
+  'raid.chiefDown': 'The warchief is slain! Tap Leave to go home, or fight on for what is left.',
   'raid.levelCleared': 'Level cleared! Explore what is left, or tap Leave.',
   'bld.health': 'Health {n}/{max}',
   'lobby.clearBy': 'Clear level {level} within {left} or the dungeon breaks.',

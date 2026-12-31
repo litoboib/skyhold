@@ -54,6 +54,52 @@ const road = async (n, fn) => {
 };
 
 module.exports = {
+  'whoever falls on the road is named, whether all fall, the rest go on, or the rest go home':
+    async () => {
+      const r = await road(2, async () => {
+        const out = {},
+          fell = us => us.forEach(u => Object.assign(u, { hp: 0, dead: true })),
+          calm = () => {
+            R.gobs = [];
+            R.units.forEach(u => (u.calm = RAID.calm));
+          };
+        roadSetOut();
+        const [a, b, c] = R.units;
+        R.lead = a;
+        fell([c]);
+        calm();
+        Object.assign(a, R.map.exit);
+        roadTravel();
+        out.on = [
+          R.road.i,
+          R.msg.includes(c.name),
+          R.msgT > 3,
+          S.champs.some(x => x.name === c.name),
+        ];
+        const [, d] = R.units;
+        R.lead = R.units[0];
+        fell([d]);
+        calm();
+        Object.assign(R.lead, R.map.entrance);
+        roadTravel(true);
+        out.home = [
+          R.over,
+          R.result.includes(b.name),
+          R.result.includes(a.name),
+          !!S.road.run,
+          RUN.busy,
+        ];
+        raidClose();
+        roadSetOut();
+        fell(R.units);
+        roadStep();
+        out.lost = [R.over, R.result.includes(a.name), !!S.road.run];
+        return out;
+      });
+      eq(r.on, [1, true, true, false]);
+      eq(r.home, [true, true, false, false, false]);
+      eq(r.lost, [true, true, false]);
+    },
   'whose last day for the tax runs out on the road goes to jail at home, and is never buried':
     async () => {
       const r = await road(0, async () => {

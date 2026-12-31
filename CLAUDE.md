@@ -23,7 +23,8 @@ with no home and stay at an inn (details to design with the owner).
 
 - **Permadeath.** Fallen champions stay dead. Never add save export/import, save slots, or
   anything else that would let a player undo a loss.
-- **Save versions are fine** as long as an upgrade never makes the game easier.
+- **Save versions are fine** as long as an upgrade never makes the game easier. (The one gift, by the
+  owner's word, 31 December 2026: tanks of a kept town without a shield were handed a basic one.)
 - **No healing in combat.** A champion is in combat until they have gone RAID.calm (8) seconds
   without attacking, casting a spell, being hit, being a monster's target or standing within an
   awake monster's attack range, and nobody rests while the party has a fight on (25 December
@@ -36,8 +37,10 @@ with no home and stay at an inn (details to design with the owner).
   RAID.manaRest). Champions come back to full when they return to base, and every battle starts
   at full health and mana.
 - **No retreat (25 December 2026).** A dungeon battle and a town's defense have no Retreat or Fall
-  back button: the party wins or falls (Leave comes with the win).
-- **Every champion is summoned with one weapon** (common, low grade, chosen by class) **and basic
+  back button: the party wins or falls (Leave comes with the win). The goblin town is won once its
+  warchief is slain, whatever goblins are left (30 December 2026).
+- **Every champion is summoned with one weapon** (common, low grade, chosen by class; a tank with
+  sword and shield, 31 December 2026: Shield Bash needs the shield) **and basic
   clothes**: cloth shirt, cloth pants, basic shoes, basic gloves and basic belt, with very little
   defense (STARTER_CLOTHES in gear.js).
 - Free art is fine for now; there is no art budget yet.

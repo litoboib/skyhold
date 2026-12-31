@@ -1,5 +1,5 @@
 import { legendAfter, reportTown } from './hold.js';
-import { bury, gearFound, worn } from './burial.js';
+import { bury, gearFoundLine, worn } from './burial.js';
 // Dungeon combat: monsters, elemental matchups, battle results, relics and level climbs.
 // The battles themselves run in raid.js.
 import { t } from './text.js';
@@ -92,24 +92,7 @@ export function runResult(w, team, L, buried = false) {
   const fell = buried ? dead : bury(dead, { L, by: 'fight' }),
     names = new Set(team.map(t => t.name)),
     went = allC().filter(c => names.has(c.name));
-  const rec = [];
-  let had = false;
-  fell.forEach(d => {
-    const it = worn(d);
-    if (!it.length) return;
-    had = true;
-    const got = gearFound(d);
-    if (!got.length) return;
-    rec.push(
-      got.length === it.length && it.length > 1
-        ? t('raid.allGear', { name: d.name })
-        : t(it.length > 1 ? 'raid.someItems' : 'raid.someItem', {
-            got: got.length,
-            name: d.name,
-            n: it.length,
-          }),
-    );
-  });
+  const gear = gearFoundLine(fell);
   // Only count available reserves. A job is already a posting.
   for (const c of freeReserve()) {
     if (fearful(c) || names.has(c.name)) continue;
@@ -172,11 +155,7 @@ export function runResult(w, team, L, buried = false) {
   if (k)
     m += t('raid.fallen', {
       names: dead.map(c => c.name).join(', '),
-      gear: rec.length
-        ? t('raid.recovered', { items: rec.join(t('raid.and')) })
-        : had
-          ? t('raid.gearLost')
-          : '',
+      gear,
     });
   if (sc.length)
     m +=
