@@ -4,7 +4,7 @@
 import { shoots } from './freeshot.js';
 import { t } from './text.js';
 import { CONSUMABLE } from './gear.js';
-import { skillPic } from './skillart.js';
+import { PAINTED, skillGlow, skillPic } from './skillart.js';
 import { RAID } from './dungeons.js';
 import { isCon, itemIcon, itemName } from './inventory.js';
 import { R, rdist } from './raid.js';
@@ -221,7 +221,7 @@ export function raidSelHud() {
       drinks = potionHtml(u),
       pot = drinks ? -1 : inv.findIndex(it => it && isCon(it)),
       skill = (a, at) =>
-        `<button class="rwb ${at}" data-ra="${a.id}" aria-label="${a.n}" title="${a.n}: ${a.d || ''}"><span>${skillPic(a.id) || a.e}</span><i class="rcd"></i><em></em></button>`,
+        `<button class="rwb ${at}${skillGlow(a.id) ? ' lit' : ''}" style="--glow:${skillGlow(a.id) || 'none'}${PAINTED[a.id] ? '' : ';--dim:55%'}" data-ra="${a.id}" aria-label="${a.n}" title="${a.n}: ${a.d || ''}"><span>${skillPic(a.id) || a.e}</span><i class="rcd"></i><em></em></button>`,
       item = (it, i) =>
         it && isCon(it) && !isPotion(it)
           ? `<button class="rwb pot" data-rb="${i}" aria-label="${itemName(it)}" title="${itemName(it)}: ${CONSUMABLE[it.k].d}"><span>${itemIcon(it)}</span><em>${it.q}</em></button>`
@@ -236,7 +236,7 @@ export function raidSelHud() {
           .slice(RAID.wheel)
           .map(a => skill(a, ''))
           .join('') + inv.map((it, i) => (i === pot ? '' : item(it, i))).join('');
-    wh.innerHTML = `<button class="rwb big" data-rx="hit" aria-label="${t(shoots(u) ? 'raid.fire' : 'raid.swing')}" title="${t(shoots(u) ? 'raid.fireTip' : 'raid.swingTip')}"><span>${(u.c.role === 'tank' && skillPic('hit:tank')) || (main ? itemPic(main) : '⚔️')}</span></button>${circles}${drinks || item(inv[pot], pot)}${more ? `<div class="rmore">${more}</div>` : ''}`;
+    wh.innerHTML = `<button class="rwb big${u.c.role === 'tank' ? ' lit' : ''}" style="--glow:${skillGlow('hit:tank')}" data-rx="hit" aria-label="${t(shoots(u) ? 'raid.fire' : 'raid.swing')}" title="${t(shoots(u) ? 'raid.fireTip' : 'raid.swingTip')}"><span>${(u.c.role === 'tank' && skillPic('hit:tank')) || (main ? itemPic(main) : '⚔️')}</span></button>${circles}${drinks || item(inv[pot], pot)}${more ? `<div class="rmore">${more}</div>` : ''}`;
   }
   heldMark(wh);
   seeThrough(wh);

@@ -13,7 +13,7 @@ const from = f => import(new URL('js/' + f, root).href);
 const read = f => readFileSync(new URL(f, root), 'utf8');
 const { BASES, CONSUMABLE, GEAR, SLOTS } = await from('gear.js');
 const { itemPic, slotPic } = await from('itemart.js');
-const { skillSrc, PAINTED } = await from('skillart.js');
+const { skillSrc, skillGlow, PAINTED } = await from('skillart.js');
 const { findPic } = await from('findart.js');
 const { PATCH, ART } = await from('mapart.js');
 const plain = src => decodeURIComponent(src.replace(/^data:image\/svg\+xml,/, ''));
@@ -64,6 +64,10 @@ for (const [k, raw] of Object.entries(out)) {
   if (!once.has(s)) once.set(s, once.size);
   names[k] = once.get(s);
 }
+// What each skill's round button glows in behind its picture.
+const glow = {};
+for (const k of [...Object.keys(names), ...Object.keys(painted)])
+  if (k.startsWith('skill:') && skillGlow(k.slice(6))) glow[k] = skillGlow(k.slice(6));
 writeFileSync(
   new URL('godot/ui/made/drawings.gd', root),
   '# Made from the drawings in js/ by tools/godot-check/ui/art.mjs: change them there, not here.\n' +
@@ -72,6 +76,9 @@ writeFileSync(
     '\n' +
     'const PAINTED := ' +
     JSON.stringify(painted, null, '\t') +
+    '\n' +
+    'const GLOW := ' +
+    JSON.stringify(glow, null, '\t') +
     '\n' +
     'const SVG := [\n' +
     [...once.keys()].map(s => '\t' + JSON.stringify(s) + ',\n').join('') +
