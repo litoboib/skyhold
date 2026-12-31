@@ -71,7 +71,8 @@ static func _kind(i: Dictionary) -> String:
 ## What is drawn for the thing in a slot: the usual piece for gear of the goblins (GEAR3D in js/gearmodels.js).
 static func item(c: Dictionary, slot: String) -> String:
 	var kind := _kind(worn(c, slot))
-	return _models().get(kind, {}).get("like", kind)
+	var like: String = _models().get(kind, {}).get("like", kind)
+	return "shield" if not HELD.has(like) and worn(c, slot).get("k") == "shield" else like
 
 
 static func _models() -> Dictionary:

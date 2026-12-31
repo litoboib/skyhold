@@ -76,6 +76,9 @@ func play() -> void:
 			old.tskills = ["wind"]
 		load("res://rules/core/units.gd").add_cls(old)
 		Inv.ensure_inv(old)
+		if old.role == "tank":  # (Shield Bash needs one. off=goblin_shield: another)
+			var it := str(asked.get("off", "buckler"))
+			old.eq.off = {k = "shield", b = it, p = 4.0, n = it.capitalize()}
 		print("      ", old.name, " ", old.get("cls", old.role), " holds ", old.eq.main.n, ", model ", old.get("model", "the usual body"))
 		c.append(old)
 	S().bench = []

@@ -40,7 +40,7 @@ module.exports = {
       ok(!r.drops.some(b => /^(cloth_shirt|cloth_pants|basic_)/.test(b || '')), 'they never drop');
     }),
 
-  'whoever comes, and by whatever way, has that one weapon, those five clothes, and nothing more':
+  'whoever comes, and by whatever way, has that one weapon (a tank a shield too), those five clothes, and nothing more':
     () =>
       withGame({ seed: 'arrivals' }, async game => {
         const r = await game.evaluate(() => {
@@ -55,18 +55,20 @@ module.exports = {
             least = Math.min(...Array.from({ length: 300 }, () => newItem(1).p)),
             look = (c, way) => {
               const { main, ...rest } = c.eq,
-                start = (WIELD[c.role === 'damage' ? c.cls : c.role] || WIELD_DEFAULT).start,
+                { start, startOff } = WIELD[c.role === 'damage' ? c.cls : c.role] || WIELD_DEFAULT,
                 worn = Object.entries(rest).filter(([, it]) => it),
                 all = [main, ...worn.map(([, it]) => it)];
               classes.add(c.cls || c.role);
               const right =
                 // (A bow is a kind of its own, not one of several.)
                 (main?.b || main?.k) === start &&
+                (startOff === 'buckler') === (c.role === 'tank') &&
                 worn
                   .map(([slot, it]) => slot + it.b)
                   .sort()
                   .join() ===
                   STARTER_CLOTHES.map(([slot, b]) => slot + b)
+                    .concat(startOff ? 'off' + startOff : [])
                     .sort()
                     .join() &&
                 // Common, of the lowest power there is, and no rune or name of its own.

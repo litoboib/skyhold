@@ -115,9 +115,9 @@ static func _lift(g: F.Body) -> void:
 	g.cast = {from = R.t, end = R.t + CHIEF.horn.time, horn = true}
 	if not R.auto:
 		Hooks.emit("sound", "chant")
-	# (A party without a tank has no Shield Bash to break it with.)
-	var tank := R.units.any(func(u: F.Body) -> bool: return not u.dead and u.beh == "tank")
-	RaidCasts.teach("raid.teach.horn" if tank else "raid.teach.hornKill")
+	# (Without a tank who holds a shield there is no Shield Bash to break it with.)
+	var bash := R.units.any(func(u: F.Body) -> bool: return not u.dead and RaidCasts.bashes(u))
+	RaidCasts.teach("raid.teach.horn" if bash else "raid.teach.hornKill")
 
 
 static func _horn(g: F.Body) -> void:

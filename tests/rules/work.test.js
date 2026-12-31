@@ -189,6 +189,7 @@ module.exports = {
           let took = 0;
           for (let i = 0; i < 2000; i++) {
             S.manaCrystals = S.res.ore = 9999;
+            it.r = undefined; // (nobody pays for a rune it already has)
             took += enchant(tower, it, 'fire');
           }
           out.took = took / 2000;

@@ -58,6 +58,7 @@ static var took := ""  # how long this start took, for the settings page and the
 var steps: Array[String] = []
 var _laps := []  # each step's seconds
 var _since := 0  # when the step that runs now began, in ms
+var _waited := 0  # so long, in ms, the page of a game that closed by itself waited for a tap: no part of the start
 var game: Node  # the game's own, once it is there
 var facts := ""
 var _page := ColorRect.new()
@@ -109,7 +110,10 @@ func _ready() -> void:
 	if last:
 		steps = ["LAST TIME the game closed by itself at: " + last, "Please take a photo of this page, then tap Try again."]
 		_open("Try again")
+		_waited = Time.get_ticks_msec()
 		await _go.pressed
+		_waited = Time.get_ticks_msec() - _waited
+		_since = _waited
 		steps = []
 	await _begin()
 
@@ -185,9 +189,10 @@ func _step(what: String) -> void:
 	print("SKYHOLD start: ", steps[-1])
 	_write(what)
 	_show()
+	# (These pictures count too: the first of the town takes a phone long.)
+	_since = Time.get_ticks_msec()
 	for i in 3:
 		await get_tree().process_frame
-	_since = Time.get_ticks_msec()
 
 
 # The step that runs now is over: how long it took is told with it. (The first is the phone's and Godot's own start.)
@@ -197,7 +202,7 @@ func _done() -> void:
 	if steps:
 		steps[-1] += " done, %.1f s" % s
 	_laps.append(s)
-	took = "%.1f s (%s)" % [now / 1000.0, " + ".join(_laps.map(func(x: float) -> String: return "%.1f" % x))]
+	took = "%.1f s (%s)" % [(now - _waited) / 1000.0, " + ".join(_laps.map(func(x: float) -> String: return "%.1f" % x))]
 
 
 func _begin() -> void:

@@ -154,6 +154,47 @@ module.exports = {
       eq(r.still, true, 'it stands still while dazed');
     }),
 
+  'without a shield there is no Shield Bash: not by a tap, nor by themselves': () =>
+    withGame({ seed: 'bare' }, async game => {
+      const r = await game.evaluate(stage => {
+        eval(stage);
+        const u = R.units.find(u => u.beh === 'tank'),
+          [g] = R.gobs;
+        R.gobs = [g];
+        Object.assign(g, { k: 'goblin', rng: 0, hp: 1e6, aggro: true });
+        raidStep(0.01);
+        const go = off => {
+          u.c.eq.off = off;
+          const out = [];
+          for (const [far, force] of [
+            [40, true],
+            [40, false],
+            [180, true],
+          ]) {
+            Object.assign(u, { x: 450, y: 1800, mp: 150, kcd: 0, order: null });
+            Object.assign(g, { x: 450 + far, y: 1800, daze: 0 });
+            g.cast = { from: R.t - 2, end: R.t + 1 }; // (by themselves they are a little late)
+            const a = raidAbilities(u).find(a => a.id === 'k:bash');
+            if (force) out.push(raidCast(u, 'k:bash'), a.lacks(), !!u.order);
+            else out.push(raidBash(u));
+            out.push(!!g.cast, 150 - u.mp);
+          }
+          return out;
+        };
+        const no = t('raid.ab.bashBare');
+        return {
+          no,
+          with: go({ k: 'shield', b: 'tower_shield', p: 2, n: 'T' }),
+          none: go(null),
+          blade: go({ k: 'weapon1h', b: 'sword', p: 2, n: 'S' }),
+        };
+      }, stage);
+      const bare = [r.no, r.no, false, true, 0, false, true, 0, r.no, r.no, false, true, 0];
+      eq(r.none, bare, 'nothing in the off hand');
+      eq(r.blade, bare, 'no shield in it');
+      eq(r.with, ['', '', false, false, 20, true, false, 20, '', '', true, true, 0], 'with one');
+    }),
+
   'every tank has Shield Bash, one from before it too, and nothing is added to the save': () =>
     withGame({ seed: 'tanks' }, async game => {
       await game.found(3);

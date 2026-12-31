@@ -169,12 +169,18 @@ static func break_cast(g: F.Body) -> void:
 		Hooks.emit("sound", "broken")
 
 
-## Tank: Shield Bash. It goes for a casting monster in reach first, then the one they are told to attack, then the
+## Whether u can use Shield Bash: a tank who holds a shield (the owner, 31 December 2026).
+static func bashes(u: F.Body) -> bool:
+	var off: Variant = u.c.get("eq", {}).get("off") if u.beh == "tank" and u.c else null
+	return off != null and off.k == "shield"
+
+
+## Tank: Shield Bash, struck with the shield. It goes for a casting monster in reach first, then the one they are told to attack, then the
 ## nearest. force: the player asked for it; by themselves they keep it for casts. True if it landed.
 static func raid_bash(u: F.Body, force := false) -> bool:
 	var R := F.R
 	var B: Dictionary = Tables.RAID.bash
-	if u.kcd > 0.05 or u.mp < B.mp:
+	if not bashes(u) or u.kcd > 0.05 or u.mp < B.mp:
 		return false
 	var near := R.gobs.filter(
 		func(g: F.Body) -> bool: return not g.dead and R.t >= g.spawnAt and Delve.delve_shown(g) and _in_bash(u, g)
@@ -209,7 +215,7 @@ static func _in_bash(u: F.Body, g: F.Body) -> bool:
 ## The player tapped Shield Bash and the monster casting is out of reach: the tank runs up to it.
 static func run_to_bash(u: F.Body) -> bool:
 	var g := casting_near(u, F.R.gobs.filter(Delve.delve_shown), Tables.RAID.bash.seek)
-	if not g or _in_bash(u, g) or u.kcd > 0.05:
+	if not g or not bashes(u) or _in_bash(u, g) or u.kcd > 0.05:
 		return false
 	u.order = {k = "attack", g = g, bash = true}
 	return true
@@ -258,9 +264,9 @@ static func trick_step(g: F.Body, alive: Array, dt: float) -> bool:
 		g.cast = {from = R.t, end = R.t + RAID.chant.time}
 		if not R.auto:
 			Hooks.emit("sound", "chant")
-		# (A party without a tank has no Shield Bash to break it with.)
-		var tank := R.units.any(func(u: F.Body) -> bool: return not u.dead and u.beh == "tank")
-		teach("raid.teach.chant" if tank else "raid.teach.chantKill")
+		# (Without a tank who holds a shield there is no Shield Bash to break it with.)
+		var bash := R.units.any(func(u: F.Body) -> bool: return not u.dead and bashes(u))
+		teach("raid.teach.chant" if bash else "raid.teach.chantKill")
 		return true
 	return false
 

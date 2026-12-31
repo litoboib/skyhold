@@ -271,7 +271,7 @@ static func raid_abilities(u: F.Body) -> Array:
 			out.append({
 				id = "k:bash", e = "💥", n = Text.t("raid.ab.bash"), d = Text.t("raid.ab.bashNote"),
 				ring = {r = RAID.bash.r, col = "#ffe9a8"}, mp = RAID.bash.mp, cd = RAID.bash.cd, breaks = true,
-				wait = _wait(u, "kcd"),
+				lacks = "" if RaidCasts.bashes(u) else Text.t("raid.ab.bashBare"), wait = _wait(u, "kcd"),
 			})
 			var wind := SelfHeal.wind_of(c)
 			if wind:
@@ -344,6 +344,8 @@ static func raid_cast(u: F.Body, id: String, dir := NAN, to: F.Body = null, at: 
 static func raid_cant_cast(u: F.Body, a: Dictionary) -> Variant:
 	if u.dead or F.R.over:
 		return null
+	if a.get("lacks"):
+		return a.lacks
 	if u.cast:
 		return Text.t("raid.busy", {name = u.name})
 	if a.wait.call() > 0.05:

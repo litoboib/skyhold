@@ -251,15 +251,20 @@ static func _starter_weapon(c: Dictionary) -> void:
 	c.sw = 1.0
 	if c.eq.get("main") or c.inv.any(func(it: Variant) -> bool: return it and not is_con(it) and is_weapon(it.k)):
 		return
-	var w: String = wield_of(c).start
+	var W := wield_of(c)
+	_wear(c, "main", W.start)
+	if W.get("startOff") and not c.eq.get("off"):
+		_wear(c, "off", W.startOff)
+
+
+## w: an item type (BASES) or a gear kind.
+static func _wear(c: Dictionary, slot: String, w: String) -> void:
 	var B: Dictionary = Tables.BASES.get(w, {})
 	var k: String = B.get("k", w)
 	if Tables.GEAR.has(k) and can_use(c, k):
-		c.eq.main = {
-			k = k, p = G.STARTER_P, n = Text.t("inv.starter", {item = B.n if B else Tables.GEAR[k].n})
-		}
+		c.eq[slot] = {k = k, p = G.STARTER_P, n = Text.t("inv.starter", {item = B.n if B else Tables.GEAR[k].n})}
 		if B:
-			c.eq.main.b = w
+			c.eq[slot].b = w
 
 
 static func wield_of(c: Dictionary) -> Dictionary:

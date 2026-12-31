@@ -310,8 +310,8 @@ static func skill(u: F.Body, a: Dictionary, caster: bool) -> Dictionary:
 	var out := {
 		id = a.id, name = a.n, aim = "arc" if ring.get("arc") else "spot" if ring.get("spot") else "",
 		reach = Is.yes(ring.get("r")), wait = minf(1, w / a.cd) if w > 0.05 else 0.0,
-		say = "%.1fs" % w if w > 0.05 else t("raid.needs", {n = a.mp}) if dry else "",
-		off = w > 0.05 or dry or u.cast != null or asks.call("idle"), dry = dry,
+		say = t("raid.needsShield") if a.get("lacks") else "%.1fs" % w if w > 0.05 else t("raid.needs", {n = a.mp}) if dry else "",
+		off = w > 0.05 or dry or u.cast != null or a.get("lacks", "") != "" or asks.call("idle"), dry = dry,
 		now = caster and can and Is.yes(a.get("breaks")), ripe = can and asks.call("ripe"),
 	}
 	if Art.has("skill:" + a.id):

@@ -105,11 +105,11 @@ func ok(what: String, is_so: bool) -> void:
 	print(("  " if is_so else "WRONG  ") + what)
 
 
-func shot(called: String) -> void:
+func shot(called: String, after := 0.3) -> void:
 	if not asked.shots:
 		return
 	nth += 1
-	await game(0.3)
+	await game(after)
 	# (Only these pictures are drawn. It needs --fixed-fps 60, and must go if there ever are GPU particles.)
 	RenderingServer.render_loop_enabled = true
 	for i in 4:

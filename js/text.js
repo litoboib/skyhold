@@ -988,7 +988,8 @@ export const TEXT = {
     'Hold to aim, let go to slash every monster in front and knock them back a little. They turn on the tank.',
   'raid.ab.bash': 'Shield Bash',
   'raid.ab.bashNote':
-    'Strikes one monster, breaks its cast, dazes it for a moment and angers it. Bosses are not dazed.',
+    'Strikes one monster with the shield, breaks its cast, dazes it for a moment and angers it. Bosses are not dazed. Needs a shield in the off hand.',
+  'raid.ab.bashBare': 'Shield Bash needs a shield in the off hand',
   'raid.broken': 'Broken!',
   'raid.blocked': 'Blocked',
   'raid.held.tag': 'Snared!',
@@ -1058,6 +1059,7 @@ export const TEXT = {
   'raid.busy': '{name} is already casting',
   'raid.notReady': '{skill} is not ready yet',
   'raid.needs': '{n} mana',
+  'raid.needsShield': 'No shield',
   'raid.noMana': 'Not enough mana',
   'raid.minimap': 'Map',
   'raid.minimapOpen': 'Map of the level: what the party has explored. Drag to look around.',
