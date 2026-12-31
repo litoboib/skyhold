@@ -2,6 +2,7 @@
 import { S, allC, save, RUN } from './core.js';
 import { byId, showDlg } from './dom.js';
 import { relV, relLab } from './relationships.js';
+import { ROLE } from './champions.js';
 import {
   ledger,
   resident,
@@ -89,7 +90,7 @@ function journalPage(message = '') {
           const h = j.honors.find(x => x.name === f.n);
           return card(
             '✦ ' + f.n,
-            `<p>${esc(f.r)} · ${f.town ? t('journal.defense') : t('journal.level', { n: f.L })} · ${won(h?.wins ?? '—')}</p><p>${esc(h?.weapon)} ${esc(h?.deed)}</p>${h?.held ? t('journal.held') : button('honor', t('journal.funeral'), f.n)}`,
+            `<p>${esc(f.r === 'Tank' ? ROLE.tank : f.r)} · ${f.town ? t('journal.defense') : t('journal.level', { n: f.L })} · ${won(h?.wins ?? '—')}</p><p>${esc(h?.weapon)} ${esc(h?.deed)}</p>${h?.held ? t('journal.held') : button('honor', t('journal.funeral'), f.n)}`,
           );
         })
         .join('');

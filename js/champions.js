@@ -83,8 +83,10 @@ export const ROLED = {
   tank: 'Draws enemy attacks and protects the team.',
   healer: 'Heals whoever is hurt the most.',
 };
+// (The tank is called the Guardian on screen, the owner, 31 December 2026; in the code and in saves they stay
+// 'tank'.)
 export const ROLE = {
-  tank: 'Tank',
+  tank: 'Guardian',
   healer: 'Healer',
   damage: 'Damage dealer',
   enhancer: 'Enhancer',

@@ -395,7 +395,7 @@ func large() -> void:
 	var said: String = load("res://ui/real/packs.gd").line(c.inv[2], c)
 	ok("one without a model is shown by its picture", g.stage.page.state.big.get("item") == null and turning(g.stage.page) == null)
 	ok("and told with its set", "0/5" in said and "+8% health" in said)
-	ok("a blade is told with who can hold it", T.t("inv.users", {who = "Brawler, Tank"}) in load("res://ui/real/packs.gd").line(c.inv[1], c))
+	ok("a blade is told with who can hold it", T.t("inv.users", {who = "Brawler, Guardian"}) in load("res://ui/real/packs.gd").line(c.inv[1], c))
 	await shot("picture")
 	var R: RefCounted = await set_mist()
 	# (Monsters that come would shut the pack, as they should.)

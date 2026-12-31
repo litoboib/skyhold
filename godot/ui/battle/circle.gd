@@ -134,8 +134,10 @@ func _draw() -> void:
 	var w := 3.0 if big else 2.0
 	draw_arc(mid, r - w / 2, 0, TAU, 64, ring, w, true)
 	if o.get("pic"):
-		var high := size.x * (minf(0.74 * Iron.ts, 0.83) if big else 0.59 if o.kind == "pot" else minf(0.58 * Iron.ts, 0.71))
-		var t := Art.get_pic(o.pic, high)
+		# (They fill their circles, as in Diablo Immortal: the owner, 31 December 2026. A painted one goes to the ring.)
+		var full: bool = Art.Drawings.PAINTED.has(o.pic)
+		var high := size.x * (minf(0.74 * Iron.ts, 0.83) if big else 0.59 if o.kind == "pot" else 0.92 if full else minf(0.72 * Iron.ts, 0.8))
+		var t := Art.painted(o.pic, high, true) if full else Art.get_pic(o.pic, high)
 		if t:
 			var part := t.get_size() * (high / t.get_size().y)
 			draw_texture_rect(t, Rect2(mid - part / 2, part), false, Color(1, 1, 1, 0.3 if o.get("dry") else 1.0))

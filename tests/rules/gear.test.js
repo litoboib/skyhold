@@ -181,7 +181,7 @@ module.exports = {
         eq(r.sab, 'dagger goblin_dagger sickle spear', 'a saboteur');
         eq(r.kept, ['greataxe', true, true, null], 'an old weapon is kept, but not taken up again');
         eq(r.old, [true, false], 'weapons without a type');
-        eq([r.cleaver, r.ring], [['Brawler', 'Tank'], []], 'whose it is, by name');
+        eq([r.cleaver, r.ring], [['Brawler', 'Guardian'], []], 'whose it is, by name');
       }),
 
   'a set gives a little with three pieces and a little more with all five, and says so': () =>
