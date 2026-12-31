@@ -6,6 +6,7 @@ extends "audit.gd"
 
 
 func play() -> void:
+	load("res://rules/battle/road.gd").on = false  # (in the phone's own files "enter" opens the road's page first)
 	await fresh()
 	g.St.save()
 	g.queue_free()
