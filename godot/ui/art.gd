@@ -25,13 +25,13 @@ static func has(name: String) -> bool:
 	return Drawings.NAMES.has(name) or Drawings.PAINTED.has(name) or name.begins_with("icon:")
 
 
-## A painted picture (icons/, as PAINTED in js/skillart.js), brought to the size it is shown in as well. round: cut to a
+## A painted picture (icons/skills/, as PAINTED in js/skillart.js), brought to the size it is shown in as well. round: cut to a
 ## circle, for one that fills a round button.
 static func painted(name: String, high: float, round := false) -> Texture2D:
 	var tall := maxi(8, ceili(high * dots / 8.0) * 8)
 	var key := name + ("@o" if round else "@") + str(tall)
 	if not made.has(key):
-		var from: Texture2D = load("res://ui/icons/" + Drawings.PAINTED[name])
+		var from: Texture2D = load("res://ui/icons/skills/" + Drawings.PAINTED[name])
 		var img := from.get_image()
 		img.resize(tall, tall, Image.INTERPOLATE_LANCZOS)
 		if round:

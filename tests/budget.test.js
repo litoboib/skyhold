@@ -17,8 +17,8 @@ const KB = 1024,
     // Back to 3100 KB later that day: the models' descriptions are packed as text with shorthands
     // (scripts/artpack.js), the fonts trimmed (scripts/fonts.py), the kit's textures and the SVG
     // pictures written smaller: 2984 KB, with nothing a player sees changed. To 3200 KB on 31 December
-    // 2026 for the owner's painted skill pictures (Taunt and Shield Bash, 64 KB as text; the file was
-    // 3095 KB before them). Many more of them will not fit: then the one file must go without.
+    // 2026 for the owner's painted skill pictures (the Guardian's six, 160 pixels across; the file was
+    // 3095 KB before them). Another class's will not fit: then the one file must go without.
     file: 3200 * KB,
     // three.js, cut down to the parts the game uses (scripts/vendor3d.js).
     three: 650 * KB,

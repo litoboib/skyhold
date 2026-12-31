@@ -2,7 +2,7 @@
 // screen's land) for Godot: godot/ui/made/drawings.gd, each as SVG under a name. Godot draws them at
 // the size they are shown in, so they are sharp on every phone.
 //   node tools/godot-check/ui/art.mjs
-import { copyFileSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 const root = new URL('../../../', import.meta.url);
 registerHooks({
@@ -13,7 +13,7 @@ const from = f => import(new URL('js/' + f, root).href);
 const read = f => readFileSync(new URL(f, root), 'utf8');
 const { BASES, CONSUMABLE, GEAR, SLOTS } = await from('gear.js');
 const { itemPic, slotPic } = await from('itemart.js');
-const { skillSrc, PAINTED } = await from('skillart.js');
+const { skillSrc, skillGlow, PAINTED } = await from('skillart.js');
 const { findPic } = await from('findart.js');
 const { PATCH, ART } = await from('mapart.js');
 const plain = src => decodeURIComponent(src.replace(/^data:image\/svg\+xml,/, ''));
@@ -32,11 +32,12 @@ for (const [, a, b] of drawn.matchAll(/^ {2}(?:'([^']+)'|(\w+)): \[$/gm)) {
   const src = skillSrc(a || b);
   if (src && !PAINTED[a || b]) out['skill:' + (a || b)] = plain(src);
 }
-// Painted pictures go as they are, into godot/ui/icons/ (art.gd shows them from there).
+// Painted pictures are Godot's own, larger copies under the same names (godot/ui/icons/skills/): art.gd shows them.
 const painted = {};
 for (const [id, file] of Object.entries(PAINTED)) {
   const name = file.split('/').pop();
-  copyFileSync(new URL(file, root), new URL('godot/ui/icons/' + name, root));
+  if (!existsSync(new URL('godot/ui/icons/skills/' + name, root)))
+    throw new Error('No painted picture for Godot: godot/ui/icons/skills/' + name);
   painted['skill:' + id] = name;
 }
 for (const [, k] of read('js/findart.js').matchAll(/^ {2}(\w+): \(\) =>/gm))
@@ -63,6 +64,10 @@ for (const [k, raw] of Object.entries(out)) {
   if (!once.has(s)) once.set(s, once.size);
   names[k] = once.get(s);
 }
+// What each skill's round button glows in behind its picture.
+const glow = {};
+for (const k of [...Object.keys(names), ...Object.keys(painted)])
+  if (k.startsWith('skill:') && skillGlow(k.slice(6))) glow[k] = skillGlow(k.slice(6));
 writeFileSync(
   new URL('godot/ui/made/drawings.gd', root),
   '# Made from the drawings in js/ by tools/godot-check/ui/art.mjs: change them there, not here.\n' +
@@ -71,6 +76,9 @@ writeFileSync(
     '\n' +
     'const PAINTED := ' +
     JSON.stringify(painted, null, '\t') +
+    '\n' +
+    'const GLOW := ' +
+    JSON.stringify(glow, null, '\t') +
     '\n' +
     'const SVG := [\n' +
     [...once.keys()].map(s => '\t' + JSON.stringify(s) + ',\n').join('') +

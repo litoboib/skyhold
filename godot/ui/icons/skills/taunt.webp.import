@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://coo8kydwvghuc"
-path="res://.godot/imported/shield-bash.webp-6c46114f00f67655968d081f379b9f5d.ctex"
+uid="uid://coup82mv6j1my"
+path="res://.godot/imported/taunt.webp-43880aadaaff9da7ec84b167fc9baf57.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://ui/icons/shield-bash.webp"
-dest_files=["res://.godot/imported/shield-bash.webp-6c46114f00f67655968d081f379b9f5d.ctex"]
+source_file="res://ui/icons/skills/taunt.webp"
+dest_files=["res://.godot/imported/taunt.webp-43880aadaaff9da7ec84b167fc9baf57.ctex"]
 
 [params]
 

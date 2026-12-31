@@ -17,6 +17,13 @@ export const ICONS = {
     taunt: 'assets/icons/spells/taunt.webp',
     // Shield Bash: a red shield with a golden sun, striking sparks (the owner's picture, 31 December 2026).
     'shield-bash': 'assets/icons/spells/shield-bash.webp',
+    // The Guardian's other three and their attack (the owner's pictures, the same day): a sword's
+    // burning sweep, three shields under a blue arrow, a kneeling man in green light, a sword in a
+    // steel fist. (160 pixels across here; Godot has its own larger copies, godot/ui/icons/skills/.)
+    'sweeping-slash': 'assets/icons/spells/sweeping-slash.webp',
+    'shield-wall': 'assets/icons/spells/shield-wall.webp',
+    'second-wind': 'assets/icons/spells/second-wind.webp',
+    'guardian-strike': 'assets/icons/spells/guardian-strike.webp',
   },
   /** @type {Record<string, string>} */
   buffs: {

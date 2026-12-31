@@ -599,6 +599,11 @@
   width: min(1.65em, 72 * var(--u));
   height: min(1.65em, 72 * var(--u));
 }
+.rwb.big .iart.full {
+  width: calc(81 * var(--u));
+  height: calc(81 * var(--u));
+  margin: calc(-3 * var(--u));
+}
 .rwb.s0 {
   left: calc(27 * var(--u));
   top: calc(145 * var(--u));
