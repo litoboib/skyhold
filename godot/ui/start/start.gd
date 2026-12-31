@@ -13,6 +13,7 @@ const MAIN := "res://scenes/main.tscn"
 const NOTE := "user://start.json"
 const ERRORS := "user://errors.txt"  # those of this visit, for the next: closing the game must not lose them
 const LOG := "user://logs/godot.log"
+const SHADERS := "user://shader_cache"  # what Godot makes ready for the phone's graphics once, and keeps for the next start
 const PICTURES := 8  # drawn with the game there, before this page goes
 const MOST := 12  # different errors told in full
 # What a phone's graphics can do, by the numbers OpenGL gives them.
@@ -61,6 +62,7 @@ var _since := 0  # when the step that runs now began, in ms
 var _longest := 0.0  # the longest any picture took so far, in seconds, and during which step
 var _longest_in := 0
 var _last_drawn := 0
+var _had := _kept(SHADERS)  # as this start began: 0 each time would mean that the phone keeps none
 var _waited := 0  # so long, in ms, the page of a game that closed by itself waited for a tap: no part of the start
 var game: Node  # the game's own, once it is there
 var facts := ""
@@ -205,9 +207,20 @@ func _done() -> void:
 	if steps:
 		steps[-1] += " done, %.1f s" % s
 	_laps.append(s)
-	took = "%.1f s (%s; longest stop %.1f, in part %d)" % [
-		(now - _waited) / 1000.0, " + ".join(_laps.map(func(x: float) -> String: return "%.1f" % x)), _longest, _longest_in
+	took = "%.1f s (%s; longest stop %.1f, in part %d; shaders kept %d, now %d)" % [
+		(now - _waited) / 1000.0, " + ".join(_laps.map(func(x: float) -> String: return "%.1f" % x)), _longest, _longest_in,
+		_had, _kept(SHADERS)
 	]
+
+
+# How many files lie in a folder and the folders in it.
+static func _kept(folder: String) -> int:
+	if not DirAccess.dir_exists_absolute(folder):
+		return 0
+	var n := DirAccess.get_files_at(folder).size()
+	for inner in DirAccess.get_directories_at(folder):
+		n += _kept(folder.path_join(inner))
+	return n
 
 
 func _begin() -> void:
