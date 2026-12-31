@@ -102,6 +102,17 @@ static func side_start() -> void:
 			g.unready = true
 
 
+# A fight has begun that the party walked into: the march stops, as for any ambush (delve.gd), and this is said in place
+# of that word.
+static func _ambushed(text: String) -> void:
+	var R := F.R
+	if R.dest and not R.auto:
+		R.dest = null
+		R.lead.home = null
+	R.fightWas = true
+	RaidFight.raid_toast(text)
+
+
 ## Once in every step of a road area: the events that are no monster's own turn.
 static func side_step() -> void:
 	var R := F.R
@@ -114,7 +125,7 @@ static func side_step() -> void:
 	var s: Dictionary = R.side
 	var alive := RaidFight.raid_alive()
 	for g in R.gobs:
-		if g.role == "scarecrow" and not g.sprung and not g.dead:
+		if g.role == "scarecrow" and not g.sprung and not g.dead and R.t >= g.spawnAt:
 			_scarecrow(g, alive)
 	if z.has("line") and not s.get("line"):
 		if alive.any(func(u: F.Body) -> bool: return z.line.zones.any(func(q: Dictionary) -> bool: return _within(u, q))):
@@ -134,7 +145,7 @@ static func side_step() -> void:
 				g.spawnAt = R.t
 			if drops:
 				RaidMove.raid_wake(drops[0])
-			RaidFight.raid_toast(Text.t("field.road.arch"))
+			_ambushed(Text.t("field.road.arch"))
 
 
 static func _within(u: F.Body, q: Dictionary) -> bool:
@@ -174,7 +185,7 @@ static func _scarecrow(g: F.Body, alive: Array) -> void:
 		return
 	RaidHits.raid_hurt_unit(u, Kit.monster_blow(g, side().scarecrow.blow), g)
 	g.cd = g.mcd if g.mcd else R.mcd
-	RaidFight.raid_toast(Text.t("field.road.scarecrow"))
+	_ambushed(Text.t("field.road.scarecrow"))
 	if not R.auto:
 		Hooks.emit("sound", "warn")
 

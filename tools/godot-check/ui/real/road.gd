@@ -257,6 +257,26 @@ func on() -> void:
 		await land()
 	await shot("two ways")
 	ok("two ways lead on", find(T.t("field.road.west")) != null and find(T.t("field.road.east")) != null)
+	# The Briar Walk is a third (rules/battle/roadside.gd): four buttons, all on the screen, none over another.
+	var foot: Array = [T.t("field.road.walk"), T.t("field.road.west"), T.t("field.road.east"), T.t("field.road.side.briar")].map(func(w: String) -> Control: return find(w))
+	var all := root.get_visible_rect()
+	var clear := foot.all(func(b: Control) -> bool:
+		return b != null and all.encloses(b.get_global_rect()) and not foot.any(func(o: Control) -> bool: return o != null and o != b and o.get_global_rect().intersects(b.get_global_rect())))
+	ok("and a third by the Briar Walk, its button with the others on the screen", clear)
+	ok("the line under the map says so", T.t("field.road.sideHint.briar") in page_says())
+	if g.fights.road_open and foot[3]:
+		await press(T.t("field.road.side.briar"))
+		var R1: RefCounted = g.F.R
+		ok("tapped, they leave the road for the walk's mouth", not g.fights.road_open and R1.lead.x < 900 and R1.lead.y > 2500)
+		for i in 40:
+			if R1.side != null and R1.side.get("arch"):
+				break
+			await game(0.25)
+		var drops: Array = R1.gobs.filter(func(o: RefCounted) -> bool: return o.role == "drop")
+		ok("the thorn arch holds the first under it, and three drop from the trees", R1.side != null and R1.side.get("arch") == true and drops.size() == 3 and drops.all(func(o: RefCounted) -> bool: return o.aggro and R1.t >= o.spawnAt))
+		await game(0.3)
+		ok("and the game says so (%s)" % R1.msg, T.t("field.road.arch") in page_says())
+		g.F.R.dest = null  # (the rest of this walk goes by the road, as it did)
 	if g.fights.road_open:  # (an ambush may have shut it)
 		await press_at(find("✕").get_global_rect().get_center())
 	ok("the way out of the Wood is reached", await walks(T.t("field.road.west"), func() -> bool: return has_way("next")))
