@@ -17,6 +17,7 @@
     "balance:level1": "node scripts/balance.js 20 1:1 1:2",
     "test:dist": "npm run build && TEST_DIST=1 node tests/run.js",
     "balance": "node scripts/balance.js",
+    "paths": "node --no-warnings scripts/paths.js",
     "road": "node --no-warnings scripts/road.js",
     "trips": "node scripts/trips.js",
     "odds": "node scripts/tripodds.js all",

@@ -69,16 +69,20 @@ export function raidWind(u, aggro, force) {
   u.mp -= K.mp;
   u.rcd = K.cd;
   u.calm = 0;
-  u.wind = { left: K.dur, next: 1, pow: K.pow };
-  drawOn(u, RAID.tankDraw.wind, inEarshot(u, aggro));
-  R.fx.push({ k: 'ring', x: u.x, y: u.y, r: 24, t: 0.6, col: '#7dffa8' });
-  if (!R.auto) emit('sound', 'wind');
+  windBlows(u, K, aggro);
   u.tag = K.n;
   u.tagT = 1.2;
   return true;
 }
+/** Second Wind (its row K) begins on tank u: their own, or the ultimate's of a path (js/pathskills.js). */
+export function windBlows(u, K, aggro) {
+  u.wind = { left: K.dur, next: 1, pow: K.pow };
+  drawOn(u, RAID.tankDraw.wind, inEarshot(u, aggro));
+  R.fx.push({ k: 'ring', x: u.x, y: u.y, r: 24, t: 0.6, col: '#7dffa8' });
+  if (!R.auto) emit('sound', 'wind');
+}
 // A real fight: a boss, or monsters close by with more health left than a few blows take.
-const worthIt = (u, aggro) => {
+export const worthIt = (u, aggro) => {
   const near = aggro.filter(g => !g.dead && rdist(g, u) < 150);
   return near.some(g => g.boss) || near.reduce((a, g) => a + g.hp, 0) > u.atk * 5;
 };
@@ -107,6 +111,6 @@ export function leechHit(u, g, d, kind) {
 /** What works on champion u now, for the signs by their portrait: [name, seconds left, id]. */
 export const selfHeals = u =>
   /** @type {[string, number, string][]} */ ([
-    ...(u.wind ? [[TANK_SKILLS[windOf(u.c)]?.n || '', u.wind.left, 'wind']] : []),
+    ...(u.wind ? [[TANK_SKILLS[windOf(u.c) || 'wind'].n, u.wind.left, 'wind']] : []),
     ...(u.leech ? [[DPS_SKILLS[u.leech.id].n, u.leech.left, 'leech']] : []),
   ]);

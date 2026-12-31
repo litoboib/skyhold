@@ -18,6 +18,7 @@ import { dClear, dWalk } from './delvewalk.js';
 import { heldFast } from './goblintricks.js';
 import { aimedAt } from './aim.js';
 import { monstersNear as near, takes } from './classpick.js';
+import { rushLands } from './pathskills.js';
 
 const SHOVE = 0.22, // seconds a push takes
   RUN_SPEED = 390, // Shoulder Charge, in level units a second
@@ -49,8 +50,10 @@ export function daze(/** @type {any} */ g, /** @type {number} */ secs) {
   g.daze = Math.max(g.daze || 0, secs);
   if (!g.fuse) g.windup = null;
 }
-/** The share of its speed monster or champion o walks at: none if pinned, half among grave hands. */
-export const pace = (/** @type {any} */ o) => (o.pin > 0 ? 0 : o.mire > 0 ? o.mirePace : 1);
+/** The share of its speed monster or champion o walks at: none if pinned, half among grave hands, less where a
+ * guardian's path slows it (js/pathfight.js). */
+export const pace = (/** @type {any} */ o) =>
+  o.pin > 0 ? 0 : Math.min(o.mire > 0 ? o.mirePace : 1, o.drag > 0 ? o.dragPace : 1);
 /** The share of its damage a monster deals under a Wither Touch. */
 export const feeble = (/** @type {any} */ g) => (g.feeble > 0 ? 1 - g.feebleBy : 1);
 /** The share of a blow a champion under Grit takes. */
@@ -388,7 +391,7 @@ function whirl(/** @type {any} */ u, /** @type {number} */ dt) {
 // Shoulder Charge: after the monster until it is met. It is no dash (js/dash.js): blows land on
 // them all the way, and a dash the player steers calls it off.
 function run(/** @type {any} */ u, /** @type {number} */ dt) {
-  const { g, pow, push, from, end } = u.rush;
+  const { g, pow, push, from, end, as } = u.rush;
   if (g.dead || u.dash || R.t >= end) return void (u.rush = null);
   raidMoveTo(u, g.x, g.y, RUN_SPEED, dt);
   if (rdist(u, g) >= HAND + wider(g)) return;
@@ -396,6 +399,7 @@ function run(/** @type {any} */ u, /** @type {number} */ dt) {
   u.home = { x: u.x, y: u.y };
   emit('fx', 'lunge', u, g);
   mark(g, 'rush', 26, 0.5, { x2: from.x, y2: from.y });
+  if (as) rushLands(u, g, as);
   skillBlow(u, g, pow);
   shove(g, u, push);
   sound('crash');

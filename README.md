@@ -613,11 +613,17 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
   Tap a champion (on the map or their portrait) and they lead the party at once, with the camera on
   them. The button wheel at the bottom right is theirs, as in Diablo Immortal: a big button attacks
   from where they stand: a swing in front of whoever fights hand to hand, a shot from the others, with a
-  monster near or none, and never a run at one (`js/freeshot.js`); four ability circles sit round it (a dark sweep shows one
+  monster near or none, and never a run at one (`js/freeshot.js`); four or five ability circles sit round it (a dark sweep shows one
   coming back; a black circle has no skill learned for it yet) and the potion to drink above, with its size and how many are
-  left; ⇄ beside it opens the other potions to choose from. A fifth
-  ability and other bag items go in a row beside the wheel (RAID.wheel): for a tank with Second Wind
-  that is Shield Wall.
+  left; ⇄ beside it opens the other potions to choose from. The
+  fifth circle shows only for a skill (`RAID.wheel` in `js/dungeons.js`: 4 goes back to a row beside
+  the wheel); past it come any other skills and bag items. No skill is under 48 pixels (`--rw` in
+  `css/battle.css`).
+  - **A Guardian's paths** (from level 15, `PATH_LV` in `js/pathtables.js`): Vanguard, Revenant or
+    Gravewarden, chosen on their Skills page (`js/pathview.js`). A path gives nine skills: the attack,
+    its taunt, three places to fill as one likes, and Second Wind or, later, the ultimate; a passive;
+    and one of two masteries from level 40. What was decided and what waits for the owner:
+    `docs/proposals/SKILLS_FIT.md`.
   - **💨 Dash**: hold the big attack button and slide the thumb down (`js/slidedash.js`): the champion
     dashes at once the way the other thumb pushes the stick (or away from the nearest threat, or the way
     they face), and walks on if the stick is still held. Blocked, they go as far as is free, or slip along the
@@ -1098,7 +1104,7 @@ groups (one folder each):
   - `sweeping-slash`, `shield-wall`, `second-wind` and `guardian-strike` (the Guardian's attack button, in
     place of the weapon in their hand): the owner's too. Here they are 160 pixels across; Godot has its
     own copies of 256 in `godot/ui/icons/skills/`.
-  A painted one fills its round button to the ring; the drawn ones are shown larger than before too.
+    A painted one fills its round button to the ring; the drawn ones are shown larger than before too.
 - **Buffs** (`buffs/`, `ICONS.buffs`): something helpful working on a champion, shown on the
   **right** of their portrait (for the champion you play: beside the mana bar), outlined **green**. A
   spell names it as `buff`.
@@ -1231,6 +1237,8 @@ js/                 Game code, loaded in this order. Data and rules files never 
                     synthesizer (star essence), legends
   unitsview.js      The Units screen: a tall card per champion, a champion's page (figure left,
                     status right, tabs below), skins, fallen, codex
+  pathview.js       A Guardian's Skills panel: the path, the six places, the passive and the mastery
+  pathart.js        The pictures of the paths' skills (stand-ins for painted ones)
   synthview.js      The Synthesis page: whom to dissolve, and what it gives
   packview.js       The pack on a trip into the Mist: the same page as the Inventory screen
   tripgear.js       Its rules: changing gear between fights, taking what was found
@@ -1314,6 +1322,10 @@ js/                 Game code, loaded in this order. Data and rules files never 
   townwalls.js      Rules: the goblin town's houses as closed ground; where one of a pack may stand
   classpick.js      Rules: whom such a skill would take now, asked by the skill and by its held button
   classtables.js    Data: the numbers of those skills
+  pathtables.js     Data: a Guardian's three paths, their skills, passives and masteries
+  guardpath.js      Rules: choosing a path, which skill may stand where, the mastery
+  pathfight.js      Rules: the passives in a fight, barriers, wounds put off, who takes what of a blow
+  pathskills.js     Rules: the paths' skills with a button (`npm run paths` sets the paths side by side)
   classskillsfx.js  How they look, in both views: the marks on the ground and the signs on a body
   classskillsover.js What stands or flies over those marks
   classskillskit.js The pen both draw with: spokes, streaks, inked lines
