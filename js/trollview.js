@@ -2,9 +2,9 @@
 // bends in 3D, the sack in the air, and his name over his health. Only to be seen.
 import { R } from './raid.js';
 import { fxOn } from './fx.js';
-import { kindOf } from './combat.js';
 import { clamp } from './drawkit.js';
 import { isTroll } from './troll.js';
+import { gobName } from './roadside.js';
 
 /** @typedef {CanvasRenderingContext2D} Ctx */
 
@@ -114,7 +114,7 @@ export function sackMark(x, f, scr, size) {
 /** A mini boss's name, over its bar. @param {Ctx} x @param {any} g
  * @param {{ x: number, y: number }} p @param {number} size */
 export function trollName(x, g, p, size) {
-  const name = g.mini && kindOf(g).n;
+  const name = (g.mini || g.named) && gobName(g);
   if (!name) return;
   x.save();
   x.font = `700 ${Math.round(13 * size)}px "Nunito Sans", system-ui, sans-serif`;

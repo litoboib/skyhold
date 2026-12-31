@@ -122,12 +122,19 @@ function designedLand(layout, w, h) {
         : 0;
   }
   const [road, eastRoad] = layout.roads.map(line => line.split(' ').map(square));
-  const camps = layout.groups.map((group, i) => {
+  // The side path's own bands come after the road's (js/roadtable.js, `side`).
+  const side = layout.side,
+    own = layout.groups.length;
+  const camps = layout.groups.concat(side?.groups ?? []).map((group, i) => {
     const seats = group.map(([k, at, to]) => {
       if (!Object.hasOwn(MONSTER, k)) throw Error('road.pack:' + k);
       return {
         ...square(at),
-        ...(to === 'sleep' ? { denSleeper: true } : to && { patrol: square(to) }),
+        ...(typeof to === 'object'
+          ? to
+          : to === 'sleep'
+            ? { denSleeper: true }
+            : to && { patrol: square(to) }),
       };
     });
     return {
@@ -138,19 +145,22 @@ function designedLand(layout, w, h) {
       foes: group.map(o => o[0]),
       n: group.length,
       name: t(
-        layout.fork
-          ? i === 2
-            ? 'field.road.den'
-            : 'field.road.scout'
-          : i === 3
-            ? 'field.road.looters'
-            : 'field.road.scout',
+        i >= own
+          ? 'field.road.band.' + side.names[i - own]
+          : layout.fork
+            ? i === 2
+              ? 'field.road.den'
+              : 'field.road.scout'
+            : i === 3
+              ? 'field.road.looters'
+              : 'field.road.scout',
       ),
+      ...(i >= own && { side: true }),
       freed: false,
       cheer: 0,
     };
   });
-  const chests = layout.finds.map(([find, k, guard]) => ({
+  const chests = layout.finds.concat(side?.finds ?? []).map(([find, k, guard]) => ({
     ...square(k),
     find,
     guard,
@@ -177,12 +187,35 @@ function designedLand(layout, w, h) {
     blocks,
     road,
     eastRoad,
+    ...(side && {
+      sideRoad: side.road.split(' ').map(square),
+      sideWidth: side.width,
+      // Where the side path's small events are (js/roadside.js).
+      zone: {
+        name: side.name,
+        ...(side.flee && { flee: side.flee }),
+        ...(side.horn && { horn: side.horn }),
+        ...(side.arch && { arch: { ...square(side.arch.at), drops: side.arch.drops } }),
+        ...(side.line && {
+          line: {
+            readies: side.line.readies,
+            zones: side.line.zones.map(([a, b]) => {
+              const p = square(a),
+                q = square(b);
+              return { x0: p.x - 50, y0: p.y - 50, x1: q.x + 50, y1: q.y + 50 };
+            }),
+          },
+        }),
+      },
+    }),
     width: layout.width,
     fork: layout.fork,
     daylight: layout.daylight,
     finalCircle: layout.finalCircle,
     models: layout.models,
-    dressing: layout.decor ? dress(layout, blocks, [road, eastRoad]) : [],
+    dressing: layout.decor
+      ? dress(layout, blocks, [road, eastRoad], side && side.road.split(' ').map(square))
+      : [],
     tiles: [],
     walls: [],
     patches: Array.from({ length: 320 }, () => ({
@@ -200,7 +233,7 @@ function designedLand(layout, w, h) {
 // Scenery is separate from solids. Reserve each prop's bounding circle, including
 // at diagonal bends, before drawing any of it. A fixed art seed never rolls combat dice.
 import { seededRng } from './core.js';
-function dress(layout, blocks, roads) {
+function dress(layout, blocks, roads, sideRoad) {
   const roll = seededRng(310),
     out = [];
   const reserved = blocks.concat(
@@ -222,18 +255,22 @@ function dress(layout, blocks, roads) {
       )
     )
       return;
-    for (const line of roads)
+    const near = (line, width) => {
       for (let i = 1; i < line.length; i++) {
         const p = line[i - 1],
           q = line[i],
           dx = q.x - p.x,
           dy = q.y - p.y;
         const t = Math.max(0, Math.min(1, ((x - p.x) * dx + (y - p.y) * dy) / (dx * dx + dy * dy)));
-        if (Math.hypot(x - p.x - dx * t, y - p.y - dy * t) < layout.width / 2 + radius + 5) return;
+        if (Math.hypot(x - p.x - dx * t, y - p.y - dy * t) < width / 2 + radius + 5) return true;
       }
+      return false;
+    };
+    if (roads.some(line => near(line, layout.width))) return;
     const prop = { kind, x, y, w, h };
     reserved.push(prop);
-    out.push(prop);
+    // (What would stand on the side path is left out, and keeps its room: everything else stands where it did.)
+    if (!sideRoad || !near(sideRoad, layout.side.width)) out.push(prop);
   }
   for (const [kind, at, w, h] of layout.decor) {
     const { x, y } = square(at);

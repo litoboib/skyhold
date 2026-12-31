@@ -33,6 +33,7 @@ module.exports = {
   // What happens: the save, battles, the town, champions, items.
   rules: [
     'roadland.js',
+    'roadside.js',
     'road.js',
     'bowl.js',
     'doorstop.js',

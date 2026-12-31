@@ -6,6 +6,7 @@ import { DCELL } from './delvewalk.js';
 import { previewOption } from './platform.js';
 import { R, rdist, startTown, raidForget, raidClose, showBattle } from './raid.js';
 import { roadLand } from './roadland.js';
+import { sideStart, sideStep } from './roadside.js';
 import { levelMap } from './raidmap.js';
 import { RAID } from './dungeons.js';
 import { PARTY_MAX } from './champions.js';
@@ -72,6 +73,7 @@ function start(i, seed, at, /** @type {any[]} */ carry = [], /** @type {any} */ 
     R.gear = previous.gear || [];
     R.haul = previous.haul || 0;
   }
+  sideStart();
   R.msg = roadName(i);
   save();
 }
@@ -148,6 +150,7 @@ export function roadTravel(home = false) {
 }
 export function roadStep() {
   const { i } = R.road;
+  sideStep();
   if (R.units.every(u => u.dead)) {
     const lost = fallen();
     R.over = true;
@@ -237,10 +240,11 @@ export function roadResume() {
 // Follow each bend until a fight or a fresh order interrupts. Only the remaining
 // waypoint indices travel with the order, not the landscape.
 import { delveTap } from './delve.js';
-export function roadWalk(toCircle, east = false) {
+export function roadWalk(toCircle, east = false, side = false) {
   if (!R?.road || R.over) return;
   const m = R.map,
     target = toCircle ? m.circle : m.exit;
+  if (side && !toCircle && m.sideRoad) return sideWalk(m);
   // On the return journey stay on the party's side of the ridge.
   const detour = m.fork && (toCircle ? R.lead.x > m.entrance.x : east);
   const points = detour ? m.road.concat(m.eastRoad) : m.road;
@@ -257,6 +261,41 @@ export function roadWalk(toCircle, east = false) {
   steps.push(toCircle ? -1 : -2);
   nextBend(steps);
 }
+// Toward the way out by the side path: up the road to where it leaves, along it bend by bend (it need not run
+// north all the way), then up the road again. Whoever is on it already goes on from the nearest bend.
+const SIDE = 1000; // (a bend of the side path is counted from here)
+function sideWalk(m) {
+  const alt = m.sideRoad,
+    at = R.lead,
+    north = m.road.map((p, j) => j).sort((a, b) => m.road[b].y - m.road[a].y),
+    before = north.filter(j => m.road[j].y > alt[0].y + 2 && m.road[j].y < at.y - 2),
+    after = north.filter(j => m.road[j].y < alt.at(-1).y - 2 && m.road[j].y < at.y - 2);
+  let from = 0;
+  if (!before.length && at.y <= alt[0].y + 2) {
+    // (Past the fork: on the side path if that is no further off than the road, and then on to the end of the
+    // stretch they are on. Else it is behind them.)
+    const off = (line, j) => {
+      const p = line[j - 1],
+        q = line[j],
+        dx = q.x - p.x,
+        dy = q.y - p.y,
+        k = Math.max(0, Math.min(1, ((at.x - p.x) * dx + (at.y - p.y) * dy) / (dx * dx + dy * dy)));
+      return Math.hypot(at.x - p.x - dx * k, at.y - p.y - dy * k);
+    };
+    let best = Infinity;
+    for (let j = 1; j < alt.length; j++) if (off(alt, j) < best) [best, from] = [off(alt, j), j];
+    if (rdist(at, alt[from]) < 60) from++;
+    const main = m.road.map((p, j) => j).filter(j => j && m.road[j].y < alt[0].y - 2),
+      road = Math.min(...main.map(j => off(m.road, j)));
+    if (road < best - 20) from = alt.length;
+  }
+  const steps = before.concat(
+    alt.map((p, j) => SIDE + j).slice(from),
+    after.filter(j => from < alt.length || m.road[j].y < at.y - 2),
+  );
+  steps.push(-2);
+  nextBend(steps);
+}
 export function nextBend(steps) {
   const i = steps.shift(),
     p =
@@ -264,7 +303,9 @@ export function nextBend(steps) {
         ? R.map.circle
         : i === -2
           ? R.map.exit
-          : (R.map.road[i] ?? R.map.eastRoad[i - R.map.road.length]);
+          : i >= SIDE
+            ? R.map.sideRoad[i - SIDE]
+            : (R.map.road[i] ?? R.map.eastRoad[i - R.map.road.length]);
   delveTap(p.x, p.y, 'step');
   if (R.dest && steps.length) R.dest.bends = steps;
 }

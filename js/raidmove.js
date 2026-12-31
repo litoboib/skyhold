@@ -10,6 +10,7 @@ import { pace } from './classskills.js';
 import { heldFast, lineZones, roundSnares } from './goblintricks.js';
 import { raidAilMul } from './raidhits.js';
 import { emit } from './hooks.js';
+import { caughtOut } from './roadside.js';
 import { DASH, dashFree } from './dash.js';
 
 // Monster w has noticed the party: it wakes with its own pack, and any sleeping monster standing
@@ -22,6 +23,7 @@ export function raidWake(w) {
       if (g.dead || g.aggro || R.t < g.spawnAt) return;
       if (R.mist) g.returning = false;
       if (g.denSleeper) g.denSleeper = false;
+      caughtOut(g);
       g.aggro = true;
       woke.push(g);
       const near = raidAlive().reduce((a, u) => (!a || rdist(u, g) < rdist(a, g) ? u : a), null);

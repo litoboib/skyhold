@@ -307,6 +307,7 @@ import * as m_packview from './packview.js';
 import * as m_nearby from './nearby.js';
 import * as m_roadtable from './roadtable.js';
 import * as m_roadland from './roadland.js';
+import * as m_roadside from './roadside.js';
 import * as m_road from './road.js';
 import * as m_roadview from './roadview.js';
 import * as m_main from './main.js';
@@ -318,6 +319,7 @@ import './pictos.js';
 for (const m of [
   m_roadtable,
   m_roadland,
+  m_roadside,
   m_road,
   m_text,
   m_crash,

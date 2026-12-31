@@ -29,6 +29,7 @@ import {
 import { delveShown } from './delve.js';
 import { dClear, dWalk } from './delvewalk.js';
 import { inSnare, silenced } from './supportskills.js';
+import { chantLasts } from './roadside.js';
 
 // ---------- who the player leads ----------
 /** Whether the player steers champion u: the one picked, else (exploring) the party's leader. Nobody,
@@ -220,7 +221,7 @@ const choir = g =>
 function sung(g) {
   g.cast = null;
   g.chantAt = R.t + RAID.chant.every;
-  for (const o of choir(g).concat(g)) o.fury = RAID.chant.lasts;
+  for (const o of choir(g).concat(g)) o.fury = RAID.chant.lasts * chantLasts(g);
   R.fx.push({ k: 'ring', x: g.x, y: g.y, r: RAID.chant.r, t: 0.6, col: '#ff5a4a' });
   if (!R.auto) emit('sound', 'warn');
 }
