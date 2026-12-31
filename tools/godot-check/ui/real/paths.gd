@@ -18,6 +18,10 @@ var fit: GDScript = load("/home/user/skyhold/tools/godot-check/ui/demo/fit.gd")
 func play() -> void:
 	await fresh()
 	await panel()
+	await fresh()
+	await example()
+	await fresh()
+	await asleep()
 	for id: String in GuardPath.paths():
 		await fresh()
 		await in_battle(id)
@@ -164,6 +168,93 @@ func no_path() -> void:
 # ---------- the Skills panel ----------
 func tank() -> Dictionary:
 	return S().champs.filter(func(o: Dictionary) -> bool: return o.role == "tank")[0]
+
+
+func open_panel(c: Dictionary, lv: float, path := "") -> void:
+	c.lv = lv
+	if path:
+		c.path = {id = path, slots = GuardPath.path_start(path)}
+	g.Ui.tab = "units"
+	g.Ui.ugrid = false
+	g.Ui.usel = S().champs.find(c)
+	g.Ui.utab = "skills"
+	g.draw()
+	await rest(0.4)
+	await press(Text.t("paths.open" if c.get("path") else "paths.openPick" if lv >= 15 else "paths.openLook"))
+
+
+func skill_n(id: String) -> String:
+	return GuardPath.skills()[id].n
+
+
+# The owner's first example (tests/paths.test.js): Shield Rush for Crushing Bash, Reprisal, and all of it there when the
+# game opens again.
+func example() -> void:
+	var c := tank()
+	var name: String = c.name
+	await open_panel(c, 40.0)
+	await press(Text.t("paths.take", {path = GuardPath.paths().vanguard.n}))
+	await press(skill_n("vanguard_shield_rush"))
+	ok("the owner's example: what Shield Rush does is told (%s)" % over().state.skill.text.left(40), "110% damage" in over().state.skill.text and c.path.slots == GuardPath.path_start("vanguard"))
+	await press(Text.t("paths.equip"))
+	await press_at(place(3).get_global_rect().get_center())
+	ok("  Shield Rush stands where Crushing Bash stood", c.path.slots[2] == "vanguard_shield_rush" and not c.path.slots.has("vanguard_crushing_bash"))
+	await press(Text.t("paths.tab.passives"))
+	await press(GuardPath.paths().vanguard.masteries.vanguard_reprisal.n)
+	ok("  Reprisal changes the attack: the first place is marked", over().state.places[0].glow and over().state.places[0].tag == Text.t("paths.mastered"))
+	await press(Text.t("paths.done"))
+	g.tick()
+	g._notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+	await reopen()
+	c = S().champs.filter(func(o: Dictionary) -> bool: return o.name == name)[0]
+	ok("  the game closed and opened again: the path, the bar and the mastery are there %s" % [c.get("path")],
+		c.get("path", {}).get("id") == "vanguard" and c.path.slots[2] == "vanguard_shield_rush" and c.path.get("mastery") == "vanguard_reprisal")
+	ok("  nobody else has a path", S().champs.all(func(o: Dictionary) -> bool: return o == c or not o.has("path")))
+	g.fights.Road.on = false
+	g.fights.Raid.fight(1.0)
+	await rest(0.6)
+	var u: RefCounted = g.F.R.units.filter(func(o: RefCounted) -> bool: return o.beh == "tank")[0]
+	var names: Array = g.fights.RaidOrders.raid_abilities(u).map(func(a: Dictionary) -> String: return a.n)
+	ok("  in battle: %s" % [names], names == ["vanguard_commanding_roar", "vanguard_shield_rush", "vanguard_whirlwind_slash", "vanguard_iron_fortress", "vanguard_unbreakable"].map(skill_n))
+
+
+# A mastery whose skill leaves the bar says it is asleep, and brings the skill back; nothing is changed away from home.
+func asleep() -> void:
+	var c := tank()
+	await open_panel(c, 40.0, "vanguard")
+	await press(Text.t("paths.tab.passives"))
+	await press(GuardPath.paths().vanguard.masteries.vanguard_bulwark.n)
+	await press(Text.t("paths.tab.skills"))
+	await press(skill_n("vanguard_shield_rush"))
+	await press(Text.t("paths.equip"))
+	await press(Text.t("paths.cancel"))
+	ok("a mastery asleep: Cancel leaves the bar as it was", c.path.slots == GuardPath.path_start("vanguard") and not over().state.places.any(func(p: Dictionary) -> bool: return p.here))
+	await press(Text.t("paths.equip"))
+	await press_at(place(5).get_global_rect().get_center())
+	await press(Text.t("paths.tab.passives"))
+	ok("  its skill left the bar: both warnings (%s)" % note(), Text.t("paths.warn.inactive_mastery") in note() and Text.t("paths.warn.no_guard") in note() and GuardPath.mastery_of(c) == null)
+	await fits("mastery asleep")
+	await press(Text.t("paths.restore", {skill = skill_n("vanguard_iron_fortress")}))
+	await press_at(place(4).get_global_rect().get_center())
+	ok("  'Put it back' and a place: the mastery works again", GuardPath.mastery_of(c) != null and GuardPath.mastery_of(c).id == "vanguard_bulwark")
+	# Two of the bar change places.
+	await press_at(place(4).get_global_rect().get_center())
+	await press(Text.t("paths.move"))
+	await press_at(place(3).get_global_rect().get_center())
+	ok("  two of the bar change places %s" % [c.path.slots.slice(2)], c.path.slots.slice(2) == ["vanguard_iron_fortress", "vanguard_crushing_bash", "vanguard_shield_rush"])
+	await press(Text.t("paths.done"))
+	# Out on a trip: looked at, not changed.
+	var was: Dictionary = c.path.duplicate(true)
+	S().trip = {team = [c.name]}
+	await open_panel(c, 40.0)
+	var st: Dictionary = over().state
+	ok("  out on a trip it says so (%s), and the button to move a skill is off" % note(), note() == Text.t("paths.away") and st.skill.button != null and st.skill.button.off)
+	await press(Text.t("paths.tab.paths"))
+	ok("  nor can another path be taken, nor a mastery", over().state.ways.all(func(w: Dictionary) -> bool: return w.take == null or w.take.off))
+	await press(Text.t("paths.tab.passives"))
+	ok("  nor a mastery; the path is as it was", over().state.mastery.cards.all(func(m: Dictionary) -> bool: return m.off) and c.path == was)
+	await press(Text.t("paths.done"))
+	S().erase("trip")
 
 
 # The panel as it stands: no word cut, no button small or covered.
