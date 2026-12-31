@@ -42,6 +42,7 @@ var _prayer: Variant = null
 var _owed := 0.0
 var _dim := 0.0
 var _hue := Vector3.ONE  # the colour of a monster with a name of its own, laid over it
+var _straw := false  # stands as a scarecrow right now
 var _still := false
 var _down := false  # fallen, as far as anybody can see (Fx.down())
 var _dead_for := 0.0  # seconds since it fell
@@ -303,6 +304,7 @@ func step(dt: float, gone: float) -> void:
 	if monster:
 		_reel()
 		_topple()
+		_scarecrow()
 	else:
 		_go_down(gone)
 		_bow()
@@ -363,6 +365,20 @@ func _shine() -> void:
 		_beast.paint.set_shader_parameter("glow", by + (Vector3.ZERO if _down else _beast.glow))
 	else:
 		_figure.gleam(by)
+
+
+# A goblin that stands as a scarecrow (the rules' "hidden", step 1 of the first zone): the colour of straw, its arms
+# held out to both sides, until it stirs.
+func _scarecrow() -> void:
+	var is_one: bool = o.get("hidden") == "scarecrow" and not _down and _figure != null
+	if is_one != _straw:
+		_straw = is_one
+		_figure.tint(Vector4(1.5, 1.2, 0.62, 1) if is_one else Vector4(_hue.x, _hue.y, _hue.z, 1))
+	if is_one:
+		var top := _figure.head()
+		if top != Vector3.INF:
+			for side: Array in [["main", -1.0], ["off", 1.0]]:
+				_figure.reach(side[0], Vector3(side[1] * 0.9 * _figure.scale.x, top.y - 0.2, 0), 1.0)
 
 
 ## A monster that falls lies a moment, then falls apart into sparks and leaves a crystal (the owner's wish, 27 December

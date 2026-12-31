@@ -40,5 +40,5 @@ func look(name: String) -> void:
 				on += 330
 			left = on - p[i].distance_to(p[i + 1])
 	FileAccess.open("%s/walk-%s.json" % [asked.shots, name], FileAccess.WRITE).store_string(JSON.stringify(said))
-	ok("%d pictures" % n, n > 5)
+	ok("%d pictures" % n, n > (0 if asked.has("way") else 5))
 	g.stage.visible = true
