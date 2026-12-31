@@ -61,8 +61,9 @@ tricks the game has.
 Farmland by day between the South Gate and the bridge: thirteen goblins, the looted farmyard on its
 farm track, three finds. All of that stays as it is.
 
-**Step 1 adds the bank path:** a loop that leaves the road after the farm track, runs down between the
-lower fields to the hayricks, follows the river bank and comes back to the road at the bridge.
+**Step 1 adds the bank path:** a loop that leaves the road where the first scouts stand, runs past the
+hayricks and along the river side of the fields, and comes back to the road before the last band. It
+passes the middle band by. (The exact squares: FIRST_ZONE_STEP1.md.)
 
 - **1. Sackfingers**, a kobold thief at the hayricks. When hurt he runs along the bank path with his
   sack: catch him before he reaches his friends.
@@ -77,8 +78,9 @@ lower fields to the hayricks, follows the river bank and comes back to the road 
 The wood across the bridge: eighteen goblins, the west trail and the den track, the sleeping den, and
 the hobgoblin with his five at the way out. All of that stays as it is.
 
-**Step 1 adds the Briar Walk:** a third way, below the road, past a great hollow oak. It comes out at
-the same place as the other two, so the hobgoblin is still met.
+**Step 1 adds the Briar Walk:** a third way, below the road, past a great hollow oak. It leaves the
+road before the guards and joins the west trail beyond them, so the guards can be passed by and the
+hobgoblin is still met.
 
 - **2. Mother Bramble**, a goblin shaman who lives in the hollow oak with two guards. Her chant
   lasts longer than an ordinary shaman's.
