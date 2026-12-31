@@ -92,6 +92,12 @@ export function roadLand(
   });
 }
 
+/** The ground of squares a to b, both in it. @param {string[]} of */
+const box = ([a, b]) => {
+  const p = square(a),
+    q = square(b);
+  return { x0: p.x - 50, y0: p.y - 50, x1: q.x + 50, y1: q.y + 50 };
+};
 function square(k) {
   if (!/^[A-T]([1-9]|[12][0-9]|30)$/.test(k)) throw Error('road.square:' + k);
   return { x: (k.charCodeAt(0) - 65) * 100 + 50, y: Number(k.slice(1)) * 100 - 50 };
@@ -195,15 +201,11 @@ function designedLand(layout, w, h) {
         name: side.name,
         ...(side.flee && { flee: side.flee }),
         ...(side.horn && { horn: side.horn }),
-        ...(side.arch && { arch: { ...square(side.arch.at), drops: side.arch.drops } }),
+        ...(side.arch && { arch: { ...box(side.arch.zone), drops: side.arch.drops } }),
         ...(side.line && {
           line: {
             readies: side.line.readies,
-            zones: side.line.zones.map(([a, b]) => {
-              const p = square(a),
-                q = square(b);
-              return { x0: p.x - 50, y0: p.y - 50, x1: q.x + 50, y1: q.y + 50 };
-            }),
+            zones: side.line.zones.map(box),
           },
         }),
       },

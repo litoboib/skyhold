@@ -125,33 +125,33 @@ export const ROAD_LAYOUTS = {
       ['supply', 'F4', 2],
       ['farm', 'S21', 3],
     ],
-    // The bank path (docs/proposals/FIRST_ZONE.md, step 1): a loop that leaves the road after the farm track and
-    // joins it again before the bridge. What stands on it comes after the road's own (bands 4 and up), so the
-    // road is as it was.
+    // The bank path (docs/proposals/FIRST_ZONE.md, step 1; its squares: FIRST_ZONE_STEP1.md): a footpath that
+    // leaves the road where the first scouts stand, runs past the hayricks and along the river side of the
+    // fields, and comes back before the last band. What stands on it comes after the road's own (bands 4 and
+    // up), so the road is as it was.
     side: {
       name: 'bank',
-      road: 'L18 I19 F18 D15 C13 F13 H12',
-      width: 200,
+      road: 'J24 G22 E20 E17 D14 C11 C9 E9 G9',
+      width: 120,
       groups: [
-        // (a) The scarecrow that moves, with two lying in the crop.
-        [
-          ['goblin', 'H19', { role: 'scarecrow' }],
-          ['goblin', 'H20', 'sleep'],
-          ['goblin_archer', 'G20', 'sleep'],
-        ],
-        // Sackfingers, at the hayricks. Hurt, he runs to band 6.
-        [['kobold', 'E17', { named: 'sackfingers' }]],
-        // (b) The tipped harvest cart, and those who empty it.
+        // Sackfingers, at the hayricks. Hurt, he runs to band 5: a goblin asleep in the hay close by, who sleeps
+        // on until he, or a blow, wakes him. (A short run: a fight that led far up the path would part whoever
+        // went after him from the healer.)
+        [['kobold', 'E20', { named: 'sackfingers' }]],
+        [['goblin', 'F19', 'sleep']],
+        // (a) The scarecrow that moves.
+        [['goblin', 'D16', { role: 'scarecrow' }]],
+        // (b) The tipped harvest cart (the closed squares E12 and F12), and those who empty it.
         [
           ['goblin', 'E13'],
-          ['goblin_archer', 'E14'],
+          ['goblin', 'E11'],
         ],
         // (c) The lookout on the bank. His horn readies band 2, at the bridge.
-        [['goblin_archer', 'B13', { role: 'lookout' }]],
+        [['goblin_archer', 'D9', { role: 'lookout' }]],
       ],
-      names: ['crop', 'hayricks', 'cart', 'lookout'],
-      finds: [['harvestCart', 'D12', 6]],
-      flee: { named: 'sackfingers', to: 6 },
+      names: ['hayricks', 'dozer', 'crop', 'cart', 'lookout'],
+      finds: [['harvestCart', 'F13', 7]],
+      flee: { named: 'sackfingers', to: 5 },
       horn: { readies: 2 },
     },
   },
@@ -173,29 +173,37 @@ export const ROAD_LAYOUTS = {
       ['thicket', 'A9', 'E9'],
       ['thicket', 'P9', 'T9'],
       ['thicket', 'A10', 'D10'],
-      ['thicket', 'K10', 'L10'],
+      ['thicket', 'J10', 'L10'],
       ['thicket', 'Q10', 'T10'],
       ['thicket', 'A11', 'C17'],
-      ['thicket', 'I11', 'I11'],
-      ['thicket', 'K11', 'L11'],
+      ['thicket', 'I11', 'L11'],
       ['thicket', 'R11', 'T11'],
       ['thicket', 'S12', 'T12'],
       ['thicket', 'T13', 'T15'],
-      ['thicket', 'K16', 'L16'],
+      ['thicket', 'J16', 'L16'],
       ['thicket', 'S16', 'T16'],
       ['thicket', 'K17', 'L17'],
       ['thicket', 'P17', 'T18'],
-      ['thicket', 'A18', 'F18'],
-      ['thicket', 'A19', 'G19'],
+      // (The thicket of the south-west, less the Briar Walk that winds through it.)
+      ['thicket', 'A18', 'D18'],
+      ['thicket', 'A19', 'C19'],
+      ['thicket', 'G19', 'G19'],
+      ['thicket', 'A20', 'B24'],
+      ['thicket', 'G20', 'H20'],
+      ['thicket', 'G21', 'G21'],
+      ['thicket', 'F22', 'G24'],
+      ['thicket', 'A25', 'C25'],
+      ['thicket', 'G25', 'G25'],
+      ['thicket', 'A26', 'D26'],
+      ['thicket', 'H26', 'H26'],
+      ['thicket', 'A27', 'E27'],
+      ['thicket', 'A28', 'F28'],
+      ['thicket', 'A29', 'H30'],
       ['thicket', 'O19', 'T20'],
-      ['thicket', 'A20', 'H20'],
-      ['thicket', 'A21', 'G25'],
       ['thicket', 'M21', 'T25'],
-      ['thicket', 'A26', 'H30'],
       ['thicket', 'L26', 'T30'],
       ['cart', 'D17', 'E17'],
-      ['rocks', 'I12', 'I15'],
-      ['rocks', 'L12', 'L15'],
+      ['rocks', 'I12', 'L15'],
       ['ruined', 'R13', 'S14'],
       ['tent', 'R15', 'S15'],
       ['campfire', 'R16', 'R16'],
@@ -235,38 +243,34 @@ export const ROAD_LAYOUTS = {
       ['denGoods', 'Q16', 2],
       ['watchSupply', 'H2', 3],
     ],
-    // The Briar Walk (FIRST_ZONE.md, step 1): a third way, between the west trail and the den track, past the
-    // hollow oak. It comes out where the other two do. (Squares J10, J11, J16 and J12 to K15 were thicket and rock.)
+    // The Briar Walk (FIRST_ZONE.md, step 1; its squares: FIRST_ZONE_STEP1.md): a third way, through the thicket
+    // of the south-west, past the hollow oak. It leaves the road before the guards and joins the west trail
+    // beyond them.
     side: {
       name: 'briar',
-      road: 'J20 J17 J14 J11 J9 J7',
-      width: 100,
+      road: 'I28 G27 F26 E25 D24 D22 D21 E19 F18 G17',
+      width: 120,
       groups: [
-        // Mother Bramble, in the hollow oak, with two guards.
+        // Mother Bramble, before the hollow oak (B21), with two guards.
         [
-          ['goblin_shaman', 'K15', { named: 'bramble' }],
-          ['goblin', 'J15'],
-          ['goblin', 'K14'],
+          ['goblin_shaman', 'C21', { named: 'bramble' }],
+          ['goblin', 'C20'],
+          ['goblin', 'C22'],
         ],
         // (f) The thorn arch: these drop from the trees once its snare has somebody.
         [
-          ['goblin', 'J9', { role: 'drop' }],
-          ['goblin', 'J11', { role: 'drop' }],
-          ['goblin_archer', 'J8', { role: 'drop' }],
+          ['goblin', 'G26', { role: 'drop' }],
+          ['goblin', 'F27', { role: 'drop' }],
+          ['goblin_archer', 'E25', { role: 'drop' }],
         ],
       ],
       names: ['oak', 'arch'],
       finds: [],
-      arch: { at: 'J10', drops: 5 },
-      // (e) The warning line stands across both of today's trails, a little past the fork: whoever crosses it
-      // finds band 3, at the way out, as it is today. Who comes by the Briar Walk finds them off their guard.
-      line: {
-        zones: [
-          ['G16', 'H17'],
-          ['M18', 'N19'],
-        ],
-        readies: 3,
-      },
+      // (The arch stands across the walk's mouth, its feet on closed ground.)
+      arch: { zone: ['H27', 'H28'], drops: 5 },
+      // (e) The warning line stands across the road before the guards: whoever crosses it finds band 0 as it is
+      // today. Who goes round by the Briar Walk finds them off their guard.
+      line: { zones: [['I26', 'K26']], readies: 0 },
     },
   },
   test: {
@@ -322,8 +326,9 @@ export const ROAD_SIDE = {
   // Hurt to under `below` of his health, Sackfingers runs to his friends, `haste` times as fast; within `reach` of
   // one of them they are all up.
   flee: { below: 0.4, haste: 1.1, reach: 50 },
-  // The lookout sees `sight` times as far as a goblin does. His horn takes `time`.
-  horn: { sight: 1.6, time: 4 },
+  // The lookout sees `sight` times as far as a goblin does (no further: from the bank he would see the fight at
+  // the bridge, and today's road would not be what it was). His horn takes `time`.
+  horn: { sight: 1, time: 4 },
   // A band on its guard (the horn was blown) notices the party from `ready` times the usual distance. One off its
   // guard (nobody crossed the warning line) stands dazed for `unready` seconds when it notices them.
   ready: 1.5,

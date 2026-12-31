@@ -30,11 +30,11 @@ module.exports = {
         [m.entrance, m.circle, m.exit].map(key).join() !== 'J30,J29,J1'
       )
         return 'travel';
-      // (Two walls more than before the Briar Walk cut a way through the middle; its own six monsters are
-      // tests/rules/roadside.test.js's to judge.)
+      // (Nine pieces of thicket more than before the Briar Walk wound through the south-west; its own six
+      // monsters are tests/rules/roadside.test.js's to judge.)
       const own = R.gobs.filter(g => !m.camps[g.camp].side);
       if (
-        m.blocks.length !== 36 ||
+        m.blocks.length !== 43 ||
         own.length !== 18 ||
         own.some(
           (g, i) =>
@@ -67,9 +67,12 @@ module.exports = {
           for (let b = y + 12.5; b < y + 500; b += 25) if (!dWalk(a, b, true)) return 'clearing';
       for (const y of [2250, 350])
         for (let x = 0; x < 2000; x++) {
-          if (dWalk(x, y, true) !== (x >= 700 && x < 1200)) return 'opening';
+          // (The Briar Walk goes by the first guard line three squares to the west, behind thicket.)
+          const walk = y === 2250 && x >= 200 && x < 500;
+          if (dWalk(x, y, true) !== ((x >= 700 && x < 1200) || walk)) return 'opening';
           if (
             dWalk(x, y, true) &&
+            !walk &&
             !R.gobs.some(
               g => !g.denSleeper && rdist(g, { x, y }) < RAID.aggroR && dClear(g, { x, y }),
             )
