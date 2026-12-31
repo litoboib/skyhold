@@ -72,6 +72,8 @@ import * as m_guildview from './guildview.js';
 import * as m_defenses from './defenses.js';
 import * as m_defensesview from './defensesview.js';
 import * as m_burial from './burial.js';
+import * as m_mode from './mode.js';
+import * as m_hurt from './hurt.js';
 import * as m_deathnote from './deathnote.js';
 import * as m_combat from './combat.js';
 import * as m_tactics from './tactics.js';
@@ -389,6 +391,8 @@ for (const m of [
   m_defenses,
   m_defensesview,
   m_burial,
+  m_mode,
+  m_hurt,
   m_deathnote,
   m_combat,
   m_tactics,

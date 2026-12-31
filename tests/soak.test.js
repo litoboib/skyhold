@@ -1,6 +1,7 @@
 // The long play test: the game plays itself for days of game time (seeded, so a failure repeats)
 // and checks after every step that nothing impossible has happened. In the normal test run it
 // plays a few days; `npm run soak` plays many more (SOAK_DAYS=300 npm run soak for longer, and
+// SOAK_MODE=normal for a town where the fallen come back, and
 // SOAK_SEED=anything for a different game; a failure names the day, and the same seed repeats it).
 // Each day: the town is given some money (half of it fills the portal, which summons by itself
 // while the inn has a bed), then build or upgrade, promote, fight dungeon level 1 (only
@@ -42,6 +43,15 @@ const broken = () => {
     if (c.tax) b.push(c.name + ' is billed in jail');
     if (S.champs.includes(c) || hasJob(c.name)) b.push(c.name + ' is in jail and out of it');
   }
+  // Hurt (js/hurt.js): only in a Normal town, in bed, for three days at the most.
+  for (const c of all) {
+    if (!c.hurtUntil) continue;
+    if (!isNormal()) b.push(c.name + ' is hurt in a Hardcore town');
+    if (isHurt(c) && (S.champs.includes(c) || hasJob(c.name) || c.jail))
+      b.push(c.name + ' is hurt and out of bed');
+    if (c.hurtUntil - S.wt > NORMAL.hurt * 864e5) b.push(c.name + ' is hurt for too long');
+  }
+  if (isNormal() && S.fallen?.length) b.push('somebody died in a Normal town');
   const fallen = new Set((S.fallen || []).map(f => f.n));
   for (const c of all) {
     if (fallen.has(c.name)) b.push(c.name + ' fell but is still here');
@@ -190,6 +200,7 @@ module.exports = {
           SET.t3d = false;
           SET.town = 'map';
         });
+      await page.evaluate(m => void (S.mode = m), process.env.SOAK_MODE || 'hardcore');
       // The founding three: the inn's two spare beds are for whom the portal calls.
       await newGame(page, 0);
       let came = 0;

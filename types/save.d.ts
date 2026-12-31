@@ -98,6 +98,8 @@ interface Champion {
   recoveringUntil?: number;
   /** World time until which they rest from a trip into the Mist: they cannot go on another. */
   restUntil?: number;
+  /** A Normal town: world time until which they are in bed after a fall (js/hurt.js). */
+  hurtUntil?: number;
 
   memories?: ChampionMemory[];
   missedRuns?: number;
@@ -279,6 +281,8 @@ interface TripReport {
   /** who came home, and who never will, by name */
   home: string[];
   fallen: string[];
+  /** who fell and woke at the inn instead (a Normal town) */
+  hurt?: string[];
   /** what they brought */
   crystals: number;
   /** what each survivor kept of the crystals; the rest is the town's */
@@ -379,6 +383,10 @@ interface Save {
   };
   /** the town's own number, never given to another (numbers() in js/core.js) */
   id?: string;
+  /** whether the fallen come back (js/mode.js); missing: not chosen yet, which plays as Hardcore */
+  mode?: 'normal' | 'hardcore';
+  /** a town that began as Normal: when it became Hardcore */
+  hardened?: number;
   contractsDone?: number;
   scoutsSaved?: number;
   mistRelics?: number;
@@ -488,8 +496,9 @@ interface Save {
   evNew?: string;
   /** the fallen: name, role or class, the level they fell on (or town: fell defending it) */
   fallen?: ({ n: string; r: string; who?: Remembered } & Death)[];
-  /** who has fallen in the battle under way: buried at its end, or at the next load (js/burial.js) */
-  slain?: ({ n: string } & Death)[];
+  /** who has fallen in the battle under way: buried at its end, or at the next load (js/burial.js);
+   * soft: in a Normal town, where they will wake hurt */
+  slain?: ({ n: string; soft?: number } & Death)[];
   /** skills an upgrade swapped, until the player is told (js/relearn.js) */
   relearned?: { n: string; was: string; now: string }[];
   legendNew?: boolean;
@@ -510,5 +519,5 @@ interface Save {
   /** how many monsters of the first of them are already in town */
   brokeIn?: number;
   /** towns before this one (after a fall) */
-  towns?: { lv: number; fallen: number; hero: string; at: number }[];
+  towns?: { lv: number; fallen: number; hero: string; at: number; mode?: string }[];
 }

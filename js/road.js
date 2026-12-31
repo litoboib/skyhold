@@ -13,6 +13,7 @@ import { PARTY_MAX } from './champions.js';
 import { isOut } from './wildgate.js';
 import { leaveJobs, backToWork } from './posts.js';
 import { bury, fellHow, gearFoundLine } from './burial.js';
+import { hurtLine, woke } from './hurt.js';
 import { griefFor } from './relationships.js';
 import { packTrip, unpackTrip } from './mistpack.js';
 import { on, emit } from './hooks.js';
@@ -103,6 +104,7 @@ function fallen() {
   );
   const gear = gearFoundLine(now);
   now.forEach(c => griefFor(c.name, 1));
+  if (dead.length && !now.length) return hurtLine(woke(dead));
   return dead.length
     ? t('field.road.fallen', { names: dead.map(u => u.name).join(', '), gear }).trim()
     : '';
@@ -202,7 +204,7 @@ export function roadResume() {
   if (r.start) map.start = r.start;
   map.camps.forEach((k, j) => (k.freed = r.freed[j]));
   map.chests.forEach((c, j) => (c.open = r.open[j]));
-  // Who is no more fell; who lives, but is not with the party now (in jail), is left out, and never buried.
+  // Who is no more fell; who lives, but is not with the party now (in jail, or hurt), is left out, and never buried.
   r.units = r.units.filter(u => {
     const is = (/** @type {Champion} */ c) => c.name === u.name && c.id === u.c.id,
       own = S.champs.find(is);

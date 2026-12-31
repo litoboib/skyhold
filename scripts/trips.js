@@ -9,6 +9,7 @@
 //        npm run trips -- tank+Mage+Archer:1   a party of one's own: who goes, and their stars
 //        npm run trips -- --kit=full         with every healing but a healer's (scripts/kits.js)
 //        npm run trips -- --from=100         other seeds: trips 100, 101...
+//        npm run trips -- --mode=normal      in a Normal town (js/mode.js): the fallen wake hurt
 //        npm run trips -- --save             keeps the results in scripts/trips.json
 //        npm run trips -- --check            compares with the same trips in scripts/trips.json
 // The dice are seeded: the same game plays the same trips, so a change in the numbers comes from a
@@ -162,6 +163,7 @@ const args = process.argv.slice(2),
   first = +opt('from', 0),
   answer = opt('answer', 'none'),
   kit = opt('kit', ''),
+  mode = opt('mode', 'hardcore'),
   wear = kit && `(${dress})('${kit}')`,
   fars = opt('far', 'far').split(','),
   names = args.filter(a => a in PARTIES),
@@ -169,7 +171,7 @@ const args = process.argv.slice(2),
     a =>
       !/^\d+$/.test(a) &&
       !(a in PARTIES) &&
-      !/^--(save|check|raw|(far|from|answer|kit)=.+)$/.test(a),
+      !/^--(save|check|raw|(far|from|answer|kit|mode)=.+)$/.test(a),
   );
 if (kit && !KITS.includes(kit)) throw new Error('--kit knows ' + KITS);
 if (wrong.length || fars.some(f => !FAR.includes(f)))
@@ -179,6 +181,7 @@ async function one(name, far, i) {
   // A thread of its own for every trip, so that none depends on the one before.
   const game = await openGame({ seed: `trips ${name} ${i}` });
   try {
+    await game.evaluate(m => globalThis.chooseMode(m), mode);
     await game.found(0);
     return await game.evaluate(play, { team: PARTIES[name].team, far, answer, wear });
   } finally {

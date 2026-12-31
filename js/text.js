@@ -682,6 +682,8 @@ export const TEXT = {
   'promo.chances':
     'Chances: ✨ {ok}% success · {fail}% failure (cost lost) · 💀 {death}% the champion dies',
   'promo.go': 'Attempt promotion',
+  'promo.hurt':
+    'The rite went wrong. {name} lives, but is hurt, and stays at {star}★. The materials are gone.',
   'promo.died':
     '💀 The promotion rite overwhelmed {name}. They did not survive. Their gear was moved to your stash.',
   'promo.success': '✨ Success! {name} rose to {star}★.',
@@ -1217,6 +1219,16 @@ export const TEXT = {
   // ---------- a trip into the Mist (js/trip.js, js/tripmind.js, js/tripview.js) ----------
   'trip.dh': '{d}d {h}h',
   'trip.h': '{h}h',
+  // A Normal town: the fallen wake at the inn (js/mode.js, js/hurt.js).
+  'mode.why.out': 'Not while a party is out or in a fight.',
+  'mode.news.hard': 'The town is Hardcore from today. Whoever falls now never returns.',
+  'hurt.isIn': '{name} is hurt and in bed.',
+  'hurt.at': 'Hurt, in bed',
+  'hurt.fell': 'Down, but alive: {names}. They woke at the inn, hurt, and need {days} days in bed.',
+  'hurt.worry': '{friend} sits up with {name}.',
+  'hurt.starved': '{name} collapsed from hunger.',
+  'hurt.news.in': '{name} fell and woke at the inn, hurt. {days} days in bed.',
+  'hurt.news.well': '{name} is well again.',
   'trip.isOut': '{name} is out in the Mist.',
   'trip.away': 'In the Mist',
   'trip.awayLeft': 'In the Mist · {left}',
@@ -1509,6 +1521,7 @@ export const TEXT = {
   'lodge.at.evening': 'Waits for {hour} PM',
   'lodge.at.mist': 'Out in the Mist',
   'lodge.at.jail': 'In jail',
+  'lodge.at.sick': 'In the inn’s sickroom',
   'lodge.why.poor': 'could not pay ◆ {cost}',
   'lodge.why.tax': 'saving for the tax',
   'lodge.why.full': 'no bed was free',

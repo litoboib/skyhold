@@ -14,6 +14,8 @@ import { taxHour, taxPace } from './tax.js';
 import { dayId, resident } from './hold.js';
 import { homeMood, homeText, isHome } from './homes.js';
 import { pays, purse, spend } from './money.js';
+import { healHour, isHurt } from './hurt.js';
+import { NORMAL } from './mode.js';
 import { inMist } from './trip.js';
 import { isOut } from './wildgate.js';
 
@@ -62,12 +64,13 @@ export const nightOf = (/** @type {number} */ time) =>
  * They are never asked to pay for a bed, their old one is free for someone else, and the inn's
  * pantry does not feed them. '' for everyone else, whom the evening asks (innNight).
  * @param {Champion} c
- * @returns {'' | 'jail' | 'mist' | 'home' | 'kitchen'}
+ * @returns {'' | 'jail' | 'mist' | 'home' | 'sick' | 'kitchen'}
  */
 export function elsewhere(c) {
   if (jailed(c)) return 'jail';
   if (inMist(c.name)) return 'mist';
   if (isHome(c)) return 'home';
+  if (NORMAL.bed && isHurt(c)) return 'sick'; // (the inn's sickroom)
   if (S.lodge?.chefs.includes(c.name)) return 'kitchen';
   return '';
 }
@@ -113,12 +116,12 @@ export function innNight(time = worldNow()) {
     const where = elsewhere(c);
     if (where) L.rooms = L.rooms.map(n => (n === c.name ? null : n));
     // (Whoever is out in the Mist will have waited no less when they come home.)
-    if (where && where !== 'mist') delete resident(c).stable;
+    if (where && where !== 'mist' && where !== 'sick') delete resident(c).stable;
   }
   const guest = (/** @type {Champion} */ c) => L.rooms.includes(c.name),
     nights = (/** @type {Champion} */ c) => c.life?.stable?.nights || 0;
   const asked = allC()
-    .filter(c => !isOut(c.name) && !elsewhere(c))
+    .filter(c => (!isOut(c.name) || isHurt(c)) && !elsewhere(c))
     .filter(c => resident(c).night !== night || !(guest(c) || resident(c).stable))
     .sort((a, b) => +guest(b) - +guest(a) || nights(b) - nights(a));
   for (const c of asked) {
@@ -143,7 +146,7 @@ export function innNight(time = worldNow()) {
  * Where champion c sleeps: a bed at the inn, its kitchen (the cooks), the stable, or out in the
  * Mist, in jail, or in a home of their own. 'evening': back since the last evening, so not asked yet.
  * @param {Champion} c
- * @returns {'jail' | 'mist' | 'home' | 'kitchen' | 'bed' | 'stable' | 'evening'}
+ * @returns {'jail' | 'mist' | 'home' | 'sick' | 'kitchen' | 'bed' | 'stable' | 'evening'}
  */
 export function sleeps(c, time = S.hapT || worldNow()) {
   const other = elsewhere(c);
@@ -181,8 +184,9 @@ function hapBase(c, time) {
   have(S.lodge);
   const L = S.lodge,
     where = sleeps(c, time);
-  // The inn has no say yet over someone away in the Mist, or back since the last evening.
-  if (where === 'mist' || where === 'evening') return null;
+  // The inn has no say yet over someone away in the Mist, or back since the last evening; and whoever
+  // is in the sickroom stays as they are.
+  if (where === 'mist' || where === 'sick' || where === 'evening') return null;
   if (where === 'home') return homeMood(c);
   if (L.hp <= 0) return 40;
   if (where === 'kitchen') return 60;
@@ -226,6 +230,7 @@ export function hapTick() {
       const r0 = c.rs ?? 50;
       c.rs = r0 + (50 - r0) * 0.03;
     });
+    healHour(time);
     taxHour(time);
   }
   save();
@@ -260,7 +265,7 @@ export const lodgeCost = n => ({
 export const freeBeds = () =>
   S.lodge
     ? INN.beds * S.lodge.lv -
-      allC().filter(c => !isHome(c) && ['', 'mist'].includes(elsewhere(c))).length
+      allC().filter(c => !isHome(c) && ['', 'mist', 'sick'].includes(elsewhere(c))).length
     : 0;
 export const chefCap = () =>
   (S.lodge?.chefs || []).filter(Boolean).reduce((a, n) => {

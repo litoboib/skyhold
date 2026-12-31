@@ -194,6 +194,16 @@ const SAVE_STEPS = [
   // 11 → 12: Shield Bash needs a shield, and tanks start with one. Those from before are handed the
   // plainest, once: the owner decided it (31 December 2026), though else no step gives anything.
   s => handShields(s),
+  // 12 → 13: the Guardian's paths take this place (another branch); nothing here.
+  s => s,
+  // 13 → 14: towns have a mode (js/mode.js). Every town that was founded lived by the rule that the
+  // fallen never return, and keeps it: it is Hardcore. One not founded yet may still choose.
+  s => {
+    const lived = s.started || s.champs?.length || s.bench?.length || s.fallen?.length;
+    if (lived) s.mode = 'hardcore';
+    else delete s.mode;
+    return s;
+  },
 ];
 export const SAVE_V = SAVE_STEPS.length;
 // Set when the save cannot be used as it is: 'newer' (made by a newer version of the game, so

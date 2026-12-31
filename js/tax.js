@@ -11,7 +11,7 @@
 // late (a long battle, a party just home) the day of reckoning comes later, never the bill twice.
 //
 // Whoever is away is not billed there. What came due meanwhile is owed when they are home: they
-// are asked about anew, and have a day.
+// are asked about anew, and have a day. The same goes for whoever is hurt (a Normal town, js/hurt.js).
 import { t } from './text.js';
 import { RUN, S, allC, save } from './core.js';
 import { worldNow } from './clock.js';
@@ -20,6 +20,8 @@ import { dayId, reportTown } from './hold.js';
 import { pays, purse, townGain, townPay } from './money.js';
 import { hasJob, isAway } from './wildgate.js';
 import { jailHour, sendToJail } from './jail.js';
+import { isHurt } from './hurt.js';
+import { NORMAL } from './mode.js';
 
 const HOUR = 36e5,
   DAY = 24 * HOUR;
@@ -31,6 +33,9 @@ export const TAX = {
   wage: PAY.day,
   paidAt: PAY.at,
 };
+
+// Whether champion c is asked for nothing now: away, or in bed after a fall.
+const billWaits = (/** @type {Champion} */ c) => isAway(c.name) || (NORMAL.tax && isHurt(c));
 
 // ---------- what a champion owes ----------
 /** The crystals champion c still lacks for their next bill. @param {Champion} c */
@@ -107,7 +112,7 @@ export function taxShort(c, now = worldNow()) {
  */
 export function taxMark(c, now = worldNow()) {
   const b = c.tax;
-  if (!b || isAway(c.name) || b.at - now > TAX.mark * DAY) return null;
+  if (!b || billWaits(c) || b.at - now > TAX.mark * DAY) return null;
   const need = taxShort(c, now);
   if (!need) return null;
   return { need, left: Math.max(0, lastCall(b, now) - now), told: b.told !== undefined };
@@ -116,7 +121,7 @@ export function taxMark(c, now = worldNow()) {
 export const taxAsk = (now = worldNow()) =>
   askNow(
     allC()
-      .filter(c => !isAway(c.name) && taxShort(c, now) > 0)
+      .filter(c => !billWaits(c) && taxShort(c, now) > 0)
       .map(c => ({ c, b: c.tax })),
     now,
   );
@@ -125,7 +130,7 @@ export const taxAsk = (now = worldNow()) =>
 /** Whether the town can pay for champion c now: they are short, at home, and it is the day before
  * their bill or later. (So it can for everyone in a question, in any order.) @param {Champion} c */
 export const canHelp = (c, now = worldNow()) =>
-  !!c.tax && taxNeed(c) > 0 && !isAway(c.name) && dayId(c.tax.at) <= dayId(now + DAY);
+  !!c.tax && taxNeed(c) > 0 && !billWaits(c) && dayId(c.tax.at) <= dayId(now + DAY);
 /**
  * The player has seen the question about these champions and leaves it to them to earn the rest.
  * @param {Champion[]} list
@@ -178,7 +183,7 @@ export function taxHour(time) {
     // Someone new (and everyone in a save from before the tax): their first month is free.
     if (!c.tax) firstBill(c);
     const b = /** @type {TaxDay} */ (c.tax);
-    if (isAway(c.name)) {
+    if (billWaits(c)) {
       // What the player was told before counts no more: they are asked again at home, with a day.
       c.tax = { at: b.at };
     } else if (time >= b.at && pays(c, TAX.due)) {

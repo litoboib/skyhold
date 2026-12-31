@@ -11,6 +11,8 @@
 import { HERO, PARTY_MAX, SYL1, SYL2 } from './champions.js';
 import { S, allC, pick, rnd, save } from './core.js';
 import { emit } from './hooks.js';
+import { isHurt } from './hurt.js';
+import { settleMode } from './mode.js';
 import { ensureInv } from './inventory.js';
 import { OPENING } from './openingdata.js';
 import { store } from './platform.js';
@@ -69,6 +71,11 @@ export function openingStep() {
   }
   // (The app was closed in the goblin town: that battle never happened, as with any other.)
   if (o.step === 'fight' && !R) o.step = 'out';
+  // The main character is in bed (a Normal town, js/hurt.js) before they led anyone out: the same.
+  if (['street', 'out'].includes(o.step) && isHurt(/** @type {Champion} */ (hero()))) {
+    if (!R) openingEnd();
+    return '';
+  }
   return o.step === 'wait' ? '' : o.step;
 }
 const hero = () => allC().find(c => c.hero);
@@ -104,6 +111,7 @@ export function openingTake(i, own = {}) {
   S.bench = five.filter(o => o !== c);
   S.walker = S.heroName = c.name;
   S.heroAsked = S.started = true;
+  settleMode();
   thirtyOwe();
   bowlOwe();
   doorstopOwe();
@@ -138,7 +146,7 @@ export function openingHeld() {
   markPlayed();
 }
 /** Who can come along, and how many of them. */
-export const openingFriends = () => allC().filter(c => !c.hero);
+export const openingFriends = () => allC().filter(c => !c.hero && !isHurt(c));
 export const openingAlong = () => Math.min(OPENING.along, PARTY_MAX - 1, openingFriends().length);
 /** The party sets out: the main character and those named go through the portal. */
 export function openingSetOut(/** @type {string[]} */ names) {
@@ -172,7 +180,11 @@ export function openingEnd() {
   markPlayed();
   // A party for whoever is left, should the main character have fallen before there was one.
   S.bench = S.bench || [];
-  while (!S.champs.length && S.bench.length) S.champs = S.bench.splice(0, PARTY_MAX);
+  const up = S.bench.filter(c => !isHurt(c)).slice(0, PARTY_MAX);
+  if (!S.champs.length) {
+    S.champs = up;
+    S.bench = S.bench.filter(c => !up.includes(c));
+  }
   save();
 }
 

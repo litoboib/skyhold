@@ -15,6 +15,7 @@ import { gradeName, stashAdd } from './inventory.js';
 import { griefFor } from './relationships.js';
 import { bury, fellHow } from './burial.js';
 import { quarterTrip } from './homes.js';
+import { woke } from './hurt.js';
 import { tripPay } from './money.js';
 import { runResult } from './combat.js';
 import { settleContract } from './contracts.js';
@@ -213,6 +214,8 @@ export function tripFinish(/** @type {boolean} */ win) {
         .filter((/** @type {any} */ u) => !!u.dead === dead)
         .map((/** @type {any} */ u) => u.name),
     home = names(false),
+    // (In a Normal town whoever fell out there lives: js/hurt.js.)
+    hurt = woke(r.units.filter((/** @type {any} */ u) => u.dead)).map(u => u.name),
     after = runResult(
       win,
       r.units.map((/** @type {any} */ u) => ({ ...u.c, hp: u.dead ? 0 : u.hp })),
@@ -221,7 +224,9 @@ export function tripFinish(/** @type {boolean} */ win) {
     );
   // A trip from before trips lasted days asks no rest, as it did when they set out.
   if (!m.short)
-    for (const c of allC()) if (home.includes(c.name)) c.restUntil = worldNow() + TRIP.rest * DAY;
+    for (const c of allC())
+      if (home.includes(c.name) || hurt.includes(c.name))
+        c.restUntil = worldNow() + TRIP.rest * DAY;
   // Each new level of the inn asks for trips brought home (js/lodge.js).
   if (win && !m.short) S.tripsHome = (S.tripsHome || 0) + 1;
   // The first party home after all 7 days opens the Inn Quarter (saved with the rest, below).
@@ -233,7 +238,8 @@ export function tripFinish(/** @type {boolean} */ win) {
     win,
     days: Math.min(TRIP.days, Math.ceil(hoursOut(r) / 24)),
     home,
-    fallen: names(true),
+    fallen: names(true).filter((/** @type {string} */ n) => !hurt.includes(n)),
+    ...(hurt.length ? { hurt } : {}),
     crystals: win ? m.crystals : 0,
     share,
     wood: win ? m.wood : 0,

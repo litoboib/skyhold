@@ -10,6 +10,9 @@
 // same number and name in the town with the same number; numbers are never given twice. A damaged
 // note is ignored. When in doubt, the champion lives.
 //
+// A Normal town (js/mode.js) that becomes Hardcore is written down the same way, once, in a note
+// that names nobody: an older copy of it is Hardcore too. A Normal town writes no other note.
+//
 // While neither place has taken the note, nor the save the death, the fight waits (RUN.hold).
 import { RUN, S, allC, ownsTown } from './core.js';
 import { emit, on } from './hooks.js';
@@ -55,12 +58,13 @@ export function named(/** @type {DeathNote} */ d) {
   const who = allC().filter(c => c.id === d.c && c.name === d.n);
   return who.length === 1 ? who[0] : null;
 }
-// Whether this town, in a save, still has them among the living.
+// Whether this town, in a save, still has them among the living (or is still Normal).
 function livesIn(/** @type {Save | null} */ s, /** @type {DeathNote} */ d) {
   if (!s || s.id !== d.t) return false;
+  if (!d.c) return s.mode === 'normal'; // (the note that the town is Hardcore)
   return (
     [...(s.champs || []), ...(s.bench || [])].some(c => c.id === d.c) &&
-    !(s.slain || []).some(x => x.n === d.n)
+    !(s.slain || []).some(x => x.n === d.n && !x.soft)
   );
 }
 
@@ -158,6 +162,18 @@ export function noteDeath(c, how, again = false) {
   }
   wait();
   keep(d);
+}
+/**
+ * This town is Hardcore from now on: written down before the save says so. (Refused by both places
+ * and by the save, it never happened, and the first death says it again.)
+ */
+export function noteHard() {
+  if (!S.id || !ownsTown()) return;
+  if (!known) readNotes();
+  const d = { t: S.id, c: '', n: '', at: Date.now(), how: { L: 0 } };
+  open.push(d);
+  room = writeRoom();
+  second.set(d.t + ' ', seal(d));
 }
 /** The player has made room: tries the notes that were refused again. */
 export function retryNotes() {

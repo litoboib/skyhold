@@ -20,6 +20,7 @@ import { price, spend, townPay } from './money.js';
 import { TOWER_COST, canBuildTower } from './mist.js';
 import { brewHour } from './potions.js';
 import { portalHour } from './portal.js';
+import { isHurt } from './hurt.js';
 import { jailed } from './jail.js';
 import { restLeft } from './trip.js';
 import { backToWork } from './posts.js';
@@ -75,6 +76,7 @@ export function jobTxt(c) {
   if (gd) return t(gd.pat ? 'work.guardPatrol' : 'work.guardWatch');
   if (S.lodge && S.lodge.chefs.includes(c.name)) return t('work.chef');
   if (jailed(c)) return t('lodge.at.jail');
+  if (isHurt(c)) return t('hurt.at');
   if (isOut(c.name)) return t('trip.away');
   const p = S.plots.find(p => p && (p.w || []).includes(c.name));
   return p
