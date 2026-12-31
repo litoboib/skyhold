@@ -1,16 +1,17 @@
 # Two modes: Normal and Hardcore
 
-Status: **a proposal. Nothing is built, and no rule has changed.** On 31 December 2026 you were asked
+Status: **decided by the owner, 31 December 2026, except one question (section 7). Not built yet.**
+On 31 December 2026 you were asked
 “Should the game have two modes: Normal, where fallen champions come back, and Hardcore, with
 permanent death?” and chose “Two modes, start now” (earlier that day: “I thought we were going to do
-permanent death for hardcover mode”, meaning Hardcore). This page says what each mode could be, so you can choose with
-a few taps. The questions are at the end.
+permanent death for hardcover mode”, meaning Hardcore). This page says what each mode could be. Your
+answers are recorded in section 7.
 
 ## The short version
 
 - **Hardcore is today's game, untouched.** The fallen never return, and nothing may ever weaken that.
 - **Normal needs one new rule:** what happens to a champion who falls. There are three whole ways to
-  do it (section 3). I recommend the first: **they wake at the inn, hurt for some days.**
+  do it (section 3). You chose the first: **they wake at the inn, hurt for 3 days.**
 - **A fight is the same in both modes.** Whoever falls stays down until the fight is over. Only what
   happens afterwards differs. That keeps one set of monsters and one balance for single fights.
 - **The mode belongs to the town and is chosen when the town is founded.** A Normal town may become
@@ -95,12 +96,13 @@ It keeps healers and potions worth having, because every fall costs days. It nee
 crystals. B is Hardcore with a softer edge, which makes two modes that feel alike. C lets crystals buy
 lives, and then every price in the game has to be weighed against that.
 
-**Three places need a decision in any Normal** (they are in the questions):
+**Three places needed a decision** (your answers, 31 December 2026):
 
-- **The town's defence.** If every defender wakes hurt, the next break finds nobody. I propose that
-  no new break comes while defenders are hurt from the last one. The buildings still take the damage.
-- **Hunger in the Mist.** I propose they come home hurt and empty-handed.
-- **The promotion rite.** Its chance of death would become a chance to be hurt, with the cost lost.
+- **The town's defence: breaks come as today.** The clock does not wait for hurt defenders. A town
+  may have to defend with whoever is left, and the buildings take the damage if nobody can. (I had
+  proposed a pause until the defenders are back; you chose otherwise.)
+- **Hunger in the Mist:** they come home hurt and empty-handed.
+- **The promotion rite:** the chance of death becomes a chance to be hurt, and the promotion fails.
 
 ## 4. When the mode is chosen
 
@@ -142,26 +144,22 @@ opposite of its point.
 - **Size:** A is the smallest. B is A plus the wipe. C is the largest and needs the crystal economy
   weighed again. I have measured none of this; these are estimates from reading the rules.
 
-## 7. Questions for you
+## 7. Your answers
 
-Each can be answered with one tap. My recommendation comes first.
+Answered by your taps in the main session on 31 December 2026 (about 19:25 UTC).
 
-1. **What happens to the fallen in Normal?**
-   A: they wake at the inn, hurt · B: carried home only if the party wins · C: bought back with
-   crystals
-2. **How long are they hurt (option A or B)?**
-   3 days · 1 day · 7 days
-3. **May a Normal town become Hardcore later?**
-   Yes, one way, after a warning · No, the mode is fixed for good
-4. **How many towns at once?**
-   One, as today · One Normal and one Hardcore side by side
-5. **What does Hardcore earn?**
-   Honour only: a mark, a banner, its own records · Nothing at all · Better rewards
-6. **The town's defence in Normal:**
-   No new break while defenders are hurt · Breaks come as today
-7. **Hunger in the Mist in Normal:**
-   They come home hurt and empty-handed · They are still lost
-8. **The promotion rite in Normal:**
-   The chance of death becomes a chance to be hurt · It stays deadly in both modes
-9. **Your own hero in Normal:**
-   Wakes hurt like anyone · Still falls for good
+| #   | Question                                 | Your answer                                                     |
+| --- | ---------------------------------------- | --------------------------------------------------------------- |
+| 1   | What happens to the fallen in Normal?    | **A: they wake at the inn, hurt**                               |
+| 2   | How long are they hurt?                  | **3 days**                                                      |
+| 3   | May a Normal town become Hardcore later? | **Not asked yet: still open** (see below)                       |
+| 4   | How many towns at once?                  | **One, as today**                                               |
+| 5   | What does Hardcore earn?                 | **Honour only:** a mark, a banner, its own records              |
+| 6   | The town's defence in Normal             | **Breaks come as today** (not my pick: the clock does not wait) |
+| 7   | Hunger in the Mist in Normal             | **Home hurt, empty-handed**                                     |
+| 8   | The promotion rite in Normal             | **Hurt instead of dead;** the promotion fails                   |
+| 9   | Your own hero in Normal                  | **Wakes hurt like anyone**                                      |
+
+**Still open, question 3: may a Normal town become Hardcore later?**
+Yes, one way, after a warning (my pick) · No, the mode is fixed for good.
+Until you answer, building goes with my pick, made so that it can be switched off in one place.
