@@ -93,4 +93,4 @@ for questions that are only sums (star odds by depth).
   through `java.time`, a web page through JavaScript. Tried in Chromium in three time zones; **not yet on a phone**. Where
   nobody can say (Android 7, a computer) it is the offset of now, so an hour can be off across a change of the clocks.
 - **Files** in `user://town`: `town.sav`, `town-good.sav`, `town-broken.sav`, `deaths.a`, `deaths.b`. Not text and not for
-  moving between phones. `SAVE_V` starts at 1; a step in `_upgrade()` must never make the game easier.
+  moving between phones. `SAVE_V` starts at 1 (2: tanks handed a shield, oldtanks.gd); a step in `_upgrade()` must never make the game easier.

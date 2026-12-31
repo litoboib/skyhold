@@ -223,6 +223,28 @@ func test_round_trip() -> void:
 	check("and both copies are alike", bytes(St.TOWN) == bytes(St.GOOD))
 
 
+# A town kept by trial 36 (version 1): its tanks are handed a shield, once.
+func test_old_tanks() -> void:
+	found()
+	var tanks: Array = St.all_c().filter(func(c: Dictionary) -> bool: return c.role == "tank")
+	check("there is a tank", not tanks.is_empty())
+	for c: Dictionary in tanks:
+		c.eq.erase("off")
+		c.inv.fill(null)
+	var before := St.S.duplicate(true)
+	before.v = 1.0
+	Device.write(St.TOWN, St.pack(before))
+	var s: Variant = St.unpack(bytes(St.TOWN))
+	var now: Array = (s.champs + s.get("bench", [])).filter(func(c: Dictionary) -> bool: return c.role == "tank")
+	check("a tank of before has a plain shield", now.all(func(c: Dictionary) -> bool: return c.eq.get("off") == {k = "shield", p = 2.0, n = "Worn Buckler", b = "buckler"}))
+	for c: Dictionary in now:
+		c.eq.erase("off")
+	s.v = 1.0
+	check("and nothing else is changed", s == before)
+	s.v = float(St.SAVE_V)
+	check("one put away since is not given anew", St.unpack(St.pack(s)) == s)
+
+
 func test_core_saves() -> void:
 	found()
 	St.S.res.stone = 77.0

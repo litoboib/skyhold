@@ -14,7 +14,7 @@ const Check = preload("savecheck.gd")
 ## The version of the save's layout. A town of the Godot game starts at 1: old web saves are not
 ## read (the owner's answer in docs/proposals/GODOT_MOVE.md). When the layout changes, add a step to
 ## _upgrade(); a step never gives anything and never makes the game easier.
-const SAVE_V := 1
+const SAVE_V := 2
 
 ## The files, in the device's folder: the town, the last copy that was good, and a damaged town set
 ## aside.
@@ -132,8 +132,10 @@ static func unpack(raw: Variant) -> Variant:
 	return _upgrade(s, v)
 
 
-static func _upgrade(s: Dictionary, _from: int) -> Dictionary:
+static func _upgrade(s: Dictionary, from: int) -> Dictionary:
 	# (Version 1 is the first. Steps go here, in order, one for each version since.)
+	if from < 2:
+		load("res://rules/town/oldtanks.gd").hand_shields(s)
 	s.v = float(SAVE_V)
 	return s
 
