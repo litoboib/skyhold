@@ -7,6 +7,7 @@ extends RefCounted
 const F := preload("res://rules/battle/fight.gd")
 const Gather := preload("res://rules/battle/gather.gd")
 const RaidOrders := preload("res://rules/battle/raidorders.gd")
+const RoadSide := preload("res://rules/battle/roadside.gd")
 
 var r: F.Battle
 var it := {}  ## the battle, for Battle.show_battle()
@@ -127,6 +128,11 @@ func _foe(b: F.Body, d: Dictionary) -> void:
 	d.denSleeper = b.denSleeper
 	d.patrol = b.patrol
 	d.back = b.back
+	# (On a side path of it, rules/battle/roadside.gd: its own name as it is to be read, and how it hides until it shows itself.)
+	if b.named:
+		d.named = RoadSide.gob_name(b)
+	if b.role:
+		d.hidden = "scarecrow" if RoadSide.stands_still(b) else "trees" if b.role == "drop" and F.R.t < b.spawnAt else ""
 
 
 ## Everything as it stands now.
