@@ -7,6 +7,7 @@ extends Node
 const C := preload("res://ui/real/tell.gd")
 const Ui := preload("res://ui/real/ui.gd")
 const Prefs := preload("res://ui/real/prefs.gd")
+const PathView := preload("res://ui/real/pathview.gd")
 const Front := preload("res://ui/real/front.gd")
 const Champs := preload("res://ui/real/champs.gd")
 const Packs := preload("res://ui/real/packs.gd")
@@ -306,8 +307,13 @@ func _show_page() -> void:
 func _show_over() -> void:
 	var list := tax_due()
 	var trip := fights.over_page() if fights.on() else Trips.over_page()
+	# (A battle opens: the Skills panel shuts, as in today's game. The test room keeps its own.)
+	if fights.on() and PathView.c != null and not PathView.lent:
+		PathView.shut()
 	if question:
 		stage.show_over("ask", {title = question.title, text = question.text, yes = question.yes, no = question.no})
+	elif PathView.lent and PathView.on():
+		stage.show_over("paths", PathView.page())
 	elif fights.on() or (trip and not list):
 		if trip and stage.shown_over[0] != trip[0]:
 			since = Time.get_ticks_msec()
@@ -321,6 +327,8 @@ func _show_over() -> void:
 		if stage.shown_over[0] != "notice":
 			since = Time.get_ticks_msec()
 		stage.show_over("notice", Front.tax(list))
+	elif PathView.on():
+		stage.show_over("paths", PathView.page())
 	elif over == "settings":
 		stage.show_over("settings", Prefs.page())
 	elif Start.tailor:
@@ -378,6 +386,9 @@ func _asked(what: String, with: Dictionary) -> void:
 		if what == "yes":
 			then.call()
 		return
+	# (The Skills panel over the test room: its taps are its own, not the battle's.)
+	if stage.shown_over[0] == "paths":
+		return Taps.go(self, what, with)
 	if fights.on():
 		return fights.asked(what, with)
 	if stage.shown_over[0] == "notice" and Time.get_ticks_msec() - since < SOON + 200:

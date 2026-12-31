@@ -2,7 +2,9 @@
 # floor and a training dummy that never falls and never hits back. Mana never runs out there, and the
 # tank stands a little hurt, so that Second Wind can be used; skills take as long as ever to be
 # ready again. All of it happens in a copy of the town that is thrown away: nothing is saved, won, used up or lost, and no time
-# goes by outside. For trying things only: no player's game has it.
+# goes by outside. A Guardian's three paths can be tried there too: "Paths and skills" opens their Skills panel with every
+# level reached (in the copy alone), so that any path, skill and mastery can be chosen and used on the dummy at once.
+# For trying things only: no player's game has it.
 extends CanvasLayer
 
 const St := preload("res://rules/town/state.gd")
@@ -16,6 +18,8 @@ const Raid := preload("res://rules/battle/raid.gd")
 const Road := preload("res://rules/battle/road.gd")
 const Tactics := preload("res://rules/battle/tactics.gd")
 const Trip := preload("res://rules/battle/trip.gd")
+const GuardPath := preload("res://rules/core/guardpath.gd")
+const PathView := preload("res://ui/real/pathview.gd")
 
 const CELL := 30.0  # a square of the floor
 const WIDE := 24  # squares, with the walls
@@ -31,20 +35,28 @@ var room: F.Battle = null
 var dummy: F.Body
 var _town := {}  # the real town, meanwhile
 var _leave := Button.new()
+var _paths := Button.new()
+var _bar := HBoxContainer.new()
 var _stands: Node3D
+var _who := {}  # the tank in there (of the copy)
+var _choosing := false
 
 
 func _init(game: Node) -> void:
 	play = game
 	layer = 110
 	_leave.text = "Leave the test room"
-	_leave.custom_minimum_size = Vector2(150, 44)
-	_leave.visible = false
-	add_child(_leave)
+	_paths.text = "Paths and skills"
+	for b: Button in [_paths, _leave]:
+		b.custom_minimum_size = Vector2(150, 44)
+		_bar.add_child(b)
+	_bar.add_theme_constant_override("separation", 8)
+	_bar.visible = false
+	add_child(_bar)
 
 
 func _ready() -> void:
-	_leave.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 8)
+	_bar.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 8)
 
 
 ## Who goes in: the party's first tank, or else any in town, or else whoever stands first.
@@ -78,10 +90,27 @@ func enter() -> void:
 	# (As while a town is being loaded: whoever asks for it to be saved is told no, and nothing is written.)
 	St._loading = true
 	play.told = {}
-	room = _battle(St.all_c()[id])
+	_who = St.all_c()[id]
+	_begin()
+
+
+# The room with the tank as they are now (again after their path or skills were changed).
+func _begin() -> void:
+	room = _battle(_who)
 	if F.R != room or not play.fights.on():
 		Raid.show_battle(room)
 	_dress()
+
+
+## A Guardian's Skills panel, with every level reached in this copy: whatever is chosen there is tried here.
+func choose() -> void:
+	if not room or _who.get("role") != "tank":
+		return
+	_who.lv = maxf(_who.get("lv", 1.0), GuardPath.lv().mastery)
+	PathView.open(_who)
+	PathView.lent = {may = func() -> bool: return room != null, changed = func() -> void: pass}
+	_choosing = true
+	play._show_over()
 
 
 func _battle(c: Dictionary) -> F.Battle:
@@ -161,11 +190,17 @@ static func _line(s: SurfaceTool, a: Vector2, b: Vector2) -> void:
 
 
 func _process(_dt: float) -> void:
-	_leave.visible = room != null
+	_bar.visible = room != null and PathView.c == null
+	_paths.visible = _who.get("role") == "tank"
 	if not room:
 		return
 	if F.R != room:  # (somebody else ended it)
 		return _home()
+	# (The panel was shut: the room begins again with what was chosen.)
+	if _choosing and PathView.c == null:
+		_choosing = false
+		_begin()
+		return
 	var u := room.units[0]
 	u.mp = u.mmax
 	if u.wind == null and u.rcd <= 0:
@@ -186,9 +221,12 @@ func _process(_dt: float) -> void:
 
 # The battle's own touches would take the finger before the button had it: heard first, here.
 func _input(e: InputEvent) -> void:
-	if (e is InputEventScreenTouch or e is InputEventMouseButton) and e.pressed and _leave.is_visible_in_tree() and _leave.get_global_rect().has_point(e.position):
-		get_viewport().set_input_as_handled()
-		leave.call_deferred()
+	if not (e is InputEventScreenTouch or e is InputEventMouseButton) or not e.pressed:
+		return
+	for b: Array in [[_leave, leave], [_paths, choose]]:
+		if b[0].is_visible_in_tree() and b[0].get_global_rect().has_point(e.position):
+			get_viewport().set_input_as_handled()
+			b[1].call_deferred()
 
 
 func leave() -> void:
@@ -202,7 +240,11 @@ func leave() -> void:
 func _home() -> void:
 	room = null
 	_stands = null
-	_leave.visible = false
+	_who = {}
+	_choosing = false
+	if PathView.lent:
+		PathView.shut()
+	_bar.visible = false
 	St.busy = false
 	St.set_s(_town)
 	_town = {}

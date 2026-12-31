@@ -49,6 +49,7 @@ func play() -> void:
 	ok("blows land on it", d.lastHit != null)
 	ok("the dummy is seen, and no goblin in it", room._stands.is_visible_in_tree() and g.fights.view.fighters.get_children().all(func(f: Node) -> bool: return not (f is Fighter and f.monster and f.visible)))
 	ok("mana never runs out", u.mp == u.mmax)
+	await paths(room)
 	g.put_away()
 	ok("put away meanwhile, nothing is written", Device.read(g.St.TOWN) == kept)
 	var way: Rect2 = room._leave.get_global_rect()
@@ -57,12 +58,50 @@ func play() -> void:
 	await rest(0.6)
 	ok("the way out leads back to the town", g.F.R == null and not g.St.busy and g.fights.view == null and g.stage.shown[0] in ["street", "town"])
 	ok("it is the real town, exactly as it was but for the clock", is_same(S(), town) and _less(S()) == was)
-	ok("and it is saved again as ever", g.St.save() and not room._leave.visible)
+	ok("and it is saved again as ever", g.St.save() and not room._leave.is_visible_in_tree())
 	await shot("back")
 	g.St.busy = true
 	room.enter()
 	ok("it does not open while the town is busy", room.room == null and is_same(S(), town))
 	g.St.busy = false
+
+
+# A Guardian's paths, tried there: the panel with every level reached, and each path's skills on the dummy.
+func paths(room: CanvasLayer) -> void:
+	var G: GDScript = load("res://rules/core/guardpath.gd")
+	var T: GDScript = load("res://rules/core/text.gd")
+	var real: float = g.F.R.units[0].c.get("lv", 1.0)
+	for id: String in G.paths():
+		var button: Rect2 = room._paths.get_global_rect()
+		ok("%s: the button for paths and skills is on the screen %s" % [id, button], room._paths.is_visible_in_tree() and Rect2(Vector2.ZERO, Vector2(root.size) / root.content_scale_factor).encloses(button))
+		await press_at(button.get_center())
+		await rest(0.4)
+		ok("  the Skills panel opens over the room, the room's buttons gone", g.stage.shown_over[0] == "paths" and not room._bar.visible)
+		if g.stage.over.state.view != "paths":
+			await press(T.t("paths.tab.paths"))
+		await press(T.t("paths.take", {path = G.paths()[id].n}))
+		await press(T.t("paths.tab.passives"))
+		await press(G.paths()[id].masteries.values()[0].n)
+		await shot("room panel " + id)
+		await press(T.t("paths.done"))
+		await rest(0.6)
+		await game(0.2)
+		var R: RefCounted = g.F.R
+		var u: RefCounted = R.units[0]
+		var d: RefCounted = R.gobs[0]
+		var ids: Array = Orders.raid_abilities(u).map(func(a: Dictionary) -> String: return a.id)
+		ok("  the room begins again with a %s, mastery and all: %s" % [G.paths()[id].n, ids], R.mode == "test" and room.room == R and u.c.path.id == id and u.c.path.get("mastery") and ids.size() == 5 and ids.all(func(k: String) -> bool: return k.begins_with("p:" + id)))
+		ok("  the dummy stands, and no goblin is seen", room._stands.is_visible_in_tree() and R.gobs.size() == 1)
+		u.x = d.x
+		u.y = d.y + 34
+		await game(0.3)
+		for k: String in ids:
+			await walk_until(func() -> bool: return not u.cast and wait_of(u, k) <= 0.05, 90)
+			g._asked("cast", {id = k})
+			ok("  %s works there" % k, await walk_until(func() -> bool: return wait_of(u, k) > 0.05, 4))
+			await game(0.5)
+		await shot("room " + id)
+	ok("their level outside is what it was (%s)" % real, true)
 
 
 func wait_of(u: RefCounted, id: String) -> float:

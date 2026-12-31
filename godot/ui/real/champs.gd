@@ -14,6 +14,8 @@ const CoreUnits := preload("res://rules/core/units.gd")
 const Inv := preload("res://rules/core/inventory.gd")
 const Rel := preload("res://rules/core/relationships.gd")
 const Tables := preload("res://rules/core/tables.gd")
+const GuardPath := preload("res://rules/core/guardpath.gd")
+const PathView := preload("res://ui/real/pathview.gd")
 const Clock := preload("res://rules/core/clock.gd")
 const Town := preload("res://rules/town/town.gd")
 const Lodge := preload("res://rules/town/lodge.gd")
@@ -309,7 +311,20 @@ static func skills(c: Dictionary) -> Array:
 	var own := func(id: String, name: String, says: String, mp: Variant = 0) -> Dictionary: return {a = name, b = C.said(says + (mana.call(mp) if mp else "")), pic = "skill:" + id}
 	var known := support(c)
 	var list := []
+	# A Guardian: the panel where a path and its skills are chosen; on a path, their six, the passive and the mastery.
 	if c.role == "tank":
+		var P: Variant = GuardPath.path_of(c)
+		out.append(C.go([C.tap(t("paths.open" if P else "paths.openPick" if GuardPath.path_open(c) else "paths.openLook"), "paths")]))
+		if P:
+			for id: String in PathView.places(c):
+				if id:
+					var K: Dictionary = D.TANK_SKILLS.wind if id == "wind" else GuardPath.skills()[id]
+					list.append({a = K.n, b = C.said(K.d + (mana.call(K.mp) if K.get("mp") else "")), pic = PathView.pic(id)})
+			list.append({a = P.passive.n, b = C.said(P.passive.d[GuardPath.path_rank(c) - 1])})
+			var M: Variant = GuardPath.mastery_of(c)
+			if M:
+				list.append({a = M.n, b = C.said(M.d)})
+	if c.role == "tank" and not list:
 		list = [
 			own.call("t:taunt", t("raid.ab.taunt"), t("raid.ab.tauntNote"), D.RAID.skill.tank.mp), own.call("c:sweep", t("raid.ab.sweep"), t("raid.ab.sweepNote")),
 			own.call("w:wall", t("raid.tag.shieldWall"), t("raid.ab.wallNote")), own.call("k:bash", t("raid.ab.bash"), t("raid.ab.bashNote"), D.RAID.bash.mp),
@@ -318,7 +333,7 @@ static func skills(c: Dictionary) -> Array:
 			if D.TANK_SKILLS.has(id):
 				var k: Dictionary = D.TANK_SKILLS[id]
 				list.append(own.call("r:" + id, k.n, k.d, k.mp))
-	else:
+	elif c.role != "tank":
 		for k: String in known:
 			list.append(own.call("s:" + k, k, DESC[k], SUPPORT_USE[k].mp))
 	if list:

@@ -6,6 +6,7 @@ extends RefCounted
 const C := preload("res://ui/real/tell.gd")
 const Ui := preload("res://ui/real/ui.gd")
 const Prefs := preload("res://ui/real/prefs.gd")
+const PathView := preload("res://ui/real/pathview.gd")
 const Front := preload("res://ui/real/front.gd")
 const Packs := preload("res://ui/real/packs.gd")
 const Work := preload("res://ui/real/work.gd")
@@ -57,6 +58,10 @@ static func go(g: Node, what: String, with: Dictionary) -> void:
 	match g.stage.shown_over[0]:
 		"told": return shut_told(g)
 		"settings": return settings(g, what, with)
+		"paths":
+			if PathView.tapped(what, with):
+				return g._show_over()
+			return g.draw()
 		"journal": return journal(g, what, with)
 		"road": return road(g, what, with)
 		"creator": return creator(g, what, with)
@@ -85,6 +90,7 @@ static func back(g: Node, with: Dictionary) -> void:
 		"ask", "notice": return  # (a question is answered with its own buttons)
 		"told": return shut_told(g)
 		"settings", "journal", "road": g.over = ""
+		"paths": PathView.back()
 		"creator": return creator(g, "later", {})
 		"looks": Start.looks_tap("cancel", {})
 		_:
@@ -427,6 +433,9 @@ static func champion(g: Node, what: String, with: Dictionary) -> void:
 			Ui.ugrid = true
 			Ui.usw = false
 		"looks": Start.looks_open(c)
+		"paths":
+			PathView.open(c)
+			return g._show_over()
 		"tab":
 			Ui.utab = with.k
 			Ui.imsg = ""

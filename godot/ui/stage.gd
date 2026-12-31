@@ -9,7 +9,7 @@ const Screen := preload("res://ui/screen.gd")
 const Words := preload("res://ui/words.gd")
 const HEAD := 280.0  # how much of a battle's top line the champion's portrait and bars take
 const PAGES := "res://ui/pages/%s.gd"
-const FIRST := ["street", "battle", "champion", "units", "inventory", "party", "town", "sheet", "store", "room", "notice", "told", "find", "journal", "settings", "road", "ask", "looks", "opening"]
+const FIRST := ["street", "battle", "champion", "units", "inventory", "party", "town", "sheet", "store", "room", "notice", "told", "find", "journal", "settings", "road", "ask", "looks", "opening", "paths"]
 
 signal asked(what: String, with: Dictionary)
 

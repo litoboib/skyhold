@@ -1,4 +1,6 @@
-# A Guardian's paths by touch: in a battle each path's Guardian has six buttons (the attack with the path's own weapon
+# A Guardian's paths by touch: the Skills panel (opened from their Skills page) offers the three paths from level 15,
+# puts a skill in one of the places it may stand in, shows the passive and gives a mastery at level 40, with no word cut
+# and no button covered at any step; in a battle each path's Guardian has six buttons (the attack with the path's own weapon
 # skill, four chosen skills and the ultimate), each with its picture, 48 across or more, on the screen and clear of the
 # others; a tap casts each; bells and wounds to come stand on the attack button, guards on the portrait.
 #   -- size=640x360 [shots=<folder>]
@@ -10,7 +12,12 @@ const Text := preload("res://rules/core/text.gd")
 const Art := preload("res://ui/art.gd")
 
 
+var fit: GDScript = load("/home/user/skyhold/tools/godot-check/ui/demo/fit.gd")
+
+
 func play() -> void:
+	await fresh()
+	await panel()
 	for id: String in GuardPath.paths():
 		await fresh()
 		await in_battle(id)
@@ -152,3 +159,106 @@ func no_path() -> void:
 	ok("  none under 48 across", shown().all(func(c: Control) -> bool: return c.size.x >= 48))
 	await shot("no path")
 	u.hp = u.max
+
+
+# ---------- the Skills panel ----------
+func tank() -> Dictionary:
+	return S().champs.filter(func(o: Dictionary) -> bool: return o.role == "tank")[0]
+
+
+# The panel as it stands: no word cut, no button small or covered.
+func fits(called: String) -> void:
+	await rest(0.2)
+	var wrong: Array = await fit.look(g.stage, g.stage)
+	ok("  %s: no word cut, no button small or covered %s" % [called, wrong.slice(0, 4)], wrong.is_empty())
+	await shot("panel " + called)
+
+
+func over() -> Control:
+	return g.stage.over if g.stage.shown_over[0] == "paths" else null
+
+
+func says() -> String:
+	return over().get_node("Note").text if over() and over().has_node("Note") else words_of(over()) if over() else "shut"
+
+
+func note() -> String:
+	var l: Node = over().find_child("Note", true, false) if over() else null
+	return l.text if l else ""
+
+
+func place(n: int) -> BaseButton:
+	return over().find_child("Place%d" % n, true, false)
+
+
+func panel() -> void:
+	var c := tank()
+	c.lv = 14.0
+	g.Ui.tab = "units"
+	g.Ui.ugrid = false
+	g.Ui.usel = S().champs.find(c)
+	g.Ui.utab = "skills"
+	g.draw()
+	await rest(0.4)
+	ok("the Guardian's Skills page offers a look at the paths before level 15", find(Text.t("paths.openLook")) != null)
+	await press(Text.t("paths.openLook"))
+	ok("  the panel opens on the three paths %s" % [g.stage.shown_over], over() != null and over().state.view == "paths" and over().state.ways.size() == 3)
+	ok("  none can be taken yet, and it says from when (%s)" % note(), over().state.ways.all(func(w: Dictionary) -> bool: return w.take.off) and note() == Text.t("paths.closed", {lv = 15.0, now = 14.0}))
+	await fits("closed")
+	await press(Text.t("paths.done"))
+	ok("  Done shuts it", over() == null and g.stage.shown[0] == "champion")
+	c.lv = 15.0
+	g.draw()
+	await rest(0.3)
+	await press(Text.t("paths.openPick"))
+	await fits("three paths")
+	await press(Text.t("paths.take", {path = GuardPath.paths().revenant.n}))
+	ok("  at 15 a path is taken (%s): its first skills stand in the bar %s" % [note(), c.get("path")], c.get("path", {}).get("id") == "revenant" and c.path.slots == GuardPath.path_start("revenant") and over().state.view == "skills")
+	ok("  six places at the foot, the sixth Second Wind until the ultimate", over().state.places.size() == 6 and over().state.places[5].id == "wind" and place(6) != null)
+	await fits("skills at 15")
+	# A skill of a higher level says when it opens.
+	var grid: Array = over().state.grid
+	var later: Dictionary = grid.filter(func(s: Dictionary) -> bool: return s.shut)[0]
+	await press(later.name)
+	ok("  one of a higher level says when it opens (%s)" % over().state.skill.how, over().state.skill.how == Text.t("paths.opens", {lv = GuardPath.skills()[later.id].lv}) and over().state.skill.button == null)
+	# At 40 everything is open: a skill is put in another place.
+	c.lv = 40.0
+	g.draw()
+	await rest(0.3)
+	var free: Dictionary = over().state.grid.filter(func(s: Dictionary) -> bool: return not s.n and GuardPath.places_of(s.id).size() > 1)[0]
+	await press(free.name)
+	await press(Text.t("paths.equip"))
+	var lit: Array = over().state.places.filter(func(p: Dictionary) -> bool: return p.here).map(func(p: Dictionary) -> int: return p.n)
+	ok("  Equip lights the places it may stand in %s, the others cannot be tapped" % [lit], lit == [3, 4, 5] and place(1).disabled and not place(4).disabled and note() == "" and over().state.skill.how == Text.t("paths.tapPlace"))
+	await fits("placing")
+	await press_at(place(4).get_global_rect().get_center())
+	ok("  a tap puts it there (%s)" % note(), c.path.slots[3] == free.id and note() == Text.t("paths.put", {skill = free.name, n = 4}))
+	ok("  the ultimate stands in the sixth place", over().state.places[5].id == GuardPath.ultimate_of(c))
+	await fits("skills at 40")
+	# The passive and the masteries.
+	await press(Text.t("paths.tab.passives"))
+	var m: Dictionary = over().state.mastery.cards[0]
+	ok("  the passive at rank 2, two masteries to choose from", over().state.view == "passives" and over().state.mastery.cards.size() == 2 and over().state.passive.facts[0] == Text.t("paths.rank", {n = 2}))
+	await fits("passives")
+	await press(m.n)
+	ok("  a tap takes one (%s)" % note(), c.path.get("mastery") == m.id and note() == Text.t("paths.took", {what = m.n}))
+	await fits("mastery chosen")
+	# Another path: its first skills, no mastery.
+	await press(Text.t("paths.tab.paths"))
+	await press(Text.t("paths.take", {path = GuardPath.paths().gravewarden.n}))
+	ok("  another path starts with its first skills and no mastery", c.path.id == "gravewarden" and not c.path.has("mastery") and c.path.slots == GuardPath.path_start("gravewarden"))
+	g.stage.set_text_size(1.3)
+	await rest(0.4)
+	await fits("skills, largest text")
+	await press(Text.t("paths.tab.passives"))
+	await fits("passives, largest text")
+	await press(Text.t("paths.tab.paths"))
+	await fits("paths, largest text")
+	g.stage.set_text_size(1.0)
+	await rest(0.3)
+	g.Taps.go(g, "phone_back", {over = "paths", page = "champion"})
+	await rest(0.3)
+	ok("  the phone's back button shuts it", over() == null)
+	var rows: String = words_of(g.stage.page)
+	ok("  their Skills page lists the six, the passive, and has the button", GuardPath.path_start("gravewarden").slice(1).all(func(k: String) -> bool: return GuardPath.skills()[k].n in rows) and GuardPath.paths().gravewarden.passive.n in rows and find(Text.t("paths.open")) != null)
+	await shot("skills page")
