@@ -19,6 +19,7 @@ const RaidCasts := preload("res://rules/battle/raidcasts.gd")
 const RaidFight := preload("res://rules/battle/raidfight.gd")
 const RaidHits := preload("res://rules/battle/raidhits.gd")
 const RaidMove := preload("res://rules/battle/raidmove.gd")
+const RoadSide := preload("res://rules/battle/roadside.gd")
 const Troll := preload("res://rules/battle/troll.gd")
 const Warchief := preload("res://rules/battle/warchief.gd")
 ## Distances are in level units, times in seconds, angles in radians. (What each number does: js/goblintricks.js.)
@@ -38,6 +39,8 @@ static func _late() -> float:
 
 ## Monster g's turn when it is up to one of these tricks; false: it fights as usual.
 static func own_trick(g: F.Body, dt: float, dazed: bool) -> bool:
+	if (g.named or g.role) and RoadSide.side_trick(g, dt, dazed):
+		return true
 	match Combat.kind_of(g).get("trick", ""):
 		"shield":
 			_guard(g, dt, dazed)
@@ -206,13 +209,7 @@ static func _snap(s: Dictionary) -> bool:
 	)
 	if not u:
 		return false
-	u.held = R.t + TRICK.snare.hold
-	u.calm = 0.0
-	u.tag = Text.t("raid.held.tag")
-	u.tagT = TRICK.snare.hold
-	R.fx.append({k = "ring", x = s.x, y = s.y, r = s.r, t = 0.4, col = "#ffb060"})
-	if not R.auto:
-		Hooks.emit("sound", "snap")
+	RoadSide.hold(u, s, TRICK.snare.hold)
 	return true
 
 

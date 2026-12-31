@@ -128,41 +128,78 @@ static func _designed(tab: Dictionary) -> Dictionary:
 			for c in range(int((b.x - b.w / 2) / cell), int((b.x + b.w / 2) / cell)):
 				grid[r * cols + c] = 0
 	var roads: Array = tab.roads.map(func(line: String) -> Array: return Array(line.split(" ")).map(square))
+	# The side path's own bands come after the road's (js/roadtable.js, `side`).
+	var side: Variant = tab.get("side")
+	var own: int = tab.groups.size()
 	var camps := []
-	for group: Array in tab.groups:
+	for group: Array in tab.groups + (side.groups if side else []):
 		var i := camps.size()
 		var seats := []
 		for o: Array in group:
 			var seat := square(o[1])
 			if o.size() > 2:
-				if o[2] == "sleep":
+				if o[2] is Dictionary:
+					seat.merge(o[2])
+				elif o[2] == "sleep":
 					seat.denSleeper = true
 				else:
 					seat.patrol = square(o[2])
 			seats.append(seat)
 		var name := "scout"
-		if tab.get("fork") and i == 2:
+		if i >= own:
+			name = "band." + side.names[i - own]
+		elif tab.get("fork") and i == 2:
 			name = "den"
 		elif not tab.get("fork") and i == 3:
 			name = "looters"
-		camps.append({
+		var camp := {
 			x = seats[0].x, y = seats[0].y, i = i, seats = seats,
 			foes = _foes(group.map(func(o: Array) -> String: return o[0])), n = float(group.size()),
 			name = Text.t("field.road." + name), freed = false, cheer = 0.0,
-		})
+		}
+		if i >= own:
+			camp.side = true
+		camps.append(camp)
 	var chests := []
-	for f: Array in tab.finds:
+	for f: Array in tab.finds + (side.finds if side else []):
 		var c := square(f[1])
 		c.merge({find = f[0], guard = int(f[2]), bag = f[0] in ["purse", "stolenPouch", "travelSupplies"], open = false})
 		chests.append(c)
 	var start := square(tab.entrance)
-	return _land(cols, rows, grid, {
+	var more := {}
+	var side_road := []
+	if side:
+		side_road = Array(side.road.split(" ")).map(square)
+		more = {sideRoad = side_road, sideWidth = side.width, zone = _zone(side)}
+	more.merge({
 		walkCell = cell, start = start, entrance = start, exit = square(tab.exit), circle = square(tab.circle), camps = camps,
 		chests = chests, blocks = blocks, road = roads[0], eastRoad = roads[1], width = tab.width,
 		fork = tab.get("fork", false), daylight = tab.get("daylight", false), finalCircle = tab.get("finalCircle", false),
 		models = tab.get("models", {}), clearings = tab.get("clearings", []).map(func(c: Array) -> Dictionary: return _box(c[0], c[1])),
-		dressing = _dress(tab, blocks, roads) if tab.has("decor") else [], tiles = [], walls = [], patches = _patches(320),
+		dressing = _dress(tab, blocks, roads, side_road) if tab.has("decor") else [], tiles = [], walls = [], patches = _patches(320),
 	})
+	return _land(cols, rows, grid, more)
+
+
+## Where the side path's small events are (roadside.gd).
+static func _zone(side: Dictionary) -> Dictionary:
+	var zone := {name = side.name}
+	for k: String in ["flee", "horn"]:
+		if side.has(k):
+			zone[k] = side[k]
+	if side.has("arch"):
+		zone.arch = _ground(side.arch.zone)
+		zone.arch.drops = side.arch.drops
+	if side.has("line"):
+		zone.line = {readies = side.line.readies, zones = side.line.zones.map(_ground)}
+	return zone
+
+
+## The ground of squares of[0] to of[1], both in it.
+static func _ground(of: Array) -> Dictionary:
+	var p := square(of[0])
+	var q := square(of[1])
+	return {x0 = p.x - 50, y0 = p.y - 50, x1 = q.x + 50, y1 = q.y + 50}
 
 
 ## Whether a thing this large stands clear of everything reserved and of both roads.
@@ -170,6 +207,11 @@ static func _free(x: float, y: float, radius: float, reserved: Array, roads: Arr
 	for b: Dictionary in reserved:
 		if Num.hyp(maxf(0, absf(x - b.x) - b.w / 2), maxf(0, absf(y - b.y) - b.h / 2)) < radius:
 			return false
+	return _off(x, y, radius, roads, width)
+
+
+## Whether a thing this large stands clear of these roads, each so wide.
+static func _off(x: float, y: float, radius: float, roads: Array, width: float) -> bool:
 	for line: Array in roads:
 		for i in range(1, line.size()):
 			var p: Dictionary = line[i - 1]
@@ -183,7 +225,7 @@ static func _free(x: float, y: float, radius: float, reserved: Array, roads: Arr
 
 ## Scenery, apart from what blocks the way: each thing keeps its whole circle clear of the blocks, the clearings, the roads
 ## and one another. A fixed seed of its own: it never throws the battle's dice.
-static func _dress(tab: Dictionary, blocks: Array, roads: Array) -> Array:
+static func _dress(tab: Dictionary, blocks: Array, roads: Array, side_road: Array) -> Array:
 	var dice := Dice.Seeded.new(310)
 	var out := []
 	var reserved: Array = blocks + tab.clearings.map(func(c: Array) -> Dictionary: return _box(c[0], c[1]))
@@ -191,7 +233,9 @@ static func _dress(tab: Dictionary, blocks: Array, roads: Array) -> Array:
 		if _free(x, y, Num.hyp(w, h) / 2, reserved, roads, tab.width):
 			var prop := {kind = kind, x = x, y = y, w = w, h = h}
 			reserved.append(prop)
-			out.append(prop)
+			# (What would stand on the side path is left out, and keeps its room: everything else stands where it did.)
+			if not side_road or _off(x, y, Num.hyp(w, h) / 2, [side_road], tab.side.width):
+				out.append(prop)
 	for d: Array in tab.decor:
 		var at := square(d[1])
 		place.call(d[0], at.x, at.y, d[2], d[3])

@@ -50,8 +50,12 @@ static func chart() -> Dictionary:
 			return out
 	)
 	var fork: bool = walks and F.R.map.get("fork", false)
+	# (The area's side path, if it has one: rules/battle/roadside.gd.)
+	var side: String = F.R.map.zone.name if walks and F.R.map.has("zone") else ""
 	var line := "guide"
-	if fork:
+	if side:
+		line = "sideHint." + side
+	elif fork:
 		line = "fork"
 	elif not ready:
 		line = "need"
@@ -62,6 +66,8 @@ static func chart() -> Dictionary:
 		go = [C.tap(t("field.road.walk"), "walk", {circle = true, east = false}), C.tap(t("field.road.west" if fork else "field.road.exit"), "walk", {circle = false, east = false})]
 		if fork:
 			go.append(C.tap(t("field.road.east"), "walk", {circle = false, east = true}))
+		if side:
+			go.append(C.tap(t("field.road.side." + side), "walk", {circle = false, east = false, side = true}))
 	return {gate = gate_name(), title = t("field.road.path"), stops = stops, line = t("field.road." + line), go = go}
 
 

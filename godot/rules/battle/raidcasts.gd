@@ -20,6 +20,7 @@ const GoblinTricks := preload("res://rules/battle/goblintricks.gd")
 const RaidFight := preload("res://rules/battle/raidfight.gd")
 const RaidHits := preload("res://rules/battle/raidhits.gd")
 const RaidMove := preload("res://rules/battle/raidmove.gd")
+const RoadSide := preload("res://rules/battle/roadside.gd")
 const SupportSkills := preload("res://rules/battle/supportskills.gd")
 const READ := 3.5  # a lesson another message wiped away before it could be read (game seconds) is told again
 
@@ -284,9 +285,10 @@ static func _sung(g: F.Body) -> void:
 	var C: Dictionary = Tables.RAID.chant
 	g.cast = null
 	g.chantAt = R.t + C.every
+	var lasts: float = C.lasts * RoadSide.chant_lasts(g)
 	for o: F.Body in _choir(g):
-		o.fury = C.lasts
-	g.fury = C.lasts
+		o.fury = lasts
+	g.fury = lasts
 	R.fx.append({k = "ring", x = g.x, y = g.y, r = C.r, t = 0.6, col = "#ff5a4a"})
 	if not R.auto:
 		Hooks.emit("sound", "warn")

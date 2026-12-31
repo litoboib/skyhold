@@ -27,6 +27,7 @@ const RaidNews := preload("res://rules/battle/raidnews.gd")
 const RaidRest := preload("res://rules/battle/raidrest.gd")
 const RaidResults := preload("res://rules/battle/raidresults.gd")
 const Road := preload("res://rules/battle/road.gd")
+const RoadSide := preload("res://rules/battle/roadside.gd")
 const RaidSkills := preload("res://rules/battle/raidskills.gd")
 const SupportSkills := preload("res://rules/battle/supportskills.gd")
 const Trip := preload("res://rules/battle/trip.gd")
@@ -131,7 +132,10 @@ static func _form_up(f: RaidChampions.Turn, next: Variant) -> void:
 ## Wake camps the party walks into.
 static func _wake_step(alive: Array) -> void:
 	var R := F.R
-	var far: float = Tables.RAID.aggroR
+	var plain: float = Tables.RAID.aggroR
+	# (On a side path of the road some see further: roadside.gd.)
+	var side := RoadSide.on(R)
+	var far := RoadSide.furthest() if side else plain
 	# (Most monsters are further off than the edge of the party's ground alone: those need no look at each champion.)
 	var left := INF
 	var right := -INF
@@ -153,13 +157,18 @@ static func _wake_step(alive: Array) -> void:
 		var y := g.y
 		if y < top or y > low or g.dead or g.aggro:
 			continue
+		var sees := plain
+		if side:
+			if RoadSide.stands_still(g):
+				continue
+			sees = RoadSide.notices_from(g)
 		for u: F.Body in alive:
 			var dx := u.x - x
-			if dx >= far or dx <= -far:
+			if dx >= sees or dx <= -sees:
 				continue  # (most of the map is further off than this alone)
 			var dy := u.y - y
 			if (
-				sqrt(dx * dx + dy * dy) < far and not (R.mist and g.returning) and not R.t < g.spawnAt and not g.denSleeper
+				sqrt(dx * dx + dy * dy) < sees and not (R.mist and g.returning) and not R.t < g.spawnAt and not g.denSleeper
 				and DelveWalk.d_clear(u, g) and MistFoes.guards(R, g, u)
 			):
 				RaidMove.raid_wake(g)

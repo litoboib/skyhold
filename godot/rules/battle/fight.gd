@@ -186,6 +186,15 @@ class Body:
 	var patrol: Variant = null  # on the road: walks from its place to this spot and back, until it wakes
 	var back := false  # ... and is on the way back
 	var denSleeper := false  # sleeps until its lookout, or a blow, wakes it
+	# on a side path of the road (roadside.gd)
+	var named := ""  # its own name: sackfingers, bramble
+	var role := ""  # scarecrow, lookout, drop
+	var ready := false  # on its guard: notices the party from further off
+	var unready := false  # off its guard: needs a moment once it notices
+	var sprung := false  # the scarecrow has moved
+	var flee := false  # running to its friends
+	var fled := false  # ... which it does once
+	var horned := false  # the lookout has lifted his horn
 	var risen := false
 	var crystals := 0.0
 	var returning := false
@@ -276,6 +285,7 @@ class Battle:
 	var hot := {}  # what a screen keeps of a battle
 	var street: Variant = null  # how far the opening's street is (openingstreet.gd)
 	var road: Variant = null  # the road to the goblin town (road.gd): {i, seed, layout, chance}
+	var side: Variant = null  # what has happened on its side path (roadside.gd): {line, arch, horn}
 	var roadTown := false  # the goblin town, come to on foot
 	var savedAt := 0.0  # when such a battle was last put into the save
 	var loot := []  # what lies on the ground of it, only to be seen: {x, y, at, n or gear}

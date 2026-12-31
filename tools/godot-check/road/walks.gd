@@ -40,7 +40,7 @@ func road_do(c: Dictionary) -> Variant:
 		"setout":
 			return str(Road.road_set_out(int(c.i)))
 		"walk":
-			Road.road_walk(c.circle, c.get("east", false))
+			Road.road_walk(c.circle, c.get("east", false), c.get("side", false))
 			return null
 		"travel":
 			return str(Road.road_travel(c.home))
@@ -85,6 +85,12 @@ func road_picture() -> float:
 		a += 11 * R.road.i + R.road.chance
 	for g in R.gobs:
 		a += (1 if g.back else 0) + (5 if g.denSleeper else 0)
+		# (What a side path's own are up to: roadside.gd.)
+		a += (29 if g.ready else 0) + (31 if g.unready else 0) + (37 if g.sprung else 0)
+		a += (41 if g.flee else 0) + (43 if g.fled else 0) + (47 if g.horned else 0)
+	for k: Array in [["line", 53], ["arch", 59], ["horn", 61]]:
+		if R.side != null and R.side.get(k[0]):
+			a += k[1]
 	for c: Dictionary in R.map.chests:
 		a += (17 if c.open else 0) + (19 if c.get("blocked") else 0)
 	return a + 23 * (R.dest.get("bends", []).size() if R.dest else 0)
