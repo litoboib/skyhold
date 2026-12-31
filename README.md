@@ -1095,6 +1095,9 @@ groups (one folder each):
   `js/skillart.js` names it, and the rest show their drawing. So far:
   - `taunt`: a bearded man shouting, the Guardian's Taunt (the owner's picture, 256 pixels across).
   - `shield-bash`: a red shield with a golden sun, striking sparks (the owner's picture).
+  - `sweeping-slash`, `shield-wall`, `second-wind` and `guardian-strike` (the Guardian's attack button, in
+    place of the weapon in their hand): the owner's too. Here they are 160 pixels across; Godot has its
+    own copies of 256 in `godot/ui/icons/skills/`.
   A painted one fills its round button to the ring; the drawn ones are shown larger than before too.
 - **Buffs** (`buffs/`, `ICONS.buffs`): something helpful working on a champion, shown on the
   **right** of their portrait (for the champion you play: beside the mana bar), outlined **green**. A

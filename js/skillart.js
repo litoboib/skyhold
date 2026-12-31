@@ -4,7 +4,7 @@
 // come: skillPic() is the one place to swap them.
 import { CLASS_DRAW } from './classskillart.js';
 import { ICONS } from './icons.js';
-import { artImg, fold, gem, p, shine, svgSrc } from './itemart.js';
+import { artImg, fold, gem, p, shine, stuffTone, svgSrc } from './itemart.js';
 
 const ray = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ turn) =>
   `<g transform="rotate(${turn} ${x} ${y})">${p(`M${x - 5} ${y - 19}L${x} ${y - 30}l5 11z`, 'b')}</g>`;
@@ -573,7 +573,31 @@ const DRAW = {
 };
 // Skills with a painted picture of their own, by the same id.
 /** @type {Record<string, string>} */
-export const PAINTED = { 't:taunt': ICONS.spells.taunt, 'k:bash': ICONS.spells['shield-bash'] };
+// (hit:tank: the Guardian's attack button, in place of the weapon in their hand. Those that are drawn above as well
+// keep their drawing for a build that goes without the painted ones.)
+export const PAINTED = {
+  't:taunt': ICONS.spells.taunt,
+  'k:bash': ICONS.spells['shield-bash'],
+  'c:sweep': ICONS.spells['sweeping-slash'],
+  'w:wall': ICONS.spells['shield-wall'],
+  'r:wind': ICONS.spells['second-wind'],
+  'hit:tank': ICONS.spells['guardian-strike'],
+};
+// What a painted one's round button glows in behind it; a drawn one glows in the first stuff it is made of.
+/** @type {Record<string, string>} */
+const GLOW = {
+  't:taunt': '#e08a2a',
+  'k:bash': '#c8372a',
+  'c:sweep': '#f07a1c',
+  'w:wall': '#3d7fd6',
+  'r:wind': '#3fb85a',
+  'hit:tank': '#c08a2c',
+};
+/** The colour a skill's button glows in ('' for one with no picture). */
+export function skillGlow(/** @type {string} */ id) {
+  const drawn = DRAW[id] || CLASS_DRAW[id];
+  return GLOW[id] || (drawn ? stuffTone(drawn[0][0]) : '');
+}
 /** A skill's picture as HTML, by its id on the wheel ('' for one that has none drawn). */
 export function skillPic(/** @type {string} */ id) {
   const src = skillSrc(id);
