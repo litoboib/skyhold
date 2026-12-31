@@ -144,9 +144,13 @@ func play() -> void:
 			troll.charge.left = 300.0
 		if (seen.has("dazed") or gone > 32) and not troll.dead:
 			troll.hp = minf(troll.hp, 1)
+			# (Each where nothing stands between them and him: a wall's end may reach in beside him.)
 			for k in 3:
 				R.units[k].x = troll.x + (40 if troll.x < R.w / 2 else -40)
-				R.units[k].y = troll.y + k * 20
+				for down: float in [k * 20.0, k * 8.0, 0.0]:
+					R.units[k].y = troll.y + down
+					if DelveWalk.clear_line(R.units[k].x, R.units[k].y, troll.x, troll.y, 0.0):
+						break
 		if seen.has("death"):
 			if not seen.has("over"):
 				seen.over = gone
