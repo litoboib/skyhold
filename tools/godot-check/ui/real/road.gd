@@ -244,7 +244,7 @@ func on() -> void:
 	touch(go.get_global_rect().get_center(), false, 2)
 	await process_frame
 	ok("the screen goes dark first", g.fights.dark != null and int(g.F.R.road.i) == 0)
-	await rest(1.0)
+	await game(1.5)
 	ok("they come into the Wood", Road.on_road() and int(g.F.R.road.i) == 1 and T.t("field.road.woods") in page_says() and g.fights.dark == null)
 	ok("their health came along", is_equal_approx(g.F.R.units[0].hp, hp))
 	ok("and the thumb still leads", g.fights.Stick.dir != null)
@@ -263,7 +263,7 @@ func on() -> void:
 	await game(0.5)
 	await shot("before the town")
 	await press(T.t("field.road.go", {name = T.t("field.road.town")}))
-	await rest(1.0)
+	await game(1.5)
 	ok("they stand in the goblin town", g.F.R != null and g.F.R.roadTown and not Road.on_road() and T.t("raid.hud.town", {level = 1}) in page_says())
 	ok("and nothing of the road lies over it", not g.stage.page.ways.visible)
 	await shot("the goblin town")
