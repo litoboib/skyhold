@@ -65,6 +65,26 @@ have no path until the player chooses one.
 The practised chain of blows (the package calls it undecided), the late-game ideas, game modes, and
 the name Mistbound.
 
+## The paths side by side
+
+`npm run paths -- 60 hard`, 31 December 2026: 60 battles or trips a row, dungeon level 1's goblins made
+1.5, 1.75 and 2 times as strong for a Guardian of level 15, 30 and 40, companions at level 1. The share
+won, with a healer / with an Archer in the healer's place. Luck alone moves one by up to 13 points.
+This is not the deeper levels.
+
+| Guardian    | Town, 15 | Town, 30 | Town, 40 | Road, 15 | Road, 30  | Road, 40  |
+| ----------- | -------- | -------- | -------- | -------- | --------- | --------- |
+| No path     | 53 / 15  | 65 / 40  | 62 / 48  | 37 / 0   | 62 / 0    | 87 / 0    |
+| Vanguard    | 67 / 43  | 95 / 73  | 93 / 90  | 92 / 37  | 100 / 100 | 100 / 100 |
+| Revenant    | 77 / 42  | 93 / 82  | 97 / 87  | 77 / 57  | 95 / 93   | 98 / 90   |
+| Gravewarden | 68 / 33  | 87 / 80  | 97 / 80  | 65 / 0   | 95 / 48   | 100 / 82  |
+
+- Every path is clearly stronger than no path at the same level.
+- With every path a healer still saves lives, but matters less than today. From level 30 a Guardian on a
+  path without a healer does better in the town than one on no path with a healer. "A healer must stay
+  worth more" may therefore not hold there: for the owner to judge, and to measure again once deeper
+  levels may be tested.
+
 ## Questions for the owner
 
 The first answer is the one I recommend. "Now" is what gets built until you answer.
