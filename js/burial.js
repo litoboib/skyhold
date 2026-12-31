@@ -43,8 +43,8 @@ function remembered(c) {
 /**
  * The dead leave the party, the reserve and the trip, their names join the fallen with who they
  * were, and the town mourns them (recordLoss). Gives those who were still living and are now dead:
- * nobody is buried twice, and in a Normal town nobody is: they wake at the inn, hurt. how: the same for all of them, or a function of each; of someone who fell in a
- * battle it is known since then (S.slain).
+ * nobody is buried twice, and in a Normal town nobody is: they wake at the inn, hurt. how: the same
+ * for all of them, or a function of each; of someone who fell in a battle it is known since then (S.slain).
  * @param {Champion[]} dead @param {Death | ((c: Champion) => Death)} how @returns {Champion[]}
  */
 export function bury(dead, how) {

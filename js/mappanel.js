@@ -1,6 +1,7 @@
 // The panel of a place on the Map screen (js/map.js): what it is, what it costs and its buttons;
 // the summoning chamber's part is also the Recruit screen's (js/lobbymenu.js).
 import { t } from './text.js';
+import { tm } from './mode.js';
 import { ELS, PARTY_MAX, SUMMON } from './champions.js';
 import { MONSTER } from './monsters.js';
 import { BLD, MEALS } from './buildings.js';
@@ -236,10 +237,10 @@ function portalPanel() {
     : !full
       ? t('portal.empty')
       : UI.sel === RAID.level
-        ? t('portal.raid', { level: UI.sel, n: RAID.camps.length })
+        ? tm('portal.raid', { level: UI.sel, n: RAID.camps.length })
         : !seenL(UI.sel)
           ? t('portal.unknown', { level: UI.sel })
-          : t('portal.level', {
+          : tm('portal.level', {
               level: UI.sel,
               n: Math.round(L.count * RAID.share),
               foes: L.name.toLowerCase(),

@@ -1,6 +1,7 @@
 // Startup: reset button, save migration, tab buttons, the 30-second game tick.
 import { on } from './hooks.js';
 import { t } from './text.js';
+import { tm } from './mode.js';
 import { JSK } from './jobtables.js';
 import { DPS_SKILLS } from './skills.js';
 import { RUN, S, allC, fresh, finishLoad, load, save, saveProblem, setS } from './core.js';
@@ -39,7 +40,9 @@ let unsaved = '',
 function saveWarning() {
   const reason = unwritten ? 'death' : unsaved;
   byId('save-warning').hidden = !reason;
-  byId('save-message').textContent = reason ? t('save.warning.' + reason, { name: unwritten }) : '';
+  byId('save-message').textContent = reason
+    ? (reason === 'start' ? tm : t)('save.warning.' + reason, { name: unwritten })
+    : '';
   byId('save-retry').textContent = t(unwritten ? 'save.again' : 'save.retry');
   byId('save-retry').hidden = !['write', 'backup', 'none', 'death'].includes(reason);
 }
@@ -124,7 +127,7 @@ S.champs.concat(S.bench).forEach(c => {
 });
 // Whoever fell in a battle the app was closed in the middle of is buried now.
 function tellFallen(names) {
-  if (names.length) lobbyNote(t('save.fell', { names: names.join(', ') }));
+  if (names.length) lobbyNote(tm('save.fell', { names: names.join(', ') }));
 }
 tellFallen(buryLeft());
 // Skills that moved between the classes (js/relearn.js): told once. (Not of whoever is buried just now.)

@@ -79,6 +79,12 @@ export function openingStep() {
   return o.step === 'wait' ? '' : o.step;
 }
 const hero = () => allC().find(c => c.hero);
+/** Back to the first lines, while nobody is chosen. */
+export function openingBells() {
+  if (S.opening?.step !== 'choose' || S.started) return;
+  S.opening.step = 'bells';
+  save();
+}
 /** From the first lines to the choice. */
 export function openingChoose() {
   if (S.opening?.step !== 'bells') return;

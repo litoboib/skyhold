@@ -181,7 +181,8 @@ async function one(name, far, i) {
   // A thread of its own for every trip, so that none depends on the one before.
   const game = await openGame({ seed: `trips ${name} ${i}` });
   try {
-    await game.evaluate(m => globalThis.chooseMode(m), mode);
+    if (!(await game.evaluate(m => globalThis.chooseMode(m) && globalThis.S.mode === m, mode)))
+      throw new Error('no town of the mode ' + mode);
     await game.found(0);
     return await game.evaluate(play, { team: PARTIES[name].team, far, answer, wear });
   } finally {

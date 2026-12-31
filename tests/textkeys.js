@@ -11,9 +11,16 @@ function keysUsed() {
   const code = fs
     .readdirSync(path.join(ROOT, 'js'))
     .filter(f => f !== 'text.js' && f !== 'assets3d.js')
-    .flatMap(f =>
-      [...fs.readFileSync(path.join(ROOT, 'js', f), 'utf8').matchAll(/'([\w.]+)'/g)].map(m => m[1]),
-    )
+    .flatMap(f => {
+      const js = fs.readFileSync(path.join(ROOT, 'js', f), 'utf8'),
+        quoted = (/** @type {string} */ s) => [...s.matchAll(/'([\w.]+)'/g)].map(m => m[1]);
+      // (tm() in js/mode.js asks for the line's '.normal' twin too, in a Normal town.)
+      const twins = [...js.matchAll(/\btm\(([^,)]*)/g)]
+        .flatMap(m => quoted(m[1]))
+        .filter(k => !k.endsWith('.'))
+        .map(k => k + '.normal');
+      return [...quoted(js), ...twins];
+    })
     .filter(k => PREFIX.test(k));
   const page = [
     ...fs

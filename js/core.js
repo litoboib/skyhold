@@ -201,7 +201,11 @@ const SAVE_STEPS = [
   s => {
     const lived = s.started || s.champs?.length || s.bench?.length || s.fallen?.length;
     if (lived) s.mode = 'hardcore';
-    else delete s.mode;
+    else {
+      delete s.mode;
+      // (Already at the five: back to the bells, where the mode is asked first.)
+      if (s.opening?.step === 'choose') s.opening.step = 'bells';
+    }
     return s;
   },
 ];

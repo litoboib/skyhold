@@ -1,7 +1,7 @@
 import { die } from './burial.js';
 import { partWays } from './hold.js';
 import { jailed } from './jail.js';
-import { settleMode } from './mode.js';
+import { settleMode, townDays } from './mode.js';
 // Champions: summoning, stats, classes, XP, synthesizer, resolve, fallen, legends. The Units screen is in unitsview.js, the synthesizer's in synthview.js.
 import { t } from './text.js';
 import { WORKS } from './works.js';
@@ -412,6 +412,8 @@ export function foundTown() {
     hero: S.heroName || '',
     at: Date.now(),
     ...(S.mode ? { mode: S.mode } : {}),
+    ...(S.hardened ? { changed: 1 } : {}),
+    ...(townDays() ? { days: townDays() } : {}),
   });
   setS(fresh());
   S.towns = past;

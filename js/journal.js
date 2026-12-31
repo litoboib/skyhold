@@ -23,6 +23,7 @@ import { taxTxt } from './taxview.js';
 import { playMinLeft, worldNow } from './clock.js';
 import { INN } from './lodge.js';
 import { WALK_BUTTONS } from './buttons.js';
+import { askHarden, hardMark, modeCard } from './modeview.js';
 const esc = x =>
   String(x ?? '')
     .replaceAll('&', '&amp;')
@@ -82,6 +83,7 @@ function journalPage(message = '') {
       );
   } else if (tab === 'Heroes') {
     body =
+      modeCard() +
       card(t('journal.hall'), `<p>${t('journal.hallNote')}</p>`) +
       (S.fallen || [])
         .slice()
@@ -183,7 +185,7 @@ function journalPage(message = '') {
         .join('');
   }
   const scroll = el.querySelector('main')?.scrollTop || 0;
-  el.innerHTML = `<header><small>${t('journal.head', { season: daySeason().toUpperCase(), n: j.rep })}</small><button data-j="close" aria-label="${t('journal.close')}">✕</button><h2>${t('journal.title')}</h2><nav>${tabs.map(k => `<button data-j="tab" data-value="${k}" aria-pressed="${k === tab}">${t('journal.tab.' + k)}</button>`).join('')}</nav></header><main>${people.length && !['Market', 'Heroes'].includes(tab) ? pick(people, c, 'one') : ''}<div role="status">${esc(message)}</div>${body}</main>`;
+  el.innerHTML = `<header><small>${t('journal.head', { season: daySeason().toUpperCase(), n: j.rep })}</small><button data-j="close" aria-label="${t('journal.close')}">✕</button><h2>${t('journal.title')}</h2>${hardMark()}<nav>${tabs.map(k => `<button data-j="tab" data-value="${k}" aria-pressed="${k === tab}">${t('journal.tab.' + k)}</button>`).join('')}</nav></header><main>${people.length && !['Market', 'Heroes'].includes(tab) ? pick(people, c, 'one') : ''}<div role="status">${esc(message)}</div>${body}</main>`;
   const main = el.querySelector('main');
   if (message && main) main.scrollTop = scroll;
 }
@@ -204,6 +206,7 @@ export function openJournal(page = 'Gazette') {
     if (!btn || btn.disabled) return;
     const { j, value } = btn.dataset;
     if (j === 'close') return el.close();
+    if (j === 'harden') return askHarden(() => journalPage(t('mode.news.hard')));
     if (j === 'tab') {
       tab = value || 'Gazette';
       return journalPage();

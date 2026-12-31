@@ -519,5 +519,15 @@ interface Save {
   /** how many monsters of the first of them are already in town */
   brokeIn?: number;
   /** towns before this one (after a fall) */
-  towns?: { lv: number; fallen: number; hero: string; at: number; mode?: string }[];
+  towns?: {
+    lv: number;
+    fallen: number;
+    hero: string;
+    at: number;
+    mode?: string;
+    changed?: number;
+    days?: number;
+  }[];
+  /** world time this town was founded (not known of older ones) */
+  begun?: number;
 }

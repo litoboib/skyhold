@@ -23,6 +23,9 @@ export const NORMAL = {
 
 /** Whether the fallen of this town come back. */
 export const isNormal = () => S.mode === 'normal';
+/** A line of wording that speaks of a fall: its '.normal' twin in a Normal town.
+ * @param {string} key @param {Record<string, any>} [parts] */
+export const tm = (key, parts) => t(isNormal() ? key + '.normal' : key, parts);
 /** Whether a mode can still be chosen: nobody has lived in this town yet. */
 export const modeOpen = () => !S.started && !allC().length && !S.fallen?.length;
 /** The mode of a town about to be founded; false once it is founded. @param {'normal' | 'hardcore'} m */
@@ -33,7 +36,32 @@ export function chooseMode(m) {
   return true;
 }
 /** The town is founded: whoever chose nothing has a Hardcore town. (The caller saves.) */
-export const settleMode = () => void (S.mode = isNormal() ? 'normal' : 'hardcore');
+export function settleMode() {
+  S.mode = isNormal() ? 'normal' : 'hardcore';
+  S.begun ||= worldNow();
+}
+
+/** The choice is taken back, while nobody lives here yet. */
+export function unchooseMode() {
+  if (!modeOpen()) return;
+  delete S.mode;
+  save();
+}
+/**
+ * The towns so far that count for a mode's records, this one last. (Every town from before there were
+ * modes was Hardcore; one that began as Normal and changed counts for neither.)
+ * @param {'normal' | 'hardcore'} m
+ * @returns {{ lv: number, days?: number }[]}
+ */
+export function towns(m) {
+  const past = (S.towns || []).filter(x => !x.changed && (x.mode || 'hardcore') === m);
+  return S.started && !S.hardened && isNormal() === (m === 'normal')
+    ? [...past, { lv: S.unlocked || 1, days: townDays() }]
+    : past;
+}
+/** How many days this town has stood; 0 for one from before that was written down. */
+export const townDays = () =>
+  S.begun ? Math.max(0, Math.floor((worldNow() - S.begun) / 864e5)) : 0;
 
 /** Whether this town could become Hardcore, now or once nobody is out. */
 export const canHarden = () => NORMAL.harden && isNormal() && !!S.started;
