@@ -287,7 +287,7 @@ function sideWalk(m) {
     if (rdist(at, alt[from]) < 60) from++;
     const main = m.road.map((p, j) => j).filter(j => j && m.road[j].y < alt[0].y - 2),
       road = Math.min(...main.map(j => off(m.road, j)));
-    if (road < best - 20) from = alt.length;
+    if (road < best - 20) return roadWalk(false); // (it is behind them: on by the road)
   }
   const steps = before.concat(
     alt.map((p, j) => SIDE + j).slice(from),

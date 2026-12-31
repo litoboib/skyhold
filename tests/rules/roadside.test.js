@@ -32,7 +32,7 @@ module.exports = {
       const a = await game.evaluate(begin => {
         const { m } = eval(begin)(false);
         const key = p => String.fromCharCode(65 + (p.x - 50) / 100) + (p.y + 50) / 100,
-          on = p => m.road.some(q => q.x === p.x && q.y === p.y),
+          on = p => off(p, m.road) < 101,
           off = (p, line) =>
             Math.min(
               ...line.slice(1).map((q, j) => {
@@ -62,17 +62,21 @@ module.exports = {
           zone: m.zone.name,
         };
       }, begin.toString());
-      eq(a.line, 'L18 I19 F18 D15 C13 F13 H12', 'the path');
+      eq(a.line, 'J24 G22 E20 E17 D14 C11 C9 E9 G9', 'the path');
       ok(a.ends, 'it begins and ends on the road');
       ok(a.walk && a.clear, 'every stretch of it can be walked');
       ok(a.apart, 'nobody on it notices a party on the road');
       eq(
         a.own,
-        'goblin:scarecrow goblin goblin_archer kobold:sackfingers goblin goblin_archer goblin_archer:lookout',
+        'kobold:sackfingers goblin goblin:scarecrow goblin goblin goblin_archer:lookout',
         'who stands on it',
       );
-      eq(a.bands.join(), 'Watchers in the crop,The hayricks,Cart looters,Lookout', 'their names');
-      eq(a.find, 'harvestCart 6', 'the cart is its band’s to guard');
+      eq(
+        a.bands.join(),
+        'The hayricks,Asleep in the hay,Watchers in the crop,Cart looters,Lookout',
+        'their names',
+      );
+      eq(a.find, 'harvestCart 7', 'the cart is its band’s to guard');
       eq(a.zone, 'bank');
     }),
   'the road’s own goblins are rolled as they were without a side path': () =>
@@ -97,9 +101,9 @@ module.exports = {
         await game.found(2);
         const a = await game.evaluate(begin => {
           const { of, put, run } = eval(begin)(false);
-          const g = of(5)[0],
+          const g = of(4)[0],
             plain = of(0)[0],
-            friends = of(6);
+            friends = of(5);
           const out = {
             name: gobName(g),
             hp: g.max / plain.max,
@@ -118,8 +122,8 @@ module.exports = {
           const from = rdist(g, friends[0]);
           run(1);
           out.nearer = rdist(g, friends[0]) < from - 30;
-          run(20, () => !g.flee);
-          out.there = !g.flee && g.fled && friends.every(o => o.aggro);
+          run(60, () => !g.flee);
+          out.there = !g.flee && g.fled && g.aggro && friends.every(o => o.aggro);
           // Once is all: hurt again, he fights on.
           g.hp = g.max * 0.1;
           run(1);
@@ -132,8 +136,8 @@ module.exports = {
         ok(a.size > 1, 'larger than his kind');
         ok(a.woke, 'he wakes alone');
         ok(a.stays, 'unhurt, he stays');
-        ok(a.runs && a.nearer, 'hurt, he runs to his friends');
-        ok(a.there, 'they are up when he gets there');
+        ok(a.runs && a.nearer, 'hurt, he runs to his friend asleep in the hay');
+        ok(a.there, 'they are up when he gets there, and he with them');
         ok(a.once, 'he runs once');
       }),
   'felled before he gets there, Sackfingers wakes nobody': () =>
@@ -141,17 +145,17 @@ module.exports = {
       await game.found(2);
       const a = await game.evaluate(begin => {
         const { of, put, run } = eval(begin)(false);
-        const g = of(5)[0];
+        const g = of(4)[0];
         put(g.x + 40, g.y + 60);
         run(1, () => g.aggro);
         g.hp = g.max * 0.39;
-        run(0.5);
+        raidStep(0.05);
         const ran = g.flee === true;
         raidHurtGob(g, g.max * 10, R.lead, '');
         // (They stay where he fell.)
         R.units.forEach(u => (u.order = { k: 'hold' }));
         run(3);
-        return [ran, g.dead, of(6).every(o => !o.aggro)];
+        return [ran, g.dead, of(5).every(o => !o.aggro)];
       }, begin.toString());
       ok(a.every(Boolean), JSON.stringify(a));
     }),
@@ -166,7 +170,7 @@ module.exports = {
               RUN.busy = false;
               delete S.road;
               const { of, run } = eval(begin)(false);
-              const [g, ...lying] = of(4),
+              const [g, ...lying] = of(6),
                 u = R.lead;
               // Seen from as near as any goblin would notice, it does not stir.
               Object.assign(u, { x: g.x + 90, y: g.y });
@@ -191,7 +195,7 @@ module.exports = {
           struck = await once('struck'),
           told = await once('told');
         ok(surprised.still && struck.still && told.still, 'it stands still while they only look');
-        ok(surprised.up && struck.up && told.up, 'then it is up, and those lying in the crop');
+        ok(surprised.up && struck.up && told.up, 'then it is up');
         ok(
           surprised.lost > surprised.plain * 1.5,
           `a hard first blow: ${surprised.lost} against a plain ${surprised.plain}`,
@@ -211,11 +215,11 @@ module.exports = {
               RUN.busy = false;
               delete S.road;
               const { of, put, run } = eval(begin)(false);
-              const g = of(7)[0],
+              const g = of(8)[0],
                 bridge = of(2);
               R.units.forEach(u => (u.atk = 0.01));
-              // He sees further than a goblin does.
-              put(g.x + RAID.aggroR * 1.4, g.y);
+              // (From up the path, as far off as any goblin notices them.)
+              put(g.x + RAID.aggroR * ROAD_SIDE.horn.sight - 20, g.y);
               run(1, () => g.aggro);
               const far = g.aggro;
               run(0.3);
@@ -239,7 +243,7 @@ module.exports = {
         const blown = await once('blown'),
           broken = await once('broken'),
           felled = await once('felled');
-        ok(blown.far && blown.lifts, 'he sees them from afar and lifts his horn');
+        ok(blown.far && blown.lifts, 'he sees them and lifts his horn');
         ok(
           blown.ready && blown.asleep,
           'blown: the band at the bridge is on its guard, and stays where it is',
@@ -275,7 +279,7 @@ module.exports = {
       eq(a.area, 1, 'in the wood');
       eq(a.west, 'J30 J26 J23 J20 I18 G16 F14 E12 G10 I8 J7 J4 J1', 'the west trail');
       eq(a.east, 'J20 M19 N17 O14 P12 N10 M8 J7', 'the den track');
-      eq(a.briar, 'J20 J17 J14 J11 J9 J7', 'the Briar Walk');
+      eq(a.briar, 'I28 G27 F26 E25 D24 D22 D21 E19 F18 G17', 'the Briar Walk');
       ok(a.walk && a.clear, 'every stretch of it can be walked');
       ok(a.walls, 'Mother Bramble’s band is out of the other bands’ sight');
       eq(
@@ -297,7 +301,7 @@ module.exports = {
           const out = { name: gobName(g), hp: g.max / plain.max, atk: g.atk / plain.atk };
           R.units.forEach(u => Object.assign(u, { atk: 0.01, max: 1e6, hp: 1e6 }));
           // (They stand off and only look on: a Shield Bash would break her chant.)
-          put(guards[0].x - 12, guards[0].y + 105);
+          put(g.x + 110, g.y);
           R.units.forEach(u => (u.order = { k: 'hold' }));
           run(12, () => guards.some(o => o.fury > 0));
           out.fury = Math.max(...guards.map(o => o.fury || 0));
@@ -309,7 +313,7 @@ module.exports = {
         ok(a.atk <= 1.15, 'no more than a hobgoblin’s blow: ' + a.atk);
         ok(a.fury > a.usual * 1.9 && a.fury <= a.usual * 2, `her chant’s fury: ${a.fury} s`);
       }),
-  'who crosses the warning line finds the last band as it is today; who goes round finds it off its guard':
+  'who crosses the warning line finds the guards as they are today; who goes round finds them off their guard':
     () =>
       withGame(trial, async game => {
         await game.found(2);
@@ -320,7 +324,7 @@ module.exports = {
               RUN.busy = false;
               delete S.road;
               const { of, put, run, m } = eval(begin)(true);
-              const last = of(3);
+              const last = of(0);
               const before = last.every(g => g.unready);
               // Along the trail asked for, bend by bend (set down on each: no band on the way is fought).
               const line =
@@ -329,14 +333,14 @@ module.exports = {
                   : way === 'east'
                     ? m.road.slice(0, 4).concat(m.eastRoad)
                     : m.sideRoad;
-              R.gobs.forEach(g => g.camp !== 3 && (g.spawnAt = 1e9));
-              for (const p of line.filter(p => p.y > 700)) {
+              R.gobs.forEach(g => g.camp !== 0 && (g.spawnAt = 1e9));
+              for (const p of line.filter(p => p.y > 2400)) {
                 put(p.x, p.y);
                 raidStep(0.05);
               }
               const crossed = !!R.side.line,
                 told = R.msg === t('field.road.line');
-              put(last[0].x, last[0].y + 100);
+              put(last[0].x, last[0].y + 100 * (way === 'briar' ? -1 : 1));
               run(1, () => last[0].aggro);
               return {
                 before,
@@ -377,7 +381,7 @@ module.exports = {
           out.hidden =
             drops().length === 3 && drops().every(g => !delveShown(g) && R.t < g.spawnAt);
           // Beside it, nothing.
-          Object.assign(R.lead, { x: m.zone.arch.x + 40, y: m.zone.arch.y + 60 });
+          Object.assign(R.lead, { x: m.zone.arch.x1 + 30, y: m.zone.arch.y0 + 100 });
           raidStep(0.05);
           out.beside = !R.side.arch;
           // Saved and opened again: still in the trees.
@@ -387,7 +391,7 @@ module.exports = {
           out.kept =
             drops().length === 3 && drops().every(g => R.t < g.spawnAt && !g.aggro) && !R.side.arch;
           const u = R.lead;
-          Object.assign(u, { x: R.map.zone.arch.x, y: R.map.zone.arch.y + 5 });
+          Object.assign(u, { x: R.map.zone.arch.x0 + 50, y: R.map.zone.arch.y0 + 100 });
           raidStep(0.05);
           out.sprung = R.side.arch === true;
           out.held = heldFast(u) && Math.abs(u.held - R.t - ROAD_SIDE.arch.hold) < 0.1;

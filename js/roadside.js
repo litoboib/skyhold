@@ -66,20 +66,20 @@ export function sideStep() {
   if (!z || !s) return;
   const alive = raidAlive();
   for (const g of R.gobs) if (g.role === 'scarecrow' && !g.sprung && !g.dead) scarecrow(g, alive);
+  const within = (u, q) => u.x >= q.x0 && u.x < q.x1 && u.y >= q.y0 && u.y < q.y1;
   if (z.line && !s.line) {
-    const over = u =>
-      z.line.zones.some(q => u.x >= q.x0 && u.x < q.x1 && u.y >= q.y0 && u.y < q.y1);
-    if (alive.some(over)) {
+    if (alive.some(u => z.line.zones.some(q => within(u, q)))) {
       s.line = true;
       for (const g of band(z.line.readies)) g.unready = false;
       raidToast(t('field.road.line'));
     }
   }
   if (z.arch && !s.arch) {
-    const u = alive.find(u => !u.dash && rdist(u, z.arch) < ROAD_SIDE.arch.r);
+    // (The first to step under it. As with a kobold's snare, nobody is caught in the middle of a dash.)
+    const u = alive.find(u => !u.dash && within(u, z.arch));
     if (u) {
       s.arch = true;
-      hold(u, { x: z.arch.x, y: z.arch.y, r: ROAD_SIDE.arch.r }, ROAD_SIDE.arch.hold);
+      hold(u, { x: u.x, y: u.y, r: ROAD_SIDE.arch.r }, ROAD_SIDE.arch.hold);
       const drops = R.gobs.filter(g => g.camp === z.arch.drops && g.role === 'drop' && !g.dead);
       for (const g of drops) g.spawnAt = R.t;
       if (drops[0]) raidWake(drops[0]);

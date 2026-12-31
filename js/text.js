@@ -57,6 +57,7 @@ export const TEXT = {
   'field.road.named.bramble': 'Mother Bramble',
   'field.road.band.crop': 'Watchers in the crop',
   'field.road.band.hayricks': 'The hayricks',
+  'field.road.band.dozer': 'Asleep in the hay',
   'field.road.band.cart': 'Cart looters',
   'field.road.band.lookout': 'Lookout',
   'field.road.band.oak': 'The hollow oak',
