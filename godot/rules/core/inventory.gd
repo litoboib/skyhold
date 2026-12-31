@@ -253,7 +253,8 @@ static func _starter_weapon(c: Dictionary) -> void:
 		return
 	var W := wield_of(c)
 	_wear(c, "main", W.start)
-	if W.get("startOff") and not c.eq.get("off"):
+	# (The newly summoned only, who have no clothes yet: a town kept from before is not made easier.)
+	if W.get("startOff") and not c.get("sc") and not c.eq.get("off"):
 		_wear(c, "off", W.startOff)
 
 
