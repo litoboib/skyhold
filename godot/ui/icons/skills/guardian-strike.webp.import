@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://o0f3670j8ivs"
-path="res://.godot/imported/taunt.webp-b33c497d1a77c357978826b7299fb112.ctex"
+uid="uid://8w2bqfyn3tvv"
+path="res://.godot/imported/guardian-strike.webp-279ce1157db99f297a522adcf5bee6ec.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://ui/icons/taunt.webp"
-dest_files=["res://.godot/imported/taunt.webp-b33c497d1a77c357978826b7299fb112.ctex"]
+source_file="res://ui/icons/skills/guardian-strike.webp"
+dest_files=["res://.godot/imported/guardian-strike.webp-279ce1157db99f297a522adcf5bee6ec.ctex"]
 
 [params]
 

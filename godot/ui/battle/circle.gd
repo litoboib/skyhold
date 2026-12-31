@@ -136,7 +136,7 @@ func _draw() -> void:
 	if o.get("pic"):
 		# (They fill their circles, as in Diablo Immortal: the owner, 31 December 2026. A painted one goes to the ring.)
 		var full: bool = Art.Drawings.PAINTED.has(o.pic)
-		var high := size.x * (minf(0.74 * Iron.ts, 0.83) if big else 0.59 if o.kind == "pot" else 0.92 if full else minf(0.72 * Iron.ts, 0.8))
+		var high := size.x * (0.92 if full else minf(0.74 * Iron.ts, 0.83) if big else 0.59 if o.kind == "pot" else minf(0.72 * Iron.ts, 0.8))
 		var t := Art.painted(o.pic, high, true) if full else Art.get_pic(o.pic, high)
 		if t:
 			var part := t.get_size() * (high / t.get_size().y)

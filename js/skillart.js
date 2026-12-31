@@ -573,7 +573,16 @@ const DRAW = {
 };
 // Skills with a painted picture of their own, by the same id.
 /** @type {Record<string, string>} */
-export const PAINTED = { 't:taunt': ICONS.spells.taunt, 'k:bash': ICONS.spells['shield-bash'] };
+// (hit:tank: the Guardian's attack button, in place of the weapon in their hand. Those that are drawn above as well
+// keep their drawing for a build that goes without the painted ones.)
+export const PAINTED = {
+  't:taunt': ICONS.spells.taunt,
+  'k:bash': ICONS.spells['shield-bash'],
+  'c:sweep': ICONS.spells['sweeping-slash'],
+  'w:wall': ICONS.spells['shield-wall'],
+  'r:wind': ICONS.spells['second-wind'],
+  'hit:tank': ICONS.spells['guardian-strike'],
+};
 /** A skill's picture as HTML, by its id on the wheel ('' for one that has none drawn). */
 export function skillPic(/** @type {string} */ id) {
   const src = skillSrc(id);

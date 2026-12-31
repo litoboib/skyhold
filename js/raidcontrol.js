@@ -236,7 +236,7 @@ export function raidSelHud() {
           .slice(RAID.wheel)
           .map(a => skill(a, ''))
           .join('') + inv.map((it, i) => (i === pot ? '' : item(it, i))).join('');
-    wh.innerHTML = `<button class="rwb big" data-rx="hit" aria-label="${t(shoots(u) ? 'raid.fire' : 'raid.swing')}" title="${t(shoots(u) ? 'raid.fireTip' : 'raid.swingTip')}"><span>${main ? itemPic(main) : '⚔️'}</span></button>${circles}${drinks || item(inv[pot], pot)}${more ? `<div class="rmore">${more}</div>` : ''}`;
+    wh.innerHTML = `<button class="rwb big" data-rx="hit" aria-label="${t(shoots(u) ? 'raid.fire' : 'raid.swing')}" title="${t(shoots(u) ? 'raid.fireTip' : 'raid.swingTip')}"><span>${(u.c.role === 'tank' && skillPic('hit:tank')) || (main ? itemPic(main) : '⚔️')}</span></button>${circles}${drinks || item(inv[pot], pot)}${more ? `<div class="rmore">${more}</div>` : ''}`;
   }
   heldMark(wh);
   seeThrough(wh);

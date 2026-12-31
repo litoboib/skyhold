@@ -2,7 +2,7 @@
 // screen's land) for Godot: godot/ui/made/drawings.gd, each as SVG under a name. Godot draws them at
 // the size they are shown in, so they are sharp on every phone.
 //   node tools/godot-check/ui/art.mjs
-import { copyFileSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 const root = new URL('../../../', import.meta.url);
 registerHooks({
@@ -32,11 +32,12 @@ for (const [, a, b] of drawn.matchAll(/^ {2}(?:'([^']+)'|(\w+)): \[$/gm)) {
   const src = skillSrc(a || b);
   if (src && !PAINTED[a || b]) out['skill:' + (a || b)] = plain(src);
 }
-// Painted pictures go as they are, into godot/ui/icons/ (art.gd shows them from there).
+// Painted pictures are Godot's own, larger copies under the same names (godot/ui/icons/skills/): art.gd shows them.
 const painted = {};
 for (const [id, file] of Object.entries(PAINTED)) {
   const name = file.split('/').pop();
-  copyFileSync(new URL(file, root), new URL('godot/ui/icons/' + name, root));
+  if (!existsSync(new URL('godot/ui/icons/skills/' + name, root)))
+    throw new Error('No painted picture for Godot: godot/ui/icons/skills/' + name);
   painted['skill:' + id] = name;
 }
 for (const [, k] of read('js/findart.js').matchAll(/^ {2}(\w+): \(\) =>/gm))

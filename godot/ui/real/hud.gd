@@ -340,7 +340,9 @@ static func wheel(u: F.Body, f: Node) -> Dictionary:
 			more.append({slot = i, pic = "kind:" + it.k, name = Inv.item_name(it), count = int(it.q)})
 	var wait := Dash.dash_wait(u)
 	var big := {name = t("raid.fire" if FreeShot.shoots(u) else "raid.swing")}
-	if arm:
+	if u.beh == "tank" and Art.has("skill:hit:tank"):
+		big.pic = "skill:hit:tank"  # (the Guardian's attack has a painted picture of its own)
+	elif arm:
 		big.pic = Packs.pic(arm)
 	else:
 		big.sign = "⚔️"
