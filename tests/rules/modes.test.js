@@ -374,6 +374,49 @@ Object.assign(module.exports, {
         eq(r, { mode: 'normal', step: '', hurt: true, party: 3, inIt: false, all: 5 });
       }),
 
+  'a fight is the same in both modes, step for step, whoever falls in it': async () => {
+    let fell = 0;
+    for (const [seed, kind] of [
+      ['one', 'town'],
+      ['two', 'town'],
+      ['three', 'defence'],
+      ['four', 'trip'],
+    ]) {
+      const got = [];
+      for (const mode of MODES)
+        await withGame({ seed: 'twin ' + seed }, async game => {
+          await town(game, mode, 1);
+          got.push(
+            await game.evaluate(kind => {
+              S.res.food = S.res.wood = 60;
+              if (kind === 'defence') {
+                S.breakQ = 1;
+                maybeDefend();
+                R.speed = 1;
+              } else fight(1, kind === 'trip' ? {} : false);
+              const r = R,
+                seen = [];
+              for (const u of r.units) u.hp = u.max = 25; // (so that somebody falls)
+              for (let i = 0; i < 4000 && !r.over; i++) {
+                raidStep(0.05);
+                if (i % 100 === 0)
+                  seen.push([r.units.map(u => [u.hp, u.x, u.y]), r.gobs.map(g => g.hp)]);
+              }
+              return {
+                seen: JSON.stringify(seen),
+                end: [r.t, r.killed, !!r.won],
+                down: r.units.filter(u => u.dead).length,
+              };
+            }, kind),
+          );
+        });
+      eq(got[1].end, got[0].end, seed + ', ' + kind + ': how it ends');
+      ok(got[1].seen === got[0].seen, seed + ': another fight');
+      fell += got[0].down;
+    }
+    ok(fell > 2, 'too few fell for this to say anything: ' + fell);
+  },
+
   // ---------- which mode a town has ----------
   'a mode is chosen only before anybody lives there; without a choice, or with a strange one, it is Hardcore':
     () =>
