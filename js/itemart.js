@@ -31,6 +31,8 @@ const STUFF = {
   storm: ['#a7b0cc', '#5d6688', '#292d48'],
   shadow: ['#b79af0', '#6a4ab0', '#2a1850'],
 };
+/** The middle tone of a stuff (a skill's button glows in it, js/skillart.js). */
+export const stuffTone = (/** @type {string} */ of) => STUFF[of]?.[1] || '';
 const INK = '#0c0907';
 /** One shape: its outline, its fill (a: the item's stuff, b: its trim, c: a third) and the rest. */
 export const p = (/** @type {string} */ d, fill = 'a', more = '') =>
