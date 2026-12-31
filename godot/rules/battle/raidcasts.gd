@@ -4,6 +4,7 @@
 extends RefCounted
 
 const F := preload("res://rules/battle/fight.gd")
+const PathSkills := preload("res://rules/battle/pathskills.gd")
 const Num := preload("res://rules/core/num.gd")
 const Dice := preload("res://rules/core/dice.gd")
 const Tables := preload("res://rules/core/tables.gd")
@@ -172,7 +173,11 @@ static func break_cast(g: F.Body) -> void:
 
 ## Whether u can use Shield Bash: a tank who holds a shield (the owner, 31 December 2026).
 static func bashes(u: F.Body) -> bool:
-	var off: Variant = u.c.get("eq", {}).get("off") if u.beh == "tank" and u.c else null
+	return u.beh == "tank" and has_shield(u)
+
+
+static func has_shield(u: F.Body) -> bool:
+	var off: Variant = u.c.get("eq", {}).get("off") if u.c else null
 	return off != null and off.k == "shield"
 
 
@@ -224,6 +229,10 @@ static func run_to_bash(u: F.Body) -> bool:
 
 ## Under such an order: bashes once there.
 static func bash_on_arrival(u: F.Body, order: Dictionary) -> void:
+	# (A skill of their path: pathskills.gd.)
+	if order.bash is String:
+		PathSkills.break_on_arrival(u, order)
+		return
 	if _in_bash(u, order.g) and raid_bash(u, true):
 		order.bash = false
 

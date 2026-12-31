@@ -3,6 +3,7 @@
 extends RefCounted
 
 const F := preload("res://rules/battle/fight.gd")
+const PathFight := preload("res://rules/battle/pathfight.gd")
 const Num := preload("res://rules/core/num.gd")
 const Tables := preload("res://rules/core/tables.gd")
 const State := preload("res://rules/core/state.gd")
@@ -376,6 +377,7 @@ static func _step(R: F.Battle, dt: float) -> void:
 	Gather.gather_step()
 	ClassSkills.class_step(dt)
 	SupportSkills.support_step(dt)
+	PathFight.path_step(dt)
 	RaidRest.rest_step()
 	_form_up(f, next)
 	for i in f.alive.size():

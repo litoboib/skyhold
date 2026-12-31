@@ -5,6 +5,7 @@
 extends RefCounted
 
 const F := preload("res://rules/battle/fight.gd")
+const GuardPath := preload("res://rules/core/guardpath.gd")
 const Num := preload("res://rules/core/num.gd")
 const Dice := preload("res://rules/core/dice.gd")
 const Tables := preload("res://rules/core/tables.gd")
@@ -258,7 +259,8 @@ static func _champion(c: Dictionary, team: Array, i: int, st: Dictionary) -> F.B
 	u.atk = s.atk * bm
 	u.def = s.def
 	u.rune = Inventory.rune_fx(c)
-	u.spd = RAID.speed[b] * (0.92 if (ill if ill else 0.0) > Clock.world_now() else 1.0) * (1 + u.rune.spd)
+	var path: Variant = GuardPath.path_of(c)
+	u.spd = RAID.speed[b] * (0.92 if (ill if ill else 0.0) > Clock.world_now() else 1.0) * (1 + u.rune.spd) * (path.speed if path else 1.0)
 	u.cd = Dice.rand()
 	u.scd = 2 + Dice.rand() * 2
 	u.sup = 3 + Dice.rand() * 3

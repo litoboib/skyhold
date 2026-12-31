@@ -84,6 +84,7 @@ static func champion(c: Variant) -> bool:
 		and c.tier < D.MULT.size()
 		and _opt(c, "inv", func(l): return _list(l, _slot))
 		and _opt(c, "eq", func(e): return e is Dictionary and _list(e.values(), _slot))
+		and _opt(c, "path", func(p): return p is Dictionary and _name(p.get("id")) and _names(p.get("slots")) and _opt(p, "mastery", _name))
 		and ["heals", "dskills", "sskills", "tskills", "wish"].all(func(k): return _opt(c, k, _names)))
 
 

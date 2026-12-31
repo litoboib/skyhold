@@ -209,6 +209,12 @@ static func carry_on(cfg: Dictionary, R: F.Battle) -> void:
 			u.wcd = old.wcd
 			u.kcd = old.kcd
 			u.bcd = old.bcd
+			# (Of a Guardian's path, pathfight.gd: what is still to land goes with them.)
+			u.debt = old.debt
+			u.bells = old.bells
+			u.bar = old.bar
+			u.barT = old.barT
+			u.fort = old.fort
 		elif R.road:
 			u.calm = Tables.RAID.calm
 

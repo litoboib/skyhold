@@ -4,6 +4,7 @@
 extends RefCounted
 
 const F := preload("res://rules/battle/fight.gd")
+const PathSkills := preload("res://rules/battle/pathskills.gd")
 const Num := preload("res://rules/core/num.gd")
 const Dice := preload("res://rules/core/dice.gd")
 const Tables := preload("res://rules/core/tables.gd")
@@ -63,9 +64,10 @@ static func daze(g: F.Body, secs: float) -> void:
 		g.windup = null
 
 
-## The share of its speed monster or champion o walks at: none if pinned, half among grave hands.
+## The share of its speed monster or champion o walks at: none if pinned, half among grave hands, less where a
+## guardian's path slows it (pathfight.gd).
 static func pace(o: F.Body) -> float:
-	return 0.0 if o.pin > 0 else o.mirePace if o.mire > 0 else 1.0
+	return 0.0 if o.pin > 0 else minf(o.mirePace if o.mire > 0 else 1.0, o.dragPace if o.drag > 0 else 1.0)
 
 
 ## The share of its damage a monster deals under a Wither Touch.
@@ -520,6 +522,8 @@ static func _run(u: F.Body, dt: float) -> void:
 	u.home = {x = u.x, y = u.y}
 	Hooks.emit("fx", "lunge", u, g)
 	_mark(g, "rush", 26, 0.5, {x2 = r.from.x, y2 = r.from.y})
+	if r.get("as"):
+		PathSkills.rush_lands(u, g, r["as"])
 	Kit.skill_blow(u, g, r["pow"])
 	shove(g, u, r.push)
 	_sound("crash")

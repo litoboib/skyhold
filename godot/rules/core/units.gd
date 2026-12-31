@@ -8,6 +8,7 @@ const Tables := preload("res://rules/core/tables.gd")
 const State := preload("res://rules/core/state.gd")
 const Text := preload("res://rules/core/text.gd")
 const Inventory := preload("res://rules/core/inventory.gd")
+const GuardPath := preload("res://rules/core/guardpath.gd")
 
 static var C: Dictionary = Tables.of("champions")
 
@@ -70,7 +71,8 @@ static func stats(c: Dictionary) -> Dictionary:
 	var q := Inventory.eq_bonus(c)
 	var sets := Inventory.set_bonus(c)
 	var S := State.S
-	var hp: float = Num.jsround(b.hp * m * k.hp * (1.0 + Tables.WORKS.barracks * S.b.barracks)) + q.hp
+	var path: Variant = GuardPath.path_of(c)
+	var hp: float = Num.jsround(b.hp * m * k.hp * (1.0 + Tables.WORKS.barracks * S.b.barracks) * (path.hp if path else 1.0)) + q.hp
 	var atk: float = Num.jsround(b.atk * m * k.atk * (1.0 + Tables.WORKS.forge * S.b.forge)) + q.atk
 	return {
 		# (A set always adds at least 1. A hair off, so that 5% of 100 is not 6.)

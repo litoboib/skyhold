@@ -155,6 +155,27 @@ const aTown = (seed, kind) => {
     if (rnd(9) === 0) c.recoveringUntil = 1.7e12 + 1e6;
     (i < n ? S.champs : (S.bench ||= [])).push(c);
   }
+  // Guardians on a path (js/guardpath.js), by the seed alone, so that the dice fall as they did: each path, level, bar
+  // and mastery in turn; one in four has none, and now and then the choice in the save is damaged.
+  allC()
+    .filter(c => c.role === 'tank')
+    .forEach((c, i) => {
+      const n = seed + i;
+      if (n % 4 === 0) return;
+      const id = Object.keys(PATHS)[n % 3],
+        lv = [15, 18, 22, 26, 30, 40][(n >> 2) % 6],
+        slots = pathStart(id);
+      c.lv = lv;
+      pathSkills(id).forEach((k, j) => {
+        const K = PATH_SKILLS[k],
+          p = placesOf(k);
+        if (K.lv <= lv && p.length && !slots.includes(k) && (n >> (4 + (j % 5))) & 1)
+          slots[p[(n + j) % p.length] - 1] = k;
+      });
+      c.path = { id, slots };
+      if (lv >= 40 && n % 5) c.path.mastery = Object.keys(PATHS[id].masteries)[(n >> 3) % 2];
+      if (n % 23 === 22) c.path.slots = [slots[0], slots[1], slots[2], slots[2], slots[4]];
+    });
   const all = allC();
   for (let i = 0; i < 6; i++) relAdd(pick(all).name, pick(all).name, rnd(140) - 30);
   S.formation = pick(['ranks', 'wedge', 'arc', 'none']);
@@ -357,6 +378,7 @@ const player = (own, careful) => {
 /** What there is to see of the battle now, as two numbers. */
 const UNIT_CLOCKS = 'hitT calm hgcd wcd ccd bcd kcd rcd scd wall hid sh grit face'.split(' ');
 const GOB_CLOCKS = 'cd hitT slow taunt daze mire feeble pin fury snared face'.split(' ');
+const PATH_CLOCKS = 'bar barT bells reprise blows wins reckon'.split(' ');
 const picture = () => {
   let a = 0,
     b = R.fx.length;
@@ -379,6 +401,15 @@ const picture = () => {
   }
   for (const k of R.clones) c += k.cd + k.hitT;
   for (const all of [R.buff, R.debuff]) for (const k in all) c += all[k];
+  // What a Guardian's path keeps (js/pathfight.js).
+  for (const u of R.units) {
+    for (const k of PATH_CLOCKS) c += +u[k] || 0;
+    for (const x of u.debt || []) c += x.amt + x.left;
+    for (const k of ['fort', 'firm', 'pact', 'refuse']) c += (u[k]?.left || 0) + (u[k]?.room || 0);
+    c += u.brace ? u.brace.n + u.brace.primed : 0;
+  }
+  for (const g of R.gobs) c += (g.drag || 0) + (g.cowed || 0) + (g.marked || 0);
+  for (const x of R.tolls || []) c += x.at;
   return [a, b, c];
 };
 /** What a trip has gathered and noted. */
@@ -650,7 +681,7 @@ module.exports = {
   })
     .map(([k, f]) => `const ${k} = ${f};`)
     .concat(
-      `const UNIT_CLOCKS = ${JSON.stringify(UNIT_CLOCKS)}, GOB_CLOCKS = ${JSON.stringify(GOB_CLOCKS)};`,
+      `const UNIT_CLOCKS = ${JSON.stringify(UNIT_CLOCKS)}, GOB_CLOCKS = ${JSON.stringify(GOB_CLOCKS)}, PATH_CLOCKS = ${JSON.stringify(PATH_CLOCKS)};`,
       `const KINDS = {${Object.entries(KINDS)
         .map(([k, f]) => `${k}: ${f}`)
         .join(',')}};`,

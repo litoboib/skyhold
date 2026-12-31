@@ -70,30 +70,35 @@ static func wind_of(c: Dictionary) -> String:
 ## Tank: catches their breath. force: the player asked for it; by themselves they wait until they are hurt and the
 ## fight is worth it. True if used.
 static func raid_wind(u: F.Body, aggro: Array, force := false) -> bool:
-	var R := F.R
 	var id := wind_of(u.c)
 	if id == "":
 		return false
 	var K: Dictionary = Tables.TANK_SKILLS[id]
 	if u.rcd > 0.05 or u.mp < K.mp:
 		return false
-	if not force and (u.hp / u.max >= K.at or not _worth_it(u, aggro)):
+	if not force and (u.hp / u.max >= K.at or not worth_it(u, aggro)):
 		return false
 	u.mp -= K.mp
 	u.rcd = K.cd
 	u.calm = 0.0
-	u.wind = {left = K.dur, next = 1.0, pow = K["pow"]}
-	Aggro.draw_on(u, Tables.RAID.tankDraw.wind, Aggro.in_earshot(u, aggro))
-	R.fx.append({k = "ring", x = u.x, y = u.y, r = 24, t = 0.6, col = "#7dffa8"})
-	if not R.auto:
-		Hooks.emit("sound", "wind")
+	wind_blows(u, K, aggro)
 	u.tag = K.n
 	u.tagT = 1.2
 	return true
 
 
+## Second Wind (its row K) begins on tank u: their own, or the ultimate's of a path (pathskills.gd).
+static func wind_blows(u: F.Body, K: Dictionary, aggro: Array) -> void:
+	var R := F.R
+	u.wind = {left = K.dur, next = 1.0, pow = K["pow"]}
+	Aggro.draw_on(u, Tables.RAID.tankDraw.wind, Aggro.in_earshot(u, aggro))
+	R.fx.append({k = "ring", x = u.x, y = u.y, r = 24, t = 0.6, col = "#7dffa8"})
+	if not R.auto:
+		Hooks.emit("sound", "wind")
+
+
 ## A real fight: a boss, or monsters close by with more health left than a few blows take.
-static func _worth_it(u: F.Body, aggro: Array) -> bool:
+static func worth_it(u: F.Body, aggro: Array) -> bool:
 	var all := 0.0
 	for g: F.Body in aggro:
 		if not g.dead and F.rdist(g, u) < 150:
@@ -107,7 +112,7 @@ static func _worth_it(u: F.Body, aggro: Array) -> bool:
 static func start_leech(u: F.Body, k: Dictionary, aggro: Array, force: bool) -> F.Body:
 	var near := aggro.filter(func(g: F.Body) -> bool: return F.rdist(g, u) < 40 + RaidFight.wider(g))
 	var g := RaidMove.raid_nearest_gob(u, near)
-	if not g or (not force and (u.hp / u.max >= k.at or not _worth_it(u, aggro))):
+	if not g or (not force and (u.hp / u.max >= k.at or not worth_it(u, aggro))):
 		return null
 	u.leech = {id = k.id, left = k.dur, next = 1.0, pow = k["pow"], got = 0.0}
 	F.R.fx.append({k = "ring", x = u.x, y = u.y, r = 24, t = 0.6, col = "#ff5a6a"})
@@ -127,7 +132,8 @@ static func leech_hit(u: F.Body, g: F.Body, d: float, kind: String) -> void:
 static func self_heals(u: F.Body) -> Array:
 	var got := []
 	if u.wind:
-		got.append([Tables.TANK_SKILLS.get(wind_of(u.c), {}).get("n", ""), u.wind.left, "wind"])
+		var own := wind_of(u.c)
+		got.append([Tables.TANK_SKILLS[own if own else "wind"].n, u.wind.left, "wind"])
 	if u.leech:
 		got.append([Tables.DPS_SKILLS[u.leech.id].n, u.leech.left, "leech"])
 	return got

@@ -3,6 +3,9 @@
 extends RefCounted
 
 const F := preload("res://rules/battle/fight.gd")
+const PathFight := preload("res://rules/battle/pathfight.gd")
+const PathSkills := preload("res://rules/battle/pathskills.gd")
+const GuardPath := preload("res://rules/core/guardpath.gd")
 const Num := preload("res://rules/core/num.gd")
 const Tables := preload("res://rules/core/tables.gd")
 const Text := preload("res://rules/core/text.gd")
@@ -82,7 +85,7 @@ static func raid_order(u: F.Body, aggro: Array, alive: Array, fighting: bool, dt
 			RaidMove.raid_move_to(u, g.x, g.y, u.spd, dt)
 		elif u.cd <= 0:
 			RaidHits.raid_strike(u, g)
-			u.cd = Tables.RAID.atkCd[u.beh]
+			u.cd = PathFight.pace_of(u)
 		u.state = "attack"
 		return true
 	if o.k == "move":
@@ -115,7 +118,7 @@ static func raid_order(u: F.Body, aggro: Array, alive: Array, fighting: bool, dt
 	var foe := near if _by_hand(u) else RaidMove.raid_nearest_gob(u, RaidMove.unblocked(u, aggro))
 	if u.cd <= 0 and foe and not foe.dead and F.rdist(u, foe) <= _reach(u, foe):
 		RaidHits.raid_strike(u, foe)
-		u.cd = Tables.RAID.atkCd[u.beh]
+		u.cd = PathFight.pace_of(u)
 	return true
 
 
@@ -258,33 +261,39 @@ static func raid_abilities(u: F.Body) -> Array:
 						breaks = k.get("breaks", false), ring = raid_dps_ring(u, k), wait = _waits(u, id, "scd"),
 					})
 		"tank":
-			out.append({
-				id = "t:taunt", e = "📣", n = Text.t("raid.ab.taunt"), d = Text.t("raid.ab.tauntNote"),
-				ring = {r = RAID.tauntR, col = "#ffb347"}, mp = RAID.skill.tank.mp, cd = RAID.skill.tank.cd,
-				wait = _wait(u, "scd"),
-			})
-			out.append({
-				id = "c:sweep", e = "🗡️", n = Text.t("raid.ab.sweep"), d = Text.t("raid.ab.sweepNote"),
-				ring = {r = RAID.sweep.r, col = "#6fb6ff", arc = RAID.sweep.arc}, mp = 0.0, cd = RAID.sweep.cd,
-				wait = _wait(u, "ccd"),
-			})
-			out.append({
-				id = "k:bash", e = "💥", n = Text.t("raid.ab.bash"), d = Text.t("raid.ab.bashNote"),
-				ring = {r = RAID.bash.r, col = "#ffe9a8"}, mp = RAID.bash.mp, cd = RAID.bash.cd, breaks = true,
-				lacks = "" if RaidCasts.bashes(u) else Text.t("raid.ab.bashBare"), wait = _wait(u, "kcd"),
-			})
+			# (A Guardian with a path has its skills in place of these, pathskills.gd.)
+			var path := PathFight.walks(u) != null
+			if path:
+				out.append_array(PathSkills.path_abilities(u))
+			else:
+				out.append({
+					id = "t:taunt", e = "📣", n = Text.t("raid.ab.taunt"), d = Text.t("raid.ab.tauntNote"),
+					ring = {r = RAID.tauntR, col = "#ffb347"}, mp = RAID.skill.tank.mp, cd = RAID.skill.tank.cd,
+					wait = _wait(u, "scd"),
+				})
+				out.append({
+					id = "c:sweep", e = "🗡️", n = Text.t("raid.ab.sweep"), d = Text.t("raid.ab.sweepNote"),
+					ring = {r = RAID.sweep.r, col = "#6fb6ff", arc = RAID.sweep.arc}, mp = 0.0, cd = RAID.sweep.cd,
+					wait = _wait(u, "ccd"),
+				})
+				out.append({
+					id = "k:bash", e = "💥", n = Text.t("raid.ab.bash"), d = Text.t("raid.ab.bashNote"),
+					ring = {r = RAID.bash.r, col = "#ffe9a8"}, mp = RAID.bash.mp, cd = RAID.bash.cd, breaks = true,
+					lacks = "" if RaidCasts.bashes(u) else Text.t("raid.ab.bashBare"), wait = _wait(u, "kcd"),
+				})
 			var wind := SelfHeal.wind_of(c)
-			if wind:
+			if wind and not (path and GuardPath.ultimate_of(c)):
 				var K: Dictionary = Tables.TANK_SKILLS[wind]
 				out.append({
 					id = "r:" + wind, e = "💚", n = K.n, d = K.d, mp = K.mp, cd = K.cd,
 					ring = SupportPick.wind_ring(u), wait = _wait(u, "rcd"),
 				})
 			# (Last of the tank's: where they have five, it stands beside the wheel of four.)
-			out.append({
-				id = "w:wall", e = "🛡️", n = Text.t("raid.tag.shieldWall"), d = Text.t("raid.ab.wallNote"), mp = 0.0,
-				cd = RAID.wallCd, wait = _wait(u, "wcd"),
-			})
+			if not path:
+				out.append({
+					id = "w:wall", e = "🛡️", n = Text.t("raid.tag.shieldWall"), d = Text.t("raid.ab.wallNote"), mp = 0.0,
+					cd = RAID.wallCd, wait = _wait(u, "wcd"),
+				})
 		"enhancer", "sabotager":
 			for k: String in SupportSkills.support_of(c):
 				var use: Dictionary = Tables.SUPPORT_USE[k]
@@ -332,6 +341,8 @@ static func raid_cast(u: F.Body, id: String, dir := NAN, to: F.Body = null, at: 
 			ok = RaidCasts.run_to_bash(u) or RaidCasts.raid_bash(u, true)
 		"s":
 			ok = SupportSkills.raid_support_cast(u, aggro, k)
+		"p":
+			ok = (is_nan(dir) and PathSkills.run_to_break(u, k)) or PathSkills.cast_path(u, k, true, dir)
 	if ok:
 		return ""
 	var why := ClassSkills.class_why(id)

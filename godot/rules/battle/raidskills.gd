@@ -3,6 +3,8 @@
 extends RefCounted
 
 const F := preload("res://rules/battle/fight.gd")
+const PathFight := preload("res://rules/battle/pathfight.gd")
+const PathSkills := preload("res://rules/battle/pathskills.gd")
 const Num := preload("res://rules/core/num.gd")
 const Dice := preload("res://rules/core/dice.gd")
 const Tables := preload("res://rules/core/tables.gd")
@@ -281,6 +283,8 @@ static func raid_skill(u: F.Body, aggro: Array) -> bool:
 	if u.c.role == "damage":
 		return raid_dps(u, aggro) or (u.c.get("cls") == "Mage" and raid_mage(u, aggro))
 	# (Shield Wall is free: neither an empty mana bar nor a Taunt just now holds it back.)
+	if u.beh == "tank" and PathFight.walks(u) != null:
+		return PathSkills.path_turn(u, aggro)
 	if u.beh == "tank":
 		return raid_wall(u) or SelfHeal.raid_wind(u, aggro) or RaidCasts.raid_bash(u) or raid_taunt(u, aggro)
 	return SupportSkills.raid_support_cast(u, aggro) if u.c.role == "enhancer" or u.c.role == "sabotager" else false

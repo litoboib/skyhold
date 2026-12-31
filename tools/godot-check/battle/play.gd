@@ -37,6 +37,7 @@ const TripMind := preload("res://rules/battle/tripmind.gd")
 const UNIT_CLOCKS := [
 	"hitT", "calm", "hgcd", "wcd", "ccd", "bcd", "kcd", "rcd", "scd", "wall", "hid", "sh", "grit", "face"
 ]
+const PATH_CLOCKS := ["bar", "barT", "bells", "reprise", "blows", "wins", "reckon"]
 const GOB_CLOCKS := ["cd", "hitT", "slow", "taunt", "daze", "mire", "feeble", "pin", "fury", "snared", "face"]
 
 
@@ -162,6 +163,22 @@ static func picture() -> Array:
 	for all: Dictionary in [R.buff, R.debuff]:
 		for k: String in all:
 			c += all[k]
+	# What a Guardian's path keeps (pathfight.gd).
+	for u in R.units:
+		for k: String in PATH_CLOCKS:
+			c += float(u.get(k))
+		for x: Dictionary in u.debt:
+			c += x.amt + x.left
+		for k: String in ["fort", "firm", "pact", "refuse"]:
+			var o: Variant = u.get(k)
+			if o:
+				c += o.left + o.get("room", 0.0)
+		if u.brace:
+			c += u.brace.n + u.brace.primed
+	for g in R.gobs:
+		c += g.drag + g.cowed + g.marked
+	for x: Dictionary in R.tolls:
+		c += x.at
 	return [a, b, c]
 
 

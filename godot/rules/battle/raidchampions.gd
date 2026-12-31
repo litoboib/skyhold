@@ -3,6 +3,7 @@
 extends RefCounted
 
 const F := preload("res://rules/battle/fight.gd")
+const PathFight := preload("res://rules/battle/pathfight.gd")
 const Tables := preload("res://rules/core/tables.gd")
 const Text := preload("res://rules/core/text.gd")
 const Aggro := preload("res://rules/battle/aggro.gd")
@@ -151,7 +152,7 @@ static func _tank_turn(f: Turn, u: F.Body, near: F.Body) -> void:
 	u.state = "peel" if peel and lost else "hold"
 	if FightStand.close_in(u, foe, 26 + RaidFight.wider(foe), f.alive, f.dt) and u.cd <= 0:
 		RaidHits.raid_strike(u, foe)
-		u.cd = Tables.RAID.atkCd.tank
+		u.cd = PathFight.pace_of(u)
 
 
 static func _melee_turn(f: Turn, u: F.Body, near: F.Body, nd: float, side: float) -> void:

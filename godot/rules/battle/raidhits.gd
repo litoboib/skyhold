@@ -21,6 +21,7 @@ const Troll := preload("res://rules/battle/troll.gd")
 const FindLast := preload("res://rules/battle/findlast.gd")
 const Pack := preload("res://rules/battle/pack.gd")
 const Mist := preload("res://rules/battle/mist.gd")
+const PathFight := preload("res://rules/battle/pathfight.gd")
 const RCOL := {tank = "#5b7fb8", healer = "#3fa86a", damage = "#c4553c", enhancer = "#d9a43a", sabotager = "#8a5bb8"}
 
 
@@ -67,7 +68,7 @@ static func raid_hurt_gob(g: F.Body, d: float, u: F.Body, kind: String) -> void:
 	if not g.aggro:
 		RaidMove.raid_wake(g)
 	if u:
-		g.threat[u] = g.threat.get(u, 0.0) + d * (RAID.tankThreat if u.beh == "tank" else 1.0)
+		g.threat[u] = g.threat.get(u, 0.0) + d * (RAID.tankThreat * PathFight.threat_of(u) if u.beh == "tank" else 1.0)
 	if d >= 1 and kind != "burst":
 		R.txt.append({
 			x = g.x, y = g.y - 14, s = str(int(Num.jsround(d))),
@@ -186,17 +187,20 @@ static func raid_hurt_unit(u: F.Body, d: float, from: F.Body, kind := "") -> voi
 	if u.dead or (u.dash and kind == ""):
 		return
 	u.calm = 0.0
+	# (A part of an earlier blow that lands only now, a Revenant's: nothing lessens it a second time. pathfight.gd)
+	var blow := kind != "ail" and kind != "debt"
 	if kind == "ail":
 		d = maxf(1, Num.jsround(d))
-	else:
+	elif blow:
 		d = maxf(1, Num.jsround(
-			d * (RAID.wallTakes if u.wall > 0 else 1.0) * ClassSkills.gritted(u)
+			d * (RAID.wallTakes if u.wall > 0 else 1.0) * ClassSkills.gritted(u) * PathFight.path_takes(u, from)
 			* (Tables.SUPPORT.Ward if R.buff.get("Ward", 0.0) > 0 else 1.0)
 			* (0.75 if u.c.get("legend") == "emberlyn" and not u.clone else 1.0)
 			- u.def
 		))
 	# A close friend may throw themselves in front of a killing blow, once per battle.
-	if kind != "ail" and not u.clone and u.hp + u.sh + u.bub - d <= 0 and not u.saved:
+	# (Nobody needs to while the champion refuses to die: Refuse Death, pathfight.gd.)
+	if blow and not u.clone and not u.refuse and u.hp + u.sh + u.bub + u.bar - d <= 0 and not u.saved:
 		for o in RaidFight.raid_alive():
 			if (
 				o != u and Rel.rel_v(o.name, u.name) >= RAID.save.friends and o.hp > d
@@ -211,23 +215,27 @@ static func raid_hurt_unit(u: F.Body, d: float, from: F.Body, kind := "") -> voi
 					Rel.rel_add(o.name, u.name, 10)
 					return
 				break
-	# A healer's Shield Bubble soaks damage first, then a Vigor shield.
-	var bb := minf(u.bub, d)
-	u.bub -= bb
-	d -= bb
-	var ab := minf(u.sh, d)
-	u.sh -= ab
-	d -= ab
+	# A healer's Shield Bubble soaks damage first, then a Vigor shield. (Between the two a barrier, pathfight.gd.)
+	if kind != "debt":
+		var bb := minf(u.bub, d)
+		u.bub -= bb
+		d = PathFight.soaked(u, d - bb)
+		var ab := minf(u.sh, d)
+		u.sh -= ab
+		d -= ab
+	if blow:
+		d = PathFight.lands_now(u, d, from)
+	var had := u.hp
 	u.hp -= d
 	u.hitT = 0.15
-	if kind != "ail":
+	if blow:
 		Hooks.emit("fx", "hit", u, from, "#e04a3a", d > u.max * 0.18 or (from != null and from.boss))
 	u.hits += 1
 	R.txt.append({
-		x = u.x, y = u.y - 16, s = "-" + Num.shown(d) if d else Text.t("raid.blocked"),  # (all of it soaked by a bubble or a shield)
-		col = "#b9d4ea" if not d else "#ff4d5e" if kind == "ail" else "#ff8a7a", t = 0.8,
+		x = u.x, y = u.y - 16, s = "-" + Num.shown(maxf(1, Num.jsround(d))) if d else Text.t("raid.blocked"),  # (all of it soaked by a bubble or a shield)
+		col = "#b9d4ea" if not d else "#ff4d5e" if not blow else "#ff8a7a", t = 0.8,
 	})
-	if u.hp > 0:
+	if u.hp > 0 or PathFight.refuses(u, had):
 		return
 	u.foe = from.k if from else ""  # for the memorial
 	raid_fall(u, Text.t("raid.crumbles" if u.minion else "raid.fell", {name = u.name}))
@@ -325,5 +333,6 @@ static func raid_strike(u: F.Body, g: F.Body, swung := false) -> void:
 					raid_hurt_gob(o, hit.call(RAID.splash["pow"]), u, "")
 		R.fx.append({k = "bolt", x = u.x, y = u.y, x2 = g.x, y2 = g.y, t = 0.22, col = RCOL[u.c.role]})
 	else:
-		raid_hurt_gob(g, hit.call(1.0), u, "crit" if crit else "")
+		raid_hurt_gob(g, hit.call(PathFight.blow_pow(u)), u, "crit" if crit else "")
+		PathFight.blow_landed(u, g)
 		R.fx.append({k = "slash", x = g.x, y = g.y, a = u.face, t = 0.2})

@@ -6,6 +6,7 @@
 extends RefCounted
 
 const F := preload("res://rules/battle/fight.gd")
+const PathFight := preload("res://rules/battle/pathfight.gd")
 const Num := preload("res://rules/core/num.gd")
 const Tables := preload("res://rules/core/tables.gd")
 const Hooks := preload("res://rules/core/hooks.gd")
@@ -206,7 +207,7 @@ static func _swing(u: F.Body, a: float) -> void:
 	var g := _in_swing(u, a)
 	var at := {x = u.x + Num.cs(a) * SWING.reach, y = u.y + Num.sn(a) * SWING.reach}
 	u.face = a
-	u.cd = Tables.RAID.atkCd[u.beh]
+	u.cd = PathFight.pace_of(u)
 	if g:
 		RaidHits.raid_strike(u, g)
 		return

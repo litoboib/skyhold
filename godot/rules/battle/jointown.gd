@@ -8,6 +8,7 @@ extends RefCounted
 
 const F := preload("res://rules/battle/fight.gd")
 const Hooks := preload("res://rules/core/hooks.gd")
+const GuardPath := preload("res://rules/core/guardpath.gd")
 const Link := preload("res://rules/battle/townlink.gd")
 const TripSave := preload("res://rules/battle/tripsave.gd")
 const Check := preload("res://rules/town/savecheck.gd")
@@ -38,6 +39,7 @@ static func join() -> void:
 		return Notes.read_notes().map(func(d: Dictionary) -> Array: return [Notes.named(d), d.how])
 	Link.free_reserve = Wild.free_reserve
 	Link.is_out = Wild.is_out
+	GuardPath.is_out = Wild.is_out
 	Link.is_worker = Wild.is_worker
 	Link.leave_jobs = Posts.leave_jobs
 	Link.back_to_work = Posts.back_to_work

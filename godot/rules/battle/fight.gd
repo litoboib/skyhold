@@ -129,6 +129,21 @@ class Body:
 	var vain := 0.0
 	var strolled := -9.0
 	var tried: Variant = null
+	# of a Guardian's path (pathfight.gd)
+	var brace: Variant = null  # Stand Fast: {n, at, primed}
+	var debt := []  # Borrowed Time: wounds still to land, the oldest first: {amt, left, from: {k} or null}
+	var bells := 0  # Soul Reservoir
+	var bar := 0.0  # a barrier: what it still holds
+	var barBy := ""  # ... the skill it is of
+	var barT := 0.0  # ... and for how long
+	var fort: Variant = null  # Iron Fortress and its like: {id, left, takes, ally, r}
+	var firm: Variant = null  # an ultimate's own protection: {id, left, takes}
+	var refuse: Variant = null  # Refuse Death: {id, left}
+	var pact: Variant = null  # Death Grip: {id, left, share, room, r}
+	var blows := 0  # towards every third attack
+	var reprise := 0.0  # Reprisal's seconds
+	var wins := 0  # towards Red Reckoning
+	var reckon := false
 	# in the Mist
 	var hunger := 100.0
 	var unfed := false
@@ -186,6 +201,15 @@ class Body:
 	var patrol: Variant = null  # on the road: walks from its place to this spot and back, until it wakes
 	var back := false  # ... and is on the way back
 	var denSleeper := false  # sleeps until its lookout, or a blow, wakes it
+	# what a Guardian's path has done to it (pathfight.gd)
+	var drag := 0.0  # walks slower for so long
+	var dragPace := 1.0
+	var cowed := 0.0  # does less to all but cowedBy
+	var cowedBy: Body = null
+	var cowedTo := 1.0
+	var marked := 0.0  # Blood Strike
+	var markedBy: Body = null
+	var markedFor := 0.0
 	# on a side path of the road (roadside.gd)
 	var named := ""  # its own name: sackfingers, bramble
 	var role := ""  # scarecrow, lookout, drop
@@ -217,6 +241,8 @@ class Body:
 		hunt = null
 		tgt = null
 		threat = {}
+		cowedBy = null
+		markedBy = null
 		lastHit = null
 		gash = null
 		windup = null
@@ -286,6 +312,7 @@ class Battle:
 	var street: Variant = null  # how far the opening's street is (openingstreet.gd)
 	var road: Variant = null  # the road to the goblin town (road.gd): {i, seed, layout, chance}
 	var side: Variant = null  # what has happened on its side path (roadside.gd): {line, arch, horn}
+	var tolls := []  # Last Toll's second strikes to come (pathfight.gd): {u, x, y, r, at, pow}
 	var roadTown := false  # the goblin town, come to on foot
 	var savedAt := 0.0  # when such a battle was last put into the save
 	var loot := []  # what lies on the ground of it, only to be seen: {x, y, at, n or gear}
@@ -386,6 +413,7 @@ class Battle:
 		snares = []
 		hot = {}
 		street = null
+		tolls = []
 		beyond = []
 		mist = null
 
