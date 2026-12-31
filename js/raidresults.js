@@ -111,13 +111,22 @@ function dungeonFinish(win) {
   save();
   emit('sound', win ? 'win' : 'lose');
   R.result = [
-    t(win && town ? 'raid.freed' : win ? 'raid.cleared' : 'raid.beaten', {
-      level: L,
-      n: R.gobs.length,
-      killed: R.killed,
-      mon: R.mon.toLowerCase(),
-      loot: `🪵${g.wood} 🪨${g.stone}${crystals ? ' ◆' + crystals : ''}`,
-    }),
+    t(
+      win && town
+        ? R.killed < R.gobs.length
+          ? 'raid.chiefSlain'
+          : 'raid.freed'
+        : win
+          ? 'raid.cleared'
+          : 'raid.beaten',
+      {
+        level: L,
+        n: R.gobs.length,
+        killed: R.killed,
+        mon: R.mon.toLowerCase(),
+        loot: `🪵${g.wood} 🪨${g.stone}${crystals ? ' ◆' + crystals : ''}`,
+      },
+    ),
     loot.length
       ? t('raid.gear', { items: loot.map(it => itemIcon(it) + ' ' + gradeName(it)).join(', ') })
       : '',
