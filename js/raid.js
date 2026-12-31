@@ -12,7 +12,7 @@ import { emit } from './hooks.js';
 import { PARTY_MAX } from './champions.js';
 import { MONSTER } from './monsters.js';
 import { DUNGEON, RAID } from './dungeons.js';
-import { RUN, S, rand, save, seededRng } from './core.js';
+import { RUN, S, rand, save, seededRng, withDice } from './core.js';
 import { stats } from './units.js';
 import { ensureInv, rangedOf, runeFx } from './inventory.js';
 import { bondMul } from './relationships.js';
@@ -231,7 +231,10 @@ export function startBattle(cfg) {
   }
   const gobs = [];
   if (!cfg.road) map.camps.forEach(k => (k.n = fewer(k.n)));
-  map.camps.forEach(k => {
+  // (A side path's bands roll dice of their own, so that the road's are what they were without them: js/roadside.js.)
+  const band = k =>
+    k.side ? withDice(cfg.road.seed + 7919 * (k.i + 1), () => seated(k)) : seated(k);
+  const seated = k => {
     const sizes = cfg.road ? [k.n] : packSizes(k),
       spots = cfg.road ? [k] : packSpots(map, k, Math.max(1, sizes.length)),
       packOf = sizes.flatMap((n, i) => Array(n).fill(i)),
@@ -263,6 +266,8 @@ export function startBattle(cfg) {
         k: kk,
         ...(P.denSleeper && { denSleeper: true }),
         ...(P.patrol && { patrol: P.patrol }),
+        ...(P.named && { named: P.named }),
+        ...(P.role && { role: P.role }),
         x: hx,
         y: hy,
         hx,
@@ -293,7 +298,8 @@ export function startBattle(cfg) {
         wob: rand() * 6,
       });
     }
-  });
+  };
+  map.camps.forEach(band);
   R = {
     ...(cfg.road && { road: cfg.road }),
     ...(cfg.roadTown && { roadTown: true }),

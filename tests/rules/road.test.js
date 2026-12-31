@@ -15,7 +15,11 @@ module.exports = {
         const m = R.map;
         const out = [
           m.blocks.length === 30,
-          R.gobs.map(g => [g.x, g.y]).join(';') ===
+          // (The road's own thirteen, as ever: what stands on the bank path comes after them.)
+          R.gobs
+            .slice(0, 13)
+            .map(g => [g.x, g.y])
+            .join(';') ===
             '950,2350;850,2250;1050,1450;950,1350;1150,1350;750,550;650,550;850,550;750,650;750,450;1750,1850;1850,1850;1750,1750',
         ];
         for (const [x, y] of [
@@ -66,8 +70,8 @@ module.exports = {
         )
           return 'exit';
         if (
-          R.gobs.length !== 13 ||
-          R.gobs.some((g, i) => {
+          R.gobs.filter(g => !m.camps[g.camp].side).length !== 13 ||
+          R.gobs.slice(0, 13).some((g, i) => {
             const [kind, at] = tab.groups.flat()[i];
             return g.k !== kind || key(g) !== at || rdist(g, m.circle) < 400;
           }) ||
@@ -75,7 +79,13 @@ module.exports = {
           rdist(R.gobs[0].patrol, m.circle) < 400
         )
           return 'pack';
-        if (line(m.chests) !== 'J28 F4 S21' || m.chests.map(c => c.guard).join() !== '-1,2,3')
+        if (
+          line(m.chests.slice(0, 3)) !== 'J28 F4 S21' ||
+          m.chests
+            .slice(0, 3)
+            .map(c => c.guard)
+            .join() !== '-1,2,3'
+        )
           return 'finds';
         for (const [i, b] of m.blocks.entries()) {
           const [kind, a, z] = tab.blocks[i];
@@ -194,7 +204,8 @@ module.exports = {
           }
           out.push(chest.open, S.road.found.includes(chest.find));
         }
-        out.push(S.road.found.length === 3);
+        // (The road's three, and the bank path's harvest cart.)
+        out.push(S.road.found.length === 4, S.road.found[3] === 'harvestCart');
         return out;
       });
       ok(a.every(Boolean), JSON.stringify(a));
@@ -277,8 +288,8 @@ module.exports = {
           land.h,
           dWalk(1450, 1050, true),
           dWalk(1050, 1050, true),
-          land.chests.length,
-          R.gobs.length,
+          land.chests.filter(c => c.guard < 4).length,
+          R.gobs.filter(g => !land.camps[g.camp].side).length,
         );
         const lead = R.lead;
         Object.assign(lead, land.circle);

@@ -14,6 +14,7 @@ import { shieldMark } from './trickmarks.js';
 import { supportMarks } from './supportmarks.js';
 import { guardDot } from './openingstreetview.js';
 import { fxOffset } from './fx.js';
+import { gobSize } from './roadside.js';
 
 // Fallen monsters.
 export function drawFallen(x, vis) {
@@ -40,7 +41,7 @@ export function drawMonsters(x, vis) {
     x.translate(fo.x, fo.y);
     const K = kindOf(g),
       kc = K.col || mcol,
-      r = (g.boss ? 17 : 10) * (famOf(g.family || R.mon).size || 1) * (K.size || 1),
+      r = (g.boss ? 17 : 10) * (famOf(g.family || R.mon).size || 1) * (K.size || 1) * gobSize(g),
       bob = Math.sin(g.wob) * (g.aggro ? 1.5 : 0.6);
     x.fillStyle = 'rgba(0,0,0,.3)';
     x.beginPath();

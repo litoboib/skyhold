@@ -23,6 +23,7 @@ import { d3Beast } from './beast3d.js';
 import { standReady } from './delve3dready.js';
 import { d3Flow, d3FlowStep } from './delve3dflow.js';
 import { d3Pose } from './delve3dpose.js';
+import { gobSize } from './roadside.js';
 
 function d3MonSkin(t) {
   have(T3);
@@ -67,7 +68,7 @@ export function d3MakeFig(o, mon) {
     f.wolf = d3Beast(look, kindOf(o).col, o.boss);
     f.mats = f.wolf.userData.mats;
     g.add(f.wolf);
-    g.scale.setScalar((look.size ?? 1) * (o.boss ? 1.5 : 1));
+    g.scale.setScalar((look.size ?? 1) * (o.boss ? 1.5 : 1) * gobSize(o));
   } else if (custom) {
     // A champion, or a monster, with a model of their own.
     const pp = custom;

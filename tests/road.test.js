@@ -98,7 +98,8 @@ module.exports = {
           await page.evaluate(() => {
             const buttons = [...document.querySelectorAll('#roadChart footer button')];
             return (
-              buttons.length === 3 &&
+              // (To the circle, the west trail, the den track and the Briar Walk.)
+              buttons.length === 4 &&
               buttons.every(b => {
                 const box = b.getBoundingClientRect();
                 return (
@@ -114,6 +115,12 @@ module.exports = {
         const east = width !== 844;
         await page.tap(east ? '[data-do=east]' : '[data-do=exit]');
         eq(await page.evaluate(() => R.dest.x), east ? 1250 : 850);
+        // And by the Briar Walk, from the circle: to its mouth, a square off the road.
+        await page.evaluate(() => Object.assign(R.lead, R.map.circle));
+        await page.tap('[data-road=map]');
+        await page.tap('[data-do=side]');
+        eq(await page.evaluate(() => [R.dest.x, R.dest.y].join()), '850,2750');
+        await page.evaluate(() => Object.assign(R.lead, { x: 950, y: 1950 }));
       }
     }),
 };

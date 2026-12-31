@@ -191,8 +191,10 @@ export function miniDraw() {
   }
   s.lineWidth = (m.width ?? MAP.road) * sc;
   s.lineJoin = s.lineCap = 'round';
-  for (const road of [m.road, m.eastRoad]) {
+  for (const road of [m.road, m.eastRoad, m.sideRoad]) {
     if (!road?.length) continue;
+    // (A side path is drawn as wide as it is: js/roadside.js.)
+    if (road === m.sideRoad) s.lineWidth = m.sideWidth * sc;
     s.beginPath();
     road.forEach((/** @type {{x: number, y: number}} */ p) => s.lineTo(X(p.x), Y(p.y)));
     s.stroke();
