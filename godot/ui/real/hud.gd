@@ -25,6 +25,8 @@ const FindLast := preload("res://rules/battle/findlast.gd")
 const Finds := preload("res://rules/battle/finds.gd")
 const FreeShot := preload("res://rules/battle/freeshot.gd")
 const Gather := preload("res://rules/battle/gather.gd")
+const GuardPath := preload("res://rules/core/guardpath.gd")
+const PathFight := preload("res://rules/battle/pathfight.gd")
 const Mist := preload("res://rules/battle/mist.gd")
 const MistFoes := preload("res://rules/battle/mistfoes.gd")
 const Pack := preload("res://rules/battle/pack.gd")
@@ -167,6 +169,12 @@ static func badges(u: F.Body, out: Dictionary) -> void:
 		good.append([by.end - R.t, "skill:s:" + by.k])
 	if u.wall > 0:
 		good.append([u.wall, "icon:" + icons.wall])
+	# A Guardian's path: their guards and barrier; and among the ailments, the wounds still to land.
+	for p: Variant in [u.fort, u.pact, u.firm, u.refuse]:
+		if p:
+			good.append([p.left, "skill:p:" + p.id])
+	if u.bar > 0 and u.barT > 0:
+		good.append([u.barT, "skill:p:" + str(u.barBy)])
 	if u.grit > 0:
 		good.append([u.grit, "skill:d:grit"])
 	for one: Array in SelfHeal.self_heals(u):
@@ -178,6 +186,8 @@ static func badges(u: F.Body, out: Dictionary) -> void:
 	var bad := []
 	for a: Dictionary in u.ails:
 		bad.append([a.left, "icon:" + Tables.AILMENTS[a.id].icon])
+	if PathFight.debt_of(u) >= 1:
+		bad.append([INF, "skill:p:" + strike_of(u)])
 	for one: Array in [["good", good], ["bad", bad]]:
 		if one[1]:
 			one[1].sort_custom(func(a: Array, b: Array) -> bool: return (a[0] if a[0] < INF else -1.0) > (b[0] if b[0] < INF else -1.0))
@@ -301,6 +311,12 @@ static func bar() -> Array:
 
 # ---------- the wheel ----------
 
+## The weapon skill a Guardian on a path strikes with ("": on none).
+static func strike_of(u: F.Body) -> String:
+	var slots := GuardPath.path_slots(u.c) if u.c else []
+	return slots[0] if slots else ""
+
+
 static func skill(u: F.Body, a: Dictionary, caster: bool) -> Dictionary:
 	var w: float = a.wait.call()
 	var dry: bool = w <= 0.05 and u.mp < a.mp
@@ -333,21 +349,31 @@ static func wheel(u: F.Body, f: Node) -> Dictionary:
 	var all := RaidOrders.raid_abilities(u).map(func(a: Dictionary) -> Dictionary: return skill(u, a, caster))
 	var arm: Variant = u.c.get("eq", {}).get("main")
 	var drink := Potions.potion_ready(u.c, f.pot_of(u))
-	var more := all.slice(4)
+	# (Four circles at least; a fifth for who has that many skills: a Guardian on a path.)
+	var circles := int(Tables.RAID.wheel)
+	var more := all.slice(circles)
 	for i: int in u.c.inv.size():
 		var it: Variant = u.c.inv[i]
 		if it and Inv.is_con(it) and not Potions.is_potion(it):
 			more.append({slot = i, pic = "kind:" + it.k, name = Inv.item_name(it), count = int(it.q)})
 	var wait := Dash.dash_wait(u)
 	var big := {name = t("raid.fire" if FreeShot.shoots(u) else "raid.swing")}
-	if u.beh == "tank" and Art.has("skill:hit:tank"):
-		big.pic = "skill:hit:tank"  # (the Guardian's attack has a painted picture of its own)
+	# (The Guardian's attack has a painted picture of its own; on a path they strike with that path's weapon skill.)
+	var strike := strike_of(u)
+	if strike and Art.has("skill:p:" + strike):
+		big.pic = "skill:p:" + strike
+	elif u.beh == "tank" and Art.has("skill:hit:tank"):
+		big.pic = "skill:hit:tank"
 	elif arm:
 		big.pic = Packs.pic(arm)
 	else:
 		big.sign = "⚔️"
+	# What a path's own skills spend or clear stands on the attack button: bells, or wounds to come.
+	var debt := PathFight.debt_of(u)
+	var tally := "−%d" % ceili(debt) if debt >= 1 else "●".repeat(int(u.bells))
 	return {
-		big = big, skills = all.slice(0, 4), more = more, potion = pot(u, drink) if drink else null,
+		big = big, skills = all.slice(0, circles), more = more, tally = tally,
+		tallyName = "" if tally == "" else t("raid.debtLeft", {n = ceili(debt)}) if debt >= 1 else t("raid.bells", {n = int(u.bells)}), potion = pot(u, drink) if drink else null,
 		potions = Tables.POTION.keys().filter(func(k: String) -> bool: return Inv.bag_count(u.c, k) > 0).map(func(k: String) -> Dictionary: return pot(u, k)),
 		pick = f.pv.get("pick", ""), dash = "none" if not R.ex or R.auto else "wait" if wait > 0 else "ready",
 		full = snappedf(1 - wait / Dash.WAIT, 0.01), danger = Dash.in_danger(u),

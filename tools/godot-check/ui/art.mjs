@@ -27,7 +27,10 @@ for (const k of new Set([
 ]))
   if (k) out['kind:' + k] = inImg(itemPic({ k }));
 for (const [s] of SLOTS) out['slot:' + s] = inImg(slotPic(s));
-const drawn = [read('js/skillart.js'), read('js/classskillart.js')].join('\n');
+// (A Guardian's paths, js/pathart.js: their names open a table on the next line.)
+const drawn = [read('js/skillart.js'), read('js/classskillart.js'), read('js/pathart.js')].join(
+  '\n',
+);
 for (const [, a, b] of drawn.matchAll(/^ {2}(?:'([^']+)'|(\w+)): \[$/gm)) {
   const src = skillSrc(a || b);
   if (src && !PAINTED[a || b]) out['skill:' + (a || b)] = plain(src);

@@ -25,6 +25,10 @@ const WIDE := 156.0
 const BIG := Vector2(112, 112)
 const BIG_WIDE := 87.0
 const SKILLS: Array[Vector2] = [Vector2(27, 145), Vector2(27, 77), Vector2(77, 27), Vector2(145, 27)]
+# A fifth skill, for who has one (a Guardian on a path), stands left of the first (higher, it would lie under the
+# finds' card); on a low screen left of the second.
+const FIFTH := [Vector2(-33, 145), Vector2(-33, 77)]
+const TALLY := Vector2(112, 140)  # under the great button's picture: a Guardian's bells, or the wounds still to come
 const SKILL_WIDE := 51.0
 const POT := [Vector2(152, -38), Vector2(17, 14)]
 const SWAP := [Vector2(92, -38), Vector2(-35, 14)]
@@ -43,6 +47,7 @@ var u := 1.0  # a unit, in points
 var low := false
 var big := Circle.new()
 var skills: Array[Circle] = []
+var tally: Label
 var pot := Circle.new()
 var swap := Circle.new()
 var size_name: Label
@@ -58,10 +63,22 @@ func _init() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 	for c: Circle in [big, pot, swap]:
 		add(c, self)
-	for i in 4:
+	for i in 5:
 		var c := Circle.new()
 		add(c, self)
 		skills.append(c)
+	skills[4].visible = false
+	tally = K.words("", {size = 12, mid = true, wrap = false, col = Color("d9b8ff")})
+	tally.name = "Tally"
+	var plate := StyleBoxFlat.new()
+	plate.bg_color = Color("0c0a08d9")
+	plate.set_corner_radius_all(7)
+	plate.content_margin_left = 5
+	plate.content_margin_right = 5
+	tally.add_theme_stylebox_override("normal", plate)
+	tally.set_meta("over", true)
+	tally.visible = false
+	add_child(tally)
 	size_name = K.bold("", {size = 12, mid = true, wrap = false, shade = true, col = Color.WHITE})
 	add_child(size_name)
 	size_name.add_theme_font_size_override("font_size", mini(14, Iron.px(12)))
@@ -84,10 +101,16 @@ func fit(page: Vector2) -> void:
 	position = page - size - (Vector2(40 * u, 113 - 44 * u) if low else Vector2(61, 147) * u)
 	place(big, BIG * u, BIG_WIDE * u)
 	for i in 4:
-		place(skills[i], SKILLS[i] * u, SKILL_WIDE * u)
+		place(skills[i], SKILLS[i] * u, rw())
+	place(skills[4], FIFTH[int(low)] * u, rw())
 	for c: Circle in [pot, swap]:
 		place(c, (POT if c == pot else SWAP)[int(low)] * u, 2 * maxf(22, 24 * u))
 	again()
+
+
+## How wide a skill's button is: never under 48 across, whatever the screen (the owner's six, 31 December 2026).
+func rw() -> float:
+	return maxf(48, SKILL_WIDE * u)
 
 
 ## How far in from the page's right side it reaches, potions and all, on a low screen.
@@ -109,6 +132,15 @@ func put(to: Dictionary) -> void:
 	for i in 4:
 		skills[i].put(with_kind(all[i], "skill") if i < all.size() else {kind = "none", name = Words.t("raid.noSkill")})
 		skills[i].held = is_held(skills[i])
+	skills[4].visible = all.size() > 4
+	skills[4].put(with_kind(all[4], "skill") if all.size() > 4 else {kind = "none"})
+	skills[4].held = all.size() > 4 and is_held(skills[4])
+	tally.visible = to.get("tally", "") != ""
+	if tally.visible:
+		tally.text = to.tally
+		tally.tooltip_text = to.get("tallyName", "")
+		tally.reset_size()
+		tally.position = TALLY * u - tally.size / 2
 	var p: Variant = to.get("potion")
 	var several: bool = to.get("potions", []).size() > 1
 	pot.visible = p != null
@@ -122,7 +154,7 @@ func put(to: Dictionary) -> void:
 	open = open and several
 	swap.put({kind = "skill", sign = "✕" if open else "⇄", name = Words.t("potion.choose")})
 	lay_pots()
-	# The row beside them: skills past the fourth, and what else is in the bag.
+	# The row beside them: skills past the fifth, and what else is in the bag.
 	var rest: Array = to.get("more", [])
 	var line := row.get_child(0)
 	while more.size() > rest.size():
@@ -133,11 +165,13 @@ func put(to: Dictionary) -> void:
 		more.append(c)
 	for i in rest.size():
 		more[i].put(with_kind(rest[i], "pot" if rest[i].has("slot") else "skill"))
-		more[i].custom_minimum_size = Vector2(SKILL_WIDE, SKILL_WIDE) * u
+		more[i].custom_minimum_size = Vector2(rw(), rw())
 		more[i].held = is_held(more[i])
 	row.visible = rest.size() > 0 and not open
-	row.size = Vector2(minf(164 * u, rest.size() * (SKILL_WIDE * u + 5) - 5), SKILL_WIDE * u)
-	row.position = Vector2(-row.size.x - 4, (WIDE - 58 if low else WIDE + 14) * u - row.size.y)
+	# (Past the fifth circle, where there is one.)
+	var fifth := all.size() > 4
+	row.size = Vector2(minf((106 if fifth else 164) * u, rest.size() * (rw() + 5) - 5), rw())
+	row.position = Vector2(-row.size.x - (38 * u + rw() / 2 if fifth else 4.0), (WIDE - 58 if low else WIDE + 14) * u - row.size.y)
 	big.queue_redraw()
 	queue_redraw()
 

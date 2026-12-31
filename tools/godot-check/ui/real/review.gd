@@ -333,7 +333,7 @@ func corner() -> void:
 	ok("the fallen leave a gap %s" % [row.call()], row.call() == [-1, 0] and spots.call() == at)
 	var r := Rect2(Vector2.ZERO, page.size)
 	var w: Control = page.wheel
-	var all: Array = [w.big] + w.skills + [page.faces]
+	var all: Array = [w.big] + w.skills.filter(func(c: Control) -> bool: return c.visible) + [page.faces]
 	ok("the great button and the skills are on the screen, and none touches another", all.all(func(c: Control) -> bool: return r.encloses(c.get_global_rect())) and all.all(func(a: Control) -> bool:
 		return all.all(func(b: Control) -> bool: return a == b or (a.get_global_rect().get_center().distance_to(b.get_global_rect().get_center()) >= (a.size.x + b.size.x) / 2 if page.faces not in [a, b] else not a.get_global_rect().intersects(b.get_global_rect())))))
 
