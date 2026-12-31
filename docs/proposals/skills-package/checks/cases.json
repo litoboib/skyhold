@@ -1,0 +1,644 @@
+[
+  {
+    "name": "New Guardian",
+    "state": {
+      "schema_version": 1,
+      "mode": "Normal",
+      "level": 1,
+      "path_id": null,
+      "skill_ids": [
+        "guardian_basic_attack",
+        "guardian_taunt",
+        null,
+        null,
+        null,
+        null
+      ],
+      "mastery_id": null
+    },
+    "expect": {
+      "valid": true,
+      "passive_rank": 0,
+      "warnings": [],
+      "mastery_active": false
+    }
+  },
+  {
+    "name": "First area attack",
+    "state": {
+      "schema_version": 1,
+      "mode": "Normal",
+      "level": 5,
+      "path_id": null,
+      "skill_ids": [
+        "guardian_basic_attack",
+        "guardian_taunt",
+        "guardian_shield_bash",
+        "guardian_sweeping_slash",
+        null,
+        null
+      ],
+      "mastery_id": null
+    },
+    "expect": {
+      "valid": true,
+      "passive_rank": 0,
+      "warnings": [],
+      "mastery_active": false
+    }
+  },
+  {
+    "name": "All starter skills",
+    "state": {
+      "schema_version": 1,
+      "mode": "Normal",
+      "level": 9,
+      "path_id": null,
+      "skill_ids": [
+        "guardian_basic_attack",
+        "guardian_taunt",
+        "guardian_shield_bash",
+        "guardian_sweeping_slash",
+        "guardian_shield_wall",
+        "guardian_second_wind"
+      ],
+      "mastery_id": null
+    },
+    "expect": {
+      "valid": true,
+      "passive_rank": 0,
+      "warnings": [],
+      "mastery_active": false
+    }
+  },
+  {
+    "name": "Trials preserve the starter bar",
+    "state": {
+      "schema_version": 1,
+      "mode": "Normal",
+      "level": 10,
+      "path_id": null,
+      "skill_ids": [
+        "guardian_basic_attack",
+        "guardian_taunt",
+        "guardian_shield_bash",
+        "guardian_sweeping_slash",
+        "guardian_shield_wall",
+        "guardian_second_wind"
+      ],
+      "mastery_id": null
+    },
+    "expect": {
+      "valid": true,
+      "passive_rank": 0,
+      "warnings": [],
+      "mastery_active": false
+    }
+  },
+  {
+    "name": "Specialization retains Second Wind",
+    "state": {
+      "schema_version": 1,
+      "mode": "Normal",
+      "level": 15,
+      "path_id": "vanguard",
+      "skill_ids": [
+        "vanguard_shielded_strike",
+        "vanguard_commanding_roar",
+        "vanguard_crushing_bash",
+        "vanguard_whirlwind_slash",
+        "vanguard_iron_fortress",
+        "guardian_second_wind"
+      ],
+      "mastery_id": null
+    },
+    "expect": {
+      "valid": true,
+      "passive_rank": 1,
+      "warnings": [],
+      "mastery_active": false
+    }
+  },
+  {
+    "name": "Alternative primary unlocked",
+    "state": {
+      "schema_version": 1,
+      "mode": "Normal",
+      "level": 18,
+      "path_id": "vanguard",
+      "skill_ids": [
+        "vanguard_sentry_cut",
+        "vanguard_commanding_roar",
+        "vanguard_crushing_bash",
+        "vanguard_whirlwind_slash",
+        "vanguard_iron_fortress",
+        "guardian_second_wind"
+      ],
+      "mastery_id": null
+    },
+    "expect": {
+      "valid": true,
+      "passive_rank": 1,
+      "warnings": [],
+      "mastery_active": false
+    }
+  },
+  {
+    "name": "Passive rank II",
+    "state": {
+      "schema_version": 1,
+      "mode": "Normal",
+      "level": 20,
+      "path_id": "revenant",
+      "skill_ids": [
+        "revenant_runeblade_strike",
+        "revenant_death_grip",
+        "revenant_blood_strike",
+        "revenant_soul_cleave",
+        "revenant_bone_armor",
+        "guardian_second_wind"
+      ],
+      "mastery_id": null
+    },
+    "expect": {
+      "valid": true,
+      "passive_rank": 2,
+      "warnings": [],
+      "mastery_active": false
+    }
+  },
+  {
+    "name": "Two interrupts are valid",
+    "state": {
+      "schema_version": 1,
+      "mode": "Normal",
+      "level": 22,
+      "path_id": "vanguard",
+      "skill_ids": [
+        "vanguard_shielded_strike",
+        "vanguard_commanding_roar",
+        "vanguard_crushing_bash",
+        "vanguard_shield_rush",
+        "vanguard_iron_fortress",
+        "guardian_second_wind"
+      ],
+      "mastery_id": null
+    },
+    "expect": {
+      "valid": true,
+      "passive_rank": 2,
+      "warnings": [],
+      "mastery_active": false
+    }
+  },
+  {
+    "name": "Two area skills and no interrupt",
+    "state": {
+      "schema_version": 1,
+      "mode": "Normal",
+      "level": 26,
+      "path_id": "revenant",
+      "skill_ids": [
+        "revenant_runeblade_strike",
+        "revenant_death_grip",
+        "revenant_reaping_wheel",
+        "revenant_soul_cleave",
+        "revenant_bone_armor",
+        "guardian_second_wind"
+      ],
+      "mastery_id": null
+    },
+    "expect": {
+      "valid": true,
+      "passive_rank": 2,
+      "warnings": [
+        "no_interrupt"
+      ],
+      "mastery_active": false
+    }
+  },
+  {
+    "name": "Last level with starter recovery",
+    "state": {
+      "schema_version": 1,
+      "mode": "Normal",
+      "level": 29,
+      "path_id": "gravewarden",
+      "skill_ids": [
+        "gravewarden_executioners_hammer",
+        "gravewarden_funeral_bell",
+        "gravewarden_coffin_slam",
+        "gravewarden_soul_harvest",
+        "gravewarden_burial_shroud",
+        "guardian_second_wind"
+      ],
+      "mastery_id": null
+    },
+    "expect": {
+      "valid": true,
+      "passive_rank": 2,
+      "warnings": [],
+      "mastery_active": false
+    }
+  },
+  {
+    "name": "Ultimate replaces recovery",
+    "state": {
+      "schema_version": 1,
+      "mode": "Normal",
+      "level": 30,
+      "path_id": "gravewarden",
+      "skill_ids": [
+        "gravewarden_executioners_hammer",
+        "gravewarden_funeral_bell",
+        "gravewarden_coffin_slam",
+        "gravewarden_soul_harvest",
+        "gravewarden_burial_shroud",
+        "gravewarden_open_the_coffin"
+      ],
+      "mastery_id": null
+    },
+    "expect": {
+      "valid": true,
+      "passive_rank": 2,
+      "warnings": [],
+      "mastery_active": false
+    }
+  },
+  {
+    "name": "Preview default",
+    "state": {
+      "schema_version": 1,
+      "mode": "Normal",
+      "level": 40,
+      "path_id": "vanguard",
+      "skill_ids": [
+        "vanguard_shielded_strike",
+        "vanguard_commanding_roar",
+        "vanguard_crushing_bash",
+        "vanguard_whirlwind_slash",
+        "vanguard_iron_fortress",
+        "vanguard_unbreakable"
+      ],
+      "mastery_id": "vanguard_bulwark"
+    },
+    "expect": {
+      "valid": true,
+      "passive_rank": 2,
+      "warnings": [],
+      "mastery_active": true
+    }
+  },
+  {
+    "name": "Mastery chosen after guard removed",
+    "state": {
+      "schema_version": 1,
+      "mode": "Normal",
+      "level": 40,
+      "path_id": "vanguard",
+      "skill_ids": [
+        "vanguard_shielded_strike",
+        "vanguard_commanding_roar",
+        "vanguard_crushing_bash",
+        "vanguard_whirlwind_slash",
+        "vanguard_shield_rush",
+        "vanguard_unbreakable"
+      ],
+      "mastery_id": "vanguard_bulwark"
+    },
+    "expect": {
+      "valid": true,
+      "passive_rank": 2,
+      "warnings": [
+        "no_guard",
+        "inactive_mastery"
+      ],
+      "mastery_active": false
+    }
+  },
+  {
+    "name": "Mastery restored by a move",
+    "state": {
+      "schema_version": 1,
+      "mode": "Normal",
+      "level": 40,
+      "path_id": "vanguard",
+      "skill_ids": [
+        "vanguard_shielded_strike",
+        "vanguard_commanding_roar",
+        "vanguard_crushing_bash",
+        "vanguard_iron_fortress",
+        "vanguard_whirlwind_slash",
+        "vanguard_unbreakable"
+      ],
+      "mastery_id": "vanguard_bulwark"
+    },
+    "expect": {
+      "valid": true,
+      "passive_rank": 2,
+      "warnings": [],
+      "mastery_active": true
+    }
+  },
+  {
+    "name": "Reprisal follows the alternate primary",
+    "state": {
+      "schema_version": 1,
+      "mode": "Normal",
+      "level": 40,
+      "path_id": "vanguard",
+      "skill_ids": [
+        "vanguard_sentry_cut",
+        "vanguard_commanding_roar",
+        "vanguard_crushing_bash",
+        "vanguard_whirlwind_slash",
+        "vanguard_iron_fortress",
+        "vanguard_unbreakable"
+      ],
+      "mastery_id": "vanguard_reprisal"
+    },
+    "expect": {
+      "valid": true,
+      "passive_rank": 2,
+      "warnings": [],
+      "mastery_active": true
+    }
+  },
+  {
+    "name": "Borrowed Time with Long Fuse",
+    "state": {
+      "schema_version": 1,
+      "mode": "Normal",
+      "level": 40,
+      "path_id": "revenant",
+      "skill_ids": [
+        "revenant_runeblade_strike",
+        "revenant_death_grip",
+        "revenant_blood_strike",
+        "revenant_soul_cleave",
+        "revenant_bone_armor",
+        "revenant_refuse_death"
+      ],
+      "mastery_id": "revenant_long_fuse"
+    },
+    "expect": {
+      "valid": true,
+      "passive_rank": 2,
+      "warnings": [],
+      "mastery_active": true
+    }
+  },
+  {
+    "name": "Shelter without Burial Shroud",
+    "state": {
+      "schema_version": 1,
+      "mode": "Normal",
+      "level": 40,
+      "path_id": "gravewarden",
+      "skill_ids": [
+        "gravewarden_executioners_hammer",
+        "gravewarden_funeral_bell",
+        "gravewarden_coffin_slam",
+        "gravewarden_soul_harvest",
+        "gravewarden_grave_circle",
+        "gravewarden_open_the_coffin"
+      ],
+      "mastery_id": "gravewarden_shelter"
+    },
+    "expect": {
+      "valid": true,
+      "passive_rank": 2,
+      "warnings": [
+        "no_guard",
+        "inactive_mastery"
+      ],
+      "mastery_active": false
+    }
+  },
+  {
+    "name": "Last Toll follows Open the Coffin",
+    "state": {
+      "schema_version": 1,
+      "mode": "Normal",
+      "level": 40,
+      "path_id": "gravewarden",
+      "skill_ids": [
+        "gravewarden_executioners_hammer",
+        "gravewarden_funeral_bell",
+        "gravewarden_coffin_slam",
+        "gravewarden_soul_harvest",
+        "gravewarden_burial_shroud",
+        "gravewarden_open_the_coffin"
+      ],
+      "mastery_id": "gravewarden_last_toll"
+    },
+    "expect": {
+      "valid": true,
+      "passive_rank": 2,
+      "warnings": [],
+      "mastery_active": true
+    }
+  },
+  {
+    "name": "Level 40 choice pending",
+    "state": {
+      "schema_version": 1,
+      "mode": "Normal",
+      "level": 40,
+      "path_id": "revenant",
+      "skill_ids": [
+        "revenant_runeblade_strike",
+        "revenant_death_grip",
+        "revenant_blood_strike",
+        "revenant_soul_cleave",
+        "revenant_bone_armor",
+        "revenant_refuse_death"
+      ],
+      "mastery_id": null
+    },
+    "expect": {
+      "valid": true,
+      "passive_rank": 2,
+      "warnings": [
+        "choose_mastery"
+      ],
+      "mastery_active": false
+    }
+  },
+  {
+    "name": "Reject a duplicate",
+    "state": {
+      "schema_version": 1,
+      "mode": "Normal",
+      "level": 40,
+      "path_id": "vanguard",
+      "skill_ids": [
+        "vanguard_shielded_strike",
+        "vanguard_commanding_roar",
+        "vanguard_crushing_bash",
+        "vanguard_crushing_bash",
+        "vanguard_iron_fortress",
+        "vanguard_unbreakable"
+      ],
+      "mastery_id": "vanguard_bulwark"
+    },
+    "expect": {
+      "valid": false,
+      "error": "duplicate"
+    }
+  },
+  {
+    "name": "Reject an early alternate",
+    "state": {
+      "schema_version": 1,
+      "mode": "Normal",
+      "level": 21,
+      "path_id": "vanguard",
+      "skill_ids": [
+        "vanguard_shielded_strike",
+        "vanguard_commanding_roar",
+        "vanguard_shield_rush",
+        "vanguard_whirlwind_slash",
+        "vanguard_iron_fortress",
+        "guardian_second_wind"
+      ],
+      "mastery_id": null
+    },
+    "expect": {
+      "valid": false,
+      "error": "locked"
+    }
+  },
+  {
+    "name": "Reject a misplaced signature",
+    "state": {
+      "schema_version": 1,
+      "mode": "Normal",
+      "level": 30,
+      "path_id": "vanguard",
+      "skill_ids": [
+        "vanguard_shielded_strike",
+        "vanguard_shield_rush",
+        "vanguard_crushing_bash",
+        "vanguard_whirlwind_slash",
+        "vanguard_iron_fortress",
+        "vanguard_unbreakable"
+      ],
+      "mastery_id": null
+    },
+    "expect": {
+      "valid": false,
+      "error": "wrong_slot"
+    }
+  },
+  {
+    "name": "Reject another path",
+    "state": {
+      "schema_version": 1,
+      "mode": "Normal",
+      "level": 30,
+      "path_id": "gravewarden",
+      "skill_ids": [
+        "gravewarden_executioners_hammer",
+        "gravewarden_funeral_bell",
+        "revenant_blood_strike",
+        "gravewarden_soul_harvest",
+        "gravewarden_burial_shroud",
+        "gravewarden_open_the_coffin"
+      ],
+      "mastery_id": null
+    },
+    "expect": {
+      "valid": false,
+      "error": "foreign_skill"
+    }
+  },
+  {
+    "name": "Reject early mastery",
+    "state": {
+      "schema_version": 1,
+      "mode": "Normal",
+      "level": 39,
+      "path_id": "vanguard",
+      "skill_ids": [
+        "vanguard_shielded_strike",
+        "vanguard_commanding_roar",
+        "vanguard_crushing_bash",
+        "vanguard_whirlwind_slash",
+        "vanguard_iron_fortress",
+        "vanguard_unbreakable"
+      ],
+      "mastery_id": "vanguard_bulwark"
+    },
+    "expect": {
+      "valid": false,
+      "error": "mastery_locked"
+    }
+  },
+  {
+    "name": "Reject a different path mastery",
+    "state": {
+      "schema_version": 1,
+      "mode": "Normal",
+      "level": 40,
+      "path_id": "gravewarden",
+      "skill_ids": [
+        "gravewarden_executioners_hammer",
+        "gravewarden_funeral_bell",
+        "gravewarden_coffin_slam",
+        "gravewarden_soul_harvest",
+        "gravewarden_burial_shroud",
+        "gravewarden_open_the_coffin"
+      ],
+      "mastery_id": "vanguard_bulwark"
+    },
+    "expect": {
+      "valid": false,
+      "error": "foreign_mastery"
+    }
+  },
+  {
+    "name": "Reject stale recovery after evolution",
+    "state": {
+      "schema_version": 1,
+      "mode": "Normal",
+      "level": 30,
+      "path_id": "vanguard",
+      "skill_ids": [
+        "vanguard_shielded_strike",
+        "vanguard_commanding_roar",
+        "vanguard_crushing_bash",
+        "vanguard_whirlwind_slash",
+        "vanguard_iron_fortress",
+        "guardian_second_wind"
+      ],
+      "mastery_id": null
+    },
+    "expect": {
+      "valid": false,
+      "error": "foreign_skill"
+    }
+  },
+  {
+    "name": "Reject using locked starter slot",
+    "state": {
+      "schema_version": 1,
+      "mode": "Normal",
+      "level": 3,
+      "path_id": null,
+      "skill_ids": [
+        "guardian_basic_attack",
+        "guardian_taunt",
+        "guardian_shield_bash",
+        "guardian_sweeping_slash",
+        null,
+        null
+      ],
+      "mastery_id": null
+    },
+    "expect": {
+      "valid": false,
+      "error": "locked"
+    }
+  }
+]

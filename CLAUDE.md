@@ -23,6 +23,9 @@ with no home and stay at an inn (details to design with the owner).
 
 - **Permadeath.** Fallen champions stay dead. Never add save export/import, save slots, or
   anything else that would let a player undo a loss.
+  (31 December 2026, the owner: there will be two modes, Normal where the fallen come back and
+  Hardcore with permanent death. Being designed with the owner, docs/proposals/MODES.md; until
+  they have decided how Normal works, build nothing of it: today's game is Hardcore.)
 - **Save versions are fine** as long as an upgrade never makes the game easier. (The one gift, by the
   owner's word, 31 December 2026: tanks of a kept town without a shield were handed a basic one.)
 - **No healing in combat.** A champion is in combat until they have gone RAID.calm (8) seconds
@@ -101,6 +104,7 @@ npm run test:dist    # build dist/skyhold.html and test that
 npm run lint && npm run types && npm run format:check   # types: a value that may be missing must be checked first
 npm run balance      # seeded level 1 balance report; --save to update scripts/balance.json
 npm run road         # the goblin road by the rules alone: how often somebody falls in each area
+npm run paths        # a Guardian's three paths beside each other, on level 1's goblins
 npm run trips        # whole trips into the Mist by the rules alone: who comes home, with what
 npm run balance:mist # seeded report of single fights in the Mist; --save to update scripts/balancemist.json
 npm run soak         # the game plays itself for 120 days (fighting level 1), checking nothing impossible happens

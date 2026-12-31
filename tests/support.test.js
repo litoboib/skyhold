@@ -196,8 +196,8 @@ module.exports = {
             page = skillsHtml(u.c),
             round = document.querySelectorAll('#rwheel > .rwb[data-ra]').length;
           if (on.join() !== has.map(a => a.id).join()) out.push(who + ' on the wheel: ' + on);
-          if (round > 4) out.push(who + ' has ' + round + ' circles');
-          // (A mage's spells and a tank's Shield Wall may stand in the row beside the circles.)
+          if (round !== Math.min(5, has.length)) out.push(who + ' has ' + round + ' circles');
+          // (Only a mage and a tank have a fifth.)
           if (k.cls !== 'Mage' && k.role !== 'tank' && has.length > 4)
             out.push(who + ' knows ' + has.length);
           for (const a of has) if (!page.includes(a.n)) out.push(who + ' has no page for ' + a.n);

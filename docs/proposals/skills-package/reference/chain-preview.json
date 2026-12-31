@@ -1,0 +1,15 @@
+{
+  "status": "Optional preview only. Combat effects, availability and tuning are undecided.",
+  "enabled_in_combat": false,
+  "opening_skill_id": "vanguard_whirlwind_slash",
+  "on": "successful_hit",
+  "input": "same_slot",
+  "cooldown_begins_on": "opening_cast",
+  "window_seconds_per_follow_up": 2.5,
+  "follow_ups": [
+    "Reverse Cleave",
+    "Blade Hurricane"
+  ],
+  "preview_behavior": "Try chain assumes a hit. Each next press advances by one step. Expiration, cancellation or the last step restores the opener. The preview has no combat cooldown.",
+  "proposed_runtime_behavior": "The original cooldown continues during the chain. Whiffs give no follow-up. Resolve the slot dynamically and cancel pending input on loadout change."
+}

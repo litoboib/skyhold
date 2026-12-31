@@ -34,7 +34,7 @@
   max-width: calc(100% - var(--rhead) - 8px);
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 10px;
+  gap: 4px min(10px, 0.014 * (100vw - var(--sl) - var(--sr)));
   align-items: center;
   padding: 6px 10px;
   border-radius: 10px;
@@ -44,7 +44,10 @@
     inset 0 1px 0 rgba(255, 236, 200, 0.1),
     0 2px 8px rgba(0, 0, 0, 0.4);
   color: #f3ead9;
-  font-size: min(13px * var(--ts, 1), 2.2vw); /* (one line on a small phone too) */
+  font-size: min(
+    13px * var(--ts, 1),
+    0.022 * (100vw - var(--sl) - var(--sr))
+  ); /* (one line on a small phone too) */
 }
 .rtop b {
   font-family: 'MedievalSharp', Georgia, serif;
@@ -505,9 +508,11 @@
 }
 :root {
   /* The unit the button wheel is drawn by, so that it keeps its share of the screen (the owner's word): 1px on
-     the owner's phone, 634 high, less on a lower screen (no skill under 44px, a thumb's width), more
+     the owner's phone, 634 high, less on a lower screen (the least for a skill is --rw), more
      on a tablet. */
   --u: clamp(0.863px, 0.681px + 0.0504vh, 1.3px);
+  /* A skill's button: never under 48px across, whatever the screen (the owner's six, 31 December 2026). */
+  --rw: max(48px, 51 * var(--u));
   /* How far in from the right the wheel reaches on a low screen, up to the potion chooser. */
   --wheelw: calc(255 * var(--u) + 6px);
 }
@@ -526,9 +531,9 @@
 }
 .rwb {
   position: absolute;
-  width: calc(51 * var(--u));
-  height: calc(51 * var(--u));
-  margin: calc(-25.5 * var(--u)) 0 0 calc(-25.5 * var(--u));
+  width: var(--rw);
+  height: var(--rw);
+  margin: calc(-0.5 * var(--rw)) 0 0 calc(-0.5 * var(--rw));
   padding: 0;
   border-radius: 50%;
   border: 2px solid #8a7458;
@@ -551,13 +556,13 @@
    31 December 2026; a painted one to the ring, which cuts its corners.) */
 .rwb .iart {
   display: block;
-  width: min(1.55em, 41 * var(--u));
-  height: min(1.55em, 41 * var(--u));
+  width: min(1.55em, var(--rw) - 10 * var(--u));
+  height: min(1.55em, var(--rw) - 10 * var(--u));
   margin: auto;
 }
 .rwb .iart.full {
-  width: calc(47 * var(--u));
-  height: calc(47 * var(--u));
+  width: calc(var(--rw) - 4 * var(--u));
+  height: calc(var(--rw) - 4 * var(--u));
   margin: calc(-2 * var(--u));
 }
 .rwb .rcd {
@@ -580,6 +585,22 @@
 }
 .rwb.off {
   filter: saturate(0.3) brightness(0.75);
+}
+/* (Under the picture of the attack button: a Guardian's bells, or the wounds still to come.) */
+.rown {
+  position: absolute;
+  left: calc(112 * var(--u));
+  top: calc(140 * var(--u));
+  z-index: 1;
+  padding: 0 5px;
+  transform: translate(-50%, -50%);
+  border-radius: 7px;
+  background: #0c0a08d9;
+  color: #d9b8ff;
+  font-size: calc(12px * var(--ts, 1));
+  line-height: 1.25;
+  white-space: nowrap;
+  pointer-events: none;
 }
 /* Where each sits: the big one in the corner, the four on an arc from its left to above it. */
 .rwb.big {
@@ -619,6 +640,10 @@
 .rwb.s3 {
   left: calc(145 * var(--u));
   top: calc(27 * var(--u));
+}
+.rwb.s4 {
+  left: calc(-33 * var(--u));
+  top: calc(145 * var(--u)); /* (higher, it would lie under the finds' card: css/finds.css) */
 }
 .rwb.pot {
   left: calc(152 * var(--u));
@@ -677,7 +702,7 @@
   opacity: 0.8;
   cursor: default;
 }
-/* Abilities past the fourth and the rest of the bag: a row beside the wheel, swiped sideways. */
+/* Abilities past the fifth and the rest of the bag: a row beside the wheel, swiped sideways. */
 .rmore {
   position: absolute;
   right: calc(100% + 4px);
@@ -694,14 +719,20 @@
   left: auto;
   top: auto;
   flex: none;
-  width: calc(51 * var(--u));
-  height: calc(51 * var(--u));
   margin: 0;
+}
+/* (Past the fifth circle, where there is one.) */
+.rwheel:has(> .s4) .rmore {
+  right: calc(100% + 38 * var(--u) + 0.5 * var(--rw));
+  max-width: calc(106 * var(--u));
 }
 @media (max-height: 480px) {
   .rwheel {
     right: calc(40 * var(--u));
     bottom: calc(113px - 44 * var(--u));
+  }
+  .rwb.s4 {
+    top: calc(77 * var(--u));
   }
   .rwheel > .rwb.pot {
     left: calc(17 * var(--u));

@@ -10,6 +10,8 @@ const SIZES = [
   [840, 640, 1.3],
   [640, 360, 1, true], // a notch on both sides and a home bar
   [844, 390, 1.3, true],
+  [933, 704], // the owner's phone
+  [933, 704, 1.3, true],
 ];
 const said = ([w, h, text = 1, notch]) =>
   `${w}x${h}${text > 1 ? ', large text' : ''}${notch ? ', notch' : ''}`;
@@ -40,6 +42,7 @@ const tangles = page =>
         '#rcontract',
         '#rres',
         '#rwheel .rwb',
+        '.rpotn',
         '#rdash',
         '.stick-home',
         '.rbar button',
@@ -59,9 +62,16 @@ const tangles = page =>
       )
         out.push(name(a) + ' past the edge');
       for (const c of parts.slice(i + 1)) {
-        // (The skills' round buttons stand close, corner in corner; an open card lies over the
+        // (The skills' round buttons stand close, corner in corner, and only the circles count; an open card lies over the
         // stick's outline, which only shows where a thumb may start.)
-        if (a.q === c.q && a.q === '#rwheel .rwb') continue;
+        if (a.q === c.q && a.q === '#rwheel .rwb') {
+          const mid = (/** @type {DOMRect} */ b) => [b.x + b.width / 2, b.y + b.height / 2],
+            [ax, ay] = mid(a.b),
+            [cx, cy] = mid(c.b);
+          if (Math.hypot(ax - cx, ay - cy) < (a.b.width + c.b.width) / 2 - 0.5)
+            out.push(`${a.e.className} on ${c.e.className}`);
+          continue;
+        }
         if (a.q === '#rinfo' && c.q === '.stick-home') continue;
         if (
           a.b.left < c.b.right - 0.5 &&
@@ -106,6 +116,9 @@ module.exports = {
               await set(page, size);
               await page.evaluate(() => {
                 UI.busy = false;
+                // Potions of two kinds in every bag: the drink and the button to choose another.
+                for (const c of S.champs)
+                  c.inv.splice(0, 2, ...['potion', 'tonic'].map(k => ({ k, q: 9 })));
                 startDungeon(1);
                 R.speed = 0;
                 R.gobs.forEach(g => (g.spawnAt = Infinity));
@@ -132,7 +145,9 @@ module.exports = {
                 // (Asleep, or there would be no resting; and here, or it could not be struck.)
                 Object.assign(g, { x: R.lead.x + 50, y: R.lead.y, spawnAt: 0 });
                 g.cast = { from: R.t, end: Infinity };
-                return Object.keys(TEXT).filter(k => /^raid\.(teach\.|circle$|rest\.)/.test(k));
+                return Object.keys(TEXT).filter(k =>
+                  /^raid\.(teach\.|circle$|rest\.|exploreHint$)/.test(k),
+                );
               });
               ok(lines.length >= 7, 'the lines: ' + lines);
               for (const id of lines) {
@@ -152,27 +167,25 @@ module.exports = {
                 eq(shown, [false, true], 'Stay close, and no Rest');
                 eq(await tangles(page), [], on ? 'staying close' : 'Stay close');
               }
-              // A tank's fifth skill stands beside the four circles, on none of them.
-              const fifth = await page.evaluate(() => {
-                const wall = qs(
-                    byId('rwheel'),
-                    '.rmore [data-ra="w:wall"]',
-                  ).getBoundingClientRect(),
-                  mid = b => [b.left + b.width / 2, b.top + b.height / 2, b.width / 2],
-                  [x, y, r] = mid(wall);
-                return [...document.querySelectorAll('#rwheel > .rwb')].filter(e => {
-                  const [ex, ey, er] = mid(e.getBoundingClientRect());
-                  return Math.hypot(ex - x, ey - y) < er + r;
-                }).length;
-              });
-              eq(fifth, 0, 'Shield Wall lies on another circle');
+              // A tank's fifth skill has a circle of its own (that none lies on another: tangles above).
+              const six = await page.evaluate(() =>
+                [...document.querySelectorAll('#rwheel > :is([data-rx], [data-ra])')].map(e => [
+                  e.dataset.ra || e.dataset.rx,
+                  Math.min(e.getBoundingClientRect().width, e.getBoundingClientRect().height),
+                ]),
+              );
+              eq(
+                six.map(b => b[0]),
+                ['hit', 't:taunt', 'c:sweep', 'k:bash', 'r:wind', 'w:wall'],
+                'the wheel of a new Guardian',
+              );
               await page.evaluate(() => {
                 Object.assign(R.gobs[0], { cast: null, aggro: false });
                 R.close = false;
                 raidToast('A champion leads the party');
                 raidHud();
               });
-              // The most skills anyone has: four in circles, the rest in the row beside them.
+              // The most skills anyone has: five in circles.
               await page.evaluate(() => {
                 const u = R.lead;
                 window.was = { ...u.c };
@@ -180,9 +193,63 @@ module.exports = {
                 u.c.dskills = ['blink', 'repel'];
                 raidHud(true);
               });
-              eq(await page.locator('#rwheel .rmore .rwb').count(), 1, 'one in the row');
+              eq(await page.locator('#rwheel > [data-ra]').count(), 5, 'five in circles');
               eq(await tangles(page), [], 'a mage’s five skills');
+              // The owner's six: a Guardian on each path, with bells or borrowed wounds on the button.
+              for (const id of ['vanguard', 'revenant', 'gravewarden']) {
+                const [least, off] = await page.evaluate(id => {
+                  const u = R.lead;
+                  Object.assign(u.c, window.was, { cls: undefined, dskills: undefined });
+                  Object.assign(u.c, { lv: 40, path: { id, slots: pathStart(id) } });
+                  Object.assign(u, { bells: 3, debt: [{ amt: 888, left: 5, from: null }] });
+                  raidHud(true);
+                  raidToast(t('raid.exploreHint'));
+                  const all = [
+                    ...document.querySelectorAll('#rwheel > :is([data-rx], [data-ra])'),
+                  ].map(e => ({ e, b: e.getBoundingClientRect() }));
+                  return [
+                    [all.length, ...all.map(({ b }) => Math.min(b.width, b.height))],
+                    // (Each takes the tap at its middle.)
+                    all
+                      .filter(
+                        ({ e, b }) =>
+                          !e.contains(
+                            document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2),
+                          ),
+                      )
+                      .map(({ e }) => e.getAttribute('aria-label')),
+                  ];
+                }, id);
+                eq(least[0], 6, 'six buttons');
+                ok(Math.min(...least.slice(1)) >= 48, id + ', too small for a thumb: ' + least);
+                eq(off, [], 'something lies on them');
+                eq(await tangles(page), [], 'six on the path of the ' + id);
+                // The potions laid out to choose from lie on none of them.
+                await page.tap('.potx');
+                const under = await page.evaluate(() => {
+                  const c = byId('rwheel').querySelector('.rpots').getBoundingClientRect();
+                  return [...document.querySelectorAll('#rwheel > :is([data-rx], [data-ra])')]
+                    .filter(e => {
+                      const b = e.getBoundingClientRect(),
+                        x = b.x + b.width / 2,
+                        y = b.y + b.height / 2;
+                      return (
+                        Math.hypot(
+                          x - Math.max(c.left, Math.min(x, c.right)),
+                          y - Math.max(c.top, Math.min(y, c.bottom)),
+                        ) <
+                        b.width / 2 - 0.5
+                      );
+                    })
+                    .map(e => e.getAttribute('aria-label'));
+                });
+                eq(under, [], 'under the potions');
+                await page.waitForTimeout(550);
+                await page.tap('.potx');
+              }
               await page.evaluate(() => {
+                Object.assign(R.lead, { bells: 0, debt: [] });
+                delete R.lead.c.path;
                 Object.assign(R.lead.c, { cls: undefined, dskills: undefined }, window.was);
                 raidHud(true);
               });

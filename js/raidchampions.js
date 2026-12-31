@@ -26,6 +26,7 @@ import { exhausted } from './camping.js';
 import { raidAilMul, raidHurtUnit, raidStrike } from './raidhits.js';
 import { raidMoveTo, raidNearestGob, raidPriorityTarget, unblocked } from './raidmove.js';
 import { wider } from './raidfight.js';
+import { paceOf } from './pathfight.js';
 
 /** What everyone's turn in one step goes by (made in raidStep).
  * @typedef {{ dt: number, alive: any[], aggro: any[], kills: number, fighting: boolean, tank: any,
@@ -124,7 +125,7 @@ function tankTurn(/** @type {Step} */ f, u, near) {
   u.state = peel && lost?.lost !== false ? 'peel' : 'hold';
   if (closeIn(u, foe, 26 + wider(foe), alive, dt) && u.cd <= 0) {
     raidStrike(u, foe);
-    u.cd = RAID.atkCd.tank;
+    u.cd = paceOf(u);
   }
 }
 function meleeTurn(/** @type {Step} */ f, u, near, nd, side) {

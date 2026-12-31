@@ -21,6 +21,8 @@ import { breakCast, castingNear, raidBash } from './raidcasts.js';
 import { raidAimDir } from './raidorders.js';
 import { aimedAt, inArea } from './aim.js';
 import { raidSupportCast } from './supportskills.js';
+import { walks } from './pathfight.js';
+import { pathTurn } from './pathskills.js';
 import { raidAggro } from './raidfight.js';
 import { raidNearestGob, unblocked } from './raidmove.js';
 import { raidBuffMul, raidHurtGob, raidShotLands, raidStrike } from './raidhits.js';
@@ -230,6 +232,7 @@ export function raidSkill(u, aggro) {
   // (A mage's own two skills are a way out of trouble: they come before the spells.)
   if (u.c.role === 'damage') return raidDps(u, aggro) || (u.c.cls === 'Mage' && raidMage(u, aggro));
   // (Shield Wall is free: neither an empty mana bar nor a Taunt just now holds it back.)
+  if (u.beh === 'tank' && walks(u)) return pathTurn(u, aggro);
   if (u.beh === 'tank')
     return raidWall(u) || raidWind(u, aggro) || raidBash(u) || raidTaunt(u, aggro);
   if (u.c.role === 'enhancer' || u.c.role === 'sabotager') return raidSupportCast(u, aggro);

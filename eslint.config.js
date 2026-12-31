@@ -152,6 +152,7 @@ module.exports = [
       'scripts/potionworth.js',
       'scripts/perffight.js',
       'scripts/road.js',
+      'scripts/paths.js',
       'scripts/trips.js',
       'scripts/tripodds.js',
       'scripts/townlife.js',

@@ -134,7 +134,24 @@ const person = () => {
       const chased = foes.find(g => g.tgt?.beh === 'healer' && g.tgt !== u && rdist(g, g.tgt) < 50);
       if (chased && rdist(chased, u) > 90 && !R.close) raidGather();
     };
+    // A Guardian on a path (npm run paths) uses its skills at the moments of the plain ones below.
+    const onPath = (u, foes) => {
+      const use = job => {
+          const a = raidAbilities(u).find(
+            a => (PATH_SKILLS[a.id.slice(2)]?.job ?? (a.id === 'r:wind' && 'last')) === job,
+          );
+          if (a && can(u, a.id)) raidCast(u, a.id);
+        },
+        loose = foes.some(g => g.tgt && g.tgt !== u && rdist(g, u) < RAID.tauntR),
+        near = raidNearestGob(u, foes, RAID.sweep.r);
+      if (share(u, 'hp') < 0.5) use('guard');
+      if (share(u, 'hp') < 0.55 && foes.length > 1) use('last');
+      if (loose) use('taunt');
+      if (near) use('area');
+      if (near && u.mp > 90) use('break');
+    };
     const skills = (u, foes) => {
+      if (u.beh === 'tank' && u.c.path) return void onPath(u, foes);
       if (u.beh === 'tank') {
         if (share(u, 'hp') < 0.5 && can(u, 'w:wall')) raidCast(u, 'w:wall');
         // Badly hurt with a real fight still on: a deep breath.
@@ -202,6 +219,9 @@ const battle = ([L, who]) => {
   window.skyAuto = who === 'computer';
   startDungeon(L);
   if (R.raf) cancelAnimationFrame(R.raf);
+  // (npm run paths: the same goblins, stronger.)
+  const more = globalThis.balanceFoes;
+  if (more) for (const g of R.gobs) for (const k of ['hp', 'max', 'atk']) g[k] *= more;
   // (npm run balance -- lead=ranged: the player leads the one who shoots, if there is one.)
   const shoots = globalThis.balanceLead && R.units.find(u => u.beh === 'ranged');
   if (shoots && who !== 'computer') raidSelect(shoots);

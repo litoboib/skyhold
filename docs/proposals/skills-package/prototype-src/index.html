@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>Mistbound | Vanguard skills and passives</title>
+<link rel="stylesheet" href="skills.css">
+</head>
+<body>
+<div id="mb-skillstudy">
+<section class="mb-screen" aria-label="Mistbound · Vanguard skills">
+ <div class="mb-band">
+  <div class="mb-identity">
+   <span class="mb-portrait" aria-hidden="true"></span>
+   <div><div class="mb-class">Vanguard</div><div class="mb-small">Level 40</div></div>
+  </div>
+  <div role="group" class="mb-nav" aria-label="Skills">
+   <button type="button" data-tab="active" aria-pressed="false" aria-controls="mb-actives">Active skills</button>
+   <button type="button" data-tab="passive" aria-pressed="true" aria-controls="mb-passives">Passives</button>
+  </div>
+  <div aria-label="Mistbound" class="mb-brand" role="img"></div>
+ </div>
+ <div id="mb-passives" class="mb-body">
+  <div class="mb-passive">
+   <div class="mb-eyeline mb-small"><span class="mb-teal">Always on</span><span class="mb-diamond"></span>Rank II</div>
+   <div class="mb-name">Stand Fast</div>
+   <div class="mb-copy">After <strong>3</strong> frontal hits, take <strong>50% less damage</strong> from the next frontal hit within <strong>5s</strong>.</div>
+  </div>
+  <div class="mb-right">
+   <div class="mb-mastery-title"><div class="mb-subtitle">Mastery</div><div class="mb-small">Choose one</div></div>
+   <button type="button" class="mb-choice" data-mastery="0" aria-pressed="true">
+    <span class="mb-choiceart"><span class="mb-art" data-art="4"></span></span>
+    <span class="mb-choicecopy">
+     <span class="mb-choice-name">Bulwark<span class="mb-ring"></span></span>
+     <span class="mb-desc">Iron Fortress reduces damage to allies within <strong>7 m</strong> by <strong>25%</strong>.</span>
+     <span class="mb-req" hidden>Inactive · Equip Iron Fortress</span>
+    </span>
+   </button>
+   <button type="button" class="mb-choice" data-mastery="1" aria-pressed="false">
+    <span class="mb-choiceart"><span class="mb-art" data-art="0"></span></span>
+    <span class="mb-choicecopy">
+     <span class="mb-choice-name">Reprisal<span class="mb-ring"></span></span>
+     <span class="mb-desc">After Stand Fast, your next primary hit within <strong>4s</strong> deals an extra <strong>120% attack power</strong>.</span>
+    </span>
+   </button>
+   <button class="mb-reequip" type="button" hidden>Equip Iron Fortress</button>
+  </div>
+ </div>
+ <div id="mb-actives" class="mb-body" hidden>
+  <div class="mb-atlas" role="group" aria-label="Available skills"></div>
+  <div class="mb-detail">
+   <div class="mb-hero">
+    <div class="mb-eyeline mb-small"><span class="mb-role"></span><span class="mb-diamond"></span><span class="mb-duration mb-teal"></span></div>
+    <div class="mb-name" id="mb-skillname"></div>
+   </div>
+   <div class="mb-copy" id="mb-skillcopy"></div>
+   <div class="mb-info">
+    <div class="mb-infolabel"></div><div class="mb-statusline"></div>
+   </div>
+   <div class="mb-actions">
+    <span class="mb-actionnote"></span>
+    <button class="mb-action mb-try" type="button"><span class="mb-trytext"></span><span class="mb-window" hidden></span></button>
+    <button class="mb-action mb-amber mb-edit" type="button"></button>
+   </div>
+  </div>
+ </div>
+ <div class="mb-equipment">
+  <div class="mb-barhead">
+   <div class="mb-bartitle">Combat bar</div>
+   <div class="mb-barstate"></div>
+  </div>
+  <div class="mb-row" role="group" aria-label="Six combat slots"></div>
+ </div>
+ <div class="mb-hidden" role="status" aria-live="polite"></div>
+ <template id="mb-cell-template">
+  <button type="button" class="mb-cell"><span class="mb-tile"><span class="mb-art"></span><span class="mb-num"></span></span><span class="mb-cellname"></span></button>
+ </template>
+ <template id="mb-slot-template">
+  <button type="button" class="mb-slot"><span class="mb-orb"><span class="mb-art"></span><span class="mb-num"></span></span><span class="mb-slotname"></span></button>
+ </template>
+</section>
+<script src="skills.js"></script>
+</div>
+</body>
+</html>

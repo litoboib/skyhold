@@ -52,6 +52,7 @@ import * as m_anim from './anim.js';
 import * as m_weather from './weather.js';
 import * as m_units from './units.js';
 import * as m_unitsview from './unitsview.js';
+import * as m_pathview from './pathview.js';
 import * as m_synthview from './synthview.js';
 import * as m_inventory from './inventory.js';
 import * as m_potions from './potions.js';
@@ -104,9 +105,14 @@ import * as m_raidhits from './raidhits.js';
 import * as m_dash from './dash.js';
 import * as m_raidskills from './raidskills.js';
 import * as m_raidheals from './raidheals.js';
+import * as m_pathtables from './pathtables.js';
+import * as m_guardpath from './guardpath.js';
+import * as m_pathfight from './pathfight.js';
+import * as m_pathskills from './pathskills.js';
 import * as m_oldtanks from './oldtanks.js';
 import * as m_relearn from './relearn.js';
 import * as m_classskillart from './classskillart.js';
+import * as m_pathart from './pathart.js';
 import * as m_classskillskit from './classskillskit.js';
 import * as m_classskillsfx from './classskillsfx.js';
 import * as m_classskillsover from './classskillsover.js';
@@ -369,6 +375,7 @@ for (const m of [
   m_weather,
   m_units,
   m_unitsview,
+  m_pathview,
   m_synthview,
   m_inventory,
   m_potions,
@@ -421,9 +428,14 @@ for (const m of [
   m_dash,
   m_raidskills,
   m_raidheals,
+  m_pathtables,
+  m_guardpath,
+  m_pathfight,
+  m_pathskills,
   m_oldtanks,
   m_relearn,
   m_classskillart,
+  m_pathart,
   m_classskillskit,
   m_classskillsfx,
   m_classskillsover,
