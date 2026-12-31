@@ -20,6 +20,10 @@ scene = bpy.context.scene
 TOWN, FIELD, WOOD, GOB = (-17.5, -4.5), (-3.2, -2.2), (7.8, 2.0), (18.6, 6.6)
 ROAD = [(-11, -5.0), (-8.3, -4.2), (-5.8, -3.2), (-3.2, -2.2), (-0.6, -2.0), (2.0, -1.0), (4.6, 0.9), (7.8, 2.0), (10.8, 2.3), (13.2, 3.9), (15.4, 5.2), (18.6, 6.6)]
 RIVER = [(-4, 50), (-8, 34), (-6, 22), (-4.5, 13), (-1.5, 8), (1.2, 4), (1.9, 0), (0.7, -4), (-1.5, -8), (-6, -11), (-9, -16), (-10, -22), (-14, -30)]
+# Footpaths that leave the road and come back to it (step 1 of the first zone: docs/proposals/FIRST_ZONE_STEP1.md): the
+# bank path in the Fields and the Briar Walk in the Wood, both on the left of whoever walks to the goblin town.
+PATHS = [[(-6.6, -3.5), (-6.35, -2.3), (-5.75, -1.0), (-4.6, -.45), (-3.0, -.8), (-1.8, -1.5), (-1.0, -2.0)],
+         [(5.9, 1.35), (6.5, 2.6), (7.5, 3.4), (8.9, 3.5), (10.0, 3.0), (10.7, 2.3)]]
 T = 0.118  # how small the town is
 
 def smooth(pts, n=40):
@@ -52,6 +56,7 @@ def noise(s, seed):
     n = gaussian_filter(r, s, mode='wrap'); return np.pad(n / n.std(), ((LOW, UP), (SIDE, SIDE)), mode='wrap')
 def round_(c, r, soft): return 1 / (1 + np.exp((np.hypot(gx-c[0], gy-c[1]) - r) / soft))
 droad, driver = far(road), far(river)
+dpath = np.minimum.reduce([far(smooth(p, 12)) for p in PATHS])
 rough = noise(55, 1)*0.5 + noise(24, 2)*0.24 + noise(9, 3)*0.07 + noise(3, 4)*0.02
 flat = np.clip(round_(TOWN, 8.2, .4) + round_(GOB, 4.2, .6) + np.exp(-(droad/1.6)**2) + round_((-3.5,-3), 5, .8)*.8, 0, 1)
 ridge = 1 - np.abs(noise(30, 8))/1.6
@@ -83,7 +88,7 @@ FIELDS = []  # middle, size, turn, kind
 for f in [((-6.7, -5.9), (2.7, 1.9), .25, 'crop'), ((-3.6, -5.5), (2.6, 2.2), .1, 'plough'), ((-6.3, -.9), (2.3, 1.9), .35, 'plough'), ((-3.9, .7), (2.5, 2.1), .3, 'crop'), ((-1.0, -4.6), (1.6, 1.8), -.1, 'crop'), ((-7.0, 1.6), (2.2, 1.9), .4, 'stubble'), ((-1.2, 1.1), (1.7, 1.8), .15, 'plough'), ((-4.5, -8.0), (2.8, 1.8), .1, 'stubble')]:
     (cx, cy), (w, d), a, kind = f
     u = (gx-cx)*math.cos(a) + (gy-cy)*math.sin(a); v = -(gx-cx)*math.sin(a) + (gy-cy)*math.cos(a)
-    m = 1/(1+np.exp((np.maximum(np.abs(u)-w/2, np.abs(v)-d/2))/.03)) * (droad > .42) * (driver > .75)
+    m = 1/(1+np.exp((np.maximum(np.abs(u)-w/2, np.abs(v)-d/2))/.03)) * (droad > .42) * (driver > .75) * (dpath > .2)
     rows = .5 + .5*np.sin(u*2*math.pi/.17)
     c0, c1 = {'plough': ((.085, .050, .028), (.040, .024, .014)), 'crop': ((.36, .235, .065), (.20, .125, .035)), 'stubble': ((.25, .18, .07), (.13, .095, .038))}[kind]
     for k in range(3): col[..., k] = col[..., k]*(1-m) + m*(c1[k]*(1-rows) + c0[k]*rows)
@@ -91,6 +96,7 @@ for f in [((-6.7, -5.9), (2.7, 1.9), .25, 'crop'), ((-3.6, -5.5), (2.6, 2.2), .1
     FIELDS.append((cx, cy, w, d, a, kind))
 mix(np.exp(-(droad/.26)**4)*(.92 + .1*n2[..., 0]), (.27, .20, .125))
 mix((np.exp(-((droad-.10)/.035)**2))*.5, (.15, .105, .065))
+mix(np.exp(-(dpath/.135)**4)*(.86 + .1*n2[..., 0])*(droad > .2), (.30, .225, .14))  # (trodden earth, no ruts)
 mix(np.clip(1.6-driver/.75, 0, 1)*.8, (.07, .058, .04))
 col = np.clip(col*(1+n3*.10), 0.004, 1)
 
@@ -160,7 +166,9 @@ def kit(name):
     KIT[name] = (got, lo, hi); return KIT[name]
 def put(name, x, y, high, turn=None, sink=.0, z=None, wide=False, tip=0, fat=1):
     got, lo, hi = kit(name); s = high / ((max(hi[0]-lo[0], hi[1]-lo[1])) if wide else hi[2]-lo[2])
+    on_path = lookup(dpath, x, y) < .45  # (nothing stands on a footpath; the dice are thrown all the same, so the rest of the land stays as it was)
     M = Matrix.Translation((x, y, (zat(x, y) if z is None else z) - sink)) @ Matrix.Rotation(rng.random()*6.28 if turn is None else turn, 4, 'Z') @ Matrix.Rotation(tip, 4, 'X') @ Matrix.Diagonal((s*fat, s*fat, s, 1)) @ Matrix.Translation((-(lo[0]+hi[0])/2, -(lo[1]+hi[1])/2, -lo[2]))
+    if on_path: return
     for me, m in got:
         o = bpy.data.objects.new(name, me); o.matrix_world = M @ m; scene.collection.objects.link(o)
 
@@ -231,6 +239,7 @@ for c, d, w, e, a, kind in FIELDS:
             if lookup(droad, x, y) > .5 and lookup(driver, x, y) > .85: put('wild-hedge-light' if rng.random() < .7 else 'broken-fence-light', x, y, .36, turn=a+(0 if side < 2 else math.pi/2), wide=True, sink=.01)
 put('ruined-farmhouse-light', -5.0, -3.9+2.3, 1.5, turn=.3, wide=True); put('haystack-light', -4.2, -1.1, .4)
 put('scarecrow-light', -3.7, .8, .62, turn=.2); put('scarecrow-light', -6.4, -5.8, .62, turn=-.3); put('goods-cart', -1.6, -3.1, .55, wide=True)
+put('tree-square-light', 8.15, 4.05, 1.5, turn=.7, sink=.03)  # (the great tree the Briar Walk passes)
 put('wood-shed', 6.0, 4.0, .8, wide=True); put('wayside-shrine', 5.2, 1.9, .6); put('goblin-tent-light', 10.7, 1.2, .7, wide=True)
 
 i = int(np.argmin([min(np.hypot(*(river-p).T)) for p in road])); p, q = road[i], road[min(len(road)-1, i+3)]; turn = math.atan2(*(q-p)[::-1])
