@@ -20,6 +20,7 @@ var _next := 0
 var _tune := 0
 var _streams := {}
 var _impact := 0
+var _shield := false  # a shield took part of a blow that is yet to be told of
 var _heal := 0
 
 
@@ -59,8 +60,19 @@ static func loud() -> float:
 func _told(key: String) -> void:
 	if key == "fallen":
 		get_parent().fights.noise(null, null, play.bind(key))
+	elif key == "blocked":
+		# (A shield rings as the blow on it is seen to land, not as it is decided: the rules tell of the blow right after.)
+		_shield = true
+		_ring.call_deferred()
 	else:
 		play(key)
+
+
+# (No blow followed after all: heard now.)
+func _ring() -> void:
+	if _shield:
+		_shield = false
+		play("blocked")
 
 
 func play(key: String) -> void:
@@ -113,6 +125,9 @@ func _fx(kind: String, a: Variant = null, from: Variant = null, _colour: Variant
 				_heal = now + HEAL
 				play("heal")
 		"hit":
+			if _shield:
+				_shield = false
+				get_parent().fights.noise(a, from, play.bind("blocked"))
 			if now >= _impact:
 				_impact = now + IMPACT
 				get_parent().fights.noise(a, from, play.bind(impact(a, from, heavy == true)))

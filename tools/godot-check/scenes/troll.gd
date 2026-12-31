@@ -100,7 +100,8 @@ func play() -> void:
 	var from_t: float = R.t
 	var home := thumb()
 	touch(home, true, 1)
-	for i in 30 * 40:
+	# (46 seconds' pictures: where a wall hides him from the party while he is dazed, he falls only once he is up again.)
+	for i in 30 * 46:
 		await process_frame
 		var gone: float = R.t - from_t
 		var now: String = "death" if troll.dead else ("charge" if troll.charge else ("aim" if troll.aim else (troll.act if troll.windup else ("" if troll.daze <= 0 else ("stuck" if troll.act == "slam" else "dazed")))))
