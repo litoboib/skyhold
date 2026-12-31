@@ -67,6 +67,7 @@ interface Wield {
   armor: ArmorWeight[];
   dual?: boolean;
   start: string;
+  startOff?: string;
 }
 /** A rarity grade (GRADE in js/gear.js). */
 interface Grade {

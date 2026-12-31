@@ -38,7 +38,8 @@ with no home and stay at an inn (details to design with the owner).
 - **No retreat (25 December 2026).** A dungeon battle and a town's defense have no Retreat or Fall
   back button: the party wins or falls (Leave comes with the win). The goblin town is won once its
   warchief is slain, whatever goblins are left (30 December 2026).
-- **Every champion is summoned with one weapon** (common, low grade, chosen by class) **and basic
+- **Every champion is summoned with one weapon** (common, low grade, chosen by class; a tank with
+  sword and shield, 31 December 2026: Shield Bash needs the shield) **and basic
   clothes**: cloth shirt, cloth pants, basic shoes, basic gloves and basic belt, with very little
   defense (STARTER_CLOTHES in gear.js).
 - Free art is fine for now; there is no art budget yet.

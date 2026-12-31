@@ -587,6 +587,7 @@ export const ARMOR_WT = { light: 'Light armor', medium: 'Medium armor', heavy: '
 // gear kinds. armor: the armor weights they can wear. dual: may hold a second one-handed weapon
 // in the off hand. start: the common, low-grade weapon they are summoned with: an item type
 // (BASES) or, for weapons with no types, a gear kind; it is named "Worn <name>".
+// startOff: the shield that comes with it: a tank starts with sword and shield (the owner, 31 December 2026).
 /** @type {Record<string, Wield>} */
 export const WIELD = {
   Archer: {
@@ -639,6 +640,7 @@ export const WIELD = {
     ],
     armor: ['light', 'medium', 'heavy'],
     start: 'sword',
+    startOff: 'buckler',
   },
   healer: {
     w: ['mace', 'staff', 'wand', 'shaman_staff', 'shield'],

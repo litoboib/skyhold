@@ -196,7 +196,7 @@ function starterClothes(c) {
     if (!c.eq[slot]) c.eq[slot] = { k: B.k, p: STARTER_P, n: B.n, b };
   }
 }
-// Every champion gets one common, low-grade weapon for their class, once (c.sw marks it):
+// Every champion gets one common, low-grade weapon for their class (a tank a shield too), once (c.sw marks it):
 // when summoned, recruited or made, and champions from older saves with empty hands.
 /** @param {Champion} c */
 function starterWeapon(c) {
@@ -205,13 +205,20 @@ function starterWeapon(c) {
   have(c.eq); // ensureInv sets these up just before
   have(c.inv);
   if (c.eq.main || c.inv.some(it => it && !isCon(it) && isWeapon(it.k))) return;
-  const w = wieldOf(c).start,
-    B = BASES[w],
+  const { start, startOff } = wieldOf(c);
+  c.eq.main = worn(c, start) || c.eq.main;
+  // (The newly summoned only, who have no clothes yet: a town kept from before is not made easier.)
+  if (startOff && !c.sc && !c.eq.off) c.eq.off = worn(c, startOff);
+}
+/** @param {Champion} c @param {string} w an item type (BASES) or a gear kind */
+function worn(c, w) {
+  const B = BASES[w],
     k = B ? B.k : w;
-  if (GEAR[k] && canUse(c, k)) {
-    c.eq.main = { k, p: STARTER_P, n: t('inv.starter', { item: B ? B.n : GEAR[k].n }) };
-    if (B) c.eq.main.b = w;
-  }
+  if (!GEAR[k] || !canUse(c, k)) return undefined;
+  /** @type {Item} */
+  const it = { k, p: STARTER_P, n: t('inv.starter', { item: B ? B.n : GEAR[k].n }) };
+  if (B) it.b = w;
+  return it;
 }
 // What a champion can wield: by class for damage dealers, by role for everyone else.
 /** @param {Champion} c */
