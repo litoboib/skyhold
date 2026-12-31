@@ -19,6 +19,7 @@ var _stage: SubViewport  # so small that nobody sees it: what is painted here on
 var _one := MeshInstance3D.new()
 var _many := MultiMeshInstance3D.new()
 var _flat := ColorRect.new()
+var _sheet := MeshInstance2D.new()  # a flat shader on a mesh (the battle's dark edges, the rain) is another kind to a phone
 
 
 func _init(town: Node3D) -> void:
@@ -67,10 +68,12 @@ func _step() -> void:
 	paint.shader = Paint.file(code) if code.begins_with("res://") else Paint.written(code)
 	var flat := paint.shader.get_mode() == Shader.MODE_CANVAS_ITEM
 	_flat.visible = flat
+	_sheet.visible = flat
 	_one.visible = not flat
 	_many.visible = not flat
 	if flat:
 		_flat.material = paint
+		_sheet.material = paint
 	else:
 		_one.material_override = paint
 		_many.material_override = paint
@@ -102,4 +105,14 @@ func _set_up() -> void:
 		_stage.add_child(m)
 	_flat.size = Vector2(8, 8)
 	_stage.add_child(_flat)
+	var all := []
+	all.resize(Mesh.ARRAY_MAX)
+	all[Mesh.ARRAY_VERTEX] = PackedVector2Array([Vector2(0, 0), Vector2(8, 0), Vector2(8, 8)])
+	all[Mesh.ARRAY_TEX_UV] = PackedVector2Array([Vector2(0, 0), Vector2(1, 0), Vector2(1, 1)])
+	all[Mesh.ARRAY_COLOR] = PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE])
+	all[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 1, 2])
+	var three := ArrayMesh.new()
+	three.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, all)
+	_sheet.mesh = three
+	_stage.add_child(_sheet)
 	add_child(_stage)

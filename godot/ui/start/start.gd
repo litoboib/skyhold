@@ -207,9 +207,11 @@ func _done() -> void:
 	if steps:
 		steps[-1] += " done, %.1f s" % s
 	_laps.append(s)
-	took = "%.1f s (%s; longest stop %.1f, in part %d; shaders kept %d, now %d)" % [
+	# (How many shaders of the battles were still to be made ready as the game opened: -1 before the town knows.)
+	var left := -1 if Beforehand._left == [null] else Beforehand._left.size()
+	took = "%.1f s (%s; longest stop %.1f, in part %d; shaders kept %d, now %d, %d left to make)" % [
 		(now - _waited) / 1000.0, " + ".join(_laps.map(func(x: float) -> String: return "%.1f" % x)), _longest, _longest_in,
-		_had, _kept(SHADERS)
+		_had, _kept(SHADERS), left
 	]
 
 
@@ -245,6 +247,7 @@ func _begin() -> void:
 	for i in PICTURES:
 		await get_tree().process_frame
 	_done()
+	print("SKYHOLD start: opened in ", took)
 	_went = true
 	_note_place()
 	var speed := Speed.new(play)
