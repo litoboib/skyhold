@@ -36,7 +36,8 @@ with no home and stay at an inn (details to design with the owner).
   RAID.manaRest). Champions come back to full when they return to base, and every battle starts
   at full health and mana.
 - **No retreat (25 December 2026).** A dungeon battle and a town's defense have no Retreat or Fall
-  back button: the party wins or falls (Leave comes with the win).
+  back button: the party wins or falls (Leave comes with the win). The goblin town is won once its
+  warchief is slain, whatever goblins are left (30 December 2026).
 - **Every champion is summoned with one weapon** (common, low grade, chosen by class) **and basic
   clothes**: cloth shirt, cloth pants, basic shoes, basic gloves and basic belt, with very little
   defense (STARTER_CLOTHES in gear.js).

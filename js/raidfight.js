@@ -224,6 +224,7 @@ function fadeMarks(dt) {
   });
   R.txt = R.txt.filter(f => f.t > 0).slice(-60);
 }
+const chiefFell = () => R.mode === 'raid' && R.gobs.some(g => g.boss && !g.mini && g.dead);
 // End conditions.
 function endStep(alive, dt) {
   const dead = R.units.filter(u => u.dead).length;
@@ -245,12 +246,15 @@ function endStep(alive, dt) {
     else emit('mist:step');
     return;
   }
-  // Won once every room on the way is cleared; side rooms are up to you.
-  if (!R.won && R.map.camps.every(k => k.freed || k.side)) {
+  // Won once every room on the way is cleared; side rooms are up to you. The goblin town is won as
+  // soon as its warchief falls, whoever of his is left (the owner, 30 December 2026): the player may
+  // go home then, or fight on. A battle that plays itself fights to the last goblin.
+  const all = R.map.camps.every(k => k.freed || k.side);
+  if (!R.won && (all || chiefFell())) {
     R.won = true;
-    if (R.ex && !R.auto && !delveDone()) raidToast(t('raid.levelCleared'));
+    if (R.ex && !R.auto && !delveDone()) raidToast(t(all ? 'raid.levelCleared' : 'raid.chiefDown'));
   }
-  if (R.won && (!R.ex || R.auto || delveDone())) {
+  if (R.won && (R.ex && !R.auto ? delveDone() : all)) {
     R.endT += dt;
     if (R.endT > 1.5) raidFinish(true);
   } else if (dead >= RAID.loseDead || !alive.length) raidFinish(R.won);
