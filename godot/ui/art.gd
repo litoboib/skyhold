@@ -14,13 +14,37 @@ static func get_pic(name: String, high: float) -> Texture2D:
 	if name.begins_with("icon:"):
 		var file := "res://ui/icons/" + name.substr(5) + ".webp"
 		return load(file) if ResourceLoader.exists(file) else null
+	if Drawings.PAINTED.has(name):
+		return painted(name, high)
 	if not Drawings.NAMES.has(name):
 		return null
 	return draw(name, Drawings.SVG[Drawings.NAMES[name]], high)
 
 
 static func has(name: String) -> bool:
-	return Drawings.NAMES.has(name) or name.begins_with("icon:")
+	return Drawings.NAMES.has(name) or Drawings.PAINTED.has(name) or name.begins_with("icon:")
+
+
+## A painted picture (icons/, as PAINTED in js/skillart.js), brought to the size it is shown in as well. round: cut to a
+## circle, for one that fills a round button.
+static func painted(name: String, high: float, round := false) -> Texture2D:
+	var tall := maxi(8, ceili(high * dots / 8.0) * 8)
+	var key := name + ("@o" if round else "@") + str(tall)
+	if not made.has(key):
+		var from: Texture2D = load("res://ui/icons/" + Drawings.PAINTED[name])
+		var img := from.get_image()
+		img.resize(tall, tall, Image.INTERPOLATE_LANCZOS)
+		if round:
+			var r := tall / 2.0
+			for y in tall:
+				for x in tall:
+					var out := Vector2(x + 0.5 - r, y + 0.5 - r).length() - r + 1.0
+					if out > 0:
+						var c := img.get_pixel(x, y)
+						c.a *= clampf(1.0 - out, 0, 1)
+						img.set_pixel(x, y, c)
+		made[key] = ImageTexture.create_from_image(img)
+	return made[key]
 
 
 ## An item's picture: by its type, else its kind. it: { b, k } as in the rules.

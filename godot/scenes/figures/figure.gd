@@ -23,6 +23,7 @@ const ROLE_MODELS := {tank = "tank-meshy", healer = "healer-meshy"}
 var mixed := 0.15  ## seconds to go over from one move to another
 var fights := false  ## in a battle: can light up and fade, and put down what they hold (say so before setup())
 var _held: Array[MeshInstance3D] = []  # what they hold that is made here
+var _cover: Variant = null  # how a shield lies in the hand that holds it (a Basis; null: they have none)
 var _in_hand: Array[Array] = []  # and what comes from the kit: shape, bone, how it lies there, picture
 var _ends := {}  # the far end of it, by hand, in that hand's measure (of what the kit has: added when first asked for)
 var _measured := {}
@@ -369,6 +370,8 @@ func _arm(c: Dictionary, slot: String, bone: String, k: float, hold: Basis, shie
 		return
 	var guard := key in ["shield", "buckler"]
 	var turn := Basis(Vector3.BACK, PI / 2) if guard else hold
+	if guard:
+		_cover = turn
 	var s: float = Dress.HELD[key][1] * k * (shield if guard else 1.0)
 	for p: Array in _pieces(Dress.HELD[key][0]):
 		var at := Transform3D(turn * Basis.from_scale(Vector3.ONE * s), (Vector3(0.05, 0.05, 0) if guard else Vector3(-0.03, 0.09, 0)) * k)
@@ -396,6 +399,7 @@ func _models(c: Dictionary, dress: Dress, hands: Dictionary, k := 1.0, stands :=
 				turn = stands[which] * SIDE
 				spot = stands[which] * Vector3(0.09, 0, 0) + Vector3(0, 0.05, 0)
 				big *= 0.75
+			_cover = turn
 		elif held:
 			turn = stands[which] * AHEAD.orthonormalized() if stands else Basis(Vector3.RIGHT, 1.22 if slot == "main" else PI / 2)
 			spot = Vector3(-0.03, 0.09, 0)
@@ -872,6 +876,20 @@ func wield(spot: Vector3, way: Vector3, flat: Vector3, k: float) -> void:
 				_wields = (h[2] as Transform3D).basis.orthonormalized()
 	var across := way.cross(flat).normalized()
 	var turn := Basis(across, way, across.cross(way)) * (_wields as Basis).inverse()
+	var hand := bones.find_bone(called)
+	var to := _from_bones().basis.orthonormalized().inverse() * turn
+	var up := bones.get_bone_global_pose(bones.get_bone_parent(hand)).basis.get_rotation_quaternion()
+	bones.set_bone_pose_rotation(hand, bones.get_bone_pose_rotation(hand).slerp(up.inverse() * to.get_rotation_quaternion(), k))
+
+
+## The shield, if they have one, turned upright with its face along `way` (in this node's measure). k: how far, 0 to 1.
+## After reach().
+func cover(way: Vector3, k: float) -> void:
+	var called := _hand(HANDS.off)
+	if k <= 0 or _cover == null or not called:
+		return
+	var right := Vector3.UP.cross(way).normalized()
+	var turn := Basis(right, way.cross(right), way) * (_cover as Basis).inverse()
 	var hand := bones.find_bone(called)
 	var to := _from_bones().basis.orthonormalized().inverse() * turn
 	var up := bones.get_bone_global_pose(bones.get_bone_parent(hand)).basis.get_rotation_quaternion()

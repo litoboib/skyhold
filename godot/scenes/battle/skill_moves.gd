@@ -332,6 +332,14 @@ const POSES := {
 		[0.7, [-0.32, 0.68, -0.08], [-0.1, 0.45, 1.0], [0.06, 0.92, 0.45], 0.24, -0.25],
 		[1.0, [-0.3, 0.7, 0.05], [-0.1, 0.4, 1.0], [0.15, 0.85, 0.35], 0.08, -0.1],
 	]},
+	# (The shield, its face to whom it strikes, drawn back to the chest, then the whole of them behind it: at its mark as an ordinary blow lands.)
+	ram = {secs = 0.55, shield = true, keys = [
+		[0.0, [-0.3, 0.72, 0.05], [-0.1, 0.4, 1.0], [0.2, 0.68, 0.2], -0.1, 0.3],
+		[0.05, [-0.32, 0.7, 0.0], [-0.1, 0.4, 1.0], [0.2, 0.68, 0.12], -0.14, 0.4],
+		[0.13, [-0.34, 0.7, -0.2], [-0.2, 0.3, 1.0], [0.12, 0.8, 0.5], 0.3, -0.55],
+		[0.28, [-0.34, 0.7, -0.2], [-0.2, 0.3, 1.0], [0.12, 0.8, 0.46], 0.24, -0.5],
+		[0.55, [-0.3, 0.74, 0.1], [-0.1, 0.5, 1.0], [0.2, 0.7, 0.24], 0.05, -0.1],
+	]},
 	steel = {secs = 0.8, keys = [
 		[0.0, [-0.25, 0.8, 0.15], [-0.2, 0.8, 0.5], [0.25, 0.8, 0.15], 0.05, 0.0],
 		[0.16, [-0.06, 0.95, 0.26], [0.3, 1.0, 0.1], [0.08, 0.9, 0.26], 0.25, 0.0],
@@ -419,7 +427,7 @@ const GUARD := {
 const MOVES := {
 	"p:potionS": ["drink"], "p:potion": ["drink"], "p:potionL": ["drink"], "p:tonicS": ["drink"], "p:tonic": ["drink"],
 	"p:tonicL": ["drink"], "p:stoneskin": ["drink"], "p:firebomb": ["hurl"],
-	"t:taunt": ["dare"], "w:wall": ["brace"], "r:wind": ["breath"], "b:bubble": ["point"], "d:volley": ["volley", true],
+	"t:taunt": ["dare"], "w:wall": ["brace"], "k:bash": ["ram", true], "r:wind": ["breath"], "b:bubble": ["point"], "d:volley": ["volley", true],
 	"d:barrage": ["barrage"], "d:pin": ["pin", true], "d:longshot": ["snipe", true], "d:cleave": ["cleave", true],
 	"d:grit": ["steel"], "d:thirst": ["raise"], "d:vanish": ["hide"], "d:shadowstep": ["stab", true],
 	"d:clone": ["split"], "d:raise": ["rise"], "d:boneburst": ["burst", true], "d:gravehands": ["rise"],
@@ -457,7 +465,7 @@ static func strikes(id: String) -> bool:
 	return MOVES.has(id) and MOVES[id].size() > 1
 
 
-## How a champion holds themself so long after they used a skill: {main, way, off, lean, turn, k, bow}, or {}.
+## How a champion holds themself so long after they used a skill: {main, way, off, lean, turn, k, bow, shield}, or {}.
 static func at(id: String, t: float) -> Dictionary:
 	return hold(MOVES[id][0], t) if MOVES.has(id) else {}
 
@@ -477,7 +485,7 @@ static func hold(pose: String, t: float) -> Dictionary:
 	return {
 		main = _spot(a[1]).lerp(_spot(b[1]), q), way = _spot(a[2]).slerp(_spot(b[2]), q).normalized(),
 		off = _spot(a[3]).lerp(_spot(b[3]), q) if a[3] and b[3] else null, lean = lerpf(a[4], b[4], q), turn = lerpf(a[5], b[5], q),
-		k = smoothstep(0, IN, t) * (1 - smoothstep(its.secs - OUT, its.secs, t)), bow = its.get("bow", false),
+		k = smoothstep(0, IN, t) * (1 - smoothstep(its.secs - OUT, its.secs, t)), bow = its.get("bow", false), shield = its.get("shield", false),
 	}
 
 

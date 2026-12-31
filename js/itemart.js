@@ -548,18 +548,13 @@ export function svgSrc(
     src = 'data:image/svg+xml,' + encodeURIComponent(svg);
   return src;
 }
-const img = (/** @type {string} */ src, cls = 'iart') =>
+/** A picture in the drawings' frame, by its address. */
+export const artImg = (/** @type {string} */ src, cls = 'iart') =>
   `<img class="${cls}" src="${src}" alt="" draggable="false">`;
-/** Any drawing in this style, as HTML. */
-export const svgPic = (
-  /** @type {string[]} */ stuff,
-  /** @type {string} */ drawn,
-  /** @type {number} */ high,
-) => img(svgSrc(stuff, drawn, high));
 /** An item's picture, as HTML. */
 export function itemPic(/** @type {any} */ it) {
   const [kind, a, b, c = 'wood'] = lookOf(it);
-  return img(picture(kind, [a, b, c], STONE[it.b]));
+  return artImg(picture(kind, [a, b, c], STONE[it.b]));
 }
 /** What goes in an empty slot, as a dark engraving. */
 export function slotPic(/** @type {string} */ slot) {
@@ -567,5 +562,5 @@ export function slotPic(/** @type {string} */ slot) {
   const of = { head: 'helm', chest: 'cuirass', main: 'sword', off: 'kite_shield' },
     kind = of[slot] || slot.replace(/\d$/, ''),
     e = 'engraved';
-  return img(picture(kind, [e, e, e]), 'iart none');
+  return artImg(picture(kind, [e, e, e]), 'iart none');
 }

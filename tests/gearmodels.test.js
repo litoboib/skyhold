@@ -170,6 +170,7 @@ module.exports = {
         await bag(page);
         await page.evaluate(() => {
           allC()[0].eq.main = piece('goblin_sword');
+          allC()[0].eq.off = null; // (a tank’s shield is a usual piece too)
           draw();
         });
         const seen = () =>

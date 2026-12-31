@@ -322,7 +322,7 @@ export const TEXT = {
   'lobby.tactic.assist': 'Assist',
   'lobby.tactic.finish': 'Finish',
   'lobby.tactic.guard': 'Guard',
-  'lobby.aim.assist': 'Fighters focus on monsters attacking your tank.',
+  'lobby.aim.assist': 'Fighters focus on monsters attacking your guardian.',
   'lobby.aim.finish': 'Fighters pick nearby monsters with the least health.',
   'lobby.aim.guard': 'Fighters protect healers first, then ranged allies.',
   'lobby.partyHow': 'Tap a card (or ⓘ) to see a champion; ⇄ swaps them for someone in reserve.',
@@ -842,7 +842,7 @@ export const TEXT = {
   'open.name': 'Name',
   'open.named': 'Done',
   'open.looks': 'Change looks',
-  'open.kind.tank': 'Tank',
+  'open.kind.tank': 'Guardian',
   'open.kind.healer': 'Healer',
   'open.kind.Assassin': 'Assassin',
   'open.kind.Archer': 'Archer',
@@ -855,7 +855,8 @@ export const TEXT = {
   'open.crowd': 'The crowd',
   'open.cheer': 'Four stars! The portal sent us four stars! What is your name? {name}? {name}!',
   'open.smith': 'The smith',
-  'open.gift.tank': 'You came with empty hands. A tank needs steel. Take this, and mind the edge.',
+  'open.gift.tank':
+    'You came with empty hands. A guardian needs steel. Take this, and mind the edge.',
   'open.gift.healer': 'You came with empty hands. This was my grandmother’s. She would insist.',
   'open.gift.Assassin': 'You came with empty hands. I will not ask what you do with this one.',
   'open.gift.Archer': 'You came with empty hands. This one shoots straight, if you do.',
@@ -928,6 +929,8 @@ export const TEXT = {
   'raid.found': 'Found: {items} (potions to the town, other items to your stash).',
   'raid.freed':
     'Level {level} cleared: the town is free! All {n} goblins were driven out. The champions return with {loot}.',
+  'raid.chiefSlain':
+    'Level {level} cleared: the warchief is slain and the town is free! {killed} of {n} goblins fell, and the rest fled. The champions return with {loot}.',
   'raid.cleared':
     'Level {level} cleared! The champions return with {loot} and a new piece of gear.',
   'raid.beaten':
@@ -976,7 +979,8 @@ export const TEXT = {
   'raid.tag.taunt': 'Taunt!',
   'raid.tag.casting': 'Casting {skill}',
   'raid.ab.taunt': 'Taunt',
-  'raid.ab.tauntNote': 'Pulls every monster nearby onto this tank for 6 seconds.',
+  'raid.ab.tauntNote':
+    'A roar that draws threat: every monster nearby turns on this guardian for 6 seconds.',
   'raid.ab.bubble': 'Shield Bubble',
   'raid.ab.bubbleNote':
     'Tap, then tap an ally inside the ring: a bubble soaks damage for 5 seconds.',
@@ -985,10 +989,11 @@ export const TEXT = {
   'raid.bubbleLeft': 'Shield Bubble: soaks {n} more damage for {s}s',
   'raid.ab.sweep': 'Sweeping Slash',
   'raid.ab.sweepNote':
-    'Hold to aim, let go to slash every monster in front and knock them back a little. They turn on the tank.',
+    'Hold to aim, let go to slash every monster in front and knock them back a little. They turn on the guardian.',
   'raid.ab.bash': 'Shield Bash',
   'raid.ab.bashNote':
-    'Strikes one monster, breaks its cast, dazes it for a moment and angers it. Bosses are not dazed.',
+    'Strikes one monster with the shield, breaks its cast, dazes it for a moment and angers it. Bosses are not dazed. Needs a shield in the off hand.',
+  'raid.ab.bashBare': 'Shield Bash needs a shield in the off hand',
   'raid.broken': 'Broken!',
   'raid.blocked': 'Blocked',
   'raid.held.tag': 'Snared!',
@@ -1003,7 +1008,7 @@ export const TEXT = {
   'raid.aim.self': '{skill} aims itself: just tap it',
   'raid.snared': 'Held',
   'raid.ab.wallNote':
-    'Halves damage taken for 5 seconds. Monsters nearby grow angrier at the tank.',
+    'Halves damage taken for 5 seconds. Monsters nearby grow angrier at the guardian.',
   // Told once ever, when it first happens (teach() in js/raidcasts.js).
   'raid.teach.chant': 'A shaman chants! Break it with Shield Bash, or kill it first',
   'raid.teach.chantKill': 'A shaman chants! Kill it before it is done',
@@ -1058,6 +1063,7 @@ export const TEXT = {
   'raid.busy': '{name} is already casting',
   'raid.notReady': '{skill} is not ready yet',
   'raid.needs': '{n} mana',
+  'raid.needsShield': 'No shield',
   'raid.noMana': 'Not enough mana',
   'raid.minimap': 'Map',
   'raid.minimapOpen': 'Map of the level: what the party has explored. Drag to look around.',
@@ -2266,6 +2272,7 @@ export const TEXT = {
   'raid.recovering': 'Recovering for 10 min (−8% speed): {names}',
   'raid.pickFirst': 'Tap a champion to command them',
   'raid.risen': 'Risen {name}',
+  'raid.chiefDown': 'The warchief is slain! Tap Leave to go home, or fight on for what is left.',
   'raid.levelCleared': 'Level cleared! Explore what is left, or tap Leave.',
   'bld.health': 'Health {n}/{max}',
   'lobby.clearBy': 'Clear level {level} within {left} or the dungeon breaks.',

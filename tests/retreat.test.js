@@ -32,11 +32,13 @@ module.exports = {
       await battle(page, false);
       await noWayOut(page);
       await page.evaluate(() => {
-        R.won = true;
-        raidHud();
+        // The warchief falls: the goblins still about keep nobody.
+        const chief = R.gobs.find(g => g.boss && !g.mini);
+        raidHurtGob(chief, 1e9, R.units[0], 'crit');
       });
       await page.waitForSelector('#rret:not([hidden])');
       ok(/Leave/.test(await page.textContent('#rret')), 'Leave');
+      ok(await page.evaluate(() => !R.over && R.gobs.some(g => !g.dead)), 'with goblins left');
       await page.tap('#rret');
       await page.waitForFunction(() => !R || R.over);
       eq(await page.evaluate(() => S.last), 'win', 'left as the winner');

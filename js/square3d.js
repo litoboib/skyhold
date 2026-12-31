@@ -19,6 +19,7 @@ import { T3, t3Ensure, t3Verify } from './town3d.js';
 import { CAM3, camAim, t3Fit } from './town3dcam.js';
 import { t3Free } from './town3dfree.js';
 import { GROWN } from './stonebridge.js';
+import { d3Suit } from './delve3dpaint.js';
 import { t3Man, t3Pace, t3Stale, townTall } from './town3dfig.js';
 import { shadeBody, shadeFor } from './shade3d.js';
 import { TW, twStop } from './townwalk.js';
@@ -85,6 +86,7 @@ export function sqFig() {
     t3Free(SQ.fig.g);
   }
   const f = t3Man({ c, x: 0, y: 0 }, SQ.scene);
+  d3Suit(f.o, c, true); // (what they wear is one thing to draw, as with everyone in the street)
   townTall(f);
   shadeBody(f.g);
   f.ring.material.color.set('#ffd34d');

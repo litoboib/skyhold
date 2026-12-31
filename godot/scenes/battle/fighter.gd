@@ -730,6 +730,8 @@ func _hold(its: Dictionary, k: float) -> void:
 	_figure.wield(its.main * tall, its.way, Vector3.UP if absf(its.way.y) < 0.9 else Vector3.BACK, k)
 	if its.off:
 		_figure.reach("off", its.off * tall, k)
+	if its.get("shield"):
+		_figure.cover((_lean.basis * _figure.basis).orthonormalized().inverse() * Vector3(sin(_yaw), 0, cos(_yaw)), k)
 
 
 # A skill's own move, or how one holds a bow or a mace that shoots (skill_moves.gd): over whatever their legs do.

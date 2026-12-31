@@ -135,15 +135,22 @@ func play() -> void:
 			stand_off(R.units[2], troll)
 		if seen.has("stuck") and (seen.has("sack") and gone > 10 or gone > 25) and troll.hp > troll.max * 0.45:
 			troll.hp = troll.max * 0.45
-		# The first charge ends at the edge of the town.
+		# The first charge ends at the last open spot on his line, towards the edge of the town: there a wall stops him,
+		# and the party can still reach him (at the very edge he may stand behind a wall from them).
 		if troll.charge and not seen.has("dazed") and not troll.dead:
-			troll.x = 24.0 if cos(troll.aim.a) < 0 else R.w - 24.0
+			var side := -1.0 if cos(troll.aim.a) < 0 else 1.0
+			while troll.x + side * 8 > 24 and troll.x + side * 8 < R.w - 24 and DelveWalk.d_walk(troll.x + side * 8, troll.y):
+				troll.x += side * 8
 			troll.charge.left = 300.0
 		if (seen.has("dazed") or gone > 32) and not troll.dead:
 			troll.hp = minf(troll.hp, 1)
+			# (Each where nothing stands between them and him: a wall's end may reach in beside him.)
 			for k in 3:
 				R.units[k].x = troll.x + (40 if troll.x < R.w / 2 else -40)
-				R.units[k].y = troll.y + k * 20
+				for down: float in [k * 20.0, k * 8.0, 0.0]:
+					R.units[k].y = troll.y + down
+					if DelveWalk.clear_line(R.units[k].x, R.units[k].y, troll.x, troll.y, 0.0):
+						break
 		if seen.has("death"):
 			if not seen.has("over"):
 				seen.over = gone

@@ -17,7 +17,7 @@ import { raidDps, raidMage, raidSkill, raidSweep, raidTaunt, raidWall } from './
 import { healReach, raidBubble, raidHeal, raidHealUnit } from './raidheals.js';
 import { raidSupportCast, supportOf } from './supportskills.js';
 import { raidWind, windOf } from './selfheal.js';
-import { bashOnArrival, castsAlone, raidBash, runToBash } from './raidcasts.js';
+import { bashes, bashOnArrival, castsAlone, raidBash, runToBash } from './raidcasts.js';
 import { roundShield } from './goblintricks.js';
 import { angle } from './fightkit.js';
 import { aimRing, castAt, inArea } from './aim.js';
@@ -288,6 +288,7 @@ export function raidAbilities(u) {
         mp: RAID.bash.mp,
         cd: RAID.bash.cd,
         breaks: true,
+        lacks: () => (bashes(u) ? '' : t('raid.ab.bashBare')),
         wait: () => u.kcd || 0,
       },
     );
@@ -356,6 +357,7 @@ export function raidCast(u, id, dir, to, at) {
 // Why champion u cannot cast ability a now ('' if they can; null if the battle is over).
 export function raidCantCast(u, a) {
   if (u.dead || R.over) return null;
+  if (a.lacks?.()) return a.lacks();
   if (u.cast) return t('raid.busy', { name: u.name });
   if (a.wait() > 0.05) return t('raid.notReady', { skill: a.n });
   if (u.mp < a.mp) return t('raid.noMana');

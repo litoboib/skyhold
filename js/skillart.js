@@ -3,7 +3,8 @@
 // and the enhancers' and sabotagers' skills (js/skills.js) and the tank's own, told apart by shape as much as by colour. Stand-ins until painted icons
 // come: skillPic() is the one place to swap them.
 import { CLASS_DRAW } from './classskillart.js';
-import { fold, gem, p, shine, svgPic, svgSrc } from './itemart.js';
+import { ICONS } from './icons.js';
+import { artImg, fold, gem, p, shine, svgSrc } from './itemart.js';
 
 const ray = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ turn) =>
   `<g transform="rotate(${turn} ${x} ${y})">${p(`M${x - 5} ${y - 19}L${x} ${y - 30}l5 11z`, 'b')}</g>`;
@@ -363,17 +364,7 @@ const DRAW = {
       p('M14 36a12 12 0 0 1-1-24C17 0 36-2 42 9C54 6 63 14 62 24C61 32 56 36 50 36z', 'b') +
       shine('M10 20c1-3 3-5 6-5M20 9c4-4 9-5 13-3', 2.4),
   ],
-  // The tank. Taunt: a war horn, blown.
-  't:taunt': [
-    ['bone', 'gold', 'leather'],
-    () =>
-      p('M4 50C22 54 34 42 36 10L58 22C54 50 28 66 4 58z') +
-      p('M34 8L60 22l-3 7L33 16z', 'b') +
-      p('M17 49l8-4 4 11-9 3z', 'b') +
-      p('M2 47h6v14H2z', 'b') +
-      shine('M27 42c7-6 11-13 12-20', 2.4) +
-      band('M6 14l12 7M20 3l5 10M4 30l10 1', 3, 'b'),
-  ],
+  // The tank (on screen: the Guardian; their Taunt is painted, PAINTED below).
   // Sweeping Slash: the bright half circle the blade leaves.
   'c:sweep': [
     ['steel', 'gold', 'leather'],
@@ -411,15 +402,7 @@ const DRAW = {
       band('M3 45C16 52 34 52 49 45C58 40 61 30 54 27C49 25 45 30 49 34', 5, 'b') +
       band('M12 57C24 61 38 60 48 56', 4, 'b'),
   ],
-  // Shield Bash: a round shield driven home, with the blow's star before it.
-  'k:bash': [
-    ['steel', 'gold', 'dawn'],
-    () =>
-      [0, 45, 90, 135, 180, 225, 270, 315].map(turn => ray(42, 24, turn)).join('') +
-      p('M26 14a23 23 0 1 1 0 46a23 23 0 1 1 0-46z') +
-      p('M26 28a9 9 0 1 1 0 18a9 9 0 1 1 0-18z', 'b') +
-      shine('M10 34c2-7 7-12 13-13', 2.6),
-  ],
+  // (Shield Bash is painted too.)
   // The healer's Shield Bubble: someone safe inside it.
   'b:bubble': [
     ['water', 'ice'],
@@ -588,18 +571,20 @@ const DRAW = {
       shine('M7 42c4 8 12 12 21 13', 2.4),
   ],
 };
+// Skills with a painted picture of their own, by the same id.
+/** @type {Record<string, string>} */
+export const PAINTED = { 't:taunt': ICONS.spells.taunt, 'k:bash': ICONS.spells['shield-bash'] };
 /** A skill's picture as HTML, by its id on the wheel ('' for one that has none drawn). */
 export function skillPic(/** @type {string} */ id) {
-  const drawn = DRAW[id] || CLASS_DRAW[id];
-  if (!drawn) return '';
-  const [stuff, draw] = drawn;
-  return svgPic(stuff, draw(), 64);
+  const src = skillSrc(id);
+  // (full: a painted one fills its round button, css/battle.css)
+  return src && artImg(src, PAINTED[id] ? 'iart full' : 'iart');
 }
 /** @type {Map<string, string>} */
 const srcs = new Map();
 /** The same picture's address alone (for a badge on a portrait or beside a health bar). */
 export function skillSrc(/** @type {string} */ id) {
-  let src = srcs.get(id);
+  let src = PAINTED[id] || srcs.get(id);
   if (src === undefined) {
     const drawn = DRAW[id] || CLASS_DRAW[id];
     srcs.set(id, (src = drawn ? svgSrc(drawn[0], drawn[1](), 64) : ''));

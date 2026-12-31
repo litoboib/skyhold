@@ -1,6 +1,6 @@
 # The goblin town's houses, among the real screens: jumps beside a wall (Shadow Step, Blink, Shoulder Charge) never end in one or
 # on the far side of a town wall, and a monster tapped behind a house is got at by everyone, the healer still healing.
-#   -- size=640x360 [seed=1] [jumps=200] [taps=10]
+#   -- size=640x360 [seed=1] [jumps=200] [taps=10] [corners=12]
 extends "audit.gd"
 
 const Fight2 := preload("res://rules/battle/fight.gd")
@@ -14,6 +14,8 @@ func play() -> void:
 	var R := await into()
 	await jumps(R, int(asked.get("jumps", "200")))
 	await taps(R, int(asked.get("taps", "10")))
+	for what: String in ["goblin_warchief", "goblin"]:
+		await corner(what, int(asked.get("corners", "12")))
 
 
 func into() -> RefCounted:
@@ -154,3 +156,45 @@ func taps(R: RefCounted, n: int) -> void:
 			no_heal += 1
 	ok("a tapped monster behind a house is hit within 12 s each time (%d not)" % never, never == 0)
 	ok("and the healer heals who is hurt meanwhile (%d not)" % no_heal, no_heal == 0)
+
+
+func corner(what: String, n: int) -> void:
+	await fresh()
+	var R := await into()
+	var o: RefCounted = R.gobs.filter(func(x: RefCounted) -> bool: return x.k == what)[0]
+	var a: RefCounted = R.units.filter(func(u: RefCounted) -> bool: return u.c.get("cls") == "Archer")[0]
+	for x: RefCounted in R.gobs + R.units:
+		if x != o and x != a:
+			x.dead = true
+			x.hp = 0.0
+	g.fights.RaidOrders.raid_select(a)
+	var stood := 0
+	var tried := 0
+	for i in n * 4:
+		if tried == n:
+			break
+		var at := by_a_wall(R)
+		var from := Vector2.INF
+		for t in 2000:
+			var p := at + Vector2.from_angle(dice.randf() * TAU) * dice.randf_range(12, 30)
+			if Walk.d_walk(p.x, p.y, true) and not Walk.d_clear({x = p.x, y = p.y}, {x = at.x, y = at.y}):
+				from = p
+				break
+		if from == Vector2.INF:
+			continue
+		tried += 1
+		o.max = 99999.0
+		o.hp = o.max
+		o.atk = 1.0
+		o.aggro = true
+		o.windup = null
+		put(o, at)
+		put(a, from)
+		a.order = null
+		a.hp = a.max
+		var left: float = o.hp + a.hp
+		await game(8)
+		if o.hp + a.hp == left:
+			stood += 1
+			print("      still: %s at %s, the archer at %s" % [what, at.round(), from.round()])
+	ok("%s, the corner of a house between: the fight goes on (%d of %d stood still)" % [what, stood, tried], stood == 0 and tried > 0)

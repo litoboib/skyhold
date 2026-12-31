@@ -13,6 +13,7 @@ const MAIN := "res://scenes/main.tscn"
 const NOTE := "user://start.json"
 const ERRORS := "user://errors.txt"  # those of this visit, for the next: closing the game must not lose them
 const LOG := "user://logs/godot.log"
+const SHADERS := "user://shader_cache"  # what Godot makes ready for the phone's graphics once, and keeps for the next start
 const PICTURES := 8  # drawn with the game there, before this page goes
 const MOST := 12  # different errors told in full
 # What a phone's graphics can do, by the numbers OpenGL gives them.
@@ -58,6 +59,11 @@ static var took := ""  # how long this start took, for the settings page and the
 var steps: Array[String] = []
 var _laps := []  # each step's seconds
 var _since := 0  # when the step that runs now began, in ms
+var _longest := 0.0  # the longest any picture took so far, in seconds, and during which step
+var _longest_in := 0
+var _last_drawn := 0
+var _had := _kept(SHADERS)  # as this start began: 0 each time would mean that the phone keeps none
+var _waited := 0  # so long, in ms, the page of a game that closed by itself waited for a tap: no part of the start
 var game: Node  # the game's own, once it is there
 var facts := ""
 var _page := ColorRect.new()
@@ -109,7 +115,10 @@ func _ready() -> void:
 	if last:
 		steps = ["LAST TIME the game closed by itself at: " + last, "Please take a photo of this page, then tap Try again."]
 		_open("Try again")
+		_waited = Time.get_ticks_msec()
 		await _go.pressed
+		_waited = Time.get_ticks_msec() - _waited
+		_since = _waited
 		steps = []
 	await _begin()
 
@@ -185,9 +194,10 @@ func _step(what: String) -> void:
 	print("SKYHOLD start: ", steps[-1])
 	_write(what)
 	_show()
+	# (These pictures count too: the first of the town takes a phone long.)
+	_since = Time.get_ticks_msec()
 	for i in 3:
 		await get_tree().process_frame
-	_since = Time.get_ticks_msec()
 
 
 # The step that runs now is over: how long it took is told with it. (The first is the phone's and Godot's own start.)
@@ -197,7 +207,22 @@ func _done() -> void:
 	if steps:
 		steps[-1] += " done, %.1f s" % s
 	_laps.append(s)
-	took = "%.1f s (%s)" % [now / 1000.0, " + ".join(_laps.map(func(x: float) -> String: return "%.1f" % x))]
+	# (How many shaders of the battles were still to be made ready as the game opened: -1 before the town knows.)
+	var left := -1 if Beforehand._left == [null] else Beforehand._left.size()
+	took = "%.1f s (%s; longest stop %.1f, in part %d; shaders kept %d, now %d, %d left to make)" % [
+		(now - _waited) / 1000.0, " + ".join(_laps.map(func(x: float) -> String: return "%.1f" % x)), _longest, _longest_in,
+		_had, _kept(SHADERS), left
+	]
+
+
+# How many files lie in a folder and the folders in it.
+static func _kept(folder: String) -> int:
+	if not DirAccess.dir_exists_absolute(folder):
+		return 0
+	var n := DirAccess.get_files_at(folder).size()
+	for inner in DirAccess.get_directories_at(folder):
+		n += _kept(folder.path_join(inner))
+	return n
 
 
 func _begin() -> void:
@@ -213,12 +238,16 @@ func _begin() -> void:
 	if not play or not "streets" in play:
 		return _stuck("the game did not start")
 	await _step("Building the town")
+	while not play.has_node("Streets"):
+		await get_tree().process_frame
+	await _step("Drawing the town for the first time")
 	while not play.streets:
 		await get_tree().process_frame
 	await _step("Drawing the first pictures")
 	for i in PICTURES:
 		await get_tree().process_frame
 	_done()
+	print("SKYHOLD start: opened in ", took)
 	_went = true
 	_note_place()
 	var speed := Speed.new(play)
@@ -327,6 +356,12 @@ func _note_place() -> void:
 
 func _process(_dt: float) -> void:
 	if not _went:
+		var now := Time.get_ticks_msec()
+		var stop := (now - _last_drawn) / 1000.0
+		if _last_drawn and stop > _longest and not _go.visible:
+			_longest = stop
+			_longest_in = _laps.size() + 1
+		_last_drawn = now
 		if ear and ear.all().size() != _seen:
 			_show()
 		return

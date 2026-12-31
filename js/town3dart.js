@@ -2,6 +2,7 @@
 // and champions' own models from assets/packs/ (js/town3d.js asks for it as the renderer is made).
 import { addForearms } from './forearms.js';
 import { allC, have } from './core.js';
+import { ctx2d } from './dom.js';
 import { rigOf, t3RigClips } from './town3drig.js';
 import { SQV } from './square3d.js';
 import { takeFile } from './square3dbuild.js';
@@ -10,6 +11,53 @@ import { squeeze } from './squeeze3d.js';
 import { GEAR3D, packOf } from './gearmodels.js';
 import { MONSTERS_CARRY } from './ownarms.js';
 import { T3 } from './town3d.js';
+
+// What people hold from the kit shares one picture, so that each piece is one thing to draw (its
+// shadow one more), and a sword and a shield can be one together (d3Suit in js/delve3dpaint.js): the
+// pictures of their parts lie in it one under another. (Only for parts whose picture does not repeat
+// across them; a few rows more keep neighbours from showing through.)
+const HELD = ['p:Sword_Bronze', 'p:Axe_Bronze', 'p:Shield_Wooden'],
+  ROWS = 4;
+function heldAsOne(/** @type {Record<string, { geo: any, mat: any }[]>} */ kit) {
+  const parts = HELD.flatMap(n => kit[n]),
+    /** @type {Map<any, { top: number, end: number, y: number }>} */
+    used = new Map();
+  for (const { geo, mat } of parts) {
+    const { height } = mat.map.image,
+      v = Array.from(geo.attributes.uv.array).filter((_, i) => i % 2),
+      top = Math.max(0, Math.floor(Math.min(...v) * height) - ROWS),
+      end = Math.min(height, Math.ceil(Math.max(...v) * height) + ROWS),
+      u = used.get(mat) || { top, end, y: 0 };
+    used.set(mat, { top: Math.min(u.top, top), end: Math.max(u.end, end), y: 0 });
+  }
+  let rows = 0;
+  for (const u of used.values()) {
+    u.y = rows;
+    rows += u.end - u.top;
+  }
+  const cv = document.createElement('canvas');
+  cv.width = Math.max(...parts.map(p => p.mat.map.image.width));
+  cv.height = rows;
+  const x = ctx2d(cv);
+  for (const [{ map }, { top, end, y }] of used)
+    x.drawImage(map.image, 0, top, map.image.width, end - top, 0, y, cv.width, end - top);
+  const mat = parts[0].mat.clone();
+  mat.name = 'Held';
+  mat.map = new THREE.CanvasTexture(cv);
+  mat.map.flipY = false;
+  mat.map.colorSpace = THREE.SRGBColorSpace;
+  for (const n of HELD) {
+    const geos = kit[n].map(({ geo, mat: { map }, mat: was }) => {
+      const uv = geo.attributes.uv,
+        u = used.get(was);
+      have(u);
+      for (let k = 0; k < uv.count; k++)
+        uv.setY(k, (uv.getY(k) * map.image.height - u.top + u.y) / rows);
+      return geo;
+    });
+    kit[n] = [{ geo: geos.length > 1 ? THREE.mergeGeometries(geos) : geos[0], mat }];
+  }
+}
 
 // Where each model in js/packs.js is downloaded from: the installable app lists its copies
 // (window.SKYHOLD_PACKS, written by scripts/build.js); the game run from source (npm start)
@@ -240,7 +288,8 @@ export function t3LoadAll() {
       ),
     );
   }
-  return Promise.all([...kit, ...chars, ...rigs, ...packs]);
+  const held = Promise.all(kit).then(() => heldAsOne(view.kit));
+  return Promise.all([held, ...chars, ...rigs, ...packs]);
 }
 // One group of an indexed geometry as a geometry of its own.
 function t3Sub(geo, start, count) {

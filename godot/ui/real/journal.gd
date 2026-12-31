@@ -126,7 +126,7 @@ static func heroes(people: Array, j: Dictionary) -> Array:
 				h = x
 				break
 		var where := t("journal.defense") if f.get("town") else t("journal.level", {n = f.get("L")})
-		var lines := ["%s · %s · %s" % [f.r, where, wins(h.get("wins", "—"))], ("%s %s" % [h.get("weapon", ""), h.get("deed", "")]).strip_edges()]
+		var lines := ["%s · %s · %s" % [D.ROLE.tank if f.r == "Tank" else f.r, where, wins(h.get("wins", "—"))], ("%s %s" % [h.get("weapon", ""), h.get("deed", "")]).strip_edges()]
 		if h.get("held"):
 			lines.append(t("journal.held"))
 		out.append(card("✦ " + f.n, lines, [] if h.get("held") else [press(t("journal.funeral"), "honor", f.n)]))

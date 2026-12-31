@@ -45,6 +45,42 @@ module.exports = {
     eq(r.through, 0);
     ok(r.walked > 20 && r.hits > 0, JSON.stringify(r));
   }),
+  'a boss with the corner of a house between them walks round it, and the fight goes on': town(
+    async game => {
+      const r = await game.evaluate(() => {
+        // Spots on two sides of a corner, near enough to strike, with no clear way between.
+        const spots = [];
+        for (const h of R.map.houses)
+          for (const a of [-1, 1])
+            for (const b of [-1, 1]) {
+              const x = h.x + (a * h.w) / 2,
+                y = h.y + (b * h.h) / 2;
+              for (const i of [4, 8, 12])
+                for (const j of [4, 8, 12]) {
+                  const p = { x: x + a * i, y: y - b * j },
+                    q = { x: x - a * j, y: y + b * i };
+                  if (dWalk(p.x, p.y, true) && dWalk(q.x, q.y, true) && !dClear(p, q))
+                    spots.push([p, q]);
+                }
+            }
+        const still = [];
+        for (const [p, q] of spots.slice(0, 12)) {
+          R.gobs = [];
+          put(H, p, 900);
+          put(T, p, 900);
+          put(A, p);
+          R.lead = A;
+          A.spd = 0;
+          const g = foe(q.x, q.y, { boss: true, atk: 20, cd: 0, mcd: 1, spd: 60, tgt: A });
+          g.threat = new Map([[A, 99]]);
+          run(8, () => put(A, p));
+          if (!dClear(g, A)) still.push([p, q]);
+        }
+        return [spots.length > 0, still.length];
+      });
+      eq(r, [true, 0]);
+    },
+  ),
   'no champion’s shot or spell goes through a house by itself or by a tap': town(async game => {
     const r = await game.evaluate(() => {
       const out = {};
