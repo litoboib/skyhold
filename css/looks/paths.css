@@ -12,7 +12,10 @@
   border: 0;
   background: var(--slab);
   color: var(--slab-ink);
-  font: calc(13.5px * var(--ts, 1)) / 1.35 system-ui;
+  font:
+    calc(13.5px * var(--ts, 1)) / 1.35 'Nunito Sans',
+    system-ui,
+    sans-serif;
 }
 #pathdlg[open] {
   display: grid;
@@ -29,7 +32,10 @@
   background: var(--btn);
   box-shadow: var(--btn-in);
   color: var(--btn-ink);
-  font: 600 calc(13.5px * var(--ts, 1)) / 1.2 system-ui;
+  font:
+    600 calc(13.5px * var(--ts, 1)) / 1.2 'Nunito Sans',
+    system-ui,
+    sans-serif;
   cursor: pointer;
 }
 #pathdlg button.cta {
@@ -65,7 +71,10 @@
 #pathdlg header small {
   display: block;
   color: var(--slab-mute);
-  font: 600 calc(11.5px * var(--ts, 1)) / 1.2 system-ui;
+  font:
+    600 calc(11.5px * var(--ts, 1)) / 1.2 'Nunito Sans',
+    system-ui,
+    sans-serif;
 }
 #pathdlg nav {
   display: flex;
@@ -152,10 +161,14 @@
   width: 40px;
   height: 40px;
 }
+/* (The game's own letters, the same width on every phone; a long word breaks rather than leave its card.) */
 .pgrid b {
+  max-width: 100%;
   font-size: calc(10.5px * var(--ts, 1));
   letter-spacing: -0.03em;
   line-height: 1.1;
+  text-align: center;
+  overflow-wrap: anywhere;
 }
 .pgrid small {
   color: #ffb27a;
@@ -173,7 +186,10 @@
   border: 1px solid var(--trim);
   background: #14110a;
   color: var(--num);
-  font: 700 11px/1.2 system-ui;
+  font:
+    700 11px/1.2 'Nunito Sans',
+    system-ui,
+    sans-serif;
   text-align: center;
 }
 .pskill {
@@ -234,7 +250,10 @@
   left: 0;
   background: #0b2c2de6;
   color: #a9fff8;
-  font: 700 11px/1.35 system-ui;
+  font:
+    700 11px/1.35 'Nunito Sans',
+    system-ui,
+    sans-serif;
 }
 #pathdlg .pplaces button:disabled {
   opacity: 0.55;
