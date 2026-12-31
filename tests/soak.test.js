@@ -1,7 +1,8 @@
 // The long play test: the game plays itself for days of game time (seeded, so a failure repeats)
 // and checks after every step that nothing impossible has happened. In the normal test run it
 // plays a few days; `npm run soak` plays many more (SOAK_DAYS=300 npm run soak for longer, and
-// SOAK_MODE=normal for a town where the fallen come back, and
+// SOAK_MODE=normal for a town where the fallen come back (or hardcore: with a mode named, somebody is
+// struck down every third day and the whole party every tenth), and
 // SOAK_SEED=anything for a different game; a failure names the day, and the same seed repeats it).
 // Each day: the town is given some money (half of it fills the portal, which summons by itself
 // while the inn has a bed), then build or upgrade, promote, fight dungeon level 1 (only
@@ -82,7 +83,7 @@ const broken = () => {
 };
 
 // One day of play, inside the page. Returns a line for the log.
-const playDay = () => {
+const playDay = (/** @type {number} */ falls) => {
   const did = [];
   // Fight to the end any battle in progress, and the town's defense when a break comes.
   const finishBattle = () => {
@@ -161,7 +162,10 @@ const playDay = () => {
     // Only level 1 (the owner's choice for now), through the same entry check as the portal.
     fight(1);
     if (!R || R.LS !== 1) throw new Error('could not enter level 1');
+    // (The party is good enough that hardly anyone falls by themselves: struck down for the test.)
+    const down = R.units.slice(0, falls).map(u => (raidHurtUnit(u, 1e6, null, 'slam'), u.name));
     did.push(finishBattle());
+    if (down.length) did.push('fell: ' + down.join(' and '));
   }
   UI.msel = null;
   UI.bk = null;
@@ -206,7 +210,9 @@ module.exports = {
       let came = 0;
       asked = 0;
       for (let day = 1; day <= DAYS; day++) {
-        const did = await page.evaluate(playDay);
+        // (With a mode named: one falls every third day, and everyone every tenth.)
+        const falls = !process.env.SOAK_MODE ? 0 : day % 10 === 0 ? 9 : day % 3 === 0 ? 1 : 0,
+          did = await page.evaluate(playDay, falls);
         if (did.includes('came through the portal')) came++;
         let bad = await page.evaluate(broken);
         ok(!bad.length, `day ${day} after "${did}": ${bad.join('; ')}`);
