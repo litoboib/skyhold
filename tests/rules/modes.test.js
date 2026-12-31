@@ -225,9 +225,15 @@ Object.assign(module.exports, {
         portalHour();
         checkBreak();
         S.breakQ = 1;
+        S.pop = 40;
+        S.plots[0] = { k: 'farm', l: 1, hp: 1 };
+        const whole = S.lodge.hp + S.plots[0].hp;
         maybeDefend();
+        const taken = [S.pop < 40, S.pop > 0, S.lodge.hp + S.plots[0].hp < whole];
         return {
           won,
+          taken,
+          lost: townLost(),
           hurt: allC().filter(isHurt).length,
           all: allC().length,
           party: S.champs.length,
@@ -240,7 +246,12 @@ Object.assign(module.exports, {
       eq([!!r.won, r.hurt, r.all, r.party], [false, 3, 3, 0], 'all in bed');
       eq(r.held, 0, 'the portal does not hurry');
       eq(r.defence, [0, false, true], 'a break comes as always, and finds nobody');
-      eq([r.empty, r.enter], [false, false], 'the town is not empty, and nobody can go out');
+      eq(r.taken, [true, true, true], 'it takes residents and damages buildings');
+      eq(
+        [r.empty, r.lost, r.enter],
+        [false, false, false],
+        'the town is not empty, and nobody can go out',
+      );
     }),
 
   'in bed nobody can call on them; after three days they are well, and back at their work': () =>
