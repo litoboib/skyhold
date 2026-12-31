@@ -19,7 +19,7 @@ LOOK = {
                     marks=[('C20', 'hayricks'), ('F12', 'cart')]),
     'briarhook': dict(title='Briarhook Wood: the Briar Walk', ground=(104, 96, 60), shut=(48, 62, 40),
                       notes={'C21': ('Mother Bramble', 'r'), 'F27': ('f: the thorn arch', 'l'), 'J26': ('e: the warning line', 'r')},
-                      marks=[('B21', 'oak'), ('F26', 'arch')]),
+                      marks=[('B21', 'oak')], arch=('H27', 'H28')),
 }
 for name, d in data.items():
     L, S, look = d['layout'], d['step1'], LOOK[name]
@@ -54,6 +54,9 @@ for name, d in data.items():
         c = at(sq(f[1])); g.rectangle([c[0] - .22 * u, c[1] - .22 * u, c[0] + .22 * u, c[1] + .22 * u], fill=(96, 214, 208), outline=(40, 28, 20), width=2 * SS)
     for k, words in look['marks']:
         c = at(sq(k)); g.text(c, words, font=F, fill=(255, 255, 255), anchor='mm', stroke_width=2 * SS, stroke_fill=(30, 30, 30))
+    if look.get('arch'):  # (it spans the walk's mouth, from closed ground to closed ground)
+        a, b = at(sq(look['arch'][0])), at(sq(look['arch'][1])); g.line([(a[0], a[1] - .6 * u), (b[0], b[1] + .6 * u)], fill=(60, 30, 20), width=6 * SS)
+        g.text((a[0], a[1] - .75 * u), 'arch', font=F, fill=(255, 255, 255), anchor='mb', stroke_width=2 * SS, stroke_fill=(30, 30, 30))
     if name == 'briarhook':
         a, b = at(sq('I26')), at(sq('K26')); g.line([(a[0] - .4 * u, a[1]), (b[0] + .4 * u, b[1])], fill=(255, 244, 214), width=3 * SS)
     for k, (words, side) in look['notes'].items():

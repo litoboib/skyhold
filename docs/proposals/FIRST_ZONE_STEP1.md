@@ -40,13 +40,13 @@ stands on open ground that can be reached. The pictures are drawn from it by `st
 
 **Ground changes:** the thicket south-west of the road is opened along the walk (the paler squares).
 
-| What                    | Where                                     | Notes                                                                                                                                                 |
-| ----------------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The path                | `I28 G27 F26 E25 D24 D22 D21 E19 F18 G17` | Leaves the road at I28, one square past the circle and before the guards. Joins the west trail at G17, before its band (F14). 1,454 steps.            |
-| Its width               | 120                                       | The opened ground is two to four squares wide; the path keeps 70 steps clear on every side.                                                           |
-| **f.** The thorn arch   | over the path at F26                      | Goblins at F27 and E26 and a goblin archer at D25, hidden until the snare springs. A kobold's snare already holds a champion: the same hold would do. |
-| **Mother Bramble**      | goblin shaman, C21                        | In front of the hollow oak, which stands on closed ground at B21. Her two guards: goblins at C20 and C22.                                             |
-| **e.** The warning line | across the road at I26 to K26             | South of the guards (rows 22 and 23). The walk's mouth (H27, H28) is south of the line, so the walk goes round it.                                    |
+| What                    | Where                                     | Notes                                                                                                                                                                                                                                |
+| ----------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| The path                | `I28 G27 F26 E25 D24 D22 D21 E19 F18 G17` | Leaves the road at I28, one square past the circle and before the guards. Joins the west trail at G17, before its band (F14). 1,454 steps.                                                                                           |
+| Its width               | 120                                       | The opened ground is two to four squares wide; the path keeps 70 steps clear on every side.                                                                                                                                          |
+| **f.** The thorn arch   | across the walk's mouth, H27 and H28      | Its feet stand on closed ground (H26 and H29), so nothing solid is in the way. Goblins at G26 and F27 and a goblin archer at E25, hidden until the snare springs. A kobold's snare already holds a champion: the same hold would do. |
+| **Mother Bramble**      | goblin shaman, C21                        | In front of the hollow oak, which stands on closed ground at B21. Her two guards: goblins at C20 and C22.                                                                                                                            |
+| **e.** The warning line | across the road at I26 to K26             | South of the guards (rows 22 and 23). The walk's mouth (H27, H28) is south of the line, so the walk goes round it.                                                                                                                   |
 
 **Thicket to take out:** `A26-H30`, `A21-G25`, `A20-H20`, `A19-G19`, `A18-F18`.
 
@@ -59,15 +59,15 @@ E22, C21 to F21, C20 to F20, D19 E19 F19, E18 F18.
 - **What it passes by:** the four guards (rows 22 and 23). A whole column of thicket stays between
   the walk and their clearing everywhere, so they neither see nor hear it.
 - **Six new monsters** in two groups, against the four guards passed by. If the walk should be no
-  harder than the road, leave out the archer at D25.
+  harder than the road, leave out the archer at E25.
 - **The den track** can still be reached from the walk: back along the west trail to the fork.
 
 ## What stands there until the models are made
 
 - **The hollow oak (B21):** the largest tree the Wood has, twice its usual height, until the owner's
   model comes. It stands on closed ground, so nothing about walking depends on it.
-- **The thorn arch (F26):** thorn bushes and brambles on both sides of the path with a fallen log
-  between them, until the owner's model comes.
+- **The thorn arch (the mouth, H27 and H28):** tall thorn bushes and brambles on the closed ground at
+  both sides of the mouth, until the owner's model comes. The model would span 200 steps (5 metres).
 - Everything else is in the game: hayricks, scarecrow, harvest cart, lookout post, warning line, sacks
   and baskets.
 

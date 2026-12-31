@@ -38,9 +38,9 @@ export const STEP1 = {
     add: [],
     groups: [
       [
+        ['goblin', 'G26', 'hide:trees'],
         ['goblin', 'F27', 'hide:trees'],
-        ['goblin', 'E26', 'hide:trees'],
-        ['goblin_archer', 'D25', 'hide:trees'],
+        ['goblin_archer', 'E25', 'hide:trees'],
       ],
       [
         ['goblin_shaman', 'C21', 'named:bramble'],
