@@ -46,7 +46,7 @@ func into_battle(off: Variant = null) -> RefCounted:
 
 func near(u: RefCounted) -> RefCounted:
 	var R: RefCounted = g.F.R
-	var foe: RefCounted = R.gobs.filter(func(o: RefCounted) -> bool: return o.k == "goblin")[0]
+	var foe: RefCounted = R.gobs.filter(func(o: RefCounted) -> bool: return o.k == "goblin" and not o.dead)[0]
 	for o: RefCounted in R.gobs + R.units:
 		if o != foe and o != u:
 			o.dead = true
