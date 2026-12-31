@@ -59,13 +59,25 @@ export function sideStart() {
   if (z.line) for (const g of band(z.line.readies)) g.unready = true;
 }
 
+// A fight has begun that the party walked into: the march stops, as for any ambush (js/delve.js), and this is said
+// in place of that word.
+function ambushed(text) {
+  if (R.dest && !R.auto) {
+    R.dest = null;
+    R.lead.home = null;
+  }
+  R.fightWas = true;
+  raidToast(text);
+}
+
 /** Once in every step of a road area: the events that are no monster's own turn. */
 export function sideStep() {
   const z = R.map.zone,
     s = R.side;
   if (!z || !s) return;
   const alive = raidAlive();
-  for (const g of R.gobs) if (g.role === 'scarecrow' && !g.sprung && !g.dead) scarecrow(g, alive);
+  for (const g of R.gobs)
+    if (g.role === 'scarecrow' && !g.sprung && !g.dead && R.t >= g.spawnAt) scarecrow(g, alive);
   const within = (u, q) => u.x >= q.x0 && u.x < q.x1 && u.y >= q.y0 && u.y < q.y1;
   if (z.line && !s.line) {
     if (alive.some(u => z.line.zones.some(q => within(u, q)))) {
@@ -83,7 +95,7 @@ export function sideStep() {
       const drops = R.gobs.filter(g => g.camp === z.arch.drops && g.role === 'drop' && !g.dead);
       for (const g of drops) g.spawnAt = R.t;
       if (drops[0]) raidWake(drops[0]);
-      raidToast(t('field.road.arch'));
+      ambushed(t('field.road.arch'));
     }
   }
 }
@@ -99,7 +111,7 @@ function scarecrow(g, alive) {
   if (spotted) return;
   raidHurtUnit(u, monsterBlow(g, ROAD_SIDE.scarecrow.blow), g);
   g.cd = g.mcd || R.mcd;
-  raidToast(t('field.road.scarecrow'));
+  ambushed(t('field.road.scarecrow'));
   if (!R.auto) emit('sound', 'warn');
 }
 
