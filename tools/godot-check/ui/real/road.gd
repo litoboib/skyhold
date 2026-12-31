@@ -9,7 +9,7 @@ const Roads := preload("res://ui/real/roads.gd")
 
 
 func play() -> void:
-	for k: String in str(asked.get("only", "off,setting,home,closed,held,on,lost")).split(","):
+	for k: String in str(asked.get("only", "off,setting,home,spoken,closed,held,on,lost")).split(","):
 		Road.on = k != "off"
 		await fresh()
 		await call(k)
@@ -196,6 +196,36 @@ func home() -> void:
 	await rest(0.3)
 	ok("the battle's own map opens", g.fights.map_open)
 	await shot("the battle's map")
+
+
+# What the side paths say (rules/battle/roadside.gd), at the usual and the largest text: each line is on the screen, whole,
+# and over no button: not a skill's, not the map's, not a way's.
+func spoken() -> void:
+	await set_out()
+	var R: RefCounted = g.F.R
+	var page: Control = g.stage.page
+	var who := T.t("field.road.named.sackfingers")
+	var lines := ["scarecrow", "flees", "fled", "horn", "line", "arch"].map(func(k: String) -> String: return T.t("field.road." + k, {name = who}))
+	lines.append_array([T.t("raid.teach.lookout"), T.t("raid.teach.lookoutKill")])
+	for ts: float in [1.0, 1.3]:
+		g.stage.set_text_size(ts)
+		var wrong := []
+		var seen := 0
+		for line: String in lines:
+			R.msg = line
+			R.msgT = 3.0
+			await rest(0.15)
+			var box: Rect2 = page.news.get_global_rect()
+			var l: Label = page.news.get_child(0)
+			var taps: Array = page.wheel.find_children("*", "Control", true, false) + page.ways.get_children() + [page.map_button]
+			taps = taps.filter(func(c: Control) -> bool: return c.is_visible_in_tree() and (c is BaseButton or c.get_script() == page.wheel.Circle))
+			seen = maxi(seen, taps.size())
+			var under: Array = taps.filter(func(c: Control) -> bool: return c.get_global_rect().intersects(box))
+			if not page.news.visible or l.text != line or not root.get_visible_rect().encloses(box) or l.get_line_count() > l.get_visible_line_count() or under:
+				wrong.append("%s %s %d/%d over %d" % [line.left(24), box, l.get_visible_line_count(), l.get_line_count(), under.size()])
+		ok("the side paths' %d lines are read whole and over none of %d buttons, text at %s %s" % [lines.size(), seen, ts, wrong], wrong.is_empty() and seen > 3)
+	g.stage.set_text_size(1.0)
+	await shot("a side path's line")
 
 
 # Closed in the middle of a fight, and opened again.
