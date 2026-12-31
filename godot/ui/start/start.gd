@@ -58,6 +58,9 @@ static var took := ""  # how long this start took, for the settings page and the
 var steps: Array[String] = []
 var _laps := []  # each step's seconds
 var _since := 0  # when the step that runs now began, in ms
+var _longest := 0.0  # the longest any picture took so far, in seconds, and during which step
+var _longest_in := 0
+var _last_drawn := 0
 var _waited := 0  # so long, in ms, the page of a game that closed by itself waited for a tap: no part of the start
 var game: Node  # the game's own, once it is there
 var facts := ""
@@ -202,7 +205,9 @@ func _done() -> void:
 	if steps:
 		steps[-1] += " done, %.1f s" % s
 	_laps.append(s)
-	took = "%.1f s (%s)" % [(now - _waited) / 1000.0, " + ".join(_laps.map(func(x: float) -> String: return "%.1f" % x))]
+	took = "%.1f s (%s; longest stop %.1f, in part %d)" % [
+		(now - _waited) / 1000.0, " + ".join(_laps.map(func(x: float) -> String: return "%.1f" % x)), _longest, _longest_in
+	]
 
 
 func _begin() -> void:
@@ -218,6 +223,9 @@ func _begin() -> void:
 	if not play or not "streets" in play:
 		return _stuck("the game did not start")
 	await _step("Building the town")
+	while not play.has_node("Streets"):
+		await get_tree().process_frame
+	await _step("Drawing the town for the first time")
 	while not play.streets:
 		await get_tree().process_frame
 	await _step("Drawing the first pictures")
@@ -332,6 +340,12 @@ func _note_place() -> void:
 
 func _process(_dt: float) -> void:
 	if not _went:
+		var now := Time.get_ticks_msec()
+		var stop := (now - _last_drawn) / 1000.0
+		if _last_drawn and stop > _longest and not _go.visible:
+			_longest = stop
+			_longest_in = _laps.size() + 1
+		_last_drawn = now
 		if ear and ear.all().size() != _seen:
 			_show()
 		return
