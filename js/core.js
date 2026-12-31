@@ -1,6 +1,7 @@
 import { emit } from './hooks.js';
 import { validIsland } from './savecheck.js';
 import { keepDead, mendTrip, oneSkill, tripFits } from './mistpack.js';
+import { handShields } from './oldtanks.js';
 import { relearn } from './relearn.js';
 import { flag, newNumber, store } from './platform.js';
 // The game's core, part of its rules (see docs/PORTING.md): the dice, the save and loading it,
@@ -108,7 +109,7 @@ export function fresh() {
 // Every save carries the version of its layout (S.v). When a change to the game needs old saves
 // changed too, add a step to SAVE_STEPS: step i upgrades a save from version i to i + 1, and
 // loading runs every step a save has not had yet, in order. Steps only reshape data so the game
-// can read it; they never give anything (and take only what the owner decided: 5 → 6).
+// can read it; they never give anything but what the owner decided (11 → 12), nor take (5 → 6).
 const SAVE_STEPS = [
   // 0 → 1: saves from before versions. The checks in main.js bring them up to date.
   s => s,
@@ -190,6 +191,9 @@ const SAVE_STEPS = [
   // has no finds and goes to the far edge, as it did. The new version is there so that an older
   // copy of the game, which would not know the question or the strongboxes, leaves the town alone.
   s => s,
+  // 11 → 12: Shield Bash needs a shield, and tanks start with one. Those from before are handed the
+  // plainest, once: the owner decided it (31 December 2026), though else no step gives anything.
+  s => handShields(s),
 ];
 export const SAVE_V = SAVE_STEPS.length;
 // Set when the save cannot be used as it is: 'newer' (made by a newer version of the game, so

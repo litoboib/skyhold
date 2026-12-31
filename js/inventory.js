@@ -207,7 +207,8 @@ function starterWeapon(c) {
   if (c.eq.main || c.inv.some(it => it && !isCon(it) && isWeapon(it.k))) return;
   const { start, startOff } = wieldOf(c);
   c.eq.main = worn(c, start) || c.eq.main;
-  // (The newly summoned only, who have no clothes yet: a town kept from before is not made easier.)
+  // (The newly summoned only, who have no clothes yet: tanks of a kept town were handed theirs, once,
+  // by js/oldtanks.js.)
   if (startOff && !c.sc && !c.eq.off) c.eq.off = worn(c, startOff);
 }
 /** @param {Champion} c @param {string} w an item type (BASES) or a gear kind */

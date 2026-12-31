@@ -104,6 +104,7 @@ import * as m_raidhits from './raidhits.js';
 import * as m_dash from './dash.js';
 import * as m_raidskills from './raidskills.js';
 import * as m_raidheals from './raidheals.js';
+import * as m_oldtanks from './oldtanks.js';
 import * as m_relearn from './relearn.js';
 import * as m_classskillart from './classskillart.js';
 import * as m_classskillskit from './classskillskit.js';
@@ -418,6 +419,7 @@ for (const m of [
   m_dash,
   m_raidskills,
   m_raidheals,
+  m_oldtanks,
   m_relearn,
   m_classskillart,
   m_classskillskit,

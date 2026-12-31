@@ -1,7 +1,8 @@
 // Upgrading an older save (SAVE_STEPS in js/core.js) must never make the game easier (the owner's
-// rule). For a town of every older version: whatever its steps change is written down here, and all
-// the rest must come out just as it was, so a step that gives anything at all is caught. What 5 → 6
-// does to the money is in upgrade.test.js, real saves on the page in tests/saves.test.js.
+// rule; the one gift, 11 → 12, was the owner's word). For a town of every older version: whatever its
+// steps change is written down here, and all the rest must come out just as it was, so a step that
+// gives anything else is caught. What 5 → 6 does to the money is in upgrade.test.js, real saves on the
+// page in tests/saves.test.js.
 const fs = require('fs'),
   path = require('path');
 const { withGame, eq, ok } = require('./lib');
@@ -103,14 +104,61 @@ function want(s, now) {
         delete c.skill;
       }
   if (v < 10) for (const c of people(w)) if (c.role === 'tank') c.tskills ||= [];
+  // (The one gift there is, by the owner's word: a shield for a tank who has none.)
+  if (v < 12)
+    for (const c of people(w))
+      if (c.role === 'tank' && c.eq.off?.k !== 'shield') c.eq.off = { ...SHIELD };
   // (A number of their own, for whoever had none.)
   w.id ??= now.id;
   people(w).forEach((c, i) => (c.id ??= people(now)[i]?.id));
   return w;
 }
-const VERSIONS = 11; // the versions there are steps from: a new step needs its line above
+const SHIELD = { k: 'shield', p: 2, n: 'Worn Buckler', b: 'buckler' };
+const VERSIONS = 12; // the versions there are steps from: a new step needs its line above
 
 module.exports = {
+  'a tank of a kept town is handed one plain shield, once: on the arm, in the bag or in the store; nobody else is':
+    () =>
+      withGame(async game => {
+        const r = await game.evaluate(() => {
+          const sword = { k: 'weapon1h', p: 9, n: 'S', b: 'sword' },
+            maul = { k: 'weapon2h', p: 9, n: 'M', b: 'warhammer' },
+            tower = { k: 'shield', p: 7, n: 'T', b: 'tower_shield' },
+            none = Array(10).fill(null),
+            who = (role, eq, inv = none) => ({ role, eq, inv: [...inv] }),
+            s = {
+              champs: [
+                who('tank', { main: sword }),
+                who('tank', { main: maul }),
+                who('healer', {}),
+              ],
+              bench: [
+                who('tank', { main: maul }, Array(10).fill(sword)),
+                who('tank', { main: sword, off: tower }),
+                who('tank', { main: maul }, [null, tower, ...none.slice(2)]),
+                who('tank', {}),
+              ],
+            },
+            show = () => ({
+              off: s.champs.concat(s.bench).map(c => c.eq.off?.b),
+              bag: s.champs.concat(s.bench).map(c => c.inv.filter(it => it?.k === 'shield').length),
+              stash: (s.stash || []).map(it => [it.b, it.p, it.g]),
+            });
+          handShields(s);
+          const out = show();
+          // (Loading runs a step once. Even so, whoever has one now gets no second.)
+          s.bench.splice(0, 1);
+          handShields(s);
+          return { out, again: [show().off.filter(Boolean).length, show().bag, s.stash.length] };
+        });
+        eq(r.out, {
+          off: ['buckler', undefined, undefined, undefined, 'tower_shield', undefined, 'buckler'],
+          bag: [0, 1, 0, 0, 0, 1, 0],
+          stash: [['buckler', 2, undefined]],
+        });
+        eq(r.again, [3, [0, 1, 0, 0, 1, 0], 1], 'no second one');
+      }),
+
   'from every older version a town keeps just what it had: no step gives, heals, forgives or raises':
     () =>
       withGame(async game => {
@@ -199,7 +247,12 @@ module.exports = {
             ...{ skills: count(c).reduce((a, n) => a + n, 0) + (c.skill ? 1 : 0), idle: c.idle },
           }),
           all = s => Object.fromEntries(people(s).map(c => [c.name, about(c)]));
-        eq(differ(all(old), all(now)), [], f + ': the champions');
+        // (But for the one gift, by the owner's word: 11 → 12. In these saves every such arm is free.)
+        const was = all(old);
+        if (old.v === undefined || old.v < 12)
+          for (const c of people(old).filter(c => c.role === 'tank' && c.eq?.off?.k !== 'shield'))
+            was[c.name].eq = { ...c.eq, off: { ...SHIELD } };
+        eq(differ(was, all(now)), [], f + ': the champions');
         const rest = s => {
           const { potion, tonic, ...res } = { ...s.res, gold: null },
             held = k => (s.stash || []).filter(it => it.k === k).reduce((a, it) => a + it.q, 0);

@@ -58,6 +58,9 @@ function meant(s, now, classSkills) {
     }
     // Tanks of before have learned nothing more.
     if (s.v < 10 && c.role === 'tank') c.tskills = [];
+    // Each has a shield, as the newly summoned do (the owner's word, 31 December 2026).
+    if (s.v < 12 && c.role === 'tank' && c.eq.off?.k !== 'shield')
+      c.eq.off = { k: 'shield', p: 2, n: 'Worn Buckler', b: 'buckler' };
   }
   const said = (now.relearned || []).map(r => [r.n, r.was, r.now].join());
   eq(said.sort(), told.sort(), 'the player is told of every skill that changed');
