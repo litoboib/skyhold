@@ -169,7 +169,7 @@ module.exports = {
         }
         await bag(page);
         await page.evaluate(() => {
-          allC()[0].eq.main = piece('goblin_sword');
+          Object.assign(allC()[0].eq, { main: piece('goblin_sword'), off: null });
           draw();
         });
         const seen = () =>

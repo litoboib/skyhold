@@ -20,6 +20,7 @@ function start() {
   S.heroAsked = true;
   while (S.champs.length < 3) summon();
   S.champs[0].role = 'tank';
+  S.champs[0].eq = { ...S.champs[0].eq, off: { k: 'shield', b: 'buckler', p: 2, n: 'B' } };
   fight(1);
   R.gobs.length = 2;
   R.gobs.forEach(g => (g.spawnAt = Infinity));
