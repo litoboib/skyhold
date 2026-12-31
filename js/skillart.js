@@ -3,6 +3,7 @@
 // and the enhancers' and sabotagers' skills (js/skills.js) and the tank's own, told apart by shape as much as by colour. Stand-ins until painted icons
 // come: skillPic() is the one place to swap them.
 import { CLASS_DRAW } from './classskillart.js';
+import { PATH_DRAW } from './pathart.js';
 import { ICONS } from './icons.js';
 import { artImg, fold, gem, p, shine, stuffTone, svgSrc } from './itemart.js';
 
@@ -595,7 +596,7 @@ const GLOW = {
 };
 /** The colour a skill's button glows in ('' for one with no picture). */
 export function skillGlow(/** @type {string} */ id) {
-  const drawn = DRAW[id] || CLASS_DRAW[id];
+  const drawn = DRAW[id] || CLASS_DRAW[id] || PATH_DRAW[id];
   return GLOW[id] || (drawn ? stuffTone(drawn[0][0]) : '');
 }
 /** A skill's picture as HTML, by its id on the wheel ('' for one that has none drawn). */
@@ -610,7 +611,7 @@ const srcs = new Map();
 export function skillSrc(/** @type {string} */ id) {
   let src = PAINTED[id] || srcs.get(id);
   if (src === undefined) {
-    const drawn = DRAW[id] || CLASS_DRAW[id];
+    const drawn = DRAW[id] || CLASS_DRAW[id] || PATH_DRAW[id];
     srcs.set(id, (src = drawn ? svgSrc(drawn[0], drawn[1](), 64) : ''));
   }
   return src;

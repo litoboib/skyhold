@@ -1,6 +1,6 @@
 # The Guardian's three paths: how the package fits our game
 
-Status: **plan, with questions for the owner at the end** (31 December 2026). The package is
+Status: **the rules are built; questions for the owner at the end** (31 December 2026). The package is
 [skills-package/](skills-package/Handoff.md). It was written without sight of our game, so this page
 says what becomes what. The owner has chosen all three paths, with passives and the level-40 mastery,
 and six buttons in battle.
@@ -28,8 +28,10 @@ for a long time** (question 1). Past 40 nothing new comes. All of these levels s
   Shield Wall and Second Wind (for whoever has learned it), with today's numbers.
 - **Numbers.** The package's are not used. Each path skill is *today's Guardian skill with the same
   job, times what the package makes of it*. Example: the package's Sweeping Slash hits for 150% and
-  Whirlwind Slash for 160%; ours hits for 90%, so our Whirlwind Slash hits for 96%. Waiting times,
-  lengths and damage taken go the same way. Mana stays as it is today for that job (Taunt 15, Bash
+  Whirlwind Slash for 160%; ours hits for 90%, so our Whirlwind Slash hits for 96%. Waiting times
+  and damage taken go the same way. What our skill has no equal to (a slow, a barrier) keeps the
+  package's length. Our area skills come round about four times as often as the package's, so what they
+  do *besides* hitting works at most once in the package's own wait. Mana stays as it is today for that job (Taunt 15, Bash
   20, Second Wind 30, the others none). Distances: 1 metre is 20 of ours for blows and about 33 for
   shouts and shelter, so that the package's plain skills reach as far as ours do now.
 - **Health, speed and toughness** differ by path by the package's share: a Vanguard has 10% more
