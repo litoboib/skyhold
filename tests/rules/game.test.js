@@ -133,8 +133,11 @@ module.exports = {
         ensureInv(armed);
         delete old.eq.main;
         ensureInv(old);
-        return [armed.eq.main.n, !!old.sw, old.eq.main];
+        // (A tank of a kept town: clothed already, so not summoned now.)
+        const tank = { name: 'T', role: 'tank', star: 1, tier: 1, v: 1, inv: Array(10).fill(null), eq: {}, sc: 1 }; // prettier-ignore
+        ensureInv(tank);
+        return [armed.eq.main.n, !!old.sw, old.eq.main, tank.eq.main.b, tank.eq.off];
       });
-      eq(r, ['G', true, null], 'kept own weapon, no second starter');
+      eq(r, ['G', true, null, 'sword', null], 'kept own weapon, no second starter, no shield');
     }),
 };
