@@ -85,7 +85,9 @@ static func _earth(m: Dictionary, zone: Dictionary, size: Vector2) -> ColorRect:
 	var pools := Scenery.pools(m, zone)
 	var ways := Scenery.ways(m)
 	if m.has("blocks"):
-		ways = [_round(ways[0]), _round(ways[1])] as Array[Array]
+		for i in ways.size():
+			ways[i] = _round(ways[i])
+	var path: Array = ways[2] if ways.size() > 2 else []
 	var shut: Array = m.blocks if m.has("blocks") else m.houses
 	var plots: Array = zone.get("plots", [])
 	var drags := []
@@ -99,6 +101,7 @@ static func _earth(m: Dictionary, zone: Dictionary, size: Vector2) -> ColorRect:
 		whole = Vector2(m.w, m.h), grain = 1.0 if how.get("spare") else 0.0, outer = how.get("outer", 0.0), paving = how.get("paving", 1.0), wide = how.wide, ragged = how.ragged, plaza = how.plaza,
 		road = spots.call(ways[0].slice(0, 64)), roads = mini(ways[0].size(), 64),
 		track = spots.call(ways[1].slice(0, 64)), tracks = mini(ways[1].size(), 64),
+		path = spots.call(path.slice(0, 64)), paths = mini(path.size(), 64), path_wide = how.get("path", how.wide * 0.4),
 		camps = spots.call(m.camps.slice(0, 16)), camp_count = mini(m.camps.size(), 16) if how.plaza else 0,
 		houses = PackedVector4Array(shut.slice(0, 48).map(func(h: Dictionary) -> Vector4: return Vector4(h.x, h.y, h.w / 2, h.h / 2))),
 		turned = PackedFloat32Array(shut.slice(0, 48).map(func(h: Dictionary) -> float: return h.get("rot", 0.0))), house_count = mini(shut.size(), 48),

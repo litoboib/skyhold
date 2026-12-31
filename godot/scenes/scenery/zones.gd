@@ -141,6 +141,8 @@ const TABLE := {
 			posts = [
 				{model = "signpost-light", at = [1222, 2222], to = [1450, 2050], long = 42, foot = 2.0, thin = true},
 				{model = "signpost-light", at = [672, 2640], to = [950, 2350], long = 42, foot = 2.0, thin = true},
+				# (where the bank path leaves the road: docs/proposals/FIRST_ZONE_STEP1.md)
+				{model = "signpost-light", at = [688, 2314], to = [450, 1950], long = 42, foot = 2.0, thin = true},
 			],
 			# tile: one to a square, in rows; among: one in the midst of a field.
 			crops = {
@@ -288,6 +290,16 @@ const TABLE := {
 				{model = "goblin-lookout", at = [834, 1385], turn = -0.35, long = 60, clear = 30, sink = 0.12, thin = true, casts = true, light = 1.3, glow = 4.0},
 				# (at the fork, on the side of the den)
 				{model = "warning-line", at = [1150, 1674], turn = 0.0, long = 92, clear = 40, sink = 0.06, thin = true, casts = true, light = 1.3},
+				# Step 1 of the first zone (docs/proposals/FIRST_ZONE_STEP1.md). The warning line before the guards: stakes at
+				# both sides of the road, on closed ground, standing along it.
+				{model = "warning-line", at = [764, 2550], turn = 1.5708, long = 92, clear = 40, sink = 0.06, thin = true, casts = true, light = 1.3},
+				{model = "warning-line", at = [1142, 2550], turn = 1.5708, long = 92, clear = 40, sink = 0.06, thin = true, casts = true, light = 1.3},
+				# The mouth of the Briar Walk, until the arch of thorn roots is made: thorns at both its sides.
+				{model = "thorn-bush", at = [722, 2556], turn = 0.4, long = 80, clear = 40, sink = 0.03},
+				{model = "thorn-bush", at = [735, 2866], turn = 2.6, long = 105, clear = 46, sink = 0.03},
+				{model = "bramble", at = [668, 2856], turn = 0.9, long = 90, clear = 40, sink = 0.03},
+				# Mother Bramble's tree, until the great hollow oak is made: the Wood's own tree, far larger than the rest.
+				{model = "tree-square-light", leafy = true, at = [118, 1952], turn = 0.7, long = 200, clear = 100, sink = 0.04, foot = 0.5, casts = true, colors = ["#fff0b8"], light = 1.6},
 			],
 			posts = [
 				{model = "signpost-light", at = [1075, 1682], to = [1450, 1700], long = 42, foot = 3.0, thin = true},

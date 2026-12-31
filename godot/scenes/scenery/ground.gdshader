@@ -9,6 +9,9 @@ uniform vec2 road[64];
 uniform int roads = 0;
 uniform vec2 track[64]; // another way, off the road
 uniform int tracks = 0;
+uniform vec2 path[64]; // a footpath: trodden earth, narrow, no stones and no ruts
+uniform int paths = 0;
+uniform float path_wide = 24.0; // from its middle to its edge
 uniform float outer = 0.0; // so far round the place the ground goes on
 uniform float paving = 1.0; // how much of the road still has its stones
 uniform float under = 0.0; // how dark it is under what stands on closed ground
@@ -180,6 +183,19 @@ void fragment() {
 	// Ruts, where carts went.
 	float ruts = smoothstep(4.5, 1.5, paving > 0.9 ? abs(to_way - 11.0) : abs(to_middle - 19.0) * 1.2) * mix(smoothstep(0.35, 0.6, cloud(p / 90.0 + 60.0)), smoothstep(0.44, 0.6, cloud(p / 34.0 + 60.0)) * 0.75, meadow);
 	c *= 1.0 - 0.28 * ruts * paved;
+
+	// A footpath: bare earth where feet go, its edges fraying into the grass, a little hollow in the middle.
+	float to_path = 1e5;
+	for (int i = 1; i < paths; i++) {
+		vec2 a = path[i - 1];
+		vec2 b = path[i] - a;
+		to_path = min(to_path, distance(driven, a + b * clamp(dot(driven - a, b) / dot(b, b), 0.0, 1.0)));
+	}
+	float off_path = to_path - path_wide * (0.75 + 0.5 * cloud(p / 140.0 + 300.0)) + (small - 0.5) * ragged * 0.9;
+	float footed = smoothstep(9.0, -5.0, off_path) * (1.0 - paved);
+	c = mix(c, burnt, 0.4 * smoothstep(22.0, 2.0, off_path) * (1.0 - footed) * (1.0 - paved));
+	c = mix(c, trodden * (0.84 + 0.2 * smoothstep(-path_wide, 0.0, off_path)), footed * 0.9);
+	paved = max(paved, footed * 0.8);  // (few leaves and no blades lie where feet go)
 
 	// Loose stones by the road: a few flecks.
 	vec2 loose = stones(p / 9.0);

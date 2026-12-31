@@ -126,6 +126,27 @@ static func yes(v: Variant) -> bool:
 	return true if v else false
 
 
+## What a monster with a name of its own is called by the rules ("" for all the rest), and how it is told from its kind:
+## how much larger it stands, and its colour. (Step 1 of the first zone: docs/proposals/FIRST_ZONE_STEP1.md. The names are proposals.)
+const NAMED := {sackfingers = [1.3, "#9fd8d0"], bramble = [1.25, "#b4f08c"]}
+const NAMED_ELSE := [1.25, "#ffe6b0"]
+
+
+static func named(g: Dictionary) -> String:
+	var n: Variant = g.get("named")
+	return str(n) if n else ""
+
+
+static func named_look(g: Dictionary) -> Array:
+	var n := named(g).to_lower()
+	if not n:
+		return [1.0, "#ffffff"]
+	for k: String in NAMED:
+		if n.contains(k):
+			return NAMED[k]
+	return NAMED_ELSE
+
+
 ## Whether monster g is drawn: only where the party can see right now, and not before it has come.
 static func shown(g: Dictionary) -> bool:
 	return R.t >= num(g, "spawnAt") and (not R.get("ex") or in_sight(g))
