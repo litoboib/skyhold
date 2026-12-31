@@ -1508,6 +1508,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
 scripts/serve.js    Local preview server
 scripts/build.js    Bundles everything into dist/skyhold.html
 scripts/artpack.js  How the build writes the 3D art in fewer letters (and checks it unpacks the same)
+scripts/packgrid.js  How the map of where nobody can walk in Stonebridge is written in few signs
 scripts/fonts.py    Trims the fonts in art/fonts into assets/fonts
 scripts/appdownloads.js  What the phone app downloads: first visit, opened again, an update (KB)
 scripts/balance.js  Balance sweep: plays levels headless many times (npm run balance)
