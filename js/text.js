@@ -928,6 +928,8 @@ export const TEXT = {
   'raid.found': 'Found: {items} (potions to the town, other items to your stash).',
   'raid.freed':
     'Level {level} cleared: the town is free! All {n} goblins were driven out. The champions return with {loot}.',
+  'raid.chiefSlain':
+    'Level {level} cleared: the warchief is slain and the town is free! {killed} of {n} goblins fell, and the rest fled. The champions return with {loot}.',
   'raid.cleared':
     'Level {level} cleared! The champions return with {loot} and a new piece of gear.',
   'raid.beaten':
@@ -2268,6 +2270,7 @@ export const TEXT = {
   'raid.recovering': 'Recovering for 10 min (−8% speed): {names}',
   'raid.pickFirst': 'Tap a champion to command them',
   'raid.risen': 'Risen {name}',
+  'raid.chiefDown': 'The warchief is slain! Tap Leave to go home, or fight on for what is left.',
   'raid.levelCleared': 'Level cleared! Explore what is left, or tap Leave.',
   'bld.health': 'Health {n}/{max}',
   'lobby.clearBy': 'Clear level {level} within {left} or the dungeon breaks.',

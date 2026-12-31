@@ -294,17 +294,24 @@ static func _end_step(alive: Array, dt: float) -> void:
 		elif not alive:
 			RaidResults.raid_finish(false)
 		return
-	# Won once every room on the way is cleared; side rooms are up to you.
-	if not R.won and R.map.camps.all(func(k: Dictionary) -> bool: return k.freed or k.get("side", false)):
+	# Won once every room on the way is cleared; side rooms are up to you. The goblin town is won as soon as its warchief
+	# falls, whoever of his is left (the owner, 30 December 2026): the player may go home then, or fight on. A battle that
+	# plays itself fights to the last goblin.
+	var all: bool = R.map.camps.all(func(k: Dictionary) -> bool: return k.freed or k.get("side", false))
+	if not R.won and (all or _chief_fell()):
 		R.won = true
 		if R.ex and not R.auto and not Delve.delve_done():
-			raid_toast(Text.t("raid.levelCleared"))
-	if R.won and (not R.ex or R.auto or Delve.delve_done()):
+			raid_toast(Text.t("raid.levelCleared" if all else "raid.chiefDown"))
+	if R.won and (Delve.delve_done() if R.ex and not R.auto else all):
 		R.endT += dt
 		if R.endT > 1.5:
 			RaidResults.raid_finish(true)
 	elif dead >= Tables.RAID.loseDead or not alive:
 		RaidResults.raid_finish(R.won)
+
+
+static func _chief_fell() -> bool:
+	return F.R.mode == "raid" and F.R.gobs.any(func(g: F.Body) -> bool: return g.boss and not g.mini and g.dead)
 
 
 ## One step of the battle, dt seconds long. (The order of all this is the order the dice are thrown in: another order would

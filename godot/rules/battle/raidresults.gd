@@ -132,7 +132,7 @@ static func _dungeon_finish(win: bool) -> void:
 	Hooks.emit("sound", "win" if win else "lose")
 	var pays := win_pays(L)
 	R.result = told([
-		Text.t("raid.freed" if win and town else "raid.cleared" if win else "raid.beaten", {
+		Text.t(("raid.chiefSlain" if R.killed < R.gobs.size() else "raid.freed") if win and town else "raid.cleared" if win else "raid.beaten", {
 			level = L, n = R.gobs.size(), killed = R.killed, mon = R.mon.to_lower(),
 			loot = "🪵%s 🪨%s%s" % [
 				Num.shown(wood), Num.shown(stone), " ◆" + Num.shown(crystals) if crystals else ""
