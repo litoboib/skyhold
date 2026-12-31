@@ -189,6 +189,8 @@ module.exports['shared food resets at local midnight without overdrawing the pan
       summon();
       S.res.food = 3;
       const [a, b] = S.champs;
+      // (the town's clock runs on while the champions are summoned: on a slow machine past midnight)
+      setWorld(new Date(2026, 5, 12, 23, 59).getTime());
       conversation({ you: { c: a }, sel: { m: { c: b } } }, 'meal', 'ia');
     });
     await page.evaluate(() => setWorld(new Date(2026, 5, 13, 0, 1).getTime()));
