@@ -1,7 +1,7 @@
 // Persistent town life. Outcomes use the local calendar and roster, never the battle dice.
 import { S, allC, RUN } from './core.js';
 import { relAdd, relV, clash } from './relationships.js';
-import { isOut, seasonNow } from './wildgate.js';
+import { isOut, outTxt, seasonNow } from './wildgate.js';
 import { playMs, worldNow } from './clock.js';
 import { COST, PAY, TOURNAMENT } from './economy.js';
 import { keepForTax, spare } from './lodge.js';
@@ -322,7 +322,7 @@ export function townAction(action, c, b, key = '', n = 0) {
     favor(c, -1);
     return reportTown(t('hold.news.away', { name: c.name }));
   }
-  if (isOut(c.name)) return t('trip.isOut', { name: c.name });
+  if (isOut(c.name)) return outTxt(c);
   if (action === 'visit' && p.visited !== d) {
     p.visited = d;
     progress(c, 'visit');

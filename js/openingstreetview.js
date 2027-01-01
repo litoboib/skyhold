@@ -4,6 +4,7 @@
 // these where they show any other battle.
 import { shoots } from './freeshot.js';
 import { t } from './text.js';
+import { tm } from './mode.js';
 import { byId, qs } from './dom.js';
 import { RUN, S } from './core.js';
 import { openingOn, playedBefore } from './opening.js';
@@ -57,7 +58,7 @@ export function streetHud(/** @type {boolean} */ full) {
   const name = R.units[0].name,
     box = byId('rres');
   box.hidden = false;
-  box.innerHTML = `<h2>${t(R.won ? 'open.held' : 'open.fell', { name })}</h2><p>${t(R.won ? 'open.heldSay' : 'open.fellSay', { name })}</p><button class="pb" id="rdone">${t('open.next')}</button>`;
+  box.innerHTML = `<h2>${R.won ? t('open.held') : tm('open.fell', { name })}</h2><p>${R.won ? t('open.heldSay', { name }) : tm('open.fellSay', { name })}</p><button class="pb" id="rdone">${t('open.next')}</button>`;
   byId('rdone').onclick = raidClose;
 }
 /** Past the fight, for whoever has played before: nobody is hurt by it, and nothing is won. */

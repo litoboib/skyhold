@@ -29,6 +29,7 @@ import { pickNote, waitNote, waitTxt } from './townview.js';
 import { waiting } from './posts.js';
 import { MAP_BUTTONS } from './buttons.js';
 import { page } from './pages.js';
+import { hurtTag, theHurt } from './modeview.js';
 
 // A champion under the inn's roof or in its stable: their mood and what is in their purse, of what
 // the tax will ask and when.
@@ -44,6 +45,7 @@ export function lodgeHtml() {
     eaters = innGuests().length,
     fedN = L.fedOK === false ? 0 : Math.min(eaters, chefCap()),
     noBed = allC().filter(c => ['stable', 'evening'].includes(sleeps(c))),
+    sick = theHurt().filter(c => elsewhere(c) === 'sick'),
     away = allC().filter(c => elsewhere(c) === 'mist');
   let h = `<div class="sth"><h2 style="margin:0">${t('lodge.title', { lv: L.lv })}</h2><button class="chip" id="lgb">${t('wild.backToTown')}</button></div>`;
   h += bowlHtml();
@@ -61,6 +63,8 @@ export function lodgeHtml() {
       .join('')}</div>`;
   if (noBed.length)
     h += `<h2>${t('lodge.noBed')}</h2><div class="party">${noBed.map(c => sleeper(c, homeTxt(c))).join('')}</div><p class="syp">${t('lodge.stableNote', { wage: PAY.day })}</p>`;
+  if (sick.length)
+    h += `<h2>${t('hurt.sickroom')}</h2><div class="party">${sick.map(c => sleeper(c, hurtTag(c))).join('')}</div><p class="syp">${t('hurt.sickroomNote')}</p>`;
   if (away.length) h += `<p class="syp">${t('trip.away')}: ${away.map(c => c.name).join(', ')}</p>`;
   h += `<p class="syp">${t('lodge.pantry', { food: Math.floor(S.res.food || 0), menu: MEALS[L.lv - 1] })}${L.hp <= 0 ? ' ' + t('bld.lodge.wrecked') : L.fedOK === false ? ' <b>' + t('lodge.hungry') + '</b>' : ''}<br>${t('lodge.fedMood', { n: fedMood(L.lv) })}</p>`;
   h +=

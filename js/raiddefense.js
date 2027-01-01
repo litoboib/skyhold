@@ -12,6 +12,7 @@ import { famOf, mon } from './combat.js';
 import { raidFinish, raidUsedLine } from './raidresults.js';
 import { raidToast } from './raidfight.js';
 import { griefFor } from './relationships.js';
+import { hurtLine, woke } from './hurt.js';
 import { lodgeFix } from './lodge.js';
 import { bury, fellHow, gearHome } from './burial.js';
 
@@ -158,7 +159,8 @@ export function defenseFinish() {
   const N = R.gobs.length,
     B = R.breached,
     dmg = breakDamage(B / N);
-  // Champions who fall defending the town are gone, but their gear is safe at home.
+  // Champions who fall defending the town are gone, but their gear is safe at home. (In a Normal town
+  // they are hurt, and only that: js/burial.js.)
   const dead = bury(
     R.units.filter(u => u.dead).map(u => u.c),
     fellHow(R),
@@ -185,6 +187,7 @@ export function defenseFinish() {
     head,
     raidUsedLine(),
     dead.length ? t('raid.fallenDefending', { names: dead.map(c => c.name).join(', ') }) : '',
+    hurtLine(woke(R.units.filter(u => u.dead))),
     grief.slice(0, 3).join(' '),
     S.breakQ ? t('raid.anotherWave') : '',
   ]

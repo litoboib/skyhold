@@ -14,6 +14,7 @@ import { guardLook, startStreet } from './openingstreet.js';
 import {
   markPlayed,
   openingAlong,
+  openingBells,
   openingChoose,
   openingEnd,
   openingFriends,
@@ -38,6 +39,8 @@ import {
 } from './openingtown.js';
 import { streetAhead } from './openingstreet3d.js';
 import { flatFace } from './flatface.js';
+import { modeCards, pennant } from './modeview.js';
+import { chooseMode, modeOpen, tm, unchooseMode } from './mode.js';
 import { stageEnd, stageReady, stageShow } from './openingstage.js';
 import { R } from './raid.js';
 import { newName } from './units.js';
@@ -47,9 +50,17 @@ import { MAP_BUTTONS } from './buttons.js';
 
 /**
  * Where the player is within a step: line, of the bells or the arrival; pick, the one of the five
- * they look at; duo, who is to come along; naming, whether the name is being changed.
+ * they look at; duo, who is to come along; naming, whether the name is being changed;
+ * mode, the one looked at of the two.
  */
-const at = { line: 0, pick: -1, duo: /** @type {string[]} */ ([]), naming: false, why: '' };
+const at = {
+  line: 0,
+  pick: -1,
+  duo: /** @type {string[]} */ ([]),
+  naming: false,
+  why: '',
+  mode: '',
+};
 /** What the screen shows now, so that a redraw changes nothing that is under a finger. */
 let shown = '';
 let waiting = 0;
@@ -66,7 +77,8 @@ export function openingCheck() {
   }
   const step = openingStep();
   if (!step) return (hide(), false);
-  paint(step);
+  // (First of all, before anybody has lived here: the town's mode, js/modeview.js.)
+  paint(step === 'bells' && modeOpen() && !S.mode ? 'mode' : step);
   return true;
 }
 function box() {
@@ -77,7 +89,7 @@ function box() {
     o.setAttribute('role', 'dialog');
     o.setAttribute('aria-modal', 'true');
     o.innerHTML =
-      '<div class="op-stage"></div><div class="op-cast"></div><div class="op-top"></div><div class="op-say" aria-live="polite"></div>';
+      '<div class="op-stage"></div><div class="op-cast"></div><div class="op-modes"></div><div class="op-top"></div><div class="op-say" aria-live="polite"></div>';
     document.body.append(o);
     o.addEventListener('click', tapped);
     o.addEventListener('keydown', typed);
@@ -98,7 +110,8 @@ function hide() {
 
 // ---------- what each step shows ----------
 /** @typedef {{ top?: string, cast?: Champion[], pick?: number[], who?: Champion | null,
- *   name?: string, words?: string, more?: string, acts?: string, town?: boolean, light?: boolean }} Look */
+ *   name?: string, words?: string, more?: string, acts?: string, town?: boolean, light?: boolean,
+ *   modes?: string }} Look */
 const button = (/** @type {string} */ op, /** @type {string} */ words, main = true, off = false) =>
   `<button class="${main ? 'op-go' : 'op-alt'}" data-op="${op}" ${off ? 'disabled' : ''}>${words}</button>`;
 /** The hero, once there is one. */
@@ -119,6 +132,11 @@ function lastWord() {
 
 /** @type {Record<string, () => Look>} */
 const STEPS = {
+  mode: () => ({
+    ...{ top: `<h2>${t('mode.title')}</h2>`, modes: modeCards(at.mode) },
+    words: t(at.mode ? 'mode.same' : 'mode.pick'),
+    acts: button('found', t(at.mode ? 'mode.go.' + at.mode : 'open.next'), true, !at.mode),
+  }),
   bells: () => ({
     words: t(BELLS[at.line]),
     acts:
@@ -161,8 +179,8 @@ const STEPS = {
       more:
         left > 0
           ? n > 1 && best
-            ? t('open.duo.' + need, { name: best.name, n: left })
-            : t(n > 1 ? 'open.duo.any' : 'open.duo.one', { n: left })
+            ? tm('open.duo.' + need, { name: best.name, n: left })
+            : tm(n > 1 ? 'open.duo.any' : 'open.duo.one', { n: left })
           : [
               '',
               t('open.duoDoneOne', { name: four.find(c => !at.duo.includes(c.name))?.name }),
@@ -224,7 +242,7 @@ function paint(/** @type {string} */ step) {
   const o = box(),
     was = o.dataset.step;
   if (was !== step && !(was === 'arrive' && step === 'street')) {
-    Object.assign(at, { line: 0, pick: -1, duo: [], naming: false, why: '' });
+    Object.assign(at, { line: 0, pick: -1, duo: [], naming: false, why: '', mode: '' });
     if (step === 'bells') emit('sound', 'bells');
   }
   o.dataset.step = step;
@@ -247,10 +265,15 @@ function paint(/** @type {string} */ step) {
     o.classList.toggle('light', !!v.light);
     qs(o, '.op-top').innerHTML =
       (v.top || '') +
-      (step === 'bells' || step === 'choose' || step === 'out'
+      (['mode', 'bells', 'choose', 'out'].includes(step)
         ? `<button class="op-lobby" data-op="lobby" aria-label="${t('open.lobby')}">✕</button>`
+        : '') +
+      // (A mode tapped by mistake can still be changed: nobody lives here yet.)
+      (step === 'choose' && S.mode
+        ? `<button class="op-remode" data-op="remode" aria-label="${t('mode.' + S.mode)}: ${t('mode.change')}">${S.mode === 'hardcore' ? pennant() : ''}<span>${t('mode.' + S.mode)}<i>${t('mode.change')}</i></span></button>`
         : '');
     cast(o, v, step);
+    modes(o, v.modes || '');
     // Without 3D: the one who came, and those who cheer, as drawn faces in the light.
     qs(o, '.op-stage').innerHTML =
       v.town && !crowdOver()
@@ -303,14 +326,26 @@ function cast(/** @type {HTMLElement} */ o, /** @type {Look} */ v, /** @type {st
     b.setAttribute('aria-pressed', String(!!v.pick?.includes(i)));
   });
 }
+/** The two modes to choose from; the choice alone changes no button under a finger. */
+function modes(/** @type {HTMLElement} */ o, /** @type {string} */ html) {
+  const el = qs(o, '.op-modes');
+  el.hidden = !html;
+  if (!html || !el.children.length) el.innerHTML = html;
+  for (const b of el.querySelectorAll('button'))
+    b.setAttribute('aria-pressed', String(b.dataset.m === at.mode));
+}
 /** Sizes the figures' room to the words over and under it, and shows them. */
 function place() {
   const o = document.getElementById('opening');
   if (!o || o.hidden || !UI) return;
   const step = o.dataset.step || '';
+  const under = qs(o, '.op-say').offsetHeight + 10;
+  if (step === 'mode') {
+    o.style.setProperty('--say', under + 'px');
+    o.style.setProperty('--top', qs(o, '.op-top').offsetHeight + 'px');
+  }
   if (step !== 'choose' && step !== 'out') return stageEnd();
   const v = STEPS[step](),
-    under = qs(o, '.op-say').offsetHeight + 10,
     names = qs(o, '.op-cast span')?.offsetHeight || 0;
   o.style.setProperty('--say', under + 'px');
   stageShow(qs(o, '.op-stage'), v.cast || [], v.pick || [], [
@@ -353,6 +388,12 @@ function tapped(/** @type {Event} */ e) {
   if (op === 'line') {
     if (step === 'bells' && ++at.line >= BELLS.length) openingChoose();
     else if (step === 'arrive') at.line++;
+  } else if (op === 'mode') at.mode = b?.dataset.m || '';
+  else if (op === 'found') {
+    if (tapRepeats() || !chooseMode(/** @type {'normal' | 'hardcore'} */ (at.mode))) return;
+  } else if (op === 'remode') {
+    openingBells();
+    unchooseMode();
   } else if (op === 'skipLines') openingChoose();
   else if (op === 'who') choose(Number(b?.dataset.i), step || '');
   else if (op === 'take') return take();

@@ -12,6 +12,7 @@ import { rand } from './core.js';
 import { tell } from './raidnews.js';
 import { raidFall } from './raidhits.js';
 import { dealFinds } from './finds.js';
+import { isNormal } from './mode.js';
 import { HOWFAR } from './findkinds.js';
 
 // Seconds of play in one game hour. A trip keeps its own copy (r.mist.hour): one that was under
@@ -127,8 +128,9 @@ function hunger(r, dt) {
     if (u.dead || !u.unfed) continue;
     u.hunger = Math.max(0, (u.hunger ?? 100) - (TRIP.hunger * dt) / r.mist.hour);
     if (u.hunger <= 0) {
-      raidFall(u, t('trip.starved', { name: u.name }));
-      note(r, t('trip.starved', { name: u.name }));
+      const line = t(isNormal() ? 'hurt.starved' : 'trip.starved', { name: u.name });
+      raidFall(u, line);
+      note(r, line);
     }
   }
 }

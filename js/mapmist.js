@@ -3,6 +3,7 @@
 // foot of that page the way out, always in sight, with the guild's warning. What a tap on it does
 // is at the foot of this file.
 import { t } from './text.js';
+import { tm } from './mode.js';
 import { farPlan } from './findsview.js';
 import { foodLasts, tripOdds } from './tripodds.js';
 import { farStart } from './farstart.js';
@@ -56,7 +57,7 @@ export function mistOffer() {
         : `<p class="tired">${t(food === 'thin' ? 'map.mist.foodThin' : 'map.mist.foodLow', { day: plan.fed + 1, hours: Math.ceil(100 / TRIP.hunger) })}</p>`;
   return box(`<div class="mistChoices">
         <p><b>${t('far.label')}</b> · ${t('far.tip')}</p>${farPlan(packing)}
-        <p>${t('map.mist.rules', { days: TRIP.days, hours: TRIP.days, rest: TRIP.rest })}</p>
+        <p>${tm('map.mist.rules', { days: TRIP.days, hours: TRIP.days, rest: TRIP.rest })}</p>
         ${breakFirst ? `<p class="tired">${t('map.mist.break', { left: `<b class="cdv">${left()}</b>` })}</p>` : ''}
         <div class="fedRow"><button type="button" data-act="pack-fed-" aria-label="${t('map.mist.less')}" ${plan.fed <= 1 ? 'disabled' : ''}>−</button><b>${t('map.mist.fed')} · ${plan.fed}</b><button type="button" data-act="pack-fed+" aria-label="${t('map.mist.more')}" ${plan.fed >= TRIP.days ? 'disabled' : ''}>+</button></div>
         <p>${t('map.mist.food', { n: plan.food, have: Math.floor(S.res.food) })}</p>${low}
@@ -131,7 +132,7 @@ export function mistGo() {
     full = S.champs.length > 0,
     missing = tripWhy() || shortage(S, plan),
     odds = full ? tripOdds(S.champs, plan.far, plan.fed) : null;
-  return `<div class="guildgo">${odds ? `<p class="odds ${odds.k}"><b>${t('odds.' + odds.k)}</b> ${t('odds.' + odds.why + '.why', { far: t('far.' + plan.far).toLowerCase(), day: plan.fed + 1 })}</p>` : ''}<button class="pb" data-act="mist" ${!full || UI.busy || missing ? 'disabled' : ''}>${missing || t('map.mist.enter', { n: TRIP.days })}</button></div>`;
+  return `<div class="guildgo">${odds ? `<p class="odds ${odds.k}"><b>${odds.k === 'doomed' ? tm('odds.doomed') : t('odds.' + odds.k)}</b> ${(['risky', 'doomed'].includes(odds.why) ? tm : t)('odds.' + odds.why + '.why', { far: t('far.' + plan.far).toLowerCase(), day: plan.fed + 1 })}</p>` : ''}<button class="pb" data-act="mist" ${!full || UI.busy || missing ? 'disabled' : ''}>${missing || t('map.mist.enter', { n: TRIP.days })}</button></div>`;
 }
 
 // ---------- what its buttons do (js/buttons.js) ----------
