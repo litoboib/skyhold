@@ -3,6 +3,7 @@ import { t } from './text.js';
 import { CLASH } from './life.js';
 import { S, allC, rand, rnd } from './core.js';
 import { worldNow } from './clock.js';
+import { isHurt } from './hurt.js';
 import { jailed } from './jail.js';
 import { isAway } from './wildgate.js';
 
@@ -88,6 +89,8 @@ export function bfEvents() {
       if (isAway(a.name) !== isAway(b.name)) continue;
       if (relV(a.name, b.name) < 60 || rand() >= 0.02) continue;
       const k = rnd(3);
+      // (Whoever lies hurt in bed, in a Normal town, has company there, but no sword in hand.)
+      if (k === 1 && (isHurt(a) || isHurt(b))) continue;
       let txt;
       if (k === 0) {
         a.hap = Math.min(100, (a.hap ?? 50) + 10);

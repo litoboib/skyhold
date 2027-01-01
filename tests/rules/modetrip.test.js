@@ -134,4 +134,28 @@ module.exports = {
         eq(/survivor/.test(line), mode === 'hardcore', mode + ': ' + line);
       });
   },
+  'nobody spars with a friend who lies hurt in bed; once they are up, they do again': () =>
+    withGame({ seed: 'spar' }, async game => {
+      await game.evaluate(() => void chooseMode('normal'));
+      await game.found(1);
+      const r = await game.evaluate(() => {
+        const [a, b] = allC(),
+          spars = () => {
+            S.evts = [];
+            S.rel = { [rk(a.name, b.name)]: 80 };
+            let n = 0;
+            for (let i = 0; i < 3000; i++) {
+              bfEvents();
+              n += S.evts.filter(e => / sparred /.test(e.txt)).length;
+              S.evts = [];
+            }
+            return n;
+          };
+        b.hurtUntil = worldNow() + 1e9;
+        const inBed = spars();
+        delete b.hurtUntil;
+        return [inBed, spars() > 0];
+      });
+      eq(r, [0, true]);
+    }),
 };
