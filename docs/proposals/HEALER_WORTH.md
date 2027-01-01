@@ -165,3 +165,107 @@ careless player, 40 trips, luck up to 16.
   without a healer everybody lived in 28 of 72 instead of 42 (armour rule and +15%); with one, 101 of 108
   instead of 103.
 - **Trips into the Mist:** only 6 of each party, too few to tell the choices apart.
+
+# A game without mana? (1 January 2027)
+
+Status: **measured, nothing changed; waits for the owner.** They asked: "Do you think it'd be better to
+just get rid of mana and have healing skills just be cooldown based?"
+
+**Our advice: yes. Take mana out, keep every waiting time as it is, and let goblins hit 10% harder.** A
+healer is then worth 35 points instead of 22, and a party without one does as it does today. What that
+rests on, and what we do not know, is below.
+
+## What was compared
+
+All on dungeon level 1, by the rules alone, on top of the armour rule and the 15%.
+
+- **Today:** every skill costs mana; none comes back in a fight without a mana potion.
+- **A. No mana, today's waits:** each skill only waits its own time (Mending Light 1.5 s, Spring Bloom 8,
+  a Mage's spells as they are).
+- **B. No mana, longer waits:** every skill of everybody waits longer, so much that using them all whenever
+  ready for 45 seconds would spend exactly today's full bar. The middle healer's and Mage's waits become 3.2 and
+  3.7 times as long.
+- **C. As A, and goblins hit 10% harder** (`RAID.gobAtk` 1.71 instead of 1.55).
+- **D. As A, but a healer's healing spells wait half as long again** (Mending Light 2.25 s).
+
+Goblin towns won of 100; half led carefully, half carelessly. In brackets, how far luck can move it. The
+owner-like party is level 8 with a 4-star tank and 3-star companions.
+
+|                                            | Today     | A         | B         | **C**         | D         |
+| ------------------------------------------ | --------- | --------- | --------- | ------------- | --------- |
+| New party with a healer (6)                | 78        | 92        | 75        | **90**        | 89        |
+| ...careful / careless                      | 98 / 58   | 97 / 87   | 96 / 54   | **93 / 86**   | 95 / 83   |
+| New party without (6)                      | 56        | 63        | 57        | **55**        | 63        |
+| ...careful / careless                      | 78 / 34   | 83 / 42   | 75 / 40   | **78 / 32**   | 83 / 42   |
+| **A healer's worth**                       | **22**    | **29**    | **18**    | **35**        | **26**    |
+| With 5 healing potions, healer / none (8)  | 87 / 75   | 96 / 78   | 88 / 73   | **92 / 72**   | 93 / 78   |
+| ...potions drunk                           | 1.1 / 2.3 | 0.9 / 2.0 | 1.3 / 2.4 | **1.3 / 2.6** | 1.0 / 2.0 |
+| 2 stars, goblins half as strong again (10) | 75 / 56   | 90 / 65   | 60 / 43   | **82 / 56**   | 83 / 65   |
+| Like the owner's (0)                       | 100 / 100 | 100 / 100 | 100 / 100 | **100 / 100** | 100 / 100 |
+| ...goblins twice as strong (8)             | 92 / 78   | 93 / 80   | 83 / 79   | **91 / 89**   | 91 / 80   |
+| Seconds a new party's battle takes         | 406 / 311 | 362 / 273 | 345 / 281 | **350 / 277** | 354 / 273 |
+
+**The first hour.** The new town's own party (a 4-star main character) won its first goblin town every time in
+all five. Everybody lived, with a healer: 101, 106, 105, 98 and 105 of 108. Without: 28, 43, 34, 41 and 43 of 72.
+
+**The goblin road,** everybody alive at its end, of 100 (80 trips each, luck up to 11):
+
+|                                                | Today   | A       | B       | **C**       | D       |
+| ---------------------------------------------- | ------- | ------- | ------- | ----------- | ------- |
+| New tank, healer, Assassin: careful / careless | 89 / 24 | 86 / 29 | 60 / 0  | **79 / 14** | 91 / 23 |
+| New tank, Mage, Archer: careful / careless     | 98 / 65 | 91 / 81 | 85 / 51 | **75 / 46** | 91 / 81 |
+| 2 stars with a healer, careless                | 34      | 53      | 0       | **24**      | 46      |
+| 2 stars with Mage and Archer, careless         | 99      | 99      | 96      | **98**      | 99      |
+
+**Trips into the Mist** are still being measured for C and D.
+
+## What it means
+
+- **Mana does little in a fight on level 1.** The middle fight lasts 17 seconds, and in 20 battles looked at
+  closely a new healer never ran dry in one. What mana really does is make the party stand still between
+  fights. A careful player waits; a careless one walks on with half a bar. That is why a careless party
+  with a healer gains most without it (58 to 87).
+- **A healer is worth more without mana** (A, C and D), as long as the waits stay short. With long waits (B)
+  a healer is worth less than today and the road becomes deadly: nobody's whole party came home careless.
+- **Against all other healing together** (potions, class skills and gear; 100 battles each, careful /
+  careless). A healer with an Archer and none of it: today 96 / 58, C 89 / 80. An Archer and Assassin with all
+  of it: today 95 / 37, C 93 / 31. So a careful player can still do as well without a healer, as today; for
+  a careless one the healer pulls further ahead. With a Mage beside them both sides win nearly always. The
+  rule "a healer must stay worth more" is closer to true than today, but not fully.
+- **Mages stay the best third, by less.** Beside a tank and healer, Mage / Archer / Assassin win 91 / 74 / 69
+  today and 95 / 90 / 84 in C: endless mana helps everybody. Without a healer, the two parties with a Mage win
+  75 and 66 today, 73 and 60 in C; Archer and Assassin 28 and 33.
+- **Parties without a healer** win as often as today in the goblin town (C). On the road new ones
+  fare worse (75 / 46, was 98 / 65): that is the harder blows, not the mana.
+- **Worn down, or only struck down?** Without mana a healer is never used up, so a long road cannot empty them.
+  What is left to wear a party down is health between fights (it comes back slowly once all is calm), potions
+  drunk, and friends who fell. In C a careless party with a healer still loses somebody on 86 of 100 roads, so
+  roads stay dangerous; but what kills is what hits them now, not what they spent before.
+
+## What would go
+
+- **The three mana potions.** They are half of what the Apothecary can brew, and a quarter of the potions and other small
+  things a party finds below the town and on walks. Nobody drinks them by themselves, so they are not in any number above.
+- **The Mana well**, planned for the Magic Tower at level 7 and not built yet, needs another purpose.
+- **The mana bars,** the costs on skill buttons and "Not enough mana": one thing less to read on a phone.
+- **A choice:** spending now or saving for later. Waiting times keep a smaller one: which spell, and when.
+
+## The numbers that would move with it
+
+1. **Goblins' blows: +10%** (`RAID.gobAtk` 1.5525 to 1.71). Without this the game gets easier, which a save
+   upgrade may never do. On the road and with a careful player C is already a little harder than today, so not more.
+2. **What is found:** the mana potions' quarter must not turn into healing potions, or everybody gets easier
+   healing. Fewer finds, or the other small things. Mana potions a town already owns should be
+   bought back at no more than they are worth.
+3. **When a healer who acts alone casts** (`RAID.healAt`): they hold back "to save mana" until someone is
+   at about half health. We left that alone. With nothing to save, casting sooner would make them stronger still,
+   so change it only together with a new measurement. The guild's warning before a trip must be fitted again too.
+
+## How far to trust this
+
+- Only level 1 was played. Mana would matter most in long fights, on deeper levels: there a healer who never
+  runs dry may be far stronger than here. Their monsters need their own look before those levels open.
+- C's 90 with a healer is above today's 78: **careless parties with a healer do get an easier goblin town.**
+  Blows hard enough to take that back would sink parties without a healer. The rule that an upgrade never
+  makes the game easier speaks against it, so this is the owner's to allow, for kept towns too.
+- The computer plays both players. Nobody has tried any of this by hand or on a phone.
