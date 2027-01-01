@@ -33,6 +33,7 @@ import { jailLeft, prisoners } from './jail.js';
 import { days } from './taxview.js';
 import { battleAhead } from './ahead.js';
 import { PAGES } from './pages.js';
+import { openingStep } from './opening.js';
 
 // What was on screen at the last draw: which screen, and which champion's page.
 let screen = '';
@@ -130,6 +131,8 @@ function opening() {
 // The fairy's tip for right now (its wording is in js/text.js, under tip.).
 function tip() {
   if (UI.busy) return t('tip.fighting');
+  // (Asked first: it is over once the main character has fallen, js/opening.js.)
+  if (S.opening && S.started) openingStep();
   const opens = S.opening?.step;
   if (opens && opens !== 'bells' && opens !== 'wait')
     return t(opens === 'after' || opens === 'more' ? 'tip.openingAfter' : 'tip.opening');
