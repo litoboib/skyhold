@@ -3,7 +3,7 @@
 # and no button covered at any step; in a battle each path's Guardian has six buttons (the attack with the path's own weapon
 # skill, four chosen skills and the ultimate), each with its picture, 48 across or more, on the screen and clear of the
 # others; a tap casts each; bells and wounds to come stand on the attack button, guards on the portrait.
-#   -- size=640x360 [shots=<folder>]
+#   -- size=640x360 [shots=<folder>] [whole=vanguard,revenant,gravewarden: only the whole fights, of these paths]
 extends "audit.gd"
 
 const GuardPath := preload("res://rules/core/guardpath.gd")
@@ -16,6 +16,9 @@ var fit: GDScript = load("/home/user/skyhold/tools/godot-check/ui/demo/fit.gd")
 
 
 func play() -> void:
+	if asked.has("whole"):
+		await wholes()
+		return
 	await fresh()
 	await panel()
 	await fresh()
@@ -27,6 +30,13 @@ func play() -> void:
 		await in_battle(id)
 	await fresh()
 	await no_path()
+	await wholes()
+
+
+func wholes() -> void:
+	for id: String in str(asked.get("whole", ",".join(GuardPath.paths().keys()))).split(","):
+		await fresh()
+		await whole(id)
 
 
 # The tank alone in the goblin town, on that path at level 40 ("": on none).
@@ -145,6 +155,84 @@ func in_battle(id: String) -> void:
 	u.debt.clear()
 	await game(0.2)
 	ok("  with neither, nothing stands there", not w.tally.visible)
+
+
+# The later skills of a path in the bar (each in the first place it may stand in that no other of them has taken), and
+# the second mastery: what a Guardian who changed everything goes out with.
+func later(c: Dictionary, id: String) -> Array:
+	c.lv = 40.0
+	c.path = {id = id, slots = GuardPath.path_start(id)}
+	var first: Array = GuardPath.path_start(id)
+	var taken := {}
+	var placed := []
+	for k: String in GuardPath.path_skills(id):
+		if first.has(k) or GuardPath.skills()[k].bank == "ultimate":
+			continue
+		for n: float in GuardPath.places_of(k):
+			if taken.has(n):
+				continue
+			var r: Dictionary = GuardPath.place_skill(c, k, int(n))
+			if r.error == "":
+				c.path = r.pick
+				taken[n] = true
+				placed.append(k)
+				break
+	c.path.mastery = GuardPath.paths()[id].masteries.keys()[1]
+	return placed
+
+
+# The whole goblin town with the party, played by touch, the Guardian on that path with its later skills: it ends, every
+# button of theirs was used, and at every look the six have a name and a picture.
+func whole(id: String) -> void:
+	var c := tank()
+	load("res://rules/core/inventory.gd").ensure_inv(c)
+	var placed := later(c, id)
+	var judged: Dictionary = GuardPath.judge_path(c, c.path)
+	ok("%s, the later skills: %s stand in the bar, which the rules allow (%s)" % [GuardPath.paths()[id].n, placed, judged.error], placed.size() >= 2 and judged.error == "")
+	g.fights.Road.on = false
+	g.fights.Raid.fight(1.0)
+	await rest(0.6)
+	var R: RefCounted = g.F.R
+	var u: RefCounted = R.units.filter(func(o: RefCounted) -> bool: return o.beh == "tank")[0]
+	g.fights.RaidOrders.raid_select(u)
+	await rest(0.3)
+	var w: Control = g.stage.page.wheel
+	var got := shown().map(func(x: Control) -> String: return str(x.o.get("id", "")))
+	var want: Array = GuardPath.path_slots(u.c).slice(1) + [GuardPath.ultimate_of(u.c)]
+	ok("  their buttons %s, the attack %s" % [got, w.big.o.get("pic")], got == want.map(func(k: String) -> String: return "p:" + k) and w.big.o.get("pic") == "skill:p:" + GuardPath.path_slots(u.c)[0])
+	ok("  each with a name and a picture", shown().all(func(x: Control) -> bool: return str(x.o.get("name", "")) != "" and Art.get_pic(x.o.pic, 40) != null) and Art.get_pic(w.big.o.pic, 40) != null)
+	await shot("whole " + id)
+	_seen = {}
+	_watch = u
+	await fight("the town, " + id)
+	_watch = null
+	var cast: Array = want.filter(func(k: String) -> bool: return R.casts.get("path:" + k, 0) > 0)
+	print("      cast: ", want.map(func(k: String) -> String: return "%s %d" % [k, R.casts.get("path:" + k, 0)]), "; on the portrait: ", _seen.keys())
+	ok("  every skill of the bar was cast in it (%d of %d)" % [cast.size(), want.size()], cast.size() == want.size() or u.dead)
+	ok("  the attack button told something, or the portrait did", not _seen.is_empty())
+
+
+var _watch: RefCounted
+var _seen := {}
+
+
+func game(s: float) -> void:
+	await super(s)
+	_process_watch()
+
+
+# What the attack button and the portrait tell of the Guardian, gathered over a battle.
+func _process_watch() -> void:
+	if _watch == null or g.stage.shown[0] != "battle" or not g.stage.page.get("wheel"):
+		return
+	var w: Control = g.stage.page.wheel
+	if w.tally.visible and w.tally.text:
+		_seen["tally " + ("wounds" if w.tally.text.begins_with("−") else "bells")] = true
+	for o: Dictionary in g.stage.page.state.get("units", []):
+		for k: String in ["good", "bad"]:
+			for b: Dictionary in o.get(k, []):
+				if str(b.get("pic", "")).begins_with("skill:p:"):
+					_seen[b.pic.substr(8)] = true
 
 
 # Without a path: the skills they had, a fifth circle for the fifth of them (as in today's game), no tally.

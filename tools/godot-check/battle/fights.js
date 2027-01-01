@@ -160,7 +160,8 @@ const aTown = (seed, kind) => {
   allC()
     .filter(c => c.role === 'tank')
     .forEach((c, i) => {
-      const n = seed + i;
+      // (Mixed, so that which path it is does not go with who plays the battle, both taken from the seed.)
+      const n = (((seed * 40503) >>> 4) % 8192) + i;
       if (n % 4 === 0) return;
       const id = Object.keys(PATHS)[n % 3],
         lv = [15, 18, 22, 26, 30, 40][(n >> 2) % 6],

@@ -345,8 +345,9 @@ func fight(called: String, most := 600.0) -> void:
 			if foe and dist(foe, u) < 260 and page.wheel.visible:
 				hits += 1
 				# The skills that are ready, one after another; a quick tap casts.
-				var c: Control = page.wheel.skills[i % 4]
-				if c.o.has("id") and not c.o.off:
+				var ring: Array = page.wheel.skills.filter(func(x: Control) -> bool: return x.visible)
+				var c: Control = ring[i % ring.size()] if ring else page.wheel.skills[0]
+				if c.visible and c.o.has("id") and not c.o.off:
 					touch(c.get_global_rect().get_center(), true, 3)
 					await process_frame
 					touch(c.get_global_rect().get_center(), false, 3)
