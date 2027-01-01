@@ -139,7 +139,7 @@ func look(name: String) -> void:
 	ok("%s: a sleeper says so" % name, awake.compute_image_metrics(asleep, false).max > 60)
 	who.denSleeper = false
 	# Views all over the area.
-	var most := [0, 0, ""]
+	var most := [0, 0, "", ""]
 	for p: Vector2 in spots(shut, m) + watch.map(func(t: Dictionary) -> Vector2: return beside(R, t.at)):
 		await stand(R, view, p)
 		await picture("%s-%d-%d" % [name, p.x, p.y])
@@ -147,8 +147,10 @@ func look(name: String) -> void:
 		if now[1] > most[1]:
 			most[1] = now[1]
 			most[2] = str(p)
-		most[0] = maxi(most[0], now[0])
-	ok("%s: at most %d draws (%d allowed)" % [name, most[0], DRAWS], most[0] <= DRAWS)
+		if now[0] > most[0]:
+			most[0] = now[0]
+			most[3] = str(p)
+	ok("%s: at most %d draws (%d allowed), at %s" % [name, most[0], DRAWS, most[3]], most[0] <= DRAWS)
 	ok("%s: at most %d triangles (%d allowed), at %s" % [name, most[1], CORNERS, most[2]], most[1] <= CORNERS)
 	g.stage.visible = true
 

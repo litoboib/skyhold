@@ -109,7 +109,7 @@ func as_it_was(how: String) -> void:
 # Its name, map and ways; the dig end; home from the way out.
 func walk() -> void:
 	var R: RefCounted = g.F.R
-	ok("the party walks it: %d champions, %d goblins in %d bands" % [R.units.size(), R.gobs.size(), R.map.camps.size()], R.units.size() == S().champs.size() and R.gobs.size() == 22 and R.map.camps.size() == 7)
+	ok("the party walks it: %d champions, %d goblins in %d bands" % [R.units.size(), R.gobs.size(), R.map.camps.size()], R.units.size() == S().champs.size() and R.gobs.size() == 34 and R.map.camps.size() == 10)
 	ok("the top of the screen says where they are", T.t("field.road.greywatch") in words_of(g.stage.page))
 	ok("its way out of the trial is on the screen", rise._leave.is_visible_in_tree() and on_screen(rise._leave))
 	ok("at the way in the way home is there, and no way on", Roads.ways().any(func(w: Dictionary) -> bool: return w.k == "home") and not Roads.ways().any(func(w: Dictionary) -> bool: return w.k == "next"))
@@ -194,7 +194,7 @@ func leave() -> void:
 	await press_at((await entry()).get_global_rect().get_center())
 	await rest(0.8)
 	await game(0.1)
-	ok("a second walk begins anew", Road.trial() == AREA and g.F.R != R and g.F.R.killed == 0 and g.F.R.gobs.size() == 22)
+	ok("a second walk begins anew", Road.trial() == AREA and g.F.R != R and g.F.R.killed == 0 and g.F.R.gobs.size() == 34)
 	await press_at(rise._leave.get_global_rect().get_center())
 	await rest(0.8)
 	await as_it_was("again")
