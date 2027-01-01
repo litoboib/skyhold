@@ -63,6 +63,41 @@ const journal = async (page, tab) => {
 };
 
 module.exports = {
+  'the game closed on the first journey, after the hero fell: the fairy no longer calls to the attack':
+    async () => {
+      for (const mode of ['normal', 'hardcore'])
+        await withPage({ viewport: SIZES[0].viewport, touch: true, seed: 'first' }, async page => {
+          await plain(page, 1);
+          const raw = await page.evaluate(mode => {
+            chooseMode(mode);
+            openingStep();
+            openingTake(0);
+            openingOn(true);
+            openingSetOut(
+              openingFriends()
+                .slice(0, 2)
+                .map(c => c.name),
+            );
+            const u = R.units[0];
+            u.saved = 1;
+            raidHurtUnit(u, 1e9, R.gobs[0], '');
+            raidStep(0.05);
+            return localStorage.getItem('skyhold');
+          }, mode);
+          await reloadWith(page, raw);
+          const r = await page.evaluate(() => {
+            SET.town = 'map';
+            draw();
+            const lobby = byId('lsay').textContent;
+            UI.view = 'game';
+            UI.tab = 'town';
+            draw();
+            return { said: lobby + ' | ' + byId('fsay').textContent, over: !S.opening };
+          });
+          ok(!/under attack/.test(r.said), mode + ': ' + r.said);
+          ok(r.over, mode + ': the opening is over');
+        });
+    },
   'a new town asks for its mode first, says what each means, and chooses none by itself': each(
     async page => {
       await page.tap('#town');

@@ -26,9 +26,16 @@ export function wearOff(r, it) {
   wearItem(r, it);
   delete it.on;
 }
+/** Champion u is carried home from the trip, alive (a Normal town, js/hurt.js): what they wear is worn
+ * until now, and nothing they put on at home wears with it. */
+export function wearHome(r, u) {
+  for (const it of equipped(u)) wearOff(r, it);
+  for (const it of equipped(u)) delete it.lost;
+  u.wentHome = true;
+}
 /** The trip is over: what the party wears is worn, and the notes about it go. */
 export function wearParty(r) {
-  for (const u of r.units) for (const it of equipped(u)) wearItem(r, it);
+  for (const u of r.units) if (!u.wentHome) for (const it of equipped(u)) wearItem(r, it);
   const all = r.units.flatMap(u => [...Object.values(u.c.eq || {}), ...(u.c.inv || [])]);
   for (const it of all.concat(r.mist.gear || []))
     if (it) {

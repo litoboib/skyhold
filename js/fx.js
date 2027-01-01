@@ -8,7 +8,7 @@ import { on } from './hooks.js';
 
 on('fx', (/** @type {string} */ k, /** @type {any[]} */ ...a) => {
   if (k === 'hit') fxHit(a[0], a[1], a[2], a[3]);
-  else if (k === 'lunge') fxLunge(a[0], a[1]);
+  else if (k === 'lunge') fxLunge(a[0], a[1], a[2]);
   else if (k === 'burst') fxBurst(a[0], a[1], a[2], a[3], a[4], a[5]);
   else if (k === 'shake') fxShake(a[0]);
   else if (k === 'freeze') fxFreeze(a[0]);
@@ -21,9 +21,10 @@ const STILL = matchMedia('(prefers-reduced-motion: reduce)');
 /** Whether a battle's flourishes play: watched, and with Animations on. */
 export const fxOn = () => !!R && !R.auto && SET.anim !== false && !STILL.matches;
 
-// A swing or shot: the attacker leans into it.
-export function fxLunge(o, t) {
+// A swing or shot: the attacker leans into it. cut: which of a tank's three swings it is, if one is.
+export function fxLunge(o, t, cut) {
   if (!fxOn() || !t) return;
+  o.lgK = cut;
   o.lgAt = R.t;
   o.lgA = Math.atan2(t.y - o.y, t.x - o.x);
 }

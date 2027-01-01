@@ -620,6 +620,11 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
   fifth circle shows only for a skill (`RAID.wheel` in `js/dungeons.js`: 4 goes back to a row beside
   the wheel); past it come any other skills and bag items. No skill is under 48 pixels (`--rw` in
   `css/battle.css`).
+  - **A tank's combo** (`TANK_SWINGS` in `js/skills.js`, `js/tankswings.js`): the plain attack is a cut
+    from the right, a punch with the shield and a finish from over the head, then the first again; 2.5
+    seconds without one and it starts over. Without a shield the second is a cut back from the left. Each
+    is a plain blow in all but looks (the owner: the same damage for all three). On the move each
+    carries them half a metre the way they walk, never into a wall or a monster.
   - **A Guardian's paths** (from level 15, `PATH_LV` in `js/pathtables.js`): Vanguard, Revenant or
     Gravewarden, chosen on their Skills page (`js/pathview.js`). A path gives nine skills: the attack,
     its taunt, three places to fill as one likes, and Second Wind or, later, the ultimate; a passive;
@@ -1334,6 +1339,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   raidfight.js      The fight itself: each step: the clocks, whose turn it is, bodies kept apart, how it ends
   raidchampions.js  Rules: one champion's turn: their clocks, their orders, the march, how each kind fights
   raidmonsters.js   Rules: one monster's turn: its wounds, whom it goes for, its red circle, its hit
+  tankswings.js     Rules: which of a tank's three swings is next, and the short step each takes on the move
   raidhits.js       Rules: who is hurt and by how much: blows, ailments, armour, whether a shot lands, falling
   raidmove.js       Rules: waking a pack, walking to a spot, the nearest monster and the one to go for first
   dash.js           Rules: dashing out of harm's way, how far and where to
@@ -1487,6 +1493,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   delve3dfield.js   Dungeons in 3D: the field of a town's defense
   delve3dprops.js   Dungeons in 3D: doors, chests, torches and fires, which change as a level is explored
   delve3dfig.js     Dungeons in 3D, part 2: monsters and champions in the halls: making a figure, who has one each frame
+  swingpose.js      How a tank's three swings look on the figure: the stretch of the clip and the body of each
   delve3dpose.js    Dungeons in 3D: how one figure stands and moves each frame, and how the fallen come to rest
   delve3dflow.js    Dungeons in 3D: the green flow of a heal over time around a champion
   delve3dpaint.js   Dungeons in 3D, what is drawn as one: champions' clothes, the party's rings, one palette for all
