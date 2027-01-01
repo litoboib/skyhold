@@ -119,8 +119,12 @@ armour rule and 15% harder"**, the last row below.
 - `gobAtk: 1.5525` (was 1.35): goblins hit 15% harder in the goblin town, on the road and in the Mist.
   The strength of deeper levels' monsters (`DUNGEON.monAtk`) is unchanged.
 
-Healers' and potions' numbers are untouched. A party that leads itself judges a fight by the same rule,
-and the guild's warning before a trip was fitted again (`npm run odds`).
+Healers' and potions' numbers are untouched. A party that leads itself judges a fight by the same rule.
+The guild's warning before a trip is still fitted to the softer goblins: it is being measured again
+(`npm run odds`).
+
+**Parties nobody steers feel it most** (`npm run balance`, 180 battles each, luck up to 7 points): they
+win the goblin town 48, 54 and 68 times of 100 at 1, 2 and 3 stars, where they won 70, 86 and 90.
 
 **For a party like the owner's** (level 8, a 4-star tank with 26 armour and 962 health): an average
 goblin's blow on the tank goes from 1 to 5, the warchief's from 5 to 14.
