@@ -42,6 +42,7 @@ const FLAT = [
   'memories.test.js',
   'mistcamp.test.js',
   'mistreturn.test.js',
+  'modes.test.js',
   'money.test.js',
   'node.test.js',
   'pack.test.js',

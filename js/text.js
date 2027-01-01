@@ -204,8 +204,11 @@ export const TEXT = {
   'odds.hungry.why': 'Their food runs out on day {day}, before they are home.',
   'odds.risky': 'Dangerous.',
   'odds.risky.why': 'Going out {far}, someone here may well die.',
+  'odds.risky.why.normal': 'Going out {far}, someone here may well be hurt.',
   'odds.doomed': 'They will likely die.',
+  'odds.doomed.normal': 'They will likely be hurt.',
   'odds.doomed.why': 'Going out {far}, most parties like this lose someone.',
+  'odds.doomed.why.normal': 'Going out {far}, most parties like this see someone carried home.',
   'far.why.first': 'Halfway to begin with: nobody here has come home from the Mist yet.',
   'far.why.weak': 'Halfway to begin with: these champions have only 1 star.',
   'far.job': 'The job may lie further out than they go.',
@@ -395,6 +398,8 @@ export const TEXT = {
     'This phone cannot save {name}’s death. Free some space, then tap Try again.',
   'save.warning.start':
     'Skyhold did not start properly: nothing you do now is saved, and whoever falls stays dead. Reload to play on.',
+  'save.warning.start.normal':
+    'Skyhold did not start properly: nothing you do now is saved. Reload to play on.',
   'save.warning.read':
     'Storage unavailable. Enable site storage and reopen Skyhold. Progress here cannot be saved.',
   'save.warning.write':
@@ -421,6 +426,7 @@ export const TEXT = {
   'save.relearned': 'Skills moved between the classes: {list}.',
   'save.relearned.one': '{name} gave up {was} and learned {now}',
   'save.fell': '{names} fell before the game closed. The town remembers them.',
+  'save.fell.normal': '{names} fell before the game closed, and woke at the inn, hurt.',
 
   // ---------- the crash screen (js/crash.js) ----------
   'crash.title': 'Something went wrong',
@@ -492,6 +498,7 @@ export const TEXT = {
   'bld.chamber.hero': '👑 Call for help',
   'bld.chamber.summon':
     'Half of all the crystals the town receives fill the portal. When it holds enough and the Budget Inn has a free bed, a champion comes through by itself and waits in your reserve. Any role can appear. Price: {each} for each champion living in town, never less than {least}.',
+  'bld.chamber.hurt': 'Champions who lie hurt take up no bed.',
   'bld.chamber.legend': 'Featured legend: Emberlyn, the Cinder Bastion (6★, very rare).',
   'bld.chamber.odds': 'Odds:',
   'bld.chamber.held': '{n} of {price} crystals',
@@ -545,10 +552,14 @@ export const TEXT = {
   'portal.empty': 'Your party is empty. Add someone under Champions.',
   'portal.raid':
     'Goblins hold the ruined town beyond the portal: {n} districts, and their warchief at the town hall. Whoever falls there never returns.',
+  'portal.raid.normal':
+    'Goblins hold the ruined town beyond the portal: {n} districts, and their warchief at the town hall. Whoever falls there wakes at the inn, hurt.',
   'portal.unknown':
     'Level {level} of 100: ❔ Unknown. No scout has returned from this floor. Its monsters, their numbers and any bosses are a mystery until your first attempt.',
   'portal.level':
     'Level {level} of 100: About {n} {foes} block the way. Fallen champions never return.',
+  'portal.level.normal':
+    'Level {level} of 100: About {n} {foes} block the way. Fallen champions wake at the inn, hurt.',
   'portal.bottleneck':
     '<b>⚠️ Bottleneck:</b> more monsters, and a boss at the end. +50% wood and stone.',
   'portal.prev': 'Previous level',
@@ -737,7 +748,11 @@ export const TEXT = {
   'promo.now': 'now {level}',
   'promo.chances':
     'Chances: ✨ {ok}% success · {fail}% failure (cost lost) · 💀 {death}% the champion dies',
+  'promo.chances.normal':
+    'Chances: ✨ {ok}% success · {fail}% failure (cost lost) · 🩹 {death}% the champion is hurt (cost lost)',
   'promo.go': 'Attempt promotion',
+  'promo.hurt':
+    'The rite went wrong. {name} lives, but is hurt, and stays at {star}★. The materials are gone.',
   'promo.died':
     '💀 The promotion rite overwhelmed {name}. They did not survive. Their gear was moved to your stash.',
   'promo.success': '✨ Success! {name} rose to {star}★.',
@@ -745,6 +760,9 @@ export const TEXT = {
   'promo.failed': 'The rite failed. {name} stays {star}★, and the materials are spent.',
   // The questions before something that cannot be undone (js/ask.js).
   'ask.promo': 'Risk {name}’s life for {star}★?',
+  'ask.promo.normal': 'Try to raise {name} to {star}★?',
+  'ask.promoWhy.normal':
+    'In {death} of 100 attempts {name} is hurt and spends {days} days in bed. The materials are spent either way.',
   'ask.promoWhy':
     '{name} dies in {death} of 100 attempts, and the dead do not come back. The materials are spent either way.',
   'ask.promoYes': 'Yes, risk it',
@@ -873,6 +891,7 @@ export const TEXT = {
   'look.skin.3': 'Deep',
   'look.skin.4': 'Warm',
   'hero.falls': 'A hero who falls is gone for good: your champions carry on without them.',
+  'hero.falls.normal': 'A hero who falls wakes at the inn, hurt, like anyone else.',
   'hero.name': 'Name',
   'hero.random': 'Random name',
   'hero.role': 'Role',
@@ -950,11 +969,17 @@ export const TEXT = {
   // (Without a healer someone often falls on the first journey: scripts/openingjourney.js.)
   'open.duo.healer':
     'Take two along ({n} to choose), one of them {name}, the healer. The fallen stay dead.',
+  'open.duo.healer.normal':
+    'Take two along ({n} to choose), one of them {name}, the healer. Whoever falls wakes at the inn, hurt.',
   'open.duo.Archer':
     'Take two along ({n} to choose), one of them {name}, the archer. The fallen stay dead.',
+  'open.duo.Archer.normal':
+    'Take two along ({n} to choose), one of them {name}, the archer. Whoever falls wakes at the inn, hurt.',
   // (The game was closed on a journey that somebody fell on: there are fewer to choose from.)
   'open.duo.any': 'Take two along ({n} to choose). The fallen stay dead.',
+  'open.duo.any.normal': 'Take two along ({n} to choose). Whoever falls wakes at the inn, hurt.',
   'open.duo.one': 'Tap the one who comes along. The fallen stay dead.',
+  'open.duo.one.normal': 'Tap the one who comes along. Whoever falls wakes at the inn, hurt.',
   'open.duoDone': 'The other two stay and help in town.',
   'open.duoDoneOne': '{name} stays and helps in town.',
   'open.portal': 'Through the portal',
@@ -969,8 +994,11 @@ export const TEXT = {
   'open.held': 'The street holds',
   'open.heldSay': '“We can manage the rest!” calls the guard. “{name}, a word with you.”',
   'open.fell': '{name} has fallen',
+  'open.fell.normal': '{name} is down',
   'open.fellSay':
     'The guards held the street. The other four carry on without {name}, and nobody forgets it.',
+  'open.fellSay.normal':
+    'The guards held the street and carried {name} to the inn. The other four carry on until {name} is up again.',
   // (Measured: docs/proposals/OPENING.md, section 7. A party with a healer comes home whole far more often.)
   'open.after.healer':
     'The big crystals are out in the Mist, and so is worse than goblins. Take someone who shoots.',
@@ -1214,6 +1242,8 @@ export const TEXT = {
   'map.mist.enter': 'Enter the Mist · {n} days',
   'map.mist.rules':
     'A trip lasts {days} days: about {hours} hours with the game open, less for time asleep. Nobody can come home early, and until then those who go cannot fight in the dungeon or work. They act by themselves, and you can look in at any time. Afterwards they rest {rest} days before another trip. Whoever dies stays dead, and if nobody returns, what they found is lost.',
+  'map.mist.rules.normal':
+    'A trip lasts {days} days: about {hours} hours with the game open, less for time asleep. Nobody can come home early, and until then those who go cannot fight in the dungeon or work. They act by themselves, and you can look in at any time. Afterwards they rest {rest} days before another trip. Whoever falls out there comes home hurt, and if nobody is left standing, what they found is lost.',
   'map.mist.break':
     '⚠️ The dungeon breaks open in {left}. They may not be home by then, and only those who stay in town can defend it.',
   'map.mist.needFood': 'Need more food',
@@ -1274,6 +1304,63 @@ export const TEXT = {
   // ---------- a trip into the Mist (js/trip.js, js/tripmind.js, js/tripview.js) ----------
   'trip.dh': '{d}d {h}h',
   'trip.h': '{h}h',
+  // A Normal town: the fallen wake at the inn (js/mode.js, js/hurt.js).
+  'mode.title': 'How should this town live?',
+  'mode.same': 'The monsters, the fights and the loot are the same in both.',
+  'mode.pick': 'Tap one of the two.',
+  'mode.go.normal': 'Found a Normal town',
+  'mode.go.hardcore': 'Found a Hardcore town',
+  'mode.change': 'Change mode',
+  'mode.normal': 'Normal',
+  'mode.normal.0': 'The fallen come back',
+  'mode.normal.1':
+    'Whoever falls wakes at the inn, hurt: {days} days in bed, about {hours} hours with the game open.',
+  'mode.normal.2': 'They keep what they wear.',
+  'mode.normal.3': 'It can become Hardcore later.',
+  'mode.hardcore': 'Hardcore',
+  'mode.hardcore.0': 'The fallen are gone for good',
+  'mode.hardcore.1': 'Whoever falls is dead. Nothing brings them back.',
+  'mode.hardcore.2': 'This choice is for good: the town can never become Normal.',
+  'mode.hardcore.3': 'It earns honor only: a banner and its own records.',
+  'mode.here.normal': 'A Normal town',
+  'mode.here.hardcore': 'A Hardcore town',
+  'mode.about.normal':
+    'Whoever falls wakes at the inn, hurt, and spends {days} days in bed: about {hours} hours with the game open. If the others win, they share in it.',
+  'mode.about.hardcore': 'Whoever falls here never returns.',
+  'mode.about.hardened': 'It began as Normal and gave that up. Whoever falls now never returns.',
+  'mode.days': '{n} days',
+  'mode.dayOne': '1 day',
+  'mode.level': 'Dungeon level {n}',
+  'mode.fallen': 'Fallen: {n}',
+  'mode.records': 'Records',
+  'mode.towns': '{n} towns',
+  'mode.townOne': '1 town',
+  'mode.deepest': 'deepest level {n}',
+  'mode.longest': 'longest {n} days',
+  'mode.recordsNote':
+    'Each mode keeps its own. A town that changed from Normal to Hardcore counts for neither.',
+  'mode.harden': 'Make this town Hardcore',
+  'mode.ask': 'Make this town Hardcore?',
+  'mode.askWhy':
+    'From then on, whoever falls is dead and never comes back, your own hero too. This cannot be undone: the town can never become Normal again.',
+  'mode.askYes': 'Yes, for good',
+  'mode.askNo': 'No, stay Normal',
+  'mode.why.out': 'Not while a party is out or in a fight.',
+  'mode.news.hard': 'The town is Hardcore from today. Whoever falls now never returns.',
+  'tip.hurt':
+    '{name} is in bed at the inn, well again in {left}. Put someone else in the party meanwhile.',
+  'tip.hurtAll': 'Everyone is hurt. {name} is up first, in {left}. The dungeon does not wait.',
+  'hurt.tag': 'Hurt {left}',
+  'hurt.sickroom': 'Sickroom',
+  'hurt.sickroomNote':
+    'Whoever fell lies here for nothing until they are well. Nobody calls them to a fight or to work.',
+  'hurt.isIn': '{name} is hurt and in bed.',
+  'hurt.at': 'Hurt, in bed',
+  'hurt.fell': 'Down, but alive: {names}. They woke at the inn, hurt, and need {days} days in bed.',
+  'hurt.worry': '{friend} sits up with {name}.',
+  'hurt.starved': '{name} collapsed from hunger.',
+  'hurt.news.in': '{name} fell and woke at the inn, hurt. {days} days in bed.',
+  'hurt.news.well': '{name} is well again.',
   'trip.isOut': '{name} is out in the Mist.',
   'trip.away': 'In the Mist',
   'trip.awayLeft': 'In the Mist · {left}',
@@ -1317,6 +1404,7 @@ export const TEXT = {
   'trip.hunger': 'Fed',
   'trip.starving': 'Starving',
   'trip.fallen': 'Fallen',
+  'trip.fallen.normal': 'Down until they are home',
   'trip.lookIn': 'Look in',
   'trip.close': 'Close',
   'trip.log': 'So far',
@@ -1346,6 +1434,8 @@ export const TEXT = {
   'trip.brought': 'They brought',
   'trip.shares':
     'Of the crystals, each survivor keeps ◆ {n}. The town receives ◆ {rest}, and half of that fills the portal.',
+  'trip.sharesAll':
+    'Of the crystals, each champion keeps ◆ {n}, whoever was struck down too. The town receives ◆ {rest}, and half of that fills the portal.',
   'trip.shareOne':
     'Of the crystals, the survivor keeps ◆ {n}. The town receives ◆ {rest}, and half of that fills the portal.',
   'trip.nothingBack': 'Everything they gathered is lost in the Mist.',
@@ -1568,6 +1658,7 @@ export const TEXT = {
   'lodge.at.evening': 'Waits for {hour} PM',
   'lodge.at.mist': 'Out in the Mist',
   'lodge.at.jail': 'In jail',
+  'lodge.at.sick': 'In the inn’s sickroom',
   'lodge.why.poor': 'could not pay ◆ {cost}',
   'lodge.why.tax': 'saving for the tax',
   'lodge.why.full': 'no bed was free',

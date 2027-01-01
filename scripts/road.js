@@ -6,6 +6,7 @@
 //        npm run road -- 1:Mage:careless:side      the same party by the side paths (js/roadside.js)
 //        npm run road -- town              the goblin town at the end of it too (much slower)
 //        npm run road -- foes='[{"hp":1,"atk":1},{"hp":1,"atk":1}]'    other strengths, for this run only
+//        npm run road -- mode=normal       a Normal town (js/mode.js): the fallen wake hurt, else the same
 // The dice are seeded. With 40 trips a share near one half can be off by 15 in 100 through luck alone, with 100 by 10.
 const { openGame } = require('../tests/rules/lib'),
   { person, party } = require('./balanceplayer');
@@ -13,6 +14,7 @@ const { openGame } = require('../tests/rules/lib'),
 const args = process.argv.slice(2),
   count = +(args.find(a => /^\d+$/.test(a)) || 40),
   town = args.includes('town'),
+  mode = args.includes('mode=normal') ? 'normal' : 'hardcore',
   foes = args.find(a => a.startsWith('foes='))?.slice(5),
   asked = args.filter(a => /^\d:/.test(a)),
   rows = asked.length
@@ -95,6 +97,7 @@ async function play(row) {
     }),
     trips = [];
   try {
+    await game.evaluate(m => chooseMode(m), mode);
     await game.found(2);
     await game.evaluate(person);
     if (foes) await game.evaluate(f => void (ROADS.goblins.foes = f), JSON.parse(foes));

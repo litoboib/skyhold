@@ -45,7 +45,7 @@ import { packOf } from './gearmodels.js';
 import { askPack } from './town3dart.js';
 import { flatFace } from './flatface.js';
 import { heroTag } from './hero.js';
-import { isOut } from './wildgate.js';
+import { isAway } from './wildgate.js';
 import { jailed } from './jail.js';
 import { townMoney } from './money.js';
 import { inMist } from './trip.js';
@@ -386,7 +386,8 @@ export function bindInv(/** @type {HTMLElement} */ U = byId('units')) {
   };
   // Nobody can hand gear to, or take it from, someone who is out of the town or in jail.
   const away = () => {
-    if (!isOut(c.name)) return false;
+    // (The hurt are in town: they can be dressed in bed.)
+    if (!jailed(c) && !isAway(c.name)) return false;
     UI.imsg = t(jailed(c) ? 'jail.noChange' : inMist(c.name) ? 'trip.noChange' : 'work.noChange', {
       name: c.name,
     });

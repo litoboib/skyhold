@@ -65,6 +65,7 @@ function meant(s, now, classSkills) {
   const said = (now.relearned || []).map(r => [r.n, r.was, r.now].join());
   eq(said.sort(), told.sort(), 'the player is told of every skill that changed');
   if (now.relearned) s.relearned = now.relearned;
+  if (s.v < 14) s.mode = 'hardcore'; // (every town there was: js/mode.js)
   s.v = now.v;
   delete s.mistRun; // (the trip has a case of its own)
   return s;

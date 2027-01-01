@@ -68,6 +68,9 @@ import {
 } from './units.js';
 import { MAP_BUTTONS } from './buttons.js';
 import { askFound } from './ask.js';
+import { hurtTag } from './modeview.js';
+import { isHurt } from './hurt.js';
+import { tm } from './mode.js';
 
 // A champion's picture for their card: their own art (a legend's, or PORTRAIT by class), else
 // their 3D figure (fig3d.js), or without 3D a drawn one (flatface.js), else their role's sign
@@ -91,12 +94,14 @@ export function cardPic(c) {
 export function mistTag(c) {
   const out = trip(),
     rest = restLeft(c),
-    why = inMist(c.name)
-      ? out
-        ? t('trip.awayLeft', { left: mistStatus(out).left.replaceAll(' ', '\u00a0') })
-        : t('trip.away')
-      : // (The days and hours stay on one line.)
-        rest && t('trip.resting', { left: rest.replaceAll(' ', '\u00a0') });
+    why = isHurt(c)
+      ? hurtTag(c)
+      : inMist(c.name)
+        ? out
+          ? t('trip.awayLeft', { left: mistStatus(out).left.replaceAll(' ', '\u00a0') })
+          : t('trip.away')
+        : // (The days and hours stay on one line.)
+          rest && t('trip.resting', { left: rest.replaceAll(' ', '\u00a0') });
   return why ? `<span class="ccw">${why}</span>` : '';
 }
 // A champion's tall card: picture, role and element signs, level, stars and name. attrs: the
@@ -147,7 +152,7 @@ export function unitsHtml() {
     /** @type {string} */ n,
     /** @type {string | number} */ v,
   ) => `<div class="cst"><span>${ic} ${n}</span><b>${v}</b></div>`;
-  return `<div class="chead"><button class="cback" data-ugrid="1">${t('units.back')}</button></div><div class="chero"><div class="cfig" style="--rc:${RCOL[c.role] || '#8a7458'}"><span class="cfb">${cardPic(c)}</span></div><div class="cside"><div class="cstars" aria-label="${t(c.star === 1 ? 'units.starOne' : 'units.stars', { n: c.star })}">${'★'.repeat(c.star)}</div><div class="cname"><span class="clv"><small>LV.</small>${c.lv || 1}<small>/${MAX_LV}</small></span><b>${heroTag(c)}${c.name}</b></div><div class="crole">${c.hero ? `<b class="hyou">${t('units.yourHero')}</b> · ` : ''}${ROLE[c.role]}${sub ? ' · ' + (c.el ? ELS[c.el].e + ' ' + sub : sub) : ''}</div><div class="cloc ${x.loc === 'Party' ? 'in' : ''}">${t(x.loc === 'Party' ? 'units.inParty' : 'units.inReserve')}${jailed(c) ? ' · ' + t('lodge.at.jail') : inMist(c.name) ? ' · ' + t('trip.away') : restLeft(c) ? ' · ' + t('trip.resting', { left: restLeft(c) }) : ''}${fearful(c) ? ' · 😨' : ''}${c.grief ? ' · 🖤' : ''}</div>${taxLine(c)}<div class="cstat"><div class="csh">${t('units.status')}</div>${st('❤️', t('row.health'), s.hp)}${st('⚔️', t('row.damage'), s.atk)}${st('🛡️', t('row.defense'), s.def)}${st('🎯', t('row.accuracy'), acc + '%')}${st('💥', t('row.critChance'), crit + '%')}</div></div></div>
+  return `<div class="chead"><button class="cback" data-ugrid="1">${t('units.back')}</button></div><div class="chero"><div class="cfig" style="--rc:${RCOL[c.role] || '#8a7458'}"><span class="cfb">${cardPic(c)}</span></div><div class="cside"><div class="cstars" aria-label="${t(c.star === 1 ? 'units.starOne' : 'units.stars', { n: c.star })}">${'★'.repeat(c.star)}</div><div class="cname"><span class="clv"><small>LV.</small>${c.lv || 1}<small>/${MAX_LV}</small></span><b>${heroTag(c)}${c.name}</b></div><div class="crole">${c.hero ? `<b class="hyou">${t('units.yourHero')}</b> · ` : ''}${ROLE[c.role]}${sub ? ' · ' + (c.el ? ELS[c.el].e + ' ' + sub : sub) : ''}</div><div class="cloc ${x.loc === 'Party' ? 'in' : ''}">${t(x.loc === 'Party' ? 'units.inParty' : 'units.inReserve')}${isHurt(c) ? ' · ' + hurtTag(c) : jailed(c) ? ' · ' + t('lodge.at.jail') : inMist(c.name) ? ' · ' + t('trip.away') : restLeft(c) ? ' · ' + t('trip.resting', { left: restLeft(c) }) : ''}${fearful(c) ? ' · 😨' : ''}${c.grief ? ' · 🖤' : ''}</div>${taxLine(c)}<div class="cstat"><div class="csh">${t('units.status')}</div>${st('❤️', t('row.health'), s.hp)}${st('⚔️', t('row.damage'), s.atk)}${st('🛡️', t('row.defense'), s.def)}${st('🎯', t('row.accuracy'), acc + '%')}${st('💥', t('row.critChance'), crit + '%')}</div></div></div>
  <div class="dt"><h2 class="sr">${heroTag(c)}${c.name}</h2>
  <div class="stb" role="tablist">${[
    ['combat', t('units.tab.combat')],
@@ -349,7 +354,7 @@ export function promoHtml(c) {
     note +
     `<p class="syp">${t('promo.needs', { from: c.star, to: c.star + 1, level: p.at, name: c.name, now: floorOf(c) >= p.at ? t('promo.done') : t('promo.now', { level: floorOf(c) }) })}</p>` +
     matsHtml(p.cost).replace(t('mats.need'), t('mats.attempt')) +
-    `<p class="syp">${t('promo.chances', { ok, fail: p.fail, death: p.death })}</p>` +
+    `<p class="syp">${tm('promo.chances', { ok, fail: p.fail, death: p.death })}</p>` +
     `<button class="cta" id="promo" ${can ? '' : 'disabled'}>${t('promo.go')}</button>` +
     (out ? `<p class="syp">${outTxt(c)}</p>` : '')
   );

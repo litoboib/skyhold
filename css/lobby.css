@@ -615,3 +615,26 @@ body.newer #lobby .lnote ~ #brand {
 body.newer :is(#town, #lres, #lbreak, .lfairy, .lnav, #reset) {
   display: none;
 }
+/* The mark of a Hardcore town, under the game's name (js/modeview.js). */
+#lmode {
+  position: absolute;
+  top: calc(74px + 1.1 * clamp(38px, 7vw, 84px));
+  right: 2%;
+  width: 38%;
+  text-align: center;
+  pointer-events: none;
+}
+#lobby .lnote:not([hidden]) ~ #lmode {
+  top: 92px;
+}
+body.newer #lmode {
+  display: none;
+}
+#journal header .hcm {
+  margin: 0 0 8px;
+}
+#journal .modec h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}

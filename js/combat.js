@@ -12,6 +12,8 @@ import { leaveJobs } from './posts.js';
 import { remember, bondPairs, griefFor, relV } from './relationships.js';
 import { R, startDungeon } from './raid.js';
 import { RAID } from './dungeons.js';
+import { hurtLine, woke } from './hurt.js';
+import { NORMAL, isNormal } from './mode.js';
 
 export function mon(L) {
   const g = Math.pow(1.1, L - 1),
@@ -77,21 +79,27 @@ function sagaTitle(/** @type {Champion} */ c) {
 // are now: a trip's party may have been moved to the reserve meanwhile. buried: the dead have
 // already left the town's books (buryFallen in js/trip.js).
 export function runResult(w, team, L, buried = false) {
-  const dead = team.filter(t => t.hp <= 0),
-    k = dead.length,
+  const down = team.filter(t => t.hp <= 0),
     cl = v => Math.max(0, Math.min(100, v));
   if (team.length)
     reportTown(
       t(buried ? 'raid.news.mist' : w ? 'raid.news.won' : 'raid.news.back', {
         level: L,
-        left: t(team.length - k === 1 ? 'raid.news.leftOne' : 'raid.news.left', {
-          n: team.length - k,
+        left: t(team.length - down.length === 1 ? 'raid.news.leftOne' : 'raid.news.left', {
+          n: team.length - down.length,
         }),
       }),
     );
-  const fell = buried ? dead : bury(dead, { L, by: 'fight' }),
+  const buriedNow = buried ? null : bury(down, { L, by: 'fight' }),
+    // (In a Normal town whoever fell lives, hurt: they are none of the dead, js/hurt.js.)
+    hurt = woke(down),
+    dead = down.filter(t => !hurt.includes(t)),
+    k = NORMAL.fear ? down.length : dead.length,
+    fell = buriedNow || dead,
     names = new Set(team.map(t => t.name)),
-    went = allC().filter(c => names.has(c.name));
+    went = allC().filter(
+      c => names.has(c.name) && ((w && NORMAL.credit) || !hurt.some(t => t.name === c.name)),
+    );
   const gear = gearFoundLine(fell);
   // Only count available reserves. A job is already a posting.
   for (const c of freeReserve()) {
@@ -152,7 +160,8 @@ export function runResult(w, team, L, buried = false) {
     S.bench = (S.bench || []).concat([...ls]);
   }
   let m = '';
-  if (k)
+  if (hurt.length) m += hurtLine(hurt);
+  if (dead.length)
     m += t('raid.fallen', {
       names: dead.map(c => c.name).join(', '),
       gear,
@@ -184,11 +193,13 @@ export function partyCap() {
   if (!S.champs.length) return S.unlocked || 1;
   return Math.min(S.unlocked || 1, Math.min(...S.champs.map(floorOf)) + 1);
 }
-// After a victory on level L, surviving members for whom L was their next level climb to it.
+// After a victory on level L, members for whom L was their next level climb to it: those who stood,
+// and in a Normal town those who fell as well.
 export function climbFloor(team, L) {
-  const up = [];
+  const up = [],
+    all = NORMAL.credit && isNormal();
   team.forEach(t => {
-    const c = t.hp > 0 && allC().find(x => x.name === t.name);
+    const c = (all || t.hp > 0) && allC().find(x => x.name === t.name);
     if (c && floorOf(c) === L - 1 && (c.lv || 1) < MAX_LV) {
       setFloor(c, L);
       up.push(c);

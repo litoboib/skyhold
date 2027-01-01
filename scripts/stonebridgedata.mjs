@@ -22,6 +22,7 @@ import path from 'path';
 
 const require = createRequire(import.meta.url),
   serve = require('./serve.js'),
+  { solidsFile, fingerprint } = require('./packgrid.js'),
   { chromium } = require('playwright'),
   root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'),
   port = 8131,
@@ -182,21 +183,9 @@ const grid = await page.evaluate(async () => {
           [i, j - 1],
         ])
           if (a >= 0 && b >= 0 && a < N && b < N) out[b * N + a] = 1;
-  // Runs along each row in turn, open first: lengths alternate open, solid, open...
-  const runs = [];
-  let cur = 0,
-    len = 0;
-  for (let k = 0; k < N * N; k++)
-    if (out[k] === cur) len++;
-    else {
-      runs.push(len);
-      cur = out[k];
-      len = 1;
-    }
-  runs.push(len);
   let blocked = 0;
   for (const b of out) blocked += b;
-  return { N, CELL, runs: runs.map(r => r.toString(36)).join(' '), meshes, blocked };
+  return { N, CELL, solid: Array.from(out), meshes, blocked };
 });
 // Every model standing in the Great Square district: its name and where (the matrix from the
 // model's own space to the town's, its last row left out).
@@ -259,21 +248,10 @@ export const PLACES = ${JSON.stringify(places)};
 console.log(
   `${places.placed.length} models placed in the Great Square district (${Object.keys(places.models).length} kinds); wrote js/stonebridgeplaces.js`,
 );
-const file = path.join(root, 'js/stonebridgesolids.js');
-writeFileSync(
-  file,
-  `// Where in Stonebridge a champion cannot stand (buildings, stalls, trees, lamps...), made by
-// scripts/stonebridgedata.mjs from the grey box: do not edit by hand, run that again.
-// A grid of ${grid.N} by ${grid.N} squares, ${grid.CELL} across, from the north-west corner of the
-// town wall (-${88}, -${88}), row by row (north to south, each west to east), as run lengths in
-// base 36 that alternate open, solid, open...
-export const SOLIDS = {
-  cell: ${grid.CELL},
-  size: ${grid.N},
-  runs: '${grid.runs}',
-};
-`,
-);
+const text = solidsFile(grid.solid, grid.N, grid.CELL);
+writeFileSync(path.join(root, 'js/stonebridgesolids.js'), text);
 console.log(
-  `${grid.meshes} solid shapes, ${((grid.blocked / grid.N ** 2) * 100).toFixed(1)}% of the grid blocked; wrote js/stonebridgesolids.js (${(grid.runs.length / 1024).toFixed(0)} KB)`,
+  `${grid.meshes} solid shapes, ${((grid.blocked / grid.N ** 2) * 100).toFixed(1)}% of the grid blocked; wrote js/stonebridgesolids.js (${(text.length / 1024).toFixed(0)} KB)`,
 );
+// (If the town was meant to change: tests/rules/solidgrid.test.js holds this fingerprint.)
+console.log(`fingerprint of the grid: ${fingerprint(grid.solid)}`);
