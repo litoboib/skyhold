@@ -298,7 +298,7 @@ const TABLE := {
 			late = [
 				{model = "goblin-lookout", at = [244, 1205], turn = 0.35, long = 76, clear = 110, sink = 0.12, thin = true, casts = true, light = 1.3, glow = 1.2},
 				# (a low wall at the tower's foot, as a watch would have)
-				{model = "broken-wall-light", at = [150, 1262], turn = 0.25, long = 100, clear = 40, sink = 0.03, casts = true},
+				{model = "broken-wall-light", at = [150, 1262], turn = 0.25, long = 100, clear = 40, sink = 0.03},
 				{model = "harvest-cart", at = [1050, 1200], turn = 1.5708, long = 115, clear = 58, casts = true, light = 1.15},
 			],
 			# (the squares of the tower and of the cart have nothing else that stands tall)
@@ -368,7 +368,7 @@ const TABLE := {
 				low = [{model = "loose-stones", high = [0.24, 0.36], sink = 0.04}, {model = "dry-grass", high = [0.35, 0.5], sink = 0.03, foot = 0.6, colors = ["#ffe2a0"], light = 1.3}],
 			},
 			campfire = {
-				once = [{model = "goblin-campfire", at = [0.0, 0.0], long = 46, casts = true}],
+				once = [{model = "goblin-campfire", at = [0.0, 0.0], long = 46}],
 				low = [{model = "loose-stones", high = [0.2, 0.3], sink = 0.04}],
 			},
 			beyond = {
