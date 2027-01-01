@@ -43,7 +43,7 @@ module.exports = {
         ),
         all = [flat, off, tilted, far, ...steps, tilted, flat],
         { lamp } = packPlaces(all);
-      const back = await game.evaluate(text => JSON.parse(JSON.stringify(placesOf(text))), lamp);
+      const back = await game.evaluate(text => JSON.parse(JSON.stringify(modelPlaces(text))), lamp);
       eq(
         back,
         all.map(p => p.slice(1)),

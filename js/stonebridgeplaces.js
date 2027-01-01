@@ -8,7 +8,7 @@ import { TOWN_MODELS } from './stonebridgemodels.js';
 
 /** One model's places, each in full: its 12 numbers. (scripts/packplaces.js says how they are written.)
  * @param {string} text */
-export function placesOf(text) {
+export function modelPlaces(text) {
   const { letters } = TOWN_MODELS,
     half = letters.length / 2,
     out = /** @type {number[][]} */ ([]);
@@ -38,7 +38,7 @@ export function placesOf(text) {
 export const PLACES = {
   models: TOWN_MODELS.models,
   placed: Object.entries(TOWN_MODELS.stands).flatMap(([name, all]) =>
-    placesOf(all).map(m => /** @type {[string, ...number[]]} */ ([name, ...m])),
+    modelPlaces(all).map(m => /** @type {[string, ...number[]]} */ ([name, ...m])),
   ),
   lots: TOWN_MODELS.lots,
 };
