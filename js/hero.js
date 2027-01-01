@@ -19,6 +19,7 @@ export function appearance(c, creating = false) {
 // town carries on without a main character, and gets a new hero only when a new town is
 // founded. Settings live in HERO.
 import { t } from './text.js';
+import { tm } from './mode.js';
 import { CLASSES, ELS, HERO, LEG, PARTY_MAX, PORTRAIT, RI, ROLE, SYL1, SYL2 } from './champions.js';
 import { DESC, SKILLS, SUPPORT_LEARN } from './skills.js';
 import { PERS } from './life.js';
@@ -180,7 +181,7 @@ function heroDraw() {
           : '';
   o.innerHTML = `<div class="hcard" role="dialog" aria-modal="true" aria-labelledby="hh"><h2 id="hh">${t('hero.yours')}</h2><p class="hsub">${t(
     'hero.introJoin',
-  )} ${t('hero.falls')}</p><div class="hprev"></div><button data-h="appearance" class="tailor">${t('look.customize')}</button><h3><label for="hname">${t('hero.name')}</label></h3><div class="hname"><input id="hname" maxlength="${HERO.nameMax}" autocomplete="off" autocapitalize="words" enterkeyhint="done" spellcheck="false" value="${escName(HD.name)}"><button data-h="dice" aria-label="${t('hero.random')}">🎲</button></div>${sec(t('hero.role'), roles, t('hero.role.' + HD.role))}${cls}${sec(
+  )} ${tm('hero.falls')}</p><div class="hprev"></div><button data-h="appearance" class="tailor">${t('look.customize')}</button><h3><label for="hname">${t('hero.name')}</label></h3><div class="hname"><input id="hname" maxlength="${HERO.nameMax}" autocomplete="off" autocapitalize="words" enterkeyhint="done" spellcheck="false" value="${escName(HD.name)}"><button data-h="dice" aria-label="${t('hero.random')}">🎲</button></div>${sec(t('hero.role'), roles, t('hero.role.' + HD.role))}${cls}${sec(
     t('hero.pers'),
     Object.keys(PERS)
       .map(k => opt('pers', k, HD.pers === k, `<b>${k}</b>`))

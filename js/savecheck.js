@@ -33,6 +33,7 @@ export function champion(c) {
           (record(c.life.quest) && name(c.life.quest.goal) && name(c.life.quest.kind))))) &&
     (c.missedRuns == null || level(c.missedRuns, 3)) &&
     (c.restUntil == null || Number.isFinite(c.restUntil)) &&
+    (c.hurtUntil == null || Number.isFinite(c.hurtUntil)) &&
     (c.tax == null || lastDay(c.tax)) &&
     (c.jail == null || (record(c.jail) && Number.isFinite(c.jail.at) && money(c.jail.debt))) &&
     (c.owes == null || money(c.owes)) &&
@@ -91,6 +92,7 @@ export function validIsland(s) {
     !record(s) ||
     !Number.isInteger(s.v ?? 0) ||
     s.v < 0 ||
+    (s.mode != null && !['normal', 'hardcore'].includes(s.mode)) ||
     !record(s.res) ||
     (s.journal != null &&
       !(
@@ -135,7 +137,8 @@ export function validIsland(s) {
     tripReport != null &&
     !(
       record(tripReport) &&
-      ['home', 'fallen', 'gear', 'notes'].every(k => list(tripReport[k], name))
+      ['home', 'fallen', 'gear', 'notes'].every(k => list(tripReport[k], name)) &&
+      list(tripReport.hurt ?? [], name)
     )
   )
     return false;

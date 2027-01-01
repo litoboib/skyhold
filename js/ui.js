@@ -2,6 +2,7 @@ import { openJournal } from './journal.js';
 // Screen switching, lobby, banner, fairy tips, and the main draw().
 import { roadGate, trail } from './road.js';
 import { t } from './text.js';
+import { hardMark, hurtTip } from './modeview.js';
 import { on } from './hooks.js';
 import { PARTY_MAX } from './champions.js';
 import { BLD } from './buildings.js';
@@ -75,6 +76,7 @@ function lobbyDraw() {
   ]
     .map(([i, v]) => `<span>${i} <b>${v}</b></span>`)
     .join('');
+  g('lmode').innerHTML = hardMark();
   g('lsay').textContent = tip();
   offerNewest();
   g('ldot').hidden = !(
@@ -150,6 +152,7 @@ function tip() {
         })
       : t('tip.shortHanded');
   }
+  if (hurtTip()) return hurtTip();
   if (!S.champs.length) return t('tip.noParty');
   if (!UI.busy && S.champs.length < PARTY_MAX)
     return t('tip.smallParty', { n: S.champs.length, max: PARTY_MAX });

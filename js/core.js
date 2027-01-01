@@ -198,6 +198,18 @@ const SAVE_STEPS = [
   // given: those from before have none, and fight as they did, until the player chooses. The new
   // version is there so that an older copy of the game, which would not read it, leaves the town alone.
   s => s,
+  // 13 → 14: towns have a mode (js/mode.js). Every town that was founded lived by the rule that the
+  // fallen never return, and keeps it: it is Hardcore. One not founded yet may still choose.
+  s => {
+    const lived = s.started || s.champs?.length || s.bench?.length || s.fallen?.length;
+    if (lived) s.mode = 'hardcore';
+    else {
+      delete s.mode;
+      // (Already at the five: back to the bells, where the mode is asked first.)
+      if (s.opening?.step === 'choose') s.opening.step = 'bells';
+    }
+    return s;
+  },
 ];
 export const SAVE_V = SAVE_STEPS.length;
 // Set when the save cannot be used as it is: 'newer' (made by a newer version of the game, so

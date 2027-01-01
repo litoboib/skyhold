@@ -64,7 +64,7 @@ export function pays(c, n) {
   return true;
 }
 /**
- * What a trip brought home: a third goes to the purses of those who came back, the same for each;
+ * What a trip brought home: a third goes to the purses of those who are paid, the same for each;
  * the rest, with whatever does not divide evenly, is the town's. Gives back what each of them got.
  * @param {number} n @param {Champion[]} home
  */

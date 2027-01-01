@@ -16,6 +16,12 @@ const tap = async (page, op) => {
   await page.waitForTimeout(500);
   await page.tap(`#opening [data-op=${op}]`);
 };
+/** The first question of all: the town's mode (js/modeview.js). */
+const mode = async (page, m = 'hardcore') => {
+  await page.waitForSelector('#opening[data-step=mode]');
+  await page.tap(`#opening [data-m=${m}]`);
+  await tap(page, 'found');
+};
 /**
  * What does not fit: words cut off, or a button that no tap reaches. Asked again until all is well
  * or five seconds are over: what is on the screen may still be sliding in.
@@ -113,7 +119,16 @@ module.exports = {
             if (w.length) bad[name] = w;
           };
         await page.tap('#town');
-        eq(await step(page), 'bells', 'the first screen');
+        eq(await step(page), 'mode', 'the first screen');
+        await look('the modes');
+        ok(await page.isDisabled('[data-op=found]'), 'nothing is chosen for anybody');
+        for (const m of ['normal', 'hardcore']) {
+          await page.tap(`[data-m=${m}]`);
+          await look('mode ' + m);
+        }
+        eq(await page.evaluate(() => S.mode), undefined, 'looking at them chooses neither');
+        await mode(page);
+        eq(await step(page), 'bells', 'then the bells');
         ok(!(await page.$('[data-op=skipLines]')), 'nothing to skip for a newcomer');
         for (const i of [1, 2, 3]) {
           await look('bells ' + i);
@@ -199,6 +214,8 @@ module.exports = {
       };
       await page.tap('#town');
       const five = await page.evaluate(() => S.opening.five.map(c => c.name).join());
+      eq(await again(), 'mode', 'at the first question');
+      await mode(page);
       eq(await again(), 'bells', 'at the bells');
       await page.evaluate(() => (openingChoose(), draw()));
       eq(await again(), 'choose', 'at the choice');
@@ -349,6 +366,7 @@ module.exports = {
         await no3d(page);
         await page.evaluate(() => (setS(fresh()), draw()));
         await page.tap('#town');
+        await mode(page);
         await tap(page, 'skipLines');
         eq(await step(page), 'choose', 'the choice stays');
         await page.tap('.op-cast button:nth-child(3)');

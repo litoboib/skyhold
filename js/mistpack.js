@@ -132,6 +132,20 @@ export function keepDead(newer, older) {
       (s.fallen || []).filter(f => f.n === n).length;
   // (A town from before towns had numbers was given one from its text, so each copy another.)
   if (newer.id !== older.id && !older.id?.startsWith('old-')) return;
+  // (A Normal town that has become Hardcore since: js/mode.js.)
+  if (older.mode === 'normal' && newer.mode !== 'normal') {
+    older.mode = 'hardcore';
+    older.hardened = newer.hardened;
+  }
+  // (And whoever is in bed since then is in this copy too.)
+  for (const c of newer.champs.concat(newer.bench || [])) {
+    const o = older.champs.concat(older.bench || []).find(o => o.id === c.id);
+    if (!o || !c.hurtUntil || c.hurtUntil <= (o.hurtUntil || 0)) continue;
+    o.hurtUntil = c.hurtUntil;
+    older.champs = older.champs.filter(x => x !== o);
+    older.bench = (older.bench || []).filter(x => x !== o).concat(o);
+    if (older.trip) older.trip.team = older.trip.team.filter(n => n !== o.name);
+  }
   const dead = (newer.slain || []).slice();
   for (const f of newer.fallen || [])
     if (!alive(newer, f.n) && graves(newer, f.n) > graves(older, f.n)) {
@@ -140,6 +154,6 @@ export function keepDead(newer, older) {
       dead.push(how);
     }
   for (const d of dead)
-    if (alive(older, d.n) && !(older.slain || []).some(o => o.n === d.n))
-      older.slain = (older.slain || []).concat(d);
+    if (alive(older, d.n) && !(older.slain || []).some(o => o.n === d.n && (d.soft || !o.soft)))
+      older.slain = (older.slain || []).filter(o => o.n !== d.n).concat(d);
 }
