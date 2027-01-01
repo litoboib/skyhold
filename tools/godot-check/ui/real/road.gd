@@ -23,9 +23,13 @@ func page_says() -> String:
 ## The road's map, once its land has come out of the dark: how far the mist has burnt away. (-1: it does not come.)
 func land() -> int:
 	var map: RoadMap = g.stage.over.find_child("Land", true, false)
-	for i in 600:
+	# (Its pictures are read beside the game: on a busy machine 600 undrawn frames can go by before they are there.)
+	var from := Time.get_ticks_msec()
+	var i := 0
+	while i < 600 or Time.get_ticks_msec() - from < 20000:
 		if map.ready_to_see():
 			return map.reached
+		i += 1
 		await process_frame
 	return -1
 
