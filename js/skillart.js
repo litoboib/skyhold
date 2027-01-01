@@ -594,10 +594,18 @@ const GLOW = {
   'r:wind': '#3fb85a',
   'hit:tank': '#c08a2c',
 };
+// A path's skills are painted too, each under its own key in ICONS.spells, and glow in their path's colour.
+for (const k in ICONS.spells) if (k.includes('_')) PAINTED['p:' + k] = ICONS.spells[k];
+/** @type {Record<string, string>} */
+const PATH_GLOW = { vanguard: '#3d7fd6', revenant: '#b82834', gravewarden: '#7a54c8' };
 /** The colour a skill's button glows in ('' for one with no picture). */
 export function skillGlow(/** @type {string} */ id) {
   const drawn = DRAW[id] || CLASS_DRAW[id] || PATH_DRAW[id];
-  return GLOW[id] || (drawn ? stuffTone(drawn[0][0]) : '');
+  return (
+    GLOW[id] ||
+    (PAINTED[id] && PATH_GLOW[id.slice(2).split('_')[0]]) ||
+    (drawn ? stuffTone(drawn[0][0]) : '')
+  );
 }
 /** A skill's picture as HTML, by its id on the wheel ('' for one that has none drawn). */
 export function skillPic(/** @type {string} */ id) {
