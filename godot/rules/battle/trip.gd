@@ -277,12 +277,16 @@ static func bury_fallen(r: F.Battle) -> void:
 	var how := {}
 	for u: F.Body in dead:
 		how[u.name] = Burial.fell_how(r, u)
-	Burial.bury(
+	var gone := Burial.bury(
 		dead.map(func(u: F.Body) -> Dictionary: return u.c), func(c: Dictionary) -> Dictionary: return how[c.name]
 	)
 	for u: F.Body in dead:
 		u.buried = true
-		r.mist.grief = (r.mist.get("grief", []) + Rel.grief_for(u.name, 1)).slice(0, 3)
+		# (Nobody mourns someone who lives, hurt: a Normal town.)
+		if gone.any(func(d: Dictionary) -> bool: return d.name == u.name):
+			r.mist.grief = (r.mist.get("grief", []) + Rel.grief_for(u.name, 1)).slice(0, 3)
+		else:
+			Wear.wear_home(r, u)
 		# (Someone who starved has already been told of.)
 		if not u.hunger <= 0:
 			Mist.note(r, Text.t("raid.fell", {name = u.name}))
@@ -345,7 +349,7 @@ static func trip_finish(win: bool) -> void:
 	S.last = "win" if win else "loss"
 	S.tripReport = {
 		win = win, days = minf(Tables.TRIP.days, ceilf(Mist.hours_out(r) / 24)), home = home,
-		fallen = _names(r, true).filter(func(n: String) -> bool: return not hurt.has(n)),
+		fallen = [] if Mode.is_normal() else _names(r, true),
 		crystals = m.crystals if win else 0.0, share = share, wood = m.wood if win else 0.0,
 		stone = m.stone if win else 0.0, herbs = m.herbs if win else 0.0, ore = m.ore if win else 0.0,
 		gear = m.gear.map(Inventory.grade_name) if win else [], kills = float(r.killed), rest = Tables.TRIP.rest,

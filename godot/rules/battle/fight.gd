@@ -56,6 +56,7 @@ class Body:
 	var tag := ""  # the word over their head
 	var tagT := 0.0
 	var retreat := false
+	var wentHome := false  # carried home from a trip, alive (wear.gd)
 	var hcd := {}  # seconds until each skill
 	var hgcd := 0.0
 	var bagCd := 0.0

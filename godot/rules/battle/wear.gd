@@ -40,9 +40,21 @@ static func wear_off(r: F.Battle, it: Dictionary) -> void:
 	it.erase("on")
 
 
+## Champion u is carried home from the trip, alive (a Normal town, hurt.gd): what they wear is worn until now, and
+## nothing they put on at home wears with it.
+static func wear_home(r: F.Battle, u: F.Body) -> void:
+	for it: Dictionary in _equipped(u):
+		wear_off(r, it)
+	for it: Dictionary in _equipped(u):
+		it.erase("lost")
+	u.wentHome = true
+
+
 ## The trip is over: what the party wears is worn, and the notes about it go.
 static func wear_party(r: F.Battle) -> void:
 	for u in r.units:
+		if u.wentHome:
+			continue
 		for it: Dictionary in _equipped(u):
 			_wear_item(r, it)
 	var all: Array = r.mist.get("gear", []).duplicate()

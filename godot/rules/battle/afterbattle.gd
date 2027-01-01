@@ -47,14 +47,15 @@ static func run_result(w: bool, team: Array, L: float, buried := false) -> Strin
 		var left := team.size() - down.size()
 		Link.report_town.call(Text.t(
 			"raid.news.mist" if buried else "raid.news.won" if w else "raid.news.back",
-			{level = L, left = Text.t("raid.news.leftOne" if left == 1 else "raid.news.left", {n = left})}
+			{level = L, left = Mode.tm("raid.news.leftOne" if left == 1 else "raid.news.left", {n = left})}
 		))
 	var buried_now: Variant = null
 	if not buried:
 		buried_now = Burial.bury(down.map(func(o: Dictionary) -> Dictionary: return o.c), {L = L, by = "fight"})
 	# (In a Normal town whoever fell lives, hurt: they are none of the dead, hurt.gd.)
 	var hurt := Hurt.woke(down)
-	var dead := down.filter(func(o: Dictionary) -> bool: return not hurt.has(o))
+	# (Nor is someone who was well again, and has left the town since.)
+	var dead := [] if Mode.is_normal() else down
 	var k := down.size() if Mode.NORMAL.fear else dead.size()
 	var fell: Array = buried_now if buried_now != null else dead.map(func(o: Dictionary) -> Dictionary: return o.c)
 	var names := {}
@@ -120,7 +121,7 @@ static func run_result(w: bool, team: Array, L: float, buried := false) -> Strin
 		return Text.joined(list.map(func(c: Dictionary) -> String: return c.name))
 	var m := ""
 	if hurt:
-		m += Hurt.hurt_line(hurt)
+		m += Hurt.hurt_line(hurt, buried)
 	if dead:
 		m += Text.t("raid.fallen", {names = called.call(dead), gear = gear})
 	if scared:
