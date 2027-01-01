@@ -207,6 +207,40 @@ module.exports = {
     ok(/Down, but alive/.test(said) && said.includes(name), said);
     ok(!/will not return/.test(said), 'nothing of a death');
   }),
+  'the report of a trip says what each champion keeps, whoever was struck down too': each(
+    async page => {
+      await newGame(page, 1);
+      const says = await page.evaluate(() => {
+        const of = more => {
+          S.tripReport = {
+            win: true,
+            days: 3,
+            home: ['Aria', 'Bram'],
+            fallen: [],
+            crystals: 900,
+            share: 100,
+            wood: 0,
+            stone: 0,
+            gear: [],
+            kills: 2,
+            rest: 2,
+            notes: [],
+            ...more,
+          };
+          return reportHtml();
+        };
+        const out = [of({ hurt: ['Cole'], shares: 3 }), of({})];
+        delete S.tripReport;
+        return out;
+      });
+      ok(
+        /each champion keeps ◆ 100, whoever was struck down too.*receives ◆ 600/.test(says[0]),
+        says[0],
+      );
+      ok(/each survivor keeps ◆ 100.*receives ◆ 700/.test(says[1]), says[1]);
+    },
+  ),
+
   'from Normal to Hardcore: asked first, for good, and the same after a reload': each(
     async page => {
       await newGame(page);

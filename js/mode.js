@@ -21,6 +21,7 @@ export const NORMAL = {
   fear: false, // a fall frightens the others and lowers their mood, as a death does
   credit: true, // whoever fell shares in a win as those who stood: the climb, the win counted, bonds,
   // mood (the owner, 1 January 2027); a lost fight leaves them as they were
+  purse: true, // and in the crystals of a trip that comes home, but not who went down from hunger
 };
 
 /** Whether the fallen of this town come back. */

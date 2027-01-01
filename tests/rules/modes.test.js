@@ -412,6 +412,49 @@ Object.assign(module.exports, {
       eq(r, [false, 0, 0, 1, 1]);
     }),
 
+  'a trip that comes home: in Normal who was struck down is paid like the others, who starved is not':
+    async () => {
+      const pays = async (mode, how) => {
+        let out;
+        await withGame({ seed: 'paid' }, async game => {
+          await town(game, mode, 3);
+          out = await game.evaluate(how => {
+            S.res.food = S.res.wood = 60;
+            fight(1, {});
+            tripLeave();
+            const r = trip(),
+              names = r.units.map(u => u.name),
+              purseOf = n => allC().find(c => c.name === n)?.life?.coin ?? null;
+            r.mist.contract = null;
+            r.mist.crystals = 900;
+            for (const c of allC()) if (c.life) c.life.coin = 0;
+            const was = S.manaCrystals + portal().held;
+            withBattle(r, () => {
+              if (how === 'hunger') Object.assign(r.units[1], { unfed: true, hunger: 0 });
+              if (how) window.strike(r.units[1]);
+              raidFinish(true);
+            });
+            return {
+              purses: names.map(purseOf),
+              town: Math.round(S.manaCrystals + portal().held - was),
+              shares: S.tripReport.shares ?? 0,
+            };
+          }, how);
+        });
+        return out;
+      };
+      const all = await pays('normal', ''),
+        struck = await pays('normal', 'blow'),
+        starved = await pays('normal', 'hunger'),
+        hard = await pays('hardcore', 'blow');
+      eq([all.purses, all.town], [[100, 100, 100], 600], 'nobody down');
+      eq([struck.purses, struck.town], [[100, 100, 100], 600], 'struck down');
+      eq([all.shares, struck.shares], [0, 3], 'the report counts who was paid');
+      eq([starved.purses, starved.town], [[150, 0, 150], 600], 'starved');
+      eq([hard.purses, hard.town], [[150, null, 150], 600], 'Hardcore');
+      eq([starved.shares, hard.shares], [0, 0], 'and is as it was otherwise');
+    },
+
   'on the goblin road in Normal whoever falls is home hurt, and the others walk on': () =>
     withGame(
       {

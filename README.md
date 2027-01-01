@@ -821,7 +821,8 @@ differs, at one place, `bury()` in `js/burial.js`. What a Normal town does diffe
 `NORMAL` in `js/mode.js`, one line for each decision.
 
 Whoever falls in a fight that is won shares in the win: the level climbed, the win counted, bonds and
-mood. What a trip into the Mist pays still goes to the purses of those who walked home.
+mood. They get the same share of a trip's crystals as those who walked home, unless it was
+hunger that brought them down: then they come home empty-handed.
 
 The hurt take up no bed as far as the portal counts (`freeBeds()` in `js/lodge.js`): with the crystals
 for it, the portal brings a newcomer although the inn is full of them. Once they are well and there are

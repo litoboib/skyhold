@@ -1434,6 +1434,8 @@ export const TEXT = {
   'trip.brought': 'They brought',
   'trip.shares':
     'Of the crystals, each survivor keeps ◆ {n}. The town receives ◆ {rest}, and half of that fills the portal.',
+  'trip.sharesAll':
+    'Of the crystals, each champion keeps ◆ {n}, whoever was struck down too. The town receives ◆ {rest}, and half of that fills the portal.',
   'trip.shareOne':
     'Of the crystals, the survivor keeps ◆ {n}. The town receives ◆ {rest}, and half of that fills the portal.',
   'trip.nothingBack': 'Everything they gathered is lost in the Mist.',

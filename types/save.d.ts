@@ -289,6 +289,8 @@ interface TripReport {
   crystals: number;
   /** what each survivor kept of the crystals; the rest is the town's */
   share?: number;
+  /** how many were paid, when that is more than came home on their feet (a Normal town) */
+  shares?: number;
   wood: number;
   stone: number;
   /** (reports from before trips found herbs and ore have neither) */
