@@ -1,6 +1,7 @@
 # Two modes: Normal and Hardcore
 
-Status: **decided by the owner, 31 December 2026, except one question (section 7). Not built yet.**
+Status: **decided by the owner, 31 December 2026 and 1 January 2027 (section 7). Being built on the
+branch `claude/modes`; not in the game yet.**
 On 31 December 2026 you were asked
 “Should the game have two modes: Normal, where fallen champions come back, and Hardcore, with
 permanent death?” and chose “Two modes, start now” (earlier that day: “I thought we were going to do
@@ -11,7 +12,8 @@ answers are recorded in section 7.
 
 - **Hardcore is today's game, untouched.** The fallen never return, and nothing may ever weaken that.
 - **Normal needs one new rule:** what happens to a champion who falls. There are three whole ways to
-  do it (section 3). You chose the first: **they wake at the inn, hurt for 3 days.**
+  do it (section 3). You chose the first: **they wake at the inn, hurt for 3 game days.** One who
+  fell in a fight the party won still shares in the win.
 - **A fight is the same in both modes.** Whoever falls stays down until the fight is over. Only what
   happens afterwards differs. That keeps one set of monsters and one balance for single fights.
 - **The mode belongs to the town and is chosen when the town is founded.** A Normal town may become
@@ -151,8 +153,8 @@ Answered by your taps in the main session on 31 December 2026 (about 19:25 UTC).
 | #   | Question                                 | Your answer                                                     |
 | --- | ---------------------------------------- | --------------------------------------------------------------- |
 | 1   | What happens to the fallen in Normal?    | **A: they wake at the inn, hurt**                               |
-| 2   | How long are they hurt?                  | **3 days** (game days or real days: still open, see below)      |
-| 3   | May a Normal town become Hardcore later? | **Still open** (see below)                                      |
+| 2   | How long are they hurt?                  | **3 game days** (about 3 hours with the game open; see below)   |
+| 3   | May a Normal town become Hardcore later? | **Yes, one way,** after a warning, and never back (see below)   |
 | 4   | How many towns at once?                  | **One, as today**                                               |
 | 5   | What does Hardcore earn?                 | **Honour only:** a mark, a banner, its own records              |
 | 6   | The town's defence in Normal             | **Breaks come as today** (not my pick: the clock does not wait) |
@@ -161,18 +163,34 @@ Answered by your taps in the main session on 31 December 2026 (about 19:25 UTC).
 | 9   | Your own hero in Normal                  | **Wakes hurt like anyone**                                      |
 | 10  | Newcomers while the hurt fill the inn    | **“With sufficient magic crystals.”** (see below)               |
 
-### Still open: built, awaiting your answer
+### Answered on 1 January 2027
 
-These were asked of you and not answered yet. Beside each is what the building helper built
-meanwhile (as the main session reported it to me, 1 January 2027). Each can be changed in one place.
+The building helper showed you eight points as built (09:16 UTC). You answered (09:23 UTC): **“keep
+all as built, but fallen champions share in the win”**.
 
-| Open question                                             | Built meanwhile                                        | The other choices           |
-| --------------------------------------------------------- | ------------------------------------------------------ | --------------------------- |
-| How long does “hurt” last? You chose “3 days”             | 3 game days, about 3 hours with the game open          | 1 day, or longer            |
-| May a Normal town become Hardcore later? (question 3)     | Yes, one way, after a warning                          | The mode is fixed for good  |
-| The whole party falls in Normal                           | All wake hurt, crystals carried are lost, gear is kept | Something harsher           |
-| Does a fallen champion share in a win?                    | No                                                     | Yes                         |
-| Is “sufficient magic crystals” the usual summoning price? | The usual price                                        | A higher one while any hurt |
+| #   | Question                                          | Decided                                                              |
+| --- | ------------------------------------------------- | -------------------------------------------------------------------- |
+| 1   | Is “3 days” 3 game days?                          | **Yes:** about 3 hours with the game open                            |
+| 2   | May a Normal town become Hardcore later?          | **Yes,** after a warning, and never back                             |
+| 3   | The whole party falls                             | **All wake hurt and keep their gear; the crystals carried are lost** |
+| 4   | A champion falls but the party wins: a share?     | **Yes, they share in the win** (your change; it was built as “no”)   |
+| 5   | A newcomer's price while others are hurt          | **The usual crystal price**                                          |
+| 6   | Is the bed free while they are hurt?              | **Yes,** in the inn's sickroom                                       |
+| 7   | Does a tax bill wait until they are up again?     | **Yes**                                                              |
+| 8   | Does a fall frighten the others, as a death does? | **No**                                                               |
+
+Asked next whether that share covers the crystals of a won trip into the Mist, you answered (09:29
+UTC): **“yes, give them a share of the crystals too”**.
+
+**What “share in the win” is, as built** (as the main session reported it to me; I have not read the
+code): in Normal, whoever fell in a fight the party **won** climbs the level, has the win counted, and
+gains mood, courage and bonds like the others. They are still hurt for 3 days. On a trip that comes
+home, the struck-down get the same share of the crystals. A **lost** fight gives nobody anything.
+Hardcore is unchanged: the fallen are dead.
+
+**One reading that is the building helper's, not your words:** a champion who went down from
+**hunger** in the Mist still gets no crystals, because your earlier answer for hunger was “home hurt,
+empty-handed” (question 7 above). Say so if the share should reach them too.
 
 **Question 10, asked while the rules were being built** (1 January 2027, 01:37 UTC): “In Normal, may
 the portal bring newcomers while hurt champions fill the inn?” You answered: **“With sufficient magic
