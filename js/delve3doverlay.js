@@ -336,7 +336,7 @@ export function d3Overlay(W, H) {
       x.stroke();
     } else if (f.k === 'slash' || f.k === 'claw') {
       const p = scr(f.x, 0.7, f.y);
-      if (f.k === 'slash') slashMark(x, p.x, p.y, f.a, f.t / 0.2, 1.2);
+      if (f.k === 'slash') slashMark(x, p.x, p.y, f.a, f.t / 0.2, 1.2, f.cut);
       else clawMark(x, p.x, p.y, f.t / 0.15, 1.1);
     } else if (f.k === 'heal') {
       const p = scr(f.x, 1.1, f.y);

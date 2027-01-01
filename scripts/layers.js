@@ -115,6 +115,7 @@ module.exports = {
     'raidhits.js',
     'dash.js',
     'freeshot.js',
+    'tankswings.js',
     'raidorders.js',
     'raidskills.js',
     'raidheals.js',

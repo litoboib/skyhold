@@ -11,6 +11,7 @@ import { trickGlow } from './castmarks.js';
 import { carryShield, shieldInHand } from './trickmarks.js';
 import { d3BeastMove } from './beast3d.js';
 import { ownMove } from './ownmoves.js';
+import { swingAct, swingArm, swingArmBack, swingBody, swingClip, swingTime } from './swingpose.js';
 import { trollPose } from './trollview.js';
 import { d3OnScreen } from './delve3dfig.js';
 
@@ -115,7 +116,8 @@ export function d3Pose(o, f, dt, gdt) {
   const fo = fxOffset(o, false);
   f.g.position.set((o.x + fo.x) * T3S, 0, (o.y + fo.y) * T3S);
   // Facing: the way it moves, else toward what it last struck.
-  if (moved > 0.05 && !o.dead) f.yaw = Math.atan2(dx, dy);
+  // (A tank stepping into a swing looks where they strike.)
+  if (moved > 0.05 && !o.dead && !(o.step && R.t < o.stand)) f.yaw = Math.atan2(dx, dy);
   else if (o.lgAt != null && R.t - o.lgAt < 0.4)
     f.yaw = Math.atan2(Math.cos(o.lgA), Math.sin(o.lgA));
   carryShield(f, o);
@@ -171,11 +173,18 @@ export function d3Pose(o, f, dt, gdt) {
             : key.includes('bow')
               ? 'draw'
               : 'slash';
-    f.atkT = f.style === 'thrust' ? 0.28 : f.style === 'chop' ? 0.6 : 0.45;
+    // (A tank's three swings have a look of their own, whatever the weapon.)
+    f.cut = f.mon ? undefined : o.lgK;
+    f.atkT = swingTime(f.cut) || (f.style === 'thrust' ? 0.28 : f.style === 'chop' ? 0.6 : 0.45);
     f.swing = f.atkT;
     want = (f.mon ? o.rng : o.beh === 'ranged' || o.beh === 'healer' || o.rw) ? 'shoot' : 'attack';
+    if (swingTime(f.cut)) want = swingAct(f);
     if (f.act[want]?.setEffectiveTimeScale) f.act[want].setEffectiveTimeScale(0.45 / f.swing);
     if (f.act[want] && f.cur === want) f.act[want].reset().play();
+    // (One who walks on does not stay in it; the step of the swing itself is no walk.)
+  } else if (f.cut && f.atkT > 0 && moved > 0.05 && !(R.t < o.stand)) {
+    f.atkT = 0;
+    want = d3Gait(f, moved, gdt);
   } else if ((f.atkT -= gdt) > 0) want = f.cur;
   else want = !f.mon ? d3Gait(f, moved, gdt) : moved > 0.05 ? 'walk' : 'idle';
   if (f.mon && f.own) want = ownMove(f, o, want, moved, gdt);
@@ -189,6 +198,8 @@ export function d3Pose(o, f, dt, gdt) {
     f.atkT = 0;
   } else f.prayer = null;
   d3Play(f, want);
+  swingClip(f);
+  swingArmBack(f);
   f.owed = (f.owed || 0) + gdt;
   if (!f.mon || d3OnScreen(f, o.boss ? 1.6 : 1)) {
     d3Catch(f);
@@ -212,6 +223,12 @@ export function d3Pose(o, f, dt, gdt) {
     f.g.rotation.z = -power * Math.sin(f.yaw);
     f.g.rotation.y = (f.style === 'slash' ? 0.42 : f.style === 'draw' ? -0.28 : 0) * phase;
     f.g.position.y += f.style === 'cast' ? 0.11 * phase : 0;
+    const cut = swingBody(f, gdt, !!o.dead);
+    if (cut) {
+      f.g.rotation.set(cut.lean * Math.cos(f.yaw), cut.turn, -cut.lean * Math.sin(f.yaw));
+      f.g.position.y += cut.rise;
+      swingArm(f, cut);
+    }
   }
   // Whirlwind (js/classskills.js): round and round, and still again after.
   if (o.spin && !o.dead && fxOn()) f.g.rotation.y = -R.t * 11;
