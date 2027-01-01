@@ -286,7 +286,7 @@ export const ROAD_LAYOUTS = {
     width: 200,
     fork: true,
     // What its bands and ways are called ('field.road.' + each), where the Wood's names would be wrong.
-    names: ['scout', 'band.tower', 'scout', 'band.cart', 'band.ridge'],
+    names: ['scout', 'band.tower', 'scout', 'band.cart', 'band.ridge', 'scout', 'scout', 'scout'],
     words: { east: 'ruts', horn: 'hornRise' },
     blocks: [
       ['rocks', 'A1', 'H3'],
@@ -326,6 +326,7 @@ export const ROAD_LAYOUTS = {
         ['goblin', 'J26'],
         ['goblin', 'I26'],
         ['goblin_archer', 'K25'],
+        ['kobold', 'K26'],
       ],
       // The watch at the tower. Longeye has the horn: blown, the band on the ridge (4) is on its guard.
       [
@@ -338,12 +339,14 @@ export const ROAD_LAYOUTS = {
         ['kobold', 'M22'],
         ['goblin', 'N21'],
         ['goblin_archer', 'O21'],
+        ['goblin', 'N22'],
       ],
       // Those who empty the tipped cart (the closed squares K12 and K13).
       [
         ['goblin', 'K11'],
         ['goblin', 'M11'],
         ['goblin_archer', 'M10'],
+        ['kobold', 'L10'],
       ],
       [
         ['hobgoblin', 'L4'],
@@ -351,6 +354,24 @@ export const ROAD_LAYOUTS = {
         ['goblin', 'M5'],
         ['goblin_shaman', 'K3'],
         ['goblin_archer', 'K5'],
+      ],
+      // More of them (the owner, 1 January 2027: "Needs more mobs too"): a band on each stretch that stood empty,
+      // the road below the tower, the road above it and the cart ruts before the dig end. (After the others, so
+      // that the horn's band and the finds' guards keep their numbers.)
+      [
+        ['goblin', 'F20'],
+        ['goblin', 'G19'],
+        ['goblin_archer', 'E20'],
+      ],
+      [
+        ['goblin', 'I8'],
+        ['kobold', 'H8'],
+        ['goblin_archer', 'I7'],
+      ],
+      [
+        ['goblin', 'P18'],
+        ['goblin', 'O17'],
+        ['goblin_shaman', 'Q18'],
       ],
     ],
     finds: [
@@ -374,8 +395,8 @@ export const ROAD_LAYOUTS = {
         [['goblin', 'S10', 'sleep']],
       ],
       names: ['dig', 'digSleeper'],
-      finds: [['stolenPouch', 'R9', 5]],
-      flee: { named: 'deepnose', to: 6 },
+      finds: [['stolenPouch', 'R9', 8]],
+      flee: { named: 'deepnose', to: 9 },
       horn: { readies: 4 },
     },
   },
