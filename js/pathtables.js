@@ -1,5 +1,6 @@
-// Data: the Guardian's three paths (Vanguard, Revenant, Gravewarden), from the owner's package
-// (docs/proposals/skills-package/; how it was fitted to this game: docs/proposals/SKILLS_FIT.md).
+// Data: the Guardian's three paths (Vanguard, Revenant, Gravewarden) and the Mage's (Hellbinder,
+// Veilweaver, Storm Thief), from the owner's packages (docs/proposals/skills-package/ and mage-healer-package/; how
+// they were fitted to this game: docs/proposals/SKILLS_FIT.md and MAGE_HEALER_FIT.md).
 // Which skills may stand where: js/guardpath.js. What they do in a fight: js/pathskills.js and
 // js/pathfight.js.
 //
@@ -7,8 +8,29 @@
 // Slash hits for 1.5 and its Whirlwind Slash for 1.6, ours hits for 0.9, so our Whirlwind hits for
 // 0.96. So with waiting times, and with the lengths of what both have. What today's skill has no
 // equal to keeps the package's length and share of health. Reach: 20 level units to the package's
-// metre for blows, 33 for shouts and shelter.
+// metre for blows, 33 for shouts and shelter. A Mage's numbers are made the same way from the plain
+// bolt and the spells of the elements; 20 to the metre for all of theirs.
 
+// The classes that have paths. n: what they are called on screen. role (and cls: a class of damage
+// dealer): who belongs to it. wants: the jobs a bar should have, and the warning if it has none
+// (`paths.warn.` in js/text.js). turn: the order in which one who acts by themselves tries the jobs.
+/** @type {Record<string, { n: string, role: string, cls?: string, wants: Record<string, string>, turn: string[] }>} */
+export const PATH_CLASSES = {
+  guardian: {
+    n: 'Guardian',
+    role: 'tank',
+    wants: { guard: 'no_guard', break: 'no_interrupt' },
+    turn: ['guard', 'last', 'break', 'taunt'],
+  },
+  // (Any Mage, of any element, which stays theirs: the owner has not decided otherwise.)
+  mage: {
+    n: 'Mage',
+    role: 'damage',
+    cls: 'Mage',
+    wants: { break: 'no_interrupt' },
+    turn: ['break', 'guard', 'bind', 'name', 'last', 'area', 'line', 'focus'],
+  },
+};
 // The levels at which things open. star: how many levels each star above the first counts as (as
 // MAGE_HEADSTART in js/skills.js does for mages); 0: stars count for nothing.
 export const PATH_LV = { path: 15, rank2: 20, ultimate: 30, mastery: 40, star: 0 };
@@ -18,7 +40,8 @@ export const PATH_FRONT = (Math.PI * 2) / 3;
 // share of health.
 export const PATH_CAP = { takes: 0.2, barrier: 0.25 };
 
-// hp: times a Guardian's health. takes: the share of a blow they take. speed: times their speed.
+// of: whose path it is (PATH_CLASSES). hp: times their class's health. takes: the share of a blow they
+// take. speed: times their speed.
 // threat: times the attention their blows draw. signature: the taunt every one of the path has.
 //   passive: what they have without a button, [rank 1, rank 2] where it grows.
 //     brace:  after `hits` blows from the front (at most one each `gap` seconds, none further apart
@@ -27,11 +50,16 @@ export const PATH_CAP = { takes: 0.2, barrier: 0.25 };
 //             clears `clear` of full health, the oldest first
 //     bells:  each basic attack that hits stores a bell, `most` at once; each adds `each` of full
 //             health to Burial Shroud
+//     crumble: every hit counts on the monster it lands on; the last of `hits` bursts: `pow` more on it
+//             and `near` on up to `most` others within `r`
+//     echo:    a basic attack on a monster in chains does `pow` on each other one in them
+//     spark:   the first bolt of each False Name on a monster does `pow` on one other within `r`
 //   masteries: one of two. needs: the skill without which it does nothing.
 /** @type {Record<string, any>} */
 export const PATHS = {
   vanguard: {
     n: 'Vanguard',
+    of: 'guardian',
     gear: 'Sword and shield',
     d: 'Turns the pack away from the party, holds the narrow place and covers both allies.',
     weak: 'A blow from the side or from behind gets past Stand Fast. Face the biggest threat.',
@@ -73,6 +101,7 @@ export const PATHS = {
   },
   revenant: {
     n: 'Revenant',
+    of: 'guardian',
     gear: 'Any weapon, best with two hands',
     d: 'Takes a share of the party’s wounds, and strikes the damage away before it lands.',
     weak: 'Wounds that are not struck away land after all, and can kill. Stay close and keep hitting.',
@@ -111,6 +140,7 @@ export const PATHS = {
   },
   gravewarden: {
     n: 'Gravewarden',
+    of: 'guardian',
     gear: 'Hammer and coffin shield',
     d: 'Every hammer blow rings a bell. The bells become a barrier, or one great burst.',
     weak: 'The slowest of the three, and in need of time to gather bells.',
@@ -150,9 +180,127 @@ export const PATHS = {
       },
     },
   },
+  hellbinder: {
+    n: 'Hellbinder',
+    of: 'mage',
+    gear: 'Any staff or wand',
+    d: 'A devil’s own contract, turned against him: chains a pack together, so that what one suffers all suffer.',
+    weak: 'The chains fall off whoever gets out of sight. To snap them early gives up their echoes.',
+    hp: 1,
+    takes: 1,
+    speed: 1,
+    threat: 1,
+    signature: 'hellbinder_chain_pact',
+    passive: {
+      id: 'hellbinder_fine_print',
+      n: 'Fine Print',
+      type: 'echo',
+      pow: [0.3, 0.55],
+      d: [
+        'A basic attack on a monster in chains also does 30% damage to every other one in them. One alone takes it itself.',
+        'A basic attack on a monster in chains also does 55% damage to every other one in them. One alone takes it itself.',
+      ],
+    },
+    masteries: {
+      hellbinder_blood_ink: {
+        n: 'Blood Ink',
+        needs: '',
+        secs: 7,
+        pow: 0.2,
+        d: 'Chain Pact lasts 7 seconds, and a monster alone in chains takes 20% damage more each time.',
+      },
+      hellbinder_broken_seals: {
+        n: 'Broken Seals',
+        needs: 'hellbinder_foreclose',
+        pow: 0.2,
+        most: 3,
+        d: 'Foreclose does 20% damage more for each basic attack that echoed in this pact, up to 3.',
+      },
+    },
+  },
+  veilweaver: {
+    n: 'Veilweaver',
+    of: 'mage',
+    gear: 'Any staff or wand',
+    d: 'Veyra’s craft: cuts the Mist into ribbons, and turns monsters to ash at the third touch.',
+    weak: 'Monsters that move on escape the second strike of Last Bloom. Slow them first.',
+    hp: 1,
+    takes: 1,
+    speed: 1,
+    threat: 1,
+    signature: 'veilweaver_draw_the_veil',
+    passive: {
+      id: 'veilweaver_crumble',
+      n: 'Crumble',
+      type: 'crumble',
+      hits: 3,
+      pow: [0.5, 0.7],
+      near: [0.25, 0.35],
+      r: 40,
+      most: 5,
+      d: [
+        'Every 3rd hit on a monster bursts: 50% damage more to it, and 25% to up to 5 others right beside it.',
+        'Every 3rd hit on a monster bursts: 70% damage more to it, and 35% to up to 5 others right beside it.',
+      ],
+    },
+    masteries: {
+      veilweaver_pale_thread: {
+        n: 'Pale Thread',
+        needs: '',
+        pow: 0.45,
+        d: 'Crumble does 45% damage more to a monster that stands alone.',
+      },
+      veilweaver_ash_garden: {
+        n: 'Ash Garden',
+        needs: 'veilweaver_last_bloom',
+        r: 100,
+        again: 0.2,
+        d: 'The petals of Last Bloom fall wider, and do 20% damage more to a monster the roses hit too.',
+      },
+    },
+  },
+  storm_thief: {
+    n: 'Storm Thief',
+    of: 'mage',
+    gear: 'Any staff or wand',
+    d: 'Garran Rusk’s craft, whom the storm freed from the block: writes a false name on a monster, and lightning comes for it.',
+    weak: 'Where the name falls next is left to chance. One monster alone gives few sparks.',
+    hp: 1,
+    takes: 1,
+    speed: 1,
+    threat: 1,
+    signature: 'storm_thief_false_name',
+    passive: {
+      id: 'storm_thief_first_contact',
+      n: 'First Contact',
+      type: 'spark',
+      pow: [0.25, 0.5],
+      r: 80,
+      d: [
+        'The first bolt of each False Name on a monster throws a spark at one near it for 25% damage.',
+        'The first bolt of each False Name on a monster throws a spark at one near it for 50% damage.',
+      ],
+    },
+    masteries: {
+      storm_thief_stolen_thunder: {
+        n: 'Stolen Thunder',
+        needs: 'storm_thief_false_name',
+        bolts: 3,
+        pow: 0.4,
+        d: 'If all bolts of False Name strike the same monster, the last does 40% damage more.',
+      },
+      storm_thief_open_circuit: {
+        n: 'Open Circuit',
+        needs: 'storm_thief_false_name',
+        pow: 0.5,
+        d: 'First Contact throws a second spark, half as strong, at another monster.',
+      },
+    },
+  },
 };
 
-// Each skill. job: strike (the basic attack), taunt, break, area, guard or last (the ultimate).
+// Each skill. job: strike (the basic attack), taunt, break, area, line, focus (one monster), bind, name, guard or last
+// (the ultimate). spell: cast from afar; what such a row holds is told in js/pathspells.js.
 // bank: where it may stand: primary (the first place), signature (the second), flex (the third to
 // the fifth) or ultimate (the sixth). lv: the level it opens at. slot: its place in a new bar.
 //   pow: times their attack; every (a strike): seconds between blows; mp, cd: mana and wait.
@@ -363,6 +511,204 @@ export const PATH_SKILLS = {
     also: { root: 1.5 },
     d: 'Hits every monster around for 102% damage. Once every 8 seconds it also holds them in place for 1.5 seconds.',
   },
+  // ---------- Hellbinder ----------
+  hellbinder_wax_seal: {
+    ...{ n: 'Wax Seal', job: 'strike', bank: 'primary', lv: 15, slot: 1 },
+    pow: 1.5,
+    every: 1.13,
+    d: 'A burning seal for 150% damage.',
+  },
+  hellbinder_chain_pact: {
+    ...{ n: 'Chain Pact', job: 'bind', bank: 'signature', lv: 15, slot: 2 },
+    ...{ mp: 10, cd: 7, spell: 'one' },
+    pow: 0.7,
+    binds: { most: 6, r: 100, secs: 5 },
+    d: 'Hits one monster for 70% damage and chains it to those near it, 6 in all, for 5 seconds.',
+  },
+  hellbinder_burn_notice: {
+    ...{ n: 'Burn Notice', job: 'focus', bank: 'flex', lv: 15, slot: 3 },
+    ...{ mp: 10, cd: 8, spell: 'one', r: 60, rides: true },
+    late: [[2, 1]],
+    d: 'Brands one monster. 2 seconds later it bursts for 100% damage to all around it.',
+  },
+  hellbinder_foreclose: {
+    ...{ n: 'Foreclose', job: 'area', bank: 'flex', lv: 15, slot: 4 },
+    ...{ mp: 20, cd: 11, spell: 'chains' },
+    pow: 1,
+    d: 'Snaps the chains: every monster in them takes 100% damage.',
+  },
+  hellbinder_gag_order: {
+    ...{ n: 'Gag Order', job: 'break', bank: 'flex', lv: 15, slot: 5 },
+    ...{ mp: 10, cd: 8, spell: 'one', breaks: true },
+    pow: 0.5,
+    d: 'Hits one monster for 50% damage and breaks its cast.',
+  },
+  hellbinder_hellfire_fan: {
+    ...{ n: 'Hellfire Fan', job: 'strike', bank: 'primary', lv: 18, slot: 0 },
+    pow: 1.4,
+    every: 1.6,
+    ...{ most: 3, arc: 1.13 },
+    d: 'Slower shots that hit up to 3 monsters for 140% damage each. Only the first of them echoes.',
+  },
+  hellbinder_iron_gate: {
+    ...{ n: 'Iron Gate', job: 'area', bank: 'flex', lv: 22, slot: 0 },
+    ...{ mp: 10, cd: 6, spell: 'area', r: 40 },
+    pow: 0.5,
+    root: 1.5,
+    d: 'Bars burst from the ground in a small area: 50% damage, and nobody hit can walk for 1.5 seconds.',
+  },
+  hellbinder_brimstone: {
+    ...{ n: 'Brimstone', job: 'area', bank: 'flex', lv: 26, slot: 0 },
+    ...{ mp: 20, cd: 10, spell: 'area', r: 80, burns: 3 },
+    late: [
+      [1, 0.3],
+      [2, 0.3],
+      [3, 0.3],
+    ],
+    d: 'Sets an area ablaze: 30% damage every second for 3 seconds.',
+  },
+  hellbinder_the_devil_kneels: {
+    ...{ n: 'The Devil Kneels', job: 'last', bank: 'ultimate', lv: 30, slot: 6 },
+    ...{ mp: 45, cd: 80, spell: 'area', r: 100 },
+    pow: 4.5,
+    chained: 0.8,
+    d: 'A burning claw comes down on an area for 450% damage, and 80% more on monsters in chains.',
+  },
+  // ---------- Veilweaver ----------
+  veilweaver_fray: {
+    ...{ n: 'Fray', job: 'strike', bank: 'primary', lv: 15, slot: 1 },
+    pow: 1.15,
+    every: 1.13,
+    d: 'A silver needle for 115% damage.',
+  },
+  veilweaver_draw_the_veil: {
+    ...{ n: 'Draw the Veil', job: 'line', bank: 'signature', lv: 15, slot: 2 },
+    ...{ mp: 20, cd: 7.9, spell: 'line', wide: 14 },
+    pow: 0.7,
+    slow: 0.3,
+    last: 2,
+    d: 'A ribbon of Mist through all in its way: 70% damage, and 30% slower for 2 seconds.',
+  },
+  veilweaver_borrowed_time: {
+    ...{ n: 'Borrowed Time', job: 'focus', bank: 'flex', lv: 15, slot: 3 },
+    ...{ mp: 10, cd: 9, spell: 'one', r: 60, rides: true },
+    slow: 0.4,
+    last: 3,
+    late: [[3, 0.8]],
+    d: 'Slows one monster by 40% for 3 seconds. Then it bursts for 80% damage to all around it.',
+  },
+  veilweaver_last_bloom: {
+    ...{ n: 'Last Bloom', job: 'area', bank: 'flex', lv: 15, slot: 4 },
+    ...{ mp: 20, cd: 11, spell: 'area', r: 80 },
+    pow: 0.5,
+    late: [[2, 0.55]],
+    d: 'Roses strike an area for 50% damage, and their petals for 55% 2 seconds later.',
+  },
+  veilweaver_sever: {
+    ...{ n: 'Sever', job: 'break', bank: 'flex', lv: 15, slot: 5 },
+    ...{ mp: 10, cd: 8, spell: 'one', breaks: true },
+    pow: 0.5,
+    d: 'Hits one monster for 50% damage and breaks its cast.',
+  },
+  veilweaver_ash_fan: {
+    ...{ n: 'Ash Fan', job: 'strike', bank: 'primary', lv: 18, slot: 0 },
+    pow: 0.95,
+    every: 1.53,
+    ...{ most: 3, arc: 1.3 },
+    d: 'Slower shots that hit up to 3 monsters for 95% damage each.',
+  },
+  veilweaver_shroud: {
+    ...{ n: 'Shroud', job: 'guard', bank: 'flex', lv: 22, slot: 0 },
+    ...{ mp: 15, cd: 15, spell: 'ward' },
+    barrier: 0.1,
+    last: 3,
+    d: 'Wraps the mage in Mist: a barrier of 10% of their health for 3 seconds.',
+  },
+  veilweaver_midnight: {
+    ...{ n: 'Midnight', job: 'area', bank: 'flex', lv: 26, slot: 0 },
+    ...{ mp: 20, cd: 10, spell: 'area', r: 80 },
+    pow: 0.65,
+    cracked: 0.35,
+    d: 'Hits an area for 65% damage, and for 35% more where the next hit is the one that makes a monster crumble.',
+  },
+  veilweaver_a_century_in_a_breath: {
+    ...{ n: 'A Century in a Breath', job: 'last', bank: 'ultimate', lv: 30, slot: 6 },
+    ...{ mp: 45, cd: 80, spell: 'area', r: 100 },
+    pow: 2.4,
+    crumbles: true,
+    slow: 0.4,
+    last: 3,
+    d: 'A great strike on an area for 240% damage. All it hits crumble at once, and are 40% slower for 3 seconds.',
+  },
+  // ---------- Storm Thief ----------
+  storm_thief_storm_ink: {
+    ...{ n: 'Storm Ink', job: 'strike', bank: 'primary', lv: 15, slot: 1 },
+    pow: 1.5,
+    every: 1.13,
+    ...{ pierces: 3, wide: 14 },
+    d: 'An iron quill for 150% damage. Every 3rd goes through all in its way.',
+  },
+  storm_thief_false_name: {
+    ...{ n: 'False Name', job: 'name', bank: 'signature', lv: 15, slot: 2 },
+    ...{ mp: 10, cd: 8, spell: 'one' },
+    seeks: { bolts: 4, pow: 0.3, every: 1 },
+    d: 'A name lights up on a monster. 4 bolts of 30% damage come for it, one each second, and after each the name jumps to another.',
+  },
+  storm_thief_ball_lightning: {
+    ...{ n: 'Ball Lightning', job: 'area', bank: 'flex', lv: 15, slot: 3 },
+    ...{ mp: 20, cd: 10, spell: 'area', r: 60 },
+    late: [
+      [1, 0.25],
+      [2, 0.25],
+      [3, 0.25],
+    ],
+    d: 'A ball of lightning strikes an area for 25% damage every second for 3 seconds.',
+  },
+  storm_thief_crosscurrent: {
+    ...{ n: 'Crosscurrent', job: 'area', bank: 'flex', lv: 15, slot: 4 },
+    ...{ mp: 20, cd: 11, spell: 'area', r: 60, across: 16 },
+    pow: 0.3,
+    late: [
+      [1, 0.3],
+      [2, 0.3],
+    ],
+    d: 'Lightning runs between two quills, across the way: 30% damage at once, and again after 1 and 2 seconds.',
+  },
+  storm_thief_thunderclap: {
+    ...{ n: 'Thunderclap', job: 'break', bank: 'flex', lv: 15, slot: 5 },
+    ...{ mp: 10, cd: 8, spell: 'area', r: 60, breaks: true },
+    pow: 0.45,
+    d: 'Strikes a monster and all around it for 45% damage and breaks their casts.',
+  },
+  storm_thief_forked_quill: {
+    ...{ n: 'Forked Quill', job: 'strike', bank: 'primary', lv: 18, slot: 0 },
+    pow: 1.35,
+    every: 1.47,
+    ...{ most: 2, arc: 1.3 },
+    d: 'Slower shots that hit 2 monsters for 135% damage each.',
+  },
+  storm_thief_storm_cage: {
+    ...{ n: 'Storm Cage', job: 'area', bank: 'flex', lv: 22, slot: 0 },
+    ...{ mp: 10, cd: 8.4, spell: 'area', r: 60 },
+    pow: 0.45,
+    root: 2,
+    d: 'A cage of lightning: 45% damage in an area, and nobody hit can walk for 2 seconds.',
+  },
+  storm_thief_black_lightning: {
+    ...{ n: 'Black Lightning', job: 'focus', bank: 'flex', lv: 26, slot: 0 },
+    ...{ mp: 10, cd: 9, spell: 'one' },
+    pow: 0.7,
+    lit: 0.25,
+    d: 'Hits one monster for 70% damage, and 25% more if the false name is on it.',
+  },
+  storm_thief_the_sky_knows_my_name: {
+    ...{ n: 'The Sky Knows My Name', job: 'last', bank: 'ultimate', lv: 30, slot: 6 },
+    ...{ mp: 45, cd: 80, spell: 'area', r: 100 },
+    pow: 4,
+    daze: 1,
+    d: 'Lightning falls on an area and tears up again for 400% damage in all, and lifts those it hits for 1 second.',
+  },
 };
-/** The path a skill belongs to (its id begins with it). @param {string} id */
-export const pathOfSkill = id => id.split('_')[0];
+/** The path a skill belongs to ('' for none): its id begins with it, and a path's own id may have more
+ * than one word. @param {string} id */
+export const pathOfSkill = id => Object.keys(PATHS).find(p => id.startsWith(p + '_')) || '';

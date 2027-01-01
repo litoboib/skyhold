@@ -31,7 +31,10 @@ import {
   soaked,
   threatOf,
   refuses,
+  shotTakes,
+  walks,
 } from './pathfight.js';
+import { countHit } from './crumble.js';
 
 // Gear a fallen monster leaves. In the Mist it goes into the packs, if there is room; in a dungeon it
 // is the party's once the battle is won (js/raidresults.js). A town's defense and the street pay none.
@@ -314,9 +317,20 @@ export function raidStrike(u, g, swung = false) {
       if (raidShotLands(u, g)) raidHurtGob(g, hit(u.rw.hit), u, crit ? 'crit' : '');
     R.fx.push({ k: 'arrow', x: u.x, y: u.y, x2: g.x, y2: g.y, t: 0.18, n: u.rw.shots });
   } else if (u.beh === 'ranged' || u.beh === 'healer') {
-    const lands = raidShotLands(u, g);
-    if (lands) raidHurtGob(g, hit(1), u, crit ? 'crit' : '');
-    if (lands && u.c.cls === 'Mage')
+    const lands = raidShotLands(u, g),
+      pow = blowPow(u),
+      others = shotTakes(u, g);
+    if (lands) {
+      raidHurtGob(g, hit(pow), u, crit ? 'crit' : '');
+      blowLanded(u, g);
+    }
+    for (const o of others)
+      if (!o.dead && raidShotLands(u, o)) {
+        raidHurtGob(o, hit(pow), u, '');
+        countHit(u, o);
+      }
+    // (On a path, its own shot takes the place of this splash.)
+    if (lands && u.c.cls === 'Mage' && !walks(u))
       R.gobs.forEach(o => {
         // (Not one of a wave that has not come yet.)
         if (o !== g && !o.dead && !(R.t < o.spawnAt) && rdist(o, g) < RAID.splash.r)

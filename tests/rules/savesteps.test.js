@@ -108,7 +108,7 @@ function want(s, now) {
   if (v < 12)
     for (const c of people(w))
       if (c.role === 'tank' && c.eq.off?.k !== 'shield') c.eq.off = { ...SHIELD };
-  // (12 → 13 gives nobody a path: they choose it themselves.)
+  // (12 → 13 and 14 → 15 give nobody a path: they choose it themselves.)
   // (Every town there was is Hardcore: the fallen never return.)
   if (v < 14) w.mode = 'hardcore';
   // (A number of their own, for whoever had none.)
@@ -117,7 +117,7 @@ function want(s, now) {
   return w;
 }
 const SHIELD = { k: 'shield', p: 2, n: 'Worn Buckler', b: 'buckler' };
-const VERSIONS = 14; // the versions there are steps from: a new step needs its line above
+const VERSIONS = 15; // the versions there are steps from: a new step needs its line above
 
 module.exports = {
   'a tank of a kept town is handed one plain shield, once: on the arm, in the bag or in the store; nobody else is':

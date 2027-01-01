@@ -493,6 +493,9 @@ module.exports = {
         fight(1, { fed: 7 });
         for (const g of R.gobs) Object.assign(g, { dead: true, downAt: 1e9 });
         R.mist.rollAt = 1e9;
+        // (A question is over 260 from where it was asked, and led by a thumb they are there in under
+        // 4 seconds: on a slow machine before the tap below. So these walk at a sixth of their pace.)
+        for (const u of R.units) u.spd /= 6;
         raidHud(true);
       });
       const input = await page.context().newCDPSession(page),

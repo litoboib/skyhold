@@ -210,6 +210,9 @@ const SAVE_STEPS = [
     }
     return s;
   },
+  // 14 → 15: a Mage can choose a path as well (js/pathtables.js). As with 12 → 13 nobody is given one;
+  // the new version is there so that an older copy of the game leaves the town alone.
+  s => s,
 ];
 export const SAVE_V = SAVE_STEPS.length;
 // Set when the save cannot be used as it is: 'newer' (made by a newer version of the game, so
