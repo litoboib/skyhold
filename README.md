@@ -1575,7 +1575,9 @@ the copy too. There are no selectable restore points, manual imports or exports.
   town there and stops the other one.
 - Every death is written down the moment it happens (`js/deathnote.js`): in room
   kept free beside the save, and in a second storage that confirms each write.
-  The notes are read as the game opens, and whoever is named in one is buried.
+  The one beside the save is crossed out only once the save and its backup show the death and
+  the second storage has answered. The notes are read as the game opens, and whoever is named
+  in one is buried. A Normal town that becomes Hardcore is written down the same way.
   If nothing at all accepts the note, the fight stops until **Try again** works.
 - After an error at the start, **Keep playing anyway** saves nothing, and a message says so. Deaths
   are written down all the same, so whoever falls then stays dead.
