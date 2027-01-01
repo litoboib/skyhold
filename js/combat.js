@@ -13,7 +13,7 @@ import { remember, bondPairs, griefFor, relV } from './relationships.js';
 import { R, startDungeon } from './raid.js';
 import { RAID } from './dungeons.js';
 import { hurtLine, woke } from './hurt.js';
-import { NORMAL } from './mode.js';
+import { NORMAL, isNormal } from './mode.js';
 
 export function mon(L) {
   const g = Math.pow(1.1, L - 1),
@@ -98,7 +98,7 @@ export function runResult(w, team, L, buried = false) {
     fell = buriedNow || dead,
     names = new Set(team.map(t => t.name)),
     went = allC().filter(
-      c => names.has(c.name) && (NORMAL.credit || !hurt.some(t => t.name === c.name)),
+      c => names.has(c.name) && ((w && NORMAL.credit) || !hurt.some(t => t.name === c.name)),
     );
   const gear = gearFoundLine(fell);
   // Only count available reserves. A job is already a posting.
@@ -193,11 +193,13 @@ export function partyCap() {
   if (!S.champs.length) return S.unlocked || 1;
   return Math.min(S.unlocked || 1, Math.min(...S.champs.map(floorOf)) + 1);
 }
-// After a victory on level L, surviving members for whom L was their next level climb to it.
+// After a victory on level L, members for whom L was their next level climb to it: those who stood,
+// and in a Normal town those who fell as well.
 export function climbFloor(team, L) {
-  const up = [];
+  const up = [],
+    all = NORMAL.credit && isNormal();
   team.forEach(t => {
-    const c = t.hp > 0 && allC().find(x => x.name === t.name);
+    const c = (all || t.hp > 0) && allC().find(x => x.name === t.name);
     if (c && floorOf(c) === L - 1 && (c.lv || 1) < MAX_LV) {
       setFloor(c, L);
       up.push(c);

@@ -354,24 +354,62 @@ Object.assign(module.exports, {
       eq(r.news, 1, 'the town says so once');
     }),
 
-  'a win with someone down: they climb no level, and nobody grows afraid of it': () =>
+  'a fight with someone down: in Normal they share in a win, and a loss leaves them as they were':
+    () =>
+      withGame({ seed: 'climb' }, async game => {
+        await town(game, 'normal', 3);
+        const r = await game.evaluate(() => {
+          const out = {};
+          for (const win of [false, true]) {
+            for (const c of allC()) Object.assign(c, { rs: 50, hap: 50 });
+            S.rel = {};
+            fight(1);
+            const [, u, w] = R.units;
+            window.strike(u);
+            raidFinish(win);
+            const of = n => allC().find(c => c.name === n),
+              is = n => [of(n).fl || 0, of(n).wins || 0, of(n).rs, of(n).hap];
+            out[win] = {
+              down: is(u.name),
+              stood: is(w.name),
+              hurt: isHurt(of(u.name)),
+              bond: relV(u.name, w.name) > 0,
+              rest: S.bench.filter(c => c.name !== u.name).every(c => c.rs >= 50),
+            };
+            raidForget();
+            // (Up again, and back in the party for the next fight.)
+            const c = of(u.name);
+            delete c.hurtUntil;
+            S.bench = S.bench.filter(x => x !== c);
+            S.champs.splice(1, 0, c);
+          }
+          return out;
+        });
+        const lost = r.false,
+          won = r.true;
+        eq(lost.down, [0, 0, 50, 50], 'a lost fight changes nothing for them');
+        eq([lost.hurt, lost.bond], [true, false], 'but the bed');
+        eq(won.stood.slice(0, 2), [1, 1], 'who stood climbs, and the win counts');
+        eq(won.down, won.stood, 'who fell gets all of the same');
+        eq(
+          [won.hurt, won.bond, won.rest],
+          [true, true, true],
+          'hurt, closer, and nobody is afraid',
+        );
+      }),
+
+  'a Hardcore win: who fell is gone, and only those who stood climb': () =>
     withGame({ seed: 'climb' }, async game => {
-      await town(game, 'normal', 3);
+      await town(game, 'hardcore', 3);
       const r = await game.evaluate(() => {
-        for (const c of allC()) Object.assign(c, { rs: 50, hap: 50 });
-        S.rel = {};
         fight(1);
-        const [, u, w] = R.units;
+        const [, u, w] = R.units,
+          c = u.c;
         window.strike(u);
         raidFinish(true);
-        const of = n => allC().find(c => c.name === n);
-        return {
-          down: [of(u.name).fl || 0, of(u.name).wins || 0, of(u.name).rs],
-          stood: [of(w.name).fl, of(w.name).wins],
-          rest: S.bench.filter(c => c.name !== u.name).every(c => c.rs >= 50),
-        };
+        return [allC().some(x => x.name === u.name), c.fl || 0, c.wins || 0, w.c.fl, w.c.wins];
       });
-      eq(r, { down: [0, 0, 50], stood: [1, 1], rest: true });
+      eq(r, [false, 0, 0, 1, 1]);
     }),
 
   'on the goblin road in Normal whoever falls is home hurt, and the others walk on': () =>

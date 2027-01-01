@@ -1325,7 +1325,7 @@ export const TEXT = {
   'mode.here.normal': 'A Normal town',
   'mode.here.hardcore': 'A Hardcore town',
   'mode.about.normal':
-    'Whoever falls wakes at the inn, hurt, and spends {days} days in bed: about {hours} hours with the game open.',
+    'Whoever falls wakes at the inn, hurt, and spends {days} days in bed: about {hours} hours with the game open. If the others win, they share in it.',
   'mode.about.hardcore': 'Whoever falls here never returns.',
   'mode.about.hardened': 'It began as Normal and gave that up. Whoever falls now never returns.',
   'mode.days': '{n} days',
