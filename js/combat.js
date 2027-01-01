@@ -13,7 +13,7 @@ import { remember, bondPairs, griefFor, relV } from './relationships.js';
 import { R, startDungeon } from './raid.js';
 import { RAID } from './dungeons.js';
 import { hurtLine, woke } from './hurt.js';
-import { NORMAL, isNormal } from './mode.js';
+import { NORMAL, isNormal, tm } from './mode.js';
 
 export function mon(L) {
   const g = Math.pow(1.1, L - 1),
@@ -89,7 +89,7 @@ export function runResult(w, team, L, buried = false) {
     reportTown(
       t(buried ? 'raid.news.mist' : w ? 'raid.news.won' : 'raid.news.back', {
         level: L,
-        left: t(team.length - down.length === 1 ? 'raid.news.leftOne' : 'raid.news.left', {
+        left: tm(team.length - down.length === 1 ? 'raid.news.leftOne' : 'raid.news.left', {
           n: team.length - down.length,
         }),
       }),
@@ -97,7 +97,8 @@ export function runResult(w, team, L, buried = false) {
   const buriedNow = buried ? null : bury(down, { L, by: 'fight' }),
     // (In a Normal town whoever fell lives, hurt: they are none of the dead, js/hurt.js.)
     hurt = woke(down),
-    dead = down.filter(t => !hurt.includes(t)),
+    // (Nor is someone who was well again, and has left the town since.)
+    dead = isNormal() ? [] : down,
     k = NORMAL.fear ? down.length : dead.length,
     fell = buriedNow || dead,
     names = new Set(team.map(t => t.name)),
@@ -164,7 +165,7 @@ export function runResult(w, team, L, buried = false) {
     S.bench = (S.bench || []).concat([...ls]);
   }
   let m = '';
-  if (hurt.length) m += hurtLine(hurt);
+  if (hurt.length) m += hurtLine(hurt, buried);
   if (dead.length)
     m += t('raid.fallen', {
       names: dead.map(c => c.name).join(', '),
