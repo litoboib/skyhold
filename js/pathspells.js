@@ -41,7 +41,7 @@ const ring = (/** @type {any} */ at, /** @type {number} */ r, /** @type {string}
   R.fx.push({ k: 'ring', x: at.x, y: at.y, r, t: 0.5, col });
 
 /** Monster g cannot walk for `secs` seconds (never a boss). @param {any} g @param {number} secs */
-export function hold(g, secs) {
+export function rootGob(g, secs) {
   if (!g.boss && !g.dead) g.pin = Math.max(g.pin || 0, secs);
 }
 /** What a spell of pow by champion u does to monster g. (A Mage's element stays their own, whatever the
@@ -67,7 +67,7 @@ export function spellHit(u, g, pow, K = {}) {
 }
 function touch(/** @type {any} */ g, /** @type {any} */ K) {
   if (K.slow) drag(g, K.slow, K.last);
-  if (K.root) hold(g, K.root);
+  if (K.root) rootGob(g, K.root);
   if (K.breaks) breakCast(g);
   if (K.daze) daze(g, K.daze);
 }
