@@ -3,7 +3,7 @@
 // model. Writes two files:
 // - js/stonebridgesolids.js: where a champion cannot stand, because a building, stall, tree,
 //   lamp or other solid thing is there;
-// - js/stonebridgeplaces.js: which model stands where in the Great Square district (the game's
+// - js/stonebridgemodels.js: which model stands where in the Great Square district (the game's
 //   preview of the town draws them, scripts/townpacks.mjs makes the game's copies of them).
 //
 //   node scripts/stonebridgedata.mjs
@@ -23,6 +23,7 @@ import path from 'path';
 const require = createRequire(import.meta.url),
   serve = require('./serve.js'),
   { solidsFile, fingerprint } = require('./packgrid.js'),
+  { placesFile } = require('./packplaces.js'),
   { chromium } = require('playwright'),
   root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'),
   port = 8131,
@@ -229,25 +230,19 @@ const places = await page.evaluate(async R => {
 await browser.close();
 server.close();
 const prettier = await import('prettier'),
-  placesFile = path.join(root, 'js/stonebridgeplaces.js');
+  tableFile = path.join(root, 'js/stonebridgemodels.js');
 writeFileSync(
-  placesFile,
-  await prettier.format(
-    `// Which model stands where in Stonebridge's Great Square district (within 52 of the middle),
-// made by scripts/stonebridgedata.mjs from the grey box: do not edit by hand, run that again.
-// models: each model's box as loaded (min x, y, z, max x, y, z) and its tint (a colour scale);
-// placed: [model, then the matrix from the model's own space to the town's, by columns, its
-// last row (0, 0, 0, 1) left out]; lots: the building lots in plot order, each [x, z, turn,
-// width, depth] (its front, +z before the turn, faces the square).
-/** @type {{ models: Record<string, { box: number[], tint: number }>, placed: [string, ...number[]][], lots: number[][] }} */
-export const PLACES = ${JSON.stringify(places)};
-`,
-    { ...(await prettier.resolveConfig(placesFile)), filepath: placesFile },
-  ),
+  tableFile,
+  await prettier.format(placesFile(places), {
+    ...(await prettier.resolveConfig(tableFile)),
+    filepath: tableFile,
+  }),
 );
 console.log(
-  `${places.placed.length} models placed in the Great Square district (${Object.keys(places.models).length} kinds); wrote js/stonebridgeplaces.js`,
+  `${places.placed.length} models placed in the Great Square district (${Object.keys(places.models).length} kinds); wrote js/stonebridgemodels.js`,
 );
+// (As for the grid below: tests/rules/places.test.js holds it.)
+console.log(`fingerprint of the places: ${fingerprint(Buffer.from(JSON.stringify(places)))}`);
 const text = solidsFile(grid.solid, grid.N, grid.CELL);
 writeFileSync(path.join(root, 'js/stonebridgesolids.js'), text);
 console.log(
