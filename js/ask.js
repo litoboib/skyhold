@@ -1,6 +1,7 @@
 // A yes or no question before something that cannot be undone: risking a champion's life in a
 // promotion, dissolving champions, erasing the town. Two separate buttons, so a double tap never answers it.
 import { t } from './text.js';
+import { NORMAL, tm } from './mode.js';
 import { on } from './hooks.js';
 import { showDlg, tapRepeats, tapTime } from './dom.js';
 
@@ -64,8 +65,8 @@ on('raid:open', closeAsk);
 export const askPromote = (/** @type {Champion} */ c, /** @type {number} */ death, yes) =>
   ask(
     {
-      q: t('ask.promo', { name: c.name, star: c.star + 1 }),
-      d: t('ask.promoWhy', { death, name: c.name }),
+      q: tm('ask.promo', { name: c.name, star: c.star + 1 }),
+      d: tm('ask.promoWhy', { death, name: c.name, days: NORMAL.hurt }),
       yes: t('ask.promoYes'),
       no: t('ask.promoNo'),
     },

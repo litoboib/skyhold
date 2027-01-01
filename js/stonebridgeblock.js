@@ -13,24 +13,32 @@ import { outline } from './stonebridgespots.js';
  * the town view as the player builds (js/square3dplaces.js).
  */
 export const STAKED = PLACES.lots.map(() => true);
-// SOLIDS (stonebridgesolids.js) unpacked: one byte a square, 1 where solid.
-function unpack() {
-  const grid = new Uint8Array(SOLIDS.size * SOLIDS.size);
-  let k = 0,
-    on = 0;
-  for (const run of SOLIDS.runs.split(' ')) {
-    const n = parseInt(run, 36);
-    if (on) grid.fill(1, k, k + n);
-    k += n;
-    on ^= 1;
-  }
+/** SOLIDS (stonebridgesolids.js) unpacked: one byte a square, 1 where solid. (Written by
+ * scripts/packgrid.js, which says how.) */
+export function solidGrid() {
+  const { size, letters, short, lines } = SOLIDS,
+    grid = new Uint8Array(size * size);
+  lines
+    .join(' ')
+    .split(' ')
+    .forEach((row, r) => {
+      let k = r * size,
+        on = 0;
+      for (let i = 0; i < row.length; i++) {
+        let n = letters.indexOf(row[i]);
+        if (n >= short) n = (n - short) * letters.length + letters.indexOf(row[++i]);
+        if (on) grid.fill(1, k, k + n);
+        k += n;
+        on ^= 1;
+      }
+    });
   return grid;
 }
 // The solid squares of only what the game draws, so nobody bumps into what they cannot see: those
 // in or right beside a model it places (PLACES), and 2 + plot at a lot's corner stakes. The grid
 // holds everything in the grey box: houses further out, the College, plain grey shapes.
 function drawnSolids() {
-  const all = unpack(),
+  const all = solidGrid(),
     grid = new Uint8Array(all.length),
     BESIDE = 0.5, // (a square and a bit: SOLIDS is one square wider than what stands there)
     mark = (
@@ -108,7 +116,7 @@ function withFrontage(/** @type {Uint8Array} */ grid) {
 const grids = { whole: null, drawn: null };
 const solids = () =>
   WHOLE.on
-    ? (grids.whole ||= withFrontage(unpack()))
+    ? (grids.whole ||= withFrontage(solidGrid()))
     : (grids.drawn ||= withFrontage(drawnSolids()));
 /**
  * What stands on the building lots and the portal (they change as the player builds, so they are

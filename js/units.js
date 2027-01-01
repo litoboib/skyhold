@@ -1,6 +1,7 @@
 import { die } from './burial.js';
 import { partWays } from './hold.js';
 import { jailed } from './jail.js';
+import { settleMode, townDays } from './mode.js';
 // Champions: summoning, stats, classes, XP, synthesizer, resolve, fallen, legends. The Units screen is in unitsview.js, the synthesizer's in synthview.js.
 import { t } from './text.js';
 import { WORKS } from './works.js';
@@ -99,6 +100,7 @@ export function summon(hero) {
     S.champs.unshift(hero);
   }
   S.started = true;
+  settleMode();
   S.clearedAt = worldNow();
   save();
   emit('redraw');
@@ -357,19 +359,23 @@ export function promoInfo(c) {
   return p ? { ...p, ready: floorOf(c) >= p.at, paid: afford(p.cost) } : null;
 }
 // The star promotion rite: success, failure or death. Returns what to tell the player and whether
-// the champion died (null when the rite could not start).
-/** @param {Champion} c @returns {{ msg: string, died: boolean } | null} */
+// the champion died or, in a Normal town, was hurt (null when the rite could not start).
+/** @param {Champion} c @returns {{ msg: string, died: boolean, hurt: boolean } | null} */
 export function tryPromote(c) {
   const p = promoInfo(c);
   if (!p || !p.ready || RUN.busy || isOut(c.name) || !spend(p.cost)) return null;
   let msg = '',
-    died = false;
+    died = false,
+    hurt = false;
   const roll = rand() * 100;
   if (roll < p.death) {
     const inParty = S.champs.includes(c);
     const gm = die(c, { L: floorOf(c), by: 'rite' });
-    msg = t('promo.died', { name: c.name }) + (gm.length ? ' ' + gm.slice(0, 2).join(' ') : '');
-    died = true;
+    died = !allC().includes(c);
+    hurt = !died;
+    msg =
+      t(died ? 'promo.died' : 'promo.hurt', { name: c.name, star: c.star }) +
+      (gm.length ? ' ' + gm.slice(0, 2).join(' ') : '');
     if (inParty) S.report = S.report || '';
   } else if (roll < p.death + p.fail) {
     msg = t('promo.failed', { name: c.name, star: c.star });
@@ -387,7 +393,7 @@ export function tryPromote(c) {
     }
   }
   save();
-  return { msg, died };
+  return { msg, died, hurt };
 }
 
 // ---------- A fallen town ----------
@@ -408,6 +414,9 @@ export function foundTown() {
     fallen: (S.fallen || []).length,
     hero: S.heroName || '',
     at: Date.now(),
+    ...(S.mode ? { mode: S.mode } : {}),
+    ...(S.hardened ? { changed: 1 } : {}),
+    ...(townDays() ? { days: townDays() } : {}),
   });
   setS(fresh());
   S.towns = past;

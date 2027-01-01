@@ -14,6 +14,7 @@ import { worldNow } from './clock.js';
 import { dayId, reportTown } from './hold.js';
 import { townPay } from './money.js';
 import { isOut } from './wildgate.js';
+import { isHurt } from './hurt.js';
 import { jailed } from './jail.js';
 
 export const HOMES = {
@@ -150,7 +151,7 @@ export function homesHour(time = worldNow()) {
   const q = S.quarter;
   if (!q) return;
   settle(time);
-  const eat = allC().filter(c => isHome(c) && !isOut(c.name)).length;
+  const eat = allC().filter(c => isHome(c) && (!isOut(c.name) || isHurt(c))).length;
   q.fed = (S.res.food || 0) >= eat;
   if (q.fed) S.res.food -= eat;
 }

@@ -3,6 +3,7 @@
 // doing), and the report when they come home. The trip itself is js/trip.js; the field, when the
 // player looks in, is the battle screen (js/raidscreen.js).
 import { t } from './text.js';
+import { tm } from './mode.js';
 import { on } from './hooks.js';
 import { S, save } from './core.js';
 import { UI, byId, qs, showDlg } from './dom.js';
@@ -64,7 +65,7 @@ function whoHtml(u) {
   const fed = (u.hunger ?? 100) / 100;
   return `<li class="${u.dead ? 'dead' : ''}">${portrait(u.c)}<div><b>${esc(u.name)}</b>${
     u.dead
-      ? `<em>${t('trip.fallen')}</em>`
+      ? `<em>${tm('trip.fallen')}</em>`
       : bar('hp', u.hp / u.max, t('trip.health')) +
         bar('mp', u.mp / u.mmax, t('trip.mana')) +
         bar('fed' + (fed < 0.5 ? ' low' : ''), fed, t(u.unfed ? 'trip.starving' : 'trip.hunger'))
@@ -127,7 +128,7 @@ export function reportHtml() {
       : ''
   }<p>${
     q.win
-      ? `<b>${t('trip.brought')}</b> ◆&nbsp;${q.crystals} · ${haul(q)}${q.gear.length ? '<br>' + t('trip.gear', { items: q.gear.map(esc).join(', ') }) : ''}${q.share ? '<br>' + t(q.home.length > 1 ? 'trip.shares' : 'trip.shareOne', { n: q.share, rest: q.crystals - q.share * q.home.length }) : ''}`
+      ? `<b>${t('trip.brought')}</b> ◆&nbsp;${q.crystals} · ${haul(q)}${q.gear.length ? '<br>' + t('trip.gear', { items: q.gear.map(esc).join(', ') }) : ''}${q.share ? '<br>' + t(q.shares ? 'trip.sharesAll' : q.home.length > 1 ? 'trip.shares' : 'trip.shareOne', { n: q.share, rest: q.crystals - q.share * (q.shares || q.home.length) }) : ''}`
       : t('trip.nothingBack')
   }<br>${t(q.kills === 1 ? 'trip.killOne' : 'trip.kills', { n: q.kills })}</p>${q.notes.map(n => `<p class="${q.fallen.length ? 'bad' : ''}">${n}</p>`).join('')}${
     q.rest && names ? `<p>${t('trip.mustRest', { days: q.rest })}</p>` : ''
