@@ -597,15 +597,24 @@ const GLOW = {
 // A path's skills are painted too, each under its own key in ICONS.spells, and glow in their path's colour.
 for (const k in ICONS.spells) if (k.includes('_')) PAINTED['p:' + k] = ICONS.spells[k];
 /** @type {Record<string, string>} */
-const PATH_GLOW = { vanguard: '#3d7fd6', revenant: '#b82834', gravewarden: '#7a54c8' };
+const PATH_GLOW = {
+  vanguard: '#3d7fd6',
+  revenant: '#b82834',
+  gravewarden: '#7a54c8',
+  // The Mage's paths, then the healer's.
+  hellbinder: '#d6541e',
+  veilweaver: '#6a5cbe',
+  storm_thief: '#229cc8',
+  briarsage: '#4a963e',
+  sun_cantor: '#d8a428',
+  red_doctor: '#b01e3a',
+};
+const pathGlow = (/** @type {string} */ id) =>
+  PATH_GLOW[Object.keys(PATH_GLOW).find(p => id.startsWith('p:' + p + '_')) || ''];
 /** The colour a skill's button glows in ('' for one with no picture). */
 export function skillGlow(/** @type {string} */ id) {
   const drawn = DRAW[id] || CLASS_DRAW[id] || PATH_DRAW[id];
-  return (
-    GLOW[id] ||
-    (PAINTED[id] && PATH_GLOW[id.slice(2).split('_')[0]]) ||
-    (drawn ? stuffTone(drawn[0][0]) : '')
-  );
+  return GLOW[id] || (PAINTED[id] && pathGlow(id)) || (drawn ? stuffTone(drawn[0][0]) : '');
 }
 /** A skill's picture as HTML, by its id on the wheel ('' for one that has none drawn). */
 export function skillPic(/** @type {string} */ id) {

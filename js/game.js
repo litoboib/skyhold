@@ -217,6 +217,7 @@ import * as m_townwalkwho from './townwalkwho.js';
 import * as m_townwalkout from './townwalkout.js';
 import * as m_townwalkpanel from './townwalkpanel.js';
 import * as m_townwalkguide from './townwalkguide.js';
+import * as m_stonebridgemodels from './stonebridgemodels.js';
 import * as m_stonebridgeplaces from './stonebridgeplaces.js';
 import * as m_square3dparts from './square3dparts.js';
 import * as m_square3dlots from './square3dlots.js';
@@ -543,6 +544,7 @@ for (const m of [
   m_townwalkout,
   m_townwalkpanel,
   m_townwalkguide,
+  m_stonebridgemodels,
   m_stonebridgeplaces,
   m_square3dparts,
   m_square3dlots,
