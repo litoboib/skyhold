@@ -258,6 +258,9 @@ module.exports = {
       eq(await page.locator('[data-j=harden]').count(), 0, 'and no button leads on or back');
       const raw = await page.evaluate(() => localStorage.getItem('skyhold'));
       await reloadWith(page, raw.replace('"mode":"hardcore"', '"mode":"normal"'));
+      // (The save showed the change, so the note beside it was crossed out: the second place says
+      // it, and that one answers a moment after the game opens.)
+      await page.waitForFunction(() => S.mode === 'hardcore');
       eq(await page.evaluate(() => S.mode), 'hardcore', 'an older copy does not take it back');
     },
   ),
