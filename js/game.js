@@ -112,6 +112,7 @@ import * as m_pathtables from './pathtables.js';
 import * as m_guardpath from './guardpath.js';
 import * as m_pathfight from './pathfight.js';
 import * as m_pathskills from './pathskills.js';
+import * as m_pathspells from './pathspells.js';
 import * as m_oldtanks from './oldtanks.js';
 import * as m_relearn from './relearn.js';
 import * as m_classskillart from './classskillart.js';
@@ -439,6 +440,7 @@ for (const m of [
   m_guardpath,
   m_pathfight,
   m_pathskills,
+  m_pathspells,
   m_oldtanks,
   m_relearn,
   m_classskillart,

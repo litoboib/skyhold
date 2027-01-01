@@ -1350,6 +1350,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   pathtables.js     Data: who has paths (so far a Guardian, three), their skills, passives and masteries
   guardpath.js      Rules: choosing a path, which skill may stand where, the mastery
   pathfight.js      Rules: the passives in a fight, barriers, wounds put off, who takes what of a blow
+  pathspells.js     Rules: what paths that cast from afar share: later strikes, fans, a ward's burst
   pathskills.js     Rules: the paths' skills with a button (`npm run paths` sets the paths side by side)
   classskillsfx.js  How they look, in both views: the marks on the ground and the signs on a body
   classskillsover.js What stands or flies over those marks

@@ -104,6 +104,7 @@ module.exports = {
     'guardpath.js',
     'pathfight.js',
     'pathskills.js',
+    'pathspells.js',
     'aim.js',
     'relearn.js',
     'oldtanks.js',

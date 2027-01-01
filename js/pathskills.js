@@ -22,6 +22,7 @@ import { breakCast, castingNear, hasShield } from './raidcasts.js';
 import { raidAimDir } from './raidorders.js';
 import { raidTaunt } from './raidskills.js';
 import { raidWind, windBlows, worthIt } from './selfheal.js';
+import { castSpell, spellTakes } from './pathspells.js';
 import { barrier, clearDebt, debtOf, drag, ring } from './pathfight.js';
 
 const SPIN = Math.PI * 2;
@@ -214,14 +215,19 @@ export function rushLands(u, g, id) {
 /** Seconds until champion u can use skill id again (their taunt waits as every Taunt does).
  * @param {any} u @param {string} id */
 export const pathWait = (u, id) =>
-  Math.max(0, (PATH_SKILLS[id].job === 'taunt' ? u.scd : u.hcd[id]) || 0);
+  Math.max(
+    0,
+    (PATH_SKILLS[id].job === 'taunt' ? u.scd : u.hcd[id]) || 0,
+    PATH_SKILLS[id].spell ? u.scd : 0,
+  );
 /** Champion u uses skill id of their path. force: the player asked for it; dir: the way they aimed a
  * swing. True if it was used. @param {any} u @param {string} id @param {boolean} force
  * @param {number} [dir] */
 export function castPath(u, id, force, dir) {
   const K = PATH_SKILLS[id];
   if ((K.shield && !hasShield(u)) || pathWait(u, id) > 0.05 || u.mp < K.mp) return false;
-  if (!JOB[K.job](u, K, id, { force, dir })) return false;
+  if (!(K.spell ? castSpell(u, K, force, colorOf(u)) : JOB[K.job](u, K, id, { force, dir })))
+    return false;
   if (K.job !== 'taunt') {
     u.mp -= K.mp;
     u.hcd[id] = K.cd;
@@ -250,7 +256,7 @@ export function pathTurn(u, aggro) {
  * guardian goes up to it. @param {any} u @param {string} id */
 export function runToBreak(u, id) {
   const K = PATH_SKILLS[id];
-  if (K.job !== 'break') return false;
+  if (K.job !== 'break' || K.spell) return false;
   const g = castingNear(u, live(), RAID.bash.seek);
   if (!g || rdist(g, u) <= (K.dash || K.r) + wider(g)) return false;
   u.order = { k: 'attack', g, bash: id };
@@ -277,7 +283,12 @@ export const pathAbilities = u =>
   [...pathSlots(u.c).slice(1), ultimateOf(u.c)].filter(Boolean).map(id => {
     const K = PATH_SKILLS[id],
       r = { taunt: RAID.tauntR, guard: K.ally && K.r }[K.job] ?? (K.dash || K.r),
-      ring = r ? { r, col: colorOf(u), ...(K.arc && { arc: K.arc }) } : null;
+      spell = K.spell && {
+        ...{ r: K.spell === 'self' ? K.r : RAID.shootRange, col: colorOf(u) },
+        ...(K.spell === 'area' && { area: K.r, spot: true }),
+        ...(K.spell !== 'area' && { look: () => spellTakes(u, K, true) }),
+      },
+      ring = spell || (r ? { r, col: colorOf(u), ...(K.arc && { arc: K.arc }) } : null);
     return {
       ...{ id: 'p:' + id, e: SIGN[K.job], n: K.n, d: K.d, mp: K.mp, cd: K.cd, breaks: !!K.breaks },
       ring: ring || (K.job === 'last' ? windRing(u) : undefined),

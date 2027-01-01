@@ -226,6 +226,7 @@ Each step can be merged alone, and the game is whole after each.
 - **A. The path code for any class.** The Guardian unchanged number for number. _(Built, 1 January 2027: section 5's first table.)_
 - **B. What the new paths share:** a Mage's bolt without splash, a hit on a friend's ward that breaks it,
   areas that strike each second, held and slowed monsters. Rules and tests; nobody can reach it.
+  _(Built, 1 January 2027: `js/pathspells.js`.)_
 - **C. Veilweaver**, the simplest Mage path: its skills, passive, masteries, its page and what the computer
   does with it. The save step comes here, with the first path that can be chosen.
 - **D. Hellbinder.** The chains.

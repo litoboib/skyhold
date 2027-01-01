@@ -8,6 +8,7 @@
 //   debt [{ amt, left, from }]  Borrowed Time: wounds still to land, the oldest first
 //   bells                       Soul Reservoir: 0 to 3
 //   bar, barT                   a barrier: what it still holds, and for how long
+//   barBurst                    what that barrier does when a blow breaks it (js/pathspells.js)
 //   fort { left, takes, ally, r }   Iron Fortress and its like: for the guardian, and allies in reach
 //   firm { left, takes }        an ultimate's own protection
 //   refuse { left }             Refuse Death: the first killing blow leaves them at 1 health
@@ -24,6 +25,7 @@ import { raidHurtUnit } from './raidhits.js';
 import { angle, skillBlow, turn } from './fightkit.js';
 import { inArea } from './aim.js';
 import { byHand } from './raidcasts.js';
+import { alsoShot, strikeStep, wardBroke } from './pathspells.js';
 
 /** The path of a champion in a fight (never of a shadow or a risen monster), or null. @param {any} u */
 export const walks = u => (u?.clone ? null : pathOf(u?.c));
@@ -86,6 +88,9 @@ export function blowLanded(u, g) {
     u.reckon = true;
   }
 }
+/** Who else champion u's shot at monster g takes (none but on a path that says so). @param {any} u
+ * @param {any} g */
+export const shotTakes = (u, g) => alsoShot(u, g, strikeOf(u));
 /** How much attention champion u's blows draw, times their class's. @param {any} u */
 export const threatOf = u => walks(u)?.threat ?? 1;
 
@@ -106,13 +111,16 @@ export function ring(u, n = 1) {
 }
 
 // ---------- barriers ----------
-/** Champion o gets a barrier of this share of their health; the stronger of two stays.
- * @param {any} o @param {number} share @param {number} secs @param {string} by the skill it is of */
-export function barrier(o, share, secs, by) {
+/** Champion o gets a barrier of this share of their health; the stronger of two stays. burst: what it
+ * does when a blow (never time) breaks it: a strike of pow by u on the monsters within r.
+ * @param {any} o @param {number} share @param {number} secs @param {string} by the skill it is of
+ * @param {{ u: any, pow: number, r: number } | null} [burst] */
+export function barrier(o, share, secs, by, burst = null) {
   const amt = Math.min(share, PATH_CAP.barrier) * o.max;
   if (o.dead || (o.bar || 0) > amt) return;
   o.bar = amt;
   o.barBy = by;
+  o.barBurst = burst;
   o.barT = secs;
   R.fx.push({ k: 'ring', x: o.x, y: o.y, r: 22, t: 0.5, col: '#9fc4ff' });
 }
@@ -120,6 +128,7 @@ export function barrier(o, share, secs, by) {
 export function soaked(u, d) {
   const by = Math.min(u.bar || 0, d);
   if (by) u.bar -= by;
+  if (by && !(u.bar > 0)) wardBroke(u);
   return d - by;
 }
 
@@ -247,5 +256,6 @@ export function pathStep(dt) {
     for (const g of inArea(x, x.r)) skillBlow(x.u, g, x.pow, '');
     R.fx.push({ k: 'ring', x: x.x, y: x.y, r: x.r, t: 0.5, col: '#b9a8ff' });
   }
+  strikeStep();
   if (R.tolls?.length) R.tolls = R.tolls.filter((/** @type {any} */ x) => R.t < x.at);
 }
