@@ -25,7 +25,7 @@ const begin = () => {
 };
 
 module.exports = {
-  'Greywatch Rise is the land of its table: three ways, seven bands, five finds': () =>
+  'Greywatch Rise is the land of its table: three ways, ten bands, five finds': () =>
     withGame(trial, async game => {
       await game.found(2);
       const a = await game.evaluate(begin => {
@@ -69,20 +69,20 @@ module.exports = {
       ok(a.stand, 'every goblin stands on open ground');
       eq(
         a.bands.join(),
-        'Scouts 3,The watch at the tower 4,Scouts 3,Cart looters 3,The band on the ridge 5,' +
-          'The dig end 3 side,Asleep in the cut 1 side',
+        'Scouts 4,The watch at the tower 4,Scouts 4,Cart looters 4,The band on the ridge 5,' +
+          'Scouts 3,Scouts 3,Scouts 3,The dig end 3 side,Asleep in the cut 1 side',
         'the bands',
       );
       eq(
         JSON.stringify(a.who),
-        JSON.stringify({ goblin: 10, goblin_archer: 6, kobold: 4, hobgoblin: 1, goblin_shaman: 1 }),
-        '22 goblins',
+        JSON.stringify({ goblin: 16, goblin_archer: 8, kobold: 7, hobgoblin: 1, goblin_shaman: 2 }),
+        '34 goblins',
       );
       eq(a.named.join(), 'Longeye:goblin_archerlookout,Deepnose:kobold', 'the two with names');
       eq(a.sleeps, 1, 'one asleep');
       eq(
         a.finds.join(),
-        'purse -1,watchSupply 1,harvestCart 3,supply 4,stolenPouch 5',
+        'purse -1,watchSupply 1,harvestCart 3,supply 4,stolenPouch 8',
         'the finds',
       );
       ok(a.reach, 'each can be walked to');
@@ -97,9 +97,9 @@ module.exports = {
         const { of } = eval(begin)();
         const one = g => [g.k, g.max, g.atk].join(),
           longeye = of(1).find(g => g.named),
-          deepnose = of(5).find(g => g.named),
+          deepnose = of(8).find(g => g.named),
           archer = of(0).find(g => g.k === 'goblin_archer'),
-          kobold = of(5).find(g => g.k === 'kobold' && !g.named);
+          kobold = of(8).find(g => g.k === 'kobold' && !g.named);
         return {
           plain: [...new Set(R.gobs.filter(g => !g.named).map(one))].sort(),
           longeye: [longeye.max / archer.max, longeye.atk / archer.atk, gobSize(longeye)],
@@ -276,8 +276,8 @@ module.exports = {
       await game.found(2);
       const a = await game.evaluate(begin => {
         const { of, put, run } = eval(begin)();
-        const g = of(5).find(o => o.named === 'deepnose'),
-          sleeper = of(6)[0];
+        const g = of(8).find(o => o.named === 'deepnose'),
+          sleeper = of(9)[0];
         R.units.forEach(u => (u.atk = 0.01));
         put(g.x - 60, g.y + 40);
         run(1, () => g.aggro);

@@ -101,3 +101,67 @@ too?**
   new player can win it with whoever they have.
 - **It should hold there too:** then the other healing must do less, or a healer more. We would measure a
   few small changes and show you the numbers before anything goes in.
+
+# Monsters that hit harder (1 January 2027)
+
+Status: **decided and built.** The owner asked: "I want to make monsters hit harder making healers
+important", with the Guardian's paths left as they are; and chose, 1 January 2027: **"Go with the
+armour rule and 15% harder"**, the last row below.
+
+**What was built.** Two numbers in `RAID` (`js/dungeons.js`):
+
+- `through: 0.4`, the armour rule: a champion's armour comes off a monster's blow as before, but at
+  least 40% of the blow gets through (the sum is `pastArmor` in `js/combat.js`). What lessens a blow
+  (Shield Wall, a ward, a Guardian's path) does so first. It covers **every blow of a monster on a
+  champion in a battle**: goblin town, road, Mist, deeper levels and a town's defence. It does not cover
+  champions' blows on monsters, wounds armour never lessened (bleeding, a debt of blood), or the opening
+  street fight, which sets its own blows and stays exactly as it was.
+- `gobAtk: 1.5525` (was 1.35): goblins hit 15% harder in the goblin town, on the road and in the Mist.
+  The strength of deeper levels' monsters (`DUNGEON.monAtk`) is unchanged.
+
+Healers' and potions' numbers are untouched. A party that leads itself judges a fight by the same rule.
+The guild's warning before a trip was fitted again on 900 new trips (`npm run odds`), and now also looks
+at whether the party is whole: a tank, a healer and a third. On 180 other trips somebody died on 6 of the
+95 it called safe; the old warning called 114 safe, and somebody died on 12. Three 1-star champions sent
+far are now told they will likely die (somebody did on 35 of 40 trips); three of 3 stars, safe (0 of 40).
+A 4-star leader with two 1-star companions and no healer is told the same as the first (35 of 40).
+
+**Parties nobody steers feel it most** (`npm run balance`, 180 battles each, luck up to 7 points): they
+win the goblin town 48, 54 and 68 times of 100 at 1, 2 and 3 stars, where they won 70, 86 and 90.
+
+**For a party like the owner's** (level 8, a 4-star tank with 26 armour and 962 health): an average
+goblin's blow on the tank goes from 1 to 5, the warchief's from 5 to 14.
+
+What follows is what the owner chose from.
+
+**Why harder blows alone miss.** Armour is taken straight off each blow, and a blow does 1 at least. A
+4-star tank of level 8 in a 3-star party has 26 armour; the goblins it meets in the goblin town hit for
+12 on average. At 18 they would still do 1. New fighters have 2 armour and 50 to 75 health and feel all
+of it. By the tables (not played), an ordinary monster of dungeon level 15 hits for 19 and a 4-star tank
+of that level has 23 armour. **The armour rule** tried here: at least 40% of a blow always gets through.
+
+Battles won of 100, dungeon level 1. New party: 1 star, half led carefully and half carelessly, 240
+battles each, luck up to 6 points either way. Road: a new tank, healer and Assassin, all alive at its end, careful /
+careless player, 40 trips, luck up to 16.
+
+|                      | With healer | Without | The healer's worth | Road     |
+| -------------------- | ----------- | ------- | ------------------ | -------- |
+| Today                | 88          | 77      | 11                 | 100 / 68 |
+| Blows +15%           | 83          | 72      | 11                 | 90 / 25  |
+| Blows +30%           | 78          | 56      | 22                 | 70 / 0   |
+| Blows +50%           | 73          | 44      | 29                 | 48 / 0   |
+| Armour rule          | 82          | 68      | 14                 | 95 / 73  |
+| Armour rule and +15% | 78          | 56      | 22                 | 93 / 30  |
+
+- **The party like the owner's and Guardians on a path at 30 and 40 won every time** under all of these,
+  with and without a healer (36 battles each): level 1 is beneath them. Path Guardians at 15 won 89 to 100. So level 1 cannot show what a healer is worth to them.
+- **Faster blows (+30%) and a stronger warchief (+50%)** gave a healer nothing that luck could not (36
+  battles each).
+- **Potions.** With five Regular potions in the party the gap nearly closes: under the armour rule and
+  +15%, 86 with a healer and 77 without (90 battles each, luck up to 9). Potions drunk go from 0.6 to 1.1
+  a battle with a healer, from 1.4 to 2.3 without.
+- **The first hour.** The opening street fight sets its own blows and does not change. In the first goblin
+  town the new town's own party (a 4-star main character) won 179 or 180 of 180 under every choice, but
+  without a healer everybody lived in 28 of 72 instead of 42 (armour rule and +15%); with one, 101 of 108
+  instead of 103.
+- **Trips into the Mist:** only 6 of each party, too few to tell the choices apart.
