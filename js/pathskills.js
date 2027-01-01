@@ -1,7 +1,7 @@
-// The skills of a Guardian's path that have a button, part of the game's rules (docs/PORTING.md): what
-// each does when it is used, by the player (js/raidorders.js) or by the Guardian's own sense
+// The skills of a path that have a button (so far the Guardian's), part of the game's rules
+// (docs/PORTING.md): what each does when it is used, by the player (js/raidorders.js) or by the champion's own sense
 // (js/raidskills.js), and what the button says of itself. Tables: js/pathtables.js.
-import { PATH_SKILLS } from './pathtables.js';
+import { PATH_CLASSES, PATH_SKILLS } from './pathtables.js';
 import { masteryOf, pathOf, pathRank, pathSlots, ultimateOf } from './guardpath.js';
 import { TANK_SKILLS } from './skills.js';
 import { RAID } from './dungeons.js';
@@ -58,6 +58,10 @@ function broken(/** @type {any} */ g, /** @type {any} */ K) {
   if (K.daze) daze(g, K.daze);
 }
 
+// (Only a tank's blow that breaks a cast draws the monster onto them.)
+const angers = (/** @type {any} */ u, /** @type {any[]} */ hit) =>
+  u.beh === 'tank' && drawOn(u, RAID.tankDraw.bash, hit);
+
 // ---------- the skills, by job ----------
 /** @typedef {(u: any, K: any, id: string, o: { force: boolean, dir?: number }) => boolean} Cast */
 /** @type {Record<string, Cast>} */
@@ -105,7 +109,7 @@ const JOB = {
         broken(g, K);
         skillBlow(u, g, K.pow);
       }
-      drawOn(u, RAID.tankDraw.bash, hit);
+      angers(u, hit);
       swing(u, K, way);
       return true;
     }
@@ -117,7 +121,7 @@ const JOB = {
     broken(g, K);
     if (K.pull) shove(g, u, -rdist(g, u));
     skillBlow(u, g, K.pow);
-    drawOn(u, RAID.tankDraw.bash, [g]);
+    angers(u, [g]);
     circle(g, 20, colorOf(u));
     return true;
   },
@@ -203,7 +207,7 @@ export function rushLands(u, g, id) {
   const K = PATH_SKILLS[id];
   broken(g, K);
   if (K.clear) clearDebt(u, u.max * K.clear);
-  drawOn(u, RAID.tankDraw.bash, [g]);
+  angers(u, [g]);
 }
 
 // ---------- using one ----------
@@ -228,18 +232,18 @@ export function castPath(u, id, force, dir) {
   counted('path:' + id);
   return true;
 }
-/** What a Guardian with a path does by themselves, in the order of every Guardian (js/raidskills.js).
+/** What one with a path does by themselves, in the order of their class (`turn` in PATH_CLASSES).
  * @param {any} u @param {any[]} aggro */
 export function pathTurn(u, aggro) {
   const bar = pathSlots(u.c),
-    last = ultimateOf(u.c),
-    use = (/** @type {string} */ job) =>
-      bar.some(id => PATH_SKILLS[id].job === job && castPath(u, id, false));
-  return (
-    use('guard') ||
-    (last ? castPath(u, last, false) : raidWind(u, aggro)) ||
-    use('break') ||
-    use('taunt')
+    last = ultimateOf(u.c);
+  return PATH_CLASSES[pathOf(u.c).of].turn.some(job =>
+    // (Until the ultimate, what stood in its place: a Guardian's Second Wind.)
+    job === 'last'
+      ? last
+        ? castPath(u, last, false)
+        : raidWind(u, aggro)
+      : bar.some(id => PATH_SKILLS[id].job === job && castPath(u, id, false)),
   );
 }
 /** The player tapped a skill that breaks casts, and the monster casting is out of its reach: the
@@ -267,8 +271,8 @@ const SIGN = /** @type {Record<string, string>} */ ({
   guard: '🛡️',
   last: '💚',
 });
-/** The buttons of a Guardian with a path: their taunt, the three they chose, the ultimate. (Second
- * Wind, until then, is js/raidorders.js's.) @param {any} u */
+/** The buttons of one with a path: its signature, the three they chose, the ultimate. (A Guardian's
+ * Second Wind, until then, is js/raidorders.js's.) @param {any} u */
 export const pathAbilities = u =>
   [...pathSlots(u.c).slice(1), ultimateOf(u.c)].filter(Boolean).map(id => {
     const K = PATH_SKILLS[id],

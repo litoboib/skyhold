@@ -223,7 +223,7 @@ nearly reached. If a step does not fit, I say so and stop. The painted pictures 
 
 Each step can be merged alone, and the game is whole after each.
 
-- **A. The path code for any class.** The Guardian unchanged number for number. _(Needs no answer.)_
+- **A. The path code for any class.** The Guardian unchanged number for number. _(Built, 1 January 2027: section 5's first table.)_
 - **B. What the new paths share:** a Mage's bolt without splash, a hit on a friend's ward that breaks it,
   areas that strike each second, held and slowed monsters. Rules and tests; nobody can reach it.
 - **C. Veilweaver**, the simplest Mage path: its skills, passive, masteries, its page and what the computer

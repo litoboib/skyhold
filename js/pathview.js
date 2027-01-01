@@ -1,4 +1,4 @@
-// The Guardian's Skills panel, opened from their Skills page (js/unitsview.js): choosing a path, which
+// The Skills panel of whoever has paths, opened from their Skills page (js/unitsview.js): choosing a path, which
 // skill stands in which of the six places, the passive and the mastery. What is allowed is decided in
 // js/guardpath.js; the tables are js/pathtables.js. It lies over the whole screen, so that all six
 // places, the skills and what they do are seen together on a phone held sideways.
@@ -7,7 +7,7 @@ import { on } from './hooks.js';
 import { showDlg, tapRepeats } from './dom.js';
 import { allC } from './core.js';
 import { TANK_SKILLS } from './skills.js';
-import { PATHS, PATH_LV, PATH_SKILLS } from './pathtables.js';
+import { PATHS, PATH_CLASSES, PATH_LV, PATH_SKILLS } from './pathtables.js';
 import {
   chooseMastery,
   choosePath,
@@ -15,6 +15,7 @@ import {
   judgePath,
   masteryOf,
   mayTrain,
+  pathClass,
   pathLevel,
   pathOf,
   pathOpen,
@@ -22,6 +23,7 @@ import {
   pathSkills,
   pathSlots,
   pathStart,
+  pathsFor,
   placesOf,
   ultimateOf,
 } from './guardpath.js';
@@ -130,9 +132,10 @@ function passivesHtml(/** @type {Champion} */ c) {
 function pathsHtml(/** @type {Champion} */ c) {
   const open = pathOpen(c),
     home = mayTrain(c);
-  return `<div class="pways">${Object.entries(PATHS)
-    .map(([id, P]) => {
-      const mine = c.path?.id === id;
+  return `<div class="pways">${pathsFor(c)
+    .map(id => {
+      const P = PATHS[id],
+        mine = c.path?.id === id;
       return `<section class="${mine ? 'on' : ''}"><h3>${P.n}</h3><p class="ppics" aria-hidden="true">${pathStart(
         id,
       )
@@ -150,11 +153,14 @@ function pathsHtml(/** @type {Champion} */ c) {
 // What there is to say under it all: the last thing done, why nothing can be changed, or what the bar lacks.
 function noteOf(/** @type {Champion} */ c) {
   if (at.say) return at.say;
-  if (!pathOpen(c)) return t('paths.closed', { lv: PATH_LV.path, now: pathLevel(c) });
+  if (!pathOpen(c))
+    return t('paths.closed', {
+      ...{ lv: PATH_LV.path, now: pathLevel(c), who: PATH_CLASSES[pathClass(c)].n },
+    });
   if (!mayTrain(c)) return t('paths.away');
   if (at.view === 'paths') return t(c.path ? 'paths.change' : 'paths.choose');
   const { warnings } = judgePath(c, c.path);
-  return ['inactive_mastery', 'no_guard', 'no_interrupt']
+  return ['inactive_mastery', ...Object.values(PATH_CLASSES[pathClass(c)].wants)]
     .filter(w => warnings.includes(w))
     .map(w => t('paths.warn.' + w))
     .join(' ');
@@ -236,7 +242,7 @@ function build() {
   document.body.appendChild(d);
   return d;
 }
-/** Opens the panel for Guardian c. @param {Champion} c */
+/** Opens the panel for champion c. @param {Champion} c */
 export function openPaths(c) {
   const d = (el ||= build());
   at = {

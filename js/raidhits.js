@@ -315,7 +315,10 @@ export function raidStrike(u, g, swung = false) {
     R.fx.push({ k: 'arrow', x: u.x, y: u.y, x2: g.x, y2: g.y, t: 0.18, n: u.rw.shots });
   } else if (u.beh === 'ranged' || u.beh === 'healer') {
     const lands = raidShotLands(u, g);
-    if (lands) raidHurtGob(g, hit(1), u, crit ? 'crit' : '');
+    if (lands) {
+      raidHurtGob(g, hit(blowPow(u)), u, crit ? 'crit' : '');
+      blowLanded(u, g);
+    }
     if (lands && u.c.cls === 'Mage')
       R.gobs.forEach(o => {
         // (Not one of a wave that has not come yet.)

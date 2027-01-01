@@ -230,9 +230,9 @@ export function raidSelHud() {
         it && isCon(it) && !isPotion(it)
           ? `<button class="rwb pot" data-rb="${i}" aria-label="${itemName(it)}" title="${itemName(it)}: ${CONSUMABLE[it.k].d}"><span>${itemIcon(it)}</span><em>${it.q}</em></button>`
           : '',
-      // (A Guardian on a path strikes with that path's own weapon skill.)
+      // (One on a path strikes, or shoots, with that path's own weapon skill.)
       strike = pathSlots(u.c)[0],
-      hit = u.c.role === 'tank' ? skillPic(strike ? 'p:' + strike : 'hit:tank') : '',
+      hit = strike ? skillPic('p:' + strike) : u.c.role === 'tank' ? skillPic('hit:tank') : '',
       circles = Array.from({ length: RAID.wheel }, (_, k) =>
         ab[k]
           ? skill(ab[k], 's' + k)

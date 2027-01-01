@@ -195,9 +195,12 @@ export function raidAimDir(u) {
 // Every ability this champion can cast by hand. wait(): seconds until it can be used.
 export function raidAbilities(u) {
   const c = u.c,
-    out = [];
+    out = [],
+    path = !!walks(u);
+  // (Whoever walks a path has its skills in place of their own, js/pathskills.js.)
+  if (path) out.push(...pathAbilities(u));
   // The healer's Shield Bubble comes first (always on the wheel): tap it, then an ally.
-  if (c.role === 'healer')
+  if (c.role === 'healer' && !path)
     out.push({
       id: 'b:bubble',
       e: '💠',
@@ -208,7 +211,7 @@ export function raidAbilities(u) {
       ring: { r: RAID.bubble.r, col: '#8fd8ff', heal: 1, pick: 1 },
       wait: () => u.bcd || 0,
     });
-  if (c.role === 'healer')
+  if (c.role === 'healer' && !path)
     (c.heals || ['mend']).forEach(id => {
       const k = HEAL_SKILLS[id];
       if (k)
@@ -223,7 +226,7 @@ export function raidAbilities(u) {
           wait: () => Math.max(u.hcd[id] || 0, u.hgcd || 0),
         });
     });
-  if (c.role === 'damage')
+  if (c.role === 'damage' && !path)
     magePath(c)
       .filter(sp => sp.known)
       .forEach(sp =>
@@ -244,7 +247,7 @@ export function raidAbilities(u) {
           wait: () => Math.max(u.hcd[sp.n] || 0, u.scd),
         }),
       );
-  if (c.role === 'damage')
+  if (c.role === 'damage' && !path)
     (c.dskills || []).forEach(id => {
       const k = DPS_SKILLS[id];
       if (k)
@@ -260,9 +263,6 @@ export function raidAbilities(u) {
           wait: () => Math.max(u.hcd[id] || 0, u.scd),
         });
     });
-  // (A Guardian with a path has its skills in place of these, js/pathskills.js.)
-  const path = c.role === 'tank' && !!walks(u);
-  if (path) out.push(...pathAbilities(u));
   if (c.role === 'tank' && !path)
     out.push(
       {
@@ -314,7 +314,7 @@ export function raidAbilities(u) {
       cd: RAID.wallCd,
       wait: () => u.wcd || 0,
     });
-  if (c.role === 'enhancer' || c.role === 'sabotager')
+  if ((c.role === 'enhancer' || c.role === 'sabotager') && !path)
     supportOf(c).forEach(k => {
       const use = SUPPORT_USE[k];
       out.push({

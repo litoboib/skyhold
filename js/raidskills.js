@@ -229,10 +229,11 @@ export function raidMage(u, aggro, only) {
   return false;
 }
 export function raidSkill(u, aggro) {
+  // (Whoever walks a path has its skills in place of their own.)
+  if (walks(u)) return pathTurn(u, aggro);
   // (A mage's own two skills are a way out of trouble: they come before the spells.)
   if (u.c.role === 'damage') return raidDps(u, aggro) || (u.c.cls === 'Mage' && raidMage(u, aggro));
   // (Shield Wall is free: neither an empty mana bar nor a Taunt just now holds it back.)
-  if (u.beh === 'tank' && walks(u)) return pathTurn(u, aggro);
   if (u.beh === 'tank')
     return raidWall(u) || raidWind(u, aggro) || raidBash(u) || raidTaunt(u, aggro);
   if (u.c.role === 'enhancer' || u.c.role === 'sabotager') return raidSupportCast(u, aggro);

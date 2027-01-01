@@ -1,4 +1,4 @@
-// What a Guardian's path does in a fight without a button, part of the game's rules (docs/PORTING.md):
+// What a path does in a fight without a button, part of the game's rules (docs/PORTING.md):
 // the basic attack of each path, the passives (Stand Fast, Borrowed Time, Soul Reservoir) with the
 // masteries that change them, barriers, and who takes which share of a blow. The skills with a button
 // are js/pathskills.js; the tables js/pathtables.js; which skills somebody has js/guardpath.js.
@@ -41,7 +41,7 @@ const strikeOf = (/** @type {any} */ u) => (walks(u) ? PATH_SKILLS[pathSlots(u.c
 // ---------- the basic attack ----------
 /** Seconds between champion u's plain blows. @param {any} u */
 export const paceOf = u => strikeOf(u)?.every ?? RAID.atkCd[u.beh];
-/** How many times their attack a plain blow does. @param {any} u */
+/** How many times their attack a plain blow or shot does. @param {any} u */
 export function blowPow(u) {
   const K = strikeOf(u);
   if (!K) return 1;
@@ -51,7 +51,7 @@ export function blowPow(u) {
     (u.reckon ? PATHS.revenant.masteries.revenant_red_reckoning.pow : 0)
   );
 }
-/** Champion u's plain blow has landed on monster g. @param {any} u @param {any} g */
+/** Champion u's plain blow or shot has landed on monster g. @param {any} u @param {any} g */
 export function blowLanded(u, g) {
   const K = strikeOf(u);
   if (!K) return;
@@ -86,7 +86,7 @@ export function blowLanded(u, g) {
     u.reckon = true;
   }
 }
-/** How much attention champion u's blows draw, times a Guardian's. @param {any} u */
+/** How much attention champion u's blows draw, times their class's. @param {any} u */
 export const threatOf = u => walks(u)?.threat ?? 1;
 
 // ---------- on a monster ----------

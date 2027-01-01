@@ -9,6 +9,18 @@
 // equal to keeps the package's length and share of health. Reach: 20 level units to the package's
 // metre for blows, 33 for shouts and shelter.
 
+// The classes that have paths. n: what they are called on screen. role (and cls: a class of damage
+// dealer): who belongs to it. wants: the jobs a bar should have, and the warning if it has none
+// (`paths.warn.` in js/text.js). turn: the order in which one who acts by themselves tries the jobs.
+/** @type {Record<string, { n: string, role: string, cls?: string, wants: Record<string, string>, turn: string[] }>} */
+export const PATH_CLASSES = {
+  guardian: {
+    n: 'Guardian',
+    role: 'tank',
+    wants: { guard: 'no_guard', break: 'no_interrupt' },
+    turn: ['guard', 'last', 'break', 'taunt'],
+  },
+};
 // The levels at which things open. star: how many levels each star above the first counts as (as
 // MAGE_HEADSTART in js/skills.js does for mages); 0: stars count for nothing.
 export const PATH_LV = { path: 15, rank2: 20, ultimate: 30, mastery: 40, star: 0 };
@@ -18,7 +30,8 @@ export const PATH_FRONT = (Math.PI * 2) / 3;
 // share of health.
 export const PATH_CAP = { takes: 0.2, barrier: 0.25 };
 
-// hp: times a Guardian's health. takes: the share of a blow they take. speed: times their speed.
+// of: whose path it is (PATH_CLASSES). hp: times their class's health. takes: the share of a blow they
+// take. speed: times their speed.
 // threat: times the attention their blows draw. signature: the taunt every one of the path has.
 //   passive: what they have without a button, [rank 1, rank 2] where it grows.
 //     brace:  after `hits` blows from the front (at most one each `gap` seconds, none further apart
@@ -32,6 +45,7 @@ export const PATH_CAP = { takes: 0.2, barrier: 0.25 };
 export const PATHS = {
   vanguard: {
     n: 'Vanguard',
+    of: 'guardian',
     gear: 'Sword and shield',
     d: 'Turns the pack away from the party, holds the narrow place and covers both allies.',
     weak: 'A blow from the side or from behind gets past Stand Fast. Face the biggest threat.',
@@ -73,6 +87,7 @@ export const PATHS = {
   },
   revenant: {
     n: 'Revenant',
+    of: 'guardian',
     gear: 'Any weapon, best with two hands',
     d: 'Takes a share of the party’s wounds, and strikes the damage away before it lands.',
     weak: 'Wounds that are not struck away land after all, and can kill. Stay close and keep hitting.',
@@ -111,6 +126,7 @@ export const PATHS = {
   },
   gravewarden: {
     n: 'Gravewarden',
+    of: 'guardian',
     gear: 'Hammer and coffin shield',
     d: 'Every hammer blow rings a bell. The bells become a barrier, or one great burst.',
     weak: 'The slowest of the three, and in need of time to gather bells.',
@@ -364,5 +380,6 @@ export const PATH_SKILLS = {
     d: 'Hits every monster around for 102% damage. Once every 8 seconds it also holds them in place for 1.5 seconds.',
   },
 };
-/** The path a skill belongs to (its id begins with it). @param {string} id */
-export const pathOfSkill = id => id.split('_')[0];
+/** The path a skill belongs to ('' for none): its id begins with it, and a path's own id may have more
+ * than one word. @param {string} id */
+export const pathOfSkill = id => Object.keys(PATHS).find(p => id.startsWith(p + '_')) || '';

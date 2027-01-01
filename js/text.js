@@ -667,7 +667,7 @@ export const TEXT = {
   'skin.more': 'Get more skins',
   'skin.store': 'Open the store',
   'skills.path': '{el} path',
-  // A Guardian's paths (js/pathview.js)
+  // A champion's paths (js/pathview.js). {who}: what their class is called (PATH_CLASSES).
   'paths.title': 'Skills of {name}',
   'paths.open': 'Choose skills',
   'paths.openPick': 'Choose a path',
@@ -716,7 +716,7 @@ export const TEXT = {
   'paths.restore': 'Put {skill} back',
   'paths.take': 'Take the {path}',
   'paths.mine': 'Their path now.',
-  'paths.closed': 'A path opens at level {lv}. This Guardian is level {now}.',
+  'paths.closed': 'A path opens at level {lv}. This {who} is level {now}.',
   'paths.away': 'Skills can be changed only at home, with no battle on.',
   'paths.choose': 'Choose a path. You can change it at home, for free.',
   'paths.change': 'Another path starts with its first skills and no mastery.',
