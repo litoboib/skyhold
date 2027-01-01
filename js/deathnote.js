@@ -13,6 +13,9 @@
 // A Normal town (js/mode.js) that becomes Hardcore is written down the same way, once, in a note
 // that names nobody: an older copy of it is Hardcore too. A Normal town writes no other note.
 //
+// A note beside the save is crossed out only once the second place has it, or has refused it, and the
+// save and its backup show what it says. A save that shows it may still be replaced by an older one.
+//
 // While neither place has taken the note, nor the save the death, the fight waits (RUN.hold).
 import { RUN, S, allC, ownsTown } from './core.js';
 import { emit, on } from './hooks.js';
@@ -76,6 +79,9 @@ let room = false; // the free room is there
 /** The notes neither place has taken yet, with the champion alive in the save. @type {DeathNote[]} */
 let unkept = [];
 let told = false; // the player knows of them
+/** The notes the second place has not answered about yet. @type {Set<DeathNote>} */
+const sent = new Set();
+const same = (/** @type {DeathNote} */ a, /** @type {DeathNote} */ b) => a.t === b.t && a.c === b.c;
 const wait = () => {
   RUN.hold = unkept.length > 0;
   if (!RUN.hold && told) {
@@ -96,16 +102,19 @@ export function readNotes() {
     .split('\n')
     .map(l => unseal(l.trimEnd()))
     .filter(d => d !== null);
+  // (Closed before the second place answered, it may not have them.)
+  open.forEach(keep);
   return [...open];
 }
-// Crossed out once the save and its backup both show the death (or have no such town any more).
+// Crossed out once the save and its backup both show the death (or have no such town any more), and
+// the second place has answered: until then, at a later save.
 on('save:done', () => {
   unkept = [];
   wait();
   const good = open.length ? store.read('skyhold-good') : null;
   // (The backup is the same text, or gone: anything else is an older town.)
   if (good !== null && good !== store.read('skyhold')) return;
-  const left = open.filter(d => livesIn(S, d));
+  const left = open.filter(d => livesIn(S, d) || [...sent].some(o => same(o, d)));
   if (left.length === open.length && room) return;
   open = left;
   room = writeRoom();
@@ -113,8 +122,10 @@ on('save:done', () => {
 
 // ---------- the second place ----------
 async function keep(/** @type {DeathNote} */ d) {
-  if (await second.set(d.t + ' ' + d.c, seal(d)))
-    unkept = unkept.filter(o => o.t !== d.t || o.c !== d.c);
+  sent.add(d);
+  const kept = await second.set(d.t + ' ' + d.c, seal(d));
+  sent.delete(d);
+  if (kept) unkept = unkept.filter(o => !same(o, d));
   else if (unkept.length) {
     told = true;
     emit('death:unsaved', unkept.map(o => o.n).join(', '));
@@ -156,7 +167,7 @@ export function noteDeath(c, how, again = false) {
   const short = { ...how, with: how.with?.slice(0, 2) },
     d = { t: S.id, c: c.id, n: c.name, at: Date.now(), how: short };
   if (!again) {
-    if (!open.some(o => o.t === d.t && o.c === d.c)) open.push(d);
+    if (!open.some(o => same(o, d))) open.push(d);
     room = writeRoom();
     if (!room && store.read('skyhold') !== null) unkept.push(d);
   }
@@ -173,7 +184,7 @@ export function noteHard() {
   const d = { t: S.id, c: '', n: '', at: Date.now(), how: { L: 0 } };
   open.push(d);
   room = writeRoom();
-  second.set(d.t + ' ', seal(d));
+  keep(d);
 }
 /** The player has made room: tries the notes that were refused again. */
 export function retryNotes() {

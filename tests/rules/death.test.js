@@ -606,6 +606,77 @@ module.exports = {
           );
         });
     },
+  // The save shows a death (or the change to Hardcore) at once; the second place answers a moment
+  // later. An app closed in between, its save then replaced by an older copy, has the note still.
+  'a note stays beside the save until the second place has answered, whatever the save shows':
+    async () => {
+      for (const kind of ['death', 'hardcore']) {
+        /** @type {any} */
+        let r;
+        await withGame({ seed: 'moment' }, async game => {
+          await game.found(4);
+          r = await game.evaluate(async kind => {
+            if (kind === 'hardcore') S.mode = 'normal';
+            save();
+            const old = localStorage.getItem('skyhold'),
+              { name } = S.champs[1],
+              put = second.set,
+              beside = () => localStorage.getItem('skyhold-deaths').trim(),
+              happens = () => (kind === 'death' ? die(S.champs[1], { L: 0 }) : harden());
+            /** @type {((v: boolean) => void)[]} */
+            const answers = [];
+            second.set = () => new Promise(yes => answers.push(yes));
+            happens();
+            save();
+            save();
+            const note = beside(),
+              now = localStorage.getItem('skyhold'),
+              backup = localStorage.getItem('skyhold-good') === now;
+            answers.forEach(yes => yes(true));
+            await new Promise(yes => setTimeout(yes));
+            save();
+            const taken = beside();
+            second.set = put;
+            return { old, name, note, now, backup, taken, asked: answers.length };
+          }, kind);
+        });
+        ok(r.now !== r.old && r.backup, kind + ': the save and its backup show it');
+        eq(r.asked, 1, kind + ': the second place is asked once');
+        ok(r.note, kind + ': the note is there while the second place is silent');
+        eq(r.taken, '', kind + ': and crossed out at the next save once it has answered');
+        // Closed in that moment, the second place without the note: back with the old copy, and with the
+        // newer one first, which saves before the old one comes.
+        const came = (/** @type {string} */ skyhold, /** @type {string} */ notes) => {
+          let out;
+          return withGame({ storage: { skyhold, 'skyhold-deaths': notes } }, async game => {
+            out = await game.evaluate(async name => {
+              save();
+              for (let i = 0; i < 100 && !(await second.lines()).length; i++)
+                await new Promise(yes => setTimeout(yes, 10));
+              return [S.mode, allC().some(c => c.name === name), (await second.lines()).length];
+            }, r.name);
+          }).then(() => out);
+        };
+        const wanted = ['hardcore', kind !== 'death', 1];
+        eq(await came(r.old, r.note), wanted, kind + ': an older copy takes nothing back');
+        eq(await came(r.now, r.note), wanted, kind + ': the second place is given the note again');
+      }
+    },
+  'a second place that refuses holds no note back': () =>
+    withGame({ seed: 'refuses' }, async game => {
+      await game.found(4);
+      const left = await game.evaluate(async () => {
+        save();
+        const put = second.set;
+        second.set = async () => false;
+        die(S.champs[1], { L: 0 });
+        await new Promise(yes => setTimeout(yes));
+        save();
+        second.set = put;
+        return localStorage.getItem('skyhold-deaths').trim();
+      });
+      eq(left, '', 'crossed out as the save shows it');
+    }),
   'a window whose town is out of date writes no note': () =>
     withGame({ seed: 'stale' }, async game => {
       await game.found(4);

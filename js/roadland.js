@@ -153,13 +153,15 @@ function designedLand(layout, w, h) {
       name: t(
         i >= own
           ? 'field.road.band.' + side.names[i - own]
-          : layout.fork
-            ? i === 2
-              ? 'field.road.den'
-              : 'field.road.scout'
-            : i === 3
-              ? 'field.road.looters'
-              : 'field.road.scout',
+          : layout.names
+            ? 'field.road.' + layout.names[i]
+            : layout.fork
+              ? i === 2
+                ? 'field.road.den'
+                : 'field.road.scout'
+              : i === 3
+                ? 'field.road.looters'
+                : 'field.road.scout',
       ),
       ...(i >= own && { side: true }),
       freed: false,
@@ -212,6 +214,7 @@ function designedLand(layout, w, h) {
     }),
     width: layout.width,
     fork: layout.fork,
+    words: layout.words,
     daylight: layout.daylight,
     finalCircle: layout.finalCircle,
     models: layout.models,

@@ -13,6 +13,7 @@ import {
   roadReady,
   roadSetOut,
   roadTravel,
+  roadTrial,
   trail,
 } from './road.js';
 
@@ -42,12 +43,19 @@ function chart() {
   d.setAttribute('aria-labelledby', 'roadTitle');
   const ready = roadReady(),
     fork = !atGate && R.map.fork,
-    side = !atGate && R.map.zone?.name;
-  d.innerHTML = `<header><span>${t('sbm.gate.' + trail.gate)}</span><h2 id="roadTitle">${t('field.road.path')}</h2><button data-do="close" aria-label="${t('field.road.close')}">×</button></header>
- <section><svg class="roadLine" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><path d="M167 61 C300 61 370 39 500 39 S700 61 833 61"/></svg>
- ${trail.points.map((_, i) => point(i, here, atGate)).join('')}</section>
- <footer><span>${t(side ? 'field.road.sideHint.' + side : fork ? 'field.road.fork' : atGate && !ready ? 'field.road.need' : atGate && S.road?.circles.length ? 'field.road.jump' : 'field.road.guide')}</span>
- ${atGate ? `<button data-do="go" ${ready ? '' : 'disabled'}>${t('field.road.set')}</button>` : `<button data-do="circle">${t('field.road.walk')}</button><button data-do="exit">${t(fork ? 'field.road.west' : 'field.road.exit')}</button>${fork ? `<button data-do="east">${t('field.road.east')}</button>` : ''}${side ? `<button data-do="side">${t('field.road.side.' + side)}</button>` : ''}`}</footer>`;
+    side = !atGate && R.map.zone?.name,
+    // (An area on trial joins nothing: it has no place on the road's chart, only its own name and ways.)
+    trial = atGate ? roadTrial() : R.road.trial,
+    words = !atGate && R.map.words;
+  d.innerHTML = `<header><span>${t('sbm.gate.' + trail.gate)}</span><h2 id="roadTitle">${t(trial ? 'field.road.' + trial : 'field.road.path')}</h2><button data-do="close" aria-label="${t('field.road.close')}">×</button></header>
+ ${
+   trial
+     ? ''
+     : `<section><svg class="roadLine" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><path d="M167 61 C300 61 370 39 500 39 S700 61 833 61"/></svg>
+ ${trail.points.map((_, i) => point(i, here, atGate)).join('')}</section>`
+ }
+ <footer><span>${t(trial && atGate ? (ready ? 'field.road.trial' : 'field.road.need') : side ? 'field.road.sideHint.' + side : fork ? 'field.road.fork' : atGate && !ready ? 'field.road.need' : atGate && S.road?.circles.length ? 'field.road.jump' : 'field.road.guide')}</span>
+ ${atGate ? `<button data-do="go" ${ready ? '' : 'disabled'}>${t('field.road.set')}</button>` : `<button data-do="circle">${t('field.road.walk')}</button><button data-do="exit">${t(fork ? 'field.road.west' : 'field.road.exit')}</button>${fork ? `<button data-do="east">${t('field.road.' + ((words && words.east) || 'east'))}</button>` : ''}${side ? `<button data-do="side">${t('field.road.side.' + side)}</button>` : ''}`}</footer>`;
   document.body.append(d);
   d.onclose = () => d.remove();
   d.onclick = e => {
@@ -68,9 +76,12 @@ MAP_BUTTONS.on('road', chart);
 WALK_BUTTONS.on('road', chart);
 export function roadHud() {
   const i = R.road.i,
+    trial = R.road.trial,
     exit = roadNear(R.map.exit),
     home =
-      roadNear(R.map.circle) || roadNear(R.map.entrance) || (exit && i === trail.areas.length - 1);
+      roadNear(R.map.circle) ||
+      roadNear(R.map.entrance) ||
+      (exit && (!!trial || i === trail.areas.length - 1));
   const top = document.getElementById('rtop');
   if (top)
     top.onclick = e => {
@@ -80,5 +91,5 @@ export function roadHud() {
       if (key === 'home' || key === 'next') roadTravel(key === 'home');
     };
   const button = (key, label) => `<button data-road="${key}">${label}</button>`;
-  return `<b>${roadName(i)}</b>${button('map', t('field.road.map'))}${!roadCalm() ? (exit || home ? t('field.road.lock') : '') : (home ? button('home', t('field.road.home')) : '') + (exit ? button('next', t('field.road.go', { name: roadName(i + 1) })) : '')}`;
+  return `<b>${roadName(i)}</b>${button('map', t('field.road.map'))}${!roadCalm() ? (exit || home ? t('field.road.lock') : '') : (home ? button('home', t('field.road.home')) : '') + (exit && !trial ? button('next', t('field.road.go', { name: roadName(i + 1) })) : '')}`;
 }
