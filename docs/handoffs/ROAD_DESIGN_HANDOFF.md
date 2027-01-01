@@ -8,8 +8,8 @@ The game is being moved from a web game to the Godot engine. The rules of step 1
 
 Two pictures come with this file:
 
-- `first-zone.jpg`: the plan for the whole first zone (section 3), drawn over the road map.
-- `step1-map.jpg`: the road map as the player sees it, with the Mist over what is not reached yet.
+- `first-zone.png`: the plan for the whole first zone (section 3), drawn over the road map.
+- `road-map.png`: the road map as the player sees it, with the Mist over what is not reached yet.
 
 ## 1. The game in five lines
 
@@ -145,7 +145,7 @@ warchief falls.**
 
 ## 3. The zone plan (planned, except step 1)
 
-The owner asked whether the first zone could be much larger and had this plan drawn (`first-zone.jpg`).
+The owner asked whether the first zone could be much larger and had this plan drawn (`first-zone.png`).
 **Step 1 is built. Steps 2 to 5 are proposals, and every name in them is a proposal.**
 
 | Step | District        | Idea                                                                        | Status  |
