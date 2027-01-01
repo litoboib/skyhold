@@ -1,7 +1,7 @@
 // One expedition, with permanent circles and a fresh layout on the next departure.
 // Only the seed and changes to the instance are saved.
 import { allC, rand, S, RUN, save } from './core.js';
-import { ROAD_LAYOUTS, ROADS } from './roadtable.js';
+import { ROAD_LAYOUTS, ROAD_TRIALS, ROADS } from './roadtable.js';
 import { DCELL } from './delvewalk.js';
 import { previewOption } from './platform.js';
 import { R, rdist, startTown, raidForget, raidClose, showBattle } from './raid.js';
@@ -23,9 +23,14 @@ import { townGain } from './money.js';
 import { t } from './text.js';
 
 export const trail = ROADS.goblins;
-export const roadEnabled = () => previewOption('road') === 'goblins';
+/** The area on trial that the address asks for (?road=greywatch), or ''. */
+export const roadTrial = () => {
+  const k = previewOption('road');
+  return k && Object.hasOwn(ROAD_TRIALS, k) ? k : '';
+};
+export const roadEnabled = () => previewOption('road') === 'goblins' || !!roadTrial();
 export const roadGate = deg => deg === trail.gate && roadEnabled() && !S.opening;
-export const roadName = i => t('field.road.' + trail.points[i]);
+export const roadName = i => t('field.road.' + (R?.road?.trial || trail.points[i]));
 const last = () => trail.areas.length - 1;
 // Earlier trial circles 2 and 3 belonged to temporary strips. Only 4 was the town.
 export function roadUpgrade() {
@@ -43,13 +48,13 @@ function departure() {
   return trail.crystalFactor ** (s.trips.n - 1);
 }
 export const roadOpen = i => !!S.road?.circles.includes(i) && (i <= last() || trail.repeatTown);
-export const roadReady = () =>
-  roadEnabled() &&
+const partyReady = () =>
   !RUN.busy &&
   !S.opening &&
   !!S.champs.length &&
   S.champs.length <= PARTY_MAX &&
   !S.champs.some(c => isOut(c.name));
+export const roadReady = () => roadEnabled() && partyReady();
 export const roadCalm = () =>
   !!R?.road &&
   !R.over &&
@@ -58,16 +63,29 @@ export const roadCalm = () =>
   R.units.every(u => u.dead || (u.calm ?? RAID.calm) >= RAID.calm);
 export const roadNear = p => !!R?.road && !R.lead.dead && rdist(R.lead, p) < 68;
 
-function start(i, seed, at, /** @type {any[]} */ carry = [], /** @type {any} */ previous = null) {
-  const map = roadLand(seed, i);
-  if (S.road) S.road.reached = Math.max(S.road.reached ?? -1, i);
+/** What a find of this area is kept under: a trial area's are counted apart from the road's. */
+export const findKey = (/** @type {any} */ c, trial = R?.road?.trial) =>
+  trial ? trial + ':' + c.find : c.find;
+function start(
+  i,
+  seed,
+  at,
+  /** @type {any[]} */ carry = [],
+  /** @type {any} */ previous = null,
+  trial = '',
+) {
+  const T = trial ? ROAD_TRIALS[trial] : null,
+    layout = T ? T.layout : trail.areas[i],
+    map = roadLand(seed, i, ROAD_LAYOUTS[layout]);
+  if (S.road && !T) S.road.reached = Math.max(S.road.reached ?? -1, i);
   if (at) map.start = map[at];
-  for (const c of map.chests) if (c.find && S.road?.found?.includes(c.find)) c.open = true;
+  for (const c of map.chests)
+    if (c.find && S.road?.found?.includes(findKey(c, trial))) c.open = true;
   const chance = previous?.road?.chance ?? departure();
   startTown(1, false, {
     map,
-    road: { i, seed, layout: trail.areas[i], chance },
-    tougher: trail.foes[i],
+    road: { i, seed, layout, chance, ...(T && { trial }) },
+    tougher: T ? T.foes : trail.foes[i],
     carry,
   });
   if (previous?.road) {
@@ -78,8 +96,18 @@ function start(i, seed, at, /** @type {any[]} */ carry = [], /** @type {any} */ 
   R.msg = roadName(i);
   save();
 }
+/** Sets out for an area on trial (ROAD_TRIALS), from wherever it was asked for. */
+export function roadTry(/** @type {string} */ key) {
+  if (S.road?.run) return roadResume();
+  if (!Object.hasOwn(ROAD_TRIALS, key) || !partyReady()) return false;
+  S.road ??= { circles: [], version: 2 };
+  leaveJobs(S.champs.map(c => c.name));
+  start(0, Math.floor(rand() * 0x7fffffff), '', [], null, key);
+  return true;
+}
 export function roadSetOut(i = -1) {
   if (S.road?.run) return roadResume();
+  if (roadTrial()) return roadTry(roadTrial());
   if (!Number.isInteger(i) || !roadReady() || (i !== -1 && !roadOpen(i))) return false;
   S.road ??= { circles: [], version: 2 };
   leaveJobs(S.champs.map(c => c.name));
@@ -111,13 +139,14 @@ function fallen() {
 }
 export function roadTravel(home = false) {
   if (!roadCalm() || RUN.closed) return false;
-  const { i, seed } = R.road;
+  const { i, seed, trial } = R.road;
+  // (An area on trial joins nothing: nobody goes on from it, and its way out leads home.)
   if (
     home
       ? !roadNear(R.map.circle) &&
         !roadNear(R.map.entrance) &&
-        !(i === last() && roadNear(R.map.exit))
-      : !roadNear(R.map.exit)
+        !((trial || i === last()) && roadNear(R.map.exit))
+      : trial || !roadNear(R.map.exit)
   )
     return false;
   const lost = fallen(),
@@ -165,7 +194,7 @@ export function roadStep() {
     return;
   }
   const state = S.road;
-  if (!state) return;
+  if (!state || R.road.trial) return;
   const n = roadNear(R.map.circle) ? i : i === last() && roadNear(R.map.exit) ? i + 1 : -1;
   if (n >= 0 && roadCalm() && !state.circles.includes(n)) {
     state.circles.push(n);
@@ -198,6 +227,13 @@ export function roadResume() {
   }
   // Earlier Fields trials saved a permanent trap. Preserve actual combat snares.
   if (r.road && r.snares) r.snares = r.snares.filter(s => !s.placed);
+  // (An area on trial that is no more: they are home, with nothing lost.)
+  if (r.road?.trial && !Object.hasOwn(ROAD_TRIALS, r.road.trial)) {
+    delete S.road.run;
+    backToWork();
+    save();
+    return false;
+  }
   const map = r.road
     ? roadLand(r.road.seed, r.road.i, ROAD_LAYOUTS[r.road.layout ?? 'test'])
     : levelMap(1);
@@ -269,7 +305,10 @@ const SIDE = 1000; // (a bend of the side path is counted from here)
 function sideWalk(m) {
   const alt = m.sideRoad,
     at = R.lead,
-    north = m.road.map((p, j) => j).sort((a, b) => m.road[b].y - m.road[a].y),
+    same = (p, q) => p.x === q.x && p.y === q.y,
+    leaves = m.eastRoad ? m.eastRoad.findIndex(p => same(p, alt[0])) : -1;
+  if (leaves > 0) return spurWalk(m, leaves);
+  const north = m.road.map((p, j) => j).sort((a, b) => m.road[b].y - m.road[a].y),
     before = north.filter(j => m.road[j].y > alt[0].y + 2 && m.road[j].y < at.y - 2),
     after = north.filter(j => m.road[j].y < alt.at(-1).y - 2 && m.road[j].y < at.y - 2);
   let from = 0;
@@ -294,6 +333,44 @@ function sideWalk(m) {
   const steps = before.concat(
     alt.map((p, j) => SIDE + j).slice(from),
     after.filter(j => from < alt.length || m.road[j].y < at.y - 2),
+  );
+  steps.push(-2);
+  nextBend(steps);
+}
+// A side path that leaves the second road and ends blind, as the dig end of Greywatch Rise does: by the road to
+// the fork, by the second road to where the path leaves it, along it to its end; then back and on to the way out.
+// Whoever is on the way already goes on from the bend ahead of them.
+function spurWalk(m, leaves) {
+  const alt = m.sideRoad,
+    at = R.lead,
+    same = (p, q) => p.x === q.x && p.y === q.y,
+    fork = m.road.findIndex(p => same(p, m.eastRoad[0])),
+    joins = m.road.findIndex(p => same(p, m.eastRoad.at(-1))),
+    east = j => m.road.length + j,
+    // Each bend of the way there, by its number for nextBend.
+    there = m.road
+      .slice(0, fork + 1)
+      .map((p, j) => j)
+      .concat(
+        m.eastRoad.slice(1, leaves + 1).map((p, j) => east(j + 1)),
+        alt.slice(1).map((p, j) => SIDE + j + 1),
+      ),
+    spot = n => (n >= SIDE ? alt[n - SIDE] : (m.road[n] ?? m.eastRoad[n - m.road.length]));
+  let from = 0,
+    best = Infinity;
+  for (let j = 1; j < there.length; j++) {
+    const p = spot(there[j - 1]),
+      q = spot(there[j]),
+      dx = q.x - p.x,
+      dy = q.y - p.y,
+      k = Math.max(0, Math.min(1, ((at.x - p.x) * dx + (at.y - p.y) * dy) / (dx * dx + dy * dy))),
+      off = Math.hypot(at.x - p.x - dx * k, at.y - p.y - dy * k);
+    if (off < best) [best, from] = [off, j];
+  }
+  if (rdist(at, spot(there[from])) < 60) from++;
+  const steps = there.slice(from).concat(
+    m.eastRoad.slice(leaves + 1).map((p, j) => east(leaves + 1 + j)),
+    m.road.map((p, j) => j).slice(joins + 1),
   );
   steps.push(-2);
   nextBend(steps);

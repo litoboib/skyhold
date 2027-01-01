@@ -136,7 +136,7 @@ function lookout(g, z, dazed) {
     if (!R.auto) emit('sound', 'warn');
     const called = band(z.horn.readies).filter(o => !o.aggro);
     for (const o of called) o.ready = true;
-    if (called.length) raidToast(t('field.road.horn'));
+    if (called.length) raidToast(t('field.road.' + (R.map.words?.horn ?? 'horn')));
     return true;
   }
   if (g.horned || dazed || !band(z.horn.readies).some(o => !o.aggro)) return false;
