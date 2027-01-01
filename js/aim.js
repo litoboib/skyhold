@@ -37,7 +37,7 @@ export function castAt(u, id, p) {
   if (no !== '') return no || '';
   u.aimAt = aimSpot(u, { x: p.x - u.x, y: p.y - u.y }, a.ring.r || RAID.shootRange);
   const { spot, look, area } = a.ring,
-    on = spot === 'one' || spot === 'line' ? look(u.aimAt)?.hit : area && inArea(u.aimAt, area);
+    on = look ? look(u.aimAt)?.hit : area && inArea(u.aimAt, area);
   if (spot !== 'ground' && spot !== 'way' && !on?.length) {
     u.aimAt = null;
     return t('raid.aim.none');

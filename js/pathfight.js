@@ -1,4 +1,4 @@
-// What a Guardian's path does in a fight without a button, part of the game's rules (docs/PORTING.md):
+// What a path does in a fight without a button, part of the game's rules (docs/PORTING.md):
 // the basic attack of each path, the passives (Stand Fast, Borrowed Time, Soul Reservoir) with the
 // masteries that change them, barriers, and who takes which share of a blow. The skills with a button
 // are js/pathskills.js; the tables js/pathtables.js; which skills somebody has js/guardpath.js.
@@ -8,10 +8,12 @@
 //   debt [{ amt, left, from }]  Borrowed Time: wounds still to land, the oldest first
 //   bells                       Soul Reservoir: 0 to 3
 //   bar, barT                   a barrier: what it still holds, and for how long
+//   barBurst                    what that barrier does when a blow breaks it (js/pathspells.js)
 //   fort { left, takes, ally, r }   Iron Fortress and its like: for the guardian, and allies in reach
 //   firm { left, takes }        an ultimate's own protection
 //   refuse { left }             Refuse Death: the first killing blow leaves them at 1 health
 //   pact { left, share, room, r }   Death Grip: the share of allies' blows taken on, and how much more
+//   chains, lit                 a Hellbinder's pact (js/chains.js), a Storm Thief's name (js/stormname.js)
 //   blows, reprise, wins, reckon    every third attack; Reprisal's seconds; Red Reckoning
 // On a monster: drag, dragPace (walks slower), cowed, cowedBy, cowedTo (does less to the others),
 // marked, markedBy, markedFor (Blood Strike).
@@ -24,6 +26,10 @@ import { raidHurtUnit } from './raidhits.js';
 import { angle, skillBlow, turn } from './fightkit.js';
 import { inArea } from './aim.js';
 import { byHand } from './raidcasts.js';
+import { alsoShot, strikeStep, wardBroke } from './pathspells.js';
+import { countHit, crackStep } from './crumble.js';
+import { chainStep, echo } from './chains.js';
+import { nameStep } from './stormname.js';
 
 /** The path of a champion in a fight (never of a shadow or a risen monster), or null. @param {any} u */
 export const walks = u => (u?.clone ? null : pathOf(u?.c));
@@ -41,7 +47,7 @@ const strikeOf = (/** @type {any} */ u) => (walks(u) ? PATH_SKILLS[pathSlots(u.c
 // ---------- the basic attack ----------
 /** Seconds between champion u's plain blows. @param {any} u */
 export const paceOf = u => strikeOf(u)?.every ?? RAID.atkCd[u.beh];
-/** How many times their attack a plain blow does. @param {any} u */
+/** How many times their attack a plain blow or shot does. @param {any} u */
 export function blowPow(u) {
   const K = strikeOf(u);
   if (!K) return 1;
@@ -51,7 +57,7 @@ export function blowPow(u) {
     (u.reckon ? PATHS.revenant.masteries.revenant_red_reckoning.pow : 0)
   );
 }
-/** Champion u's plain blow has landed on monster g. @param {any} u @param {any} g */
+/** Champion u's plain blow or shot has landed on monster g. @param {any} u @param {any} g */
 export function blowLanded(u, g) {
   const K = strikeOf(u);
   if (!K) return;
@@ -74,6 +80,8 @@ export function blowLanded(u, g) {
     }
   }
   if (passive(u, 'bells')) ring(u);
+  countHit(u, g);
+  echo(u, g);
   const D = passive(u, 'debt');
   if (!D) return;
   const more = g.marked > 0 && g.markedBy === u ? g.markedFor : 0,
@@ -86,7 +94,10 @@ export function blowLanded(u, g) {
     u.reckon = true;
   }
 }
-/** How much attention champion u's blows draw, times a Guardian's. @param {any} u */
+/** Who else champion u's shot at monster g takes (none but on a path that says so). @param {any} u
+ * @param {any} g */
+export const shotTakes = (u, g) => alsoShot(u, g, strikeOf(u));
+/** How much attention champion u's blows draw, times their class's. @param {any} u */
 export const threatOf = u => walks(u)?.threat ?? 1;
 
 // ---------- on a monster ----------
@@ -106,13 +117,16 @@ export function ring(u, n = 1) {
 }
 
 // ---------- barriers ----------
-/** Champion o gets a barrier of this share of their health; the stronger of two stays.
- * @param {any} o @param {number} share @param {number} secs @param {string} by the skill it is of */
-export function barrier(o, share, secs, by) {
+/** Champion o gets a barrier of this share of their health; the stronger of two stays. burst: what it
+ * does when a blow (never time) breaks it: a strike of pow by u on the monsters within r.
+ * @param {any} o @param {number} share @param {number} secs @param {string} by the skill it is of
+ * @param {{ u: any, pow: number, r: number } | null} [burst] */
+export function barrier(o, share, secs, by, burst = null) {
   const amt = Math.min(share, PATH_CAP.barrier) * o.max;
   if (o.dead || (o.bar || 0) > amt) return;
   o.bar = amt;
   o.barBy = by;
+  o.barBurst = burst;
   o.barT = secs;
   R.fx.push({ k: 'ring', x: o.x, y: o.y, r: 22, t: 0.5, col: '#9fc4ff' });
 }
@@ -120,6 +134,7 @@ export function barrier(o, share, secs, by) {
 export function soaked(u, d) {
   const by = Math.min(u.bar || 0, d);
   if (by) u.bar -= by;
+  if (by && !(u.bar > 0)) wardBroke(u);
   return d - by;
 }
 
@@ -226,9 +241,12 @@ export function pathStep(dt) {
   for (const g of R.gobs) for (const k of ['drag', 'cowed', 'marked']) runs(g, k, dt);
   for (const u of R.units) {
     if (u.dead) {
-      u.fort = u.pact = u.firm = u.refuse = null;
+      u.fort = u.pact = u.firm = u.refuse = u.chains = u.lit = null;
       continue;
     }
+    chainStep(u, dt);
+    nameStep(u, dt);
+    crackStep(u, dt);
     for (const k of ['barT', 'reprise']) runs(u, k, dt);
     if (!u.barT) u.bar = 0;
     for (const k of ['fort', 'firm', 'pact', 'refuse'])
@@ -247,5 +265,6 @@ export function pathStep(dt) {
     for (const g of inArea(x, x.r)) skillBlow(x.u, g, x.pow, '');
     R.fx.push({ k: 'ring', x: x.x, y: x.y, r: x.r, t: 0.5, col: '#b9a8ff' });
   }
+  strikeStep();
   if (R.tolls?.length) R.tolls = R.tolls.filter((/** @type {any} */ x) => R.t < x.at);
 }

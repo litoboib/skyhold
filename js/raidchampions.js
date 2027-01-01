@@ -150,7 +150,7 @@ function meleeTurn(/** @type {Step} */ f, u, near, nd, side) {
   u.state = 'fight';
   if (closeIn(u, foe, 24 + wider(foe), alive, dt) && u.cd <= 0) {
     raidStrike(u, foe);
-    u.cd = RAID.atkCd.melee;
+    u.cd = paceOf(u);
   }
 }
 // Ranged and healers stay back and kite anything that gets into melee range.
@@ -172,7 +172,7 @@ function backTurn(/** @type {Step} */ f, u, near, nd, side) {
       foe = !healed && u.cd <= 0 && raidNearestGob(u, unblocked(u, f.aggro), RAID.shootRange);
     if (foe) {
       raidStrike(u, foe);
-      u.cd = RAID.atkCd.ranged;
+      u.cd = paceOf(u);
     }
   } else if (u.cd <= 0) {
     const foe = R.plan
@@ -182,7 +182,7 @@ function backTurn(/** @type {Step} */ f, u, near, nd, side) {
     if (foe) {
       u.fights = foe;
       raidStrike(u, foe);
-      u.cd = RAID.atkCd.ranged;
+      u.cd = paceOf(u);
     } else if (near) raidMoveTo(u, near.x, near.y, u.spd, dt);
   }
 }
