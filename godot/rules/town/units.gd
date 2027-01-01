@@ -6,6 +6,7 @@ const D = preload("data.gd")
 const J = preload("js.gd")
 const St = preload("state.gd")
 const Burial = preload("res://rules/battle/burial.gd")
+const Mode = preload("res://rules/battle/mode.gd")
 const Clock = preload("clock.gd")
 const Device = preload("device.gd")
 const Hold = preload("hold.gd")
@@ -48,6 +49,7 @@ static func summon(hero: Variant = null) -> void:
 		Inv.ensure_inv(hero)
 		S.champs.push_front(hero)
 	S.started = true
+	Mode.settle_mode()
 	S.clearedAt = Clock.world_now()
 	St.save()
 	Hooks.emit("redraw")
@@ -218,18 +220,21 @@ static func promo_info(c: Dictionary) -> Variant:
 
 
 ## The star promotion rite: success, failure or death. Returns what to tell the player and whether
-## the champion died (null when the rite could not start).
+## the champion died or, in a Normal town, was hurt (null when the rite could not start).
 static func try_promote(c: Dictionary) -> Variant:
 	var p: Variant = promo_info(c)
 	if p == null or not p.ready or St.busy or Wild.is_out(c.name) or not Money.spend(p.cost):
 		return null
 	var msg := ""
 	var died := false
+	var hurt := false
 	var roll := Dice.rand() * 100
 	if roll < p.death:
 		var gm := Burial.die(c, {"L": floor_of(c), "by": "rite"})
-		msg = " ".join([Words.t("promo.died", {"name": c.name})] + gm.slice(0, 2))
-		died = true
+		died = not J.has(St.all_c(), c)
+		hurt = not died
+		msg = " ".join(
+			[Words.t("promo.died" if died else "promo.hurt", {"name": c.name, "star": c.star})] + gm.slice(0, 2))
 	elif roll < p.death + p.fail:
 		msg = Words.t("promo.failed", {"name": c.name, "star": c.star})
 	else:
@@ -245,7 +250,7 @@ static func try_promote(c: Dictionary) -> Variant:
 			if c.sskills.size() > had:
 				msg += " " + Words.t("promo.learned", {"name": c.name, "skill": c.sskills[had]})
 	St.save()
-	return {"msg": msg, "died": died}
+	return {"msg": msg, "died": died, "hurt": hurt}
 
 
 ## Too few champions free to fill a party.
@@ -274,6 +279,12 @@ static func found_town() -> void:
 		"hero": S.get("heroName", ""),
 		"at": Device.now(),
 	}]
+	if S.get("mode"):
+		past[-1].mode = S.mode
+	if S.get("hardened"):
+		past[-1].changed = 1.0
+	if Mode.town_days():
+		past[-1].days = Mode.town_days()
 	St.set_s(St.fresh())
 	St.S.towns = past
 	St.save()

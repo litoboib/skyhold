@@ -1,6 +1,7 @@
 # Settings (js/settingsview.js), two columns.
-# state: { set: { master, music, sfx, muted, anim, gfx, lead, ts }, gfxHere, version, errors, trial: words, trialGo, trialRoom, trialBig: the buttons of a trial build }
-# Asks "set" { key, value }, "errors_copy", "errors_clear", "trial_go", "trial_room", "trial_big", "close".
+# state: { set: { master, music, sfx, muted, anim, gfx, lead, ts }, gfxHere, version, errors, trial: words, trialGo, trialRoom, trialBig: the buttons of a trial build,
+#   reset: whether the town can be given up now (today's game has Start over under every page) }
+# Asks "set" { key, value }, "errors_copy", "errors_clear", "trial_go", "trial_room", "trial_big", "trial_rise", "restart", "close".
 extends "res://ui/pages/dialog.gd"
 
 const Slide := preload("res://ui/look/slide.gd")
@@ -34,10 +35,17 @@ func build() -> void:
 		rest.append(K.button(state.trialRoom, asks("trial_room"), {wrap = true}))
 	if state.get("trialBig"):
 		rest.append(K.button(state.trialBig, asks("trial_big"), {wrap = true}))
+	if state.get("trialRise"):
+		rest.append(K.button(state.trialRise, asks("trial_rise"), {wrap = true}))
 	if state.get("errors", 0):
 		rest.append(K.words(t("set.errors") + ": " + str(state.errors)))
 		rest.append(K.row([K.go(t("set.errors.copy"), asks("errors_copy")), K.go(t("set.errors.clear"), asks("errors_clear"))]))
 	rest.append(K.go(t("set.done"), asks("close")))
+	if state.get("reset"):
+		var over := K.button(t("set.reset"), asks("restart"), {kind = "bare", low = 44, fill = false, wrap = false, size = 13})
+		over.name = "StartOver"
+		over.add_theme_color_override("font_color", Iron.MUTE)
+		rest.append(over)
 	slab(
 		K.col(
 			[

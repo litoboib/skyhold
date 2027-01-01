@@ -84,6 +84,8 @@ static func _earth(m: Dictionary, zone: Dictionary, size: Vector2) -> ColorRect:
 	var how: Dictionary = zone.ground
 	var pools := Scenery.pools(m, zone)
 	var ways := Scenery.ways(m)
+	if how.get("ruts") and ways[1].size() > 1:
+		ways = [ways[0], [], _ruts(ways[1], ways[2] if ways.size() > 2 else [])]
 	if m.has("blocks"):
 		for i in ways.size():
 			ways[i] = _round(ways[i])
@@ -98,7 +100,7 @@ static func _earth(m: Dictionary, zone: Dictionary, size: Vector2) -> ColorRect:
 	paint.shader = Paint.file("res://scenes/scenery/ground.gdshader")
 	var spots := func(list: Array) -> PackedVector2Array: return PackedVector2Array(list.map(func(o: Dictionary) -> Vector2: return Vector2(o.x, o.y)))
 	var say := {
-		whole = Vector2(m.w, m.h), grain = 1.0 if how.get("spare") else 0.0, outer = how.get("outer", 0.0), paving = how.get("paving", 1.0), wide = how.wide, ragged = how.ragged, plaza = how.plaza,
+		whole = Vector2(m.w, m.h), grain = 1.0 if how.get("spare") else 0.0, outer = how.get("outer", 0.0), paving = how.get("paving", 1.0), slab = how.get("slab", 1.0), wide = how.wide, ragged = how.ragged, plaza = how.plaza,
 		road = spots.call(ways[0].slice(0, 64)), roads = mini(ways[0].size(), 64),
 		track = spots.call(ways[1].slice(0, 64)), tracks = mini(ways[1].size(), 64),
 		path = spots.call(path.slice(0, 64)), paths = mini(path.size(), 64), path_wide = how.get("path", how.wide * 0.4),
@@ -122,6 +124,20 @@ static func _earth(m: Dictionary, zone: Dictionary, size: Vector2) -> ColorRect:
 	out.size = size
 	out.material = paint
 	return out
+
+
+# Where the second way of a place is wheel ruts (`ruts` in its ground), it is painted as the footpath is: both in one
+# line, the footpath walked out and back from where it leaves the ruts.
+static func _ruts(track: Array, spur: Array) -> Array:
+	if spur.size() < 2:
+		return track
+	var from := 0
+	for i in track.size():
+		if Scenery._at(track[i]).distance_to(Scenery._at(spur[0])) < Scenery._at(track[from]).distance_to(Scenery._at(spur[0])):
+			from = i
+	var back := spur.slice(0, -1)
+	back.reverse()
+	return track.slice(0, from + 1) + spur.slice(1) + back + track.slice(from + 1)
 
 
 # A way without corners: each is cut, and what is left of it cut once more.

@@ -22,6 +22,8 @@ const Lodge := preload("res://rules/town/lodge.gd")
 const Weather := preload("res://rules/town/weather.gd")
 const Roads := preload("res://ui/real/roads.gd")
 const Wild := preload("res://rules/town/wildgate.gd")
+const Mode := preload("res://rules/battle/mode.gd")
+const Hurt := preload("res://rules/battle/hurt.gd")
 
 
 static func t(key: String, with := {}) -> String:
@@ -42,6 +44,8 @@ static func lobby() -> Dictionary:
 	out["break"] = C.bare(t("lobby.breakIn", {left = Defenses.left()}) if St.S.get("started") and St.S.get("clearedAt") else t("lobby.begin"))
 	if St.S.get("started"):
 		out.journal = true
+		if not Mode.is_normal():
+			out.hard = t("mode.hardcore")
 	if D.BLD.keys().any(affords) or St.S.get("report"):
 		out.dot = true
 	if Ui.lobby_note:
@@ -59,6 +63,15 @@ static func opening() -> String:
 		if p and D.JOB.has(p.k) and p.hp > 0 and p.get("w", []).size() < Town.slots(p):
 			return t("tip.work.building", {building = D.BLD[p.k].n})
 	return t("tip.work.guard" if St.S.def.guards.size() < Defenses.g_slots() else "tip.work.none")
+
+
+## The fairy's tip while a fall has left the party empty (js/modeview.js), or "".
+static func hurt_tip() -> String:
+	var down := C.the_hurt()
+	if down.is_empty() or not St.S.champs.is_empty():
+		return ""
+	var well := St.all_c().size() > down.size()
+	return t("tip.hurt" if well else "tip.hurtAll", {name = down[0].name, left = Hurt.hurt_left(down[0])})
 
 
 ## The guide's tip for right now.
@@ -84,6 +97,8 @@ static func tip() -> String:
 	if Units.short_handed():
 		var held := Jail.prisoners()
 		return t("tip.jailedOne" if held.size() == 1 else "tip.jailed", {n = float(held.size()), name = held[0].name, left = C.days(held[0])}) if held else t("tip.shortHanded")
+	if hurt_tip():
+		return hurt_tip()
 	if S.champs.is_empty():
 		return t("tip.noParty")
 	if S.champs.size() < D.PARTY_MAX:

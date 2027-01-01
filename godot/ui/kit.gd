@@ -297,6 +297,31 @@ static func pic(name: String, high: float, wide := 0.0) -> TextureRect:
 	return r
 
 
+## The mark of a Hardcore town (js/modeview.js): a black pennant with a skull, so high at the usual text size.
+const PENNANT := '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="30" viewBox="0 0 24 30"><path d="M2 2h20v25l-10-6-10 6z" fill="#1a1013" stroke="#d8a04c" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 6.2c-3.4 0-5.6 2.3-5.6 5.1 0 1.8.9 3 2.2 3.8v1.8h6.8v-1.8c1.3-.8 2.2-2 2.2-3.8 0-2.8-2.2-5.1-5.6-5.1z" fill="#f0dfc0"/><path d="M9.7 10.1a1.5 1.7 0 1 0 .01 0zM14.3 10.1a1.5 1.7 0 1 0 .01 0zM12 12.9l-.9 1.5h1.8z" fill="#1a1013"/></svg>'
+
+
+static func pennant(high := 21.0) -> TextureRect:
+	var r := TextureRect.new()
+	var tall := high * Iron.ts
+	r.texture = Art.draw("pennant", PENNANT, tall)
+	r.custom_minimum_size = Vector2(tall * 0.8, tall)
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	r.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	r.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	r.name = "Pennant"
+	return r
+
+
+## The words "Hardcore" beside the pennant, for wherever the town is named.
+static func hard_mark(words: String, px := 13.0) -> Control:
+	var made := row([pennant(px + 8), bold(words, {size = px, col = Color("ffc9b8"), wrap = false})], 5)
+	made.name = "HardMark"
+	return made
+
+
 static func clear(c: Node) -> void:
 	for k in c.get_children():
 		c.remove_child(k)

@@ -110,6 +110,28 @@ const count = (all, { op, args: [kind, , names], ret }) => {
       errors = await game.close();
     if (errors.length) throw new Error(errors[0]);
     const name = 'play' + (process.env.ZONE || '').replace(/\W/g, '') + seed;
+    // (What the two modes came to, js/mode.js: counted from what today's game wrote down.)
+    const text = steps.map(s => JSON.stringify(s)),
+      times = re => text.filter(x => re.test(x)).length,
+      m = (fought.modes ||= {
+        normal: 0,
+        chosen: 0,
+        none: 0,
+        fell: 0,
+        well: 0,
+        soft: 0,
+        hard: 0,
+        rite: 0,
+        shares: 0,
+      }),
+      chose = text.filter(x => /"op":"choose_mode"/.test(x)).pop();
+    m[chose ? (/"args":\["normal"\]/.test(chose) ? 'normal' : 'chosen') : 'none']++;
+    m.fell += times(/"line":"[^"]* fell and woke at the inn/);
+    m.well += times(/"line":"[^"]* is well again/);
+    m.soft += times(/"soft":1/);
+    m.hard += times(/"op":"harden"[^]*"ret":true/);
+    m.rite += times(/"op":"try_promote"[^]*"hurt":true/);
+    m.shares += times(/"shares":\d/);
     put(name + '.steps', steps);
     put(name + '.world', [{ start: startOf(seed), zone: ZONE }]);
     const both = ['sync', 'run'].map(way => godot('play', name, way));
@@ -193,9 +215,13 @@ const count = (all, { op, args: [kind, , names], ret }) => {
   console.log(`${total.steps} steps of ${ran.size} kinds judged alone; ${total.bad} parted`);
   console.log(
     `real battles: ${Object.entries(fought)
-      .filter(([k]) => k !== 'portal')
+      .filter(([k]) => k !== 'portal' && k !== 'modes')
       .map(([k, n]) => `${k} ${n.over} (${n.won} won, ${n.dead} fell)`)
       .join(', ')}`,
+  );
+  const m = fought.modes;
+  console.log(
+    `modes: ${m.normal} Normal towns, ${m.chosen} chosen Hardcore, ${m.none} with no choice; steps with news of someone hurt ${m.fell}, well again ${m.well}, fell in a battle cut short ${m.soft}; became Hardcore ${m.hard}; hurt by the rite ${m.rite}; a trip shared with the fallen ${m.shares}`,
   );
   console.log(
     `through the portal: ${Object.entries(fought.portal || {})

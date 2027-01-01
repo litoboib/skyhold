@@ -3,6 +3,7 @@
 ## earnings are paid once: as it goes home, or as it enters the town. Whoever wants to use it: docs/proposals/GODOT_ROAD.md.
 ##   road_set_out()  ->  the usual battle  ->  road_travel() to go on, road_travel(true) to go home
 ##   road_upgrade(), road_resume()   as the game opens, after St.finish_load()
+##   road_try("greywatch")           an area on trial (ROAD_TRIALS in js/roadtable.js): it joins nothing, and leads home
 extends RefCounted
 
 const F := preload("res://rules/battle/fight.gd")
@@ -15,6 +16,7 @@ const Text := preload("res://rules/core/text.gd")
 const Inventory := preload("res://rules/core/inventory.gd")
 const Relationships := preload("res://rules/core/relationships.gd")
 const Burial := preload("res://rules/battle/burial.gd")
+const Hurt := preload("res://rules/battle/hurt.gd")
 const Combat := preload("res://rules/battle/combat.gd")
 const Delve := preload("res://rules/battle/delve.gd")
 const DelveWalk := preload("res://rules/battle/delvewalk.gd")
@@ -46,9 +48,18 @@ static func road_gate(deg: float) -> bool:
 	return deg == trail().gate and on and not State.S.get("opening")
 
 
-## Stop i by name: 0 the Fields, 1 the Wood, 2 the goblin town.
+## Stop i by name: 0 the Fields, 1 the Wood, 2 the goblin town. (On an area on trial: its own name.)
 static func road_name(i: int) -> String:
-	return Text.t("field.road." + trail().points[i])
+	return Text.t("field.road." + (trial() if trial() else trail().points[i]))
+
+
+## The area on trial the party walks now, or "".
+static func trial() -> String:
+	return F.R.road.get("trial", "") if on_road() else ""
+
+
+static func _trials() -> Dictionary:
+	return Tables.of("roadtable").ROAD_TRIALS
 
 
 static func _last() -> int:
@@ -63,9 +74,13 @@ static func road_open(i: int) -> bool:
 
 ## Whether the party of the town could set out now.
 static func road_ready() -> bool:
+	return on and _party_ready()
+
+
+static func _party_ready() -> bool:
 	var S := State.S
 	return (
-		on and not State.RUN.busy and not S.get("opening") and S.champs and S.champs.size() <= Tables.PARTY_MAX
+		not State.RUN.busy and not S.get("opening") and S.champs and S.champs.size() <= Tables.PARTY_MAX
 		and not S.champs.any(func(c: Dictionary) -> bool: return Link.is_out.call(c.name))
 	)
 
@@ -120,12 +135,13 @@ static func road_home_near() -> bool:
 	if not on_road():
 		return false
 	var m := F.R.map
-	return road_near(m.circle) or road_near(m.entrance) or (int(F.R.road.i) == _last() and road_near(m.exit))
+	# (An area on trial joins nothing: its way out leads home.)
+	return road_near(m.circle) or road_near(m.entrance) or ((trial() or int(F.R.road.i) == _last()) and road_near(m.exit))
 
 
 ## The same for the way on.
 static func road_exit_near() -> bool:
-	return on_road() and road_near(F.R.map.exit)
+	return on_road() and not trial() and road_near(F.R.map.exit)
 
 
 # ---------- setting out, going on, going home ----------
@@ -138,26 +154,48 @@ static func _departure() -> float:
 	return pow(trail().crystalFactor, s.trips.n - 1)
 
 
-static func _start(i: int, from: int, at := "", carry: Array[F.Body] = [], previous: F.Battle = null) -> void:
+## What a find of this area is kept under: a trial area's are counted apart from the road's.
+static func find_key(c: Dictionary, of := "-") -> String:
+	var area := trial() if of == "-" else of
+	return area + ":" + c.find if area else c.find
+
+
+static func _start(i: int, from: int, at := "", carry: Array[F.Body] = [], previous: F.Battle = null, of := "") -> void:
 	var s: Dictionary = State.S.road
-	var map := RoadLand.road_land(from, i)
-	s.reached = maxf(s.get("reached", -1.0), i)
+	var layout: String = _trials()[of].layout if of else trail().areas[i]
+	var map := RoadLand.road_land(from, i, layout)
+	if not of:
+		s.reached = maxf(s.get("reached", -1.0), i)
 	if at:
 		map.start = map[at]
 	for c: Dictionary in map.chests:
-		if s.get("found", []).has(c.find):
+		if c.get("find") and s.get("found", []).has(find_key(c, of)):
 			c.open = true
 	var chance: float = previous.road.chance if previous else _departure()
-	Raid.start_town(1, null, {
-		map = map, road = {i = float(i), seed = float(from), layout = trail().areas[i], chance = chance}, carry = carry,
-		tougher = trail().foes[i],
-	})
+	var road := {i = float(i), seed = float(from), layout = layout, chance = chance}
+	if of:
+		road.trial = of
+	Raid.start_town(1, null, {map = map, road = road, carry = carry, tougher = _trials()[of].foes if of else trail().foes[i]})
 	if previous:
 		F.R.gear = previous.gear
 		F.R.haul = previous.haul
 	RoadSide.side_start()
 	F.R.msg = road_name(i)
 	State.save()
+
+
+## Sets out for an area on trial (ROAD_TRIALS), from wherever it was asked for: whatever the setting of the road is.
+static func road_try(key: String) -> bool:
+	var S := State.S
+	if S.get("road") and S.road.get("run"):
+		return road_resume()
+	if not _trials().has(key) or not _party_ready():
+		return false
+	_wire()
+	State.have(S, "road", {circles = [], version = 2.0})
+	Link.leave_jobs.call(S.champs.map(func(c: Dictionary) -> String: return c.name))
+	_start(0, floori(Dice.rand() * 0x7fffffff), "", [], null, key)
+	return true
 
 
 ## The party sets out: from the gate, or from the open circle of stop i. (A walk that was begun goes on instead.)
@@ -189,6 +227,8 @@ static func _fallen() -> String:
 		Relationships.grief_for(c.name, 1.0)
 	if not dead:
 		return ""
+	if not now:
+		return Hurt.hurt_line(Hurt.woke(dead))
 	var names := Text.joined(dead.map(func(c: Dictionary) -> String: return c.name))
 	return Text.t("field.road.fallen", {names = names, gear = gear}).strip_edges()
 
@@ -275,6 +315,8 @@ static func road_step() -> void:
 		State.save()
 		Hooks.emit("raid:hud", true)
 		return
+	if trial():
+		return
 	var n := i if road_near(R.map.circle) else i + 1 if i == _last() and road_near(R.map.exit) else -1
 	if n >= 0 and road_calm() and not State.S.road.circles.has(float(n)):
 		State.S.road.circles.append(float(n))
@@ -341,11 +383,11 @@ static func find(c: Dictionary) -> void:
 		return
 	c.open = true
 	var found: Array = State.have(State.S.road, "found", [])
-	if found.has(c.find):
+	if found.has(find_key(c)):
 		return
 	# (Each is found once in a game: what a chest pays on the first win of a day, however many came before.)
 	var n := floorf(Tables.DUNGEON.crystals.first * Tables.DELVE.chestShare)
-	found.append(c.find)
+	found.append(find_key(c))
 	Link.town_gain.call(n)
 	RaidFight.raid_toast(Text.t("field.road." + c.find, {n = n}))
 	Hooks.emit("loot", c, n)
@@ -501,6 +543,13 @@ static func road_resume() -> bool:
 			r.road.chance = _departure()
 	# (Earlier trials saved a permanent trap. The snares of a fight stay.)
 	r.snares = r.snares.filter(func(s: Dictionary) -> bool: return not s.get("placed"))
+	# (An area on trial that is no more: they are home, with nothing lost.)
+	if r.road and r.road.get("trial") and not _trials().has(r.road.trial):
+		S.road.erase("run")
+		Link.back_to_work.call()
+		r.clear()
+		State.save()
+		return false
 	var layout := ""
 	if r.road:
 		layout = r.road.layout if r.road.get("layout") else "test"

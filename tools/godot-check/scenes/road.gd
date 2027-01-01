@@ -3,7 +3,7 @@
 # nothing tall hides open ground behind it; the goblins' lookouts are solid, stand by a band and hide nobody; no goblin stands in a puddle; a travel circle is faint while shut and bright once open; a sleeper has its
 # "Zzz"; and no view asks more of the phone than the goblin town's busiest.
 #   xvfb-run -a -s "-screen 0 1000x700x24" godot --path godot -s ../tools/godot-check/scenes/road.gd
-#     --resolution 640x360 --audio-driver Dummy --fixed-fps 60 -- size=640x360 [area=1] [lush=0.4] [shots=<folder>]  (area 1: the Wood;
+#     --resolution 640x360 --audio-driver Dummy --fixed-fps 60 -- size=640x360 [area=1] [lush=0.4] [shots=<folder>]  (area 1: the Wood; area=greywatch: Greywatch Rise, an area on trial;
 #     lush: how many bushes stand, Closed.lush)
 extends "../ui/real/battles.gd"
 
@@ -25,13 +25,17 @@ func play() -> void:
 	Road.on = true
 	Road.road_upgrade()
 	S().road = {circles = [], version = 2.0}
-	if asked.get("area", "0") == "1":
+	var area: String = asked.get("area", "0")
+	if area == "1":
 		S().road.circles = [0.0, 1.0]
 		ok("the party sets out from the circle in the Wood", Road.road_set_out(1))
+	elif area != "0":
+		# (An area on trial, ROAD_TRIALS in js/roadtable.js: it joins nothing, and is set out for by its name.)
+		ok("the party sets out for %s" % area, Road.road_try(area) and Road.trial() == area)
 	else:
 		ok("the party sets out from the gate", Road.road_set_out())
 	await rest(0.4)
-	await look(["Fields", "Wood"][int(g.F.R.road.i)])
+	await look(Road.road_name(0) if Road.trial() else ["Fields", "Wood"][int(g.F.R.road.i)])
 
 
 func look(name: String) -> void:
@@ -106,7 +110,9 @@ func look(name: String) -> void:
 		var top: float = (b.stands * (part[0] as Mesh).get_aabb()).end.y
 		var wet: bool = view.scenery._pools.any(func(w: Vector4) -> bool: return w.z > 20 and b.at.distance_to(Vector2(w.x, w.y)) < 1)
 		return top >= view.marks.position.y or not wet or not shut.open(b.at))
-	ok("%s: boards lie flat over %d large puddles: %s" % [name, boards.size(), off], off.is_empty() and boards.size() == 2)
+	# (As many as the area's table says, zones.gd `planks`: two in the Fields and in the Wood, none on a dry ridge.)
+	var planks: int = Zones.here().get("planks", []).size()
+	ok("%s: boards lie flat over %d large puddles, %d by its table: %s" % [name, boards.size(), planks, off], off.is_empty() and boards.size() == planks and planks == (0 if Road.trial() else 2))
 	var wet := []
 	for gob: RefCounted in R.gobs:
 		for w: Vector4 in view.scenery._pools:
@@ -133,7 +139,7 @@ func look(name: String) -> void:
 	ok("%s: a sleeper says so" % name, awake.compute_image_metrics(asleep, false).max > 60)
 	who.denSleeper = false
 	# Views all over the area.
-	var most := [0, 0, ""]
+	var most := [0, 0, "", ""]
 	for p: Vector2 in spots(shut, m) + watch.map(func(t: Dictionary) -> Vector2: return beside(R, t.at)):
 		await stand(R, view, p)
 		await picture("%s-%d-%d" % [name, p.x, p.y])
@@ -141,8 +147,10 @@ func look(name: String) -> void:
 		if now[1] > most[1]:
 			most[1] = now[1]
 			most[2] = str(p)
-		most[0] = maxi(most[0], now[0])
-	ok("%s: at most %d draws (%d allowed)" % [name, most[0], DRAWS], most[0] <= DRAWS)
+		if now[0] > most[0]:
+			most[0] = now[0]
+			most[3] = str(p)
+	ok("%s: at most %d draws (%d allowed), at %s" % [name, most[0], DRAWS, most[3]], most[0] <= DRAWS)
 	ok("%s: at most %d triangles (%d allowed), at %s" % [name, most[1], CORNERS, most[2]], most[1] <= CORNERS)
 	g.stage.visible = true
 

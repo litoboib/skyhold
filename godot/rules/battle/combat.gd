@@ -2,6 +2,7 @@
 extends RefCounted
 
 const F := preload("res://rules/battle/fight.gd")
+const Mode := preload("res://rules/battle/mode.gd")
 const Num := preload("res://rules/core/num.gd")
 const Dice := preload("res://rules/core/dice.gd")
 const Tables := preload("res://rules/core/tables.gd")
@@ -117,8 +118,10 @@ static func party_cap() -> float:
 ## After a victory on level L, survivors for whom L was their next level climb to it. team: {name, hp}.
 static func climb_floor(team: Array, L: float) -> String:
 	var up := []
+	# (Those who stood, and in a Normal town those who fell as well.)
+	var all: bool = Mode.NORMAL.credit and Mode.is_normal()
 	for one: Dictionary in team:
-		if one.hp <= 0:
+		if not all and one.hp <= 0:
 			continue
 		for c: Dictionary in State.all_c():
 			if c.name == one.name:

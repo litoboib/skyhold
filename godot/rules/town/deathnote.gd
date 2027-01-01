@@ -10,6 +10,9 @@ extends RefCounted
 ## A living champion must never die by mistake. A note counts only for the one champion with the
 ## same number and name in the town with the same number. A damaged note is ignored.
 ##
+## A Normal town (rules/battle/mode.gd) that becomes Hardcore is written down the same way, once, in a note that names
+## nobody: an older copy of it is Hardcore too. A Normal town writes no other note.
+##
 ## While no file has taken the note, nor the save the death, the fight waits (St.hold).
 
 const J = preload("js.gd")
@@ -55,12 +58,15 @@ static func named(d: Dictionary) -> Variant:
 	return who[0] if who.size() == 1 else null
 
 
+# Whether this town, in a save, still has them among the living (or is still Normal).
 static func _lives_in(s: Variant, d: Dictionary) -> bool:
+	if not s is Dictionary or s.get("id") != d.t:
+		return false
+	if d.c == "":
+		return s.get("mode") == "normal"  # (the note that the town is Hardcore)
 	return (
-		s is Dictionary
-		and s.get("id") == d.t
-		and (s.champs + s.get("bench", [])).any(func(c): return c.get("id") == d.c)
-		and not s.get("slain", []).any(func(x): return x.n == d.n))
+		(s.champs + s.get("bench", [])).any(func(c): return c.get("id") == d.c)
+		and not s.get("slain", []).any(func(x): return x.n == d.n and not x.get("soft")))
 
 
 static func _wait() -> void:
@@ -146,6 +152,17 @@ static func note_death(c: Dictionary, how: Dictionary, again := false) -> void:
 			_told = true
 			Hooks.emit("death:unsaved", ", ".join(_unkept.map(func(o): return o.n)))
 	_wait()
+
+
+## This town is Hardcore from now on: written down before the save says so. (Refused by both files and by the save, it
+## never happened, and the first death says it again.)
+static func note_hard() -> void:
+	if not St.S.get("id") is String or not St.owns_town():
+		return
+	if not _known:
+		read_notes()
+	_open.append({"t": St.S.id, "c": "", "n": "", "at": Device.now(), "how": {"L": 0.0}})
+	_write()
 
 
 ## The player has made room: tries again.

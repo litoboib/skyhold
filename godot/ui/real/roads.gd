@@ -61,13 +61,18 @@ static func chart() -> Dictionary:
 		line = "need"
 	elif not walks and stops.any(func(s: Dictionary) -> bool: return s.has("jump")):
 		line = "jump"
+	# (An area on trial joins nothing: it has no place on the road's map, only its own name and ways.)
+	var trial := Road.trial()
+	var words: Dictionary = F.R.map.get("words", {}) if walks else {}
 	var go := [C.tap(t("field.road.set"), "set_out", {i = -1}, not ready)]
 	if walks:
 		go = [C.tap(t("field.road.walk"), "walk", {circle = true, east = false}), C.tap(t("field.road.west" if fork else "field.road.exit"), "walk", {circle = false, east = false})]
 		if fork:
-			go.append(C.tap(t("field.road.east"), "walk", {circle = false, east = true}))
+			go.append(C.tap(t("field.road." + words.get("east", "east")), "walk", {circle = false, east = true}))
 		if side:
 			go.append(C.tap(t("field.road.side." + side), "walk", {circle = false, east = false, side = true}))
+	if trial:
+		return {gate = "", title = t("field.road." + trial), stops = [], line = t("field.road." + line), go = go, plain = true}
 	return {gate = gate_name(), title = t("field.road.path"), stops = stops, line = t("field.road." + line), go = go}
 
 

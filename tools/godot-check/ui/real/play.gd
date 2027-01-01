@@ -267,6 +267,9 @@ func play() -> void:
 		var acts: Array = st.get("acts", []).filter(func(a: Dictionary) -> bool: return not a.get("off"))
 		if g.stage.shown_over[0]:
 			await shut()
+		elif st.look == "mode" and acts.is_empty():
+			# (The town's mode comes first: Hardcore unless this run asks for mode=normal, so that the fallen stay dead.)
+			await press(T.t("mode." + asked.get("mode", "hardcore")))
 		elif acts.is_empty() or (st.get("cast") and not st.cast.any(func(x: Dictionary) -> bool: return x.get("on"))):
 			var i := steps % maxi(1, st.get("cast", []).size())
 			g.stage.page.ask("who", {i = i})
@@ -345,8 +348,9 @@ func fight(called: String, most := 600.0) -> void:
 			if foe and dist(foe, u) < 260 and page.wheel.visible:
 				hits += 1
 				# The skills that are ready, one after another; a quick tap casts.
-				var c: Control = page.wheel.skills[i % 4]
-				if c.o.has("id") and not c.o.off:
+				var ring: Array = page.wheel.skills.filter(func(x: Control) -> bool: return x.visible)
+				var c: Control = ring[i % ring.size()] if ring else page.wheel.skills[0]
+				if c.visible and c.o.has("id") and not c.o.off:
 					touch(c.get_global_rect().get_center(), true, 3)
 					await process_frame
 					touch(c.get_global_rect().get_center(), false, 3)
@@ -544,7 +548,7 @@ func town_work() -> void:
 	g.Ui.tab = "wild"
 	g.draw()
 	await rest()
-	ok("the guild says how dangerous a trip looks", ["safe", "risky", "doomed"].any(func(k: String) -> bool: return T.t("odds." + k) in words_of(g.stage.page)))
+	ok("the guild says how dangerous a trip looks", [T.t("odds.safe"), T.t("odds.risky"), g.Taps.C.tm("odds.doomed")].any(func(k: String) -> bool: return k in words_of(g.stage.page)))
 	# The inn is made bigger, and a new champion comes through the portal by themselves.
 	S().tripsHome = 9.0  # (the inn grows with the trips that came home, and there are none to make yet)
 	g.Ui.tab = "lodge"

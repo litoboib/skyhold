@@ -13,6 +13,7 @@ const MistFoes := preload("res://rules/battle/mistfoes.gd")
 const Pack := preload("res://rules/battle/pack.gd")
 const RaidHits := preload("res://rules/battle/raidhits.gd")
 const RaidNews := preload("res://rules/battle/raidnews.gd")
+const Mode := preload("res://rules/battle/mode.gd")
 ## Seconds of play in one game hour.
 const HOUR := 150.0  # (3600 / CLOCK.speed)
 ## What a gathering site gives, and where the site keeps what did not fit in the pack.
@@ -143,8 +144,9 @@ static func _hunger(r: F.Battle, dt: float) -> void:
 			continue
 		u.hunger = maxf(0, u.hunger - (Tables.TRIP.hunger * dt) / r.mist.hour)
 		if u.hunger <= 0:
-			RaidHits.raid_fall(u, Text.t("trip.starved", {name = u.name}))
-			note(r, Text.t("trip.starved", {name = u.name}))
+			var line := Text.t("hurt.starved" if Mode.is_normal() else "trip.starved", {name = u.name})
+			RaidHits.raid_fall(u, line)
+			note(r, line)
 
 
 ## How many more days the food lasts everyone still standing.

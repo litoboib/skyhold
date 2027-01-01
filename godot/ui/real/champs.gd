@@ -119,7 +119,9 @@ static func champion() -> Dictionary:
 	var acc: float = D.RAID.acc + (D.RAID.accArcher if cls == "Archer" else 0.0)
 	var place := t("units.inParty" if x.loc == "Party" else "units.inReserve")
 	var rest := Trip.rest_left(c)
-	if Jail.jailed(c):
+	if C.Hurt.is_hurt(c):
+		place += " · " + C.hurt_tag(c)
+	elif Jail.jailed(c):
 		place += " · " + t("lodge.at.jail")
 	elif Trip.in_mist(c.name):
 		place += " · " + t("trip.away")
@@ -230,7 +232,7 @@ static func promo(c: Dictionary) -> Array:
 	var at: float = CoreUnits.floor_of(c)
 	out.append(C.words(t("promo.needs", {from = c.star, to = c.star + 1, level = p.at, name = c.name, now = t("promo.done") if at >= p.at else t("promo.now", {level = at})}), true))
 	out.append(C.mats(p.cost, t("mats.attempt")))
-	out.append(C.words(t("promo.chances", {ok = 100 - p.fail - p.death, fail = p.fail, death = p.death}), true))
+	out.append(C.words(C.tm("promo.chances", {ok = 100 - p.fail - p.death, fail = p.fail, death = p.death}), true))
 	out.append(C.go([C.tap(t("promo.go"), "promo", {}, not (p.ready and p.paid and not St.busy and not gone))]))
 	if gone:
 		out.append(C.words(Wild.out_txt(c), true))

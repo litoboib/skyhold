@@ -59,14 +59,93 @@ function parted(a, b, near = 1e-9, at = '') {
   }
   return '';
 }
-/** Inside the game: sines and the like cut to ten digits, as Num.matched does in Godot. */
+/** Inside the game: sines, angles and powers worked out with + - * / alone, in the same order as Num.matched does in
+ * Godot (godot/rules/core/num.gd). Those four every machine does alike to the last digit; its own sine it may not,
+ * and rounding that one away left a battle in some hundreds a hair apart. Right to about 1e-15 (maths.js). */
 const cutMath = () => {
-  const cut = v => Math.floor(v * 1e10 + 0.5) / 1e10,
-    { sin, cos, atan2, pow } = Math;
-  Math.sin = v => cut(sin(v));
-  Math.cos = v => cut(cos(v));
-  Math.atan2 = (y, x) => cut(atan2(y, x));
-  Math.pow = (x, y) => cut(pow(x, y));
+  const HI = 1686629713 / 1073741824, // (half of pi: its first 31 bits, then the rest)
+    LO = 4701928774853425 / 8796093022208 / 8796093022208,
+    HALF = HI + LO,
+    LN_HI = 2977044471 / 4294967296, // (the logarithm of 2, the same way)
+    LN_LO = 3691024475790907 / 4398046511104 / 4398046511104,
+    LN2 = LN_HI + LN_LO;
+  /** [sine, cosine] of v. */
+  const both = v => {
+    const n = Math.floor(v / HALF + 0.5),
+      r = v - n * HI - n * LO,
+      r2 = r * r,
+      q = n - 4 * Math.floor(n / 4);
+    const a = (r2 / 156) * (1 - (r2 / 210) * (1 - r2 / 272)),
+      s =
+        r *
+        (1 -
+          (r2 / 6) *
+            (1 - (r2 / 20) * (1 - (r2 / 42) * (1 - (r2 / 72) * (1 - (r2 / 110) * (1 - a)))))),
+      b = (r2 / 132) * (1 - (r2 / 182) * (1 - (r2 / 240) * (1 - r2 / 306))),
+      c =
+        1 -
+        (r2 / 2) * (1 - (r2 / 12) * (1 - (r2 / 30) * (1 - (r2 / 56) * (1 - (r2 / 90) * (1 - b)))));
+    return q === 0 ? [s, c] : q === 1 ? [c, -s] : q === 2 ? [-s, -c] : [-c, s];
+  };
+  /** The angle whose tangent is z, for z from 0 to 1. */
+  const slope = z => {
+    const w = z > 0.4375 ? (z - 1) / (z + 1) : z,
+      w2 = w * w;
+    let p = 1 / 47;
+    for (let k = 22; k >= 0; k--) p = 1 / (2 * k + 1) - w2 * p;
+    return z > 0.4375 ? HALF / 2 + w * p : w * p;
+  };
+  const under = v => v < 0 || (v === 0 && 1 / v < 0);
+  const ln = x => {
+    let m = x,
+      e = 0;
+    while (m >= 1.5) {
+      m /= 2;
+      e++;
+    }
+    while (m < 0.75) {
+      m *= 2;
+      e--;
+    }
+    const s = (m - 1) / (m + 1),
+      s2 = s * s;
+    let p = 1 / 27;
+    for (let k = 12; k >= 0; k--) p = 1 / (2 * k + 1) + s2 * p;
+    return e * LN_HI + (e * LN_LO + 2 * s * p);
+  };
+  const exp = v => {
+    if (v > 709) return Infinity;
+    if (v < -744) return 0;
+    const k = Math.floor(v / LN2 + 0.5),
+      r = v - k * LN_HI - k * LN_LO;
+    let p = 1;
+    for (let n = 18; n >= 1; n--) p = 1 + (r / n) * p;
+    for (let i = 0; i < Math.abs(k); i++) p = k > 0 ? p * 2 : p / 2;
+    return p;
+  };
+  Math.sin = v => both(v)[0];
+  Math.cos = v => both(v)[1];
+  Math.atan2 = (y, x) => {
+    const ax = Math.abs(x),
+      ay = Math.abs(y);
+    let a = ax === 0 && ay === 0 ? 0 : ay <= ax ? slope(ay / ax) : HALF - slope(ax / ay);
+    if (under(x)) a = 2 * HALF - a;
+    return under(y) ? -a : a;
+  };
+  Math.pow = (x, y) => {
+    if (y === Math.floor(y) && Math.abs(y) <= 1024) {
+      let out = 1,
+        b = x;
+      for (let n = Math.abs(y); n > 0; n = Math.floor(n / 2)) {
+        if (n % 2 === 1) out *= b;
+        b *= b;
+      }
+      return y < 0 ? 1 / out : out;
+    }
+    if (!(x > 0) || !(x < Infinity) || !(Math.abs(y) < Infinity))
+      return x === 0 && y > 0 ? 0 : x === 0 && y < 0 ? Infinity : NaN;
+    return exp(y * ln(x));
+  };
   Math.hypot = (x, y) => Math.sqrt(x * x + y * y);
 };
 module.exports = { ROOT, PARTS, project, godot, put, get, parted, cutMath };

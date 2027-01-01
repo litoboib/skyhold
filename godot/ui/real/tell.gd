@@ -17,6 +17,8 @@ const Defenses := preload("res://rules/town/defenses.gd")
 const Money := preload("res://rules/town/money.gd")
 const Clock := preload("res://rules/core/clock.gd")
 const St := preload("res://rules/town/state.gd")
+const Hurt := preload("res://rules/battle/hurt.gd")
+const Mode := preload("res://rules/battle/mode.gd")
 
 static var _champs := Tables.of("champions")
 static var RI: Dictionary = _champs.RI
@@ -25,6 +27,11 @@ static var ROLED: Dictionary = _champs.ROLED
 
 static func t(key: String, with := {}) -> String:
 	return Words.t(key, with) if Words.Own.TEXT.has(key) else Text.t(key, with)
+
+
+## A line of wording that speaks of a fall: its ".normal" twin in a Normal town (js/mode.js, tm).
+static func tm(key: String, with := {}) -> String:
+	return t(key + ".normal" if Mode.is_normal() else key, with)
 
 
 static func n(v: Variant) -> String:
@@ -88,6 +95,8 @@ static func hero_tag(c: Dictionary) -> String:
 
 ## Who cannot go into the Mist now, and for how long.
 static func mist_tag(c: Dictionary) -> String:
+	if Hurt.is_hurt(c):
+		return hurt_tag(c)
 	if Trip.in_mist(c.name):
 		return trip_left()
 	var rest := Trip.rest_left(c)
@@ -104,6 +113,18 @@ static func trip_left() -> String:
 
 static func days(c: Dictionary) -> String:
 	return days_of(Jail.jail_left(c))
+
+
+## "Hurt 2d 4h" for champion c, or "" (js/modeview.js). (The days and hours stay on one line.)
+static func hurt_tag(c: Dictionary) -> String:
+	return "🩹 " + t("hurt.tag", {left = Hurt.hurt_left(c).replace(" ", "\u00a0")}) if Hurt.is_hurt(c) else ""
+
+
+## Who of the town is hurt, the first to be well first.
+static func the_hurt() -> Array:
+	var all := St.all_c().filter(Hurt.is_hurt)
+	all.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.get("hurtUntil", 0.0) < b.get("hurtUntil", 0.0))
+	return all
 
 
 ## A time as "5 days" or "7 hours".

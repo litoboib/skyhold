@@ -76,29 +76,7 @@ static func warm() -> void:
 ## The solid squares of only what the game draws, so nobody bumps into what they cannot see: those in or right
 ## beside a model it places, and 2 + plot at a lot's corner stakes.
 static func _drawn_solids() -> PackedByteArray:
-	var all := PackedByteArray()
-	all.resize(_size * _size)
-	# (As solidGrid() in js/stonebridgeblock.js: a row at a time, runs that alternate open, solid, open...; a
-	# letter is a run's length, and one from `short` on counts with the letter after it.)
-	var letters: String = _solids.letters
-	var short: int = _solids.short
-	var rows := " ".join(PackedStringArray(_solids.lines)).split(" ")
-	for r in rows.size():
-		var row := rows[r]
-		var k := r * _size
-		var on := false
-		var i := 0
-		while i < row.length():
-			var n := letters.find(row[i])
-			if n >= short:
-				i += 1
-				n = (n - short) * letters.length() + letters.find(row[i])
-			if on:
-				for j in range(k, k + n):
-					all[j] = 1
-			k += n
-			on = not on
-			i += 1
+	var all := solid_grid()
 	var grid := PackedByteArray()
 	grid.resize(all.size())
 	for p: Array in D.PLACES.placed:
@@ -114,6 +92,38 @@ static func _drawn_solids() -> PackedByteArray:
 			var x: float = l[0] + u * c + v * s
 			var z: float = l[1] - u * s + v * c
 			_mark(all, grid, [[x - o, z - o], [x + o, z - o], [x + o, z + o], [x - o, z + o]], 2 + plot)
+	return grid
+
+
+## SOLIDS (js/stonebridgesolids.js) unpacked: one byte a square, 1 where solid. A row is a list of run lengths that
+## alternate open, solid, open...; a run is one sign, its place in the letters, when it is short, and two when longer
+## (scripts/packgrid.js says how).
+static func solid_grid() -> PackedByteArray:
+	var letters: String = _solids.letters
+	var short := int(_solids.short)
+	var place := {}
+	for i in letters.length():
+		place[letters.unicode_at(i)] = i
+	var grid := PackedByteArray()
+	grid.resize(_size * _size)
+	var r := 0
+	for line: String in _solids.lines:
+		for row: String in line.split(" "):
+			var k := r * _size
+			var on := false
+			var i := 0
+			while i < row.length():
+				var n: int = place[row.unicode_at(i)]
+				if n >= short:
+					i += 1
+					n = (n - short) * letters.length() + place[row.unicode_at(i)]
+				if on:
+					for j in range(k, k + n):
+						grid[j] = 1
+				k += n
+				on = not on
+				i += 1
+			r += 1
 	return grid
 
 

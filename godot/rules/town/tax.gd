@@ -16,6 +16,8 @@ const St = preload("state.gd")
 const Clock = preload("clock.gd")
 const Hold = preload("hold.gd")
 const Jail = preload("jail.gd")
+const Hurt = preload("res://rules/battle/hurt.gd")
+const Mode = preload("res://rules/battle/mode.gd")
 const Money = preload("money.gd")
 const Wild = preload("wildgate.gd")
 const Words = preload("res://rules/core/text.gd")
@@ -32,6 +34,11 @@ const TAX := {
 # ---------- what a champion owes ----------
 
 ## The crystals champion c still lacks for their next bill.
+# Whether champion c is asked for nothing now: away, or in bed after a fall (a Normal town, rules/battle/hurt.gd).
+static func _bill_waits(c: Dictionary) -> bool:
+	return Wild.is_away(c.name) or (Mode.NORMAL.tax and Hurt.is_hurt(c))
+
+
 static func tax_need(c: Dictionary) -> Variant:
 	return maxf(0, TAX.due - Money.purse(c)) if c.has("tax") else 0
 
@@ -106,7 +113,7 @@ static func tax_short(c: Dictionary, now: Variant = null) -> Variant:
 static func tax_mark(c: Dictionary, now: Variant = null) -> Variant:
 	if now == null:
 		now = Clock.world_now()
-	if not c.has("tax") or Wild.is_away(c.name) or c.tax.at - now > TAX.mark * DAY:
+	if not c.has("tax") or _bill_waits(c) or c.tax.at - now > TAX.mark * DAY:
 		return null
 	var need: Variant = tax_short(c, now)
 	if not need:
@@ -119,7 +126,7 @@ static func tax_ask(now: Variant = null) -> Array:
 	if now == null:
 		now = Clock.world_now()
 	return _ask_now(St.all_c().filter(
-		func(c): return not Wild.is_away(c.name) and tax_short(c, now) > 0), now)
+		func(c): return not _bill_waits(c) and tax_short(c, now) > 0), now)
 
 
 # ---------- the player's answer ----------
@@ -132,7 +139,7 @@ static func can_help(c: Dictionary, now: Variant = null) -> bool:
 	return (
 		c.has("tax")
 		and tax_need(c) > 0
-		and not Wild.is_away(c.name)
+		and not _bill_waits(c)
 		and Clock.day_id(c.tax.at) <= Clock.day_id(now + DAY))
 
 
@@ -190,7 +197,7 @@ static func tax_hour(time: float) -> void:
 		if not c.has("tax"):
 			first_bill(c)
 		var b: Dictionary = c.tax
-		if Wild.is_away(c.name):
+		if _bill_waits(c):
 			# What the player was told before counts no more: they are asked again at home.
 			c.tax = {"at": b.at}
 		elif time >= b.at and Money.pays(c, TAX.due):

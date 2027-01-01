@@ -229,7 +229,9 @@ func test_a_walk_from_before_it_was_tougher() -> void:
 	layout.groups = now[0]
 	trail.foes = now[1]
 	reopen()
-	check("a walk from before opens as it was, with its eight goblins", F.R != null and F.R.gobs.size() == 8 and whole() == was)
+	# (Counted without the side path's own, which came later still and are the table's as it is now.)
+	var own := func() -> int: return F.R.gobs.filter(func(o: F.Body) -> bool: return not F.R.map.camps[o.camp].get("side")).size()
+	check("a walk from before opens as it was, with its eight goblins", F.R != null and own.call() == 8 and whole() == was)
 	same_twice("a walk from before")
 	for i in 400:
 		if F.R and not F.R.over:
@@ -239,7 +241,7 @@ func test_a_walk_from_before_it_was_tougher() -> void:
 	State.RUN.busy = false
 	St.S.road.erase("run")
 	Road.road_set_out()
-	check("the next walk has the new thirteen", F.R.gobs.size() == 13)
+	check("the next walk has the new thirteen", own.call() == 13)
 
 
 ## With nothing to save it for, the walk is still saved every other second.

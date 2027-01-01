@@ -6,7 +6,7 @@ const { FIGHTS } = require('../battle/fights');
 const roadDo = c => {
   switch (c.k) {
     case 'setout':
-      return String(roadSetOut(c.i));
+      return String(c.trial ? roadTry(c.trial) : roadSetOut(c.i));
     case 'walk':
       return void roadWalk(c.circle, c.east, c.side);
     case 'travel':
@@ -40,6 +40,7 @@ const heading = p => {
 };
 /** What the walker does now, or nothing. way: what this walk is out for. */
 const walker = (own, way) => {
+  if (!R && way.trial) return { k: 'setout', i: -1, trial: way.trial };
   if (!R) return { k: 'setout', i: roadOpen(way.from) ? way.from : -1 };
   if (R.over) return { k: 'shut' };
   if (own() < way.reopen) return { k: 'reopen' };
@@ -56,7 +57,8 @@ const walker = (own, way) => {
   if (own() < 0.01) return { k: 'tap', x: own() * m.w, y: own() * m.h };
   if (roadNear(goal) && !roadCalm()) return R.rest ? null : { k: 'rest' };
   if (roadNear(goal) && own() < 0.5) {
-    if (way.back) return { k: 'travel', home: true };
+    // (An area on trial joins nothing: its way out leads home.)
+    if (way.back || R.road.trial) return { k: 'travel', home: true };
     if (R.road.i === 1 && own() < 0.3) return { k: 'travel', home: true };
     return { k: 'travel', home: false };
   }
@@ -114,9 +116,10 @@ const townNow = () => {
   if (s.road) s.road.run = !!s.road.run;
   return s;
 };
-const walked = (seed, most, look) => {
+const walked = (seed, most, look, trial) => {
   const own = seededRng(seed + 9e6),
     way = {
+      ...(trial && { trial }),
       east: seed % 2 === 1,
       // (Some go by the side path of each area: the bank path, the Briar Walk.)
       side: seed % 9 === 4 || seed % 9 === 7,
@@ -150,6 +153,8 @@ const walked = (seed, most, look) => {
     did = {
       fields: 0,
       wood: 0,
+      rise: 0,
+      ruts: 0,
       areas: 0,
       home: 0,
       town: 0,
@@ -224,7 +229,8 @@ const walked = (seed, most, look) => {
         said.push([i, townNow()]);
       }
       steps.push([...picture(), roadPicture()]);
-      if (R.road) did[R.road.i ? 'wood' : 'fields']++;
+      if (R.road) did[R.road.trial ? 'rise' : R.road.i ? 'wood' : 'fields']++;
+      if (R.road?.trial && rdist(R.lead, R.map.eastRoad[3]) < 80) did.ruts = 1;
       if (R.road?.i === 1 && R.lead.x > 1300 && R.lead.y < 1900) did.east = 1;
       // (On the side path: by its middle bend, far from the road.)
       const mid = R.road && R.map.sideRoad?.[3];

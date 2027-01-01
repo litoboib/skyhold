@@ -50,6 +50,9 @@ static func part(p: Dictionary, ask: Callable) -> Control:
 				return K.row([l, K.mute(p.side, {right = true, size = 12})])
 			if p.get("button"):
 				return K.row([l, tap(p.button, ask, {fill = false, size = 13, wrap = false})])
+			# (A Hardcore town's black pennant before its name.)
+			if p.get("hard"):
+				return K.row([K.pennant(p.get("size", 18) + 3), l], 8)
 			return l
 		"words":
 			return K.rich(p.t, {size = p.get("size", 13 if p.get("mute") else 14), mid = p.get("mid", false), col = Iron.BAD if p.get("bad") else (Iron.GROUND_MUTE if p.get("mute") else Iron.INK)})

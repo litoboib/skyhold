@@ -1,6 +1,7 @@
 # The town's journal, over nearly the whole screen: its pages down the left, what the open one says on
 # the right (js/journal.js).
-# state: { head, title, tabs: [ tap ], parts: the open page (look/parts.gd) }. Asks "close" and what the parts ask.
+# state: { head, title, hard: "Hardcore" for the mark of such a town, tabs: [ tap ], parts: the open page
+#   (look/parts.gd) }. Asks "close" and what the parts ask.
 extends "res://ui/page.gd"
 
 const Parts := preload("res://ui/look/parts.gd")
@@ -19,6 +20,9 @@ func build() -> void:
 		],
 		6
 	)
+	if state.get("hard"):
+		left.add_child(K.hard_mark(state.hard))
+		left.move_child(left.get_child(-1), 2)
 	left.custom_minimum_size.x = clampf(size.x * 0.3, 190, 240) * lerpf(1, Iron.ts, 0.5)
 	left.size_flags_horizontal = Control.SIZE_FILL
 	var side := K.scroll(left)

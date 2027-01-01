@@ -14,6 +14,7 @@ const Hold = preload("hold.gd")
 const Homes = preload("homes.gd")
 const Inv = preload("res://rules/core/inventory.gd")
 const Jail = preload("jail.gd")
+const Hurt = preload("res://rules/battle/hurt.gd")
 const Lodge = preload("lodge.gd")
 const Mist = preload("res://rules/battle/mist.gd")
 const Money = preload("money.gd")
@@ -104,6 +105,8 @@ static func job_txt(c: Dictionary) -> String:
 		return Words.t("work.chef")
 	if Jail.jailed(c):
 		return Words.t("lodge.at.jail")
+	if Hurt.is_hurt(c):
+		return Words.t("hurt.at")
 	if Wild.is_out(c.name):
 		return Words.t("trip.away")
 	for p in St.S.plots:

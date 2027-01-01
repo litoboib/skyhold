@@ -223,7 +223,7 @@ static func _lookout(g: F.Body, z: Dictionary, dazed: bool) -> bool:
 		for o: F.Body in called:
 			o.ready = true
 		if called:
-			RaidFight.raid_toast(Text.t("field.road.horn"))
+			RaidFight.raid_toast(Text.t("field.road." + R.map.get("words", {}).get("horn", "horn")))
 		return true
 	if g.horned or dazed or not _band(z.horn.readies).any(func(o: F.Body) -> bool: return not o.aggro):
 		return false
@@ -279,6 +279,9 @@ static func _off(at: F.Body, line: Array, j: int) -> float:
 static func side_walk(m: Dictionary, at: F.Body) -> Array:
 	var alt: Array = m.sideRoad
 	var road: Array = m.road
+	var leaves := _bend_at(m.eastRoad, alt[0]) if m.get("eastRoad") else -1
+	if leaves > 0:
+		return _spur_walk(m, at, leaves)
 	var north := Num.steady(range(road.size()), func(a: int, b: int) -> bool: return road[a].y > road[b].y)
 	var before := north.filter(func(j: int) -> bool: return road[j].y > alt[0].y + 2 and road[j].y < at.y - 2)
 	var after := north.filter(func(j: int) -> bool: return road[j].y < alt[-1].y - 2 and road[j].y < at.y - 2)
@@ -303,5 +306,49 @@ static func side_walk(m: Dictionary, at: F.Body) -> Array:
 	for j in range(from, alt.size()):
 		steps.append(SIDE + j)
 	steps += after
+	steps.append(-2)
+	return steps
+
+
+static func _bend_at(line: Array, p: Dictionary) -> int:
+	for j in line.size():
+		if line[j].x == p.x and line[j].y == p.y:
+			return j
+	return -1
+
+
+## A side path that leaves the second road and ends blind, as the dig end of Greywatch Rise does: by the road to the fork,
+## by the second road to where the path leaves it, along it to its end; then back and on to the way out. Whoever is on
+## the way already goes on from the bend ahead of them.
+static func _spur_walk(m: Dictionary, at: F.Body, leaves: int) -> Array:
+	var alt: Array = m.sideRoad
+	var road: Array = m.road
+	var east: Array = m.eastRoad
+	var fork := _bend_at(road, east[0])
+	var joins := _bend_at(road, east[-1])
+	# Each bend of the way there, by its number for next_bend.
+	var there := []
+	for j in fork + 1:
+		there.append(j)
+	for j in range(1, leaves + 1):
+		there.append(road.size() + j)
+	for j in range(1, alt.size()):
+		there.append(SIDE + j)
+	var spot := func(n: int) -> Dictionary:
+		return alt[n - SIDE] if n >= SIDE else road[n] if n < road.size() else east[n - road.size()]
+	var from := 0
+	var best := INF
+	for j in range(1, there.size()):
+		var off := _off(at, [spot.call(there[j - 1]), spot.call(there[j])], 1)
+		if off < best:
+			best = off
+			from = j
+	if F.rdist(at, spot.call(there[from])) < 60:
+		from += 1
+	var steps := there.slice(from)
+	for j in range(leaves + 1, east.size()):
+		steps.append(road.size() + j)
+	for j in range(joins + 1, road.size()):
+		steps.append(j)
 	steps.append(-2)
 	return steps
