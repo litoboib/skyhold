@@ -458,7 +458,8 @@ cost nothing in speed; they are there so everything has one place to find and ba
 **`js/dungeons.js`**: how battles and levels play
 
 - `RAID`: the real-time battle engine (party AI distances, attack speed, mana, heal power) and
-  dungeon level 1, the goblin-held town (goblin camps, goblin strength, loot)
+  dungeon level 1, the goblin-held town (goblin camps, goblin strength, loot). `through`: the
+  share of a monster's blow that always gets past a champion's armor
 - `DUNGEON`: dungeon levels (monster health, attack and armour multipliers, boss strength,
   monsters per room). Raise `monHp`/`monAtk` to make climbing harder
 - `DELVE`: exploring a level (the grid of spaces, room sizes, how often the way turns and

@@ -104,8 +104,28 @@ too?**
 
 # Monsters that hit harder (1 January 2027)
 
-Status: **waiting for the owner's choice; nothing in the game has changed.** The owner: "I want to make
-monsters hit harder making healers important", with the Guardian's paths left as they are.
+Status: **decided and built.** The owner asked: "I want to make monsters hit harder making healers
+important", with the Guardian's paths left as they are; and chose, 1 January 2027: **"Go with the
+armour rule and 15% harder"**, the last row below.
+
+**What was built.** Two numbers in `RAID` (`js/dungeons.js`):
+
+- `through: 0.4`, the armour rule: a champion's armour comes off a monster's blow as before, but at
+  least 40% of the blow gets through (the sum is `pastArmor` in `js/combat.js`). What lessens a blow
+  (Shield Wall, a ward, a Guardian's path) does so first. It covers **every blow of a monster on a
+  champion in a battle**: goblin town, road, Mist, deeper levels and a town's defence. It does not cover
+  champions' blows on monsters, wounds armour never lessened (bleeding, a debt of blood), or the opening
+  street fight, which sets its own blows and stays exactly as it was.
+- `gobAtk: 1.5525` (was 1.35): goblins hit 15% harder in the goblin town, on the road and in the Mist.
+  The strength of deeper levels' monsters (`DUNGEON.monAtk`) is unchanged.
+
+Healers' and potions' numbers are untouched. A party that leads itself judges a fight by the same rule,
+and the guild's warning before a trip was fitted again (`npm run odds`).
+
+**For a party like the owner's** (level 8, a 4-star tank with 26 armour and 962 health): an average
+goblin's blow on the tank goes from 1 to 5, the warchief's from 5 to 14.
+
+What follows is what the owner chose from.
 
 **Why harder blows alone miss.** Armour is taken straight off each blow, and a blow does 1 at least. A
 4-star tank of level 8 in a 3-star party has 26 armour; the goblins it meets in the goblin town hit for
