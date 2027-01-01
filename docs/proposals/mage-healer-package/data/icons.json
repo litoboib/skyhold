@@ -1,0 +1,736 @@
+{
+  "type": "RGBA PNG",
+  "sizes": [
+    1024,
+    256
+  ],
+  "source": "Original generated multi-icon sheets, individually framed on transparent canvases and resampled. 1024 is the export size.",
+  "icons": [
+    {
+      "id": "hellbinder_wax_seal",
+      "name": "Wax Seal",
+      "path_id": "hellbinder",
+      "kind": "action",
+      "level": 15,
+      "files": {
+        "1024": "icons/1024/hellbinder_wax_seal.png",
+        "256": "icons/256/hellbinder_wax_seal.png"
+      }
+    },
+    {
+      "id": "hellbinder_chain_pact",
+      "name": "Chain Pact",
+      "path_id": "hellbinder",
+      "kind": "action",
+      "level": 15,
+      "files": {
+        "1024": "icons/1024/hellbinder_chain_pact.png",
+        "256": "icons/256/hellbinder_chain_pact.png"
+      }
+    },
+    {
+      "id": "hellbinder_burn_notice",
+      "name": "Burn Notice",
+      "path_id": "hellbinder",
+      "kind": "action",
+      "level": 15,
+      "files": {
+        "1024": "icons/1024/hellbinder_burn_notice.png",
+        "256": "icons/256/hellbinder_burn_notice.png"
+      }
+    },
+    {
+      "id": "hellbinder_foreclose",
+      "name": "Foreclose",
+      "path_id": "hellbinder",
+      "kind": "action",
+      "level": 15,
+      "files": {
+        "1024": "icons/1024/hellbinder_foreclose.png",
+        "256": "icons/256/hellbinder_foreclose.png"
+      }
+    },
+    {
+      "id": "hellbinder_gag_order",
+      "name": "Gag Order",
+      "path_id": "hellbinder",
+      "kind": "action",
+      "level": 15,
+      "files": {
+        "1024": "icons/1024/hellbinder_gag_order.png",
+        "256": "icons/256/hellbinder_gag_order.png"
+      }
+    },
+    {
+      "id": "hellbinder_hellfire_fan",
+      "name": "Hellfire Fan",
+      "path_id": "hellbinder",
+      "kind": "action",
+      "level": 18,
+      "files": {
+        "1024": "icons/1024/hellbinder_hellfire_fan.png",
+        "256": "icons/256/hellbinder_hellfire_fan.png"
+      }
+    },
+    {
+      "id": "hellbinder_iron_gate",
+      "name": "Iron Gate",
+      "path_id": "hellbinder",
+      "kind": "action",
+      "level": 22,
+      "files": {
+        "1024": "icons/1024/hellbinder_iron_gate.png",
+        "256": "icons/256/hellbinder_iron_gate.png"
+      }
+    },
+    {
+      "id": "hellbinder_brimstone",
+      "name": "Brimstone",
+      "path_id": "hellbinder",
+      "kind": "action",
+      "level": 26,
+      "files": {
+        "1024": "icons/1024/hellbinder_brimstone.png",
+        "256": "icons/256/hellbinder_brimstone.png"
+      }
+    },
+    {
+      "id": "hellbinder_the_devil_kneels",
+      "name": "The Devil Kneels",
+      "path_id": "hellbinder",
+      "kind": "action",
+      "level": 30,
+      "files": {
+        "1024": "icons/1024/hellbinder_the_devil_kneels.png",
+        "256": "icons/256/hellbinder_the_devil_kneels.png"
+      }
+    },
+    {
+      "id": "veilweaver_fray",
+      "name": "Fray",
+      "path_id": "veilweaver",
+      "kind": "action",
+      "level": 15,
+      "files": {
+        "1024": "icons/1024/veilweaver_fray.png",
+        "256": "icons/256/veilweaver_fray.png"
+      }
+    },
+    {
+      "id": "veilweaver_draw_the_veil",
+      "name": "Draw the Veil",
+      "path_id": "veilweaver",
+      "kind": "action",
+      "level": 15,
+      "files": {
+        "1024": "icons/1024/veilweaver_draw_the_veil.png",
+        "256": "icons/256/veilweaver_draw_the_veil.png"
+      }
+    },
+    {
+      "id": "veilweaver_borrowed_time",
+      "name": "Borrowed Time",
+      "path_id": "veilweaver",
+      "kind": "action",
+      "level": 15,
+      "files": {
+        "1024": "icons/1024/veilweaver_borrowed_time.png",
+        "256": "icons/256/veilweaver_borrowed_time.png"
+      }
+    },
+    {
+      "id": "veilweaver_last_bloom",
+      "name": "Last Bloom",
+      "path_id": "veilweaver",
+      "kind": "action",
+      "level": 15,
+      "files": {
+        "1024": "icons/1024/veilweaver_last_bloom.png",
+        "256": "icons/256/veilweaver_last_bloom.png"
+      }
+    },
+    {
+      "id": "veilweaver_sever",
+      "name": "Sever",
+      "path_id": "veilweaver",
+      "kind": "action",
+      "level": 15,
+      "files": {
+        "1024": "icons/1024/veilweaver_sever.png",
+        "256": "icons/256/veilweaver_sever.png"
+      }
+    },
+    {
+      "id": "veilweaver_ash_fan",
+      "name": "Ash Fan",
+      "path_id": "veilweaver",
+      "kind": "action",
+      "level": 18,
+      "files": {
+        "1024": "icons/1024/veilweaver_ash_fan.png",
+        "256": "icons/256/veilweaver_ash_fan.png"
+      }
+    },
+    {
+      "id": "veilweaver_shroud",
+      "name": "Shroud",
+      "path_id": "veilweaver",
+      "kind": "action",
+      "level": 22,
+      "files": {
+        "1024": "icons/1024/veilweaver_shroud.png",
+        "256": "icons/256/veilweaver_shroud.png"
+      }
+    },
+    {
+      "id": "veilweaver_midnight",
+      "name": "Midnight",
+      "path_id": "veilweaver",
+      "kind": "action",
+      "level": 26,
+      "files": {
+        "1024": "icons/1024/veilweaver_midnight.png",
+        "256": "icons/256/veilweaver_midnight.png"
+      }
+    },
+    {
+      "id": "veilweaver_a_century_in_a_breath",
+      "name": "A Century in a Breath",
+      "path_id": "veilweaver",
+      "kind": "action",
+      "level": 30,
+      "files": {
+        "1024": "icons/1024/veilweaver_a_century_in_a_breath.png",
+        "256": "icons/256/veilweaver_a_century_in_a_breath.png"
+      }
+    },
+    {
+      "id": "storm_thief_storm_ink",
+      "name": "Storm Ink",
+      "path_id": "storm_thief",
+      "kind": "action",
+      "level": 15,
+      "files": {
+        "1024": "icons/1024/storm_thief_storm_ink.png",
+        "256": "icons/256/storm_thief_storm_ink.png"
+      }
+    },
+    {
+      "id": "storm_thief_false_name",
+      "name": "False Name",
+      "path_id": "storm_thief",
+      "kind": "action",
+      "level": 15,
+      "files": {
+        "1024": "icons/1024/storm_thief_false_name.png",
+        "256": "icons/256/storm_thief_false_name.png"
+      }
+    },
+    {
+      "id": "storm_thief_ball_lightning",
+      "name": "Ball Lightning",
+      "path_id": "storm_thief",
+      "kind": "action",
+      "level": 15,
+      "files": {
+        "1024": "icons/1024/storm_thief_ball_lightning.png",
+        "256": "icons/256/storm_thief_ball_lightning.png"
+      }
+    },
+    {
+      "id": "storm_thief_crosscurrent",
+      "name": "Crosscurrent",
+      "path_id": "storm_thief",
+      "kind": "action",
+      "level": 15,
+      "files": {
+        "1024": "icons/1024/storm_thief_crosscurrent.png",
+        "256": "icons/256/storm_thief_crosscurrent.png"
+      }
+    },
+    {
+      "id": "storm_thief_thunderclap",
+      "name": "Thunderclap",
+      "path_id": "storm_thief",
+      "kind": "action",
+      "level": 15,
+      "files": {
+        "1024": "icons/1024/storm_thief_thunderclap.png",
+        "256": "icons/256/storm_thief_thunderclap.png"
+      }
+    },
+    {
+      "id": "storm_thief_forked_quill",
+      "name": "Forked Quill",
+      "path_id": "storm_thief",
+      "kind": "action",
+      "level": 18,
+      "files": {
+        "1024": "icons/1024/storm_thief_forked_quill.png",
+        "256": "icons/256/storm_thief_forked_quill.png"
+      }
+    },
+    {
+      "id": "storm_thief_storm_cage",
+      "name": "Storm Cage",
+      "path_id": "storm_thief",
+      "kind": "action",
+      "level": 22,
+      "files": {
+        "1024": "icons/1024/storm_thief_storm_cage.png",
+        "256": "icons/256/storm_thief_storm_cage.png"
+      }
+    },
+    {
+      "id": "storm_thief_black_lightning",
+      "name": "Black Lightning",
+      "path_id": "storm_thief",
+      "kind": "action",
+      "level": 26,
+      "files": {
+        "1024": "icons/1024/storm_thief_black_lightning.png",
+        "256": "icons/256/storm_thief_black_lightning.png"
+      }
+    },
+    {
+      "id": "storm_thief_the_sky_knows_my_name",
+      "name": "The Sky Knows My Name",
+      "path_id": "storm_thief",
+      "kind": "action",
+      "level": 30,
+      "files": {
+        "1024": "icons/1024/storm_thief_the_sky_knows_my_name.png",
+        "256": "icons/256/storm_thief_the_sky_knows_my_name.png"
+      }
+    },
+    {
+      "id": "briarsage_thorn_needle",
+      "name": "Thorn Needle",
+      "path_id": "briarsage",
+      "kind": "action",
+      "level": 15,
+      "files": {
+        "1024": "icons/1024/briarsage_thorn_needle.png",
+        "256": "icons/256/briarsage_thorn_needle.png"
+      }
+    },
+    {
+      "id": "briarsage_green_stitch",
+      "name": "Green Stitch",
+      "path_id": "briarsage",
+      "kind": "action",
+      "level": 15,
+      "files": {
+        "1024": "icons/1024/briarsage_green_stitch.png",
+        "256": "icons/256/briarsage_green_stitch.png"
+      }
+    },
+    {
+      "id": "briarsage_orchard_row",
+      "name": "Orchard Row",
+      "path_id": "briarsage",
+      "kind": "action",
+      "level": 15,
+      "files": {
+        "1024": "icons/1024/briarsage_orchard_row.png",
+        "256": "icons/256/briarsage_orchard_row.png"
+      }
+    },
+    {
+      "id": "briarsage_briar_snare",
+      "name": "Briar Snare",
+      "path_id": "briarsage",
+      "kind": "action",
+      "level": 15,
+      "files": {
+        "1024": "icons/1024/briarsage_briar_snare.png",
+        "256": "icons/256/briarsage_briar_snare.png"
+      }
+    },
+    {
+      "id": "briarsage_bitter_sap",
+      "name": "Bitter Sap",
+      "path_id": "briarsage",
+      "kind": "action",
+      "level": 15,
+      "files": {
+        "1024": "icons/1024/briarsage_bitter_sap.png",
+        "256": "icons/256/briarsage_bitter_sap.png"
+      }
+    },
+    {
+      "id": "briarsage_split_cane",
+      "name": "Split Cane",
+      "path_id": "briarsage",
+      "kind": "action",
+      "level": 18,
+      "files": {
+        "1024": "icons/1024/briarsage_split_cane.png",
+        "256": "icons/256/briarsage_split_cane.png"
+      }
+    },
+    {
+      "id": "briarsage_wild_graft",
+      "name": "Wild Graft",
+      "path_id": "briarsage",
+      "kind": "action",
+      "level": 22,
+      "files": {
+        "1024": "icons/1024/briarsage_wild_graft.png",
+        "256": "icons/256/briarsage_wild_graft.png"
+      }
+    },
+    {
+      "id": "briarsage_seedburst",
+      "name": "Seedburst",
+      "path_id": "briarsage",
+      "kind": "action",
+      "level": 26,
+      "files": {
+        "1024": "icons/1024/briarsage_seedburst.png",
+        "256": "icons/256/briarsage_seedburst.png"
+      }
+    },
+    {
+      "id": "briarsage_spring_unburied",
+      "name": "Spring Unburied",
+      "path_id": "briarsage",
+      "kind": "action",
+      "level": 30,
+      "files": {
+        "1024": "icons/1024/briarsage_spring_unburied.png",
+        "256": "icons/256/briarsage_spring_unburied.png"
+      }
+    },
+    {
+      "id": "sun_cantor_brass_chime",
+      "name": "Brass Chime",
+      "path_id": "sun_cantor",
+      "kind": "action",
+      "level": 15,
+      "files": {
+        "1024": "icons/1024/sun_cantor_brass_chime.png",
+        "256": "icons/256/sun_cantor_brass_chime.png"
+      }
+    },
+    {
+      "id": "sun_cantor_mercy_verse",
+      "name": "Mercy Verse",
+      "path_id": "sun_cantor",
+      "kind": "action",
+      "level": 15,
+      "files": {
+        "1024": "icons/1024/sun_cantor_mercy_verse.png",
+        "256": "icons/256/sun_cantor_mercy_verse.png"
+      }
+    },
+    {
+      "id": "sun_cantor_silence_break",
+      "name": "Silence Break",
+      "path_id": "sun_cantor",
+      "kind": "action",
+      "level": 15,
+      "files": {
+        "1024": "icons/1024/sun_cantor_silence_break.png",
+        "256": "icons/256/sun_cantor_silence_break.png"
+      }
+    },
+    {
+      "id": "sun_cantor_procession",
+      "name": "Procession",
+      "path_id": "sun_cantor",
+      "kind": "action",
+      "level": 15,
+      "files": {
+        "1024": "icons/1024/sun_cantor_procession.png",
+        "256": "icons/256/sun_cantor_procession.png"
+      }
+    },
+    {
+      "id": "sun_cantor_candle_circle",
+      "name": "Candle Circle",
+      "path_id": "sun_cantor",
+      "kind": "action",
+      "level": 15,
+      "files": {
+        "1024": "icons/1024/sun_cantor_candle_circle.png",
+        "256": "icons/256/sun_cantor_candle_circle.png"
+      }
+    },
+    {
+      "id": "sun_cantor_choir_bell",
+      "name": "Choir Bell",
+      "path_id": "sun_cantor",
+      "kind": "action",
+      "level": 18,
+      "files": {
+        "1024": "icons/1024/sun_cantor_choir_bell.png",
+        "256": "icons/256/sun_cantor_choir_bell.png"
+      }
+    },
+    {
+      "id": "sun_cantor_clear_voice",
+      "name": "Clear Voice",
+      "path_id": "sun_cantor",
+      "kind": "action",
+      "level": 22,
+      "files": {
+        "1024": "icons/1024/sun_cantor_clear_voice.png",
+        "256": "icons/256/sun_cantor_clear_voice.png"
+      }
+    },
+    {
+      "id": "sun_cantor_high_noon",
+      "name": "High Noon",
+      "path_id": "sun_cantor",
+      "kind": "action",
+      "level": 26,
+      "files": {
+        "1024": "icons/1024/sun_cantor_high_noon.png",
+        "256": "icons/256/sun_cantor_high_noon.png"
+      }
+    },
+    {
+      "id": "sun_cantor_the_great_peal",
+      "name": "The Great Peal",
+      "path_id": "sun_cantor",
+      "kind": "action",
+      "level": 30,
+      "files": {
+        "1024": "icons/1024/sun_cantor_the_great_peal.png",
+        "256": "icons/256/sun_cantor_the_great_peal.png"
+      }
+    },
+    {
+      "id": "red_doctor_ruby_needle",
+      "name": "Ruby Needle",
+      "path_id": "red_doctor",
+      "kind": "action",
+      "level": 15,
+      "files": {
+        "1024": "icons/1024/red_doctor_ruby_needle.png",
+        "256": "icons/256/red_doctor_ruby_needle.png"
+      }
+    },
+    {
+      "id": "red_doctor_open_vein",
+      "name": "Open Vein",
+      "path_id": "red_doctor",
+      "kind": "action",
+      "level": 15,
+      "files": {
+        "1024": "icons/1024/red_doctor_open_vein.png",
+        "256": "icons/256/red_doctor_open_vein.png"
+      }
+    },
+    {
+      "id": "red_doctor_heartseeker",
+      "name": "Heartseeker",
+      "path_id": "red_doctor",
+      "kind": "action",
+      "level": 15,
+      "files": {
+        "1024": "icons/1024/red_doctor_heartseeker.png",
+        "256": "icons/256/red_doctor_heartseeker.png"
+      }
+    },
+    {
+      "id": "red_doctor_shardburst",
+      "name": "Shardburst",
+      "path_id": "red_doctor",
+      "kind": "action",
+      "level": 15,
+      "files": {
+        "1024": "icons/1024/red_doctor_shardburst.png",
+        "256": "icons/256/red_doctor_shardburst.png"
+      }
+    },
+    {
+      "id": "red_doctor_last_dose",
+      "name": "Last Dose",
+      "path_id": "red_doctor",
+      "kind": "action",
+      "level": 15,
+      "files": {
+        "1024": "icons/1024/red_doctor_last_dose.png",
+        "256": "icons/256/red_doctor_last_dose.png"
+      }
+    },
+    {
+      "id": "red_doctor_scarlet_fan",
+      "name": "Scarlet Fan",
+      "path_id": "red_doctor",
+      "kind": "action",
+      "level": 18,
+      "files": {
+        "1024": "icons/1024/red_doctor_scarlet_fan.png",
+        "256": "icons/256/red_doctor_scarlet_fan.png"
+      }
+    },
+    {
+      "id": "red_doctor_cauterize",
+      "name": "Cauterize",
+      "path_id": "red_doctor",
+      "kind": "action",
+      "level": 22,
+      "files": {
+        "1024": "icons/1024/red_doctor_cauterize.png",
+        "256": "icons/256/red_doctor_cauterize.png"
+      }
+    },
+    {
+      "id": "red_doctor_clean_cut",
+      "name": "Clean Cut",
+      "path_id": "red_doctor",
+      "kind": "action",
+      "level": 26,
+      "files": {
+        "1024": "icons/1024/red_doctor_clean_cut.png",
+        "256": "icons/256/red_doctor_clean_cut.png"
+      }
+    },
+    {
+      "id": "red_doctor_glass_heart",
+      "name": "Glass Heart",
+      "path_id": "red_doctor",
+      "kind": "action",
+      "level": 30,
+      "files": {
+        "1024": "icons/1024/red_doctor_glass_heart.png",
+        "256": "icons/256/red_doctor_glass_heart.png"
+      }
+    },
+    {
+      "id": "hellbinder_call_the_debt",
+      "name": "Call the Debt",
+      "path_id": "hellbinder",
+      "kind": "follow_up",
+      "opener_id": "hellbinder_foreclose",
+      "files": {
+        "1024": "icons/1024/hellbinder_call_the_debt.png",
+        "256": "icons/256/hellbinder_call_the_debt.png"
+      }
+    },
+    {
+      "id": "veilweaver_backstitch",
+      "name": "Backstitch",
+      "path_id": "veilweaver",
+      "kind": "follow_up",
+      "opener_id": "veilweaver_draw_the_veil",
+      "files": {
+        "1024": "icons/1024/veilweaver_backstitch.png",
+        "256": "icons/256/veilweaver_backstitch.png"
+      }
+    },
+    {
+      "id": "storm_thief_final_sentence",
+      "name": "Final Sentence",
+      "path_id": "storm_thief",
+      "kind": "follow_up",
+      "opener_id": "storm_thief_false_name",
+      "files": {
+        "1024": "icons/1024/storm_thief_final_sentence.png",
+        "256": "icons/256/storm_thief_final_sentence.png"
+      }
+    },
+    {
+      "id": "briarsage_early_harvest",
+      "name": "Early Harvest",
+      "path_id": "briarsage",
+      "kind": "follow_up",
+      "opener_id": "briarsage_briar_snare",
+      "files": {
+        "1024": "icons/1024/briarsage_early_harvest.png",
+        "256": "icons/256/briarsage_early_harvest.png"
+      }
+    },
+    {
+      "id": "sun_cantor_toll_of_dawn",
+      "name": "Toll of Dawn",
+      "path_id": "sun_cantor",
+      "kind": "follow_up",
+      "opener_id": "sun_cantor_mercy_verse",
+      "files": {
+        "1024": "icons/1024/sun_cantor_toll_of_dawn.png",
+        "256": "icons/256/sun_cantor_toll_of_dawn.png"
+      }
+    },
+    {
+      "id": "red_doctor_transfusion",
+      "name": "Transfusion",
+      "path_id": "red_doctor",
+      "kind": "follow_up",
+      "opener_id": "red_doctor_open_vein",
+      "files": {
+        "1024": "icons/1024/red_doctor_transfusion.png",
+        "256": "icons/256/red_doctor_transfusion.png"
+      }
+    },
+    {
+      "id": "hellbinder_wildfire",
+      "name": "Wildfire",
+      "path_id": "hellbinder",
+      "kind": "follow_up",
+      "opener_id": "hellbinder_burn_notice",
+      "files": {
+        "1024": "icons/1024/hellbinder_wildfire.png",
+        "256": "icons/256/hellbinder_wildfire.png"
+      }
+    },
+    {
+      "id": "veilweaver_mourning_wreath",
+      "name": "Mourning Wreath",
+      "path_id": "veilweaver",
+      "kind": "follow_up",
+      "opener_id": "veilweaver_last_bloom",
+      "files": {
+        "1024": "icons/1024/veilweaver_mourning_wreath.png",
+        "256": "icons/256/veilweaver_mourning_wreath.png"
+      }
+    },
+    {
+      "id": "storm_thief_close_the_circuit",
+      "name": "Close the Circuit",
+      "path_id": "storm_thief",
+      "kind": "follow_up",
+      "opener_id": "storm_thief_crosscurrent",
+      "files": {
+        "1024": "icons/1024/storm_thief_close_the_circuit.png",
+        "256": "icons/256/storm_thief_close_the_circuit.png"
+      }
+    },
+    {
+      "id": "hellbinder_stolen_voice",
+      "name": "Stolen Voice",
+      "path_id": "hellbinder",
+      "kind": "follow_up",
+      "opener_id": "hellbinder_gag_order",
+      "files": {
+        "1024": "icons/1024/hellbinder_stolen_voice.png",
+        "256": "icons/256/hellbinder_stolen_voice.png"
+      }
+    },
+    {
+      "id": "veilweaver_loose_ends",
+      "name": "Loose Ends",
+      "path_id": "veilweaver",
+      "kind": "follow_up",
+      "opener_id": "veilweaver_sever",
+      "files": {
+        "1024": "icons/1024/veilweaver_loose_ends.png",
+        "256": "icons/256/veilweaver_loose_ends.png"
+      }
+    },
+    {
+      "id": "storm_thief_aftershock",
+      "name": "Aftershock",
+      "path_id": "storm_thief",
+      "kind": "follow_up",
+      "opener_id": "storm_thief_thunderclap",
+      "files": {
+        "1024": "icons/1024/storm_thief_aftershock.png",
+        "256": "icons/256/storm_thief_aftershock.png"
+      }
+    }
+  ]
+}

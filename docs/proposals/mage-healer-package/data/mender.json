@@ -1,0 +1,855 @@
+{
+  "family_id": "mender",
+  "name": "Mender",
+  "role": "Healer",
+  "gear": "Field lantern and satchel",
+  "intro": "Stonebridge trains Menders to bring a patrol home. At level 15, choose how you keep your team alive.",
+  "hostile_cast_range_m": 10,
+  "targeting": "Auto-rescue the living member with the lowest health percentage in reach. Solo rescues heal you. A portrait can override the target.",
+  "starter_actions": [
+    {
+      "name": "Lantern Spark",
+      "role": "primary",
+      "cooldown_s": 0,
+      "effect": "Strike one foe for 75% AP.",
+      "attack_interval_s": 0.9,
+      "damage_ap": 0.75,
+      "id": "mender_lantern_spark",
+      "level": 1,
+      "slot": 1,
+      "default_slot": 1,
+      "bank": "primary",
+      "allowed_slots": [
+        1
+      ],
+      "required": true,
+      "default": true
+    },
+    {
+      "name": "Bind Wounds",
+      "role": "rescue",
+      "cooldown_s": 5,
+      "effect": "Instantly heal one living party member for 150% AP.",
+      "heal_ap": 1.5,
+      "id": "mender_bind_wounds",
+      "level": 1,
+      "slot": 2,
+      "default_slot": 2,
+      "bank": "signature",
+      "allowed_slots": [
+        2
+      ],
+      "required": true,
+      "default": true
+    },
+    {
+      "name": "Scouring Salts",
+      "role": "cleanse",
+      "cooldown_s": 10,
+      "effect": "Remove one harmful effect. Heal 65% AP if removed.",
+      "id": "mender_scouring_salts",
+      "level": 3,
+      "slot": 3,
+      "default_slot": 3,
+      "bank": "flex",
+      "allowed_slots": [
+        3
+      ],
+      "required": true,
+      "default": true
+    },
+    {
+      "name": "Shatterglass",
+      "role": "area",
+      "cooldown_s": 8,
+      "effect": "Deal 125% AP in a 3 m burst and slow by 30% for 2s.",
+      "id": "mender_shatterglass",
+      "level": 5,
+      "slot": 4,
+      "default_slot": 4,
+      "bank": "flex",
+      "allowed_slots": [
+        4
+      ],
+      "required": true,
+      "default": true
+    },
+    {
+      "name": "Field Dressing",
+      "role": "sustain",
+      "cooldown_s": 12,
+      "effect": "Heal one member for 50% AP each second for 3s.",
+      "id": "mender_field_dressing",
+      "level": 7,
+      "slot": 5,
+      "default_slot": 5,
+      "bank": "flex",
+      "allowed_slots": [
+        5
+      ],
+      "required": true,
+      "default": true
+    },
+    {
+      "name": "Rally Light",
+      "role": "recovery",
+      "cooldown_s": 36,
+      "effect": "Heal the party for 50% AP at 2s, 4s and 6s.",
+      "heal_ap_per_pulse": 0.5,
+      "pulses_s": [
+        2,
+        4,
+        6
+      ],
+      "id": "mender_rally_light",
+      "level": 9,
+      "slot": 6,
+      "default_slot": 6,
+      "bank": "ultimate",
+      "allowed_slots": [
+        6
+      ],
+      "required": true,
+      "default": true
+    }
+  ],
+  "paths": [
+    {
+      "name": "Briarsage",
+      "path_id": "briarsage",
+      "theme": "Prepare before damage",
+      "gear": "Grafted orchard staff",
+      "hostile_cast_range_m": 10,
+      "question": "Who will get hit next?",
+      "identity": "When fire swept the orchard, this elf grafted its last living branch onto her arm. Its buds open when an ally takes a blow.",
+      "passive": "Sleeping Bud",
+      "passive_id": "briarsage_sleeping_bud",
+      "passive_rule": "Every third primary hit plants a bud for 12s. The next wound opens it, healing 35% AP over 4s. At level 20 it heals 50% AP.",
+      "passive_ranks": [
+        0.35,
+        0.5
+      ],
+      "actions": [
+        {
+          "name": "Thorn Needle",
+          "role": "primary",
+          "cooldown_s": 0,
+          "effect": "Fire a thorn for 65% AP. Every hit advances bud growth.",
+          "attack_interval_s": 0.8,
+          "damage_ap": 0.65,
+          "id": "briarsage_thorn_needle",
+          "level": 15,
+          "default_slot": 1,
+          "bank": "primary",
+          "allowed_slots": [
+            1
+          ],
+          "required": false,
+          "default": true
+        },
+        {
+          "name": "Split Cane",
+          "role": "primary",
+          "cooldown_s": 0,
+          "effect": "Deal 70% AP per enemy in a fan. One growth credit per cast.",
+          "attack_interval_s": 1.1,
+          "id": "briarsage_split_cane",
+          "level": 18,
+          "default_slot": null,
+          "bank": "primary",
+          "allowed_slots": [
+            1
+          ],
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "Green Stitch",
+          "role": "rescue",
+          "cooldown_s": 5,
+          "effect": "Heal 145% AP now and release this ally’s remaining bloom.",
+          "id": "briarsage_green_stitch",
+          "level": 15,
+          "default_slot": 2,
+          "bank": "signature",
+          "allowed_slots": [
+            2
+          ],
+          "required": true,
+          "default": true
+        },
+        {
+          "name": "Orchard Row",
+          "role": "sustain",
+          "cooldown_s": 10,
+          "effect": "Heal members along a line to the target for 100% AP each.",
+          "id": "briarsage_orchard_row",
+          "level": 15,
+          "default_slot": 3,
+          "bank": "flex",
+          "allowed_slots": [
+            3,
+            4,
+            5
+          ],
+          "required": false,
+          "default": true
+        },
+        {
+          "name": "Briar Snare",
+          "role": "area",
+          "cooldown_s": 8,
+          "effect": "Deal 135% AP in 3 m and root ordinary foes for 2s.",
+          "id": "briarsage_briar_snare",
+          "level": 15,
+          "default_slot": 4,
+          "bank": "flex",
+          "allowed_slots": [
+            3,
+            4,
+            5
+          ],
+          "required": false,
+          "default": true
+        },
+        {
+          "name": "Bitter Sap",
+          "role": "cleanse",
+          "cooldown_s": 11,
+          "effect": "Cleanse one effect and plant a bud on an ally with no bud or bloom.",
+          "id": "briarsage_bitter_sap",
+          "level": 15,
+          "default_slot": 5,
+          "bank": "flex",
+          "allowed_slots": [
+            3,
+            4,
+            5
+          ],
+          "required": false,
+          "default": true
+        },
+        {
+          "name": "Wild Graft",
+          "role": "preparation",
+          "cooldown_s": 15,
+          "effect": "Give each member without a bud or bloom a fresh bud.",
+          "id": "briarsage_wild_graft",
+          "level": 22,
+          "default_slot": null,
+          "bank": "flex",
+          "allowed_slots": [
+            3,
+            4,
+            5
+          ],
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "Seedburst",
+          "role": "area",
+          "cooldown_s": 9,
+          "effect": "Deal 130% AP in 3 m plus 35% AP per active bloom, up to three.",
+          "id": "briarsage_seedburst",
+          "level": 26,
+          "default_slot": null,
+          "bank": "flex",
+          "allowed_slots": [
+            3,
+            4,
+            5
+          ],
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "Spring Unburied",
+          "role": "recovery",
+          "cooldown_s": 36,
+          "effect": "Rally Light also sends thorns ahead for 85% AP per pulse.",
+          "id": "briarsage_spring_unburied",
+          "level": 30,
+          "default_slot": 6,
+          "bank": "ultimate",
+          "allowed_slots": [
+            6
+          ],
+          "required": true,
+          "default": true,
+          "inherits_once": "mender_rally_light"
+        }
+      ],
+      "signature_id": "briarsage_green_stitch",
+      "masteries": [
+        {
+          "id": "briarsage_winter_stock",
+          "name": "Winter Stock",
+          "effect": "Dormant buds last 24s. Plant them before the next ambush.",
+          "requires_equipped": []
+        },
+        {
+          "id": "briarsage_fruitfall",
+          "name": "Fruitfall",
+          "effect": "A finished bloom heals other allies within 4 m for 30% AP.",
+          "requires_equipped": []
+        }
+      ],
+      "chain_preview": {
+        "opener_id": "briarsage_briar_snare",
+        "follow_up": "Early Harvest",
+        "trigger": "Briar Snare hits a foe",
+        "effect": "Finish all active blooms immediately. Unopened buds remain.",
+        "window_s": 2.5,
+        "enabled": false
+      },
+      "examples": [
+        {
+          "name": "Orchard patrol",
+          "level": 40,
+          "skill_ids": [
+            "briarsage_thorn_needle",
+            "briarsage_green_stitch",
+            "briarsage_orchard_row",
+            "briarsage_bitter_sap",
+            "briarsage_wild_graft",
+            "briarsage_spring_unburied"
+          ],
+          "mastery_id": "briarsage_winter_stock",
+          "tactic": "Seed the party before the charge. Line up Orchard Row through two allies."
+        },
+        {
+          "name": "Thorn harvest",
+          "level": 40,
+          "skill_ids": [
+            "briarsage_split_cane",
+            "briarsage_green_stitch",
+            "briarsage_briar_snare",
+            "briarsage_wild_graft",
+            "briarsage_seedburst",
+            "briarsage_spring_unburied"
+          ],
+          "mastery_id": "briarsage_fruitfall",
+          "tactic": "Let a hit open the buds. Cast Seedburst before finishing blooms."
+        }
+      ],
+      "trial": "Escort two wounded scouts past a bramble nest. Seed both before the volley.",
+      "tradeoff": "An unexpected heavy hit can land before your first bud opens.",
+      "runtime_notes": [
+        "Plant on the unseeded living member targeted by the most enemies, then lowest HP fraction. With no eligible member, refresh the oldest dormant bud if one exists. Never overwrite an active bloom.",
+        "One bud or bloom per member. A positive HP loss starts four equal one-second ticks. A forced finish pays only unspent ticks. Fruitfall fires once per finish and never triggers itself.",
+        "Orchard Row also includes the caster. Solo, the beam points forward and heals its caster once."
+      ],
+      "auto": "Seed the ally drawing the most attacks. Cast Wild Graft as a group attack winds up. Green Stitch can finish a bloom early when its target needs help.",
+      "portrait_story": "A thorn curls around an ally’s wrist. When the next blow lands, a white flower opens. One petal falls with each second of healing."
+    },
+    {
+      "name": "Sun Cantor",
+      "path_id": "sun_cantor",
+      "theme": "Protect at impact",
+      "gear": "Sun organ and tuning staff",
+      "hostile_cast_range_m": 10,
+      "question": "Can I catch the blow?",
+      "identity": "The last priest of a ruined chapel carried its organ pipes into the Mist. He holds a single note between an ally and the next blow.",
+      "passive": "Held Note",
+      "passive_id": "sun_cantor_held_note",
+      "passive_rule": "Mercy Verse adds a 2s ward worth 40% AP, rising to 60% at level 20. If broken by damage, it blasts nearby foes for 70% AP.",
+      "passive_ranks": [
+        0.4,
+        0.6
+      ],
+      "actions": [
+        {
+          "name": "Brass Chime",
+          "role": "primary",
+          "cooldown_s": 0,
+          "effect": "Ring a focused note at one enemy for 90% AP.",
+          "attack_interval_s": 1,
+          "damage_ap": 0.9,
+          "id": "sun_cantor_brass_chime",
+          "level": 15,
+          "default_slot": 1,
+          "bank": "primary",
+          "allowed_slots": [
+            1
+          ],
+          "required": false,
+          "default": true
+        },
+        {
+          "name": "Choir Bell",
+          "role": "primary",
+          "cooldown_s": 0,
+          "effect": "Pierce a line of up to four enemies for 80% AP each.",
+          "attack_interval_s": 1.25,
+          "id": "sun_cantor_choir_bell",
+          "level": 18,
+          "default_slot": null,
+          "bank": "primary",
+          "allowed_slots": [
+            1
+          ],
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "Mercy Verse",
+          "role": "rescue",
+          "cooldown_s": 5,
+          "effect": "Heal 140% AP immediately and apply Held Note.",
+          "id": "sun_cantor_mercy_verse",
+          "level": 15,
+          "default_slot": 2,
+          "bank": "signature",
+          "allowed_slots": [
+            2
+          ],
+          "required": true,
+          "default": true
+        },
+        {
+          "name": "Silence Break",
+          "role": "interrupt",
+          "cooldown_s": 10,
+          "effect": "Deal 120% AP and interrupt one marked cast.",
+          "id": "sun_cantor_silence_break",
+          "level": 15,
+          "default_slot": 3,
+          "bank": "flex",
+          "allowed_slots": [
+            3,
+            4,
+            5
+          ],
+          "required": false,
+          "default": true
+        },
+        {
+          "name": "Procession",
+          "role": "mobility",
+          "cooldown_s": 14,
+          "effect": "Give the party 25% speed and halve incoming slows for 4s.",
+          "id": "sun_cantor_procession",
+          "level": 15,
+          "default_slot": 4,
+          "bank": "flex",
+          "allowed_slots": [
+            3,
+            4,
+            5
+          ],
+          "required": false,
+          "default": true
+        },
+        {
+          "name": "Candle Circle",
+          "role": "mitigation",
+          "cooldown_s": 15,
+          "effect": "Reduce damage taken inside a 4 m circle by 20% for 4s.",
+          "id": "sun_cantor_candle_circle",
+          "level": 15,
+          "default_slot": 5,
+          "bank": "flex",
+          "allowed_slots": [
+            3,
+            4,
+            5
+          ],
+          "required": false,
+          "default": true
+        },
+        {
+          "name": "Clear Voice",
+          "role": "cleanse",
+          "cooldown_s": 10,
+          "effect": "Cleanse one effect. If removed, also heal 80% AP.",
+          "id": "sun_cantor_clear_voice",
+          "level": 22,
+          "default_slot": null,
+          "bank": "flex",
+          "allowed_slots": [
+            3,
+            4,
+            5
+          ],
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "High Noon",
+          "role": "area",
+          "cooldown_s": 8,
+          "effect": "Sweep a 6 m cone of sunlight for 180% AP per foe.",
+          "id": "sun_cantor_high_noon",
+          "level": 26,
+          "default_slot": null,
+          "bank": "flex",
+          "allowed_slots": [
+            3,
+            4,
+            5
+          ],
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "The Great Peal",
+          "role": "recovery",
+          "cooldown_s": 36,
+          "effect": "Rally Light’s first pulse also grants Held Note to the party.",
+          "id": "sun_cantor_the_great_peal",
+          "level": 30,
+          "default_slot": 6,
+          "bank": "ultimate",
+          "allowed_slots": [
+            6
+          ],
+          "required": true,
+          "default": true,
+          "inherits_once": "mender_rally_light"
+        }
+      ],
+      "signature_id": "sun_cantor_mercy_verse",
+      "masteries": [
+        {
+          "id": "sun_cantor_long_measure",
+          "name": "Long Measure",
+          "effect": "Held Note lasts 3s, giving you a wider timing window.",
+          "requires_equipped": []
+        },
+        {
+          "id": "sun_cantor_answering_choir",
+          "name": "Answering Choir",
+          "effect": "When Held Note breaks, heal the weakest member for 45% AP once per cast.",
+          "requires_equipped": []
+        }
+      ],
+      "chain_preview": {
+        "opener_id": "sun_cantor_mercy_verse",
+        "follow_up": "Toll of Dawn",
+        "trigger": "Mercy Verse’s ward breaks",
+        "effect": "Fire a 150% AP wave through the attacker’s position.",
+        "window_s": 2.5,
+        "enabled": false
+      },
+      "examples": [
+        {
+          "name": "Gate choir",
+          "level": 40,
+          "skill_ids": [
+            "sun_cantor_brass_chime",
+            "sun_cantor_mercy_verse",
+            "sun_cantor_silence_break",
+            "sun_cantor_candle_circle",
+            "sun_cantor_clear_voice",
+            "sun_cantor_the_great_peal"
+          ],
+          "mastery_id": "sun_cantor_long_measure",
+          "tactic": "Interrupt the caster. Place Candle Circle, then ward the marked target."
+        },
+        {
+          "name": "Marching hymn",
+          "level": 40,
+          "skill_ids": [
+            "sun_cantor_choir_bell",
+            "sun_cantor_mercy_verse",
+            "sun_cantor_procession",
+            "sun_cantor_clear_voice",
+            "sun_cantor_high_noon",
+            "sun_cantor_the_great_peal"
+          ],
+          "mastery_id": "sun_cantor_answering_choir",
+          "tactic": "Keep moving through slows. Face the pursuing pack for High Noon."
+        }
+      ],
+      "trial": "Watch the ram wind up at the gate. Ward the scout it marks before the blow lands.",
+      "tradeoff": "An early ward can expire before impact. The instant heal still works.",
+      "runtime_notes": [
+        "Held Note is a barrier. Its blast is centered on the protected member with a 3 m radius. A stronger existing barrier prevents a weaker ward from landing.",
+        "Only a ward broken by damage can trigger a blast or Answering Choir. Limit Answering Choir to one heal per cast even on The Great Peal.",
+        "Candle Circle is stationary at the friendly target’s position. Use it before a heavy attack."
+      ],
+      "auto": "Cast Mercy Verse on an ally facing a heavy hit due within 1s, even at full health. Prioritize a lethal hit over routine healing. Otherwise use the usual rescue rule.",
+      "portrait_story": "The pipes sound a single note. A band of sunlight shelters the ally. If a blow breaks it, the band bursts outward in golden rays."
+    },
+    {
+      "name": "Red Doctor",
+      "path_id": "red_doctor",
+      "roster_status": "confirmed",
+      "balance_status": "playtest",
+      "character": "Lucan Vey",
+      "theme": "Heal through damage",
+      "gear": "Glass heart and ruby needles",
+      "hostile_cast_range_m": 10,
+      "question": "Can we bring the tank back with one volley?",
+      "identity": "Lucan Vey carried a glass heart through a winter in the plague ward. Now his needles draw a thread of life from a foe. The heart sends it to the ally who needs it most.",
+      "passive": "Vital Exchange",
+      "passive_id": "red_doctor_vital_exchange",
+      "passive_rule": "Heal the ally with the lowest health percentage for 25% of enemy HP removed by direct hits, rising to 30% at level 20. Pool all targets and cap each cast’s heal at 60% AP.",
+      "passive_ranks": [
+        0.25,
+        0.3
+      ],
+      "passive_cast_cap_ap": 0.6,
+      "actions": [
+        {
+          "name": "Ruby Needle",
+          "role": "primary",
+          "id": "red_doctor_ruby_needle",
+          "level": 15,
+          "bank": "primary",
+          "allowed_slots": [
+            1
+          ],
+          "default_slot": 1,
+          "default": true,
+          "required": false,
+          "cooldown_s": 0,
+          "effect": "Strike one foe for 80% AP. HP lost feeds Vital Exchange.",
+          "attack_interval_s": 0.9,
+          "damage_ap": 0.8
+        },
+        {
+          "name": "Scarlet Fan",
+          "role": "primary",
+          "id": "red_doctor_scarlet_fan",
+          "level": 18,
+          "bank": "primary",
+          "allowed_slots": [
+            1
+          ],
+          "default_slot": null,
+          "default": false,
+          "required": false,
+          "cooldown_s": 0,
+          "effect": "Strike up to three foes for 60% AP each. Pool the hits for one heal.",
+          "attack_interval_s": 1.2,
+          "damage_ap": 0.6,
+          "max_targets": 3
+        },
+        {
+          "name": "Open Vein",
+          "role": "focus fire",
+          "id": "red_doctor_open_vein",
+          "level": 15,
+          "bank": "signature",
+          "allowed_slots": [
+            2
+          ],
+          "default_slot": 2,
+          "default": true,
+          "required": true,
+          "cooldown_s": 8,
+          "effect": "Hit for 120% AP. Mark for 6s. Each hero’s first primary hit per second heals 10% of damage, up to 15% AP.",
+          "damage_ap": 1.2,
+          "mark_s": 6,
+          "per_hero_interval_s": 1,
+          "mark_heal_fraction": 0.1,
+          "mark_cap_ap_per_hero": 0.15
+        },
+        {
+          "name": "Heartseeker",
+          "role": "rescue",
+          "id": "red_doctor_heartseeker",
+          "level": 15,
+          "bank": "flex",
+          "allowed_slots": [
+            3,
+            4,
+            5
+          ],
+          "default_slot": 3,
+          "default": true,
+          "required": false,
+          "cooldown_s": 7,
+          "effect": "Hit for 150% AP. Below 40% ally HP, double the conversion rate before the cap.",
+          "damage_ap": 1.5,
+          "threshold_hp": 0.4,
+          "conversion_multiplier": 2
+        },
+        {
+          "name": "Shardburst",
+          "role": "area",
+          "id": "red_doctor_shardburst",
+          "level": 15,
+          "bank": "flex",
+          "allowed_slots": [
+            3,
+            4,
+            5
+          ],
+          "default_slot": 4,
+          "default": true,
+          "required": false,
+          "cooldown_s": 8,
+          "effect": "Shatter a vial in a 4 m circle for 90% AP per foe, up to six. Apply one heal for the burst.",
+          "damage_ap": 0.9,
+          "max_targets": 6,
+          "area_m": 4
+        },
+        {
+          "name": "Last Dose",
+          "role": "rescue",
+          "id": "red_doctor_last_dose",
+          "level": 15,
+          "bank": "flex",
+          "allowed_slots": [
+            3,
+            4,
+            5
+          ],
+          "default_slot": 5,
+          "default": true,
+          "required": false,
+          "cooldown_s": 13,
+          "effect": "Heal one ally for 100% AP even without a foe. Auto-cast only below 30% HP.",
+          "heal_ap": 1.0,
+          "auto_below_hp": 0.3
+        },
+        {
+          "name": "Cauterize",
+          "role": "interrupt",
+          "id": "red_doctor_cauterize",
+          "level": 22,
+          "bank": "flex",
+          "allowed_slots": [
+            3,
+            4,
+            5
+          ],
+          "default_slot": null,
+          "default": false,
+          "required": false,
+          "cooldown_s": 12,
+          "effect": "Hit for 105% AP and interrupt a telegraphed interruptible cast.",
+          "damage_ap": 1.05
+        },
+        {
+          "name": "Clean Cut",
+          "role": "cleanse",
+          "id": "red_doctor_clean_cut",
+          "level": 26,
+          "bank": "flex",
+          "allowed_slots": [
+            3,
+            4,
+            5
+          ],
+          "default_slot": null,
+          "default": false,
+          "required": false,
+          "cooldown_s": 11,
+          "effect": "Hit for 110% AP. Remove one harmful effect from the ally healed by Vital Exchange.",
+          "damage_ap": 1.1
+        },
+        {
+          "name": "Glass Heart",
+          "role": "party recovery",
+          "id": "red_doctor_glass_heart",
+          "level": 30,
+          "bank": "ultimate",
+          "allowed_slots": [
+            6
+          ],
+          "default_slot": 6,
+          "default": true,
+          "required": true,
+          "cooldown_s": 36,
+          "effect": "Five 4 m pulses hit for 40% AP each. Replace the passive with a party heal for 30% of each pulse’s largest hit, up to 12% AP.",
+          "inherits_once": "mender_rally_light",
+          "damage_ap": 0.4,
+          "pulses": 5,
+          "pulse_interval_s": 1,
+          "area_m": 4,
+          "pulse_heal_fraction": 0.3,
+          "pulse_cap_ap": 0.12,
+          "replaces_passive_on_hit": true
+        }
+      ],
+      "signature_id": "red_doctor_open_vein",
+      "masteries": [
+        {
+          "id": "red_doctor_redline",
+          "name": "Redline",
+          "effect": "Raise Open Vein’s healing cap from 15% to 20% of Lucan’s AP per hero per second.",
+          "requires_equipped": [],
+          "mark_cap_ap_per_hero": 0.2
+        },
+        {
+          "id": "red_doctor_spare_vial",
+          "name": "Spare Vial",
+          "effect": "Last Dose heals an extra 40% AP if its target is below 25% HP. Requires Last Dose.",
+          "requires_equipped": [
+            "red_doctor_last_dose"
+          ],
+          "extra_heal_ap": 0.4,
+          "threshold_hp": 0.25
+        }
+      ],
+      "chain_preview": {
+        "opener_id": "red_doctor_open_vein",
+        "follow_up": "Transfusion",
+        "trigger": "Open Vein triggers its third bonus heal",
+        "effect": "End the mark early to heal one ally for 75% AP. Otherwise let the mark run its course.",
+        "heal_ap": 0.75,
+        "window_s": 2.5,
+        "enabled": false
+      },
+      "examples": [
+        {
+          "name": "Focus fire",
+          "level": 40,
+          "mastery_id": "red_doctor_redline",
+          "skill_ids": [
+            "red_doctor_ruby_needle",
+            "red_doctor_open_vein",
+            "red_doctor_heartseeker",
+            "red_doctor_shardburst",
+            "red_doctor_cauterize",
+            "red_doctor_glass_heart"
+          ],
+          "tactic": "Mark the boss before the Marksman fires. Keep Ruby Needle on the same target. Interrupt the next heavy cast with Cauterize."
+        },
+        {
+          "name": "Field surgeon",
+          "level": 40,
+          "mastery_id": "red_doctor_spare_vial",
+          "skill_ids": [
+            "red_doctor_scarlet_fan",
+            "red_doctor_open_vein",
+            "red_doctor_shardburst",
+            "red_doctor_last_dose",
+            "red_doctor_clean_cut",
+            "red_doctor_glass_heart"
+          ],
+          "tactic": "Use Scarlet Fan and Shardburst in a crowd. Hold Last Dose for a wounded ally when enemies slip out of reach."
+        }
+      ],
+      "trial": "Escort a Vanguard and a Marksman across the bridge. Mark the captain for a volley. Use Last Dose when the captain vanishes.",
+      "tradeoff": "Most healing slows if enemies retreat or become immune. Keep Last Dose equipped for a fight with long breaks.",
+      "auto": "Mark the party’s shared target. Fire at it between rescues. Use Heartseeker for an ally below 40% HP. Reserve Last Dose for below 30% HP, even when there is no enemy. Never wait for a second tap.",
+      "portrait_story": "A ruby needle draws a red thread into the glass heart. A gold thread carries the heal to the most wounded ally.",
+      "cast_description": "The Vanguard takes a hit on the bridge. Lucan sends a ruby needle through the captain’s guard. A gold thread ties the heart to the Vanguard as the wound closes.",
+      "cast_alt": "Lucan strikes an enemy on the bridge with a red bolt while gold light reaches a wounded Vanguard.",
+      "runtime_notes": [
+        "Confirmed Mender specialization at level 15. Values are for testing. Hostile reach follows the 10 m Mender baseline. Healing reaches living allies within 12 m, including Lucan. Select lowest current HP fraction, then nearest, then party order. Respect full HP. No revival.",
+        "Vital Exchange uses actual enemy HP removed by a direct cast after mitigation. Exclude overkill, barriers, reflected damage, triggered effects and damage over time. Sum across foes and cap once per cast. Heartseeker changes the rate before that cap. A missed or absorbed hit earns no healing.",
+        "One mark per Doctor. Open Vein’s initial hit triggers Vital Exchange, then applies the mark. While active, each hero including Lucan can trigger a bonus on their first damaging primary hit on that foe in each one-second interval measured from application. One credit per attack cycle. Use only the marked foe’s actual HP loss. Never count a secondary bolt twice. All caps use Lucan’s AP.",
+        "Resolve the direct heal first and recheck recipients for each mark heal. End the mark when the target dies or time expires. The optional Transfusion preview expires with the mark or the 2.5s window, whichever comes first. No automatic or required chain.",
+        "Glass Heart runs Rally Light exactly once at 2, 4 and 6 seconds. Its five offensive pulses at 1 through 5 seconds each hit up to six foes. Each pulse replaces Vital Exchange with one heal to every living party member in range, based only on that pulse’s largest individual HP loss. Zero damage means zero bonus. Rally Light still works without an enemy.",
+        "Last Dose needs no enemy. Prioritize it for an eligible emergency on auto, and never consume a cooldown on an invalid target. Clean Cut cleanses only when an ally actually gains health. Cauterize respects existing interrupt eligibility."
+      ]
+    }
+  ],
+  "revision": "0.2",
+  "mode": "Normal",
+  "party_size_max": 3,
+  "slots": [
+    "primary",
+    "signature",
+    "flex",
+    "flex",
+    "flex",
+    "ultimate"
+  ]
+}

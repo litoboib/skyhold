@@ -1,0 +1,16 @@
+{
+  "existing_action": "dash",
+  "visual_only": true,
+  "added_skill_slots": 0,
+  "added_icons": 0,
+  "mechanical_overrides": {},
+  "rules": [
+    "Keep the current input, movement, timing, charges, cooldown, collision, invulnerability and endpoint as implemented. Use the movement controller for every frame. No damage, debuff, teleport, invulnerability extension, chain trigger, extra button or upgrade.",
+    "A moving silhouette or trail must keep the location readable. End effects at the actual destination, including a wall stop or interrupted dash. Healers retain their existing presentation."
+  ],
+  "visuals": {
+    "hellbinder": "Briefly scatter into hot embers. Gather them around the existing landing pose.",
+    "veilweaver": "Unravel into silver-green Mist and re-form at the ordinary dash endpoint. Keep a thin moving thread visible.",
+    "storm_thief": "Flash into a bolt of lightning along the ordinary dash path. Fade at the endpoint without a strike."
+  }
+}
