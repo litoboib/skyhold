@@ -16,12 +16,12 @@ import { griefFor } from './relationships.js';
 import { bury, fellHow } from './burial.js';
 import { quarterTrip } from './homes.js';
 import { woke } from './hurt.js';
-import { NORMAL } from './mode.js';
+import { NORMAL, isNormal } from './mode.js';
 import { tripPay } from './money.js';
 import { runResult } from './combat.js';
 import { settleContract } from './contracts.js';
 import { backToWork } from './posts.js';
-import { wearParty } from './wear.js';
+import { wearHome, wearParty } from './wear.js';
 import { dispatchHunt } from './mistfoes.js';
 import { huntersAt } from './camping.js';
 import { goingRound, huntMul } from './findlast.js';
@@ -168,7 +168,7 @@ export function tripAmbush(/** @type {any} */ r, /** @type {any[]} */ alive) {
 export function buryFallen(/** @type {any} */ r) {
   const dead = r.units.filter((/** @type {any} */ u) => u.dead && !u.buried);
   if (!dead.length) return;
-  bury(
+  const gone = bury(
     dead.map((/** @type {any} */ u) => u.c),
     c =>
       fellHow(
@@ -179,7 +179,10 @@ export function buryFallen(/** @type {any} */ r) {
   for (const u of dead) {
     u.buried = true;
     const c = u.c;
-    r.mist.grief = (r.mist.grief || []).concat(griefFor(c.name, 1)).slice(0, 3);
+    // (Nobody mourns someone who lives, hurt: a Normal town.)
+    if (gone.some(d => d.name === c.name))
+      r.mist.grief = (r.mist.grief || []).concat(griefFor(c.name, 1)).slice(0, 3);
+    else wearHome(r, u);
     // (Someone who starved has already been told of.)
     if (!(u.hunger <= 0)) note(r, t('raid.fell', { name: c.name }));
   }
@@ -242,7 +245,7 @@ export function tripFinish(/** @type {boolean} */ win) {
     win,
     days: Math.min(TRIP.days, Math.ceil(hoursOut(r) / 24)),
     home,
-    fallen: names(true).filter((/** @type {string} */ n) => !hurt.includes(n)),
+    fallen: isNormal() ? [] : names(true),
     ...(hurt.length ? { hurt } : {}),
     crystals: win ? m.crystals : 0,
     share,
