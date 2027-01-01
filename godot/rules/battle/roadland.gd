@@ -176,10 +176,13 @@ static func _designed(tab: Dictionary) -> Dictionary:
 	more.merge({
 		walkCell = cell, start = start, entrance = start, exit = square(tab.exit), circle = square(tab.circle), camps = camps,
 		chests = chests, blocks = blocks, road = roads[0], eastRoad = roads[1], width = tab.width,
-		fork = tab.get("fork", false), words = tab.get("words", {}), daylight = tab.get("daylight", false), finalCircle = tab.get("finalCircle", false),
+		fork = tab.get("fork", false), daylight = tab.get("daylight", false), finalCircle = tab.get("finalCircle", false),
 		models = tab.get("models", {}), clearings = tab.get("clearings", []).map(func(c: Array) -> Dictionary: return _box(c[0], c[1])),
 		dressing = _dress(tab, blocks, roads, side_road) if tab.has("decor") else [], tiles = [], walls = [], patches = _patches(320),
 	})
+	# (What the area calls its own ways and horn, where it has words of its own: js/roadtable.js, `words`.)
+	if tab.has("words"):
+		more.words = tab.words
 	return _land(cols, rows, grid, more)
 
 
