@@ -145,7 +145,8 @@ func _hall() -> void:
 			var piece := "wall-door" if z and i == 2 else ("wall-window" if z and i % 2 else "wall")
 			b.add(piece, x, 0, zz, 2 if z else 0, Vector3(1.08, 1.2, 1.37))
 			b.add("roof-high-side", x, 1.2, zz, 1 if z else 3, Vector3(1.08, 1, 1.37), "#5a3a2a")
-	_stand(b, {fogged = true}, true)
+	# (It opens before the leader as houses do: the party can walk round behind it, at the town's north edge.)
+	_stand(b, {fogged = true, hole = true}, true)
 
 
 # The town wall with its broken gate at the south, just past the edge that champions may walk to.

@@ -73,6 +73,15 @@ func look(place: String) -> void:
 	var where := Vector2.ZERO
 	var others := []
 	var hidden := 0
+	var shut := []  # where the leader is behind something that cannot open
+	# (Behind the warchief's hall, at the goblin town's north edge: the whole party once stood hidden there.)
+	if place == "goblins":
+		var th: Dictionary = Fray.R.map.camps[-1]
+		for off in range(200, 300, 10):
+			if Delve.d_walk(th.x, th.y - off, true):
+				spots.push_front(Vector2(th.x, th.y - off))
+				print("      behind the hall: ", spots[0])
+				break
 	for p: Vector2 in spots.slice(0, TRIED):
 		if hidden == SPOTS:
 			break
@@ -80,6 +89,9 @@ func look(place: String) -> void:
 		for i in 3:
 			var got: Array = await seen(R, view, i)
 			if not got:
+				# (With all that can open taken away next to nothing of them shows: what hides them cannot open.)
+				if i == 0:
+					shut.append(p)
 				continue
 			if asked.has("all"):
 				print("      ", place, p, got)
@@ -100,6 +112,7 @@ func look(place: String) -> void:
 	var all: float = others.reduce(func(a: float, b: float) -> float: return a + b, 0.0) / maxi(1, others.size())
 	ok("%s: %d things can open; the leader stands behind them at %d spots" % [place, tops.size(), hidden], tops.size() > 0 and (hidden >= SPOTS / 2 or road))
 	ok("%s: the leader shows: %.2f of them at the least, at %s" % [place, least, where], least >= LEADER)
+	ok("%s: nothing that cannot open stands before the leader %s" % [place, shut], shut.is_empty())
 	if others:
 		ok("%s: the others show: %.2f of them" % [place, all], all >= OTHERS)
 	if road:
