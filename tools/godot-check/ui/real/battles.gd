@@ -21,6 +21,8 @@ func ready_town(n: int, lv := 4.0) -> void:
 		c.lv = lv
 	for k: String in ["wood", "stone", "crystals", "food", "herbs", "ore"]:
 		S().res[k] = 400.0
+	# (These battles begin at the portal. Where the road is open, as in a trial, the goblin town is walked to.)
+	load("res://rules/battle/road.gd").on = false
 	g.Ui.view = "game"
 	g.Ui.tab = "town"
 	g.draw()
@@ -66,11 +68,21 @@ func refuse() -> void:
 	await rest()
 
 
+# Into the goblin town, and the battle is there. (From a packed game its first pictures take a while to open.)
+func enter() -> void:
+	g.Taps.act(g, "enter")
+	var to := Time.get_ticks_msec() + 30000
+	while g.F.R == null and Time.get_ticks_msec() < to:
+		await process_frame
+	if g.F.R == null:
+		ok("the battle began", false)
+
+
 # The stick only ever walks, and the attack button stops it only for the moment of each blow (0.35 s: shoot, step, shoot,
 # the owner, 28 December 2026): a tank with goblins all round, near enough that every
 # step points at one, walks on for as long as the thumb is down. (The owner's phone, 27 December 2026: they stood still.)
 func pushes() -> void:
-	g.Taps.act(g, "enter")
+	await enter()
 	await rest(0.5)
 	var R: RefCounted = g.F.R
 	var u: RefCounted = R.units.filter(func(m: RefCounted) -> bool: return m.beh == "tank")[0]
@@ -168,7 +180,7 @@ func lose() -> void:
 	if S().champs.is_empty():
 		S().champs = [S().bench.pop_front()]
 	var before := names(S().champs)
-	g.Taps.act(g, "enter")
+	await enter()
 	await rest(0.2)
 	for u: RefCounted in g.F.R.units:
 		u.hp = 1.0
@@ -197,7 +209,7 @@ func into_town() -> void:
 # Someone falls, and the game is killed in the middle of the fight, with no word that it is being closed.
 func cut() -> void:
 	Dice.seed_with("somebody falls")
-	g.Taps.act(g, "enter")
+	await enter()
 	await game(0.2)
 	for o: RefCounted in g.F.R.gobs:  # (so that someone surely falls)
 		o.atk *= 20
