@@ -2,6 +2,7 @@
 # docs/proposals/GREYWATCH_RISE.md), walked by the town's party as the goblin road is. It joins nothing: every way out of it
 # leads home. All of it happens in a copy of the town that is thrown away, as in the test room: nothing is saved, won, used up
 # or lost, and whoever falls there is back as they were. For trying things only: no player's game has it.
+# (The owner, 1 January 2027, asked whether a walk there should count or stay a trial: "Trial always".)
 extends "res://ui/start/testroom.gd"
 
 const AREA := "greywatch"
