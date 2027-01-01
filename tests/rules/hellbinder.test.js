@@ -42,8 +42,8 @@ module.exports = {
           return out;
         });
         eq(r, {
-          ...{ before: [0.95, 0, 0, 0], pact: [1.34, 0, 0, 0], on: [true, true, true, false] },
-          ...{ echo: [0.4, 0.95, 0.4, 0], free: [0, 0, 0, 0.95], low: [0.3, 0.95, 0.3, 0] },
+          ...{ before: [1.5, 0, 0, 0], pact: [0.7, 0, 0, 0], on: [true, true, true, false] },
+          ...{ echo: [0.55, 1.5, 0.55, 0], free: [0, 0, 0, 1.5], low: [0.3, 1.5, 0.3, 0] },
           ...{ count: 2, slain: [true, true] },
         });
       }),
@@ -68,7 +68,7 @@ module.exports = {
           go(0.2);
           return { left, alone, back, held, over: u.chains };
         });
-        eq(r, { left: [false, false, true], alone: [0, 0, 1.35], back: 1, held: 1, over: null });
+        eq(r, { left: [false, false, true], alone: [0, 0, 2.05], back: 1, held: 1, over: null });
       }),
 
   'Foreclose snaps the chains, and with none to snap costs nothing; by themselves they wait for three echoes':
@@ -86,7 +86,7 @@ module.exports = {
           const snap = lost(() => raidSkill(u, foes));
           return { none, waits, snap, left: bound(u).length, mp: u.mp };
         });
-        eq(r, { none: [true, 150, 0], waits: 3, snap: [1.99, 1.99, 1.99, 0], left: 0, mp: 90 });
+        eq(r, { none: [true, 150, 0], waits: 3, snap: [1, 1, 1, 0], left: 0, mp: 120 });
       }),
 
   'Burn Notice goes with its monster; Gag Order breaks a cast; Hellfire Fan takes three and echoes once':
@@ -108,8 +108,8 @@ module.exports = {
           return { now, burst, gag, broke, fan: lost(() => raidStrike(u, foes[0])) };
         });
         eq(r, {
-          ...{ now: [0, 0, 0, 0], burst: [1.98, 0, 0, 1.98], gag: [0, 0, 1.05, 0], broke: true },
-          fan: [0.89, 1.29, 1.29, 0], // the shot on all three, and its echo on two
+          ...{ now: [0, 0, 0, 0], burst: [1, 0, 0, 1], gag: [0, 0, 0.5, 0], broke: true },
+          fan: [1.4, 1.95, 1.95, 0], // the shot on all three, and its echo on two
         });
       }),
 
@@ -133,11 +133,11 @@ module.exports = {
           const claw = lost(() => cast('the_devil_kneels', at));
           return { gate, pins, lit, burnt, claw };
         });
-        eq(r.gate, [1.05, 1.05, 0, 0]);
+        eq(r.gate, [0.5, 0.5, 0, 0]);
         eq(r.pins, [1.5, 0, 0, 0]);
         eq(r.lit, [0, 0, 0, 0], 'nothing at once');
-        eq(r.burnt, [0.61, 0.61, 0.61, 0]);
-        eq(r.claw, [6.9, 5.7, 5.7, 0]);
+        eq(r.burnt, [0.3, 0.3, 0.3, 0]);
+        eq(r.claw, [5.3, 4.5, 4.5, 0]);
       }),
 
   'Blood Ink holds longer and bites one alone harder; Broken Seals counts up to three echoes': () =>
@@ -163,8 +163,8 @@ module.exports = {
         return { left, pair, alone, snaps: [0, 2, 5].map(snap) };
       });
       eq(r, {
-        ...{ left: 7, pair: [0.95, 0.4, 0.4, 0], alone: [1.55, 0, 0, 0] },
-        snaps: [1.99, 2.69, 3.04],
+        ...{ left: 7, pair: [1.5, 0.55, 0.55, 0], alone: [2.25, 0, 0, 0] },
+        snaps: [1, 1.4, 1.6],
       });
     }),
 

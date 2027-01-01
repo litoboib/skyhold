@@ -1,6 +1,6 @@
 # The Mage's and the healer's paths: how the package fits our game
 
-Status: **the three Mage paths are built, their numbers not yet mended; the healers' are a plan, and some
+Status: **the three Mage paths are built and measured; the healers' are a plan, and some
 of your answers are still needed (section 1)** (1 January 2027). The package is [mage-healer-package/](mage-healer-package/README.md): three Mage paths
 (Hellbinder, Veilweaver, Storm Thief) and three healer paths (Briarsage, Sun Cantor, Red Doctor). It
 was written without sight of our game, as the Guardian's was ([SKILLS_FIT.md](SKILLS_FIT.md)), so this
@@ -150,28 +150,27 @@ of its own starter with that job.** An example: the package's Forked Flame does 
 - **Lengths** of slows, holds and marks stay the package's. **Bosses** are never slowed or held by them,
   as with the Guardian's.
 
-Worked out for the Mage (power as a share of attack; time in seconds):
+Worked out for the Mage this way first, then mended against the harder monsters of 1 January 2027
+(section 7 says why). **What is in the game now** (power as a share of attack; time in seconds):
 
-| Hellbinder        | Power                     | Time | Mana | Veilweaver    | Power            | Time | Mana | Storm Thief          | Power         | Time | Mana |
-| ----------------- | ------------------------- | ---- | ---- | ------------- | ---------------- | ---- | ---- | -------------------- | ------------- | ---- | ---- |
-| Wax Seal          | 95%                       | 1.13 |      | Fray          | 89%              | 1.13 |      | Storm Ink            | 95%           | 1.13 |      |
-| Chain Pact        | 134%                      | 7    | 20   | Draw the Veil | 143%             | 7.9  | 40   | False Name           | 4 x 70%       | 8    | 20   |
-| Burn Notice       | 198%                      | 8    | 20   | Borrowed Time | 166%             | 9    | 20   | Ball Lightning       | 3 x 55%       | 10   | 40   |
-| Foreclose         | 199%                      | 11   | 40   | Last Bloom    | 99%, then 110%   | 11   | 40   | Crosscurrent         | 3 x 66%       | 11   | 40   |
-| Gag Order         | 105%                      | 8    | 20   | Sever         | 100%             | 8    | 20   | Thunderclap          | 100%          | 8    | 20   |
-| Hellfire Fan (18) | 3 x 89%                   | 1.6  |      | Ash Fan (18)  | 3 x 74%          | 1.53 |      | Forked Quill (18)    | 2 x 84%       | 1.47 |      |
-| Iron Gate (22)    | 105%                      | 6    | 20   | Shroud (22)   | barrier 10%      | 15   | 30   | Storm Cage (22)      | 111%          | 8.4  | 20   |
-| Brimstone (26)    | 3 x 61%                   | 10   | 40   | Midnight (26) | 127%, or 193%    | 10   | 40   | Black Lightning (26) | 171%, or 230% | 9    | 20   |
-| Ultimate (30)     | 300% + 270%, chained 390% | 34   | 75   | Ultimate (30) | 300% + a Crumble | 34   | 75   | Ultimate (30)        | 300% + 240%   | 34   | 75   |
-
-These are where building starts, not the last word: they are then measured and mended.
+| Hellbinder        | Power              | Time | Mana | Veilweaver    | Power            | Time | Mana | Storm Thief          | Power         | Time | Mana |
+| ----------------- | ------------------ | ---- | ---- | ------------- | ---------------- | ---- | ---- | -------------------- | ------------- | ---- | ---- |
+| Wax Seal          | 150%               | 1.13 |      | Fray          | 115%             | 1.13 |      | Storm Ink            | 150%          | 1.13 |      |
+| Chain Pact        | 70%                | 7    | 10   | Draw the Veil | 70%              | 7.9  | 20   | False Name           | 4 x 30%       | 8    | 10   |
+| Burn Notice       | 100%               | 8    | 10   | Borrowed Time | 80%              | 9    | 10   | Ball Lightning       | 3 x 25%       | 10   | 20   |
+| Foreclose         | 100%               | 11   | 20   | Last Bloom    | 50%, then 55%    | 11   | 20   | Crosscurrent         | 3 x 30%       | 11   | 20   |
+| Gag Order         | 50%                | 8    | 10   | Sever         | 50%              | 8    | 10   | Thunderclap          | 45%           | 8    | 10   |
+| Hellfire Fan (18) | 3 x 140%           | 1.6  |      | Ash Fan (18)  | 3 x 95%          | 1.53 |      | Forked Quill (18)    | 2 x 135%      | 1.47 |      |
+| Iron Gate (22)    | 50%                | 6    | 10   | Shroud (22)   | barrier 10%      | 15   | 15   | Storm Cage (22)      | 45%           | 8.4  | 10   |
+| Brimstone (26)    | 3 x 30%            | 10   | 20   | Midnight (26) | 65%, or 100%     | 10   | 20   | Black Lightning (26) | 70%, or 95%   | 9    | 10   |
+| Ultimate (30)     | 450%, chained 530% | 80   | 45   | Ultimate (30) | 240% + a Crumble | 80   | 45   | Ultimate (30)        | 400%          | 80   | 45   |
+| Fine Print        | 30%, then 55%      |      |      | Crumble       | 50%, then 70%    |      |      | First Contact        | 25%, then 50% |      |      |
 
 **Three places where the package and our game do not think alike:**
 
 1. **Mana.** The package has none: its skills come round for ever. Ours never comes back in a fight, and
-   a Mage has 150: five or six spells. With the mana above a path casts about as often as a Mage does
-   today, and lives by its bolts and what they set off. A test must show that this still feels like the
-   path. If not, the mana is what to change.
+   a Mage has 150: five or six spells. Measured, that was not the path: five great spells in the first
+   seconds, then nothing. So a path's spells now cost half and do about half, and its bolt does more.
 2. **The Mage's splash.** Today every bolt also hurts those beside its mark. Each path has an answer of
    its own to a crowd (echoes, bursts, sparks), so a path's bolt does not splash as well.
 3. **The sixth button before level 30.** The package keeps the beginner's great spell there. Ours: a
@@ -239,7 +238,7 @@ Each step can be merged alone, and the game is whole after each.
   round area and not a line of bars.
 - **E. Storm Thief.** The seeking bolts. _(Built, 1 January 2027: `js/stormname.js`.)_
 - **F. The three Mage paths measured** beside a Mage on none, with and without a healer. Numbers mended.
-  _(Measured, 1 January 2027; no number changed yet, see below.)_
+  _(Done, 1 January 2027: section 7.)_
 - **G. Sun Cantor**, the nearest to today's healer.
 - **H. Briarsage.** Buds.
 - **I. Red Doctor**, last: the most new rules, and the one your answer to 5 decides.
@@ -248,33 +247,43 @@ Each step can be merged alone, and the game is whole after each.
 
 Healers (G to I) need A and B but not C to F, so two can build at once.
 
-## 7. The three Mage paths, measured
+## 7. The three Mage paths, measured and mended
 
-`npm run paths -- 40 mage hard`, 1 January 2027: a fire Mage who acts by themselves, all three of the
-party at the level, goblins 2, 3 and 3.5 times as strong. Of 40 battles each, how many in 100 were won
-(up to 15 off by luck):
+`npm run paths -- 100 mage hard`, 1 January 2027, with the harder monsters in: a Mage who acts by
+themselves, all three of the party at the level, goblins 2, 3 and 3.5 times as strong, the Archer in the
+healer's place where there is none. How many of 100 were won (up to 10 off by luck):
 
 | Where, and with whom   | Level | No path | Hellbinder | Veilweaver | Storm Thief |
 | ---------------------- | ----- | ------- | ---------- | ---------- | ----------- |
-| Goblin town, a healer  | 15    | 70      | 70         | 80         | 75          |
-|                        | 30    | 60      | 60         | 73         | 83          |
-|                        | 40    | 83      | 63         | 80         | 70          |
-| Goblin town, no healer | 15    | 38      | 40         | 43         | 33          |
-|                        | 30    | 40      | 33         | 38         | 25          |
-|                        | 40    | 55      | 48         | 43         | 55          |
-| Goblin road, a healer  | 15    | 95      | 98         | 100        | 100         |
-|                        | 30    | 90      | 100        | 98         | 95          |
-|                        | 40    | 93      | 100        | 100        | 98          |
-| Goblin road, no healer | 15    | 15      | 70         | 90         | 95          |
-|                        | 30    | 8       | 85         | 80         | 95          |
-|                        | 40    | 43      | 98         | 95         | 98          |
+| Goblin town, a healer  | 15    | 57      | 66         | 62         | 75          |
+|                        | 30    | 58      | 64         | 72         | 63          |
+|                        | 40    | 69      | 74         | 78         | 71          |
+| Goblin town, no healer | 15    | 20      | 22         | 25         | 30          |
+|                        | 30    | 16      | 34         | 38         | 29          |
+|                        | 40    | 25      | 40         | 34         | 39          |
+| Goblin road, a healer  | 15    | 76      | 93         | 94         | 95          |
+|                        | 30    | 64      | 79         | 88         | 86          |
+|                        | 40    | 65      | 90         | 95         | 91          |
+| Goblin road, no healer | 15    | 0       | 42         | 36         | 51          |
+|                        | 30    | 4       | 42         | 55         | 37          |
+|                        | 40    | 9       | 41         | 67         | 45          |
 
-- **The three are about as good as each other.** No one of them is the right answer everywhere.
-- **In the goblin town a path is no step up** from a Mage on none. On the road it is a great one.
-- **A healer is still worth more than an Archer beside a Mage on a path**: plainly in the town. On the road
-  both nearly always come through; against goblins 4.5 times as strong (level 40, 30 trips each) it was
-  63, 27 and 50 in 100 with a healer, and 47, 27 and 37 without.
-- **Not measured:** the other elements, and a player who leads the Mage.
+- **A healer is worth more than an Archer beside every path, on the road too:** 28 to 58 more wins in 100.
+- **A path is a step up from none everywhere:** plain on the road, small in the goblin town (0 to 18 more in
+  100 with a healer, which luck could partly explain).
+- Without a healer a path still does far more on the road than no path, which almost never gets through.
 
-No number is changed on this. Harder monsters are on their way into the game, and the paths should be
-mended against those.
+**What was wrong before.** With the first numbers, against the same harder monsters (40 each), a party with an
+Archer came through the road nearly as often as one with a healer (level 30: 90 against 93 for the
+Hellbinder, 88 against 93 for the Storm Thief, 75 against 85 for the Veilweaver), and in the town a path
+was no better than none. A Mage on a path threw five great spells and the ultimate in the first seconds, which
+ended each short fight of the road before a healer mattered, and had no mana left in the long ones of the
+town.
+
+**What changed.** A path's spells cost half the mana and do about half the damage or less, so they are cast all
+through a fight. The plain bolt does more (half as much again for two of the three). The ultimates stay great but
+come every 80 seconds, not every 34. The passives of the Hellbinder and the Storm Thief grow more at level 20. Nobody
+on no path changed.
+
+**Not measured:** each element by itself, the second masteries and the skills of level 18 to 26, and a player who leads the
+Mage.

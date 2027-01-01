@@ -40,9 +40,9 @@ module.exports = {
         });
         for (const [now, who, still] of r) {
           eq([now, still], ['0,0,0', false]);
-          eq(who[0], '0:0.7', 'first who was named');
-          eq([...who.slice(0, 3)].sort(), ['0:0.7', '1:0.7', '2:0.7'], 'then the two others');
-          ok(who[3] !== who[2] && /^[012]:0\.7$/.test(who[3]), 'the last: ' + who.join());
+          eq(who[0], '0:0.3', 'first who was named');
+          eq([...who.slice(0, 3)].sort(), ['0:0.3', '1:0.3', '2:0.3'], 'then the two others');
+          ok(who[3] !== who[2] && /^[012]:0\.3$/.test(who[3]), 'the last: ' + who.join());
         }
         ok(new Set(r.map(x => x[1].join())).size > 1, 'by chance');
       }),
@@ -64,7 +64,7 @@ module.exports = {
         go(1.05);
         return { passed, alone, out: u.lit };
       });
-      eq(r, { passed: [0, 0.7], alone: [0, 2.1], out: null });
+      eq(r, { passed: [0, 0.3], alone: [0, 0.9], out: null });
     }),
 
   'First Contact: the first bolt on each throws a spark at the one nearest it, which goes no further':
@@ -96,11 +96,11 @@ module.exports = {
           eq(r, {
             ...{
               high: [
-                [0.7, 0.5, 0],
-                [0.7, 0, 0],
+                [0.3, 0.5, 0],
+                [0.3, 0, 0],
               ],
-              low: [0.7, 0.35, 0],
-              two: [0.7, 0.5, 0.25],
+              low: [0.3, 0.25, 0],
+              two: [0.3, 0.5, 0.25],
             },
           });
         },
@@ -117,7 +117,7 @@ module.exports = {
         };
         return [near(four(false)), near(four(true))];
       });
-      eq(r, [2.8, 3.7]);
+      eq(r, [1.2, 1.6]);
     }),
 
   'every third Storm Ink goes through all in its way; Forked Quill takes two': () =>
@@ -138,12 +138,12 @@ module.exports = {
         });
         eq(r, {
           ink: [
-            [0.95, 0, 0],
-            [0.95, 0, 0],
-            [0.95, 0.95, 0],
-            [0.95, 0, 0],
+            [1.5, 0, 0],
+            [1.5, 0, 0],
+            [1.5, 1.5, 0],
+            [1.5, 0, 0],
           ],
-          forked: [0.84, 0.84, 0],
+          forked: [1.35, 1.35, 0],
         });
       },
     ),
@@ -168,8 +168,8 @@ module.exports = {
             return { ball: beats('ball_lightning'), cross: beats('crosscurrent') };
           });
           const all = x => [x, x, x],
-            two = [0.66, 0.66, 0];
-          eq(r.ball, [0, 0.55, 0.55, 0.55, 0].map(all));
+            two = [0.3, 0.3, 0];
+          eq(r.ball, [0, 0.25, 0.25, 0.25, 0].map(all));
           eq(r.cross, [two, two, two, all(0), all(0)]);
         },
       ),
@@ -209,8 +209,8 @@ module.exports = {
             return { clap, broke, cage, pins, plain, lit, sky, up: foes.map(g => g.daze > 0) };
           });
           eq(r, {
-            ...{ clap: [1, 1, 0], broke: true, cage: [1.11, 1.11, 0], pins: [2, 0, 0] },
-            ...{ plain: [0, 1.71, 0], lit: [2.3, 0, 0], sky: [5.4, 5.4, 0] },
+            ...{ clap: [0.45, 0.45, 0], broke: true, cage: [0.45, 0.45, 0], pins: [2, 0, 0] },
+            ...{ plain: [0, 0.7, 0], lit: [0.95, 0, 0], sky: [4, 4, 0] },
             up: [true, false, false],
           });
         },

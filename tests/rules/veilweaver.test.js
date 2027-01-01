@@ -29,13 +29,13 @@ module.exports = {
         });
         eq(r, [
           ...[
-            [0.89, 0, 0],
-            [0, 0.89, 0],
-            [0.89, 0, 0],
+            [1.15, 0, 0],
+            [0, 1.15, 0],
+            [1.15, 0, 0],
           ],
-          [1.59, 0.35, 0], // (0.89 and 0.7: the burst's ash does not count on the other)
-          [0.89, 0, 0],
-          [1.39, 0.25, 0], // below level 20
+          [1.85, 0.35, 0], // (1.15 and 0.7: the burst's ash does not count on the other)
+          [1.15, 0, 0],
+          [1.65, 0.25, 0], // below level 20
           true,
         ]);
       }),
@@ -58,8 +58,8 @@ module.exports = {
           return { aimed, own, slow: foes.map(g => g.drag > 0 && near(g.dragPace)), mp: u.mp };
         });
         eq(r, {
-          ...{ aimed: [0, 0, 0, 1.43], own: [1.43, 1.43, 0, 0] },
-          ...{ slow: [0.7, 0.7, false, 0.7], mp: 70 },
+          ...{ aimed: [0, 0, 0, 0.7], own: [0.7, 0.7, 0, 0] },
+          ...{ slow: [0.7, 0.7, false, 0.7], mp: 110 },
         });
       },
     ),
@@ -78,8 +78,8 @@ module.exports = {
           return { now, slow, burst, roses, petals };
         });
         eq(r, {
-          ...{ now: [0, 0], slow: [0.6, 1], burst: [1.66, 1.66], roses: [0.99, 0.99] },
-          petals: [2.15, 2.15], // 1.1, a burst of 0.7 and the other's ash, 0.35
+          ...{ now: [0, 0], slow: [0.6, 1], burst: [0.8, 0.8], roses: [0.5, 0.5] },
+          petals: [1.6, 1.6], // 0.55, a burst of 0.7 and the other's ash, 0.35
         });
       }),
 
@@ -104,8 +104,8 @@ module.exports = {
             return { sever, broke, fan, midnight: lost(() => cast('midnight')) };
           });
           eq(r, {
-            ...{ sever: [1, 0, 0], broke: true, fan: [0.74, 0.74, 0.74] },
-            midnight: [2.63, 1.27, 1.27], // 1.27 + 0.66 + the burst's 0.7
+            ...{ sever: [0.5, 0, 0], broke: true, fan: [0.95, 0.95, 0.95] },
+            midnight: [1.7, 0.65, 0.65], // 0.65 + 0.35 + the burst's 0.7
           });
         },
       ),
@@ -129,7 +129,7 @@ module.exports = {
           go(3.1);
           return { ...out, left: u.bar };
         });
-        eq(r, { idle: 0, bar: 0.1, friend: 0, mp: 120, hp: 0.5, left: 0 });
+        eq(r, { idle: 0, bar: 0.1, friend: 0, mp: 135, hp: 0.5, left: 0 });
       }),
 
   'A Century in a Breath strikes once, makes each it hits crumble once, and leaves no count': () =>
@@ -140,7 +140,7 @@ module.exports = {
         return { great, left: foes.map(g => g.crumbs?.get(u) || 0), slow: near(foes[0].dragPace) };
       });
       // (The two beside each other get each other's ash too; the third stands alone.)
-      eq(r, { great: [4.05, 4.05, 3.7], left: [0, 0, 0], slow: 0.6 });
+      eq(r, { great: [3.45, 3.45, 3.1], left: [0, 0, 0], slow: 0.6 });
     }),
 
   'Pale Thread bursts harder on one alone; Ash Garden’s petals fall wider and harder on those hit twice':
@@ -162,7 +162,7 @@ module.exports = {
           cast('last_bloom', at);
           return { pair, alone, petals: lost(() => go(2.1)) };
         });
-        eq(r, { pair: [1.59, 0.35], alone: [2.04, 0], petals: [1.5, 1.1] });
+        eq(r, { pair: [1.85, 0.35], alone: [2.3, 0], petals: [0.75, 0.55] });
       }),
 
   'the sixth button: the strongest spell of their element they know, then the ultimate; no other of their own':

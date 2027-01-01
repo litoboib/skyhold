@@ -47,7 +47,7 @@ module.exports = {
               aimed = lost(() => cast('thunderclap', at));
             return { alone, two, aimed };
           });
-          eq(r, { alone: [0, 0, 0], two: [0.55, 0.55, 0], aimed: [1, 1, 1] });
+          eq(r, { alone: [0, 0, 0], two: [0.25, 0.25, 0], aimed: [0.45, 0.45, 0.45] });
         },
       ),
 
@@ -152,7 +152,7 @@ module.exports = {
           const shots = [1, 2, 3].map(() => lost(() => raidStrike(u, foes[0])));
           return [shots[2], foes[2].aggro];
         });
-        eq(r, [[0.95, 0.95, 0], false]);
+        eq(r, [[1.5, 1.5, 0], false]);
       },
     ),
 
@@ -176,8 +176,8 @@ module.exports = {
             return [tap(null), tap({ k: 'attack', g: foes[2] })];
           });
           eq(r, [
-            [0, 1, 0],
-            [0, 0, 1],
+            [0, 0.45, 0],
+            [0, 0, 0.45],
           ]);
         },
       ),
