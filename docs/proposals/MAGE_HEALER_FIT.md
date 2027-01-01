@@ -235,12 +235,9 @@ Each step can be merged alone, and the game is whole after each.
   _(Built, 1 January 2027: `js/crumble.js` and its rows in `js/pathtables.js`.)_
 - **D. Hellbinder.** The chains. _(Built, 1 January 2027: `js/chains.js`.)_ Its Iron Gate strikes a small
   round area and not a line of bars.
-  **First measured, C and D** (`npm run paths -- 40 mage hard`: 40 battles a row, so a share can be 15 in
-  100 off by luck; goblins 2 to 3.5 times as strong). In the goblin town both win about as often as a Mage
-  on no path. On the goblin road they come through far more often where no healer is along: 70 to 98 in
-  100, against 8 to 43. Step F looks into why, and mends it.
 - **E. Storm Thief.** The seeking bolts. _(Built, 1 January 2027: `js/stormname.js`.)_
 - **F. The three Mage paths measured** beside a Mage on none, with and without a healer. Numbers mended.
+  _(Measured, 1 January 2027; no number changed yet, see below.)_
 - **G. Sun Cantor**, the nearest to today's healer.
 - **H. Briarsage.** Buds.
 - **I. Red Doctor**, last: the most new rules, and the one your answer to 5 decides.
@@ -248,3 +245,34 @@ Each step can be merged alone, and the game is whole after each.
   against everything but a healer.
 
 Healers (G to I) need A and B but not C to F, so two can build at once.
+
+## 7. The three Mage paths, measured
+
+`npm run paths -- 40 mage hard`, 1 January 2027: a fire Mage who acts by themselves, all three of the
+party at the level, goblins 2, 3 and 3.5 times as strong. Of 40 battles each, how many in 100 were won
+(up to 15 off by luck):
+
+| Where, and with whom   | Level | No path | Hellbinder | Veilweaver | Storm Thief |
+| ---------------------- | ----- | ------- | ---------- | ---------- | ----------- |
+| Goblin town, a healer  | 15    | 70      | 70         | 80         | 75          |
+|                        | 30    | 60      | 60         | 73         | 83          |
+|                        | 40    | 83      | 63         | 80         | 70          |
+| Goblin town, no healer | 15    | 38      | 40         | 43         | 33          |
+|                        | 30    | 40      | 33         | 38         | 25          |
+|                        | 40    | 55      | 48         | 43         | 55          |
+| Goblin road, a healer  | 15    | 95      | 98         | 100        | 100         |
+|                        | 30    | 90      | 100        | 98         | 95          |
+|                        | 40    | 93      | 100        | 100        | 98          |
+| Goblin road, no healer | 15    | 15      | 70         | 90         | 95          |
+|                        | 30    | 8       | 85         | 80         | 95          |
+|                        | 40    | 43      | 98         | 95         | 98          |
+
+- **The three are about as good as each other.** No one of them is the right answer everywhere.
+- **In the goblin town a path is no step up** from a Mage on none. On the road it is a great one.
+- **A healer is still worth more than an Archer beside a Mage on a path**: plainly in the town. On the road
+  both nearly always come through; against goblins 4.5 times as strong (level 40, 30 trips each) it was
+  63, 27 and 50 in 100 with a healer, and 47, 27 and 37 without.
+- **Not measured:** the other elements, and a player who leads the Mage.
+
+No number is changed on this. Harder monsters are on their way into the game, and the paths should be
+mended against those.
