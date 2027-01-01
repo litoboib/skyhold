@@ -36,6 +36,16 @@ module.exports = {
           await newGame(page, 4);
           await page.evaluate(field);
           await page.waitForFunction(() => D3 && D3.R === R && D3.figs.get(T));
+          // Five swings are some 90 frames, for no frame moves a battle on more than a twentieth of a
+          // second; GitHub's machines paint the goblin town less than twice a second. This case never
+          // looks at the picture: all goes on as ever, every figure is posed, and only the painting is
+          // left out.
+          await page.evaluate(() => {
+            T3.ren.render = (scene, cam) => {
+              scene.updateMatrixWorld();
+              cam.updateMatrixWorld();
+            };
+          });
           const input = await page.context().newCDPSession(page),
             touch = (type, ...touchPoints) =>
               input.send('Input.dispatchTouchEvent', { type, touchPoints }),
