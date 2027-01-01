@@ -14,6 +14,7 @@ uniform int paths = 0;
 uniform float path_wide = 24.0; // from its middle to its edge
 uniform float outer = 0.0; // so far round the place the ground goes on
 uniform float paving = 1.0; // how much of the road still has its stones
+uniform float slab = 1.0; // how many times as large its stones are
 uniform float under = 0.0; // how dark it is under what stands on closed ground
 uniform vec4 plots[8]; // the fields: where each begins, how wide and how deep
 uniform vec4 rows[8]; // how their rows lean, how far apart they are, and whether they are reaped (straw) or ploughed
@@ -175,8 +176,8 @@ void fragment() {
 	float paved = smoothstep(7.0, -7.0, off);
 	c = mix(c, burnt, 0.55 * smoothstep(20.0, 2.0, off) * (1.0 - paved));
 	vec3 trodden = mix(way, way * 0.78, smoothstep(0.4, 0.62, small));
-	vec2 set = stones(bent / vec2(10.5, 9.0));
-	float stone = smoothstep(0.02, 0.3, set.x);
+	vec2 set = stones(bent / (vec2(10.5, 9.0) * slab));
+	float stone = smoothstep(0.02, 0.3 / slab, set.x);  // (large stones lie close: their gaps are no wider than small ones')
 	vec3 laid = mix(gap, cobble * (0.66 + 0.4 * set.y), stone * (0.75 + 0.25 * grit));
 	float whole_ones = smoothstep(0.42, 0.62, cloud(p / 62.0 + 11.0) + clamp(-off / 110.0, 0.0, 0.12)) * 0.85 * paving;
 	c = mix(c, mix(trodden, laid, whole_ones), paved);
