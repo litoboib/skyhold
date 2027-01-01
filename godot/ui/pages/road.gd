@@ -1,7 +1,7 @@
 # The map of the road to the goblin town (js/roadview.js): the land it runs through, under the Mist that has burnt away
 # as far as the party has come (ui/roadmap/), its three stops, and the ways on.
 # state: { gate, title, stops: [ { i, name, state: "here" "reached" "next" "unknown", say, jump: it can be tapped } ],
-#   line, go: [ taps (look/parts.gd) ] }
+#   line, go: [ taps (look/parts.gd) ], plain: an area on trial, which has no place on the map: only its name and ways }
 # Asks "close", "set_out" { i } (-1: on foot, from the gate), "walk" { circle, east }.
 extends "res://ui/page.gd"
 
@@ -16,12 +16,24 @@ var map: RoadMap
 
 # (The land stays as it is while what is said over it is made anew.)
 func show_state(to: Dictionary) -> void:
-	if map:
+	if map and map.get_parent() == self:
 		remove_child(map)
 	super(to)
 
 
 func build() -> void:
+	if state.get("plain"):
+		var dark := ColorRect.new()
+		dark.name = "Land"
+		dark.color = Color(DARK, 0.82)
+		dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(dark)
+		var all: Control = get_parent() as Control
+		dark.position = -position if all else Vector2.ZERO
+		dark.size = all.size if all else size
+		top()
+		foot()
+		return
 	if not map:
 		map = RoadMap.new()
 		map.name = "Land"

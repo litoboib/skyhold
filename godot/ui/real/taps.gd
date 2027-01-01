@@ -189,13 +189,15 @@ static func settings(g: Node, what: String, with: Dictionary) -> void:
 		if St.busy:
 			return g.draw()
 		return g.ask({title = t("ask.reset"), text = t("ask.resetWhy"), yes = t("ask.resetYes"), no = t("ask.resetNo")}, func() -> void: start_over(g))
-	elif what in ["close", "away", "trial_go", "trial_room", "trial_big"]:
+	elif what in ["close", "away", "trial_go", "trial_room", "trial_big", "trial_rise"]:
 		if what == "trial_go" and Prefs.trial_go:
 			Prefs.trial_go[1].call()
 		elif what == "trial_room" and Prefs.trial_room:
 			Prefs.trial_room[1].call()
 		elif what == "trial_big" and Prefs.trial_big:
 			Prefs.trial_big[1].call()
+		elif what == "trial_rise" and Prefs.trial_rise:
+			Prefs.trial_rise[1].call()
 		g.over = ""
 		return g.draw()
 	g._show_over()

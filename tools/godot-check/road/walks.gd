@@ -38,7 +38,7 @@ func _init() -> void:
 func road_do(c: Dictionary) -> Variant:
 	match c.k:
 		"setout":
-			return str(Road.road_set_out(int(c.i)))
+			return str(Road.road_try(c.trial) if c.has("trial") else Road.road_set_out(int(c.i)))
 		"walk":
 			Road.road_walk(c.circle, c.get("east", false), c.get("side", false))
 			return null
