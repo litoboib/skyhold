@@ -17,6 +17,13 @@ const stand = ({ at, path, lv = 40, slots, mastery }) => {
   RUN.busy = false;
   window.skyAuto = false;
   startDungeon(1);
+  if (R.raf) cancelAnimationFrame(R.raf); // (in a browser: the test makes the steps)
+  // Open ground in full sight, and the party well inside the map: they begin at its lower edge, and
+  // a monster put beyond that edge would be moved back onto it, beside the others.
+  R.map.grid.fill(1);
+  R.map.lit = true;
+  R.fog.vis.fill(1); // (at once: the game looks again only every so often)
+  for (const w of R.units) w.y -= 300;
   const [me] = R.units;
   R.gobs = R.gobs.filter(g => !g.boss).slice(0, at.length);
   R.gobs.forEach((g, i) => {
