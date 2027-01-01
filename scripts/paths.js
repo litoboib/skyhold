@@ -26,7 +26,9 @@ const args = process.argv.slice(2),
   JOBS = Math.max(1, Math.min(4, require('os').availableParallelism())),
   LEVELS = [15, 30, 40],
   MAGE = args.includes('mage'),
-  WAYS = MAGE ? ['none', 'veilweaver'] : ['none', 'vanguard', 'revenant', 'gravewarden'],
+  WAYS = MAGE
+    ? ['none', 'hellbinder', 'veilweaver']
+    : ['none', 'vanguard', 'revenant', 'gravewarden'],
   // How much stronger the goblins are the second time, by the level.
   MORE = MAGE ? { 15: 2, 30: 3, 40: 3.5 } : { 15: 1.5, 30: 1.75, 40: 2 };
 

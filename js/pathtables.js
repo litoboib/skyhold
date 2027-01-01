@@ -1,5 +1,5 @@
-// Data: the Guardian's three paths (Vanguard, Revenant, Gravewarden) and the Mage's (so far the
-// Veilweaver), from the owner's packages (docs/proposals/skills-package/ and mage-healer-package/; how
+// Data: the Guardian's three paths (Vanguard, Revenant, Gravewarden) and the Mage's (Hellbinder and
+// Veilweaver so far), from the owner's packages (docs/proposals/skills-package/ and mage-healer-package/; how
 // they were fitted to this game: docs/proposals/SKILLS_FIT.md and MAGE_HEALER_FIT.md).
 // Which skills may stand where: js/guardpath.js. What they do in a fight: js/pathskills.js and
 // js/pathfight.js.
@@ -28,7 +28,7 @@ export const PATH_CLASSES = {
     role: 'damage',
     cls: 'Mage',
     wants: { break: 'no_interrupt' },
-    turn: ['break', 'guard', 'last', 'area', 'line', 'focus'],
+    turn: ['break', 'guard', 'bind', 'last', 'area', 'line', 'focus'],
   },
 };
 // The levels at which things open. star: how many levels each star above the first counts as (as
@@ -52,6 +52,7 @@ export const PATH_CAP = { takes: 0.2, barrier: 0.25 };
 //             health to Burial Shroud
 //     crumble: every hit counts on the monster it lands on; the last of `hits` bursts: `pow` more on it
 //             and `near` on up to `most` others within `r`
+//     echo:    a basic attack on a monster in chains does `pow` on each other one in them
 //   masteries: one of two. needs: the skill without which it does nothing.
 /** @type {Record<string, any>} */
 export const PATHS = {
@@ -178,6 +179,44 @@ export const PATHS = {
       },
     },
   },
+  hellbinder: {
+    n: 'Hellbinder',
+    of: 'mage',
+    gear: 'Any staff or wand',
+    d: 'A devil’s own contract, turned against him: chains a pack together, so that what one suffers all suffer.',
+    weak: 'The chains fall off whoever gets out of sight. To snap them early gives up their echoes.',
+    hp: 1,
+    takes: 1,
+    speed: 1,
+    threat: 1,
+    signature: 'hellbinder_chain_pact',
+    passive: {
+      id: 'hellbinder_fine_print',
+      n: 'Fine Print',
+      type: 'echo',
+      pow: [0.3, 0.4],
+      d: [
+        'A basic attack on a monster in chains also does 30% damage to every other one in them. One alone takes it itself.',
+        'A basic attack on a monster in chains also does 40% damage to every other one in them. One alone takes it itself.',
+      ],
+    },
+    masteries: {
+      hellbinder_blood_ink: {
+        n: 'Blood Ink',
+        needs: '',
+        secs: 7,
+        pow: 0.2,
+        d: 'Chain Pact lasts 7 seconds, and a monster alone in chains takes 20% damage more each time.',
+      },
+      hellbinder_broken_seals: {
+        n: 'Broken Seals',
+        needs: 'hellbinder_foreclose',
+        pow: 0.35,
+        most: 3,
+        d: 'Foreclose does 35% damage more for each basic attack that echoed in this pact, up to 3.',
+      },
+    },
+  },
   veilweaver: {
     n: 'Veilweaver',
     of: 'mage',
@@ -221,7 +260,7 @@ export const PATHS = {
   },
 };
 
-// Each skill. job: strike (the basic attack), taunt, break, area, line, focus (one monster), guard or last
+// Each skill. job: strike (the basic attack), taunt, break, area, line, focus (one monster), bind, guard or last
 // (the ultimate). spell: cast from afar; what such a row holds is told in js/pathspells.js.
 // bank: where it may stand: primary (the first place), signature (the second), flex (the third to
 // the fifth) or ultimate (the sixth). lv: the level it opens at. slot: its place in a new bar.
@@ -432,6 +471,69 @@ export const PATH_SKILLS = {
     pow: 1.02,
     also: { root: 1.5 },
     d: 'Hits every monster around for 102% damage. Once every 8 seconds it also holds them in place for 1.5 seconds.',
+  },
+  // ---------- Hellbinder ----------
+  hellbinder_wax_seal: {
+    ...{ n: 'Wax Seal', job: 'strike', bank: 'primary', lv: 15, slot: 1 },
+    pow: 0.95,
+    every: 1.13,
+    d: 'A burning seal for 95% damage.',
+  },
+  hellbinder_chain_pact: {
+    ...{ n: 'Chain Pact', job: 'bind', bank: 'signature', lv: 15, slot: 2 },
+    ...{ mp: 20, cd: 7, spell: 'one' },
+    pow: 1.34,
+    binds: { most: 6, r: 100, secs: 5 },
+    d: 'Hits one monster for 134% damage and chains it to those near it, 6 in all, for 5 seconds.',
+  },
+  hellbinder_burn_notice: {
+    ...{ n: 'Burn Notice', job: 'focus', bank: 'flex', lv: 15, slot: 3 },
+    ...{ mp: 20, cd: 8, spell: 'one', r: 60, rides: true },
+    late: [[2, 1.98]],
+    d: 'Brands one monster. 2 seconds later it bursts for 198% damage to all around it.',
+  },
+  hellbinder_foreclose: {
+    ...{ n: 'Foreclose', job: 'area', bank: 'flex', lv: 15, slot: 4 },
+    ...{ mp: 40, cd: 11, spell: 'chains' },
+    pow: 1.99,
+    d: 'Snaps the chains: every monster in them takes 199% damage.',
+  },
+  hellbinder_gag_order: {
+    ...{ n: 'Gag Order', job: 'break', bank: 'flex', lv: 15, slot: 5 },
+    ...{ mp: 20, cd: 8, spell: 'one', breaks: true },
+    pow: 1.05,
+    d: 'Hits one monster for 105% damage and breaks its cast.',
+  },
+  hellbinder_hellfire_fan: {
+    ...{ n: 'Hellfire Fan', job: 'strike', bank: 'primary', lv: 18, slot: 0 },
+    pow: 0.89,
+    every: 1.6,
+    ...{ most: 3, arc: 1.13 },
+    d: 'Slower shots that hit up to 3 monsters for 89% damage each. Only the first of them echoes.',
+  },
+  hellbinder_iron_gate: {
+    ...{ n: 'Iron Gate', job: 'area', bank: 'flex', lv: 22, slot: 0 },
+    ...{ mp: 20, cd: 6, spell: 'area', r: 40 },
+    pow: 1.05,
+    root: 1.5,
+    d: 'Bars burst from the ground in a small area: 105% damage, and nobody hit can walk for 1.5 seconds.',
+  },
+  hellbinder_brimstone: {
+    ...{ n: 'Brimstone', job: 'area', bank: 'flex', lv: 26, slot: 0 },
+    ...{ mp: 40, cd: 10, spell: 'area', r: 80, burns: 3 },
+    late: [
+      [1, 0.61],
+      [2, 0.61],
+      [3, 0.61],
+    ],
+    d: 'Sets an area ablaze: 61% damage every second for 3 seconds.',
+  },
+  hellbinder_the_devil_kneels: {
+    ...{ n: 'The Devil Kneels', job: 'last', bank: 'ultimate', lv: 30, slot: 6 },
+    ...{ mp: 75, cd: 34, spell: 'area', r: 100 },
+    pow: 5.7,
+    chained: 1.2,
+    d: 'A burning claw comes down on an area for 570% damage, and 120% more on monsters in chains.',
   },
   // ---------- Veilweaver ----------
   veilweaver_fray: {

@@ -175,7 +175,10 @@ module.exports = {
           return [out, Object.keys(PATH_SKILLS).length];
         });
         eq(r[1], 9 * Object.keys(r[0]).length, 'no skill that is no path’s');
-        const jobs = { veilweaver: ['strike', 'line', 'focus', 'area', 'break'] };
+        const jobs = {
+          hellbinder: ['strike', 'bind', 'focus', 'area', 'break'],
+          veilweaver: ['strike', 'line', 'focus', 'area', 'break'],
+        };
         for (const [id, p] of Object.entries(r[0]))
           eq(
             p,

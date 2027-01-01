@@ -13,6 +13,7 @@
 //   firm { left, takes }        an ultimate's own protection
 //   refuse { left }             Refuse Death: the first killing blow leaves them at 1 health
 //   pact { left, share, room, r }   Death Grip: the share of allies' blows taken on, and how much more
+//   chains                      a Hellbinder's pact (js/chains.js)
 //   blows, reprise, wins, reckon    every third attack; Reprisal's seconds; Red Reckoning
 // On a monster: drag, dragPace (walks slower), cowed, cowedBy, cowedTo (does less to the others),
 // marked, markedBy, markedFor (Blood Strike).
@@ -26,7 +27,8 @@ import { angle, skillBlow, turn } from './fightkit.js';
 import { inArea } from './aim.js';
 import { byHand } from './raidcasts.js';
 import { alsoShot, strikeStep, wardBroke } from './pathspells.js';
-import { countHit } from './crumble.js';
+import { countHit, crackStep } from './crumble.js';
+import { chainStep, echo } from './chains.js';
 
 /** The path of a champion in a fight (never of a shadow or a risen monster), or null. @param {any} u */
 export const walks = u => (u?.clone ? null : pathOf(u?.c));
@@ -78,6 +80,7 @@ export function blowLanded(u, g) {
   }
   if (passive(u, 'bells')) ring(u);
   countHit(u, g);
+  echo(u, g);
   const D = passive(u, 'debt');
   if (!D) return;
   const more = g.marked > 0 && g.markedBy === u ? g.markedFor : 0,
@@ -237,9 +240,11 @@ export function pathStep(dt) {
   for (const g of R.gobs) for (const k of ['drag', 'cowed', 'marked']) runs(g, k, dt);
   for (const u of R.units) {
     if (u.dead) {
-      u.fort = u.pact = u.firm = u.refuse = null;
+      u.fort = u.pact = u.firm = u.refuse = u.chains = null;
       continue;
     }
+    chainStep(u, dt);
+    crackStep(u, dt);
     for (const k of ['barT', 'reprise']) runs(u, k, dt);
     if (!u.barT) u.bar = 0;
     for (const k of ['fort', 'firm', 'pact', 'refuse'])

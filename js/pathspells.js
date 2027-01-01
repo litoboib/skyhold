@@ -6,11 +6,14 @@
 // A skill's row says it with these:
 //   spell: 'one'  one monster: one that casts (if it `breaks`), then the one told to attack, then the
 //                 nearest. 'area': all within `r` of a spot. 'self': all within `r` of the champion.
+//          'chains': all in the champion's chains, which snap.
 //          'line': all in a strip, `wide` to each side, as far as a shot flies. 'ward': no monster: a
 //          `barrier` (a share of health) on the champion for `last` seconds.
 //   pow: the hit at once (none: nothing at once). late: [[seconds, pow], ...]: the same again, later,
 //        where it was cast. rides: the later ones go with the monster it was cast on, or strike where it fell.
 //   slow, root, daze: a share and how long (`last`), or seconds. breaks: ends casts.
+//   burns: the ground burns to look at for so many seconds (`late` does the harm).
+//   binds: chains on it and those near it. chained: so much more on a monster in chains (js/chains.js).
 //   cracked: so much more on a monster about to crumble. crumbles: all it hits do (js/crumble.js).
 // A basic attack's: most: how many monsters a shot takes, in a fan `arc` wide.
 import { RAID } from './dungeons.js';
@@ -23,13 +26,14 @@ import { armorOf, raidBuffMul, raidHurtGob, raidShotLands } from './raidhits.js'
 import { angle, turn } from './fightkit.js';
 import { aimedAt, inArea } from './aim.js';
 import { breakCast, castingNear } from './raidcasts.js';
-import { daze } from './classskills.js';
 import { takes } from './classpick.js';
 import { dClear } from './delvewalk.js';
 import { barrier, drag } from './pathfight.js';
 import { masteryOf } from './guardpath.js';
 import { PATH_SKILLS } from './pathtables.js';
 import { countHit, cracked, crumble } from './crumble.js';
+import { bind, bound, ripe, sealsBroken } from './chains.js';
+import { daze, spellGround } from './classskills.js';
 
 // One strike takes no more monsters than this (the package's rule).
 const MOST = 6;
@@ -54,7 +58,10 @@ export function spellDmg(u, g, pow) {
  * skill's row. @param {any} u @param {any} g @param {number} pow @param {any} [K] */
 export function spellHit(u, g, pow, K = {}) {
   if (g.dead || !raidShotLands(u, g)) return false;
-  raidHurtGob(g, spellDmg(u, g, pow + (K.cracked && cracked(u, g) ? K.cracked : 0)), u, '');
+  const more =
+    (K.cracked && cracked(u, g) ? K.cracked : 0) +
+    (K.chained && bound(u).includes(g) ? K.chained : 0);
+  raidHurtGob(g, spellDmg(u, g, pow + more), u, '');
   (K.crumbles ? crumble : countHit)(u, g);
   return true;
 }
@@ -102,6 +109,10 @@ export function strikeStep() {
  * @returns {{ at: any, g?: any, a?: number, hit: any[] } | null} */
 export function spellTakes(u, K, force, way = aimedAt(u)) {
   if (K.spell === 'ward') return force || hunted(u) ? { at: u, hit: [] } : null;
+  if (K.spell === 'chains') {
+    const hit = bound(u);
+    return hit.length && (force || ripe(u)) ? { at: u, hit } : null;
+  }
   if (K.spell === 'line') {
     const p = takes(u, { type: 'line', wide: K.wide }, raidAggro(), way, force);
     if (!p?.hit.length) return way ? p : null;
@@ -150,8 +161,13 @@ export function castSpell(u, id, force, col) {
   if (K.r) ring(p.at, K.r, col);
   const { x, y } = p.at;
   if (K.barrier) barrier(u, K.barrier, K.last, id);
-  const hit = p.hit.filter(g => !K.pow || spellHit(u, g, K.pow, K));
+  const snap = K.spell === 'chains',
+    pow = (K.pow || 0) + (snap ? sealsBroken(u) : 0),
+    hit = p.hit.filter(g => !pow || spellHit(u, g, pow, K));
   for (const g of hit) touch(g, K);
+  if (snap) u.chains = null;
+  if (K.binds && hit.length) bind(u, hit[0], K.binds);
+  if (K.burns) spellGround(u, { ground: { dur: K.burns }, range: K.r }, { x, y });
   // (What it does besides hitting it does once, at the first.)
   for (const [secs, pow] of K.late || [])
     strikeLater(

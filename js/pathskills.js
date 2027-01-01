@@ -34,6 +34,7 @@ const COLOR = /** @type {Record<string, string>} */ ({
   revenant: '#ff6b6b',
   gravewarden: '#b9a8ff',
   veilweaver: '#c9d2dc',
+  hellbinder: '#ff7a3c',
 });
 const colorOf = (/** @type {any} */ u) => COLOR[u.c.path.id] || '#ffd98a';
 
@@ -277,6 +278,7 @@ const SIGN = /** @type {Record<string, string>} */ ({
   area: '🗡️',
   line: '🌫️',
   focus: '⏳',
+  bind: '⛓️',
   guard: '🛡️',
   last: '💚',
 });

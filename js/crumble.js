@@ -39,8 +39,14 @@ export function crumble(u, g) {
 export function countHit(u, g) {
   if (!rule(u)) return;
   if (cracked(u, g)) return crumble(u, g);
-  const n = (g.crumbs?.get(u) || 0) + 1;
-  (g.crumbs ||= new Map()).set(u, n);
-  // (Cracks show: the next one bursts.)
-  if (cracked(u, g)) R.fx.push({ k: 'ring', x: g.x, y: g.y, r: 16, t: 0.5, col: ASH });
+  (g.crumbs ||= new Map()).set(u, (g.crumbs?.get(u) || 0) + 1);
+}
+/** Whether a mark that stays on a monster is drawn anew in this step: twice a second. @param {number} dt */
+export const glimmer = dt => Math.floor(R.t * 2) !== Math.floor((R.t - dt) * 2);
+/** Once in every step of a battle: cracks show on those the next hit makes crumble.
+ * @param {any} u @param {number} dt */
+export function crackStep(u, dt) {
+  if (!rule(u) || !glimmer(dt)) return;
+  for (const g of R.gobs)
+    if (!g.dead && cracked(u, g)) R.fx.push({ k: 'ring', x: g.x, y: g.y, r: 16, t: 0.5, col: ASH });
 }

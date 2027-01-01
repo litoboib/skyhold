@@ -1,5 +1,5 @@
 // A Mage on a path and the monsters round them, for the tests of the Mage's paths (pathspells.test.js,
-// veilweaver.test.js). Run inside the game: stand({ at, path, lv, slots, mastery }), at: where the
+// hellbinder.test.js, veilweaver.test.js). Run inside the game: stand({ at, path, lv, slots, mastery }), at: where the
 // monsters stand, seen from the Mage. It puts there u (the Mage), foes, go(seconds), lost(f) (what each monster
 // loses while f runs, in the Mage's own attack), cast(name of a skill, spot) and near(number).
 /* global u, foes, near */

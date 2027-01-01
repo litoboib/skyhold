@@ -122,6 +122,8 @@ module.exports = {
             /place 5/.test(await text(page, '.pnote')),
         );
         await tap(page, '[data-do=close]');
+        // (The page behind is drawn anew as the panel's "close" is told, a moment after the tap.)
+        await page.waitForFunction(() => /Shroud/.test(byId('units').textContent));
         const r = await page.evaluate(() => {
           const shown = [...document.querySelectorAll('#units td')].map(x => x.textContent).join();
           startDungeon(1);
