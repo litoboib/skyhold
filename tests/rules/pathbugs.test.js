@@ -135,4 +135,50 @@ module.exports = {
           ok(r.no, 'and it says why nothing came');
         },
       ),
+
+  'the shot that goes through all in its way wakes nobody far behind its mark': () =>
+    fight(
+      {
+        path: 'storm_thief',
+        at: [
+          [100, 0],
+          [150, 0],
+          [205, 0],
+        ],
+      },
+      async run => {
+        const r = await run(() => {
+          foes[2].aggro = false;
+          const shots = [1, 2, 3].map(() => lost(() => raidStrike(u, foes[0])));
+          return [shots[2], foes[2].aggro];
+        });
+        eq(r, [[0.95, 0.95, 0], false]);
+      },
+    ),
+
+  'tapped with as many here as there, an area goes to the one they are at, else to the nearest':
+    () =>
+      fight(
+        {
+          path: 'storm_thief',
+          at: [
+            [200, 0],
+            [0, -90],
+            [-180, 0],
+          ],
+        },
+        async run => {
+          const r = await run(() => {
+            const tap = order => {
+              Object.assign(u, { scd: 0, hcd: {}, mp: 150, order });
+              return lost(() => cast('thunderclap'));
+            };
+            return [tap(null), tap({ k: 'attack', g: foes[2] })];
+          });
+          eq(r, [
+            [0, 1, 0],
+            [0, 0, 1],
+          ]);
+        },
+      ),
 };

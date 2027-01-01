@@ -170,6 +170,9 @@ export function spellTakes(u, K, force, way = aimedAt(u)) {
   }
   /** @type {any} */
   let best = null;
+  // (With as many here as there, a player means the one they are at, then the nearest.)
+  const first = (/** @type {any} */ g) => (g === told ? -1 : rdist(g, u));
+  if (force) seen.sort((a, b) => first(a) - first(b));
   for (const g of caster ? [caster] : seen) {
     const a = angle(u, g),
       hit = round(g, K.r, K.across, a);
@@ -242,7 +245,9 @@ export function alsoShot(u, g, K) {
     u.shots = (u.shots || 0) + 1;
     if (u.shots % K.pierces) return [];
     const through = takes(u, { type: 'line', wide: K.wide }, raidAggro(), g, true);
-    return (through?.hit || []).filter((/** @type {any} */ o) => o !== g).slice(0, MOST - 1);
+    return (through?.hit || [])
+      .filter((/** @type {any} */ o) => o !== g && o.aggro)
+      .slice(0, MOST - 1);
   }
   if (!(K?.most > 1)) return [];
   const way = angle(u, g);
