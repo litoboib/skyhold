@@ -21,11 +21,14 @@ with no home and stay at an inn (details to design with the owner).
 
 ## The owner's rules (do not change without asking)
 
-- **Permadeath.** Fallen champions stay dead. Never add save export/import, save slots, or
-  anything else that would let a player undo a loss.
-  (31 December 2026, the owner: there will be two modes, Normal where the fallen come back and
-  Hardcore with permanent death. Being designed with the owner, docs/proposals/MODES.md; until
-  they have decided how Normal works, build nothing of it: today's game is Hardcore.)
+- **Two modes, chosen when a town is founded (the owner, 31 December 2026 and 1 January 2027;
+  docs/proposals/MODES.md, `js/mode.js`).** **Hardcore: permadeath.** Fallen champions stay dead.
+  **Normal:** whoever falls wakes at the inn, hurt for 3 days of the world (the whole party too, and
+  the player's own hero; crystals they carried are lost, gear kept; one who fell in a won fight
+  shares in the win). A Normal town may become Hardcore, never the other way; a town without a
+  mode is Hardcore, and only Hardcore earns honours. In neither mode: save export/import, save
+  slots, or anything else that would let a player undo a loss. What Normal does differently is one
+  table (`NORMAL` in js/mode.js): change a line of it only at the owner's word.
 - **Save versions are fine** as long as an upgrade never makes the game easier. (The one gift, by the
   owner's word, 31 December 2026: tanks of a kept town without a shield were handed a basic one.)
 - **No healing in combat.** A champion is in combat until they have gone RAID.calm (8) seconds
