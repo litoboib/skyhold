@@ -101,7 +101,8 @@ func play() -> void:
 	foe.cd = 99.0
 	foe.aggro = true
 	R.noisy = true
-	await fight_on(1.5)
+	# (Whatever they struck as the fight began is long over: the next blow is the first of the three.)
+	await fight_on(3.0)
 	named = "blow" in u
 	var f := body()
 	var own: bool = f._figure.knows("shove")
