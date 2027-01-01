@@ -16,6 +16,7 @@ export const NORMAL = {
   hurt: 3, // days (of the world) in bed after a fall
   harden: true, // a Normal town may become Hardcore
   bed: true, // the hurt lie in the inn's sickroom for nothing, and need no bed of their own
+  crowd: true, // the hurt fill no bed for the portal: with its crystals it still brings someone
   tax: true, // a tax bill waits until they are up again
   fear: false, // a fall frightens the others and lowers their mood, as a death does
   credit: false, // whoever fell shares in a win as those who stood: the win counted, bonds, mood

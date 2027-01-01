@@ -254,6 +254,58 @@ Object.assign(module.exports, {
       );
     }),
 
+  'the inn full of the hurt: with enough crystals the portal still brings someone, in Normal only':
+    () =>
+      withGame({ seed: 'crowd' }, async game => {
+        // Five beds, five champions; the third of them down. What the portal does with and without crystals.
+        const look = mode =>
+          game.evaluate(mode => {
+            const hour = held => {
+                S.portal = { held };
+                const was = allC().length;
+                portalHour();
+                return [allC().length - was, portalWaits().bed];
+              },
+              price = () => portalPrice(),
+              out = { full: hour(price()) };
+            const c = S.bench[0];
+            if (mode === 'normal') c.hurtUntil = worldNow() + 3 * 864e5;
+            out.poor = hour(price() - 1);
+            const was = price();
+            out.rich = hour(was);
+            out.left = S.portal.held;
+            out.again = hour(price() * 2); // (one of them hurt: room for one more, not for two)
+            out.price = [was, price()];
+            delete c.hurtUntil;
+            out.well = hour(price());
+            S.lodge.hp = 0;
+            c.hurtUntil = mode === 'normal' ? worldNow() + 864e5 : undefined;
+            S.bench.pop();
+            out.wrecked = hour(price());
+            return out;
+          }, mode);
+        await town(game, 'normal', 2);
+        const n = await look('normal');
+        eq(n.full, [0, 'full'], 'nobody hurt: no bed, nobody comes');
+        eq(n.poor[0], 0, 'too few crystals: nobody comes');
+        eq(n.rich, [1, 'full'], 'enough crystals: someone comes');
+        eq(n.left, 0, 'and they are spent');
+        ok(n.price[1] >= n.price[0], 'the next costs no less');
+        eq(n.again, [0, 'full'], 'one hurt makes room for one');
+        eq(n.well, [0, 'full'], 'nobody more once they are well');
+        eq(n.wrecked, [0, 'wrecked'], 'a wrecked inn takes nobody in');
+      }),
+  'a Hardcore inn that is full stays full for the portal': () =>
+    withGame({ seed: 'crowd' }, async game => {
+      await town(game, 'hardcore', 2);
+      const r = await game.evaluate(() => {
+        S.portal = { held: portalPrice() * 2 };
+        portalHour();
+        return [allC().length, portalWaits().bed];
+      });
+      eq(r, [5, 'full']);
+    }),
+
   'in bed nobody can call on them; after three days they are well, and back at their work': () =>
     withGame({ seed: 'bed' }, async game => {
       await town(game, 'normal', 4);

@@ -261,11 +261,15 @@ export const lodgeCost = n => ({
   crystals: COST.inn * (n - 1),
 });
 /** Beds nobody needs: every champion in town takes one, or will when they are home from the Mist,
- * but not those who live somewhere else (the cooks in the kitchen, a home of their own). */
+ * but not those who live somewhere else (the cooks in the kitchen, a home of their own), nor who
+ * lies hurt (the owner, 1 January 2027: the portal's crystals are enough to bring a newcomer then). */
 export const freeBeds = () =>
   S.lodge
     ? INN.beds * S.lodge.lv -
-      allC().filter(c => !isHome(c) && ['', 'mist', 'sick'].includes(elsewhere(c))).length
+      allC().filter(
+        c =>
+          !isHome(c) && !(NORMAL.crowd && isHurt(c)) && ['', 'mist', 'sick'].includes(elsewhere(c)),
+      ).length
     : 0;
 export const chefCap = () =>
   (S.lodge?.chefs || []).filter(Boolean).reduce((a, n) => {

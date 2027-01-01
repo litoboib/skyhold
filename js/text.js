@@ -498,6 +498,7 @@ export const TEXT = {
   'bld.chamber.hero': '👑 Call for help',
   'bld.chamber.summon':
     'Half of all the crystals the town receives fill the portal. When it holds enough and the Budget Inn has a free bed, a champion comes through by itself and waits in your reserve. Any role can appear. Price: {each} for each champion living in town, never less than {least}.',
+  'bld.chamber.hurt': 'Champions who lie hurt take up no bed.',
   'bld.chamber.legend': 'Featured legend: Emberlyn, the Cinder Bastion (6★, very rare).',
   'bld.chamber.odds': 'Odds:',
   'bld.chamber.held': '{n} of {price} crystals',
