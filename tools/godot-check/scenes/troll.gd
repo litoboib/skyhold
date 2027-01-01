@@ -4,7 +4,8 @@
 # the slam, the sack, the charge into a wall, being dazed, his death among other goblins.
 #   xvfb-run -a -s "-screen 0 1400x1000x24" godot --path godot -s ../tools/godot-check/scenes/troll.gd --resolution 840x640
 #     --audio-driver Dummy --fixed-fps 30 --rendering-driver opengl3_es -- size=840x640 [shots=<folder>] [from=0 to 4]
-#     [scale=0.577: the 3D view with fewer dots, as on a phone] [step=60: another quality every so many pictures]
+#     [scale=0.577: the 3D view with fewer dots, as on a phone] [step=60: another quality every so many thirtieths
+#     of a second] (--fixed-fps: any rate; the fight is told by its own clock)
 extends "../ui/real/battles.gd"
 
 const Raid := preload("res://rules/battle/raidmove.gd")
@@ -100,15 +101,23 @@ func play() -> void:
 	var from_t: float = R.t
 	var home := thumb()
 	touch(home, true, 1)
-	for i in 30 * 40:
+	# Forty seconds of the fight, by the fight's own clock and not by counting pictures: the same fight at 20, 30
+	# or 60 pictures a second. (Counted in pictures, it was half as long at 60 as at 30, and he died in time by luck.)
+	var next := {steer = 0.0, tap = 1.0 / 6, look = 0.0, step = 0.0}
+	var taps := 0
+	var steps := 0
+	for i in 40 * 240:
 		await process_frame
 		var gone: float = R.t - from_t
+		if gone > 40:
+			break
 		var now: String = "death" if troll.dead else ("charge" if troll.charge else ("aim" if troll.aim else (troll.act if troll.windup else ("" if troll.daze <= 0 else ("stuck" if troll.act == "slam" else "dazed")))))
 		if now and not seen.has(now):
 			seen[now] = snappedf(gone, 0.1)
 		# (Close enough for his fists at first, then far off for the sack and the charge.)
 		var u: RefCounted = R.units[0]
-		if i % 30 == 0:
+		if gone >= next.steer:
+			next.steer += 1.0
 			var far := 170.0 if seen.has("stuck") else 25.0
 			if not seen.has("stuck") and not troll.windup:
 				u.x = troll.x + 20
@@ -116,19 +125,24 @@ func play() -> void:
 				troll.tgt = u
 			var way := Vector2(u.x - troll.x, u.y - troll.y).normalized().rotated(0.5) * far + Vector2(troll.x - u.x, troll.y - u.y)
 			slide(home + way.normalized() * 40, way.normalized() * 40, 1)
-		if i % 35 == 5:
+		if gone >= next.tap:
+			next.tap += 35.0 / 30
+			taps += 1
 			var ready: Array = g.stage.page.wheel.skills.filter(func(c: Control) -> bool: return c.o.has("id") and not c.o.off)
 			if ready:
-				var at: Vector2 = ready[i / 35 % ready.size()].get_global_rect().get_center()
+				var at: Vector2 = ready[taps % ready.size()].get_global_rect().get_center()
 				touch(at, true, 3)
 				await process_frame
 				touch(at, false, 3)
-		if asked.has("step") and i % int(asked.step) == 0:
-			Quality._set = ["medium", "low", "medium", "high"][i / int(asked.step) % 4]
+		if asked.has("step") and gone >= next.step:
+			next.step += int(asked.step) / 30.0
+			steps += 1
+			Quality._set = ["medium", "low", "medium", "high"][(steps - 1) % 4]
 			get_nodes_in_group("quality").map(func(n: Node) -> void: n.renew_quality())
 			root.scaling_3d_scale = float(asked.get("scale", "1")) * (0.67 if Quality._set == "low" else 1.0)
 			await look("quality " + Quality._set)
-		if i % 2 == 0:
+		if gone >= next.look:
+			next.look += 1.0 / 15
 			await look("%s at %.1f s" % [now if now else "between", gone])
 		# (Until he has thrown his sack, somebody stands where he can: far off, and in his sight.)
 		if seen.has("stuck") and not seen.has("sack") and not troll.windup:
