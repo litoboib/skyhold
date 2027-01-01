@@ -217,7 +217,12 @@ all five. Everybody lived, with a healer: 101, 106, 105, 98 and 105 of 108. With
 | 2 stars with a healer, careless                | 34      | 53      | 0       | **24**      | 46      |
 | 2 stars with Mage and Archer, careless         | 99      | 99      | 96      | **98**      | 99      |
 
-**Trips into the Mist** are still being measured for C and D.
+**Whole trips into the Mist** (seven days, told to go half way; 40 each of four parties: the new town's own
+three, 2 stars with a healer and Assassin, 2 stars with Mage and Archer, 1 star with a healer and Mage). Nothing
+tells the five apart: everybody came home from 157, 157, 153, 157 and 154 of 160 trips (today, A, B, C, D), and nobody at
+all from 1, 1, 1, 1 and 2. Crystals brought home stay between 1,840 and 2,160 a trip for every party, with the same
+gear (6 to 7 pieces) and goods. What changes is rest: 1 to 4% of the trip today, 2% at most without mana. For one party
+alone, luck can move the trips home by about 10 in 100.
 
 ## What it means
 
