@@ -183,6 +183,12 @@ static func settings(g: Node, what: String, with: Dictionary) -> void:
 		Prefs.put(with.key, with.value)
 		if with.key == "ts":
 			g.stage.set_text_size(Prefs.text_size())
+	elif what == "restart":
+		# (Start over: asked first, as on the start page.)
+		g.over = ""
+		if St.busy:
+			return g.draw()
+		return g.ask({title = t("ask.reset"), text = t("ask.resetWhy"), yes = t("ask.resetYes"), no = t("ask.resetNo")}, func() -> void: start_over(g))
 	elif what in ["close", "away", "trial_go", "trial_room", "trial_big"]:
 		if what == "trial_go" and Prefs.trial_go:
 			Prefs.trial_go[1].call()

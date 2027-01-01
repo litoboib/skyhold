@@ -3,7 +3,8 @@
 # falls lies hurt at the inn (their card, their page, the Sickroom and the fairy say so) and nobody is buried; the
 # Journal's Heroes page gives the way to Hardcore, with a question first, and then the black pennant shows on the start
 # page and in the Journal. A Hardcore town (and one that never chose) buries its fallen and says nothing of beds.
-#   -- size=640x360 [shots=<folder>] [only=choice,normal,hardcore]
+# Start over, in Settings, gives the town up after a question, and the new one asks its mode again.
+#   -- size=640x360 [shots=<folder>] [only=choice,normal,hardcore,again]
 extends "audit.gd"
 
 const Mode := preload("res://rules/battle/mode.gd")
@@ -17,7 +18,7 @@ var fit: GDScript = load("/home/user/skyhold/tools/godot-check/ui/demo/fit.gd")
 
 
 func play() -> void:
-	for k: String in str(asked.get("only", "choice,normal,hardcore")).split(","):
+	for k: String in str(asked.get("only", "choice,normal,hardcore,again")).split(","):
 		await anew(k != "choice")
 		await call(k)
 
@@ -34,6 +35,7 @@ func anew(town: bool) -> void:
 	for f in DirAccess.get_files_at(Device.folder):
 		DirAccess.remove_absolute(Device.folder + "/" + f)
 	await open()
+	g.fights.Road.on = false  # (a plain battle at the gate, in the packed game too)
 	if town:
 		await ready_town(3)
 
@@ -259,6 +261,55 @@ func normal() -> void:
 	var party := names(S().champs)
 	await fall("the lost battle after Hardcore")
 	ok("whoever falls now is gone: " + ", ".join(party), party.all(func(n: String) -> bool: return not n in names(g.St.all_c())) and S().get("fallen", []).size() == party.size())
+
+
+# ---------- 4. start over ----------
+
+func settings() -> void:
+	g.over = "settings"
+	g._show_over()
+	await rest(0.3)
+
+
+func again() -> void:
+	S().mode = "hardcore"
+	g.St.save()
+	var old := names(g.St.all_c())
+	await settings()
+	ok("Settings has Start over", find(T.t("set.reset")) != null and not find(T.t("set.reset")).disabled)
+	await fits("Settings with Start over")
+	await settings()
+	await press(T.t("set.reset"))
+	ok("it asks first: “%s”" % T.t("ask.reset"), g.stage.shown_over[0] == "ask" and T.t("ask.reset") in says())
+	await fits("the question before starting over")
+	await rest(0.6)
+	await press(T.t("ask.resetNo"))
+	ok("No: the town is kept", names(g.St.all_c()) == old and S().get("mode") == "hardcore")
+	await settings()
+	await press(T.t("set.reset"))
+	await rest(0.6)
+	await press(T.t("ask.resetYes"))
+	await rest(0.3)
+	ok("Yes: the town is gone, and nothing of it is left", g.St.all_c().is_empty() and not S().get("started") and not S().get("mode"))
+	if g.stage.shown[0] == "lobby":
+		ok("the start page of the new game has no pennant", not has_mark(g.stage.page))
+		await press(T.t("tab.town"), false) if find(T.t("tab.town")) else await press("Town")
+	ok("the new town asks how it should live", look() == "mode" and not g.stage.shown[1].modes.any(func(q: Dictionary) -> bool: return q.on))
+	await press(T.t("mode.normal"))
+	await press(T.t("mode.go.normal"))
+	ok("and can be Normal, where the one before was Hardcore", S().get("mode") == "normal")
+	g._notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+	await reopen()
+	ok("the old town does not come back when the game is opened again", g.St.all_c().is_empty() and S().get("mode") == "normal")
+	# (While a fight is on there is no starting over.)
+	await anew(true)
+	g.Taps.act(g, "enter")
+	await rest(0.3)
+	await settings()
+	ok("in a fight Settings has no Start over", g.stage.shown_over[0] != "settings" or find(T.t("set.reset")) == null)
+	g.over = ""
+	g.F.R = null
+	g.St.busy = false
 
 
 # ---------- 3. a Hardcore town, and one that never chose ----------

@@ -330,7 +330,7 @@ func _show_over() -> void:
 	elif PathView.on():
 		stage.show_over("paths", PathView.page())
 	elif over == "settings":
-		stage.show_over("settings", Prefs.page())
+		stage.show_over("settings", Prefs.page().merged({reset = not St.busy and not fights.on()}))
 	elif Start.tailor:
 		stage.show_over("looks", Start.looks())
 	elif over == "journal" and St.S.get("started") and not St.busy:
