@@ -78,15 +78,27 @@ static func warm() -> void:
 static func _drawn_solids() -> PackedByteArray:
 	var all := PackedByteArray()
 	all.resize(_size * _size)
-	var k := 0
-	var on := false
-	for run: String in (_solids.runs as String).split(" "):
-		var n := _base36(run)
-		if on:
-			for i in range(k, k + n):
-				all[i] = 1
-		k += n
-		on = not on
+	# (As solidGrid() in js/stonebridgeblock.js: a row at a time, runs that alternate open, solid, open...; a
+	# letter is a run's length, and one from `short` on counts with the letter after it.)
+	var letters: String = _solids.letters
+	var short: int = _solids.short
+	var rows := " ".join(PackedStringArray(_solids.lines)).split(" ")
+	for r in rows.size():
+		var row := rows[r]
+		var k := r * _size
+		var on := false
+		var i := 0
+		while i < row.length():
+			var n := letters.find(row[i])
+			if n >= short:
+				i += 1
+				n = (n - short) * letters.length() + letters.find(row[i])
+			if on:
+				for j in range(k, k + n):
+					all[j] = 1
+			k += n
+			on = not on
+			i += 1
 	var grid := PackedByteArray()
 	grid.resize(all.size())
 	for p: Array in D.PLACES.placed:
@@ -103,13 +115,6 @@ static func _drawn_solids() -> PackedByteArray:
 			var z: float = l[1] - u * s + v * c
 			_mark(all, grid, [[x - o, z - o], [x + o, z - o], [x + o, z + o], [x - o, z + o]], 2 + plot)
 	return grid
-
-
-static func _base36(text: String) -> int:
-	var n := 0
-	for ch in text.to_ascii_buffer():
-		n = n * 36 + (ch - 48 if ch < 58 else ch - 87)
-	return n
 
 
 static func _square(v: float) -> int:
