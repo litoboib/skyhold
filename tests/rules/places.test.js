@@ -1,4 +1,4 @@
-// Where Stonebridge's models stand (js/stonebridgemodels.js), written in few numbers by
+// Where Stonebridge's models stand (js/stonebridgemodels.js), written in few letters by
 // scripts/packplaces.js and read again as PLACES (js/stonebridgeplaces.js).
 const { withGame, eq, ok } = require('./lib');
 const { packPlaces } = require('../../scripts/packplaces.js');
@@ -31,19 +31,33 @@ module.exports = {
         await game.evaluate(() => JSON.parse(JSON.stringify(TOWN_MODELS.stands))),
       );
     }),
-  'a tilted model keeps all its numbers, and names out of order are refused': () => {
-    const flat = ['lamp', 0.6, 0, 0.8, 0, 2, 0, -0.8, 0, 0.6, 1, 2, 3],
-      off = ['lamp', 0.6, 0, 0.8, 0, 2, 0, -0.8001, 0, 0.6, 1, 2, 3],
-      tilted = ['lamp', 0.6, 0.1, 0.8, 0, 2, 0, -0.8, 0, 0.6, 1, 2, 3];
-    eq(packPlaces([flat, off, tilted]), {
-      lamp: [[0.6, 0.8, 2, 1, 2, 3], off.slice(1), tilted.slice(1)],
-    });
-    let said = '';
-    try {
-      packPlaces([flat, ['barrel', ...flat.slice(1)], flat]);
-    } catch (e) {
-      said = e.message;
-    }
-    ok(/not sorted/.test(said), said);
-  },
+  'places of every kind and size of number come back; what cannot be kept is refused': () =>
+    withGame({}, async game => {
+      const flat = ['lamp', 0.6, 0, 0.8, 0, 2, 0, -0.8, 0, 0.6, 1, 2, 3],
+        off = ['lamp', 0.6, 0, 0.8, 0, 2, 0, -0.8001, 0, 0.6, 1, 2, 3],
+        tilted = ['lamp', 0.6, 0.1, 0.8, 0, 2, 0, -0.8, 0, 0.6, 1, 2, 3],
+        far = ['lamp', 0, 0, -1, 0, 0.0001, 0, 1, 0, 0, -58.9999, -0.0001, 1234.5678],
+        // (where a number grows by a letter: 44 halves of a ten-thousandth, and 44 times that)
+        steps = [-0.0023, -0.0022, -0.0021, 0.0021, 0.0022, 0.0023, 0.0967, 0.0968, 0.0969].map(
+          v => ['lamp', 1, 0, 0, 0, 1, 0, 0, 0, 1, v, 0, -v],
+        ),
+        all = [flat, off, tilted, far, ...steps, tilted, flat],
+        { lamp } = packPlaces(all);
+      const back = await game.evaluate(text => JSON.parse(JSON.stringify(modelPlaces(text))), lamp);
+      eq(
+        back,
+        all.map(p => p.slice(1)),
+      );
+      eq(lamp.split('!').length, 4, 'only those not simply turned keep all 12');
+      const said = placed => {
+        try {
+          packPlaces(placed);
+        } catch (e) {
+          return e.message;
+        }
+        return '';
+      };
+      ok(/not sorted/.test(said([flat, ['barrel', ...flat.slice(1)], flat])), 'names out of order');
+      ok(/four decimals/.test(said([['lamp', 0.60001, ...flat.slice(2)]])), 'a finer number');
+    }),
 };

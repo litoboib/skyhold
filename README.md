@@ -1440,7 +1440,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   stonebridgewalk.js    Walking step by step, and slipping round small things by the stick
   stonebridgeroute.js   Finding a way from one point to another
   stonebridgesolids.js  Where in Stonebridge a champion cannot stand (made by scripts/stonebridgedata.mjs)
-  stonebridgemodels.js  Which model stands where in the Great Square district, in few numbers (made by scripts/stonebridgedata.mjs)
+  stonebridgemodels.js  Which model stands where in the Great Square district, in few letters (made by scripts/stonebridgedata.mjs)
   stonebridgeplaces.js  The same written out in full (PLACES): what everything else reads
   square3d.js       Stonebridge, the town in 3D: the Great Square, walked in the Town's street view
   square3dramp.js    The streets that slope between levels (stairs of kind 'ramp'): the ring road onto the terrace
