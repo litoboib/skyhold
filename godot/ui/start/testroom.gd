@@ -20,6 +20,7 @@ const Tactics := preload("res://rules/battle/tactics.gd")
 const Trip := preload("res://rules/battle/trip.gd")
 const GuardPath := preload("res://rules/core/guardpath.gd")
 const PathView := preload("res://ui/real/pathview.gd")
+const Link := preload("res://rules/battle/townlink.gd")
 
 const CELL := 30.0  # a square of the floor
 const WIDE := 24  # squares, with the walls
@@ -40,6 +41,7 @@ var _bar := HBoxContainer.new()
 var _stands: Node3D
 var _who := {}  # the tank in there (of the copy)
 var _choosing := false
+var _notes := []  # what writes a death down beside the real save, put aside meanwhile
 
 
 func _init(game: Node) -> void:
@@ -89,6 +91,10 @@ func enter() -> void:
 	St.set_s(_town.duplicate(true))
 	# (As while a town is being loaded: whoever asks for it to be saved is told no, and nothing is written.)
 	St._loading = true
+	# (Nor is a death written down beside the real save: the next opening would bury whoever such a note names.)
+	_notes = [Link.note_death, Link.note_hard]
+	Link.note_death = func(_c: Dictionary, _how: Dictionary, _again: bool) -> void: pass
+	Link.note_hard = func() -> void: pass
 	play.told = {}
 	_who = St.all_c()[id]
 	_begin()
@@ -246,6 +252,10 @@ func _home() -> void:
 		PathView.shut()
 	_bar.visible = false
 	St.busy = false
+	if _notes:
+		Link.note_death = _notes[0]
+		Link.note_hard = _notes[1]
+		_notes = []
 	St.set_s(_town)
 	_town = {}
 	St.finish_load()

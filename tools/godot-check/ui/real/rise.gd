@@ -175,6 +175,9 @@ func fall() -> void:
 	await rest(0.8)
 	await as_it_was("after a fall")
 	ok("and they are alive", names.all(func(n: String) -> bool: return g.St.champion(n) != null))
+	# (A death there must leave no note beside the real save: the next opening would bury whoever it names.)
+	var notes: Array = load("res://rules/town/deathnote.gd").read_notes()
+	ok("no death note was written beside the save: %s" % [notes.map(func(d: Dictionary) -> String: return d.n)], notes.is_empty())
 
 
 # Its own way out, in the middle of a fight; and put away meanwhile, nothing is written.
