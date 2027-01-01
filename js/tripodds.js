@@ -12,9 +12,18 @@ export const ODDS = {
   doomed: 0.5, // on more than this, so more likely than not: "They will likely die"
   /** @type {Record<string, number[]>} */
   fit: {
-    near: [16.038, -0.918, -1.311, -0.101, -2.307, -1.077, 0.079, -0.564, -1.497, 0.435, -0.335],
-    half: [17.378, -0.918, -1.311, -0.101, -2.307, -1.077, 0.079, -0.564, -1.497, 0.435, -0.335],
-    far: [18.154, -0.918, -1.311, -0.101, -2.307, -1.077, 0.079, -0.564, -1.497, 0.435, -0.335],
+    near: [
+      11.722, 0.507, -2.359, 0.128, -0.443, 1.233, 1.464, -0.193, -2.062, 0.153, -1.303, 0.246,
+      -0.644,
+    ],
+    half: [
+      13.451, 0.507, -2.359, 0.128, -0.443, 1.233, 1.464, -0.193, -2.062, 0.153, -1.303, 0.246,
+      -0.644,
+    ],
+    far: [
+      14.857, 0.507, -2.359, 0.128, -0.443, 1.233, 1.464, -0.193, -2.062, 0.153, -1.303, 0.246,
+      -0.644,
+    ],
   },
 };
 /** What the warning looks at. @param {Champion[]} team */
@@ -32,6 +41,7 @@ export function tripSigns(team) {
     }),
     sum = (/** @type {(u: any) => number} */ of) => us.reduce((n, u) => n + of(u), 0),
     has = (/** @type {string} */ beh) => Number(us.some(u => u.beh === beh));
+  const whole = has('tank') * has('healer') * Number(us.length > 2);
   return [
     1,
     Math.log(sum(u => u.hp)),
@@ -46,6 +56,10 @@ export function tripSigns(team) {
     Math.min(...us.map(u => u.def)),
     // How far the strongest stands above the weakest: such a party goes where the weak one dies.
     Math.log(Math.max(...us.map(u => u.hp)) / Math.min(...us.map(u => u.hp))),
+    // A whole party, a tank, a healer and a third, is worth more than each alone...
+    whole,
+    // ...and its blows count for more: what they kill soon, the healer need not mend.
+    whole * Math.log(sum(u => u.hit)),
   ];
 }
 /** How likely someone of this team dies on a trip this far out, 0 to 1. */
