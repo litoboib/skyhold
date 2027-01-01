@@ -34,25 +34,25 @@ const FAULTS = [
   ['walks', '2 most=1500', 'road', 'p.x, p.y, false, false, true)', 'p.x, p.y)'],
   [
     'walks',
-    '1 first=1 most=1900',
+    '1 first=5 most=1900',
     'road',
     'if detour and j < m.road.size()',
     'if false and j < m.road.size()',
   ],
   ['walks', '2 most=1500', 'road', 'if R.dest and steps:', 'if false:'],
-  ['walks', '1 first=7 most=2600', 'road', 'c.guard >= 0 and not', 'c.guard > 90 and not'],
+  ['walks', '1 first=6 most=2600', 'road', 'c.guard >= 0 and not', 'c.guard > 90 and not'],
   ['files', '', 'road', 'return on_road() and c.get("find") and', 'return false and'],
   // Going on and going home.
   ['walks', '2 most=1500', 'road', 'const NEAR := 68.0', 'const NEAR := 70.0'],
   ['files', '', 'road', 'u.hp = minf(u.max, old.hp)', 'u.hp = u.max'],
-  ['walks', '2 most=1500', 'road', 'u.mp = minf(u.mmax, old.mp)', 'u.mp = u.mmax'],
-  ['walks', '2 most=1500', 'road', 'u.hcd = old.hcd', 'pass'],
-  ['walks', '1 first=6 most=1700', 'road', 'u.dead or u.calm >= Tables.RAID.calm)', 'true)'],
-  ['files', '', 'road', '\t_fallen()\n\tif home or', '\tif home or'],
-  ['walks', '1 first=6 most=1700', 'road', 'if n >= 0 and road_calm()', 'if n >= 0'],
+  ['walks', '2 first=8 most=2500', 'road', 'u.mp = minf(u.mmax, old.mp)', 'u.mp = u.mmax'],
+  ['walks', '2 first=8 most=2500', 'road', 'u.hcd = old.hcd', 'pass'],
+  ['walks', '1 first=12 most=2500', 'road', 'u.dead or u.calm >= Tables.RAID.calm)', 'true)'],
+  ['files', '', 'road', '\tvar lost := _fallen()\n\tif home or', '\tvar lost := ""\n\tif home or'],
+  ['walks', '1 first=12 most=2500', 'road', 'if n >= 0 and road_calm()', 'if n >= 0'],
   ['walks', '2 most=1500', 'road', 'const EVERY := 2.0', 'const EVERY := 2.5'],
   ['files', '', 'road', 'Relationships.grief_for(c.name, 1.0)', 'pass'],
-  ['files', '', 'road', 'Burial.gear_found(c)', 'pass'],
+  ['files', '', 'road', 'Burial.gear_found_line(now)', '""'],
   // An area on trial (ROAD_TRIALS): Greywatch Rise.
   [
     'walks',
@@ -105,7 +105,7 @@ const FAULTS = [
   ['loot', '', 'road', 'if home or i == _last():\n\t\tLink', 'if true:\n\t\tLink'],
   ['loot', '', 'road', 'if home or i == _last():\n\t\tLink', 'if home:\n\t\tLink'],
   ['loot', '', 'road', '\t\tF.R.haul = previous.haul\n', ''],
-  ['files', '', 'road', 'if found.has(c.find):', 'if false:'],
+  ['files', '', 'road', 'if found.has(find_key(c)):', 'if false:'],
   // Closed and opened again.
   ['files', '', 'road', 'OS.has_feature("goblin_road")', 'true'],
   ['files', '', 'road', 'if F.R.road or F.R.roadTown:\n\t\tState.save()', 'if false:\n\t\tpass'],
@@ -116,7 +116,7 @@ const FAULTS = [
   ['files', '', 'road', 'return not s.get("placed")', 'return true'],
   ['files', '', 'road', 'map.camps[j].freed = run.freed[j]', 'pass'],
   ['files', '', 'road', 'Marshalls.base64_to_raw(run.seen)', 'PackedByteArray()'],
-  ['files', '', 'road', '\t\ton and not State.RUN.busy', '\t\tnot State.RUN.busy'],
+  ['files', '', 'road', 'return on and _party_ready()', 'return _party_ready()'],
   ['files', '', 'road', 'if not s or s.get("version"):', 'if true:'],
   ['files', '', 'road', 'R.loot.append(what)', 'pass'],
   [
@@ -133,7 +133,11 @@ async function one([check, how, file, was, is], i) {
     at = path.join(rules, 'battle', file + '.gd');
   fs.cpSync(path.join(ROOT, 'godot/rules'), rules, { recursive: true });
   const text = fs.readFileSync(at, 'utf8');
-  if (!text.includes(was)) throw new Error(`${file}.gd has no "${was}" any more`);
+  // (Said and counted as missed, so that one run names every mistake the rules have outgrown.)
+  if (!text.includes(was)) {
+    console.log(`STALE   ${file}.gd has no "${was.trim().replace(/\s+/g, ' ')}" any more`);
+    return false;
+  }
   fs.writeFileSync(
     at,
     text.replace(was, () => is),
