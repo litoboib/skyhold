@@ -21,8 +21,6 @@ func ready_town(n: int, lv := 4.0) -> void:
 		c.lv = lv
 	for k: String in ["wood", "stone", "crystals", "food", "herbs", "ore"]:
 		S().res[k] = 400.0
-	# (These battles begin at the portal. Where the road is open, as in a trial, the goblin town is walked to.)
-	load("res://rules/battle/road.gd").on = false
 	g.Ui.view = "game"
 	g.Ui.tab = "town"
 	g.draw()
@@ -45,6 +43,8 @@ func names(list: Array) -> Array:
 
 
 func play() -> void:
+	# (These battles begin at the portal. Where the road is open, as in a trial, the goblin town is walked to.)
+	load("res://rules/battle/road.gd").on = false
 	await ready_town(3)
 	var only: PackedStringArray = str(asked.get("only", "refuse,pushes,defend,cut,lose,waits,alike,mist")).split(",")
 	for k: String in only:
