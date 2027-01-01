@@ -59,11 +59,14 @@ func play() -> void:
 	var dir := deg_to_rad(float(asked.get("dir", "0")))
 	var view: BattleView = g.fights.view
 	var foes: Array = R.gobs.filter(func(o: RefCounted) -> bool: return not o.dead and not o.boss).slice(0, 5)
+	# Five in the arc before the tank, where the tank stands now.
+	var around := func() -> void:
+		for i in foes.size():
+			foes[i].x = u.x + cos(dir + (i - 2) * 0.65) * (46 + 8 * (i % 2))
+			foes[i].y = u.y + sin(dir + (i - 2) * 0.65) * (46 + 8 * (i % 2))
+	around.call()
 	for i in foes.size():
 		var o: RefCounted = foes[i]
-		var at := dir + (i - 2) * 0.65
-		o.x = u.x + cos(at) * (46 + 8 * (i % 2))
-		o.y = u.y + sin(at) * (46 + 8 * (i % 2))
 		o.hp = 1e6 if i != 1 else 1.0
 		o.max = 1e6
 		o.snared = 99.0
@@ -79,8 +82,10 @@ func play() -> void:
 	if asked.has("still"):
 		await without(R, u, dir, foes[2])
 		return
+	# (Again, as the blow starts: in the pictures since, the tank may have walked a step after a goblin, and two of
+	# the five then stood outside the arc. That, and not a busy machine, made this check fail now and then.)
+	around.call()
 	u.ccd = 0.0
-	var began: float = R.t
 	ok("it swings", Skills.raid_sweep(u, dir))
 	var stood := 0
 	var whole := []
@@ -90,7 +95,8 @@ func play() -> void:
 	var lit := []
 	var last: float = R.t
 	var o0: Dictionary = g.fights.mirror.of(foes[2])
-	for i in 34:
+	# (34 pictures at 60 a second; as long a time at any other rate.)
+	for i in ceili(34.0 / 60 / root.get_process_delta_time()):
 		await process_frame
 		var im := await drawn()
 		if asked.shots:
@@ -114,11 +120,18 @@ func play() -> void:
 		if view.fx.flash(o0) > 0.5:
 			lit.append(i)
 	print("struck: white %s, black %s, stood still %d pictures, lit in %s" % [whites, blacks, stood, lit])
-	ok("whoever is struck is white in one picture and black in the next", whites.size() == 1 and blacks.size() == 1 and blacks[0] == whites[0] + 1)
+	# (Each for a sixtieth of a second: one picture, or two on a screen that draws 90 or 120 a second.)
+	var each := ceili(1.0 / 60 / root.get_process_delta_time() - 0.01)
+	var runs := func(a: Array) -> bool: return a.size() == each and a[-1] - a[0] == each - 1
+	ok("whoever is struck is white for a sixtieth of a second and black for the next (%d pictures each)" % each, runs.call(whites) and runs.call(blacks) and blacks[0] == whites[-1] + 1)
 	ok("and nobody else ever is (%s)" % [others], others.is_empty())
 	ok("the screen as a whole does not flash (%s)" % [whole], whole.is_empty())
-	ok("the fight stands still for four pictures, the first of them the one it lands in", stood == 3)
-	ok("they light up as it lands, not before", not lit.is_empty() and lit[0] == whites[0])
+	# (A twentieth of a second: four pictures at 60 a second, the first of them the one it lands in. At another
+	# rate, the pictures it takes for that time to pass: two more at 30 a second, three at 45.)
+	var dt := root.get_process_delta_time()
+	var more := ceili(0.05 / dt - 0.01)
+	ok("the fight stands still for a twentieth of a second from the picture it lands in (%d more pictures of %.0f ms, for %d)" % [stood, dt * 1000, more], stood == more)
+	ok("they light up as it lands, not before", not lit.is_empty() and not whites.is_empty() and lit[0] == whites[0])
 	ok("all is as it was afterwards", view.camera.cull_mask == Paint.MAIN and not view.fx.still and view.sweep._now.is_empty())
 	# With nobody there: the slash alone.
 	for o: RefCounted in foes:

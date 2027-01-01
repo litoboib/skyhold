@@ -34,13 +34,24 @@ static func _spike(x: Pen, p: Vector2, a: float, long: float, wide: float) -> vo
 	x.to(p.x - s * wide, p.y + c * wide)
 
 
-## A blade's crescent (left: 1 as it starts, 0 at its end), thick in the middle and sharp at both ends.
-static func slash(x: Pen, p: Vector2, a: float, left: float, size := 1.0) -> void:
+## A blade's crescent (left: 1 as it starts, 0 at its end), thick in the middle and sharp at both ends. cut: one of a
+## tank's three swings: from their right, back from their left, the flat of the shield, which goes straight on, or the
+## heavy one from over the head, the largest.
+static func slash(x: Pen, p: Vector2, a: float, left: float, size := 1.0, cut := "") -> void:
 	var q := 1 - Fray.unit(left) if Fray.moves else 0.5
 	x.save()
 	x.shift(p.x, p.y)
 	x.stretch(size, size * 0.7)
-	x.turn(a - 0.5 + q * 0.9)
+	if cut == "over":
+		x.turn(a)
+		x.shift(-16 + q * 20, 0)
+		x.stretch(1.5, 1.15)
+	elif cut == "shield":
+		x.turn(a)
+		x.shift(-8 + q * 14, 0)
+		x.stretch(0.7, 1.3)
+	else:
+		x.turn(a + 0.6 - q * 1.2 if cut == "right" else a - 0.5 + q * 0.9)
 	x.alpha = 1 - q * 0.8
 	x.ink = Pen.hue("#f3ead8")
 	x.begin()
