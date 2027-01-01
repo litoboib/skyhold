@@ -308,10 +308,10 @@ export function raidStrike(u, g, swung = false) {
     pierce =
       B.Pierce > 0 || u.c.cls === 'Mage' || u.c.cls === 'Necromancer' || (u.rw && u.rw.pierce);
   // (A swing at the air that met somebody is counted already.)
-  const turn = swung ? swingOf(u) : nextSwing(u);
+  const cut = swung ? swingOf(u) : nextSwing(u);
   const hit = s => Math.max(1, u.atk * s * cm * rm * RAID.heroDmg - (pierce ? 0 : g.def));
   u.ambush = 0;
-  if (!swung) emit('fx', 'lunge', u, g, turn?.k);
+  if (!swung) emit('fx', 'lunge', u, g, cut);
   if (u.rw) {
     for (let i = 0; i < u.rw.shots; i++)
       if (raidShotLands(u, g)) raidHurtGob(g, hit(u.rw.hit), u, crit ? 'crit' : '');
@@ -327,8 +327,8 @@ export function raidStrike(u, g, swung = false) {
       });
     R.fx.push({ k: 'bolt', x: u.x, y: u.y, x2: g.x, y2: g.y, t: 0.22, col: RCOL[u.c.role] });
   } else {
-    raidHurtGob(g, hit(blowPow(u) * (turn?.pow ?? 1)), u, crit ? 'crit' : '');
+    raidHurtGob(g, hit(blowPow(u)), u, crit ? 'crit' : '');
     blowLanded(u, g);
-    R.fx.push({ k: 'slash', x: g.x, y: g.y, a: u.face, t: 0.2, cut: turn?.k });
+    R.fx.push({ k: 'slash', x: g.x, y: g.y, a: u.face, t: 0.2, cut });
   }
 }

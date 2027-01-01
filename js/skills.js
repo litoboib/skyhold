@@ -317,16 +317,18 @@ Object.assign(DPS_SKILLS, {
 Object.assign(DPS_SKILLS, CLASS_SKILLS);
 // How many damage skills a damage dealer knows, by star tier (index = stars).
 export const DPS_LEARN = [0, 1, 2, 2, 3, 3, 4];
-// The plain attack of a tank (the Guardian): three swings, one after another (the owner, 1 January 2027).
-// k: which one (how it looks: js/swingpose.js). pow: times the damage of a plain blow: all 1, so the
-// three together do what three blows always did. pause: after so many seconds without a swing the
-// next one is the first again. step: how far a swing carries a tank whom the player is walking, in level
-// units (20 to a metre), and in how many seconds. (Whose swing it is and the step: js/tankswings.js.)
+// The plain attack of a tank (the Guardian): a combo of three swings (the owner, 1 January 2027). Each is
+// a plain blow in all but looks: the same damage for good, by the owner's word, and the shield's has none
+// of Shield Bash's effects. k: which one (how it looks: js/swingpose.js); bare: what it is without a
+// shield. pause: after so many seconds without a swing the next one is the first again. step: how far a
+// swing carries a tank whom the player is walking, in level units (20 to a metre), and in how many
+// seconds. (Whose swing it is and the step: js/tankswings.js.)
+/** @type {{ swings: { k: string, bare?: string }[], pause: number, step: { far: number, time: number } }} */
 export const TANK_SWINGS = {
   swings: [
-    { k: 'right', pow: 1 }, // a cut from the right
-    { k: 'left', pow: 1 }, // back from the left
-    { k: 'over', pow: 1 }, // from over the head
+    { k: 'right' }, // a cut from the right
+    { k: 'shield', bare: 'left' }, // a punch with the shield, or a cut back from the left
+    { k: 'over' }, // from over the head: the finish
   ],
   pause: 2.5,
   step: { far: 10, time: 0.2 },

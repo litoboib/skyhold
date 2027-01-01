@@ -25,7 +25,7 @@ const field = () => {
 };
 
 module.exports = {
-  'stick and button held: right, left and over the head, each with a step the way of the stick':
+  'stick and button held: a cut, the shield and one from over the head, each with a step the way of the stick':
     async () => {
       for (const [width, height] of [
         [640, 360],
@@ -78,12 +78,12 @@ module.exports = {
           }));
           eq(
             cuts.map(c => c[0]),
-            ['right', 'left', 'over', 'right'],
+            ['right', 'shield', 'over', 'right'],
             size + ': one after another',
           );
           eq(
             seen.map(s => s.cut),
-            ['right', 'left', 'over', 'right'],
+            ['right', 'shield', 'over', 'right'],
             size + ': and so on the figure',
           );
           // (The first look may come a little into the step.)
@@ -94,50 +94,76 @@ module.exports = {
         });
     },
 
-  'the three are three different moves: the sword hand goes left, goes right, comes down': () =>
-    withPage({ seed: 'cuts', viewport: { width: 844, height: 390 }, touch: true }, async page => {
-      await newGame(page, 4);
-      await page.evaluate(field);
-      await page.waitForFunction(() => D3 && D3.R === R && D3.figs.get(T));
-      const r = await page.evaluate(() => {
-        cancelAnimationFrame(R.raf);
-        const f = D3.figs.get(T),
-          out = {};
-        let hand = null;
-        f.g.traverse(o => (hand ||= /hand_r$|RightHand$/i.test(o.name) ? o : null));
-        if (!hand) throw new Error('no right hand');
-        // Towards the viewer: their left is the right of the picture.
-        for (const { k } of TANK_SWINGS.swings) {
-          for (let i = 0; i < 30; i++) {
+  'three moves in one: a cut, the shield out in front, the sword down; each goes on from the last':
+    () =>
+      withPage({ seed: 'cuts', viewport: { width: 844, height: 390 }, touch: true }, async page => {
+        await newGame(page, 4);
+        await page.evaluate(field);
+        await page.waitForFunction(() => D3 && D3.R === R && D3.figs.get(T));
+        const r = await page.evaluate(() => {
+          cancelAnimationFrame(R.raf);
+          R.speed = 0;
+          const f = D3.figs.get(T),
+            bone = re => {
+              let b = null;
+              f.g.traverse(o => (b ||= re.test(o.name) ? o : null));
+              if (!b) throw new Error('no bone ' + re);
+              return b;
+            },
+            hands = [bone(/hand_r$|RightHand$/i), bone(/hand_l$|LeftHand$/i)],
+            // One swing after another at their usual pace, as [left, high, ahead] of each hand.
+            play = cuts => {
+              for (let i = 0; i < 40; i++) {
+                R.t += 0.05;
+                d3Pose(T, f, 0.05, 0.05);
+              }
+              const out = {};
+              for (const k of cuts) {
+                // (They face the blow already, towards the viewer: their left is the picture's right.)
+                if (k === cuts[0]) f.yaw = f.o.rotation.y = 0;
+                fxLunge(T, { x: T.x, y: T.y + 30 }, k);
+                out[k] = [];
+                for (let i = 0; i < 22; i++) {
+                  d3Pose(T, f, 0.05, 0.05);
+                  f.g.updateMatrixWorld(true);
+                  const [r, l] = hands.map(h => {
+                    const p = h.getWorldPosition(new THREE.Vector3()).sub(f.g.position);
+                    return [p.x, p.y, p.z].map(n => +n.toFixed(3));
+                  });
+                  out[k].push({ r, l, turn: f.g.rotation.y, lean: f.g.rotation.x });
+                  R.t += 0.05;
+                }
+              }
+              return out;
+            },
+            combo = play(['right', 'shield', 'over']),
+            bare = play(['right', 'left', 'over']);
+          // Left alone they stand as ever, every bone back with the clip.
+          for (let i = 0; i < 60; i++) {
             R.t += 0.05;
             d3Pose(T, f, 0.05, 0.05);
           }
-          // (They face the blow already, and do not turn to it meanwhile.)
-          f.yaw = f.o.rotation.y = 0;
-          fxLunge(T, { x: T.x, y: T.y + 30 }, k);
-          const way = [];
-          for (let i = 0; i < 12; i++) {
-            d3Pose(T, f, 0.05, 0.05);
-            f.g.updateMatrixWorld(true);
-            const p = hand.getWorldPosition(new THREE.Vector3());
-            way.push([p.x - f.g.position.x, p.y, f.g.rotation.x]);
-            R.t += 0.05;
-          }
-          out[k] = way;
-        }
-        return out;
-      });
-      const side = (k, from, to) => r[k].slice(from, to).map(p => p[0]),
-        rightCut = Math.max(...side('right', 2, 5)) - Math.min(...side('right', 0, 3)),
-        leftCut = Math.min(...side('left', 2, 5)) - Math.max(...side('left', 0, 3));
-      ok(rightCut > 0.3, 'from their right: ' + r.right.slice(0, 6));
-      ok(leftCut < -0.3, 'from their left: ' + r.left.slice(0, 6));
-      ok(side('left', 0, 12).indexOf(Math.max(...side('left', 0, 12))) < 3, 'it starts there');
-      const over = r.over.map(p => p[1]),
-        lean = r.over.map(p => p[2]);
-      ok(Math.max(...over.slice(0, 3)) - over[4] > 0.12, 'down from over the head: ' + over);
-      ok(Math.min(...lean) < -0.1 && Math.max(...lean) > 0.3, 'back, then the whole body: ' + lean);
-      for (const k of ['right', 'left'])
-        ok(Math.max(...r[k].map(p => p[2])) < 0.2, k + ': the third is the heavy one');
-    }),
+          return { combo, bare, rest: [f.cur, f.body, f.armWas, f.g.rotation.y, f.g.rotation.x] };
+        });
+        const { right, shield, over } = r.combo,
+          max = l => Math.max(...l),
+          say = l => JSON.stringify(l.slice(0, 7));
+        ok(right[4].turn - right[0].turn > 0.6, 'the cut: the body turns into it ' + say(right));
+        ok(shield[4].l[2] > 0.3, 'the shield out in front: ' + say(shield));
+        ok(shield[4].l[2] - shield[0].l[2] > 0.3, 'from behind: ' + say(shield));
+        ok(shield[4].l[2] > shield[4].r[2] + 0.2, 'the sword drawn back: ' + say(shield));
+        ok(max(over.slice(0, 4).map(p => p.r[1])) - over[5].r[1] > 0.12, 'down: ' + say(over));
+        ok(max(over.map(p => p.lean)) > max(right.map(p => p.lean)) + 0.15, 'the finish: ' + say(over)); // prettier-ignore
+        // Each starts as the one before it was left.
+        for (const [a, b] of [
+          [right, shield],
+          [shield, over],
+        ])
+          ok(
+            Math.abs(b[0].turn - a[21].turn) < 0.15,
+            'on from there: ' + a[21].turn + ', ' + b[0].turn,
+          );
+        ok(r.bare.left[4].turn - r.bare.left[0].turn < -0.6, 'no shield: back from the left');
+        eq(r.rest, ['idle', null, null, 0, 0], 'and then they stand');
+      }),
 };

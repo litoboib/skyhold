@@ -189,7 +189,7 @@ function swing(/** @type {any} */ u, /** @type {number} */ a) {
   u.cd = paceOf(u);
   if (g) return raidStrike(u, g);
   R.swing = { who: u.name, a, end: R.t + SWING.time };
-  const cut = nextSwing(u)?.k;
+  const cut = nextSwing(u);
   emit('fx', 'lunge', u, at, cut);
   emit('sound', 'swing');
   R.fx.push({ k: 'slash', x: at.x, y: at.y, a, t: SWING.time, air: true, cut });

@@ -10,19 +10,24 @@ import { TANK_SWINGS } from './skills.js';
 import { R, rdist } from './raid.js';
 import { wider } from './raidfight.js';
 import { raidMoveTo } from './raidmove.js';
+import { hasShield } from './raidcasts.js';
 import { dashFree } from './dash.js';
 import { delveShown } from './delve.js';
 
 const TOUCH = 18, // bodies are kept this far apart (js/raidfight.js)
   CLEAR = 4; // how far before a wall they stop
 
-/** The swing champion u is making, or made last: a line of the table. Null for anyone but a tank.
- * @param {any} u */
-export const swingOf = u => (u?.beh === 'tank' && u.blow ? TANK_SWINGS.swings[u.blow.i] : null);
-/** Champion u strikes a plain blow, at a monster or at the air: a tank's next swing (or null).
+/** Which swing champion u is making, or made last: 'right', 'shield' ('left' without one) or 'over'.
+ * Undefined for anyone but a tank. @param {any} u @returns {string | undefined} */
+export function swingOf(u) {
+  if (u?.beh !== 'tank' || !u.blow) return undefined;
+  const s = TANK_SWINGS.swings[u.blow.i];
+  return s.bare && !hasShield(u) ? s.bare : s.k;
+}
+/** Champion u strikes a plain blow, at a monster or at the air: a tank's next swing.
  * @param {any} u */
 export function nextSwing(u) {
-  if (u.beh !== 'tank') return null;
+  if (u.beh !== 'tank') return undefined;
   const b = u.blow,
     on = b && R.t - b.at < TANK_SWINGS.pause;
   u.blow = { i: on ? (b.i + 1) % TANK_SWINGS.swings.length : 0, at: R.t };

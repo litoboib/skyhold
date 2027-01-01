@@ -619,10 +619,11 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
   fifth circle shows only for a skill (`RAID.wheel` in `js/dungeons.js`: 4 goes back to a row beside
   the wheel); past it come any other skills and bag items. No skill is under 48 pixels (`--rw` in
   `css/battle.css`).
-  - **A tank's three swings** (`TANK_SWINGS` in `js/skills.js`, `js/tankswings.js`): the plain attack is a
-    cut from the right, one back from the left and one from over the head, then the first again; 2.5
-    seconds without one and it starts over. All three do a plain blow's damage (`pow` is there to change
-    that). On the move each carries them half a metre the way they walk, never into a wall or a monster.
+  - **A tank's combo** (`TANK_SWINGS` in `js/skills.js`, `js/tankswings.js`): the plain attack is a cut
+    from the right, a punch with the shield and a finish from over the head, then the first again; 2.5
+    seconds without one and it starts over. Without a shield the second is a cut back from the left. Each
+    is a plain blow in all but looks (the owner: the same damage for all three). On the move each
+    carries them half a metre the way they walk, never into a wall or a monster.
   - **A Guardian's paths** (from level 15, `PATH_LV` in `js/pathtables.js`): Vanguard, Revenant or
     Gravewarden, chosen on their Skills page (`js/pathview.js`). A path gives nine skills: the attack,
     its taunt, three places to fill as one likes, and Second Wind or, later, the ultimate; a passive;

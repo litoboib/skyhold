@@ -4,10 +4,10 @@
 const { eq, ok } = require('./lib'),
   onField = require('./swingstage')('tankswings');
 
-const CUTS = ['right', 'left', 'over'];
+const CUTS = ['right', 'shield', 'over'];
 
 module.exports = {
-  'right, left, over the head, and again; after a pause from the first; at the air as at a monster':
+  'a cut, the shield, one from over the head, and again; after a pause from the first; at the air as at a monster':
     onField(async game => {
       const r = await game.evaluate(() => {
         const seen = [];
@@ -33,11 +33,11 @@ module.exports = {
         put(G[0], 322, 900);
         const was = G[0].hp;
         raidStep(0.05);
-        return [air, rested, met, marks, take(), G[0].hp < was, swingOf(T).k];
+        return [air, rested, met, marks, take(), G[0].hp < was, swingOf(T)];
       });
-      eq(r[0], [...CUTS, 'right', 'left'], 'held, at the air');
+      eq(r[0], [...CUTS, 'right', 'shield'], 'held, at the air');
       eq(r[1], ['right'], 'after a pause');
-      eq([r[2], r[3]], [['left'], ['left']], 'on a monster, and its mark');
+      eq([r[2], r[3]], [['shield'], ['shield']], 'on a monster, and its mark');
       eq([r[4], r[5], r[6]], [['over'], true, 'over'], 'one that walks into the blade');
     }),
 
@@ -62,13 +62,13 @@ module.exports = {
     eq(r.slice(1), [false, 0], 'no step, and no pattern kept for the others');
   }),
 
-  'the three together do what three blows did, as fast, with the same attention; one line changes that':
+  'the three together do what three blows did, as fast, with the same attention, and the shield’s does no more':
     onField(async game => {
       const r = await game.evaluate(() => {
         const KEEP = TANK_SWINGS.swings,
           go = swings => {
             TANK_SWINGS.swings = swings;
-            // (The same dice each time: no luck in it.)
+            // (No lucky blows: no luck in it.)
             const crit = RAID.crit.chance;
             RAID.crit.chance = -1;
             delete T.blow;
@@ -78,7 +78,10 @@ module.exports = {
             raidFire(true);
             for (let i = 0, hp = 1e6; hits.length < 6 && i < 400; i++) {
               raidStep(0.05);
-              if (G[0].hp < hp) hits.push([i, +(hp - G[0].hp).toFixed(6)]);
+              if (G[0].hp < hp) {
+                const g = G[0];
+                hits.push([i, +(hp - g.hp).toFixed(6), g.x, g.y, g.stun || 0, g.slow || 0]);
+              }
               hp = G[0].hp;
             }
             raidFire(false);
@@ -86,19 +89,28 @@ module.exports = {
             run(0.5);
             return [hits, +G[0].threat.get(T).toFixed(3)];
           };
-        const plain = go([{ k: 'right', pow: 1 }]),
-          three = go(KEEP),
-          harder = go(KEEP.map((s, i) => (i === 2 ? { ...s, pow: 1.5 } : s)));
+        const r = [go([{ k: 'right' }]), go(KEEP)];
         TANK_SWINGS.swings = KEEP;
-        return [plain, three, harder[0].map(h => h[1]), KEEP.map(s => s.pow)];
+        return r;
       });
       eq(r[0][0].length, 6, 'six blows');
-      eq(r[1], r[0], 'each blow as hard, at the same moment, and as much attention');
-      const one = r[0][0][0][1];
-      ok(r[2][2] > one * 1.4 && r[2][5] === r[2][2], 'the third harder: ' + r[2]);
-      eq([0, 1, 3, 4].map(i => r[2][i]), [one, one, one, one], 'and only the third'); // prettier-ignore
-      eq(r[3], [1, 1, 1], 'today all are as hard (the owner decides)');
+      eq(r[1], r[0], 'as hard, at the same moments, as much attention; nobody pushed or stunned');
+      eq(new Set(r[1][0].map(h => h[1])).size, 1, 'and each like the others');
     }),
+
+  'without a shield the second is a cut back from the left': onField(async game => {
+    const r = await game.evaluate(() => {
+      const seen = [];
+      on('fx', (k, u, at, cut) => k === 'lunge' && u === T && seen.push(cut));
+      const had = hasShield(T);
+      delete T.c.eq.off;
+      raidFire(true);
+      run(1.1 * 3 + 0.1);
+      raidFire(false);
+      return [had, seen];
+    });
+    eq(r, [true, ['right', 'left', 'over', 'right']]);
+  }),
 
   'on the move a swing takes them a short step that way, looking where they strike; standing, none':
     onField(async game => {
