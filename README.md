@@ -321,8 +321,8 @@ dress it with none (`plain`) or all (`full`) of the other healing: Second Wind, 
 renewal and five potions. `npm run balance -- 100 kit=full 1:1:Mage+Archer:person` puts an Archer in the
 healer's place; `npm run trips -- 12 --kit=full tank+Mage+Archer:1` sends the same three into the Mist.
 
-`npm run odds` plays 360 trips of all sorts of parties and fits the guild's warning to whether anyone
-died (over an hour on four processors). All its numbers are one small table, `ODDS` in
+`npm run odds` plays 1,080 trips of all sorts of parties and fits the guild's warning to whether anyone
+died (several hours on four processors). All its numbers are one small table, `ODDS` in
 `js/tripodds.js`, which it fills in by itself. Do it again after a change to fights, monsters or trips.
 
 `npm run potions` measures what potions are worth: parties of three with and without a healer, each with

@@ -120,8 +120,11 @@ armour rule and 15% harder"**, the last row below.
   The strength of deeper levels' monsters (`DUNGEON.monAtk`) is unchanged.
 
 Healers' and potions' numbers are untouched. A party that leads itself judges a fight by the same rule.
-The guild's warning before a trip is still fitted to the softer goblins: it is being measured again
-(`npm run odds`).
+The guild's warning before a trip was fitted again on 900 new trips (`npm run odds`), and now also looks
+at whether the party is whole: a tank, a healer and a third. On 180 other trips somebody died on 6 of the
+95 it called safe; the old warning called 114 safe, and somebody died on 12. Three 1-star champions sent
+far are now told they will likely die (somebody did on 35 of 40 trips); three of 3 stars, safe (0 of 40).
+A 4-star leader with two 1-star companions and no healer is told the same as the first (35 of 40).
 
 **Parties nobody steers feel it most** (`npm run balance`, 180 battles each, luck up to 7 points): they
 win the goblin town 48, 54 and 68 times of 100 at 1, 2 and 3 stars, where they won 70, 86 and 90.
