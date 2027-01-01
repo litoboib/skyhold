@@ -159,7 +159,15 @@ Answered by your taps in the main session on 31 December 2026 (about 19:25 UTC).
 | 7   | Hunger in the Mist in Normal             | **Home hurt, empty-handed**                                     |
 | 8   | The promotion rite in Normal             | **Hurt instead of dead;** the promotion fails                   |
 | 9   | Your own hero in Normal                  | **Wakes hurt like anyone**                                      |
+| 10  | Newcomers while the hurt fill the inn    | **“With sufficient magic crystals.”** (see below)               |
 
 **Still open, question 3: may a Normal town become Hardcore later?**
 Yes, one way, after a warning (my pick) · No, the mode is fixed for good.
 Until you answer, building goes with my pick, made so that it can be switched off in one place.
+
+**Question 10, asked while the rules were being built** (1 January 2027, 01:37 UTC): “In Normal, may
+the portal bring newcomers while hurt champions fill the inn?” You answered: **“With sufficient magic
+crystals.”** As built: in Normal a hurt champion takes up no bed as far as the portal counts, so
+newcomers can still come, and Hardcore is unchanged. The price is the usual one. That reading of
+“sufficient” is the building helper's, not your own words: say so if you meant a higher price while
+the inn is full of the hurt.
