@@ -14,7 +14,7 @@ import { ROADS } from './roadtable.js';
 import { pick, rand, save } from './core.js';
 import { gradeName, newItem } from './inventory.js';
 import { relAdd, relV, remember } from './relationships.js';
-import { accOf, elMul, famOf, hitChance, kindOf } from './combat.js';
+import { accOf, elMul, famOf, hitChance, kindOf, pastArmor } from './combat.js';
 import { R, RCOL, rdist } from './raid.js';
 import { leechHit } from './selfheal.js';
 import { gritted, openWound, raiseByChance } from './classskills.js';
@@ -191,19 +191,16 @@ export function raidHurtUnit(u, d, from, kind) {
   u.calm = 0; // in combat (see raidStep)
   const blow = kind !== 'ail' && kind !== 'debt';
   if (kind === 'ail') d = Math.max(1, Math.round(d));
-  else if (blow)
-    d = Math.max(
-      1,
-      Math.round(
-        d *
-          (u.wall > 0 ? RAID.wallTakes : 1) *
-          gritted(u) *
-          pathTakes(u, from) *
-          (R.buff.Ward > 0 ? SUPPORT.Ward : 1) *
-          (u.c && u.c.legend === 'emberlyn' && !u.clone ? 0.75 : 1) -
-          u.def,
-      ),
-    );
+  else if (blow) {
+    d *=
+      (u.wall > 0 ? RAID.wallTakes : 1) *
+      gritted(u) *
+      pathTakes(u, from) *
+      (R.buff.Ward > 0 ? SUPPORT.Ward : 1) *
+      (u.c && u.c.legend === 'emberlyn' && !u.clone ? 0.75 : 1);
+    // (The opening street counts its blows by armor alone.)
+    d = Math.round(pastArmor(d, u.def, R.street ? 0 : undefined));
+  }
   // (Nobody needs to while the champion refuses to die: Refuse Death, js/pathfight.js.)
   // A close friend may throw themselves in front of a killing blow, once per battle.
   const soaks = (u.sh || 0) + (u.bub || 0) + (u.bar || 0);
