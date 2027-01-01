@@ -38,7 +38,7 @@ const STICK = `let stickDir = null, stickGone, nextPicture = null;
   ${keys.slice(from, to).replace(/^export /gm, '')}`;
 /** Inside the game. */
 const ask = `({ seeds, look, kind, most }) => {
-  if (Math.sin(1) !== Math.floor(Math.sin(1) * 1e10 + 0.5) / 1e10) (${cutMath})();
+  (${cutMath})();
   Date.now = () => 1.7e12;
   TRIP.save.calm = TRIP.save.fight = 1e9; // (nothing here is ever loaded again)
   ${STICK}

@@ -19,7 +19,7 @@ const keys = fs.readFileSync(path.join(ROOT, 'js/keys.js'), 'utf8'),
   to = keys.indexOf('// The stick moved (d: a direction');
 if (from < 0 || to < from) throw new Error('js/keys.js has changed: where is its march?');
 const ask = `({ seeds, most, look }) => {
-  if (Math.sin(1) !== Math.floor(Math.sin(1) * 1e10 + 0.5) / 1e10) (${cutMath})();
+  (${cutMath})();
   Date.now = () => 1.7e12;
   let stickDir = null, stickGone, nextPicture = null;
   const steerDir = () => stickDir, keyScene = () => (R ? 'raid' : ''),

@@ -46,7 +46,7 @@ const FAULTS = [
     'if R.debuff.get("Wither", 0.0) > 0.2',
   ],
   ['town', 16, 'raidskills', 'shove(g, u, W.push)', 'shove(g, u, W.push * 1.1)'],
-  ['town', 8, 'freeshot', 'const SHOT_WIDE := 14.0', 'const SHOT_WIDE := 15.0'],
+  ['town', 24, 'freeshot', 'const SHOT_WIDE := 14.0', 'const SHOT_WIDE := 15.0'],
   ['defense', 40, 'defenses', '(0.5 if g.get("pat") else 1.0)', '(0.6 if g.get("pat") else 1.0)'],
   ['defense', 40, 'burial', 'if bond.v >= 30:', 'if bond.v > 40:'],
   ['street', 20, 'openingstreet', 'cap.warned = false', 'pass'],

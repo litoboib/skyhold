@@ -114,7 +114,7 @@ const deeds = seed => {
   return JSON.parse(JSON.stringify({ seed, before, out }));
 };
 const ask = `({ seeds }) => {
-  if (Math.sin(1) !== Math.floor(Math.sin(1) * 1e10 + 0.5) / 1e10) (${cutMath})();
+  (${cutMath})();
   Date.now = () => 1.7e12;
   return seeds.map(${deeds});
 }`;
@@ -166,7 +166,7 @@ run(async () => {
     'on the first trip a crystal for each monster',
     wrong(gd, o => {
       const x = o.find(q => q.what === 'cleared');
-      return x.haul === x.killed && x.killed === 13;
+      return x.haul === x.killed && x.killed === 19; // (with the side paths' bands)
     }),
   );
   say(
@@ -224,7 +224,7 @@ run(async () => {
     'each find pays once in a town: ' + gd.map(o => o.at(-2).found.length).join(' '),
     wrong(gd, o => {
       const f = o.at(-2).found;
-      return new Set(f).size === f.length && f.length === 7;
+      return new Set(f).size === f.length && f.length === 8; // (the side paths brought one more)
     }),
   );
   for (const chance of [1, 0.5, 0.25, 0.125]) {
