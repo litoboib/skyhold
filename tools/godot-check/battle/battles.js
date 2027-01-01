@@ -136,6 +136,12 @@ const NAME = {
     `(${sum(a => +(a.end.over && (KIND === 'defense' ? !a.end.breached : a.end.won)))} won, ${sum(a => +(a.end.over && !(KIND === 'defense' ? !a.end.breached : a.end.won)))} lost, ${sum(a => +!a.end.over)} left unfinished; ` +
       `${sum(a => a.end.killed)} monsters and ${sum(a => a.end.dead.length)} champions fell; orders: ${list(orders)}; skills used: ${list(casts)})`,
   );
+  // (What the two modes came to, js/mode.js: who lies hurt in the town after the battle, and after it was opened again.)
+  const hurt = s => (s ? [...s.champs, ...(s.bench || [])].filter(c => c.hurtUntil).length : 0),
+    normal = all.filter(x => x.a.end.town.mode === 'normal');
+  console.log(
+    `(modes: ${normal.length} Normal towns, ${all.filter(x => x.a.end.town.mode === 'hardcore').length} chosen Hardcore, ${all.filter(x => !x.a.end.town.mode).length} with none; in the Normal ones ${normal.reduce((n, x) => n + x.a.end.dead.length, 0)} fell, ${normal.reduce((n, x) => n + hurt(x.a.end.town), 0)} lay hurt at the end and ${normal.reduce((n, x) => n + (x.a.end.town.fallen || []).length, 0)} were buried; hurt after the game opened again ${sum(a => hurt(a.end.after))})`,
+  );
   if (['mist', 'trip', 'home'].includes(KIND))
     console.log(
       `(asked about: ${list(

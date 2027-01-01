@@ -183,6 +183,10 @@ const aTown = (seed, kind) => {
   S.priority = pick(['assist', 'finish', 'guard']);
   if (rnd(2)) S.walker = pick(S.champs).name;
   S.manaCrystals = 500;
+  // The town's mode (js/mode.js), by the seed alone, so that the dice fall as they did: two towns in five are Normal,
+  // one has chosen Hardcore, and the rest have none, which is Hardcore too.
+  const mode = ((seed * 31337) >>> 5) % 5;
+  if (mode < 3) S.mode = mode < 2 ? 'normal' : 'hardcore';
   // (Now and then a new town's first journey, on which the goblins do not grow.)
   if (kind === 'town' && seed % 8 === 7) S.opening = { step: 'fight' };
   lodgeFix();
@@ -652,6 +656,8 @@ const played = (seed, kind, how, look = -9) => {
       by: i ? 'defence' : 'fight',
       at: 1,
       with: [],
+      // (In a Normal town every other save knows only that they were hurt: js/burial.js.)
+      ...(S.mode === 'normal' && seed % 2 ? { soft: 1 } : {}),
     }));
     tale.end.left = withDice(seed + 7e6, () => buryLeft());
     tale.end.after = town();

@@ -11,6 +11,8 @@ const Rel := preload("res://rules/core/relationships.gd")
 const Units := preload("res://rules/core/units.gd")
 const Burial := preload("res://rules/battle/burial.gd")
 const Link := preload("res://rules/battle/townlink.gd")
+const Hurt := preload("res://rules/battle/hurt.gd")
+const Mode := preload("res://rules/battle/mode.gd")
 
 
 ## A name for champion c's weapon that no other weapon in town has, while there are any left.
@@ -40,22 +42,28 @@ static func _num(c: Dictionary, key: String, or_else: float) -> float:
 ## meanwhile. buried: the dead have already left the town's books.
 static func run_result(w: bool, team: Array, L: float, buried := false) -> String:
 	var S := State.S
-	var dead := team.filter(func(o: Dictionary) -> bool: return o.hp <= 0)
-	var k := dead.size()
+	var down := team.filter(func(o: Dictionary) -> bool: return o.hp <= 0)
 	if team:
-		var left := team.size() - k
+		var left := team.size() - down.size()
 		Link.report_town.call(Text.t(
 			"raid.news.mist" if buried else "raid.news.won" if w else "raid.news.back",
 			{level = L, left = Text.t("raid.news.leftOne" if left == 1 else "raid.news.left", {n = left})}
 		))
-	var fell := dead.map(func(o: Dictionary) -> Dictionary: return o.c)
+	var buried_now: Variant = null
 	if not buried:
-		fell = Burial.bury(fell, {L = L, by = "fight"})
+		buried_now = Burial.bury(down.map(func(o: Dictionary) -> Dictionary: return o.c), {L = L, by = "fight"})
+	# (In a Normal town whoever fell lives, hurt: they are none of the dead, hurt.gd.)
+	var hurt := Hurt.woke(down)
+	var dead := down.filter(func(o: Dictionary) -> bool: return not hurt.has(o))
+	var k := down.size() if Mode.NORMAL.fear else dead.size()
+	var fell: Array = buried_now if buried_now != null else dead.map(func(o: Dictionary) -> Dictionary: return o.c)
 	var names := {}
 	for o: Dictionary in team:
 		names[o.name] = true
 	var in_team := func(c: Dictionary) -> bool: return names.has(c.name)
-	var went := State.all_c().filter(in_team)
+	var went := State.all_c().filter(func(c: Dictionary) -> bool:
+		return names.has(c.name) and (
+			(w and Mode.NORMAL.credit) or not hurt.any(func(o: Dictionary) -> bool: return o.name == c.name)))
 	var gear := Burial.gear_found_line(fell)
 	# Only count available reserves. A job is already a posting.
 	for c: Dictionary in Link.free_reserve.call():
@@ -111,7 +119,9 @@ static func run_result(w: bool, team: Array, L: float, buried := false) -> Strin
 	var called := func(list: Array) -> String:
 		return Text.joined(list.map(func(c: Dictionary) -> String: return c.name))
 	var m := ""
-	if k:
+	if hurt:
+		m += Hurt.hurt_line(hurt)
+	if dead:
 		m += Text.t("raid.fallen", {names = called.call(dead), gear = gear})
 	if scared:
 		m += " " + Text.t("raid.afraidMany" if scared.size() > 1 else "raid.afraidOne", {names = called.call(scared)})

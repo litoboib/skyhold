@@ -407,6 +407,9 @@ static func played(tale: Dictionary) -> Dictionary:
 			State.S.slain.append({
 				n = c.name, L = 1.0, by = "defence" if State.S.slain else "fight", at = 1.0, with = [],
 			})
+			# (In a Normal town every other save knows only that they were hurt: rules/battle/burial.gd.)
+			if State.S.get("mode") == "normal" and int(tale.seed) % 2:
+				State.S.slain[-1].soft = 1.0
 		out.end.left = Dice.with_dice(int(tale.seed) + 7000000, Burial.bury_left)
 		out.end.after = town()
 	Raid.raid_forget()

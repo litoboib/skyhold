@@ -18,6 +18,8 @@ const Clock = preload("clock.gd")
 const Device = preload("device.gd")
 const Inv = preload("res://rules/core/inventory.gd")
 const Moments = preload("moments.gd")
+const Hurt = preload("res://rules/battle/hurt.gd")
+const Mode = preload("res://rules/battle/mode.gd")
 const Units = preload("units.gd")
 const Words = preload("res://rules/core/text.gd")
 
@@ -87,6 +89,11 @@ static func opening_step() -> String:
 	# (The app was closed in the goblin town: that battle never happened, as with any other.)
 	if o.step == "fight" and St.battle == null:
 		o.step = "out"
+	# The main character is in bed (a Normal town, rules/battle/hurt.gd) before they led anyone out: the same.
+	if o.step in ["street", "out"] and Hurt.is_hurt(_hero()):
+		if St.battle == null:
+			opening_end()
+		return ""
 	return "" if o.step == "wait" else o.step
 
 
@@ -99,6 +106,14 @@ static func _hero() -> Variant:
 
 static func _step() -> String:
 	return St.S.get("opening", {}).get("step", "")
+
+
+## Back to the first lines, while nobody is chosen.
+static func opening_bells() -> void:
+	if _step() != "choose" or St.S.get("started", false):
+		return
+	St.S.opening.step = "bells"
+	St.save()
 
 
 ## From the first lines to the choice.
@@ -170,6 +185,7 @@ static func opening_take(i: float, own: Dictionary = {}) -> Variant:
 	S.heroName = c.name
 	S.heroAsked = true
 	S.started = true
+	Mode.settle_mode()
 	Moments.owe()
 	S.clearedAt = Clock.world_now()
 	# Their weapon is in the townspeople's hands until it is given (opening_gift).
@@ -211,7 +227,7 @@ static func opening_held() -> void:
 
 ## Who can come along, and how many of them.
 static func opening_friends() -> Array:
-	return St.all_c().filter(func(c): return not c.get("hero", false))
+	return St.all_c().filter(func(c): return not c.get("hero", false) and not Hurt.is_hurt(c))
 
 
 static func opening_along() -> float:
@@ -260,9 +276,10 @@ static func opening_end() -> void:
 	mark_played()
 	# A party for whoever is left, should the main character have fallen before there was one.
 	S.get_or_add("bench", [])
-	if S.champs.is_empty() and S.bench.size():
-		S.champs = S.bench.slice(0, D.PARTY_MAX)
-		S.bench = S.bench.slice(D.PARTY_MAX)
+	if S.champs.is_empty():
+		var up: Array = S.bench.filter(func(c): return not Hurt.is_hurt(c)).slice(0, D.PARTY_MAX)
+		S.champs = up
+		S.bench = J.without(S.bench, up)
 	St.save()
 
 

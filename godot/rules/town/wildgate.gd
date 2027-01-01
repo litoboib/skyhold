@@ -9,6 +9,7 @@ const St = preload("state.gd")
 const Clock = preload("clock.gd")
 const Guards = preload("res://rules/battle/defenses.gd")
 const Jail = preload("jail.gd")
+const Hurt = preload("res://rules/battle/hurt.gd")
 const Rel = preload("res://rules/core/relationships.gd")
 const Units = preload("units.gd")
 const Words = preload("res://rules/core/text.gd")
@@ -65,15 +66,16 @@ static func is_away(n: String) -> bool:
 	return St.S.has("trip") and St.S.trip.team.has(n)
 
 
-## Whether nobody can call on this champion now: they are away, or in jail. Every list of who is
-## available (work, party, defence, gear, walks, talks, weddings...) asks this.
+## Whether nobody can call on this champion now: they are away, in jail or, in a Normal town, in bed
+## after a fall (rules/battle/hurt.gd). Every list of who is available (work, party, defence, gear,
+## walks, talks, weddings...) asks this.
 static func is_out(n: String) -> bool:
-	return is_away(n) or Jail.in_jail(n)
+	return is_away(n) or Jail.in_jail(n) or Hurt.in_bed(n)
 
 
 ## Where someone out of the town is.
 static func out_txt(c: Dictionary) -> String:
-	return Words.t("jail.isIn" if Jail.jailed(c) else "trip.isOut", {"name": c.name})
+	return Words.t("jail.isIn" if Jail.jailed(c) else "hurt.isIn" if Hurt.is_hurt(c) else "trip.isOut", {"name": c.name})
 
 
 static func is_worker(n: String) -> bool:

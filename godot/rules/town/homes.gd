@@ -13,6 +13,7 @@ const St = preload("state.gd")
 const Clock = preload("clock.gd")
 const Hold = preload("hold.gd")
 const Jail = preload("jail.gd")
+const Hurt = preload("res://rules/battle/hurt.gd")
 const Money = preload("money.gd")
 const Wild = preload("wildgate.gd")
 const Words = preload("res://rules/core/text.gd")
@@ -192,7 +193,7 @@ static func homes_hour(time: float) -> void:
 	if not quarter_open():
 		return
 	_settle(time)
-	var eat := St.all_c().filter(func(c): return is_home(c) and not Wild.is_out(c.name)).size()
+	var eat := St.all_c().filter(func(c): return is_home(c) and (not Wild.is_out(c.name) or Hurt.is_hurt(c))).size()
 	St.S.quarter.fed = St.S.res.get("food", 0.0) >= eat
 	if St.S.quarter.fed:
 		St.S.res.food = St.S.res.get("food", 0.0) - eat

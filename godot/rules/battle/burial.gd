@@ -1,4 +1,6 @@
-## Every death passes through here (js/burial.js). The fallen never return.
+## Every death passes through here (js/burial.js). In a Hardcore town the fallen never return. This is also the one
+## gate where a Normal town (mode.gd) differs: bury() sends whoever fell there to their bed instead (hurt.gd), and gives
+## only those who are truly dead.
 ##   die(c, how)           someone dies in the town itself (the promotion rite)
 ##   fell_in_battle(r)     someone has fallen in a battle that is still going on: saved at once
 ##   bury(dead, how)       the burial itself, for the ends of battles and trips
@@ -17,6 +19,8 @@ const Inventory := preload("res://rules/core/inventory.gd")
 const Rel := preload("res://rules/core/relationships.gd")
 const Link := preload("res://rules/battle/townlink.gd")
 const Trip := preload("res://rules/battle/trip.gd")
+const Mode := preload("res://rules/battle/mode.gd")
+const Hurt := preload("res://rules/battle/hurt.gd")
 
 
 ## Who champion c was, for the memorial: what the town forgets once they are gone from it.
@@ -49,24 +53,39 @@ static func _remembered(c: Dictionary) -> Dictionary:
 
 
 ## The dead leave the party, the reserve and the trip, their names join the fallen with who they were, and the town
-## mourns them. Gives those who were still living: nobody is buried twice. how: the same for all of them, or a function of
-## each; of someone who fell in a battle it is known since then (S.slain).
+## mourns them. Gives those who were still living and are now dead: nobody is buried twice, and in a Normal town nobody
+## is: they wake at the inn, hurt. how: the same for all of them, or a function of each; of someone who fell in a battle
+## it is known since then (S.slain).
 static func bury(dead: Array, how: Variant) -> Array:
 	var S := State.S
 	# (A battle hands over copies: the town's own champions are the ones to bury.)
 	var living := {}
 	for c: Dictionary in State.all_c():
 		living[c.name] = c
-	var now := dead.filter(func(c: Dictionary) -> bool: return living.has(c.name))
-	if not now:
-		return now
-	var names := now.map(func(c: Dictionary) -> String: return c.name)
+	var down := dead.filter(func(c: Dictionary) -> bool: return living.has(c.name))
+	if not down:
+		return down
+	var names := down.map(func(c: Dictionary) -> String: return c.name)
+	var hows := func(c: Dictionary) -> Dictionary: return how.call(c) if how is Callable else how
+	var note := func(c: Dictionary) -> Variant:
+		return F.first(S.get("slain", []), func(s: Dictionary) -> bool: return s.n == c.name)
+	# (Of someone who fell in a battle it is known since then whether they live.)
+	var lives := func(c: Dictionary) -> bool:
+		var s: Variant = note.call(c)
+		return (true if s.get("soft") else false) if s else Mode.is_normal()
+	var hurt := down.filter(lives)
+	var now := down.filter(func(c: Dictionary) -> bool: return not hurt.has(c))
+	if hurt:
+		Hurt.carry_home(hurt.map(func(c: Dictionary) -> Dictionary:
+			var s: Variant = note.call(c)
+			var at: Variant = s.get("at") if s else null
+			return {c = living[c.name], at = at if at else hows.call(c).get("at")}))
 	var graves := []
 	for c: Dictionary in now:
 		var own: Dictionary = living[c.name]
-		var known: Variant = F.first(S.get("slain", []), func(s: Dictionary) -> bool: return s.n == c.name)
+		var known: Variant = note.call(c)
 		var fell := {at = S.get("wt")}
-		fell.merge(how.call(c) if how is Callable else how, true)
+		fell.merge(hows.call(c), true)
 		if known:
 			var slain: Dictionary = known.duplicate()
 			slain.erase("n")
@@ -77,10 +96,12 @@ static func bury(dead: Array, how: Variant) -> Array:
 		grave.merge(fell, true)
 		grave.who = _remembered(own)
 		graves.append(grave)
-	S.fallen = S.get("fallen", []) + graves
-	var stays := func(c: Dictionary) -> bool: return not names.has(c.name)
-	S.champs = S.champs.filter(stays)
-	S.bench = S.get("bench", []).filter(stays)
+	if now:
+		var gone := now.map(func(c: Dictionary) -> String: return c.name)
+		var stays := func(c: Dictionary) -> bool: return not gone.has(c.name)
+		S.fallen = S.get("fallen", []) + graves
+		S.champs = S.champs.filter(stays)
+		S.bench = S.get("bench", []).filter(stays)
 	if S.get("trip"):
 		S.trip.team = S.trip.team.filter(func(n: String) -> bool: return not names.has(n))
 	if S.has("slain"):
@@ -147,7 +168,7 @@ static func gear_found_line(fell: Array) -> String:
 
 
 ## Champion c dies in the town, whatever of. Their gear goes to the stash. Gives a line for each friend who mourns them.
-## The caller saves.
+## In a Normal town they are hurt instead. The caller saves.
 static func die(c: Dictionary, how: Dictionary) -> Array:
 	if not bury([c], how):
 		return []
@@ -185,9 +206,14 @@ static func fell_in_battle(r: F.Battle) -> void:
 			continue
 		any = true
 		u.told = true
-		Link.note_death.call(u.c, fell_how(r, u), false)
+		# (A death note is for the dead alone: whoever wakes hurt is only in the save.)
+		var soft := Mode.is_normal()
+		if not soft:
+			Link.note_death.call(u.c, fell_how(r, u), false)
 		var slain := {n = u.c.name}
 		slain.merge(fell_how(r, u))
+		if soft:
+			slain.soft = 1.0
 		State.S.slain = State.S.get("slain", []) + [slain]
 	if any:
 		State.save()
@@ -212,13 +238,16 @@ static func bury_now(list: Array) -> Array:
 			hows[one[0].name] = one[1]
 			dead.append(one[0])
 	var away: Array = State.S.trip.team.duplicate() if State.S.get("trip") else []
-	bury(dead, func(c: Dictionary) -> Dictionary: return hows[c.name])
-	for c: Dictionary in dead:
+	var all := dead
+	dead = bury(all, func(c: Dictionary) -> Dictionary: return hows[c.name])
+	for c: Dictionary in all:
 		for r: F.Battle in [F.R, Trip.trip()]:
 			if r:
 				for u in r.units:
 					if u.name == c.name and not u.dead:
 						lie_down(u)
+		if not dead.has(c):
+			continue  # (hurt: what they wore is still theirs)
 		# (Level 0 is the town itself.)
 		var how: Dictionary = hows[c.name]
 		if not how.get("L") or how.by == "defence" or how.by == "rite":
@@ -227,20 +256,32 @@ static func bury_now(list: Array) -> Array:
 			gear_found(c)
 	for c: Dictionary in dead:
 		Rel.grief_for(c.name, 1)
-	if dead:
+	if all:
 		State.save()
 	return hows.keys()
 
 
+# A note about this town is only ever written in a Hardcore one: a Normal copy of it is an older one.
+static func _heed(notes: Array) -> Array:
+	if Mode.is_normal() and notes.any(func(d: Array) -> bool: return d.size() > 2 and d[2] == State.S.get("id")):
+		Mode.hardened()
+		State.save()
+	return notes
+
+
 ## The town as it was loaded: whoever fell in a battle that was cut short, or is named in a death note beside the save, is
-## buried. Gives their names.
+## buried (or hurt, in a Normal town). Gives their names.
 static func bury_left() -> Array:
+	var notes := _heed(Link.left_notes.call())
+	var dead := notes.map(func(d: Array) -> Variant: return d[0].name if d[0] else null)
+	# (An older copy, from when the town was Normal, may only know that they were hurt.)
+	State.S.slain = State.S.get("slain", []).filter(func(s: Dictionary) -> bool: return not (s.get("soft") and dead.has(s.n)))
 	var list := []
-	for s: Dictionary in State.S.get("slain", []):
+	for s: Dictionary in State.S.slain:
 		var how := s.duplicate()
 		how.erase("n")
 		list.append([F.first(State.all_c(), func(c: Dictionary) -> bool: return c.name == s.n), how])
-	list.append_array(Link.left_notes.call())
+	list.append_array(notes)
 	var names := bury_now(list)
 	State.S.erase("slain")
 	return names

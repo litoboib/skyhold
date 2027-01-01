@@ -12,6 +12,8 @@ const Guards = preload("res://rules/battle/defenses.gd")
 const Hold = preload("hold.gd")
 const Homes = preload("homes.gd")
 const Jail = preload("jail.gd")
+const Hurt = preload("res://rules/battle/hurt.gd")
+const Mode = preload("res://rules/battle/mode.gd")
 const Money = preload("money.gd")
 const Tax = preload("tax.gd")
 const Town = preload("town.gd")
@@ -63,7 +65,7 @@ static func night_of(time: float) -> float:
 	return Clock.day_id(time) - (1 if Clock.hour_of(time) < INN.opens else 0)
 
 
-## Where champion c sleeps instead of at the inn or in its stable: "jail", "mist", "home" or
+## Where champion c sleeps instead of at the inn or in its stable: "jail", "mist", "home", "sick" or
 ## "kitchen"; "" for everyone else, whom the evening asks. They are never asked to pay for a bed, and
 ## the inn's pantry does not feed them.
 static func elsewhere(c: Dictionary) -> String:
@@ -73,6 +75,8 @@ static func elsewhere(c: Dictionary) -> String:
 		return "mist"
 	if Homes.is_home(c):
 		return "home"
+	if Mode.NORMAL.bed and Hurt.is_hurt(c):
+		return "sick"  # (the inn's sickroom)
 	if St.S.has("lodge") and St.S.lodge.chefs.has(c.name):
 		return "kitchen"
 	return ""
@@ -119,13 +123,13 @@ static func inn_night(time: float) -> void:
 		if where:
 			L.rooms = L.rooms.map(func(n): return null if n == c.name else n)
 		# (Whoever is out in the Mist will have waited no less when they come home.)
-		if where and where != "mist":
+		if where and where != "mist" and where != "sick":
 			Hold.resident(c).erase("stable")
 	var nights := func(c: Dictionary) -> float:
 		return c.get("life", {}).get("stable", {}).get("nights", 0.0)
 	var guest := func(c: Dictionary) -> float: return 1 if L.rooms.has(c.name) else 0
 	var asked := St.all_c().filter(func(c): return (
-		not Wild.is_out(c.name) and elsewhere(c) == ""
+		(not Wild.is_out(c.name) or Hurt.is_hurt(c)) and elsewhere(c) == ""
 		and (Hold.resident(c).get("night") != night or not (guest.call(c) or Hold.resident(c).has("stable")))))
 	J.sort_by(asked, func(a, b):
 		var d: float = guest.call(b) - guest.call(a)
@@ -199,8 +203,9 @@ static func _hap_target(c: Dictionary, time: float) -> Variant:
 static func _hap_base(c: Dictionary, time: float) -> Variant:
 	var L: Dictionary = St.S.lodge
 	var where := sleeps(c, time)
-	# The inn has no say yet over someone away in the Mist, or back since the last evening.
-	if where == "mist" or where == "evening":
+	# The inn has no say yet over someone away in the Mist, or back since the last evening; and whoever
+	# is in the sickroom stays as they are.
+	if where == "mist" or where == "sick" or where == "evening":
 		return null
 	if where == "home":
 		return Homes.home_mood(c)
@@ -252,6 +257,7 @@ static func hap_tick() -> bool:
 				c.hap = h + (to - (15 if c.has("grief") else 0) - h) * 0.15
 			var r0: float = c.get("rs", 50.0)
 			c.rs = r0 + (50 - r0) * 0.03
+		Hurt.heal_hour(time)
 		Tax.tax_hour(time)
 	St.save()
 	return true
@@ -289,12 +295,15 @@ static func lodge_cost(n: float) -> Dictionary:
 
 
 ## Beds nobody needs: every champion in town takes one, or will when they are home from the Mist, but
-## not those who live somewhere else.
+## not those who live somewhere else, nor who lies hurt (the owner, 1 January 2027: the portal's
+## crystals are enough to bring a newcomer then).
 static func free_beds() -> float:
 	if not St.S.has("lodge"):
 		return 0
 	return INN.beds * St.S.lodge.lv - St.all_c().filter(
-		func(c): return not Homes.is_home(c) and elsewhere(c) in ["", "mist"]).size()
+		func(c): return (
+			not Homes.is_home(c) and not (Mode.NORMAL.crowd and Hurt.is_hurt(c))
+			and elsewhere(c) in ["", "mist", "sick"])).size()
 
 
 ## How many guests the cooks can feed.

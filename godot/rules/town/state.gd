@@ -14,7 +14,7 @@ const Check = preload("savecheck.gd")
 ## The version of the save's layout. A town of the Godot game starts at 1: old web saves are not
 ## read (the owner's answer in docs/proposals/GODOT_MOVE.md). When the layout changes, add a step to
 ## _upgrade(); a step never gives anything and never makes the game easier.
-const SAVE_V := 3
+const SAVE_V := 4
 
 ## The files, in the device's folder: the town, the last copy that was good, and a damaged town set
 ## aside.
@@ -139,6 +139,15 @@ static func _upgrade(s: Dictionary, from: int) -> Dictionary:
 	# 2 to 3: a Guardian can choose a path (c.path, rules/core/guardpath.gd). Nothing to reshape and nothing given: those
 	# from before have none and fight as they did, until the player chooses. The new version is there so that an older
 	# copy of the game, which would not read it, leaves the town alone.
+	# 3 to 4: the town's mode (S.mode, rules/battle/mode.gd; the owner, 31 December 2026). A town where anybody has lived
+	# is Hardcore, as it always was. One not founded yet has none, and chooses before the first bells.
+	if from < 4:
+		if s.get("started") or s.get("champs") or s.get("bench") or s.get("fallen"):
+			s.mode = "hardcore"
+		else:
+			s.erase("mode")
+			if s.get("opening") is Dictionary and s.opening.get("step") == "choose":
+				s.opening.step = "bells"
 	s.v = float(SAVE_V)
 	return s
 
@@ -243,6 +252,23 @@ static func keep_dead(newer: Dictionary, older: Dictionary) -> void:
 		return (s.champs + s.get("bench", [])).any(func(c): return c.name == n)
 	var graves := func(s: Dictionary, n: String) -> int:
 		return s.get("fallen", []).filter(func(f): return f.n == n).size()
+	# (A Normal town that has become Hardcore since: rules/battle/mode.gd.)
+	if older.get("mode") == "normal" and newer.get("mode") != "normal":
+		older.mode = "hardcore"
+		if newer.get("hardened") != null:
+			older.hardened = newer.hardened
+	# (And whoever is in bed since then is in this copy too.)
+	for c in newer.champs + newer.get("bench", []):
+		var found: Array = (older.champs + older.get("bench", [])).filter(func(x): return x.get("id") == c.get("id"))
+		var until: Variant = c.get("hurtUntil")
+		if found.is_empty() or not until or until <= found[0].get("hurtUntil", 0.0):
+			continue
+		var o: Dictionary = found[0]
+		o.hurtUntil = until
+		older.champs = older.champs.filter(func(x): return not is_same(x, o))
+		older.bench = older.get("bench", []).filter(func(x): return not is_same(x, o)) + [o]
+		if older.get("trip"):
+			older.trip.team = older.trip.team.filter(func(n): return n != o.name)
 	var dead: Array = newer.get("slain", []).duplicate()
 	for f in newer.get("fallen", []):
 		if not alive.call(newer, f.n) and graves.call(newer, f.n) > graves.call(older, f.n):
@@ -251,8 +277,9 @@ static func keep_dead(newer: Dictionary, older: Dictionary) -> void:
 			how.erase("who")
 			dead.append(how)
 	for d in dead:
-		if alive.call(older, d.n) and not older.get("slain", []).any(func(o): return o.n == d.n):
-			older.slain = older.get("slain", []) + [d]
+		if alive.call(older, d.n) and not older.get("slain", []).any(
+				func(o): return o.n == d.n and (d.get("soft") or not o.get("soft"))):
+			older.slain = older.get("slain", []).filter(func(o): return o.n != d.n) + [d]
 
 
 # The town and everyone in it have a number of their own, never given twice (a name may come back):

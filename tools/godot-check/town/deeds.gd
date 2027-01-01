@@ -23,7 +23,13 @@ const RaidDefense := preload("res://rules/battle/raiddefense.gd")
 const RaidFight := preload("res://rules/battle/raidfight.gd")
 const RaidResults := preload("res://rules/battle/raidresults.gd")
 const Trip := preload("res://rules/battle/trip.gd")
+const Hurt := preload("res://rules/battle/hurt.gd")
 const Fights := preload("res://fights/play.gd")
+
+
+## Which of these live all the same (woke in rules/battle/hurt.gd), by name.
+static func woke_names(list: Array) -> Array:
+	return Hurt.woke(list).map(func(c: Dictionary) -> String: return c.name)
 
 
 ## So many hours go by.

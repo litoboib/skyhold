@@ -19,6 +19,8 @@ const Inventory := preload("res://rules/core/inventory.gd")
 const Rel := preload("res://rules/core/relationships.gd")
 const AfterBattle := preload("res://rules/battle/afterbattle.gd")
 const Burial := preload("res://rules/battle/burial.gd")
+const Hurt := preload("res://rules/battle/hurt.gd")
+const Mode := preload("res://rules/battle/mode.gd")
 const Camping := preload("res://rules/battle/camping.gd")
 const Contracts := preload("res://rules/battle/contracts.gd")
 const FindLast := preload("res://rules/battle/findlast.gd")
@@ -307,23 +309,31 @@ static func trip_finish(win: bool) -> void:
 	Wear.wear_party(r)
 	var contract := Contracts.settle_contract(S, r, win)
 	var home := _names(r, false)
-	var here := State.all_c().filter(func(c: Dictionary) -> bool: return home.has(c.name))
+	# Who is paid: whoever walked home, and in a Normal town those a monster struck down as well (the owner, 1 January
+	# 2027); hunger sends home empty-handed (the owner, 31 December 2026).
+	var paid := r.units.filter(func(u: F.Body) -> bool:
+		return not u.dead or (Mode.NORMAL.purse and not u.hunger <= 0 and Hurt.woke([u]).size() > 0))
 	var share := 0.0
 	if win:
 		m.gear += Finds.open_boxes(r)
 		Pack.repack(r)
-		share = Link.trip_pay.call(m.crystals, here)
+		share = Link.trip_pay.call(m.crystals, paid.map(func(u: F.Body) -> Dictionary:
+			var own: Variant = F.first(State.all_c(), func(c: Dictionary) -> bool: return c.name == u.name)
+			return own if own else u.c))
 		for k: String in ["wood", "stone", "herbs", "ore"]:
 			S.res[k] += m[k]
 		for it: Dictionary in m.gear:
 			Inventory.stash_add(it)
+	# (In a Normal town whoever fell out there lives: hurt.gd.)
+	var hurt := Hurt.woke(r.units.filter(func(u: F.Body) -> bool: return u.dead)).map(
+		func(u: F.Body) -> String: return u.name)
 	var after := AfterBattle.run_result(
 		win,
 		r.units.map(func(u: F.Body) -> Dictionary: return {name = u.name, c = u.c, hp = 0.0 if u.dead else u.hp}), 1,
 		true
 	)
 	for c: Dictionary in State.all_c():
-		if home.has(c.name):
+		if home.has(c.name) or hurt.has(c.name):
 			c.restUntil = Clock.world_now() + Tables.TRIP.rest * DAY
 	# Each new level of the inn asks for trips brought home.
 	if win:
@@ -334,12 +344,17 @@ static func trip_finish(win: bool) -> void:
 	S.erase("mistRun")
 	S.last = "win" if win else "loss"
 	S.tripReport = {
-		win = win, days = minf(Tables.TRIP.days, ceilf(Mist.hours_out(r) / 24)), home = home, fallen = _names(r, true),
+		win = win, days = minf(Tables.TRIP.days, ceilf(Mist.hours_out(r) / 24)), home = home,
+		fallen = _names(r, true).filter(func(n: String) -> bool: return not hurt.has(n)),
 		crystals = m.crystals if win else 0.0, share = share, wood = m.wood if win else 0.0,
 		stone = m.stone if win else 0.0, herbs = m.herbs if win else 0.0, ore = m.ore if win else 0.0,
 		gear = m.gear.map(Inventory.grade_name) if win else [], kills = float(r.killed), rest = Tables.TRIP.rest,
 		notes = ([page, contract, after] + m.get("grief", [])).filter(func(s: String) -> bool: return s != ""),
 	}
+	if hurt:
+		S.tripReport.hurt = hurt
+	if paid.size() > home.size():
+		S.tripReport.shares = float(paid.size())
 	if seen:
 		State.RUN.busy = false
 	Link.back_to_work.call(home)

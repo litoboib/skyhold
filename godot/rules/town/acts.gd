@@ -196,7 +196,8 @@ static func walk_as(c: Dictionary) -> void:
 
 ## Why nobody can hand gear to, or take it from, champion c now, or "".
 static func no_change(c: Dictionary) -> String:
-	if not Wild.is_out(c.name):
+	# (The hurt are in town: they can be dressed in bed.)
+	if not Jail.jailed(c) and not Wild.is_away(c.name):
 		return ""
 	return Words.t(
 		"jail.noChange" if Jail.jailed(c) else "trip.noChange" if Trip.in_mist(c.name) else "work.noChange",

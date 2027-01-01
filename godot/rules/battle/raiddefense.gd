@@ -11,6 +11,7 @@ const Hooks := preload("res://rules/core/hooks.gd")
 const Text := preload("res://rules/core/text.gd")
 const Rel := preload("res://rules/core/relationships.gd")
 const Burial := preload("res://rules/battle/burial.gd")
+const Hurt := preload("res://rules/battle/hurt.gd")
 const Combat := preload("res://rules/battle/combat.gd")
 const Defenses := preload("res://rules/battle/defenses.gd")
 const Link := preload("res://rules/battle/townlink.gd")
@@ -177,6 +178,7 @@ static func defense_finish() -> void:
 		Text.t("raid.fallenDefending", {
 			names = Text.joined(dead.map(func(c: Dictionary) -> String: return c.name))
 		}) if dead else "",
+		Hurt.hurt_line(Hurt.woke(R.units.filter(func(u: F.Body) -> bool: return u.dead))),
 		Text.joined(grief.slice(0, 3), " "), Text.t("raid.anotherWave") if S.breakQ else "",
 	])
 	S.report = Text.t("raid.brokeOpen", {head = head})

@@ -71,6 +71,7 @@ static func champion(c: Variant) -> bool:
 		and _opt(c, "life", _life)
 		and _opt(c, "missedRuns", func(n): return _level(n, 3))
 		and _opt(c, "restUntil", J.is_num)
+		and _opt(c, "hurtUntil", J.is_num)
 		and _opt(c, "tax", _last_day)
 		and _opt(c, "jail", func(j): return (
 			j is Dictionary and J.is_num(j.get("at")) and _money(j.get("debt"))))
@@ -133,6 +134,7 @@ static func valid_town(s: Variant) -> bool:
 		s is Dictionary
 		and J.is_whole(s.get("v"))
 		and s.v >= 0
+		and _opt(s, "mode", func(m): return m in ["normal", "hardcore"])
 		and s.get("res") is Dictionary
 		and _list(s.res.values(), J.is_num)
 		and ["wood", "stone"].all(func(k): return s.res.has(k))
@@ -152,7 +154,7 @@ static func valid_town(s: Variant) -> bool:
 			d is Dictionary and _name(d.get("n")) and J.is_whole(d.get("L")))))
 		and _opt(s, "trip", func(t): return t is Dictionary and _names(t.get("team")))
 		and _opt(s, "tripReport", func(r): return r is Dictionary and ["home", "fallen", "gear", "notes"].all(
-			func(k): return _names(r.get(k))))
+			func(k): return _names(r.get(k))) and _opt(r, "hurt", _names))
 		and _opt(s, "lodge", func(l): return (
 			l is Dictionary
 			and _level(l.get("lv"), 5)

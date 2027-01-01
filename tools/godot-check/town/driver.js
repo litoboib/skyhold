@@ -114,7 +114,43 @@ module.exports = ({ seed, days, start, whole }) => {
   clockHeld(() => true);
   setWorld(start);
   steps.push({ op: 'start', ...changes() });
+  // The town's mode (js/mode.js), by the seed: every other town is Normal, one in four chooses Hardcore, and the
+  // rest choose nothing, which is Hardcore too. Now and then the choice is taken back first.
+  const MODE = seed % 2 ? 'normal' : seed % 4 === 2 ? 'hardcore' : '';
+  function mode() {
+    rule('modeOpen');
+    if (!MODE) return;
+    if (seed % 5 === 1) {
+      rule('chooseMode', MODE === 'normal' ? 'hardcore' : 'normal');
+      rule('unchooseMode');
+    }
+    rule('chooseMode', MODE);
+  }
+  // What the town says of its mode and of who is hurt.
+  function askMode() {
+    for (const n of ['isNormal', 'modeOpen', 'canHarden', 'hardenWhy', 'townDays']) rule(n);
+    rule('towns', 'normal');
+    rule('towns', 'hardcore');
+    rule('tm', any(['hero.falls', 'map.mist.rules', 'odds.doomed', 'portal.raid', 'trip.fallen']), {
+      ...{ name: 'Ann', names: 'Ann, Bo', days: 3, n: 2, star: 2, gear: '' },
+    });
+    const all = allC();
+    if (!all.length) return;
+    const hurt = all.filter(isHurt),
+      c = hurt.length && may(0.7) ? any(hurt) : any(all);
+    rule('isHurt', C(c));
+    rule('hurtLeft', C(c));
+    rule('inBed', c.name);
+    rule(
+      'hurtLine',
+      [C(c), ...(may(0.5) ? [C(any(all))] : [])].filter(
+        (x, i, l) => i === 0 || x['@c'] !== l[0]['@c'],
+      ),
+    );
+    step('deeds.woke_names', [[C(c)]], l => woke(l).map(x => x.name));
+  }
   function opening() {
+    mode();
     if (seed % 3 === 0) {
       step('found_plain', ['Aria'], foundPlain, { tidy: true });
       return;
@@ -478,6 +514,7 @@ module.exports = ({ seed, days, start, whole }) => {
   }
   function ask() {
     looks();
+    askMode();
     for (let i = 0; i < 4; i++) {
       const n = any(NONE);
       step(n === 'twPlaces' ? 'townplaces.places' : snake(n), [], () => {
@@ -1456,6 +1493,13 @@ module.exports = ({ seed, days, start, whole }) => {
     if (may(0.06)) DEEDS.lastHour();
     if (may(0.06)) DEEDS.jailed(); // (it takes many steps to come to anything: often)
     if (may(0.4)) ask();
+    // (One Normal town in two becomes Hardcore in its second half; before that it is asked in vain now and then.)
+    if (
+      MODE === 'normal' &&
+      (seed % 4 === 3 ? S.wt > end - (days * 12 + 5) * HOUR_ : may(0.03) && !!hardenWhy()) &&
+      S.mode === 'normal'
+    )
+      step('harden', [], harden, { tidy: true });
     if (
       !trip() &&
       S.champs.length &&

@@ -31,12 +31,14 @@ static func join() -> void:
 	if _joined:
 		return
 	_joined = true
-	Link.report_town = func(text: String) -> void: Hold.report_town(text)
+	Link.report_town = func(text: String, when: Variant = null) -> void: Hold.report_town(text, when)
 	Link.record_loss = Hold.record_loss
 	Link.legend_after = Hold.legend_after
 	Link.note_death = Notes.note_death
+	Link.note_hard = Notes.note_hard
+	# (The town's number goes along: a note about this town, even one that names nobody, says it is Hardcore.)
 	Link.left_notes = func() -> Array:
-		return Notes.read_notes().map(func(d: Dictionary) -> Array: return [Notes.named(d), d.how])
+		return Notes.read_notes().map(func(d: Dictionary) -> Array: return [Notes.named(d), d.how, d.t])
 	Link.free_reserve = Wild.free_reserve
 	Link.is_out = Wild.is_out
 	GuardPath.is_out = Wild.is_out

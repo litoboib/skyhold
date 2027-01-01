@@ -358,7 +358,7 @@ static func town_action(action: String, c: Variant, b: Variant, key := "", n := 
 		_favor(c, -1)
 		return report_town(Words.t("hold.news.away", {"name": c.name}))
 	if Wild.is_out(c.name):
-		return Words.t("trip.isOut", {"name": c.name})
+		return Wild.out_txt(c)
 	if action == "visit" and p.get("visited") != d:
 		p.visited = d
 		progress(c, "visit")

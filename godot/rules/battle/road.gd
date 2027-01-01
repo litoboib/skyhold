@@ -15,6 +15,7 @@ const Text := preload("res://rules/core/text.gd")
 const Inventory := preload("res://rules/core/inventory.gd")
 const Relationships := preload("res://rules/core/relationships.gd")
 const Burial := preload("res://rules/battle/burial.gd")
+const Hurt := preload("res://rules/battle/hurt.gd")
 const Combat := preload("res://rules/battle/combat.gd")
 const Delve := preload("res://rules/battle/delve.gd")
 const DelveWalk := preload("res://rules/battle/delvewalk.gd")
@@ -189,6 +190,8 @@ static func _fallen() -> String:
 		Relationships.grief_for(c.name, 1.0)
 	if not dead:
 		return ""
+	if not now:
+		return Hurt.hurt_line(Hurt.woke(dead))
 	var names := Text.joined(dead.map(func(c: Dictionary) -> String: return c.name))
 	return Text.t("field.road.fallen", {names = names, gear = gear}).strip_edges()
 

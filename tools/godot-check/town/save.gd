@@ -11,6 +11,8 @@ const Dice := preload("res://rules/core/dice.gd")
 const F := preload("res://rules/battle/fight.gd")
 const Hooks := preload("res://rules/core/hooks.gd")
 const Notes := preload("res://rules/town/deathnote.gd")
+const Hurt := preload("res://rules/battle/hurt.gd")
+const Mode := preload("res://rules/battle/mode.gd")
 const Opening := preload("res://rules/town/opening.gd")
 const St := preload("res://rules/town/state.gd")
 const Town := preload("res://rules/town/town.gd")
@@ -148,6 +150,28 @@ func found() -> void:
 	Town.tidy()
 	St.finish_load()
 	check("a new town is saved", St.save())
+
+
+## A new Normal town (rules/battle/mode.gd), saved: the mode is chosen before anybody lives there.
+func found_normal() -> void:
+	St.closed = false
+	St.busy = false
+	St.S = {}
+	St.load_town()
+	St.S = St.fresh()
+	check("a town nobody lives in can choose", Mode.mode_open() and Mode.choose_mode("normal"))
+	Opening.found_plain("Aria")
+	Notes.read_notes()
+	Town.tidy()
+	St.finish_load()
+	check("a new Normal town is saved", St.save() and Mode.is_normal())
+
+
+func hurt(n: String) -> bool:
+	var c: Variant = St.champion(n)
+	return (
+		c != null and Hurt.is_hurt(c) and St.S.bench.has(c) and not St.S.champs.has(c)
+		and not St.S.get("fallen", []).any(func(f: Dictionary) -> bool: return f.n == n))
 
 
 ## The game is closed as it stands and opened again, the way a scene does it.
@@ -487,3 +511,145 @@ func test_time_zones() -> void:
 	Device._zones.clear()
 	Device.ask_zone = was
 	Device.offset = func(_at: float) -> float: return 0.0
+
+
+# ---------- the two modes (rules/battle/mode.gd; docs/proposals/MODES.md) ----------
+
+func test_mode_choice() -> void:
+	St.closed = false
+	St.busy = false
+	St.S = {}
+	St.load_town()
+	St.S = St.fresh()
+	St.finish_load()
+	check("no mode before it is chosen", not St.S.has("mode") and not Mode.is_normal())
+	check("chosen, and kept", Mode.choose_mode("normal") and reopen() == [] and St.S.get("mode") == "normal")
+	Mode.unchoose_mode()
+	check("taken back while nobody lives here", reopen() == [] and not St.S.has("mode") and Mode.mode_open())
+	Mode.choose_mode("hardcore")
+	Opening.found_plain("Aria")
+	check("once founded it is settled", not Mode.mode_open() and not Mode.choose_mode("normal") and St.S.mode == "hardcore")
+	Mode.unchoose_mode()
+	check("and cannot be taken back", St.S.mode == "hardcore" and not Mode.can_harden())
+	wipe()
+	found()
+	check("a town founded without choosing is Hardcore", St.S.mode == "hardcore" and St.S.begun == St.S.wt)
+	check("no words make a Hardcore town Normal", not Mode.choose_mode("normal") and not Mode.is_normal())
+
+
+# A town from before there were modes (version 3): Hardcore if anybody has lived in it, and nothing else is changed.
+func test_mode_of_old_towns() -> void:
+	found()
+	var before := St.S.duplicate(true)
+	before.erase("mode")
+	before.erase("begun")
+	before.v = 3.0
+	var s: Variant = St.unpack(St.pack(before))
+	check("a town of before is Hardcore", s.get("mode") == "hardcore" and not s.has("begun"))
+	s.erase("mode")
+	s.v = 3.0
+	check("and nothing else is changed", s == before)
+	# (Nobody left alive, but somebody lived there.)
+	before.fallen = [{n = "Old Tom", r = "Guardian", L = 1.0, by = "fight"}]
+	before.champs = []
+	before.bench = []
+	before.erase("started")
+	check("a town of graves too", St.unpack(St.pack(before)).get("mode") == "hardcore")
+	var never := St.fresh()
+	never.v = 3.0
+	never.opening = {step = "choose", five = []}
+	s = St.unpack(St.pack(never))
+	check("one never founded has none, and chooses first", not s.has("mode") and s.opening.step == "bells")
+	s = St.unpack(St.pack(s))
+	check("today's towns are left as they are", not s.has("mode") and s.opening.step == "bells")
+	var odd := St.S.duplicate(true)
+	odd.mode = "easy"
+	check("an unknown mode is refused", St.unpack(St.pack(odd)) == null)
+
+
+func test_normal_fall() -> void:
+	found_normal()
+	var c := fall()
+	check("the fall is in the save at once, as a fall", St.S.slain.any(
+		func(s: Dictionary) -> bool: return s.n == c.name and s.get("soft") == 1.0))
+	check("no death note is written in a Normal town", Notes.read_notes().is_empty())
+	check("closed in the battle: they wake hurt", reopen() == [c.name] and hurt(c.name))
+	check("with all they wore", St.champion(c.name).eq == c.eq and St.champion(c.name).inv == c.inv)
+	check("for three days of the world", St.champion(c.name).hurtUntil == St.S.wt + 3 * 864e5)
+	check("nobody calls on them", load("res://rules/town/wildgate.gd").is_out(c.name))
+	check("once", reopen() == [] and hurt(c.name) and not St.S.has("slain"))
+	var lodge: GDScript = load("res://rules/town/lodge.gd")
+	lodge.hap_tick()
+	Clock.set_world(St.S.wt + 48 * 3600e3)
+	lodge.hap_tick()
+	check("after two days they are still in bed", hurt(c.name))
+	Clock.set_world(St.S.wt + 25 * 3600e3)
+	lodge.hap_tick()
+	check("after three days they are up", not Hurt.is_hurt(St.champion(c.name)) and not St.champion(c.name).has("hurtUntil"))
+
+
+func test_normal_rite() -> void:
+	found_normal()
+	var c: Dictionary = St.S.champs.back()
+	check("the rite cannot kill in a Normal town", Burial.die(c, {L = 1.0, by = "rite"}) == [] and hurt(c.name))
+	check("nor a battle's end", Burial.bury([St.S.champs[0]], {L = 1.0, by = "fight"}) == [] and St.S.get("fallen", []).is_empty())
+
+
+func test_hardcore_fall_unchanged() -> void:
+	found()
+	var c := fall()
+	check("a Hardcore town writes the note", Notes.read_notes().size() == 1 and not St.S.slain[0].has("soft"))
+	check("and buries", reopen() == [c.name] and buried(c.name) and not St.all_c().any(Hurt.is_hurt))
+
+
+func test_harden() -> void:
+	found_normal()
+	var normal: PackedByteArray = bytes(St.TOWN)
+	var who: Dictionary = St.S.champs.back()
+	St.busy = true
+	check("not in the middle of a battle", Mode.harden_why() != "" and not Mode.harden() and Mode.is_normal())
+	St.busy = false
+	check("a Normal town may become Hardcore", Mode.can_harden() and Mode.harden_why() == "" and Mode.harden())
+	check("it is, for good", not Mode.is_normal() and St.S.hardened == St.S.wt and not Mode.can_harden() and not Mode.harden())
+	check("and written down like a death", Notes.read_notes().size() == 1 and Notes.read_notes()[0].c == "")
+	check("never back", not Mode.choose_mode("normal") and St.S.mode == "hardcore")
+	check("it counts for neither mode's records", Mode.towns("normal").is_empty() and Mode.towns("hardcore").is_empty())
+	check("opened again: Hardcore, and nobody is buried for it", reopen() == [] and St.S.mode == "hardcore" and names().has(who.name))
+	# The town and its copy as they were while it was Normal are put back.
+	Device.write(St.TOWN, normal)
+	Device.write(St.GOOD, normal)
+	check("an older Normal copy put back is Hardcore too", reopen() == [] and St.S.mode == "hardcore" and St.S.has("hardened"))
+	var c := fall()
+	check("and whoever falls in it now is dead", reopen() == [c.name] and buried(c.name))
+	# The note is crossed out only once both copies say Hardcore.
+	time += 3.7e6
+	St.S.res.wood += 1
+	St.save()
+	St.S.res.wood += 1
+	St.save()
+	check("the note goes once the save says it", not Notes.read_notes().any(func(d: Dictionary) -> bool: return d.c == ""))
+
+
+func test_harden_older_copy_hurt() -> void:
+	# The newest town is readable and only its trip is not: the older copy takes over who is in bed, and the mode.
+	found_normal()
+	var older: Dictionary = St.S.duplicate(true)
+	var c: Dictionary = St.S.champs.back()
+	Burial.bury([c], {L = 1.0, by = "fight"})
+	St.keep_dead(St.S, older)
+	var o: Dictionary = (older.champs + older.bench).filter(func(x: Dictionary) -> bool: return x.name == c.name)[0]
+	check("an older copy takes over who is hurt", o.get("hurtUntil") == c.hurtUntil and older.bench.has(o) and not older.champs.has(o))
+	Mode.harden()
+	St.keep_dead(St.S, older)
+	check("and that the town is Hardcore now", older.mode == "hardcore" and older.hardened == St.S.hardened)
+	var hard: Dictionary = St.S.duplicate(true)
+	hard.mode = "normal"
+	St.keep_dead(older, hard)
+	check("a Hardcore copy is never made Normal", older.mode == "hardcore")
+	# (A fall the older copy knows as hurt, which the newer one knows as a death.)
+	older.slain = [{n = c.name, L = 1.0, by = "fight", soft = 1.0}]
+	var newer: Dictionary = older.duplicate(true)
+	newer.slain = [{n = c.name, L = 1.0, by = "fight"}]
+	St.keep_dead(newer, older)
+	check("a death outweighs a fall", older.slain.size() == 1 and not older.slain[0].has("soft"))
+
