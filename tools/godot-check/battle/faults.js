@@ -7,6 +7,26 @@ const fs = require('fs'),
 const ROOT = path.join(__dirname, '../../..');
 // [which battles, which of them (as in battles.js), file, what stands there, what is put in its place]
 const FAULTS = [
+  // A tank's three swings and the step of each (tankswings.gd).
+  ['stick', 24, 'tankswings', 'F.R.t - b.at < T.pause', 'F.R.t - b.at < 0.5'],
+  ['stick', 24, 'tankswings', '% T.swings.size()) if on', '% 2) if on'],
+  ['stick', 24, 'tankswings', 'left = minf(table().step.far, F.rdist(u, to))', 'left = 5.0'],
+  [
+    'stick',
+    24,
+    'tankswings',
+    'if d < TOUCH + RaidFight.wider(g) and d < F.rdist(u, g):',
+    'if false:',
+  ],
+  ['stick', 24, 'tankswings', ' or not Dash.dash_free(u, to)', ''],
+  ['stick', 24, 'freeshot', '\tTankSwings.step_on(u, dt)\n', ''],
+  [
+    'stick',
+    24,
+    'raidhits',
+    'TankSwings.swing_of(u) if swung else TankSwings.next_swing(u)',
+    'TankSwings.next_swing(u)',
+  ],
   ['stick', 8, 'fightstand', 'F.rdist(g, p) < aggro + K.clear)', 'F.rdist(g, p) < aggro * 0.5)'],
   ['stick', 8, 'delve', '\t\t\tu.led = fighting\n', ''],
   ['stick', 8, 'delve', 'F.rdist(u, L) < Tables.RAID.stand.left', 'F.rdist(u, L) < 60'],

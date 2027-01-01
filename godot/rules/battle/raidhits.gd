@@ -315,9 +315,12 @@ static func raid_strike(u: F.Body, g: F.Body, swung := false) -> void:
 	var pierce: bool = pierced or cls == "Mage" or cls == "Necromancer" or u.rw.get("pierce", false)
 	var hit := func(s: float) -> float:
 		return maxf(1, u.atk * s * cm * rm * RAID.heroDmg - (0.0 if pierce else g.def))
+	# (A swing at the air that met somebody is counted already.)
+	var TankSwings: GDScript = load("res://rules/battle/tankswings.gd")
+	var cut: String = TankSwings.swing_of(u) if swung else TankSwings.next_swing(u)
 	u.ambush = 0.0
 	if not swung:
-		Hooks.emit("fx", "lunge", u, g)
+		Hooks.emit("fx", "lunge", u, g, cut)
 	if u.rw:
 		for i in int(u.rw.shots):
 			if raid_shot_lands(u, g):
@@ -336,4 +339,7 @@ static func raid_strike(u: F.Body, g: F.Body, swung := false) -> void:
 	else:
 		raid_hurt_gob(g, hit.call(PathFight.blow_pow(u)), u, "crit" if crit else "")
 		PathFight.blow_landed(u, g)
-		R.fx.append({k = "slash", x = g.x, y = g.y, a = u.face, t = 0.2})
+		var mark := {k = "slash", x = g.x, y = g.y, a = u.face, t = 0.2}
+		if cut:
+			mark.cut = cut
+		R.fx.append(mark)

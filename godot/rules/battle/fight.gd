@@ -86,6 +86,8 @@ class Body:
 	var readyStep := 0.0
 	var steady := 0.0
 	var stand := 0.0  # until when their feet are planted for a blow
+	var blow: Variant = null  # a tank's last swing: {i, at} (tankswings.gd)
+	var step: Variant = null  # and the step it takes them: {a, left}
 	var saved := false
 	var hits := 0.0
 	var foe := ""  # what felled them
