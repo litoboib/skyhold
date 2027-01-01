@@ -83,7 +83,7 @@ module.exports = {
           };
         });
         eq(r.offered, [
-          ['hellbinder', 'veilweaver', 'mage_test'],
+          ['hellbinder', 'veilweaver', 'storm_thief', 'mage_test'],
           ['healer_test'],
           ['vanguard', 'revenant', 'gravewarden'],
           [],

@@ -107,6 +107,7 @@ module.exports = {
     'pathspells.js',
     'crumble.js',
     'chains.js',
+    'stormname.js',
     'aim.js',
     'relearn.js',
     'oldtanks.js',

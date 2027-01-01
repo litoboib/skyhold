@@ -1,14 +1,14 @@
 # The Mage's and the healer's paths: how the package fits our game
 
-Status: **two Mage paths, Veilweaver and Hellbinder, are built; the rest is a plan, and some of your
-answers are still needed (section 1)** (1 January 2027). The package is [mage-healer-package/](mage-healer-package/README.md): three Mage paths
+Status: **the three Mage paths are built, their numbers not yet mended; the healers' are a plan, and some
+of your answers are still needed (section 1)** (1 January 2027). The package is [mage-healer-package/](mage-healer-package/README.md): three Mage paths
 (Hellbinder, Veilweaver, Storm Thief) and three healer paths (Briarsage, Sun Cantor, Red Doctor). It
 was written without sight of our game, as the Guardian's was ([SKILLS_FIT.md](SKILLS_FIT.md)), so this
 page says what becomes what. Names of skills are the package's.
 
 ## 1. Your decisions
 
-What I recommend comes first in each. **Answered so far: 1.** Both are built on A for 3, 4, 6 and 7
+What I recommend comes first in each. **Answered so far: 1.** The Mage's are built on A for 3, 4, 6 and 7
 until you say otherwise, and on 2 as the Guardian's stands now: by level alone, stars not counted.
 
 1. **The package also brings new beginner skills for levels 1 to 9. Do they replace today's?**
@@ -239,7 +239,7 @@ Each step can be merged alone, and the game is whole after each.
   100 off by luck; goblins 2 to 3.5 times as strong). In the goblin town both win about as often as a Mage
   on no path. On the goblin road they come through far more often where no healer is along: 70 to 98 in
   100, against 8 to 43. Step F looks into why, and mends it.
-- **E. Storm Thief.** The seeking bolts.
+- **E. Storm Thief.** The seeking bolts. _(Built, 1 January 2027: `js/stormname.js`.)_
 - **F. The three Mage paths measured** beside a Mage on none, with and without a healer. Numbers mended.
 - **G. Sun Cantor**, the nearest to today's healer.
 - **H. Briarsage.** Buds.

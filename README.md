@@ -623,10 +623,10 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
     Gravewarden, chosen on their Skills page (`js/pathview.js`). A path gives nine skills: the attack,
     its taunt, three places to fill as one likes, and Second Wind or, later, the ultimate; a passive;
     and one of two masteries from level 40. What was decided and what waits for the owner:
-    `docs/proposals/SKILLS_FIT.md`. The code serves any class (`PATH_CLASSES`). A **Mage** has two
-    of their three: Hellbinder chains a pack together, so that a shot at one echoes on the others, and
-    under a Veilweaver every third hit on a monster bursts. Until the ultimate they keep the strongest
-    spell of their element. What is planned for Mages and healers:
+    `docs/proposals/SKILLS_FIT.md`. The code serves any class (`PATH_CLASSES`). A **Mage** has three
+    too: Hellbinder chains a pack together, so that a shot at one echoes on the others; under
+    a Veilweaver every third hit on a monster bursts; and a Storm Thief's lightning seeks its prey. Until the ultimate they keep the strongest
+    spell of their element. What is planned for healers:
     `docs/proposals/MAGE_HEALER_FIT.md`.
   - **💨 Dash**: hold the big attack button and slide the thumb down (`js/slidedash.js`): the champion
     dashes at once the way the other thumb pushes the stick (or away from the nearest threat, or the way
@@ -1356,6 +1356,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   pathspells.js     Rules: what paths that cast from afar share: later strikes, fans, a ward's burst
   crumble.js        Rules: the Veilweaver's every third hit on a monster, which bursts
   chains.js         Rules: the Hellbinder's pact: who is in chains, and what echoes in them
+  stormname.js      Rules: the Storm Thief's False Name: the bolts that seek, and their sparks
   pathskills.js     Rules: the paths' skills with a button (`npm run paths` sets the paths side by side)
   classskillsfx.js  How they look, in both views: the marks on the ground and the signs on a body
   classskillsover.js What stands or flies over those marks

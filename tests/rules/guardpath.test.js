@@ -178,6 +178,7 @@ module.exports = {
         const jobs = {
           hellbinder: ['strike', 'bind', 'focus', 'area', 'break'],
           veilweaver: ['strike', 'line', 'focus', 'area', 'break'],
+          storm_thief: ['strike', 'name', 'area', 'area', 'break'],
         };
         for (const [id, p] of Object.entries(r[0]))
           eq(

@@ -689,6 +689,7 @@ export const TEXT = {
   'paths.job.area': 'Hits many',
   'paths.job.line': 'Hits a line',
   'paths.job.bind': 'Binds many',
+  'paths.job.name': 'Seeks its prey',
   'paths.job.focus': 'One monster',
   'paths.job.guard': 'Guard',
   'paths.job.last': 'Ultimate',

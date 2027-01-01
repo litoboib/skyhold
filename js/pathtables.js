@@ -1,5 +1,5 @@
-// Data: the Guardian's three paths (Vanguard, Revenant, Gravewarden) and the Mage's (Hellbinder and
-// Veilweaver so far), from the owner's packages (docs/proposals/skills-package/ and mage-healer-package/; how
+// Data: the Guardian's three paths (Vanguard, Revenant, Gravewarden) and the Mage's (Hellbinder,
+// Veilweaver, Storm Thief), from the owner's packages (docs/proposals/skills-package/ and mage-healer-package/; how
 // they were fitted to this game: docs/proposals/SKILLS_FIT.md and MAGE_HEALER_FIT.md).
 // Which skills may stand where: js/guardpath.js. What they do in a fight: js/pathskills.js and
 // js/pathfight.js.
@@ -28,7 +28,7 @@ export const PATH_CLASSES = {
     role: 'damage',
     cls: 'Mage',
     wants: { break: 'no_interrupt' },
-    turn: ['break', 'guard', 'bind', 'last', 'area', 'line', 'focus'],
+    turn: ['break', 'guard', 'bind', 'name', 'last', 'area', 'line', 'focus'],
   },
 };
 // The levels at which things open. star: how many levels each star above the first counts as (as
@@ -53,6 +53,7 @@ export const PATH_CAP = { takes: 0.2, barrier: 0.25 };
 //     crumble: every hit counts on the monster it lands on; the last of `hits` bursts: `pow` more on it
 //             and `near` on up to `most` others within `r`
 //     echo:    a basic attack on a monster in chains does `pow` on each other one in them
+//     spark:   the first bolt of each False Name on a monster does `pow` on one other within `r`
 //   masteries: one of two. needs: the skill without which it does nothing.
 /** @type {Record<string, any>} */
 export const PATHS = {
@@ -258,9 +259,47 @@ export const PATHS = {
       },
     },
   },
+  storm_thief: {
+    n: 'Storm Thief',
+    of: 'mage',
+    gear: 'Any staff or wand',
+    d: 'Garran Rusk’s craft, whom the storm freed from the block: writes a false name on a monster, and lightning comes for it.',
+    weak: 'Where the name falls next is left to chance. One monster alone gives few sparks.',
+    hp: 1,
+    takes: 1,
+    speed: 1,
+    threat: 1,
+    signature: 'storm_thief_false_name',
+    passive: {
+      id: 'storm_thief_first_contact',
+      n: 'First Contact',
+      type: 'spark',
+      pow: [0.35, 0.5],
+      r: 80,
+      d: [
+        'The first bolt of each False Name on a monster throws a spark at one near it for 35% damage.',
+        'The first bolt of each False Name on a monster throws a spark at one near it for 50% damage.',
+      ],
+    },
+    masteries: {
+      storm_thief_stolen_thunder: {
+        n: 'Stolen Thunder',
+        needs: 'storm_thief_false_name',
+        bolts: 3,
+        pow: 0.9,
+        d: 'If all bolts of False Name strike the same monster, the last does 90% damage more.',
+      },
+      storm_thief_open_circuit: {
+        n: 'Open Circuit',
+        needs: 'storm_thief_false_name',
+        pow: 0.5,
+        d: 'First Contact throws a second spark, half as strong, at another monster.',
+      },
+    },
+  },
 };
 
-// Each skill. job: strike (the basic attack), taunt, break, area, line, focus (one monster), bind, guard or last
+// Each skill. job: strike (the basic attack), taunt, break, area, line, focus (one monster), bind, name, guard or last
 // (the ultimate). spell: cast from afar; what such a row holds is told in js/pathspells.js.
 // bank: where it may stand: primary (the first place), signature (the second), flex (the third to
 // the fifth) or ultimate (the sixth). lv: the level it opens at. slot: its place in a new bar.
@@ -600,6 +639,74 @@ export const PATH_SKILLS = {
     slow: 0.4,
     last: 3,
     d: 'A great strike on an area for 300% damage. All it hits crumble at once, and are 40% slower for 3 seconds.',
+  },
+  // ---------- Storm Thief ----------
+  storm_thief_storm_ink: {
+    ...{ n: 'Storm Ink', job: 'strike', bank: 'primary', lv: 15, slot: 1 },
+    pow: 0.95,
+    every: 1.13,
+    ...{ pierces: 3, wide: 14 },
+    d: 'An iron quill for 95% damage. Every 3rd goes through all in its way.',
+  },
+  storm_thief_false_name: {
+    ...{ n: 'False Name', job: 'name', bank: 'signature', lv: 15, slot: 2 },
+    ...{ mp: 20, cd: 8, spell: 'one' },
+    seeks: { bolts: 4, pow: 0.7, every: 1 },
+    d: 'A name lights up on a monster. 4 bolts of 70% damage come for it, one each second, and after each the name jumps to another.',
+  },
+  storm_thief_ball_lightning: {
+    ...{ n: 'Ball Lightning', job: 'area', bank: 'flex', lv: 15, slot: 3 },
+    ...{ mp: 40, cd: 10, spell: 'area', r: 60 },
+    late: [
+      [1, 0.55],
+      [2, 0.55],
+      [3, 0.55],
+    ],
+    d: 'A ball of lightning strikes an area for 55% damage every second for 3 seconds.',
+  },
+  storm_thief_crosscurrent: {
+    ...{ n: 'Crosscurrent', job: 'area', bank: 'flex', lv: 15, slot: 4 },
+    ...{ mp: 40, cd: 11, spell: 'area', r: 60, across: 16 },
+    pow: 0.66,
+    late: [
+      [1, 0.66],
+      [2, 0.66],
+    ],
+    d: 'Lightning runs between two quills, across the way: 66% damage at once, and again after 1 and 2 seconds.',
+  },
+  storm_thief_thunderclap: {
+    ...{ n: 'Thunderclap', job: 'break', bank: 'flex', lv: 15, slot: 5 },
+    ...{ mp: 20, cd: 8, spell: 'area', r: 60, breaks: true },
+    pow: 1,
+    d: 'Strikes a monster and all around it for 100% damage and breaks their casts.',
+  },
+  storm_thief_forked_quill: {
+    ...{ n: 'Forked Quill', job: 'strike', bank: 'primary', lv: 18, slot: 0 },
+    pow: 0.84,
+    every: 1.47,
+    ...{ most: 2, arc: 1.3 },
+    d: 'Slower shots that hit 2 monsters for 84% damage each.',
+  },
+  storm_thief_storm_cage: {
+    ...{ n: 'Storm Cage', job: 'area', bank: 'flex', lv: 22, slot: 0 },
+    ...{ mp: 20, cd: 8.4, spell: 'area', r: 60 },
+    pow: 1.11,
+    root: 2,
+    d: 'A cage of lightning: 111% damage in an area, and nobody hit can walk for 2 seconds.',
+  },
+  storm_thief_black_lightning: {
+    ...{ n: 'Black Lightning', job: 'focus', bank: 'flex', lv: 26, slot: 0 },
+    ...{ mp: 20, cd: 9, spell: 'one' },
+    pow: 1.71,
+    lit: 0.59,
+    d: 'Hits one monster for 171% damage, and 59% more if the false name is on it.',
+  },
+  storm_thief_the_sky_knows_my_name: {
+    ...{ n: 'The Sky Knows My Name', job: 'last', bank: 'ultimate', lv: 30, slot: 6 },
+    ...{ mp: 75, cd: 34, spell: 'area', r: 100 },
+    pow: 5.4,
+    daze: 1,
+    d: 'Lightning falls on an area and tears up again for 540% damage in all, and lifts those it hits for 1 second.',
   },
 };
 /** The path a skill belongs to ('' for none): its id begins with it, and a path's own id may have more
