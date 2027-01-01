@@ -26,6 +26,7 @@ module.exports = {
     'roadtable.js',
     'roomtables.js',
     'skills.js',
+    'stonebridgemodels.js',
     'stonebridgeplaces.js',
     'stonebridgesolids.js',
     'text.js',

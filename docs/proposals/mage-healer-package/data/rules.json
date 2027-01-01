@@ -1,0 +1,102 @@
+{
+  "revision": "0.1",
+  "mode": "Normal",
+  "status": "Playtest proposal for the Stonebridge setting. Project title open.",
+  "party_size_max": 3,
+  "slots": [
+    "primary",
+    "signature",
+    "flex",
+    "flex",
+    "flex",
+    "ultimate"
+  ],
+  "levels": [
+    {
+      "level": 1,
+      "reward": "Primary and signature"
+    },
+    {
+      "level": 3,
+      "reward": "First utility"
+    },
+    {
+      "level": 5,
+      "reward": "First area skill"
+    },
+    {
+      "level": 7,
+      "reward": "Third flexible skill"
+    },
+    {
+      "level": 9,
+      "reward": "Party or area finisher"
+    },
+    {
+      "level": 10,
+      "reward": "Guild trials"
+    },
+    {
+      "level": 15,
+      "reward": "Specialize and gain passive I"
+    },
+    {
+      "level": 18,
+      "reward": "Alternate primary"
+    },
+    {
+      "level": 20,
+      "reward": "Passive II"
+    },
+    {
+      "level": 22,
+      "reward": "Fourth flexible choice"
+    },
+    {
+      "level": 26,
+      "reward": "Fifth flexible choice"
+    },
+    {
+      "level": 30,
+      "reward": "Finisher evolves"
+    },
+    {
+      "level": 40,
+      "reward": "Choose one mastery"
+    }
+  ],
+  "valid_build_counts": {
+    "15": 1,
+    "18": 2,
+    "22": 8,
+    "26": 20,
+    "30": 20,
+    "40": 20
+  },
+  "reference": {
+    "level": 30,
+    "attack_power": 100,
+    "health": 1000,
+    "max_enemies_per_event": 6,
+    "party_range_m": 12,
+    "barrier_cap_recipient_hp": 0.25,
+    "chain_window_s": 2.5,
+    "chains_enabled": false
+  },
+  "notes": [
+    "Percentages on damage, healing and barriers use the caster’s attack power (AP) unless marked otherwise. Prototype numbers only. Primary times are repeat intervals. Other times are cooldowns from the first cast.",
+    "Each successful primary attack cycle earns at most one attack credit. This includes repeat fire and automatic attacks. Extra targets, projectiles, ricochets and other secondary hits cannot recursively trigger effects.",
+    "Friendly spells reach living members within 12 m including the caster. An automatic rescue or tap selects the lowest current HP fraction, then nearest, then party order. If manual targeting exists, drag onto a portrait to override. Default to self when solo. A failed manual target spends no cooldown. Group effects include the caster.",
+    "For hostile abilities use the selected living target, then the nearest valid enemy in range. Aim-assist respects walls. Drag to override direction. Friendly bodies do not block arrows. A circle or line can hit up to six distinct enemies per pulse. Unless stated otherwise each enemy is hit once per event.",
+    "Any shield uses the Guardian barrier rules. Apply the stronger remaining barrier, capped at 25% of recipient max HP. No stacking. Keep the existing barrier on ties. Only damage can trigger a ward break. Bosses ignore displacement, roots and slows. Direct damage still applies. Marked interruptible casts can still be stopped.",
+    "At level 15 replace buttons 1-5, keep the level-9 action on 6 through 29. At 30 run the base finisher once and add the new effect. Never call the finisher twice. No battle resurrection or permadeath.",
+    "Missing helpful roles trigger advice only. Preserve selected mastery when its dependency is absent, deactivate its effect until restored. Examples require level 40. At 40, a pending mastery is valid.",
+    "Chain previews are disabled for combat. On the listed trigger, a second press of that same button within 2.5 s spends one opportunity. The original cooldown never restarts. Do not give triggered effects a second chance to open the chain."
+  ],
+  "automation": [
+    "Normal PvE on phones. Resolve a legal target before spending a cooldown. Use the existing attack cadence and movement solver. All essential effects must work on auto. The manual gestures in skill text are optional overrides for testing.",
+    "Rescue allies below 75% HP in order of lowest HP fraction, then distance, then party index. In solo play target the caster. Mercy Verse may override the threshold for a threatened ally. Cleanse only if an eligible effect is active.",
+    "Use the existing danger and interruption priorities. Never cancel a rescue, dodge or marked interrupt to set up a bonus. Keep a safe firing position. Use area attacks on clustered enemies or bosses and continue primary fire when no higher-priority action is due.",
+    "Chains remain previews only. Never auto-spend a chain or require a second tap to finish a base effect."
+  ]
+}
