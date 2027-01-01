@@ -99,9 +99,10 @@ const TOWN_ONLY = `window.SKYHOLD_PACKS = ${JSON.stringify(
 module.exports = {
   'the game files stay within their sizes': () => {
     execFileSync('node', [path.join(ROOT, 'scripts/build.js')], { stdio: 'ignore' });
-    // (In the file a picture is text, a third longer than the picture itself.)
+    // (In the file a picture is text, a third longer than the picture itself, after the 23 letters
+    // that say what it is.)
     const spells = fs.readdirSync(path.join(ROOT, SPELLS)).filter(f => f.endsWith('.webp')),
-      painted = spells.reduce((n, f) => n + Math.ceil(size(`${SPELLS}/${f}`) / 3) * 4, 0);
+      painted = spells.reduce((n, f) => n + 23 + Math.ceil(size(`${SPELLS}/${f}`) / 3) * 4, 0);
     for (const [k, f] of [
       ['file', 'dist/skyhold.html'],
       ['three', 'vendor/three.min.js'],
