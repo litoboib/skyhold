@@ -5,8 +5,9 @@ area you can walk on your phone?”, the owner answered “Yeah”). Designed by
 `docs/handoffs/ROAD_DESIGN_HANDOFF.md`. **Every name and number here is a stand-in until the owner decides.** The
 rules do not hold this area yet: its look is in the Godot game, and its table entry is below, ready to be put in.
 
-Picture: `docs/looks/first-zone/greywatch-trial.jpg` (the tower and Longeye; the tipped cart; the dig end with
-Deepnose and the sleeper; where the dig end leaves the cart ruts).
+Picture (the first look, before the tower corner was dressed): `docs/looks/first-zone/greywatch-trial.jpg` (the
+tower and Longeye; the tipped cart; the dig end with Deepnose and the sleeper; where the dig end leaves the cart
+ruts).
 
 ## What it is
 
@@ -31,11 +32,60 @@ The three small events are step 1's, with no new rule: the cart's find opens whe
 - **By the rules alone**, with the entry below put in by hand in place of the Fields (`npm run road -- 20 …`, four
   kinds of party, 80 trips): every party reached the way out, by the road (13 killed) and by the side ways (18
   killed); none got stuck. Nobody fell, at the Fields' strength (a stand-in: how hard is the owner's to say).
-- **The look in Godot** (`tools/godot-check/scenes/road.gd`, same stand-in): 11 of 12 checks pass; at most 46 draws
-  and 109,012 triangles in a view (52 and 120,719 allowed; the Wood has 46 and 104,687). The twelfth asks for boards
+- **The look in Godot** (`tools/godot-check/scenes/road.gd`, same stand-in): 11 of 12 checks pass; at most 48 draws and 105,786 triangles in a view (52 and 120,719 allowed; the Wood has 46 and 104,687). The twelfth asks for boards
   over puddles, which the Fields and the Wood have and a dry ridge has not: the check needs to know the area.
 - The Fields after these changes: 12 checks, 0 wrong, 37 draws and 102,105 triangles, as before.
 - **Not done:** nothing was tried on a phone. No test of the web game or the Godot game was run with the area in.
+
+## The tower corner beside the painting
+
+The owner asked whether the game can look as ChatGPT painted the road (1 January 2027; in the main session's chat:
+“How chat made the road look, are we able to make the game look like that?”, “In terms of aesthetics?”, and “Yes” to
+dressing one corner to match). The corner is the bend by the tower (squares A10 to J18).
+
+Pictures: `docs/looks/first-zone/greywatch-bend.jpg` (a phone held sideways, 844x390) and
+`docs/looks/first-zone/greywatch-bend-fold.jpg` (the unfolded screen, 933x704). The painting is on the left, the game
+on the right, with the game's own camera. No new model and no new picture file: what the project had, recoloured, and
+one new number for the road's stones (`slab`, in `ground.gdshader`: how large they are).
+
+**What matches:** a low warm sun from the left with long shadows; a pale road of large worn flags with earth in the
+joints; dry golden grass in clumps on brown earth; the tower on the left of the bend with its fire, the one warm
+light; tall dark cypresses and pale rock on the ground nobody walks.
+
+**What does not:**
+
+1. **The tower.** Ours is the goblins' lookout of poles and red rags. The painting has a timber tower with a roof on
+   a base of cut stone.
+2. **The rocks.** The painting frames the road with large pale boulders on both sides. Ours are smaller, rounder and
+   browner, and in this corner the ground east of the road is open for fighting, where nothing solid may stand.
+3. **The road's surface.** Ours is drawn by a rule: every flag is alike but for its shade. The painting's flags are
+   each worn differently. On the unfolded screen the camera is nearer and the ground's paint shows its squares.
+4. **The grass.** Ours are short tufts; the painting's is long, soft and thick at the foot of every rock.
+5. **The fire.** Ours is the goblins' cooking pot; the painting's is a ring of stones.
+6. **The painted softness.** Every surface in the painting is brushed by hand. The game lights plain models as it
+   runs, 120 times a second on the owner's phone, so it will always be cleaner and flatter than a painting.
+
+**What would close most of the gap** (models or pictures from the owner; each prompt asks for original work in the
+cared-for direction of Stonebridge, copying no game):
+
+1. **A watchtower.** “A small ruined timber watchtower on a square base of pale cut limestone blocks, one level, a
+   broken shingle roof, a ladder, weathered grey-brown wood, no banners, no people. Hand-painted fantasy style, clean
+   shapes, readable from high above. One game model, under 2,500 triangles, one 1024 texture, standing on flat
+   ground, neutral light.”
+2. **Limestone boulders.** “A set of four large pale limestone boulders of different shapes, angular with flat
+   broken faces and soft worn edges, warm grey with a little ochre lichen, sitting flat on the ground. Hand-painted
+   fantasy style. Four separate game models, each under 400 triangles, sharing one 1024 texture, neutral light.”
+3. **Flagstones.** “A seamless tiling picture of an old road of large pale worn flagstones, uneven sizes, rounded
+   edges, dry earth and a few weeds in the joints, seen from straight above, flat even light with no shadows, warm
+   grey and sand colours, hand-painted fantasy style, 1024 by 1024.”
+4. **Long dry grass.** “A clump of long dry golden grass, soft and leaning, a few seed heads, hand-painted fantasy
+   style. One game model of crossed flat cards, under 150 triangles, one 512 texture with a see-through background.”
+5. **A dry-stone wall.** “Three pieces of a low dry-stone wall of pale limestone: a straight length, a corner, and a
+   broken end with fallen stones. Hand-painted fantasy style. Three game models, each under 500 triangles, sharing
+   one 1024 texture, neutral light.”
+
+New models and pictures are new 3D art: the read-only art and speed check (`docs/proposals/ART_DIRECTION.md`,
+section 16) comes first, if the owner wants it.
 
 ## What was changed from ChatGPT's design
 
