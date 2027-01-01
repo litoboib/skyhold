@@ -13,9 +13,9 @@ const ODDS := {
 	safe = 0.15,  # someone dies on fewer trips than this: "Safe"
 	doomed = 0.5,  # on more than this, so more likely than not: "They will likely die"
 	fit = {
-		near = [16.038, -0.918, -1.311, -0.101, -2.307, -1.077, 0.079, -0.564, -1.497, 0.435, -0.335],
-		half = [17.378, -0.918, -1.311, -0.101, -2.307, -1.077, 0.079, -0.564, -1.497, 0.435, -0.335],
-		far = [18.154, -0.918, -1.311, -0.101, -2.307, -1.077, 0.079, -0.564, -1.497, 0.435, -0.335],
+		near = [11.722, 0.507, -2.359, 0.128, -0.443, 1.233, 1.464, -0.193, -2.062, 0.153, -1.303, 0.246, -0.644],
+		half = [13.451, 0.507, -2.359, 0.128, -0.443, 1.233, 1.464, -0.193, -2.062, 0.153, -1.303, 0.246, -0.644],
+		far = [14.857, 0.507, -2.359, 0.128, -0.443, 1.233, 1.464, -0.193, -2.062, 0.153, -1.303, 0.246, -0.644],
 	},
 }
 
@@ -40,6 +40,7 @@ static func trip_signs(team: Array) -> Array:
 		weak = minf(weak, s.hp * bond)
 		strong = maxf(strong, s.hp * bond)
 		bare = minf(bare, s.def)
+	var whole: float = has.get("tank", 0.0) * has.get("healer", 0.0) * (1.0 if team.size() > 2 else 0.0)
 	return [
 		1.0, log(hp), log(hit), def / team.size(), has.get("healer", 0.0), has.get("tank", 0.0),
 		has.get("melee", 0.0), 1.0 if team.size() < 3 else 0.0,
@@ -47,6 +48,10 @@ static func trip_signs(team: Array) -> Array:
 		log(weak), bare,
 		# How far the strongest stands above the weakest: such a party goes where the weak one dies.
 		log(strong / weak),
+		# A whole party, a tank, a healer and a third, is worth more than each alone...
+		whole,
+		# ...and its blows count for more: what they kill soon, the healer need not mend.
+		whole * log(hit),
 	]
 
 

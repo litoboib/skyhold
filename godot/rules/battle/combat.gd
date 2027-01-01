@@ -54,6 +54,12 @@ static func hit_chance(acc: float, agi: float) -> float:
 	return maxf(Tables.RAID.hitMin, acc - agi)
 
 
+## What of a monster's blow gets past a champion's armor: all but the armor, and at least its RAID.through share; never
+## under 1. (through: NAN for the table's.)
+static func past_armor(blow: float, armor: float, through := NAN) -> float:
+	return maxf(maxf(1.0, blow * (Tables.RAID.through if is_nan(through) else through)), blow - armor)
+
+
 ## Picks a kind from a family's roster, by weight.
 static func roll_kind(fam: Dictionary) -> String:
 	var tot := 0.0

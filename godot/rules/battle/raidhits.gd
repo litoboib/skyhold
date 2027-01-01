@@ -192,12 +192,13 @@ static func raid_hurt_unit(u: F.Body, d: float, from: F.Body, kind := "") -> voi
 	if kind == "ail":
 		d = maxf(1, Num.jsround(d))
 	elif blow:
-		d = maxf(1, Num.jsround(
-			d * (RAID.wallTakes if u.wall > 0 else 1.0) * ClassSkills.gritted(u) * PathFight.path_takes(u, from)
+		d *= (
+			(RAID.wallTakes if u.wall > 0 else 1.0) * ClassSkills.gritted(u) * PathFight.path_takes(u, from)
 			* (Tables.SUPPORT.Ward if R.buff.get("Ward", 0.0) > 0 else 1.0)
 			* (0.75 if u.c.get("legend") == "emberlyn" and not u.clone else 1.0)
-			- u.def
-		))
+		)
+		# (The opening street counts its blows by armor alone.)
+		d = Num.jsround(Combat.past_armor(d, u.def, 0.0 if R.street else NAN))
 	# A close friend may throw themselves in front of a killing blow, once per battle.
 	# (Nobody needs to while the champion refuses to die: Refuse Death, pathfight.gd.)
 	if blow and not u.clone and not u.refuse and u.hp + u.sh + u.bub + u.bar - d <= 0 and not u.saved:
