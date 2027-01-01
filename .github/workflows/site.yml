@@ -37,10 +37,10 @@ jobs:
       # 24 December 2026). It can a moment later, so a first failure gets one more try here.
       # (Re-running a failed run cannot work: it uploads again and then finds two. Start a new one.)
       - id: deploy
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
         continue-on-error: true
       - if: steps.deploy.outcome == 'failure'
         run: sleep 30
       - id: again
         if: steps.deploy.outcome == 'failure'
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
