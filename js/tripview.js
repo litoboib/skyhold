@@ -122,7 +122,7 @@ export function reportHtml() {
   const q = S.tripReport;
   if (!q) return '';
   const names = q.home.map(esc).join(', ');
-  return `<h2>${t(q.win ? 'trip.home' : 'trip.lost')}</h2>${
+  return `<h2>${q.win ? t('trip.home') : q.hurt ? t('trip.lost.normal') : t('trip.lost')}</h2>${
     names
       ? `<p>${t(q.days > 1 ? 'trip.homeNames' : 'trip.homeOne', { days: q.days, names })}</p>`
       : ''
