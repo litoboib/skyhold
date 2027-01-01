@@ -20,10 +20,8 @@ const KB = 1024,
     // pictures written smaller: 2984 KB, with nothing a player sees changed. The owner's painted
     // skill pictures (assets/icons/spells, from 31 December 2026) are not counted here: they are
     // meant growth, a class at a time, and have a limit of their own below, each. Without them the
-    // file was 3103 KB that day, with the road's side paths. From 3150 KB on 1 January 2027: with
-    // the two modes it was 3149 KB, and Greywatch Rise, an area on trial (its table, its two ways
-    // of walking and its wording), takes 4 KB more.
-    file: 3170 * KB,
+    // file was 3103 KB that day, with the road's side paths.
+    file: 3150 * KB,
     // One painted skill picture, as the game carries it (160 pixels across; the largest is 17 KB).
     painted: 20 * KB,
     // three.js, cut down to the parts the game uses (scripts/vendor3d.js).
