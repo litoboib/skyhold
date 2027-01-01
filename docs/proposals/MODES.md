@@ -151,15 +151,32 @@ Answered by your taps in the main session on 31 December 2026 (about 19:25 UTC).
 | #   | Question                                 | Your answer                                                     |
 | --- | ---------------------------------------- | --------------------------------------------------------------- |
 | 1   | What happens to the fallen in Normal?    | **A: they wake at the inn, hurt**                               |
-| 2   | How long are they hurt?                  | **3 days**                                                      |
-| 3   | May a Normal town become Hardcore later? | **Not asked yet: still open** (see below)                       |
+| 2   | How long are they hurt?                  | **3 days** (game days or real days: still open, see below)      |
+| 3   | May a Normal town become Hardcore later? | **Still open** (see below)                                      |
 | 4   | How many towns at once?                  | **One, as today**                                               |
 | 5   | What does Hardcore earn?                 | **Honour only:** a mark, a banner, its own records              |
 | 6   | The town's defence in Normal             | **Breaks come as today** (not my pick: the clock does not wait) |
 | 7   | Hunger in the Mist in Normal             | **Home hurt, empty-handed**                                     |
 | 8   | The promotion rite in Normal             | **Hurt instead of dead;** the promotion fails                   |
 | 9   | Your own hero in Normal                  | **Wakes hurt like anyone**                                      |
+| 10  | Newcomers while the hurt fill the inn    | **“With sufficient magic crystals.”** (see below)               |
 
-**Still open, question 3: may a Normal town become Hardcore later?**
-Yes, one way, after a warning (my pick) · No, the mode is fixed for good.
-Until you answer, building goes with my pick, made so that it can be switched off in one place.
+### Still open: built, awaiting your answer
+
+These were asked of you and not answered yet. Beside each is what the building helper built
+meanwhile (as the main session reported it to me, 1 January 2027). Each can be changed in one place.
+
+| Open question                                             | Built meanwhile                                        | The other choices           |
+| --------------------------------------------------------- | ------------------------------------------------------ | --------------------------- |
+| How long does “hurt” last? You chose “3 days”             | 3 game days, about 3 hours with the game open          | 1 day, or longer            |
+| May a Normal town become Hardcore later? (question 3)     | Yes, one way, after a warning                          | The mode is fixed for good  |
+| The whole party falls in Normal                           | All wake hurt, crystals carried are lost, gear is kept | Something harsher           |
+| Does a fallen champion share in a win?                    | No                                                     | Yes                         |
+| Is “sufficient magic crystals” the usual summoning price? | The usual price                                        | A higher one while any hurt |
+
+**Question 10, asked while the rules were being built** (1 January 2027, 01:37 UTC): “In Normal, may
+the portal bring newcomers while hurt champions fill the inn?” You answered: **“With sufficient magic
+crystals.”** As built: in Normal a hurt champion takes up no bed as far as the portal counts, so
+newcomers can still come, and Hardcore is unchanged. The price is the usual one. That reading of
+“sufficient” is the building helper's, not your own words: say so if you meant a higher price while
+the inn is full of the hurt.
