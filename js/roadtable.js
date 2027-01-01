@@ -364,9 +364,9 @@ export const ROAD_LAYOUTS = {
         ['goblin_archer', 'E20'],
       ],
       [
-        ['goblin', 'H10'],
-        ['kobold', 'G10'],
-        ['goblin_archer', 'H9'],
+        ['goblin', 'I8'],
+        ['kobold', 'H8'],
+        ['goblin_archer', 'I7'],
       ],
       [
         ['goblin', 'P18'],
