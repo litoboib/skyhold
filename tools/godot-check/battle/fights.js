@@ -226,7 +226,16 @@ const aTown = (seed, kind) => {
 /** What each kind of battle begins with: how many steps at most, how long each, how often the player looks. */
 const KINDS = {
   stick: () => ({ most: 6000, dt: 0.05, every: 5, stick: true }),
-  town: () => ({ most: 9000, dt: 0.05, every: 5 }),
+  // (In a few Normal towns with a strong party the one in front is nearly down from the start: they fall, the others
+  // win, and whoever fell shares in it, js/mode.js NORMAL.credit.)
+  town: seed => ({
+    most: 9000,
+    dt: 0.05,
+    every: 5,
+    ...(((seed * 31337) >>> 5) % 5 < 2 && seed % 9 >= 6 && seed % 2
+      ? { frail: true, one: true }
+      : {}),
+  }),
   defense: seed => ({ most: 6000, dt: 0.05, every: 5, frail: seed % 4 === 3 }),
   street: seed => ({ most: 4000, dt: 0.05, every: 5, frail: seed % 5 === 4 }),
   trip: seed => ({
@@ -552,7 +561,7 @@ const played = (seed, kind, how, look = -9) => {
       } else {
         // (In some of them somebody is nearly down all the time, so that they fall.)
         if (how.frail && i % 9 === 8)
-          order(i, { k: 'hurt', u: Math.floor(i / 9) % R.units.length });
+          order(i, { k: 'hurt', u: how.one ? 0 : Math.floor(i / 9) % R.units.length });
         if (i % how.every === 0 && !R.auto) {
           const c =
             !i && R.brief ? { k: 'go' } : R.mist ? traveler(own, careful) : player(own, careful);
