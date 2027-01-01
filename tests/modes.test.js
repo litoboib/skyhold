@@ -256,6 +256,8 @@ module.exports = {
       eq(await page.evaluate(() => S.mode), 'hardcore', 'yes');
       ok(await page.isVisible('#journal header .hcm'), 'the mark is there at once');
       eq(await page.locator('[data-j=harden]').count(), 0, 'and no button leads on or back');
+      // (The second place takes the note a moment after the choice: js/deathnote.js.)
+      await page.waitForFunction(async () => (await second.lines()).length > 0);
       const raw = await page.evaluate(() => localStorage.getItem('skyhold'));
       await reloadWith(page, raw.replace('"mode":"hardcore"', '"mode":"normal"'));
       // (The save showed the change, so the note beside it was crossed out: the second place says
