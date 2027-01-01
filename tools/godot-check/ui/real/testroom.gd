@@ -50,6 +50,7 @@ func play() -> void:
 	ok("the dummy is seen, and no goblin in it", room._stands.is_visible_in_tree() and g.fights.view.fighters.get_children().all(func(f: Node) -> bool: return not (f is Fighter and f.monster and f.visible)))
 	ok("mana never runs out", u.mp == u.mmax)
 	await paths(room)
+	await trying(room)
 	g.put_away()
 	ok("put away meanwhile, nothing is written", Device.read(g.St.TOWN) == kept)
 	var way: Rect2 = room._leave.get_global_rect()
@@ -102,6 +103,79 @@ func paths(room: CanvasLayer) -> void:
 			await game(0.5)
 		await shot("room " + id)
 	ok("their level outside is what it was (%s)" % real, true)
+
+
+# "Try a path": each path at each level in one tap, goblins that hit back, everything ready again, and a fall.
+func trying(room: CanvasLayer) -> void:
+	var G: GDScript = load("res://rules/core/guardpath.gd")
+	var Notes: GDScript = load("res://rules/town/deathnote.gd")
+	var screen := Rect2(Vector2.ZERO, Vector2(root.size) / root.content_scale_factor)
+	var tap := func(text: String) -> void:
+		if not room._panel.visible:
+			await press_at(room._try.get_global_rect().get_center())
+			await rest(0.2)
+		var b: Array = room._panel.find_children("*", "Button", true, false).filter(func(x: Button) -> bool: return x.text == text)
+		ok("  the chooser has \"%s\" on the screen" % text, b.size() == 1 and b[0].is_visible_in_tree() and screen.encloses(b[0].get_global_rect()))
+		await press_at(b[0].get_global_rect().get_center())
+		await rest(0.5)
+		await game(0.2)
+	ok("the button to try a path is on the screen", room._try.is_visible_in_tree() and screen.encloses(room._try.get_global_rect()))
+	await press_at(room._try.get_global_rect().get_center())
+	await rest(0.3)
+	ok("the chooser opens, all of it on the screen %s" % room._panel.get_global_rect(), room._panel.is_visible_in_tree() and screen.encloses(room._panel.get_global_rect()))
+	await shot("chooser")
+	for id: String in G.paths():
+		var P: Dictionary = G.paths()[id]
+		for l: float in room.LEVELS:
+			await tap.call(P.n)
+			await tap.call("Level %d" % l)
+			var u: RefCounted = g.F.R.units[0]
+			var ids: Array = Orders.raid_abilities(u).map(func(a: Dictionary) -> String: return a.id)
+			ok("%s at level %d: rank %d, %s, %s: %s" % [P.n, l, G.path_rank(u.c), "the ultimate" if G.ultimate_of(u.c) else "no ultimate yet", "mastery " + str(u.c.path.get("mastery")) if G.mastery_of(u.c) else "no mastery yet", ids],
+				room.room == g.F.R and u.c.path.id == id and u.c.lv == l and G.path_rank(u.c) == (2 if l >= G.lv().rank2 else 1)
+				and (G.ultimate_of(u.c) != "") == (l >= G.lv().ultimate) and (G.mastery_of(u.c) != null) == (l >= G.lv().mastery)
+				and ids.size() == 5 and room._panel.visible)
+		await shot("try " + id)
+	# Goblins that hit back, and everything ready again.
+	var R: RefCounted = g.F.R
+	var u: RefCounted = R.units[0]
+	await tap.call("Add 3 goblins")
+	ok("three goblins come in beside the dummy, awake", R.gobs.size() == 4 and R.gobs.slice(1).all(func(x: RefCounted) -> bool: return x.aggro and not x.dead))
+	await game(1.0)
+	ok("and they are seen, the dummy's own goblin still not", g.fights.view.fighters.get_children().filter(func(f: Node) -> bool: return f is Fighter and f.monster and f.visible).size() == 3)
+	var full: float = u.max
+	ok("they hurt the Guardian", await walk_until(func() -> bool: return u.hp < full, 30))
+	await shot("goblins")
+	for id: String in Orders.raid_abilities(u).map(func(a: Dictionary) -> String: return a.id).slice(1):
+		if wait_of(u, id) <= 0.05:
+			g._asked("cast", {id = id})
+			await game(0.4)
+	await tap.call("Ready again")
+	var waits: Array = Orders.raid_abilities(u).map(func(a: Dictionary) -> String: return "%s %.1f" % [a.id, a.wait.call()])
+	ok("ready again: no skill waits %s, and the Guardian is well (%d of %d)" % [waits, u.hp, u.max], Orders.raid_abilities(u).all(func(a: Dictionary) -> bool: return a.wait.call() <= 0.05) and u.hp >= u.max * 0.8)
+	# A fall in there: up again, with the same path, and nothing written down.
+	u.hp = 1.0
+	for x: RefCounted in R.gobs.slice(1):
+		x.atk = 1.0e6
+	ok("the Guardian falls there", await walk_until(func() -> bool: return u.dead or g.F.R != R, 40))
+	await rest(2.0)
+	await game(0.3)
+	var again: RefCounted = g.F.R
+	ok("and stands up again in the room, as they were", again != null and again != R and room.room == again and not again.over and not again.units[0].dead and again.units[0].c.path.id == u.c.path.id and again.gobs.size() == 1 and g.stage.shown_over[0] != "told")
+	ok("no death note is written", Notes.read_notes().is_empty())
+	await tap.call("Add 3 goblins")
+	await tap.call("Send them away")
+	ok("sent away, the dummy alone is left standing", g.F.R.gobs.filter(func(x: RefCounted) -> bool: return not x.dead).size() == 1)
+	# A town without a Guardian: a stand-in, made for the copy alone.
+	var real: Dictionary = room._who
+	var many: int = g.St.all_c().size()
+	room._who = g.St.all_c().filter(func(c: Dictionary) -> bool: return c.role != "tank")[0]
+	await tap.call(G.paths().revenant.n)
+	var s: RefCounted = g.F.R.units[0]
+	ok("whoever is no Guardian gets a stand-in: %s, %s, level %d, with %s" % [s.name, s.c.get("cls"), s.c.lv, s.c.eq.keys()], s.c.role == "tank" and not is_same(s.c, real) and s.c.path.id == "revenant" and s.c.eq.has("main") and s.c.eq.has("off") and g.St.all_c().size() == many + 1)
+	await shot("stand-in")
+	await tap.call("Close")
+	ok("the chooser shuts", not room._panel.visible)
 
 
 func wait_of(u: RefCounted, id: String) -> float:

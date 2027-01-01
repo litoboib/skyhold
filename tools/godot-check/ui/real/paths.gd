@@ -118,6 +118,13 @@ func in_battle(id: String) -> void:
 		u.hp = u.max * 0.5
 		u.cast = null
 		await game(0.2)
+		# (A battle opens with two to four seconds before the first skill, by the dice (raid.gd: u.scd): the tap waits
+		# until the rules say that this one is ready.)
+		var key: String = c.o.id
+		var ready := func() -> bool:
+			return g.fights.RaidOrders.raid_abilities(u).all(func(a: Dictionary) -> bool: return a.id != key or a.wait.call() <= 0)
+		ok("  %s comes ready" % c.o.name, await walk_until(ready, 30))
+		await game(0.1)
 		var before: float = g.F.R.casts.get("path:" + c.o.id.substr(2), 0.0)
 		touch(c.get_global_rect().get_center(), true)
 		await process_frame

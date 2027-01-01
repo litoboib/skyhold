@@ -396,7 +396,16 @@ const PATH_CLOCKS = 'bar barT bells reprise blows wins reckon'.split(' ');
 const picture = () => {
   let a = 0,
     b = R.fx.length;
-  for (const u of R.units) a += u.x + 3 * u.y + 7 * u.hp + 11 * u.mp + 13 * u.cd;
+  // (With a tank's swing, the first, second or third, and what is left of its step: js/tankswings.js.)
+  for (const u of R.units)
+    a +=
+      u.x +
+      3 * u.y +
+      7 * u.hp +
+      11 * u.mp +
+      13 * u.cd +
+      17 * (u.blow ? u.blow.i + 1 : 0) +
+      19 * (u.step ? u.step.left : 0);
   for (const g of R.gobs) a += g.x + 3 * g.y + 7 * g.hp + (g.aggro ? 5 : 0);
   for (const k of R.clones) a += k.x + 3 * k.y + 7 * k.hp;
   for (const s of R.txt) b += s.y;

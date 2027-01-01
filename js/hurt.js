@@ -6,6 +6,7 @@ import { t } from './text.js';
 import { S, allC } from './core.js';
 import { worldNow } from './clock.js';
 import { reportTown } from './hold.js';
+import { jailed } from './jail.js';
 import { span } from './mist.js';
 import { NORMAL, isNormal } from './mode.js';
 import { backToWork, leaveJobs } from './posts.js';
@@ -37,17 +38,34 @@ export function carryHome(list) {
 /** Which of these, who went down in a fight, live all the same. @param {{ name: string }[]} down */
 export const woke = down =>
   isNormal() ? down.filter(d => allC().some(c => c.name === d.name)) : [];
-/** What became of them, in words, and a friend's worry; '' for nobody. @param {{ name: string }[]} list */
-export function hurtLine(list) {
-  if (!list.length) return '';
-  const names = list.map(c => c.name),
-    line = t('hurt.fell', { names: names.join(', '), days: NORMAL.hurt });
-  // (The closest friend of any of them who is on their feet.)
+/**
+ * What became of them, in words, and a friend's worry; '' for nobody. back: a trip has just ended.
+ * (It lasts longer than they lie in bed: by then they may have less left, or be up again.)
+ * @param {{ name: string }[]} list
+ */
+export function hurtLine(list, back = false) {
+  const own = list.map(d => allC().find(c => c.name === d.name)).filter(c => c !== undefined),
+    hurt = own.filter(isHurt).sort((a, b) => (b.hurtUntil || 0) - (a.hurtUntil || 0)),
+    well = own.filter(c => !isHurt(c)),
+    up = well.length ? t('hurt.up', { names: well.map(c => c.name).join(', ') }) : '';
+  if (!hurt.length) return up;
+  const names = hurt.map(c => c.name),
+    whole = Math.ceil(((hurt[0].hurtUntil || 0) - worldNow()) / DAY) >= NORMAL.hurt,
+    line =
+      (up && up + ' ') +
+      t(whole ? 'hurt.fell' : 'hurt.fellLeft', {
+        names: names.join(', '),
+        days: NORMAL.hurt,
+        left: hurtLeft(hurt[0]),
+      }),
+    here = (/** @type {Champion} */ o) =>
+      !isHurt(o) && !jailed(o) && (back || !S.trip?.team.includes(o.name));
+  // (The closest friend of any of them who is on their feet, and in town.)
   let best = 29,
     worry = '';
   for (const n of names)
     for (const o of allC())
-      if (!names.includes(o.name) && !isHurt(o) && relV(o.name, n) > best) {
+      if (here(o) && relV(o.name, n) > best) {
         best = relV(o.name, n);
         worry = ' ' + t('hurt.worry', { friend: o.name, name: n });
       }

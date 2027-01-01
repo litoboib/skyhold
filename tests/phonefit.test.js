@@ -162,6 +162,34 @@ module.exports = {
       );
     },
   ),
+  'the first words of the streets are clear of the round button, in any letters': each(
+    async (page, size) => {
+      await newGame(page, 2);
+      await page.evaluate(() => {
+        SET.town = 'walk';
+        S.heroAsked = true;
+        draw();
+      });
+      await inStreets(page);
+      // (By the fountain, which has a button.)
+      await page.evaluate(() => sqStand(...SBP.list.find(p => p.pr === TPROPS[0]).door));
+      await page.waitForSelector('#townwalk .nbub:not([hidden])');
+      for (const ts of [1, 1.15, LARGEST]) {
+        await text(page, ts);
+        const under = await page.evaluate(() => {
+          twNote(t('walk.start', { name: 'Bartholomew' }));
+          twPanel();
+          const b = document.querySelector('#townwalk .nbub').getBoundingClientRect(),
+            words = document.createRange();
+          words.selectNodeContents(byId('tpan'));
+          return [...words.getClientRects()].filter(
+            r => r.right > b.left && r.left < b.right && r.bottom > b.top && r.top < b.bottom,
+          ).length;
+        });
+        eq(under, 0, `${size}, letters ${ts}: lines under the button`);
+      }
+    },
+  ),
   'in the largest letters no name of a piece of furniture breaks in the middle of a word': each(
     async (page, size) => {
       await newGame(page, 1);

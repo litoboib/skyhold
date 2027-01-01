@@ -481,9 +481,11 @@ module.exports = {
           nearer: p(one, 'near') < p(one, 'half') && p(one, 'half') < p(one, 'far'),
         };
       });
+      // (Since goblins hit harder, 1 January 2027, somebody died on 35 of 40 far trips of the three at
+      // 1 star, and on none of 40 at 3 stars.)
       eq(
         r,
-        { pair: true, weak: 'risky', strong: 'safe', stars: true, nearer: true },
+        { pair: true, weak: 'doomed', strong: 'safe', stars: true, nearer: true },
         'the warning',
       );
     }),
@@ -512,7 +514,8 @@ module.exports = {
             near: tripOdds(weak, 'near').k,
           };
         });
-        eq(r, { far: 'risky', healer: true, better: true, near: 'safe' }, 'the warning');
+        // (Since goblins hit harder, 1 January 2027, somebody died on 35 of 40 such far trips.)
+        eq(r, { far: 'doomed', healer: true, better: true, near: 'safe' }, 'the warning');
       }),
 
   'a first trip and a party of only 1 star start halfway out, others at the far edge': () =>

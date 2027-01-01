@@ -130,7 +130,7 @@ static func report() -> Dictionary:
 		parts.append(C.words(n).merged({bad = q.fallen.size() > 0}))
 	if q.get("rest") and names:
 		parts.append(C.words(t("trip.mustRest", {days = q.rest})))
-	return {title = t("trip.home" if q.win else "trip.lost"), side = "", small = true, wide = 520, parts = parts, foot = [{t = t("trip.done"), what = "trip", with = {k = "close"}, kind = "go"}]}
+	return {title = t("trip.home" if q.win else "trip.lost.normal" if q.get("hurt") else "trip.lost"), side = "", small = true, wide = 520, parts = parts, foot = [{t = t("trip.done"), what = "trip", with = {k = "close"}, kind = "go"}]}
 
 
 ## The report has been read.

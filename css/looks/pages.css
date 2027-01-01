@@ -296,6 +296,12 @@
 [data-look] #townwalk:has(> .nbub:not([hidden])) #tpan:not(.tk, :has(button)) {
   padding-right: clamp(12px, (var(--ts, 1) - 1) * 600px, 80px);
 }
+/* (On a low screen the button stands over that corner in any letters.) */
+@media (max-height: 380px) {
+  [data-look] #townwalk:has(> .nbub:not([hidden])) #tpan:not(.tk, :has(button)) {
+    padding-right: 80px;
+  }
+}
 
 /* ---------- The map: what the streets are called, and the lots still empty ---------- */
 [data-look] .sbn {

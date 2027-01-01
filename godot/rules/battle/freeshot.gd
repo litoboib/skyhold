@@ -18,6 +18,7 @@ const RaidHeals := preload("res://rules/battle/raidheals.gd")
 const RaidHits := preload("res://rules/battle/raidhits.gd")
 const RaidMove := preload("res://rules/battle/raidmove.gd")
 const RaidSkills := preload("res://rules/battle/raidskills.gd")
+const TankSwings := preload("res://rules/battle/tankswings.gd")
 const STAND := 0.35  # seconds they stand still for a shot or a swing the button asked for
 const SHOT_WIDE := 14.0  # how far from the shot's line a monster's middle may be, and still be hit
 const SWING := {
@@ -212,9 +213,13 @@ static func _swing(u: F.Body, a: float) -> void:
 		RaidHits.raid_strike(u, g)
 		return
 	R.swing = {who = u.name, a = a, end = R.t + SWING.time}
-	Hooks.emit("fx", "lunge", u, at)
+	var cut := TankSwings.next_swing(u)
+	Hooks.emit("fx", "lunge", u, at, cut)
 	Hooks.emit("sound", "swing")
-	R.fx.append({k = "slash", x = at.x, y = at.y, a = a, t = SWING.time, air = true})
+	var mark := {k = "slash", x = at.x, y = at.y, a = a, t = SWING.time, air = true}
+	if cut:
+		mark.cut = cut
+	R.fx.append(mark)
 
 
 ## A swing at the air under way: whoever steps in before it is through is hit, once.
@@ -257,10 +262,13 @@ static func _hand_step(u: F.Body, fighting: bool, dt: float) -> bool:
 			else:
 				_swing(u, a)
 		# (Not for a blow they strike unasked while the player leads them away.)
+		# (A tank on the move takes a short step with it: tankswings.gd.)
 		if asked:
 			u.stand = R.t + STAND
+			TankSwings.step_in(u)
 		if f:
 			f.owed = false
+	TankSwings.step_on(u, dt)
 	if f and not f.held and not f.owed:
 		R.fire = null
 	if not steady or u.cast or u.order:

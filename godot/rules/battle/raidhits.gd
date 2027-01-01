@@ -192,12 +192,13 @@ static func raid_hurt_unit(u: F.Body, d: float, from: F.Body, kind := "") -> voi
 	if kind == "ail":
 		d = maxf(1, Num.jsround(d))
 	elif blow:
-		d = maxf(1, Num.jsround(
-			d * (RAID.wallTakes if u.wall > 0 else 1.0) * ClassSkills.gritted(u) * PathFight.path_takes(u, from)
+		d *= (
+			(RAID.wallTakes if u.wall > 0 else 1.0) * ClassSkills.gritted(u) * PathFight.path_takes(u, from)
 			* (Tables.SUPPORT.Ward if R.buff.get("Ward", 0.0) > 0 else 1.0)
 			* (0.75 if u.c.get("legend") == "emberlyn" and not u.clone else 1.0)
-			- u.def
-		))
+		)
+		# (The opening street counts its blows by armor alone.)
+		d = Num.jsround(Combat.past_armor(d, u.def, 0.0 if R.street else NAN))
 	# A close friend may throw themselves in front of a killing blow, once per battle.
 	# (Nobody needs to while the champion refuses to die: Refuse Death, pathfight.gd.)
 	if blow and not u.clone and not u.refuse and u.hp + u.sh + u.bub + u.bar - d <= 0 and not u.saved:
@@ -314,9 +315,12 @@ static func raid_strike(u: F.Body, g: F.Body, swung := false) -> void:
 	var pierce: bool = pierced or cls == "Mage" or cls == "Necromancer" or u.rw.get("pierce", false)
 	var hit := func(s: float) -> float:
 		return maxf(1, u.atk * s * cm * rm * RAID.heroDmg - (0.0 if pierce else g.def))
+	# (A swing at the air that met somebody is counted already.)
+	var TankSwings: GDScript = load("res://rules/battle/tankswings.gd")
+	var cut: String = TankSwings.swing_of(u) if swung else TankSwings.next_swing(u)
 	u.ambush = 0.0
 	if not swung:
-		Hooks.emit("fx", "lunge", u, g)
+		Hooks.emit("fx", "lunge", u, g, cut)
 	if u.rw:
 		for i in int(u.rw.shots):
 			if raid_shot_lands(u, g):
@@ -335,4 +339,7 @@ static func raid_strike(u: F.Body, g: F.Body, swung := false) -> void:
 	else:
 		raid_hurt_gob(g, hit.call(PathFight.blow_pow(u)), u, "crit" if crit else "")
 		PathFight.blow_landed(u, g)
-		R.fx.append({k = "slash", x = g.x, y = g.y, a = u.face, t = 0.2})
+		var mark := {k = "slash", x = g.x, y = g.y, a = u.face, t = 0.2}
+		if cut:
+			mark.cut = cut
+		R.fx.append(mark)

@@ -13,7 +13,7 @@ import { remember, bondPairs, griefFor, relV } from './relationships.js';
 import { R, startDungeon } from './raid.js';
 import { RAID } from './dungeons.js';
 import { hurtLine, woke } from './hurt.js';
-import { NORMAL, isNormal } from './mode.js';
+import { NORMAL, isNormal, tm } from './mode.js';
 
 export function mon(L) {
   const g = Math.pow(1.1, L - 1),
@@ -45,6 +45,10 @@ export const accOf = c => RAID.acc + (c.cls === 'Archer' ? RAID.accArcher : 0);
 // The chance, in percent, that a shot with accuracy acc hits a monster with agility agi.
 /** @type {(acc: number, agi: number) => number} */
 export const hitChance = (acc, agi) => Math.max(RAID.hitMin, acc - agi);
+/** What of a monster's blow gets past a champion's armor: all but the armor, and at least its
+ * RAID.through share; never under 1. @param {number} blow @param {number} armor */
+export const pastArmor = (blow, armor, through = RAID.through) =>
+  Math.max(1, blow * through, blow - armor);
 // How a monster looks in 3D: its family's look with its kind's changes.
 export const monLook = g => ({
   ...famOf(g.family || (R && R.mon)).look,
@@ -85,7 +89,7 @@ export function runResult(w, team, L, buried = false) {
     reportTown(
       t(buried ? 'raid.news.mist' : w ? 'raid.news.won' : 'raid.news.back', {
         level: L,
-        left: t(team.length - down.length === 1 ? 'raid.news.leftOne' : 'raid.news.left', {
+        left: tm(team.length - down.length === 1 ? 'raid.news.leftOne' : 'raid.news.left', {
           n: team.length - down.length,
         }),
       }),
@@ -93,7 +97,8 @@ export function runResult(w, team, L, buried = false) {
   const buriedNow = buried ? null : bury(down, { L, by: 'fight' }),
     // (In a Normal town whoever fell lives, hurt: they are none of the dead, js/hurt.js.)
     hurt = woke(down),
-    dead = down.filter(t => !hurt.includes(t)),
+    // (Nor is someone who was well again, and has left the town since.)
+    dead = isNormal() ? [] : down,
     k = NORMAL.fear ? down.length : dead.length,
     fell = buriedNow || dead,
     names = new Set(team.map(t => t.name)),
@@ -160,7 +165,7 @@ export function runResult(w, team, L, buried = false) {
     S.bench = (S.bench || []).concat([...ls]);
   }
   let m = '';
-  if (hurt.length) m += hurtLine(hurt);
+  if (hurt.length) m += hurtLine(hurt, buried);
   if (dead.length)
     m += t('raid.fallen', {
       names: dead.map(c => c.name).join(', '),

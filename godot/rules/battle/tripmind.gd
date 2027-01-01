@@ -9,6 +9,7 @@ const Num := preload("res://rules/core/num.gd")
 const Dice := preload("res://rules/core/dice.gd")
 const Tables := preload("res://rules/core/tables.gd")
 const Camping := preload("res://rules/battle/camping.gd")
+const Combat := preload("res://rules/battle/combat.gd")
 const FindLast := preload("res://rules/battle/findlast.gd")
 const Finds := preload("res://rules/battle/finds.gd")
 const Mist := preload("res://rules/battle/mist.gd")
@@ -60,7 +61,7 @@ static func risk(r: F.Battle, foes: Array) -> float:
 	ours = (0.8 if Camping.exhausted(r.mist) else 1.0) * FindLast.gift_mul(r) * ours
 	var theirs := 0.0
 	for g: F.Body in foes:
-		theirs += maxf(1, g.atk - guard) / g.mcd
+		theirs += Combat.past_armor(g.atk, guard) / g.mcd
 	# They fall one after another, so on the whole a little over half of them are hitting.
 	return (0.55 * theirs * (health / ours)) / own
 

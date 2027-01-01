@@ -30,7 +30,7 @@ export function raidDrawFx(x) {
       }
       x.stroke();
     } else if (f.k === 'sweep') raidDrawSweep(x, f);
-    else if (f.k === 'slash') slashMark(x, f.x, f.y, f.a, f.t / 0.2, 0.85);
+    else if (f.k === 'slash') slashMark(x, f.x, f.y, f.a, f.t / 0.2, 0.85, f.cut);
     else if (f.k === 'claw') clawMark(x, f.x, f.y, f.t / 0.15, 0.8);
     else if (f.k === 'ring') {
       if (!underfoot(f)) ringMark(x, f);

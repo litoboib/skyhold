@@ -79,13 +79,24 @@ function spike(
 export const hitFlash = (/** @type {any} */ o) =>
   o.dead || !fxOn() ? 0 : clamp(((o.hitT || 0) - 0.04) * 6);
 // A blade's crescent (left: 1 as it starts, 0 at its end), thick in the middle and sharp at both ends.
-/** @param {Ctx} x @param {number} px @param {number} py @param {number} a @param {number} left */
-export function slashMark(x, px, py, a, left, size = 1) {
+// cut: one of a tank's three swings (js/tankswings.js): from their right, back from their left, the
+// flat of the shield, which goes straight on, or the heavy one from over the head, the largest.
+/** @param {Ctx} x @param {number} px @param {number} py @param {number} a @param {number} left
+ * @param {number} [size] @param {string} [cut] */
+export function slashMark(x, px, py, a, left, size = 1, cut) {
   const q = fxOn() ? 1 - clamp(left) : 0.5;
   x.save();
   x.translate(px, py);
   x.scale(size, size * 0.7);
-  x.rotate(a - 0.5 + q * 0.9);
+  if (cut === 'over') {
+    x.rotate(a);
+    x.translate(-16 + q * 20, 0);
+    x.scale(1.5, 1.15);
+  } else if (cut === 'shield') {
+    x.rotate(a);
+    x.translate(-8 + q * 14, 0);
+    x.scale(0.7, 1.3);
+  } else x.rotate(cut === 'right' ? a + 0.6 - q * 1.2 : a - 0.5 + q * 0.9);
   x.globalAlpha = 1 - q * 0.8;
   x.fillStyle = '#f3ead8';
   x.beginPath();

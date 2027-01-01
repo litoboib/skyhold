@@ -112,6 +112,12 @@ static func grief_hour() -> void:
 			c.erase("grief")
 
 
+# Whether champion c is in bed after a fall (rules/battle/hurt.gd: is_hurt).
+static func _hurt(c: Dictionary) -> bool:
+	var until: Variant = c.get("hurtUntil")
+	return until != null and until > Clock.world_now()
+
+
 static func bf_events() -> void:
 	var S := State.S
 	var al := State.all_c().filter(func(c: Dictionary) -> bool: return not c.get("jail"))
@@ -126,6 +132,9 @@ static func bf_events() -> void:
 			if rel_v(a.name, b.name) < 60 or Dice.rand() >= 0.02:
 				continue
 			var k := Dice.rnd(3)
+			# (Whoever lies hurt in bed, in a Normal town, has company there, but no sword in hand.)
+			if k == 1 and (_hurt(a) or _hurt(b)):
+				continue
 			var txt := ""
 			if k == 0:
 				a.hap = minf(100, _num(a, "hap", 50) + 10)

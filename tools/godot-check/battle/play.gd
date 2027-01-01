@@ -135,7 +135,7 @@ static func picture() -> Array:
 	var a := 0.0
 	var b := float(R.fx.size())
 	for u in R.units:
-		a += u.x + 3 * u.y + 7 * u.hp + 11 * u.mp + 13 * u.cd
+		a += u.x + 3 * u.y + 7 * u.hp + 11 * u.mp + 13 * u.cd + 17 * (u.blow.i + 1 if u.blow else 0.0) + 19 * (u.step.left if u.step else 0.0)
 	for g in R.gobs:
 		a += g.x + 3 * g.y + 7 * g.hp + (5.0 if g.aggro else 0.0)
 	for k in R.clones:
