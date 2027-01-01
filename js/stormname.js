@@ -46,7 +46,7 @@ function spark(/** @type {any} */ u, /** @type {any} */ g) {
   const pow = P.pow[pathRank(u.c) - 1],
     M = mastery(u, 'storm_thief_open_circuit');
   inArea(g, P.r)
-    .filter(o => o !== g)
+    .filter(o => o !== g && o.aggro)
     .sort((a, b) => rdist(a, g) - rdist(b, g))
     .slice(0, M ? 2 : 1)
     .forEach((o, i) => {

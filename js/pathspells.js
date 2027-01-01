@@ -77,18 +77,20 @@ function touch(/** @type {any} */ g, /** @type {any} */ K) {
   if (K.daze) daze(g, K.daze);
 }
 // The monsters round a spot that one strike takes, the nearest first. across, a: only those in a strip
-// so wide, which lies across the way a.
+// so wide, which lies across the way a. all: those asleep too (only where the player aimed it there).
 const round = (
   /** @type {any} */ at,
   /** @type {number} */ r,
   /** @type {number} */ across = 0,
   /** @type {number} */ a = 0,
+  all = false,
 ) =>
   inArea(at, r)
     .filter(
       (/** @type {any} */ g) =>
-        !across ||
-        Math.abs((g.x - at.x) * Math.cos(a) + (g.y - at.y) * Math.sin(a)) <= across + wider(g),
+        (all || g.aggro) &&
+        (!across ||
+          Math.abs((g.x - at.x) * Math.cos(a) + (g.y - at.y) * Math.sin(a)) <= across + wider(g)),
     )
     .sort((/** @type {any} */ a, /** @type {any} */ b) => rdist(a, at) - rdist(b, at))
     .slice(0, MOST);
@@ -110,7 +112,7 @@ function shown(
 // ---------- strikes that come later ----------
 /** Champion u's strike of pow on all within r of (x, y) comes in `secs` seconds. on: the monster it
  * goes with. again: so much more on those hit before. R.strikes: { u, x, y, r, pow, at, on, again, K, col }
- * @param {any} u @param {{ x: number, y: number, r: number, pow: number, on?: any, again?: { hit: any[], pow: number }, K?: any, col?: string, across?: number, a?: number }} s
+ * @param {any} u @param {{ x: number, y: number, r: number, pow: number, on?: any, again?: { hit: any[], pow: number }, K?: any, col?: string, across?: number, a?: number, all?: boolean }} s
  * @param {number} secs */
 export function strikeLater(u, s, secs) {
   (R.strikes ||= []).push({ u, at: R.t + secs, K: {}, col: '#9fd8ff', ...s });
@@ -123,7 +125,7 @@ export function strikeStep() {
   if (!due.length) return;
   R.strikes = R.strikes.filter((/** @type {any} */ s) => s.at > R.t + 1e-6);
   for (const s of due) {
-    for (const g of round(s, s.r, s.across, s.a)) {
+    for (const g of round(s, s.r, s.across, s.a, s.all)) {
       const more = s.again?.hit.includes(g) ? s.again.pow : 0;
       if (spellHit(s.u, g, s.pow + more)) touch(g, s.K);
     }
@@ -134,10 +136,11 @@ export function strikeStep() {
 // ---------- a spell with a button ----------
 /** Whom the spell of row K takes, used now: where, and who. Null: nobody. By themselves (not force) an
  * area only for two or more, or for a boss, one that breaks casts only for one that casts, and a
- * barrier only when a monster close enough to strike is after them. (way: where a line is aimed.)
+ * barrier only when a monster close enough to strike is after them. (way: where a line or an area is aimed.)
  * @param {any} u @param {any} K @param {boolean} force @param {any} [way]
  * @returns {{ at: any, g?: any, a?: number, hit: any[] } | null} */
 export function spellTakes(u, K, force, way = aimedAt(u)) {
+  if (K.spell === 'ward' && walled(u, K)) return null;
   if (K.spell === 'ward') return force || hunted(u) ? { at: u, hit: [] } : null;
   if (K.spell === 'chains') {
     const hit = bound(u);
@@ -152,8 +155,10 @@ export function spellTakes(u, K, force, way = aimedAt(u)) {
     return worth({ ...p, hit }, force);
   }
   if (K.spell === 'self') return worth({ at: u, hit: round(u, K.r) }, force);
-  const spot = K.spell === 'area' && aimedAt(u);
-  if (spot) return worth({ at: spot, hit: round(spot, K.r, K.across, angle(u, spot)) }, true);
+  if (K.spell === 'area' && way) {
+    const a = angle(u, way);
+    return { at: way, a, hit: round(way, K.r, K.across, a, true) };
+  }
   const seen = unblocked(u, raidAggro()).filter(g => rdist(g, u) <= RAID.shootRange + wider(g)),
     told = u.order?.k === 'attack' && seen.includes(u.order.g) ? u.order.g : null,
     caster = K.breaks && castingNear(u, seen, Infinity, !force);
@@ -166,11 +171,14 @@ export function spellTakes(u, K, force, way = aimedAt(u)) {
   /** @type {any} */
   let best = null;
   for (const g of caster ? [caster] : seen) {
-    const hit = round(g, K.r, K.across, angle(u, g));
-    if (!best || hit.length > best.hit.length) best = { at: g, g, hit };
+    const a = angle(u, g),
+      hit = round(g, K.r, K.across, a);
+    if (!best || hit.length > best.hit.length) best = { at: g, g, a, hit };
   }
   return best && (caster ? best : worth(best, force));
 }
+/** Whether a barrier stronger than that of row K holds already. @param {any} u @param {any} K */
+export const walled = (u, K) => (u.bar || 0) > K.barrier * u.max;
 const hunted = (/** @type {any} */ u) =>
   raidAggro().some(g => g.tgt === u && rdist(g, u) <= (g.rng || RAID.hand) + wider(g));
 const worth = (
@@ -189,7 +197,8 @@ export function castSpell(u, id, force, col) {
     wide = M?.needs === id && M.again ? M : null;
   u.face = p.at === u ? u.face : angle(u, p.at);
   if (p.at !== u) R.fx.push({ k: 'bolt', x: u.x, y: u.y, x2: p.at.x, y2: p.at.y, t: 0.25, col });
-  const a = angle(u, p.at);
+  const a = angle(u, p.at),
+    all = K.spell === 'area' && !!aimedAt(u);
   if (K.r) shown(p.at, K.r, col, K.across, a);
   const { x, y } = p.at;
   if (K.barrier) barrier(u, K.barrier, K.last, id);
@@ -215,6 +224,7 @@ export function castSpell(u, id, force, col) {
           col,
           across: K.across,
           a,
+          all,
         },
         again: wide ? { hit, pow: wide.again } : undefined,
       },

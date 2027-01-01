@@ -145,8 +145,8 @@ export function raidMage(u, aggro, only) {
   const force = !!only;
   const el = u.c.el,
     em = g => (el ? elMul(el, g.family || R.mon) : 1) * raidBuffMul() * arcMul(u.c);
-  // By themselves they keep back the mana to Blink out of trouble.
-  const kept = !force && u.c.dskills?.includes('blink') ? DPS_SKILLS.blink.mp : 0;
+  // By themselves they keep back the mana to Blink out of trouble (which no path has).
+  const kept = !force && !walks(u) && u.c.dskills?.includes('blink') ? DPS_SKILLS.blink.mp : 0;
   const ready = spellsOf(u.c)
     .filter(sp => (!only || sp.n === only) && (u.hcd[sp.n] || 0) <= 0 && u.mp >= sp.mp + kept)
     .reverse();

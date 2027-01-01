@@ -22,7 +22,7 @@ import { breakCast, castingNear, hasShield } from './raidcasts.js';
 import { raidAimDir } from './raidorders.js';
 import { raidMage, raidTaunt } from './raidskills.js';
 import { raidWind, windBlows, worthIt } from './selfheal.js';
-import { castSpell, spellTakes } from './pathspells.js';
+import { castSpell, spellTakes, walled } from './pathspells.js';
 import { barrier, clearDebt, debtOf, drag, ring } from './pathfight.js';
 
 const SPIN = Math.PI * 2;
@@ -293,17 +293,20 @@ export const pathAbilities = u =>
       spell = K.spell &&
         K.spell !== 'ward' && {
           ...{ r: K.spell === 'self' ? K.r : RAID.shootRange, col: colorOf(u) },
-          ...(K.spell === 'area' && { area: K.r, spot: true }),
+          ...(K.spell === 'area' && { area: K.r, spot: true, across: K.across }),
           ...(K.spell === 'line' && { wide: K.wide, spot: 'line' }),
-          ...(K.spell !== 'area' && {
-            look: (/** @type {any} */ at) => spellTakes(u, K, true, at),
-          }),
+          look: (/** @type {any} */ at) => spellTakes(u, K, true, at),
         },
       ring = spell || (r ? { r, col: colorOf(u), ...(K.arc && { arc: K.arc }) } : null);
     return {
       ...{ id: 'p:' + id, e: SIGN[K.job], n: K.n, d: K.d, mp: K.mp, cd: K.cd, breaks: !!K.breaks },
       ring: ring || (K.job === 'last' ? windRing(u) : undefined),
-      lacks: () => (K.shield && !hasShield(u) ? t('raid.ab.bare', { skill: K.n }) : ''),
+      lacks: () =>
+        K.shield && !hasShield(u)
+          ? t('raid.ab.bare', { skill: K.n })
+          : K.spell === 'ward' && walled(u, K)
+            ? t('raid.ab.walled')
+            : '',
       wait: () => pathWait(u, id),
     };
   });
