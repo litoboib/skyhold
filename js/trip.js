@@ -21,7 +21,7 @@ import { tripPay } from './money.js';
 import { runResult } from './combat.js';
 import { settleContract } from './contracts.js';
 import { backToWork } from './posts.js';
-import { wearParty } from './wear.js';
+import { wearHome, wearParty } from './wear.js';
 import { dispatchHunt } from './mistfoes.js';
 import { huntersAt } from './camping.js';
 import { goingRound, huntMul } from './findlast.js';
@@ -182,6 +182,7 @@ export function buryFallen(/** @type {any} */ r) {
     // (Nobody mourns someone who lives, hurt: a Normal town.)
     if (gone.some(d => d.name === c.name))
       r.mist.grief = (r.mist.grief || []).concat(griefFor(c.name, 1)).slice(0, 3);
+    else wearHome(r, u);
     // (Someone who starved has already been told of.)
     if (!(u.hunger <= 0)) note(r, t('raid.fell', { name: c.name }));
   }

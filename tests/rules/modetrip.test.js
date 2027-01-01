@@ -89,6 +89,36 @@ module.exports = {
         ok(!/sits up/.test(r.says), r.says);
       }),
     ),
+  'what the hurt put on at home does not wear with the trip they fell on, what they fell in does':
+    () =>
+      withGame({ seed: 'mt' }, async game => {
+        await game.evaluate(() => {
+          window.skyAuto = true;
+          chooseMode('normal');
+        });
+        await game.found(3);
+        const r = await game.evaluate(() => {
+          S.res.food = S.res.wood = 60;
+          fight(1, {});
+          tripLeave();
+          const r = trip(),
+            u = r.units[1],
+            old = u.c.eq.main;
+          r.t = 55; // (six points of wear)
+          withBattle(r, () => {
+            u.saved = 1;
+            raidHurtUnit(u, 1e9, R.gobs[0], '');
+            raidStep(0.05);
+          });
+          const c = allC().find(c => c.name === u.name),
+            fresh = newItem(1, old.b);
+          c.eq.main = fresh;
+          r.t = 900;
+          withBattle(r, () => raidFinish(true));
+          return [durability(old), durability(fresh), 'lost' in old];
+        });
+        eq(r, [94, 100, false]);
+      }),
   'the town’s news counts survivors only where the fallen die': async () => {
     for (const mode of ['normal', 'hardcore'])
       await withGame({ seed: 'news' }, async game => {

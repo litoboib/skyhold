@@ -1420,7 +1420,7 @@ export const TEXT = {
   'trip.hunger': 'Fed',
   'trip.starving': 'Starving',
   'trip.fallen': 'Fallen',
-  'trip.fallen.normal': 'Down until they are home',
+  'trip.fallen.normal': 'Fell, and was carried home',
   'trip.lookIn': 'Look in',
   'trip.close': 'Close',
   'trip.log': 'So far',
