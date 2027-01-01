@@ -132,12 +132,13 @@ module.exports = {
     () =>
       withGame(async game => {
         const r = await game.evaluate(() => {
-          const out = {};
+          const out = {},
+            who = id => ({ star: 1, ...PATH_CLASSES[PATHS[id].of] });
           for (const id in PATHS) {
             const of = bank => pathSkills(id).filter(k => PATH_SKILLS[k].bank === bank),
               start = pathStart(id),
               bars = lv => {
-                const c = { role: 'tank', star: 1, lv },
+                const c = { ...who(id), lv },
                   open = list => list.filter(k => PATH_SKILLS[k].lv <= lv),
                   flex = open(of('flex'));
                 let n = 0;
@@ -165,8 +166,7 @@ module.exports = {
               signature: of('signature')[0] === PATHS[id].signature,
               masteries: Object.entries(PATHS[id].masteries).map(
                 ([mastery]) =>
-                  judgePath({ role: 'tank', star: 1, lv: 40 }, { id, slots: start, mastery })
-                    .active,
+                  judgePath({ ...who(id), lv: 40 }, { id, slots: start, mastery }).active,
               ),
               bars: [15, 18, 22, 26, 30, 40].map(bars),
               jobs: start.map(k => PATH_SKILLS[k].job),
@@ -174,7 +174,8 @@ module.exports = {
           }
           return [out, Object.keys(PATH_SKILLS).length];
         });
-        eq(r[1], 27);
+        eq(r[1], 9 * Object.keys(r[0]).length, 'no skill that is no path’s');
+        const jobs = { veilweaver: ['strike', 'line', 'focus', 'area', 'break'] };
         for (const [id, p] of Object.entries(r[0]))
           eq(
             p,
@@ -182,7 +183,7 @@ module.exports = {
               ...{ skills: [2, 1, 5, 1], signature: true, masteries: [true, true] },
               ...{
                 bars: [1, 2, 8, 20, 20, 20],
-                jobs: ['strike', 'taunt', 'break', 'area', 'guard'],
+                jobs: jobs[id] || ['strike', 'taunt', 'break', 'area', 'guard'],
               },
             },
             id,

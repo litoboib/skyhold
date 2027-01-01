@@ -1,20 +1,23 @@
 # The Mage's and the healer's paths: how the package fits our game
 
-Status: **a plan; nothing here is in the game yet. Your answers are needed (section 1)** (1 January
-2027). The package is [mage-healer-package/](mage-healer-package/README.md): three Mage paths
+Status: **the first Mage path, Veilweaver, is built; the rest is a plan, and some of your answers are
+still needed (section 1)** (1 January 2027). The package is [mage-healer-package/](mage-healer-package/README.md): three Mage paths
 (Hellbinder, Veilweaver, Storm Thief) and three healer paths (Briarsage, Sun Cantor, Red Doctor). It
 was written without sight of our game, as the Guardian's was ([SKILLS_FIT.md](SKILLS_FIT.md)), so this
 page says what becomes what. Names of skills are the package's.
 
 ## 1. Your decisions
 
-What I recommend comes first in each.
+What I recommend comes first in each. **Answered so far: 1.** Veilweaver is built on A for 3, 4, 6 and 7
+until you say otherwise, and on 2 as the Guardian's stands now: by level alone, stars not counted.
 
 1. **The package also brings new beginner skills for levels 1 to 9. Do they replace today's?**
    - **A. No. Today's Mage spells and healer skills stay until a path is chosen.** Nothing changes for
      anyone without a path.
    - B. Yes. Every Mage and every healer would begin alike, the five kinds of Mage and the healers'
      own mixes would go, and champions you have would lose skills they know.
+   - **Decided: A.** The owner, in the main session's chat, 1 January 2027: "Keep the ones for now, these
+     are the foundational skills that will be upgraded upon specialization".
 2. **When can they choose a path?** The same question is still open for the Guardian, and all three
    should have one answer. By the package's levels it is after dungeon level 14, so hardly anybody
    gets there today.
@@ -229,6 +232,9 @@ Each step can be merged alone, and the game is whole after each.
   _(Built, 1 January 2027: `js/pathspells.js`.)_
 - **C. Veilweaver**, the simplest Mage path: its skills, passive, masteries, its page and what the computer
   does with it. The save step comes here, with the first path that can be chosen.
+  _(Built, 1 January 2027: `js/crumble.js` and its rows in `js/pathtables.js`.)_ First measured
+  (`npm run paths -- mage`; 20 battles a row, goblins 2 to 3.5 times as strong): it wins about as often
+  as a Mage on no path, and its battles last longer. So it is not yet a step up; step F mends that.
 - **D. Hellbinder.** The chains.
 - **E. Storm Thief.** The seeking bolts.
 - **F. The three Mage paths measured** beside a Mage on none, with and without a healer. Numbers mended.

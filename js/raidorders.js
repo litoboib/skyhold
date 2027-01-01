@@ -8,7 +8,7 @@ import { DESC, DPS_SKILLS, HEAL_SKILLS, SUPPORT_USE, TANK_SKILLS } from './skill
 import { BAG, CONSUMABLE } from './gear.js';
 import { RAID } from './dungeons.js';
 import { healRing, restWhy, supportRing, windRing, winded } from './supportpick.js';
-import { magePath } from './units.js';
+import { spellsOf } from './units.js';
 import { ultimateOf } from './guardpath.js';
 import { R, RELEM, rdist } from './raid.js';
 import { raidAggro, raidAlive, wider, raidToast } from './raidfight.js';
@@ -226,27 +226,26 @@ export function raidAbilities(u) {
           wait: () => Math.max(u.hcd[id] || 0, u.hgcd || 0),
         });
     });
-  if (c.role === 'damage' && !path)
-    magePath(c)
-      .filter(sp => sp.known)
-      .forEach(sp =>
-        out.push({
-          id: 'm:' + sp.n,
-          e: (ELS[c.el] && ELS[c.el].e) || '✨',
-          n: sp.n,
-          d: sp.d,
-          mp: sp.mp,
-          cd: sp.cd,
-          breaks: sp.breaks,
-          ring: {
-            r: RAID.shootRange,
-            area: sp.type === 'chain' ? RAID.leap : sp.range,
-            col: RELEM[c.el] || '#ffffff',
-            ...aimRing(sp),
-          },
-          wait: () => Math.max(u.hcd[sp.n] || 0, u.scd),
-        }),
-      );
+  // (On a path, the strongest of them until its ultimate.)
+  if (c.role === 'damage')
+    spellsOf(c).forEach(sp =>
+      out.push({
+        id: 'm:' + sp.n,
+        e: (ELS[c.el] && ELS[c.el].e) || '✨',
+        n: sp.n,
+        d: sp.d,
+        mp: sp.mp,
+        cd: sp.cd,
+        breaks: sp.breaks,
+        ring: {
+          r: RAID.shootRange,
+          area: sp.type === 'chain' ? RAID.leap : sp.range,
+          col: RELEM[c.el] || '#ffffff',
+          ...aimRing(sp),
+        },
+        wait: () => Math.max(u.hcd[sp.n] || 0, u.scd),
+      }),
+    );
   if (c.role === 'damage' && !path)
     (c.dskills || []).forEach(id => {
       const k = DPS_SKILLS[id];

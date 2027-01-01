@@ -1,4 +1,4 @@
-// The Guardian's Skills panel (js/pathview.js): a path is taken, a skill put in another's place, a
+// The Skills panel of a Guardian and of a Mage (js/pathview.js): a path is taken, a skill put in another's place, a
 // mastery chosen, all by touch, on a phone held sideways. Which choices are allowed is judged in
 // tests/rules/guardpath.test.js.
 const { withPage, newGame, reloadWith, ok, eq } = require('./lib');
@@ -20,6 +20,14 @@ const guardian = (page, lv, path = '', ts = 1) =>
     },
     [lv, path, ts, SHOW],
   );
+// Run in the page: makes the hero a Mage of fire, of this level and path.
+const asMage = ([lv, path]) => {
+  const c = S.champs[0];
+  Object.assign(c, { role: 'damage', cls: 'Mage', el: 'fire', dskills: [], lv, fl: lv - 1 });
+  c.eq.off = null;
+  delete c.path;
+  if (path) choosePath(c, path);
+};
 // (Two taps on one spot within half a second are a double tap, and the second does nothing: js/dom.js.)
 const tap = async (page, sel) => {
   await page.waitForTimeout(550);
@@ -84,6 +92,50 @@ module.exports = {
         for (const n of [...r.battle, 'Shielded Strike', 'Reprisal'])
           ok(r.page.includes(n), n + ' on their page');
         ok(!r.page.includes('Crushing Bash'), 'and not the one that left');
+      }),
+
+  'a Mage takes the Veilweaver’s path by touch: its skills, their own great spell until the ultimate':
+    () =>
+      withPage(phone(640, 360), async page => {
+        await newGame(page);
+        await page.evaluate(asMage, [22, '']);
+        await page.evaluate(show => {
+          Object.assign(UI, show);
+          draw();
+        }, SHOW);
+        await page.tap('#units [data-paths]');
+        await tap(page, '[data-path=veilweaver]');
+        eq(
+          await page.$$eval('#pathdlg [data-place]', bs => bs.map(b => b.ariaLabel)),
+          ['Fray', 'Draw the Veil', 'Borrowed Time', 'Last Bloom', 'Sever', 'Fireball'].map(
+            (n, i) => `${i + 1}: ${n}`,
+          ),
+        );
+        // The spell in the sixth place can be looked at, and stays there.
+        await tap(page, '[data-place="6"]');
+        ok(/Fireball.*Always in place 6/s.test(await text(page, '.pskill')));
+        await tap(page, '[data-skill=veilweaver_shroud]');
+        await tap(page, '[data-do=place]');
+        await tap(page, '[data-place="5"]');
+        ok(
+          /breaks a cast/.test(await text(page, '.pnote')) ||
+            /place 5/.test(await text(page, '.pnote')),
+        );
+        await tap(page, '[data-do=close]');
+        const r = await page.evaluate(() => {
+          const shown = [...document.querySelectorAll('#units td')].map(x => x.textContent).join();
+          startDungeon(1);
+          const pics = raidAbilities(R.units[0]).map(a => [a.n, !!skillPic(a.id)]);
+          raidForget();
+          return { shown, pics };
+        });
+        const six = ['Draw the Veil', 'Borrowed Time', 'Last Bloom', 'Shroud', 'Fireball'];
+        eq(
+          r.pics,
+          six.map(n => [n, true]),
+        );
+        for (const n of [...six, 'Fray', 'Crumble']) ok(r.shown.includes(n), n + ' on their page');
+        ok(!/Ember Bolt|Inferno/.test(r.shown), 'not the spells the path took the place of');
       }),
 
   'a mastery whose skill leaves the bar says it is asleep, and brings the skill back': () =>
@@ -196,6 +248,19 @@ module.exports = {
             });
           const all = { paths: await look() };
           for (const path of ['vanguard', 'revenant', 'gravewarden']) {
+            await page.evaluate(p => {
+              choosePath(S.champs[0], p);
+              openPaths(S.champs[0]);
+            }, path);
+            all[path] = await look();
+            await tap(page, '[data-view=passives]');
+            all[path + ' passives'] = await look();
+            await tap(page, '[data-do=close]');
+          }
+          await page.evaluate(asMage, [40, '']);
+          await page.evaluate(() => openPaths(S.champs[0]));
+          all.mage = await look();
+          for (const path of await page.evaluate(() => pathsFor(S.champs[0]))) {
             await page.evaluate(p => {
               choosePath(S.champs[0], p);
               openPaths(S.champs[0]);

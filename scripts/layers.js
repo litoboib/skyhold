@@ -105,6 +105,7 @@ module.exports = {
     'pathfight.js',
     'pathskills.js',
     'pathspells.js',
+    'crumble.js',
     'aim.js',
     'relearn.js',
     'oldtanks.js',

@@ -28,6 +28,7 @@ import {
   ultimateOf,
 } from './guardpath.js';
 import { windOf } from './selfheal.js';
+import { spellsOf } from './units.js';
 import { hasShield } from './raidcasts.js';
 import { skillPic } from './skillart.js';
 import { draw } from './ui.js';
@@ -39,14 +40,21 @@ let el = null;
  * @type {{ c: Champion, view: string, sel: string, placing: boolean, say: string }} */
 let at;
 
-const pic = (/** @type {string} */ id) => skillPic(id === 'wind' ? 'r:wind' : 'p:' + id);
-const nameOf = (/** @type {string} */ id) =>
-  id === 'wind' ? TANK_SKILLS.wind.n : PATH_SKILLS[id].n;
-// The six places: the five chosen, then Second Wind (if they know it) or the ultimate.
-const places = (/** @type {Champion} */ c) => [
-  ...pathSlots(c),
-  ultimateOf(c) || (windOf(c) ? 'wind' : ''),
-];
+// What stands in the sixth place until the ultimate: a Guardian's Second Wind, if they know it ('wind'),
+// or a Mage's strongest spell ('m:' and its name).
+const before = (/** @type {Champion} */ c) =>
+  windOf(c) ? 'wind' : spellsOf(c).length ? 'm:' + spellsOf(c)[0].n : '';
+const pic = (/** @type {string} */ id) =>
+  skillPic(id === 'wind' ? 'r:wind' : id.startsWith('m:') ? id : 'p:' + id);
+/** The table row of whatever stands in a place. @param {Champion} c @param {string} id @returns {any} */
+const rowOf = (c, id) =>
+  id === 'wind'
+    ? { ...TANK_SKILLS.wind, job: 'wind', lv: 0 }
+    : id.startsWith('m:')
+      ? { ...spellsOf(c)[0], job: 'spell', lv: 0 }
+      : PATH_SKILLS[id];
+// The six places: the five chosen, then the ultimate or what stands there before it.
+const places = (/** @type {Champion} */ c) => [...pathSlots(c), ultimateOf(c) || before(c)];
 // The skill a mastery changes: the one it needs, else the basic attack.
 const changes = (/** @type {Champion} */ c, /** @type {string} */ m) =>
   pathOf(c).masteries[m]?.needs || pathSlots(c)[0];
@@ -60,7 +68,7 @@ function barHtml(/** @type {Champion} */ c) {
       const n = i + 1,
         here = lit.includes(n) && id !== at.sel,
         does = at.placing ? (here ? t('paths.putHere', { n }) : '') : id;
-      return `<li><button data-place="${n}" ${does ? '' : 'disabled'} class="${here ? 'here' : ''}${id === at.sel && at.view === 'skills' ? ' sel' : ''}${id && id === glow ? ' glow' : ''}" aria-label="${n}: ${id ? nameOf(id) : t('paths.none')}${here ? '. ' + does : ''}"><i>${n}</i>${id ? pic(id) : ''}${here ? `<em>${t('paths.here')}</em>` : id && id === glow ? `<em>${t('paths.mastered')}</em>` : ''}</button></li>`;
+      return `<li><button data-place="${n}" ${does ? '' : 'disabled'} class="${here ? 'here' : ''}${id === at.sel && at.view === 'skills' ? ' sel' : ''}${id && id === glow ? ' glow' : ''}" aria-label="${n}: ${id ? rowOf(c, id).n : t('paths.none')}${here ? '. ' + does : ''}"><i>${n}</i>${id ? pic(id) : ''}${here ? `<em>${t('paths.here')}</em>` : id && id === glow ? `<em>${t('paths.mastered')}</em>` : ''}</button></li>`;
     })
     .join('')}</ol>`;
 }
@@ -84,7 +92,7 @@ function gridHtml(/** @type {Champion} */ c) {
 const fact = (/** @type {string} */ s) => `<span>${s}</span>`;
 function skillHtml(/** @type {Champion} */ c) {
   const id = at.sel,
-    K = id === 'wind' ? { ...TANK_SKILLS.wind, job: 'wind', lv: 0 } : PATH_SKILLS[id],
+    K = rowOf(c, id),
     n = places(c).indexOf(id) + 1,
     m = masteryOf(c),
     flex = placesOf(id).length > 1,
@@ -200,7 +208,7 @@ const TAP = {
     const { c, sel } = at;
     if (!at.placing) return void Object.assign(at, { sel: places(c)[+n - 1], view: 'skills' });
     if (equipSkill(c, sel, +n)) return void (at.say = t('paths.away'));
-    Object.assign(at, { placing: false, say: t('paths.put', { skill: nameOf(sel), n }) });
+    Object.assign(at, { placing: false, say: t('paths.put', { skill: rowOf(c, sel).n, n }) });
   },
   mastery(id) {
     if (chooseMastery(at.c, id)) at.say = t('paths.took', { what: pathOf(at.c).masteries[id].n });
@@ -267,7 +275,7 @@ export function pathSummary(c) {
     table: places(c)
       .filter(Boolean)
       .map(id => {
-        const K = id === 'wind' ? TANK_SKILLS.wind : PATH_SKILLS[id];
+        const K = rowOf(c, id);
         return `<tr><td>${pic(id)} ${K.n}</td><td>${K.d}${K.mp ? ` <span style="color:var(--mute)">${t('skills.mana', { n: K.mp })}</span>` : ''}</td></tr>`;
       })
       .concat(

@@ -1,5 +1,4 @@
-// The path code serves any class (js/guardpath.js), not the Guardian alone. No other class has paths of
-// its own yet, so these cases give a Mage and a healer a made-up one: a name of two words, a bolt of its
+// The path code serves any class (js/guardpath.js), not the Guardian alone. These cases give a Mage and a healer a made-up one: a name of two words, a bolt of its
 // own, a passive that a shot feeds, and a skill that breaks casts from afar.
 const { withGame, eq } = require('./lib');
 /* global make -- put into the game by invent() */
@@ -46,23 +45,24 @@ const withPaths = run =>
   });
 
 module.exports = {
-  'today only a Guardian has paths: nobody else can take one, and a saved one does nothing': () =>
-    withGame({ seed: 'pathclasses' }, async game => {
-      const r = await game.evaluate(() => {
-        const all = [
-          ['tank'],
-          ['healer'],
-          ...['Mage', 'Archer', 'Brawler', 'Assassin', 'Necromancer'].map(k => ['damage', k]),
-          ...[['enhancer'], ['sabotager']],
-        ].map(([role, cls]) => ({ name: 'A', role, cls, star: 1, lv: 50 }));
-        return all.map(c => {
-          const can = pathOpen(c) && mayTrain(c);
-          c.path = { id: 'vanguard', slots: pathStart('vanguard') };
-          return [can, !!pathOf(c), pathSlots(c).length].join();
+  'only a Guardian and a Mage have paths: nobody else can take one, and another class’s does nothing':
+    () =>
+      withGame({ seed: 'pathclasses' }, async game => {
+        const r = await game.evaluate(() => {
+          const all = [
+            ['tank'],
+            ['healer'],
+            ...['Mage', 'Archer', 'Brawler', 'Assassin', 'Necromancer'].map(k => ['damage', k]),
+            ...[['enhancer'], ['sabotager']],
+          ].map(([role, cls]) => ({ name: 'A', role, cls, star: 1, lv: 50 }));
+          return all.map(c => {
+            const can = pathOpen(c) && mayTrain(c);
+            c.path = { id: 'vanguard', slots: pathStart('vanguard') };
+            return [can, !!pathOf(c), pathSlots(c).length].join();
+          });
         });
-      });
-      eq(r, ['true,true,5', ...Array(8).fill('false,false,0')]);
-    }),
+        eq(r, ['true,true,5', 'false,false,0', 'true,false,0', ...Array(6).fill('false,false,0')]);
+      }),
 
   'each class is offered its own paths and cannot take another’s, and its name may have two words':
     () =>
@@ -83,7 +83,7 @@ module.exports = {
           };
         });
         eq(r.offered, [
-          ['mage_test'],
+          ['veilweaver', 'mage_test'],
           ['healer_test'],
           ['vanguard', 'revenant', 'gravewarden'],
           [],
@@ -153,6 +153,8 @@ module.exports = {
         ...{ ab: ['O', 'X', 'Y', 'Z'], bolt: 200, bells: 1, idle: false, hit: 100 },
         ...{ broken: true, mp: 130, pace: 3, hp: 1.5, took: 500, tank: false },
       };
+      // (A Mage keeps the strongest spell of their element until the path's ultimate.)
+      eq(r.mage_test.ab.splice(4).length, 1, 'their own great spell');
       eq(r.mage_test, want, 'the Mage');
       eq(r.healer_test, want, 'the healer');
     }),

@@ -1,14 +1,17 @@
 // What the paths of those who cast from afar share, part of the game's rules (docs/PORTING.md): how a
 // path's spell finds whom it strikes, what one hit of it does, strikes that come later or one after
-// another, a shot that takes several, and the burst of a barrier that a blow broke. So far no path in
-// js/pathtables.js uses it (docs/proposals/MAGE_HEALER_FIT.md, section 6, step B).
+// another, a shot that takes several, and the burst of a barrier that a blow broke
+// (docs/proposals/MAGE_HEALER_FIT.md, section 6).
 //
 // A skill's row says it with these:
 //   spell: 'one'  one monster: one that casts (if it `breaks`), then the one told to attack, then the
 //                 nearest. 'area': all within `r` of a spot. 'self': all within `r` of the champion.
+//          'line': all in a strip, `wide` to each side, as far as a shot flies. 'ward': no monster: a
+//          `barrier` (a share of health) on the champion for `last` seconds.
 //   pow: the hit at once (none: nothing at once). late: [[seconds, pow], ...]: the same again, later,
 //        where it was cast. rides: the later ones go with the monster it was cast on, or strike where it fell.
 //   slow, root, daze: a share and how long (`last`), or seconds. breaks: ends casts.
+//   cracked: so much more on a monster about to crumble. crumbles: all it hits do (js/crumble.js).
 // A basic attack's: most: how many monsters a shot takes, in a fan `arc` wide.
 import { RAID } from './dungeons.js';
 import { elMul } from './combat.js';
@@ -21,8 +24,12 @@ import { angle, turn } from './fightkit.js';
 import { aimedAt, inArea } from './aim.js';
 import { breakCast, castingNear } from './raidcasts.js';
 import { daze } from './classskills.js';
+import { takes } from './classpick.js';
 import { dClear } from './delvewalk.js';
-import { drag } from './pathfight.js';
+import { barrier, drag } from './pathfight.js';
+import { masteryOf } from './guardpath.js';
+import { PATH_SKILLS } from './pathtables.js';
+import { countHit, cracked, crumble } from './crumble.js';
 
 // One strike takes no more monsters than this (the package's rule).
 const MOST = 6;
@@ -33,21 +40,22 @@ const ring = (/** @type {any} */ at, /** @type {number} */ r, /** @type {string}
 export function hold(g, secs) {
   if (!g.boss && !g.dead) g.pin = Math.max(g.pin || 0, secs);
 }
-/** One hit of a path's spell on monster g, which may dodge it as any shot. True if it landed.
- * @param {any} u @param {any} g @param {number} pow */
-export function spellHit(u, g, pow) {
-  if (g.dead || !raidShotLands(u, g)) return false;
+/** What a spell of pow by champion u does to monster g. (A Mage's element stays their own, whatever the
+ * path.) @param {any} u @param {any} g @param {number} pow */
+export function spellDmg(u, g, pow) {
   const el = u.c.el ? elMul(u.c.el, g.family || R.mon) : 1;
-  raidHurtGob(
-    g,
-    Math.max(
-      1,
-      u.atk * pow * el * raidBuffMul() * arcMul(u.c) * RAID.heroDmg -
-        (u.c.cls === 'Mage' ? 0 : armorOf(g)), // (a mage's magic passes armor by)
-    ),
-    u,
-    '',
+  return Math.max(
+    1,
+    u.atk * pow * el * raidBuffMul() * arcMul(u.c) * RAID.heroDmg -
+      (u.c.cls === 'Mage' ? 0 : armorOf(g)), // (a mage's magic passes armor by)
   );
+}
+/** One hit of a path's spell on monster g, which may dodge it as any shot. True if it landed. K: the
+ * skill's row. @param {any} u @param {any} g @param {number} pow @param {any} [K] */
+export function spellHit(u, g, pow, K = {}) {
+  if (g.dead || !raidShotLands(u, g)) return false;
+  raidHurtGob(g, spellDmg(u, g, pow + (K.cracked && cracked(u, g) ? K.cracked : 0)), u, '');
+  (K.crumbles ? crumble : countHit)(u, g);
   return true;
 }
 function touch(/** @type {any} */ g, /** @type {any} */ K) {
@@ -64,8 +72,8 @@ const round = (/** @type {any} */ at, /** @type {number} */ r) =>
 
 // ---------- strikes that come later ----------
 /** Champion u's strike of pow on all within r of (x, y) comes in `secs` seconds. on: the monster it
- * goes with. R.strikes: { u, x, y, r, pow, at, on, K, col }
- * @param {any} u @param {{ x: number, y: number, r: number, pow: number, on?: any, K?: any, col?: string }} s
+ * goes with. again: so much more on those hit before. R.strikes: { u, x, y, r, pow, at, on, again, K, col }
+ * @param {any} u @param {{ x: number, y: number, r: number, pow: number, on?: any, again?: { hit: any[], pow: number }, K?: any, col?: string }} s
  * @param {number} secs */
 export function strikeLater(u, s, secs) {
   (R.strikes ||= []).push({ u, at: R.t + secs, K: {}, col: '#9fd8ff', ...s });
@@ -78,16 +86,30 @@ export function strikeStep() {
   if (!due.length) return;
   R.strikes = R.strikes.filter((/** @type {any} */ s) => s.at > R.t + 1e-6);
   for (const s of due) {
-    for (const g of round(s, s.r)) if (spellHit(s.u, g, s.pow)) touch(g, s.K);
+    for (const g of round(s, s.r)) {
+      const more = s.again?.hit.includes(g) ? s.again.pow : 0;
+      if (spellHit(s.u, g, s.pow + more)) touch(g, s.K);
+    }
     ring(s, s.r, s.col);
   }
 }
 
 // ---------- a spell with a button ----------
 /** Whom the spell of row K takes, used now: where, and who. Null: nobody. By themselves (not force) an
- * area only for two or more, or for a boss, and one that breaks casts only for one that casts.
- * @param {any} u @param {any} K @param {boolean} force @returns {{ at: any, g?: any, hit: any[] } | null} */
-export function spellTakes(u, K, force) {
+ * area only for two or more, or for a boss, one that breaks casts only for one that casts, and a
+ * barrier only when a monster close enough to strike is after them. (way: where a line is aimed.)
+ * @param {any} u @param {any} K @param {boolean} force @param {any} [way]
+ * @returns {{ at: any, g?: any, a?: number, hit: any[] } | null} */
+export function spellTakes(u, K, force, way = aimedAt(u)) {
+  if (K.spell === 'ward') return force || hunted(u) ? { at: u, hit: [] } : null;
+  if (K.spell === 'line') {
+    const p = takes(u, { type: 'line', wide: K.wide }, raidAggro(), way, force);
+    if (!p?.hit.length) return way ? p : null;
+    const hit = p.hit
+      .sort((/** @type {any} */ a, /** @type {any} */ b) => rdist(a, u) - rdist(b, u))
+      .slice(0, MOST);
+    return worth({ ...p, hit }, force);
+  }
   if (K.spell === 'self') return worth({ at: u, hit: round(u, K.r) }, force);
   const spot = K.spell === 'area' && aimedAt(u);
   if (spot) return worth({ at: spot, hit: round(spot, K.r) }, true);
@@ -107,22 +129,39 @@ export function spellTakes(u, K, force) {
   }
   return best && (caster ? best : worth(best, force));
 }
-const worth = (/** @type {{ at: any, g?: any, hit: any[] }} */ p, /** @type {boolean} */ force) =>
-  p.hit.length >= (force || p.hit.some(g => g.boss) ? 1 : 2) ? p : null;
-/** Champion u casts the spell of row K. True if there was somebody for it.
- * @param {any} u @param {any} K @param {boolean} force @param {string} col */
-export function castSpell(u, K, force, col) {
+const hunted = (/** @type {any} */ u) =>
+  raidAggro().some(g => g.tgt === u && rdist(g, u) <= (g.rng || RAID.hand) + wider(g));
+const worth = (
+  /** @type {{ at: any, g?: any, a?: number, hit: any[] }} */ p,
+  /** @type {boolean} */ force,
+) => (p.hit.length >= (force || p.hit.some(g => g.boss) ? 1 : 2) ? p : null);
+/** Champion u casts their path's spell id. True if there was somebody for it.
+ * @param {any} u @param {string} id @param {boolean} force @param {string} col */
+export function castSpell(u, id, force, col) {
   if (u.scd > 0.05) return false;
-  const p = spellTakes(u, K, force);
+  const K = PATH_SKILLS[id],
+    p = spellTakes(u, K, force);
   if (!p) return false;
+  // (A mastery of this very spell, which makes its later part wider and harder on those hit twice.)
+  const M = masteryOf(u.c),
+    wide = M?.needs === id && M.again ? M : null;
   u.face = p.at === u ? u.face : angle(u, p.at);
   if (p.at !== u) R.fx.push({ k: 'bolt', x: u.x, y: u.y, x2: p.at.x, y2: p.at.y, t: 0.25, col });
   if (K.r) ring(p.at, K.r, col);
   const { x, y } = p.at;
-  for (const g of p.hit) if (!K.pow || spellHit(u, g, K.pow)) touch(g, K);
+  if (K.barrier) barrier(u, K.barrier, K.last, id);
+  const hit = p.hit.filter(g => !K.pow || spellHit(u, g, K.pow, K));
+  for (const g of hit) touch(g, K);
   // (What it does besides hitting it does once, at the first.)
   for (const [secs, pow] of K.late || [])
-    strikeLater(u, { x, y, r: K.r, pow, on: K.rides ? p.g : undefined, col }, secs);
+    strikeLater(
+      u,
+      {
+        ...{ x, y, r: wide?.r ?? K.r, pow, on: K.rides ? p.g : undefined, col },
+        again: wide ? { hit, pow: wide.again } : undefined,
+      },
+      secs,
+    );
   u.scd = 1; // (a short pause before the next, as after any spell)
   return true;
 }

@@ -26,6 +26,7 @@ import { angle, skillBlow, turn } from './fightkit.js';
 import { inArea } from './aim.js';
 import { byHand } from './raidcasts.js';
 import { alsoShot, strikeStep, wardBroke } from './pathspells.js';
+import { countHit } from './crumble.js';
 
 /** The path of a champion in a fight (never of a shadow or a risen monster), or null. @param {any} u */
 export const walks = u => (u?.clone ? null : pathOf(u?.c));
@@ -76,6 +77,7 @@ export function blowLanded(u, g) {
     }
   }
   if (passive(u, 'bells')) ring(u);
+  countHit(u, g);
   const D = passive(u, 'debt');
   if (!D) return;
   const more = g.marked > 0 && g.markedBy === u ? g.markedFor : 0,

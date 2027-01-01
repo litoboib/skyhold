@@ -1,4 +1,4 @@
-// The skills of a path that have a button (so far the Guardian's), part of the game's rules
+// The skills of a path that have a button (a Guardian's, a Mage's), part of the game's rules
 // (docs/PORTING.md): what each does when it is used, by the player (js/raidorders.js) or by the champion's own sense
 // (js/raidskills.js), and what the button says of itself. Tables: js/pathtables.js.
 import { PATH_CLASSES, PATH_SKILLS } from './pathtables.js';
@@ -20,7 +20,7 @@ import { heldFast } from './goblintricks.js';
 import { aimedAt } from './aim.js';
 import { breakCast, castingNear, hasShield } from './raidcasts.js';
 import { raidAimDir } from './raidorders.js';
-import { raidTaunt } from './raidskills.js';
+import { raidMage, raidTaunt } from './raidskills.js';
 import { raidWind, windBlows, worthIt } from './selfheal.js';
 import { castSpell, spellTakes } from './pathspells.js';
 import { barrier, clearDebt, debtOf, drag, ring } from './pathfight.js';
@@ -33,6 +33,7 @@ const COLOR = /** @type {Record<string, string>} */ ({
   vanguard: '#ffd98a',
   revenant: '#ff6b6b',
   gravewarden: '#b9a8ff',
+  veilweaver: '#c9d2dc',
 });
 const colorOf = (/** @type {any} */ u) => COLOR[u.c.path.id] || '#ffd98a';
 
@@ -226,7 +227,7 @@ export const pathWait = (u, id) =>
 export function castPath(u, id, force, dir) {
   const K = PATH_SKILLS[id];
   if ((K.shield && !hasShield(u)) || pathWait(u, id) > 0.05 || u.mp < K.mp) return false;
-  if (!(K.spell ? castSpell(u, K, force, colorOf(u)) : JOB[K.job](u, K, id, { force, dir })))
+  if (!(K.spell ? castSpell(u, id, force, colorOf(u)) : JOB[K.job](u, K, id, { force, dir })))
     return false;
   if (K.job !== 'taunt') {
     u.mp -= K.mp;
@@ -244,11 +245,11 @@ export function pathTurn(u, aggro) {
   const bar = pathSlots(u.c),
     last = ultimateOf(u.c);
   return PATH_CLASSES[pathOf(u.c).of].turn.some(job =>
-    // (Until the ultimate, what stood in its place: a Guardian's Second Wind.)
+    // (Until the ultimate, what stood in its place: a Guardian's Second Wind, a Mage's great spell.)
     job === 'last'
       ? last
         ? castPath(u, last, false)
-        : raidWind(u, aggro)
+        : raidWind(u, aggro) || raidMage(u, aggro)
       : bar.some(id => PATH_SKILLS[id].job === job && castPath(u, id, false)),
   );
 }
@@ -274,6 +275,8 @@ const SIGN = /** @type {Record<string, string>} */ ({
   taunt: '📣',
   break: '💥',
   area: '🗡️',
+  line: '🌫️',
+  focus: '⏳',
   guard: '🛡️',
   last: '💚',
 });
@@ -283,11 +286,15 @@ export const pathAbilities = u =>
   [...pathSlots(u.c).slice(1), ultimateOf(u.c)].filter(Boolean).map(id => {
     const K = PATH_SKILLS[id],
       r = { taunt: RAID.tauntR, guard: K.ally && K.r }[K.job] ?? (K.dash || K.r),
-      spell = K.spell && {
-        ...{ r: K.spell === 'self' ? K.r : RAID.shootRange, col: colorOf(u) },
-        ...(K.spell === 'area' && { area: K.r, spot: true }),
-        ...(K.spell !== 'area' && { look: () => spellTakes(u, K, true) }),
-      },
+      spell = K.spell &&
+        K.spell !== 'ward' && {
+          ...{ r: K.spell === 'self' ? K.r : RAID.shootRange, col: colorOf(u) },
+          ...(K.spell === 'area' && { area: K.r, spot: true }),
+          ...(K.spell === 'line' && { wide: K.wide, spot: 'line' }),
+          ...(K.spell !== 'area' && {
+            look: (/** @type {any} */ at) => spellTakes(u, K, true, at),
+          }),
+        },
       ring = spell || (r ? { r, col: colorOf(u), ...(K.arc && { arc: K.arc }) } : null);
     return {
       ...{ id: 'p:' + id, e: SIGN[K.job], n: K.n, d: K.d, mp: K.mp, cd: K.cd, breaks: !!K.breaks },

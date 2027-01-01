@@ -1,5 +1,6 @@
-// Data: the Guardian's three paths (Vanguard, Revenant, Gravewarden), from the owner's package
-// (docs/proposals/skills-package/; how it was fitted to this game: docs/proposals/SKILLS_FIT.md).
+// Data: the Guardian's three paths (Vanguard, Revenant, Gravewarden) and the Mage's (so far the
+// Veilweaver), from the owner's packages (docs/proposals/skills-package/ and mage-healer-package/; how
+// they were fitted to this game: docs/proposals/SKILLS_FIT.md and MAGE_HEALER_FIT.md).
 // Which skills may stand where: js/guardpath.js. What they do in a fight: js/pathskills.js and
 // js/pathfight.js.
 //
@@ -7,7 +8,8 @@
 // Slash hits for 1.5 and its Whirlwind Slash for 1.6, ours hits for 0.9, so our Whirlwind hits for
 // 0.96. So with waiting times, and with the lengths of what both have. What today's skill has no
 // equal to keeps the package's length and share of health. Reach: 20 level units to the package's
-// metre for blows, 33 for shouts and shelter.
+// metre for blows, 33 for shouts and shelter. A Mage's numbers are made the same way from the plain
+// bolt and the spells of the elements; 20 to the metre for all of theirs.
 
 // The classes that have paths. n: what they are called on screen. role (and cls: a class of damage
 // dealer): who belongs to it. wants: the jobs a bar should have, and the warning if it has none
@@ -19,6 +21,14 @@ export const PATH_CLASSES = {
     role: 'tank',
     wants: { guard: 'no_guard', break: 'no_interrupt' },
     turn: ['guard', 'last', 'break', 'taunt'],
+  },
+  // (Any Mage, of any element, which stays theirs: the owner has not decided otherwise.)
+  mage: {
+    n: 'Mage',
+    role: 'damage',
+    cls: 'Mage',
+    wants: { break: 'no_interrupt' },
+    turn: ['break', 'guard', 'last', 'area', 'line', 'focus'],
   },
 };
 // The levels at which things open. star: how many levels each star above the first counts as (as
@@ -40,6 +50,8 @@ export const PATH_CAP = { takes: 0.2, barrier: 0.25 };
 //             clears `clear` of full health, the oldest first
 //     bells:  each basic attack that hits stores a bell, `most` at once; each adds `each` of full
 //             health to Burial Shroud
+//     crumble: every hit counts on the monster it lands on; the last of `hits` bursts: `pow` more on it
+//             and `near` on up to `most` others within `r`
 //   masteries: one of two. needs: the skill without which it does nothing.
 /** @type {Record<string, any>} */
 export const PATHS = {
@@ -166,9 +178,51 @@ export const PATHS = {
       },
     },
   },
+  veilweaver: {
+    n: 'Veilweaver',
+    of: 'mage',
+    gear: 'Any staff or wand',
+    d: 'Veyra’s craft: cuts the Mist into ribbons, and turns monsters to ash at the third touch.',
+    weak: 'Monsters that move on escape the second strike of Last Bloom. Slow them first.',
+    hp: 1,
+    takes: 1,
+    speed: 1,
+    threat: 1,
+    signature: 'veilweaver_draw_the_veil',
+    passive: {
+      id: 'veilweaver_crumble',
+      n: 'Crumble',
+      type: 'crumble',
+      hits: 3,
+      pow: [0.5, 0.7],
+      near: [0.25, 0.35],
+      r: 40,
+      most: 5,
+      d: [
+        'Every 3rd hit on a monster bursts: 50% damage more to it, and 25% to up to 5 others right beside it.',
+        'Every 3rd hit on a monster bursts: 70% damage more to it, and 35% to up to 5 others right beside it.',
+      ],
+    },
+    masteries: {
+      veilweaver_pale_thread: {
+        n: 'Pale Thread',
+        needs: '',
+        pow: 0.45,
+        d: 'Crumble does 45% damage more to a monster that stands alone.',
+      },
+      veilweaver_ash_garden: {
+        n: 'Ash Garden',
+        needs: 'veilweaver_last_bloom',
+        r: 100,
+        again: 0.4,
+        d: 'The petals of Last Bloom fall wider, and do 40% damage more to a monster the roses hit too.',
+      },
+    },
+  },
 };
 
-// Each skill. job: strike (the basic attack), taunt, break, area, guard or last (the ultimate).
+// Each skill. job: strike (the basic attack), taunt, break, area, line, focus (one monster), guard or last
+// (the ultimate). spell: cast from afar; what such a row holds is told in js/pathspells.js.
 // bank: where it may stand: primary (the first place), signature (the second), flex (the third to
 // the fifth) or ultimate (the sixth). lv: the level it opens at. slot: its place in a new bar.
 //   pow: times their attack; every (a strike): seconds between blows; mp, cd: mana and wait.
@@ -378,6 +432,72 @@ export const PATH_SKILLS = {
     pow: 1.02,
     also: { root: 1.5 },
     d: 'Hits every monster around for 102% damage. Once every 8 seconds it also holds them in place for 1.5 seconds.',
+  },
+  // ---------- Veilweaver ----------
+  veilweaver_fray: {
+    ...{ n: 'Fray', job: 'strike', bank: 'primary', lv: 15, slot: 1 },
+    pow: 0.89,
+    every: 1.13,
+    d: 'A silver needle for 89% damage.',
+  },
+  veilweaver_draw_the_veil: {
+    ...{ n: 'Draw the Veil', job: 'line', bank: 'signature', lv: 15, slot: 2 },
+    ...{ mp: 40, cd: 7.9, spell: 'line', wide: 14 },
+    pow: 1.43,
+    slow: 0.3,
+    last: 2,
+    d: 'A ribbon of Mist through all in its way: 143% damage, and 30% slower for 2 seconds.',
+  },
+  veilweaver_borrowed_time: {
+    ...{ n: 'Borrowed Time', job: 'focus', bank: 'flex', lv: 15, slot: 3 },
+    ...{ mp: 20, cd: 9, spell: 'one', r: 60, rides: true },
+    slow: 0.4,
+    last: 3,
+    late: [[3, 1.66]],
+    d: 'Slows one monster by 40% for 3 seconds. Then it bursts for 166% damage to all around it.',
+  },
+  veilweaver_last_bloom: {
+    ...{ n: 'Last Bloom', job: 'area', bank: 'flex', lv: 15, slot: 4 },
+    ...{ mp: 40, cd: 11, spell: 'area', r: 80 },
+    pow: 0.99,
+    late: [[2, 1.1]],
+    d: 'Roses strike an area for 99% damage, and their petals for 110% 2 seconds later.',
+  },
+  veilweaver_sever: {
+    ...{ n: 'Sever', job: 'break', bank: 'flex', lv: 15, slot: 5 },
+    ...{ mp: 20, cd: 8, spell: 'one', breaks: true },
+    pow: 1,
+    d: 'Hits one monster for 100% damage and breaks its cast.',
+  },
+  veilweaver_ash_fan: {
+    ...{ n: 'Ash Fan', job: 'strike', bank: 'primary', lv: 18, slot: 0 },
+    pow: 0.74,
+    every: 1.53,
+    ...{ most: 3, arc: 1.3 },
+    d: 'Slower shots that hit up to 3 monsters for 74% damage each.',
+  },
+  veilweaver_shroud: {
+    ...{ n: 'Shroud', job: 'guard', bank: 'flex', lv: 22, slot: 0 },
+    ...{ mp: 30, cd: 15, spell: 'ward' },
+    barrier: 0.1,
+    last: 3,
+    d: 'Wraps the mage in Mist: a barrier of 10% of their health for 3 seconds.',
+  },
+  veilweaver_midnight: {
+    ...{ n: 'Midnight', job: 'area', bank: 'flex', lv: 26, slot: 0 },
+    ...{ mp: 40, cd: 10, spell: 'area', r: 80 },
+    pow: 1.27,
+    cracked: 0.66,
+    d: 'Hits an area for 127% damage, and for 66% more where the next hit is the one that makes a monster crumble.',
+  },
+  veilweaver_a_century_in_a_breath: {
+    ...{ n: 'A Century in a Breath', job: 'last', bank: 'ultimate', lv: 30, slot: 6 },
+    ...{ mp: 75, cd: 34, spell: 'area', r: 100 },
+    pow: 3,
+    crumbles: true,
+    slow: 0.4,
+    last: 3,
+    d: 'A great strike on an area for 300% damage. All it hits crumble at once, and are 40% slower for 3 seconds.',
   },
 };
 /** The path a skill belongs to ('' for none): its id begins with it, and a path's own id may have more
