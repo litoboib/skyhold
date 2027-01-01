@@ -269,7 +269,7 @@ healer's place where there is none. How many of 100 were won (up to 10 off by lu
 |                        | 40    | 9       | 41         | 67         | 45          |
 
 - **A healer is worth more than an Archer beside every path, on the road too:** 28 to 58 more wins in 100.
-- **A path is a step up from none everywhere:** plain on the road, small in the goblin town (0 to 18 more in
+- **A path is a step up from none everywhere:** plain on the road, small in the goblin town (2 to 18 more in
   100 with a healer, which luck could partly explain).
 - Without a healer a path still does far more on the road than no path, which almost never gets through.
 
