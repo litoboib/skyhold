@@ -98,7 +98,7 @@ function shoot(/** @type {any} */ u, /** @type {number} */ a) {
   }
   const g = firstInLine(u, a) || foe;
   u.face = a;
-  u.cd = RAID.atkCd.ranged;
+  u.cd = paceOf(u);
   if (g) return raidStrike(u, g);
   let far = RAID.shootRange;
   const at = () => ({ x: u.x + Math.cos(a) * far, y: u.y + Math.sin(a) * far });

@@ -8,7 +8,7 @@ import { DPS_SKILLS } from './skills.js';
 import { RAID } from './dungeons.js';
 import { drawOn, inEarshot } from './aggro.js';
 import { rand } from './core.js';
-import { magePath } from './units.js';
+import { spellsOf } from './units.js';
 import { arcMul } from './town.js';
 import { elMul } from './combat.js';
 import { R, RELEM, rdist } from './raid.js';
@@ -145,12 +145,10 @@ export function raidMage(u, aggro, only) {
   const force = !!only;
   const el = u.c.el,
     em = g => (el ? elMul(el, g.family || R.mon) : 1) * raidBuffMul() * arcMul(u.c);
-  // By themselves they keep back the mana to Blink out of trouble.
-  const kept = !force && u.c.dskills?.includes('blink') ? DPS_SKILLS.blink.mp : 0;
-  const ready = magePath(u.c)
-    .filter(
-      sp => sp.known && (!only || sp.n === only) && (u.hcd[sp.n] || 0) <= 0 && u.mp >= sp.mp + kept,
-    )
+  // By themselves they keep back the mana to Blink out of trouble (which no path has).
+  const kept = !force && !walks(u) && u.c.dskills?.includes('blink') ? DPS_SKILLS.blink.mp : 0;
+  const ready = spellsOf(u.c)
+    .filter(sp => (!only || sp.n === only) && (u.hcd[sp.n] || 0) <= 0 && u.mp >= sp.mp + kept)
     .reverse();
   // Spells can miss like any ranged shot (raidShotLands): each monster dodges on its own. One that
   // does not is hurt as the bolt reaches it (raidLand); more: what else the spell leaves on it.
@@ -229,10 +227,11 @@ export function raidMage(u, aggro, only) {
   return false;
 }
 export function raidSkill(u, aggro) {
+  // (Whoever walks a path has its skills in place of their own.)
+  if (walks(u)) return pathTurn(u, aggro);
   // (A mage's own two skills are a way out of trouble: they come before the spells.)
   if (u.c.role === 'damage') return raidDps(u, aggro) || (u.c.cls === 'Mage' && raidMage(u, aggro));
   // (Shield Wall is free: neither an empty mana bar nor a Taunt just now holds it back.)
-  if (u.beh === 'tank' && walks(u)) return pathTurn(u, aggro);
   if (u.beh === 'tank')
     return raidWall(u) || raidWind(u, aggro) || raidBash(u) || raidTaunt(u, aggro);
   if (u.c.role === 'enhancer' || u.c.role === 'sabotager') return raidSupportCast(u, aggro);

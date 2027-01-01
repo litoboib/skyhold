@@ -36,6 +36,7 @@ import { GEAR_REGEN } from './gear.js';
 import { invHtml } from './invview.js';
 import { skillPic } from './skillart.js';
 import { pathSummary } from './pathview.js';
+import { pathsFor } from './guardpath.js';
 import { recall, bondMul, relLab, relV } from './relationships.js';
 import { homeTxt, mood } from './lodge.js';
 import { jLv, jobTxt } from './town.js';
@@ -240,7 +241,9 @@ export function skillsHtml(c) {
     c.role === 'healer'
       ? own('b:bubble', t('raid.ab.bubble'), t('raid.ab.bubbleNote'), RAID.bubble.mp)
       : '';
-  const paths = c.role === 'tank' ? pathSummary(c) : null;
+  // (Whoever walks a path has its skills in place of all of these, as on the wheel.)
+  const paths = pathsFor(c).length ? pathSummary(c) : null,
+    button = paths?.button || '';
   const role = paths?.table
     ? paths.table
     : c.role === 'tank'
@@ -258,17 +261,14 @@ export function skillsHtml(c) {
             .join('')
         : '';
   const roles = role
-    ? `${paths?.button || ''}<h2 style="margin:4px 0 6px">${t('skills.combat')}</h2><table>${role}</table>${SKILLS[c.role] && supportOf(c).length < SUPPORT_LEARN[SUPPORT_LEARN.length - 1] ? `<p class="syp">${t('skills.moreStars', { n: supportOf(c).length, most: SUPPORT_LEARN[SUPPORT_LEARN.length - 1] })}</p>` : ''}`
+    ? `${button}<h2 style="margin:4px 0 6px">${t('skills.combat')}</h2><table>${role}</table>${SKILLS[c.role] && supportOf(c).length < SUPPORT_LEARN[SUPPORT_LEARN.length - 1] ? `<p class="syp">${t('skills.moreStars', { n: supportOf(c).length, most: SUPPORT_LEARN[SUPPORT_LEARN.length - 1] })}</p>` : ''}`
     : '';
   const heal =
     hs.length || bubble
       ? `<h2 style="margin:4px 0 6px">${t('skills.healing')}</h2><table>${bubble}${hs.map(id => `<tr><td>${skillPic('h:' + id)} ${HEAL_SKILLS[id].n}</td><td>${HEAL_SKILLS[id].d} <span style="color:var(--mute)">${t('skills.mana', { n: HEAL_SKILLS[id].mp })} · ${t(HEAL_SKILLS[id].type === 'group' ? 'skills.radius' : 'skills.reach', { n: HEAL_SKILLS[id].range || RAID.healRange })}</span></td></tr>`).join('')}</table>`
       : '';
   return (
-    roles +
-    heal +
-    mage +
-    dps +
+    (paths?.table ? roles : (roles || button) + heal + mage + dps) +
     `<h2 style="margin:4px 0 6px">${t('skills.crafts')}</h2><table>${wr}</table><p class="syp">${t('skills.craftAbout', { job: `<b>${jobTxt(c)}</b>` })}</p><p class="syp">${Object.values(
       SKL,
     )

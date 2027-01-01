@@ -17,6 +17,7 @@ import { raidHurtUnit, raidStrike } from './raidhits.js';
 import { angle, monsterBlow, onStrip, turn } from './fightkit.js';
 import { byHand, teach } from './raidcasts.js';
 import { dClear, dWalk } from './delvewalk.js';
+import { paceOf } from './pathfight.js';
 import { trollStep } from './troll.js';
 import { chiefStep } from './warchief.js';
 import { sideTrick } from './roadside.js';
@@ -129,7 +130,7 @@ export function roundShield(u, foes, dt) {
     if (other) {
       if (u.cd > 0) return false;
       raidStrike(u, other);
-      u.cd = RAID.atkCd.ranged;
+      u.cd = paceOf(u);
       return true;
     }
     const at = angle(g, u),
@@ -142,7 +143,7 @@ export function roundShield(u, foes, dt) {
   }
   if (u.cd <= 0) {
     raidStrike(u, g);
-    u.cd = RAID.atkCd.ranged;
+    u.cd = melee ? RAID.atkCd.ranged : paceOf(u);
   }
   return true;
 }

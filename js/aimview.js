@@ -122,7 +122,7 @@ function lookMark(
   /** @type {any} */ p,
 ) {
   if (!p) return;
-  const none = ring.wide && !p.hit.length; // (an arrow that would meet nobody: grey)
+  const none = (ring.wide || ring.area) && !p.hit.length; // (one that would meet nobody: grey)
   x.fillStyle = none ? 'rgba(150,150,160,.22)' : 'rgba(255,214,120,.3)';
   x.strokeStyle = none ? '#a9a9b4' : '#ffe08a';
   x.lineWidth = 2.5;
@@ -137,6 +137,16 @@ function lookMark(
     x.closePath();
     x.fill();
     x.stroke();
+  } else if (ring.across) {
+    // (A strip across the way it is cast.)
+    x.save();
+    x.translate(p.at.x, p.at.y);
+    x.rotate(p.a);
+    x.beginPath();
+    x.rect(-ring.across, -ring.area, ring.across * 2, ring.area * 2);
+    x.fill();
+    x.stroke();
+    x.restore();
   } else if (ring.area) {
     x.setLineDash([5, 4]);
     x.beginPath();
