@@ -317,6 +317,20 @@ Object.assign(DPS_SKILLS, {
 Object.assign(DPS_SKILLS, CLASS_SKILLS);
 // How many damage skills a damage dealer knows, by star tier (index = stars).
 export const DPS_LEARN = [0, 1, 2, 2, 3, 3, 4];
+// The plain attack of a tank (the Guardian): three swings, one after another (the owner, 1 January 2027).
+// k: which one (how it looks: js/swingpose.js). pow: times the damage of a plain blow: all 1, so the
+// three together do what three blows always did. pause: after so many seconds without a swing the
+// next one is the first again. step: how far a swing carries a tank whom the player is walking, in level
+// units (20 to a metre), and in how many seconds. (Whose swing it is and the step: js/tankswings.js.)
+export const TANK_SWINGS = {
+  swings: [
+    { k: 'right', pow: 1 }, // a cut from the right
+    { k: 'left', pow: 1 }, // back from the left
+    { k: 'over', pow: 1 }, // from over the head
+  ],
+  pause: 2.5,
+  step: { far: 10, time: 0.2 },
+};
 // What a tank learns, beside the skills every tank has (RAID.skill, wallAt, sweep in
 // js/dungeons.js). star: from which star on (learnTank in js/units.js).
 //   regen: pow of their full health comes back every second for `dur` seconds; on their own they

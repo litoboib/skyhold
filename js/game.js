@@ -142,6 +142,7 @@ import * as m_aim from './aim.js';
 import * as m_raidrest from './raidrest.js';
 import * as m_raidorders from './raidorders.js';
 import * as m_freeshot from './freeshot.js';
+import * as m_tankswings from './tankswings.js';
 import * as m_selfheal from './selfheal.js';
 import * as m_potionwheel from './potionwheel.js';
 import * as m_raidcontrol from './raidcontrol.js';
@@ -276,6 +277,7 @@ import * as m_beast3dshape from './beast3dshape.js';
 import * as m_beast3d from './beast3d.js';
 import * as m_delve3dready from './delve3dready.js';
 import * as m_delve3dfig from './delve3dfig.js';
+import * as m_swingpose from './swingpose.js';
 import * as m_delve3dpose from './delve3dpose.js';
 import * as m_delve3dflow from './delve3dflow.js';
 import * as m_battleshaders from './battleshaders.js';
@@ -469,6 +471,7 @@ for (const m of [
   m_raidrest,
   m_raidorders,
   m_freeshot,
+  m_tankswings,
   m_selfheal,
   m_potionwheel,
   m_raidcontrol,
@@ -603,6 +606,7 @@ for (const m of [
   m_beast3d,
   m_delve3dready,
   m_delve3dfig,
+  m_swingpose,
   m_delve3dpose,
   m_delve3dflow,
   m_battleshaders,

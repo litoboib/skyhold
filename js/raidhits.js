@@ -4,6 +4,7 @@
 import { giftMul } from './findlast.js';
 import { itemWeight, loadInfo } from './pack.js';
 import { t } from './text.js';
+import { nextSwing, swingOf } from './tankswings.js';
 import { emit } from './hooks.js';
 import { SUPPORT } from './skills.js';
 import { ENCHANT, SETS } from './gear.js';
@@ -306,9 +307,11 @@ export function raidStrike(u, g, swung = false) {
     rm = raidBuffMul() * (u.c.el ? elMul(u.c.el, g.family || R.mon) : 1) * (u.ambush || 1),
     pierce =
       B.Pierce > 0 || u.c.cls === 'Mage' || u.c.cls === 'Necromancer' || (u.rw && u.rw.pierce);
+  // (A swing at the air that met somebody is counted already.)
+  const turn = swung ? swingOf(u) : nextSwing(u);
   const hit = s => Math.max(1, u.atk * s * cm * rm * RAID.heroDmg - (pierce ? 0 : g.def));
   u.ambush = 0;
-  if (!swung) emit('fx', 'lunge', u, g);
+  if (!swung) emit('fx', 'lunge', u, g, turn?.k);
   if (u.rw) {
     for (let i = 0; i < u.rw.shots; i++)
       if (raidShotLands(u, g)) raidHurtGob(g, hit(u.rw.hit), u, crit ? 'crit' : '');
@@ -324,8 +327,8 @@ export function raidStrike(u, g, swung = false) {
       });
     R.fx.push({ k: 'bolt', x: u.x, y: u.y, x2: g.x, y2: g.y, t: 0.22, col: RCOL[u.c.role] });
   } else {
-    raidHurtGob(g, hit(blowPow(u)), u, crit ? 'crit' : '');
+    raidHurtGob(g, hit(blowPow(u) * (turn?.pow ?? 1)), u, crit ? 'crit' : '');
     blowLanded(u, g);
-    R.fx.push({ k: 'slash', x: g.x, y: g.y, a: u.face, t: 0.2 });
+    R.fx.push({ k: 'slash', x: g.x, y: g.y, a: u.face, t: 0.2, cut: turn?.k });
   }
 }

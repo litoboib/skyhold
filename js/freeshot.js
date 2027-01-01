@@ -19,6 +19,7 @@ import { raidHeal } from './raidheals.js';
 import { raidSkill } from './raidskills.js';
 import { raidNearestGob } from './raidmove.js';
 import { raidStrike } from './raidhits.js';
+import { nextSwing, stepIn, stepOn } from './tankswings.js';
 import { emit } from './hooks.js';
 import { delveShown, delveUnit } from './delve.js';
 import { dClear } from './delvewalk.js';
@@ -188,9 +189,10 @@ function swing(/** @type {any} */ u, /** @type {number} */ a) {
   u.cd = paceOf(u);
   if (g) return raidStrike(u, g);
   R.swing = { who: u.name, a, end: R.t + SWING.time };
-  emit('fx', 'lunge', u, at);
+  const cut = nextSwing(u)?.k;
+  emit('fx', 'lunge', u, at, cut);
   emit('sound', 'swing');
-  R.fx.push({ k: 'slash', x: at.x, y: at.y, a, t: SWING.time, air: true });
+  R.fx.push({ k: 'slash', x: at.x, y: at.y, a, t: SWING.time, air: true, cut });
 }
 // A swing at the air under way: whoever steps in before it is through is hit, once.
 function swingOn(/** @type {any} */ u) {
@@ -222,9 +224,14 @@ function handStep(/** @type {any} */ u, /** @type {boolean} */ fighting, /** @ty
       a = foe ? Math.atan2(foe.y - u.y, foe.x - u.x) : f?.owed ? f.a : (u.face ?? 0);
     if (asked || foe) (shoots(u) ? shoot : swing)(u, a);
     // (Not for a blow they strike unasked while the player leads them away.)
-    if (asked) u.stand = R.t + STAND;
+    // (A tank on the move takes a short step with it: js/tankswings.js.)
+    if (asked) {
+      u.stand = R.t + STAND;
+      stepIn(u);
+    }
     if (f) f.owed = false;
   }
+  stepOn(u, dt);
   if (f && !f.held && !f.owed) R.fire = null;
   if (!steady || u.cast || u.order) return false;
   // (Set to use their skills by themselves, they still do.)
