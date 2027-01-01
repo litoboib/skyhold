@@ -13,6 +13,7 @@ func _init(game: Node) -> void:
 	called = "Greywatch Rise"
 	_leave.text = "Leave Greywatch Rise"
 	_paths.visible = false
+	_try.visible = false
 
 
 # The party of the copy sets out, with whoever is at home if the party is short.

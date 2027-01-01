@@ -4,6 +4,10 @@
 # ready again. All of it happens in a copy of the town that is thrown away: nothing is saved, won, used up or lost, and no time
 # goes by outside. A Guardian's three paths can be tried there too: "Paths and skills" opens their Skills panel with every
 # level reached (in the copy alone), so that any path, skill and mastery can be chosen and used on the dummy at once.
+# "Try a path" (the owner, 1 January 2027: "If I wanted to test trial a path like death knight, are you able to let me
+# with a test dummy?") does it in one tap: the Guardian of the copy (a stand-in, if the town has none) takes the path at
+# level 15, 20, 30 or 40 with whatever that level opens, a mastery too at 40; a few goblins that hit back can be called
+# in, and "Ready again" ends every wait and mends the Guardian. Whoever falls there stands up again at once.
 # For trying things only: no player's game has it.
 extends CanvasLayer
 
@@ -20,6 +24,7 @@ const Tactics := preload("res://rules/battle/tactics.gd")
 const Trip := preload("res://rules/battle/trip.gd")
 const GuardPath := preload("res://rules/core/guardpath.gd")
 const PathView := preload("res://ui/real/pathview.gd")
+const Inv := preload("res://rules/core/inventory.gd")
 const Link := preload("res://rules/battle/townlink.gd")
 
 const CELL := 30.0  # a square of the floor
@@ -29,6 +34,9 @@ const HEALTH := 1.0e9
 const LINE := 0.035
 const SIZE := 0.75  # the dummy, beside a champion
 const HURT := 0.6  # how much health the tank has there: whoever is unhurt cannot use Second Wind
+const LEVELS := [15.0, 20.0, 30.0, 40.0]  # a path, its second rank, its ultimate, its mastery (PATH_LV in js/pathtables.js)
+const FOES := ["goblin", "goblin_archer", "kobold"]  # who is called in to hit back
+const WAITS := ["scd", "hgcd", "bagCd", "wcd", "ccd", "bcd", "kcd", "rcd"]
 
 var called := "The test room"
 var play: Node  # the game (ui/real/game.gd)
@@ -37,7 +45,18 @@ var dummy: F.Body
 var _town := {}  # the real town, meanwhile
 var _leave := Button.new()
 var _paths := Button.new()
+var _try := Button.new()
 var _bar := HBoxContainer.new()
+var _panel := PanelContainer.new()  # "Try a path"
+var _title := Label.new()
+var _taps := []  # [button, what it does]: the chooser's
+var _marks := []  # [button, whether it is the one chosen]
+var _path := ""  # the path on trial, and at which level
+var _level := 0.0
+var _fresh := {}  # the Guardian as they came in
+var _worn := {}  # and as the room last began with them
+var _fell := 0.0  # seconds since they fell in there
+var _tapped := 0  # when a button of the room was last tapped (ms)
 var _stands: Node3D
 var _who := {}  # the tank in there (of the copy)
 var _choosing := false
@@ -49,9 +68,11 @@ func _init(game: Node) -> void:
 	layer = 110
 	_leave.text = "Leave the test room"
 	_paths.text = "Paths and skills"
-	for b: Button in [_paths, _leave]:
-		b.custom_minimum_size = Vector2(150, 44)
+	_try.text = "Try a path"
+	for b: Button in [_try, _paths, _leave]:
+		b.custom_minimum_size = Vector2(104 if b == _try else 150, 44)
 		_bar.add_child(b)
+	_chooser()
 	_bar.add_theme_constant_override("separation", 8)
 	_bar.visible = false
 	add_child(_bar)
@@ -59,6 +80,44 @@ func _init(game: Node) -> void:
 
 func _ready() -> void:
 	_bar.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 8)
+	_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
+
+
+# The chooser: a path, a level, goblins, and everything ready again.
+func _chooser() -> void:
+	var rows := VBoxContainer.new()
+	rows.add_theme_constant_override("separation", 6)
+	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	rows.add_child(_title)
+	var paths := []
+	for id: String in GuardPath.paths():
+		paths.append([GuardPath.paths()[id].n, try_path.bind(id), func() -> bool: return _path == id])
+	var levels := LEVELS.map(func(l: float) -> Array: return ["Level %d" % l, try_level.bind(l), func() -> bool: return _level == l])
+	var more := [["Add 3 goblins", add_foes, null], ["Send them away", no_foes, null], ["Ready again", ready_again, null]]
+	for row: Array in [paths, levels, more, [["Close", func() -> void: _panel.visible = false, null]]]:
+		var line := HBoxContainer.new()
+		line.alignment = BoxContainer.ALIGNMENT_CENTER
+		line.add_theme_constant_override("separation", 6)
+		for b: Array in row:
+			var button := Button.new()
+			button.text = b[0]
+			button.custom_minimum_size = Vector2(118, 40)
+			line.add_child(button)
+			_taps.append([button, b[1]])
+			if b[2]:
+				_marks.append([button, b[2]])
+		rows.add_child(line)
+	var edge := MarginContainer.new()
+	for side: String in ["left", "right", "top", "bottom"]:
+		edge.add_theme_constant_override("margin_" + side, 8)
+	edge.add_child(rows)
+	_panel.add_child(edge)
+	var back := StyleBoxFlat.new()
+	back.bg_color = Color(0.05, 0.05, 0.07, 0.93)
+	back.set_corner_radius_all(6)
+	_panel.add_theme_stylebox_override("panel", back)
+	_panel.visible = false
+	add_child(_panel)
 
 
 ## Who goes in: the party's first tank, or else any in town, or else whoever stands first.
@@ -97,22 +156,133 @@ func enter() -> void:
 	Link.note_hard = func() -> void: pass
 	play.told = {}
 	_who = St.all_c()[id]
+	_fresh = _who.duplicate(true)
+	_path = ""
+	_level = 0.0
 	_begin()
 
 
 # The room with the tank as they are now (again after their path or skills were changed).
 func _begin() -> void:
+	_worn = _who.duplicate(true)
 	room = _battle(_who)
 	if F.R != room or not play.fights.on():
 		Raid.show_battle(room)
 	_dress()
 
 
+## The chooser is opened, or shut again.
+func trying() -> void:
+	if room:
+		_panel.visible = not _panel.visible
+
+
+## The Guardian of the copy takes this path, at the level chosen (the highest, if none was).
+func try_path(id: String) -> void:
+	_try_on(id, _level if _level else LEVELS[-1])
+
+
+## The path on trial (Vanguard, if none was chosen) as it is at this level.
+func try_level(l: float) -> void:
+	_try_on(_path if _path else GuardPath.paths().keys()[0], l)
+
+
+func _try_on(id: String, l: float) -> void:
+	if not room or not GuardPath.paths().has(id):
+		return
+	if _who.get("role") != "tank":
+		_stand_in()
+	_path = id
+	_level = l
+	_wear()
+	_begin()
+
+
+# A town without a Guardian: one made for the copy alone, as a champion is summoned (gear.js: one weapon, a shield, basic clothes).
+func _stand_in() -> void:
+	var c := {name = "Stand-in Guardian", role = "tank", star = 3.0, tier = 3.0, v = Units.vr(), fl = 0.0, lv = 1.0}
+	Units.add_cls(c)
+	Inv.ensure_inv(c)
+	St.S.get_or_add("bench", []).append(c)
+	_who = c
+	_fresh = c.duplicate(true)
+
+
+# The level and the path on trial, on the Guardian as they came in: the path's first skills, and at the level of
+# masteries its first mastery, with the skill that mastery needs in the bar.
+func _wear() -> void:
+	_who.clear()
+	_who.merge(_fresh.duplicate(true))
+	if not _path:
+		return
+	_who.lv = _level
+	_who.path = {id = _path, slots = GuardPath.path_start(_path)}
+	if GuardPath.path_level(_who) < GuardPath.lv().mastery:
+		return
+	for m: String in GuardPath.paths()[_path].masteries:
+		var pick: Dictionary = _who.path.duplicate(true)
+		var needs: String = GuardPath.paths()[_path].masteries[m].get("needs", "")
+		if needs and not needs in pick.slots and GuardPath.places_of(needs):
+			var placed := GuardPath.place_skill(_who, needs, GuardPath.places_of(needs)[0])
+			if placed.has("pick"):
+				pick = placed.pick.duplicate(true)
+		pick.mastery = m
+		var says := GuardPath.judge_path(_who, pick)
+		if not says.error and says.get("active"):
+			_who.path = pick
+			return
+
+
+## A few goblins of the first level come in and go at the Guardian: for what only works when somebody hits back.
+func add_foes() -> void:
+	if not room:
+		return
+	var map: Dictionary = room.map
+	var camp := {name = "", x = map.w / 2, y = map.h / 2 - 150, n = float(FOES.size()), i = float(map.camps.size()), freed = false, cheer = 0.0, foes = FOES}
+	map.camps.append(camp)
+	var before := room.gobs.size()
+	Raid._camp(camp, map, {mon = Raid.level_mon(1.0), road = {}, boss = {hp = 1.0, atk = 1.0}}, room.gobs)
+	for g: F.Body in room.gobs.slice(before):
+		g.aggro = true
+	_panel.visible = false
+
+
+## They are gone again: the dummy alone.
+func no_foes() -> void:
+	if not room:
+		return
+	for g: F.Body in room.gobs:
+		if g != dummy and not g.dead:
+			g.hp = 0.0
+			g.dead = true
+	_panel.visible = false
+
+
+## Every skill can be used at once, and the Guardian is as well as they came in.
+func ready_again() -> void:
+	if not room:
+		return
+	var u := room.units[0]
+	for k: String in u.hcd:
+		u.hcd[k] = 0.0
+	for k: String in WAITS:
+		u.set(k, 0.0)
+	u.hp = u.max
+	_panel.visible = false
+
+
+func _foes() -> bool:
+	return room.gobs.any(func(g: F.Body) -> bool: return g != dummy and not g.dead)
+
+
 ## A Guardian's Skills panel, with every level reached in this copy: whatever is chosen there is tried here.
 func choose() -> void:
 	if not room or _who.get("role") != "tank":
 		return
-	_who.lv = maxf(_who.get("lv", 1.0), GuardPath.lv().mastery)
+	_panel.visible = false
+	# (With a path on trial the panel shows the level on trial: what is shut there is shut at that level.)
+	if not _path:
+		_who.lv = maxf(_who.get("lv", 1.0), GuardPath.lv().mastery)
 	PathView.open(_who)
 	PathView.lent = {may = func() -> bool: return room != null, changed = func() -> void: pass}
 	_choosing = true
@@ -195,11 +365,17 @@ static func _line(s: SurfaceTool, a: Vector2, b: Vector2) -> void:
 		s.add_vertex(Vector3(p.x, 0, p.y))
 
 
-func _process(_dt: float) -> void:
+func _process(dt: float) -> void:
 	_bar.visible = room != null and PathView.c == null
 	_paths.visible = _who.get("role") == "tank"
+	if not room or not _bar.visible:
+		_panel.visible = false
 	if not room:
 		return
+	if _panel.visible:
+		_title.text = "%s: %s" % [_who.name, "%s, level %d" % [GuardPath.paths()[_path].n, _level] if _path else "as they are"]
+		for m: Array in _marks:
+			m[0].modulate = Color(1, 0.86, 0.45) if m[1].call() else Color.WHITE
 	if F.R != room:  # (somebody else ended it)
 		return _home()
 	# (The panel was shut: the room begins again with what was chosen.)
@@ -208,15 +384,28 @@ func _process(_dt: float) -> void:
 		_begin()
 		return
 	var u := room.units[0]
+	# (Whoever falls there stands up again a moment later, as the room last began with them.)
+	if u.dead or room.over:
+		_fell += dt
+		if _fell > 1.2:
+			_fell = 0.0
+			play.told = {}
+			_who.clear()
+			_who.merge(_worn.duplicate(true))
+			_begin()
+			play._show_over()
+		return
+	_fell = 0.0
 	u.mp = u.mmax
-	if u.wind == null and u.rcd <= 0:
+	# (Hurt a little for Second Wind's sake, while they have it and nobody is there to hurt them.)
+	if u.wind == null and u.rcd <= 0 and not _foes() and GuardPath.ultimate_of(_who) == "":
 		u.hp = minf(u.hp, u.max * HURT)
 	dummy.hp = HEALTH
 	dummy.x = dummy.hx
 	dummy.y = dummy.hy
 	dummy.windup = null
 	for f: Node in play.fights.view.fighters.get_children():
-		if f is Fighter and f.monster:
+		if f is Fighter and f.monster and is_same(f.o, play.fights.mirror.of(dummy)):
 			f.visible = false
 	# (It rocks under a blow, once that is seen to land.)
 	if _stands and is_instance_valid(_stands):
@@ -229,10 +418,17 @@ func _process(_dt: float) -> void:
 func _input(e: InputEvent) -> void:
 	if not (e is InputEventScreenTouch or e is InputEventMouseButton) or not e.pressed:
 		return
-	for b: Array in [[_leave, leave], [_paths, choose]]:
+	for b: Array in [[_leave, leave], [_paths, choose], [_try, trying]] + _taps:
 		if b[0].is_visible_in_tree() and b[0].get_global_rect().has_point(e.position):
 			get_viewport().set_input_as_handled()
-			b[1].call_deferred()
+			# (A finger is also told as a mouse: one tap, one doing.)
+			if Time.get_ticks_msec() - _tapped > 250:
+				_tapped = Time.get_ticks_msec()
+				b[1].call_deferred()
+			return
+	# (A finger on the chooser itself is the chooser's, not the battle's.)
+	if _panel.is_visible_in_tree() and _panel.get_global_rect().has_point(e.position):
+		get_viewport().set_input_as_handled()
 
 
 func leave() -> void:
@@ -247,6 +443,11 @@ func _home() -> void:
 	room = null
 	_stands = null
 	_who = {}
+	_fresh = {}
+	_worn = {}
+	_path = ""
+	_level = 0.0
+	_panel.visible = false
 	_choosing = false
 	if PathView.lent:
 		PathView.shut()
