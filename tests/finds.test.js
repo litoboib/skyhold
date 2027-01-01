@@ -252,11 +252,17 @@ module.exports = {
         // With full bags a tablet has room for every item beside the card too. (A phone has not: there the
         // card lies over the outermost ones, and is gone as soon as anything attacks.)
         const under = await page.evaluate(() => {
-          const inv = (R.lead.c.inv = Array(10).fill(null));
+          const was = R.lead.c.inv,
+            inv = (R.lead.c.inv = Array(10).fill(null));
           ['potionS', 'tonicS', 'stoneskin', 'firebomb'].forEach((k, i) => (inv[i] = { k, q: 3 }));
           raidHud(true);
           const card = byId('finddlg').getBoundingClientRect(),
             items = [...document.querySelectorAll('#raid .rwb')];
+          // (Those bags weigh 12, and the party gathers as it walks: on a slow machine it had walked
+          // long enough to fill the pack, which then had no room for "Salvage", the answer tapped
+          // below. The bags go back as they were, and what was gathered is laid down.)
+          R.lead.c.inv = was;
+          Object.assign(R.mist, { wood: 0, stone: 0, herbs: 0, ore: 0 });
           return [
             items.length > 6,
             items
