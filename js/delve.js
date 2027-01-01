@@ -14,7 +14,7 @@ import { S, rand, save } from './core.js';
 import { flag } from './platform.js';
 import { newConsumable, stashAdd } from './inventory.js';
 import { R, raidRng, rdist } from './raid.js';
-import { nextBend } from './road.js';
+import { findKey, nextBend } from './road.js';
 import { townGain } from './money.js';
 import { winPays } from './raidresults.js';
 import { follow, trailStep } from './follow.js';
@@ -213,10 +213,10 @@ function delveChest(c) {
       return;
     }
     c.open = true;
-    if (!S.road || S.road.found?.includes(c.find)) return;
+    if (!S.road || S.road.found?.includes(findKey(c))) return;
     // (Each is found once in a game: what a chest pays on the first win of a day, however many came before.)
     const n = Math.floor(DUNGEON.crystals.first * DELVE.chestShare);
-    (S.road.found ??= []).push(c.find);
+    (S.road.found ??= []).push(findKey(c));
     townGain(n);
     raidToast(t('field.road.' + c.find, { n }));
     emit('loot', c, n);
