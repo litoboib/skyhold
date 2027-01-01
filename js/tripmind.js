@@ -5,6 +5,7 @@
 // leaves a contract's choice to the player. Its caution is TRIP.mind in js/dungeons.js.
 import { RAID, TRIP } from './dungeons.js';
 import { rand } from './core.js';
+import { pastArmor } from './combat.js';
 import { loadInfo, craft } from './pack.js';
 import { exhausted, toggleCamp } from './camping.js';
 import { band, nightAt } from './mist.js';
@@ -46,7 +47,7 @@ export function risk(r, foes) {
         (n, u) => n + Math.max(1, u.atk * RAID.heroDmg - armor) / (RAID.atkCd[u.beh] || 1.2),
         0,
       ),
-    theirs = foes.reduce((n, g) => n + Math.max(1, g.atk - guard) / g.mcd, 0),
+    theirs = foes.reduce((n, g) => n + pastArmor(g.atk, guard) / g.mcd, 0),
     time = foes.reduce((n, g) => n + g.hp, 0) / ours;
   // They fall one after another, so on the whole a little over half of them are hitting.
   return (0.55 * theirs * time) / alive.reduce((n, u) => n + u.hp, 0);

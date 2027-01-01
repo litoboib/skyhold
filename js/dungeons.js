@@ -19,7 +19,12 @@ export const RAID = {
     { name: 'Town hall', x: 450, y: 340, n: 18, boss: 1 },
   ],
   gobHp: 6, // goblin health and attack, times a level-1 dungeon monster (mon() in combat.js)
-  gobAtk: 1.35, // tuned so a 1-star party wins the town about 9 times in 10 (npm run balance)
+  // (1.35 until 1 January 2027, then 15% more by the owner's word, for healers to matter:
+  // docs/proposals/HEALER_WORTH.md. Goblin town, road and Mist; deeper levels have DUNGEON.monAtk.)
+  gobAtk: 1.5525,
+  // Armor is taken off a blow, but this share of it always gets through to a champion (the owner,
+  // 1 January 2027: "the armour rule"). Blows on monsters go by their armor alone, as before.
+  through: 0.4,
   bossHp: 12, // the warchief at the town hall
   bossAtk: 2.5,
   // The goblins grow with the party's stars (the owner, 27 December 2026: "Tougher as the stars go
