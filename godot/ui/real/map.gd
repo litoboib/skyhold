@@ -364,12 +364,12 @@ static func portal() -> Dictionary:
 	elif team.is_empty():
 		about = t("portal.empty")
 	elif raid:
-		about = t("portal.raid", {level = l, n = float(D.RAID.camps.size())})
+		about = C.tm("portal.raid", {level = l, n = float(D.RAID.camps.size())})
 	elif not known:
 		about = t("portal.unknown", {level = l})
 	else:
 		var many := 30 + 2 * (l - 1) + (10 if hard else 0)
-		about = t("portal.level", {level = l, n = J.rounded(many * D.RAID.share), foes = foes.to_lower()}) + (" " + t("portal.bottleneck") if hard else "")
+		about = C.tm("portal.level", {level = l, n = J.rounded(many * D.RAID.share), foes = foes.to_lower()}) + (" " + t("portal.bottleneck") if hard else "")
 	if team and team.size() < D.PARTY_MAX:
 		about += " " + t("portal.short", {n = float(team.size()), max = D.PARTY_MAX})
 	var gone := team.filter(func(c: Dictionary) -> bool: return Wild.is_out(c.name))

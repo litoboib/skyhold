@@ -308,6 +308,12 @@ static func lodge() -> Dictionary:
 		out.append(C.title(t("lodge.noBed")))
 		out.append(C.cards(cold.map(func(c: Dictionary) -> Dictionary: return sleeper(c, Lodge.home_txt(c)))))
 		out.append(C.words(t("lodge.stableNote", {wage = D.PAY.day}), true))
+	# (The inn's sickroom: who fell in a Normal town, rules/battle/hurt.gd.)
+	var sick := C.the_hurt().filter(func(c: Dictionary) -> bool: return Lodge.elsewhere(c) == "sick")
+	if sick:
+		out.append(C.title(t("hurt.sickroom")))
+		out.append(C.cards(sick.map(func(c: Dictionary) -> Dictionary: return sleeper(c, C.hurt_tag(c)))))
+		out.append(C.words(t("hurt.sickroomNote"), true))
 	if out_there:
 		out.append(C.words("%s: %s" % [t("trip.away"), ", ".join(out_there.map(func(c: Dictionary) -> String: return c.name))], true))
 	var pantry := t("lodge.pantry", {food = J.down(St.S.res.get("food", 0.0)), menu = D.MEALS[inn.lv - 1]})
@@ -564,7 +570,8 @@ static func chamber() -> Dictionary:
 	if Units.short_handed():
 		body.append(C.words(t("bld.chamber.short"), true))
 		go.append(C.tap(t("bld.chamber.found"), "act", {k = "found"}))
-	return {d = t("bld.chamber.summon", {each = D.SUMMON.each, least = D.SUMMON.least}) + (" " + t("bld.chamber.legend") if Units.legend_free("emberlyn") else ""), body = body, go = go}
+	var hurt := " " + t("bld.chamber.hurt") if C.Mode.NORMAL.crowd and C.Mode.is_normal() else ""
+	return {d = t("bld.chamber.summon", {each = D.SUMMON.each, least = D.SUMMON.least}) + hurt + (" " + t("bld.chamber.legend") if Units.legend_free("emberlyn") else ""), body = body, go = go}
 
 
 static func recruit() -> Dictionary:

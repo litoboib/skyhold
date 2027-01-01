@@ -32,6 +32,8 @@ const Jail := preload("res://rules/town/jail.gd")
 const Lodge := preload("res://rules/town/lodge.gd")
 const Moments := preload("res://rules/town/moments.gd")
 const Opening := preload("res://rules/town/opening.gd")
+const Mode := preload("res://rules/battle/mode.gd")
+const Hurt := preload("res://rules/battle/hurt.gd")
 const Potions := preload("res://rules/town/potions.gd")
 const Tax := preload("res://rules/town/tax.gd")
 const Town := preload("res://rules/town/town.gd")
@@ -234,6 +236,15 @@ static func journal(g: Node, what: String, with: Dictionary) -> void:
 			Journal.second = with.v
 	elif what == "j" and with.k == "tab":
 		Journal.tab = with.value
+	elif what == "j" and with.k == "harden":
+		# (Asked before a Normal town becomes Hardcore, for good: js/modeview.js, askHarden.)
+		return g.ask(
+			{title = t("mode.ask"), text = t("mode.askWhy"), yes = t("mode.askYes"), no = t("mode.askNo")},
+			func() -> void:
+				if Mode.harden():
+					g.journal_said = t("mode.news.hard")
+				g.draw()
+		)
 	elif what == "j":
 		if g.twice():
 			return
@@ -252,6 +263,10 @@ static func opening(g: Node, what: String, with: Dictionary) -> void:
 	var five: Array = St.S.get("opening", {}).get("five", [])
 	match what:
 		"who": opening_who(g, int(with.i))
+		"mode": Start.mode = with.m
+		"remode":
+			Opening.opening_bells()
+			Mode.unchoose_mode()
 		"name":
 			Start.typed = with.v
 			var why: String = Opening.name_why(with.v.strip_edges(), five.filter(func(c: Dictionary) -> bool: return not is_same(c, five[Start.pick])))
@@ -273,6 +288,9 @@ static func opening(g: Node, what: String, with: Dictionary) -> void:
 					else:
 						Start.line += 1
 				"skipLines": Opening.opening_choose()
+				"found":
+					if g.twice() or not Mode.choose_mode(Start.mode):
+						return
 				"take": return take(g)
 				"naming":
 					Start.naming = true
@@ -467,7 +485,7 @@ static func champion(g: Node, what: String, with: Dictionary) -> void:
 static func promote(g: Node, c: Dictionary) -> void:
 	var info: Dictionary = Units.promo_info(c)
 	g.ask(
-		{title = t("ask.promo", {name = c.name, star = c.star + 1}), text = t("ask.promoWhy", {death = info.death, name = c.name}), yes = t("ask.promoYes"), no = t("ask.promoNo")},
+		{title = C.tm("ask.promo", {name = c.name, star = c.star + 1}), text = C.tm("ask.promoWhy", {death = info.death, name = c.name, days = Mode.NORMAL.hurt}), yes = t("ask.promoYes"), no = t("ask.promoNo")},
 		func() -> void:
 			if St.busy or St.champion(c.name) == null:
 				return

@@ -1,5 +1,6 @@
 # The start screen: Stonebridge at dusk, the way into the town, and the menu along the bottom.
-# state: { res: { wood, stone, crystals, people }, weather, break, say, journal, dot, update, note, anim }
+# state: { res: { wood, stone, crystals, people }, weather, break, say, journal, dot, update, note, anim,
+#   hard: "Hardcore" for the mark of such a town, under the game's name (js/modeview.js) }
 # (weather and break are ready words, as js/lobbymenu.js makes them.)
 # Asks "town", "journal", "settings", "restart", "go" { tab }.
 extends "res://ui/page.gd"
@@ -33,6 +34,15 @@ func build() -> void:
 	brand.anchor_right = 0.98
 	brand.offset_top = 62 + 8 * (Iron.ts - 1)
 	brand.offset_bottom = brand.offset_top + brand.high * 1.3
+	if state.get("hard"):
+		var mark := K.hard_mark(state.hard, 13)
+		mark.alignment = BoxContainer.ALIGNMENT_CENTER
+		add_child(mark)
+		mark.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+		mark.anchor_left = 0.6
+		mark.anchor_right = 0.98
+		mark.offset_top = brand.offset_top + brand.high * 1.1 + 12
+		mark.offset_bottom = mark.offset_top + 24 * Iron.ts
 	var r: Dictionary = state.res
 	corner(chip(K.bold("🪵 %d   🪨 %d   ◆ %d   👥 %d" % [r.wood, r.stone, r.crystals, r.people], {wrap = false, col = PALE})), -10, 10)
 	var left := K.col([], 8, false)

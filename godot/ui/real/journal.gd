@@ -14,6 +14,8 @@ const Jail := preload("res://rules/town/jail.gd")
 const Lodge := preload("res://rules/town/lodge.gd")
 const Market := preload("res://rules/town/market.gd")
 const Money := preload("res://rules/town/money.gd")
+const Mode := preload("res://rules/battle/mode.gd")
+const Start := preload("res://ui/real/start.gd")
 
 const TABS := ["Gazette", "Quests", "Bonds", "Market", "Square", "Heroes"]
 
@@ -92,6 +94,7 @@ static func now(message := "") -> Dictionary:
 				parts.append(bonds(c, b, day))
 	return {
 		head = t("journal.head", {season = Wild.season_now().to_upper(), n = j.rep}), title = t("journal.title"),
+		hard = t("mode.hardcore") if St.S.get("started") and not Mode.is_normal() else "",
 		tabs = TABS.map(func(k: String) -> Dictionary: return C.tap(t("journal.tab." + k), "j", {k = "tab", value = k}, false, k == tab)), parts = parts,
 	}
 
@@ -115,8 +118,42 @@ static func gazette(people: Array, j: Dictionary, day: float, c: Dictionary) -> 
 	]
 
 
+## This town's mode and the records of each, with the way from Normal to Hardcore (js/modeview.js, modeCard).
+static func mode_cards() -> Array:
+	var S := St.S
+	var normal := Mode.is_normal()
+	var from: Variant = S.get("hardened") if S.get("hardened") else S.get("begun")
+	var here := []
+	if from:
+		var days := floorf((Clock.world_now() - from) / 864e5)
+		if days >= 0:
+			here.append(t("mode.dayOne" if days == 1 else "mode.days", {n = days}))
+	var unlocked: Variant = S.get("unlocked")
+	here.append(t("mode.level", {n = unlocked if unlocked else 1.0}))
+	here.append(t("mode.fallen", {n = float(S.get("fallen", []).size())}))
+	var about := "mode.about.normal" if normal else "mode.about.hardened" if S.get("hardened") else "mode.about.hardcore"
+	var town := card(t("mode.here.normal" if normal else "mode.here.hardcore"), [t(about, Start.bed()), " · ".join(here)])
+	town.parts[0].hard = not normal
+	if Mode.can_harden():
+		var why := Mode.harden_why()
+		town.parts.append(C.go([press(t("mode.harden"), "harden", "", why != "")], "btn"))
+		if why:
+			town.parts.append(C.words(why, true))
+	var lines := []
+	for m: String in ["hardcore", "normal"]:
+		var all := Mode.towns(m)
+		if not all:
+			continue
+		var bits := ["<b>%s</b>" % t("mode." + m), t("mode.townOne" if all.size() == 1 else "mode.towns", {n = float(all.size())})]
+		bits.append(t("mode.deepest", {n = all.map(func(x: Dictionary) -> float: return x.lv).max()}))
+		if all.any(func(x: Dictionary) -> bool: return x.get("days", 0.0) > 0):
+			bits.append(t("mode.longest", {n = all.map(func(x: Dictionary) -> float: return x.get("days", 0.0)).max()}))
+		lines.append(" · ".join(bits))
+	return [town, card(t("mode.records"), lines + [C.words(t("mode.recordsNote"), true)])]
+
+
 static func heroes(people: Array, j: Dictionary) -> Array:
-	var out := [card(t("journal.hall"), [t("journal.hallNote")])]
+	var out := mode_cards() + [card(t("journal.hall"), [t("journal.hallNote")])]
 	var dead: Array = St.S.get("fallen", []).duplicate()
 	dead.reverse()
 	for f: Dictionary in dead:

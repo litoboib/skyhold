@@ -63,7 +63,7 @@ static func haul(x: Dictionary) -> String:
 
 static func person(u: F.Body) -> Dictionary:
 	if u.dead:
-		return {c = C.who(u.c), t = u.name, note = t("trip.fallen"), gone = true}
+		return {c = C.who(u.c), t = u.name, note = C.tm("trip.fallen"), gone = true}
 	var fed := u.hunger / 100
 	return {
 		c = C.who(u.c), t = u.name,
@@ -123,7 +123,8 @@ static func report() -> Dictionary:
 		if q.gear:
 			say += "<br>" + t("trip.gear", {items = ", ".join(q.gear)})
 		if q.get("share"):
-			say += "<br>" + t("trip.shares" if q.home.size() > 1 else "trip.shareOne", {n = q.share, rest = q.crystals - q.share * q.home.size()})
+			var shares: float = q.get("shares", 0.0)
+			say += "<br>" + t("trip.sharesAll" if shares else "trip.shares" if q.home.size() > 1 else "trip.shareOne", {n = q.share, rest = q.crystals - q.share * (shares if shares else float(q.home.size()))})
 	parts.append(C.words(say + "<br>" + t("trip.killOne" if q.kills == 1 else "trip.kills", {n = q.kills})))
 	for n: String in q.notes:
 		parts.append(C.words(n).merged({bad = q.fallen.size() > 0}))

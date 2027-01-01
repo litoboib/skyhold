@@ -131,7 +131,7 @@ static func offer() -> Dictionary:
 		out.append(C.words(t("far.why." + why)))
 	if contract and plan.far == "near":
 		out.append(warn(t("far.job")))
-	out.append(C.words(t("map.mist.rules", {days = days, hours = days, rest = D.TRIP.rest})))
+	out.append(C.words(C.tm("map.mist.rules", {days = days, hours = days, rest = D.TRIP.rest})))
 	if Defenses.LIMIT - (Clock.world_now() - St.S.clearedAt) < days * Clocks.DAY:
 		out.append(warn(t("map.mist.break", {left = "<b>%s</b>" % Defenses.left()})))
 	out.append(
@@ -202,8 +202,10 @@ static func foot() -> Array:
 	var out := []
 	if team:
 		var odds := TripOdds.trip_odds(team, plan.far, plan.fed)
-		var why := t("odds.%s.why" % odds.why, {far = t("far." + plan.far).to_lower(), day = plan.fed + 1})
-		out.append({k = "words", t = "[color=#%s][b]%s[/b][/color] %s" % [ODDS[odds.k], C.said(t("odds." + odds.k)), C.said(why)], size = 13})
+		var parts := {far = t("far." + plan.far).to_lower(), day = plan.fed + 1}
+		var why := C.tm("odds.%s.why" % odds.why, parts) if odds.why in ["risky", "doomed"] else t("odds.%s.why" % odds.why, parts)
+		var head := C.tm("odds.doomed") if odds.k == "doomed" else t("odds." + odds.k)
+		out.append({k = "words", t = "[color=#%s][b]%s[/b][/color] %s" % [ODDS[odds.k], C.said(head), C.said(why)], size = 13})
 	out.append(C.go([C.tap(missing if missing else t("map.mist.enter", {n = D.TRIP.days}), "act", {k = "mist"}, team.is_empty() or St.busy or missing != "")]))
 	return out
 

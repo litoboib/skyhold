@@ -50,6 +50,12 @@ const FAULTS = [
   ['defense', 40, 'defenses', '(0.5 if g.get("pat") else 1.0)', '(0.6 if g.get("pat") else 1.0)'],
   ['defense', 40, 'burial', 'if bond.v >= 30:', 'if bond.v > 40:'],
   ['street', 20, 'openingstreet', 'cap.warned = false', 'pass'],
+  // (The two modes: whoever falls in a Normal town lives, hurt, for so many days, and shares in a win.)
+  ['town', 120, 'burial', 'else Mode.is_normal()', 'else false'],
+  ['town', 120, 'burial', 'var soft := Mode.is_normal()', 'var soft := false'],
+  ['town', 120, 'hurt', 'Mode.NORMAL.hurt * DAY)', 'Mode.NORMAL.hurt * DAY * 1.1)'],
+  ['town', 120, 'afterbattle', '(w and Mode.NORMAL.credit) or not hurt', 'not hurt'],
+  ['town', 120, 'mode', 'State.S.get("mode") == "normal"', 'State.S.get("mode") != "hardcore"'],
   ['mist', '3 most=5000', 'mistfoes', 'const EDGE := 20.0', 'const EDGE := 21.0'],
   ['mist', '1 first=5', 'mist', 'Tables.TRIP.hunger * dt', 'Tables.TRIP.hunger * 1.01 * dt'],
   ['mist', '1 first=53', 'findwait', 'if fight and m.get("ask"):', 'if false:'],

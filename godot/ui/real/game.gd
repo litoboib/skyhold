@@ -171,7 +171,7 @@ func begin() -> void:
 		note(C.t("save." + St.problem))
 	var fell: Array = Grave.bury_left()
 	if fell:
-		note(C.t("save.fell", {names = ", ".join(fell)}))
+		note(C.tm("save.fell", {names = ", ".join(fell)}))
 	Defenses.check_break()
 	Town.tidy()
 	Lodge.hap_tick()
@@ -268,7 +268,7 @@ func _show_page() -> void:
 	elif Portal.town_empty() and not St.busy:
 		stage.show_page("fallen", Start.empty())
 	elif step:
-		var state := Start.opening(step)
+		var state := Start.opening(Start.shown_step(step))
 		walks = state.look == "town" and streets != null
 		stage.show_page("opening", state, walks)
 	else:
@@ -628,7 +628,7 @@ func _warn_show() -> void:
 	var why := "death" if _names else _reason
 	if not why:
 		return stage.put_notice(null)
-	var parts: Array = [K.words(C.bare(C.t("save.warning." + why, {name = _names})), {size = 13})]
+	var parts: Array = [K.words(C.bare((C.tm if why == "start" else C.t).call("save.warning." + why, {name = _names})), {size = 13})]
 	if why in ["write", "backup", "none", "death"]:
 		parts.append(K.button(C.t("save.again" if _names else "save.retry"), func() -> void: St.save(), {kind = "btn", wide = 110, wrap = false}))
 	stage.put_notice(K.panel("glass", K.row(parts, 8), 8))

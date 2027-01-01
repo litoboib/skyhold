@@ -15,12 +15,14 @@ const Acts := preload("res://rules/town/acts.gd")
 const Opening := preload("res://rules/town/opening.gd")
 const Money := preload("res://rules/town/money.gd")
 const Portal := preload("res://rules/town/portal.gd")
+const Mode := preload("res://rules/battle/mode.gd")
+const Clocks := preload("res://rules/core/clock.gd")
 
 const BELLS := 3
 const COATS := ["#a8743a", "#5d6b78", "#7a8c4a", "#a65a48", "#c2b490", "#6d5a8c", "#4f7f86"]
 
 ## Where the player is within a step: line, of the bells or the arrival; pick, which of the five; duo, who
-## comes along; naming, whether the name is being changed.
+## comes along; naming, whether the name is being changed; mode, the one looked at of the two.
 static var step := ""
 static var line := 0
 static var pick := -1
@@ -28,6 +30,7 @@ static var duo: Array = []
 static var naming := false
 static var typed := ""
 static var why := ""
+static var mode := ""
 
 
 static func t(key: String, with := {}) -> String:
@@ -46,6 +49,17 @@ static func begin(now: String) -> void:
 	duo = []
 	naming = false
 	why = ""
+	mode = ""
+
+
+## The step as the page shows it: first of all, before anybody has lived here, the town's mode (js/modeview.js).
+static func shown_step(now: String) -> String:
+	return "mode" if now == "bells" and Mode.mode_open() and not St.S.get("mode") else now
+
+
+## The days in bed and the hours of play they are, for a line of wording.
+static func bed() -> Dictionary:
+	return {days = Mode.NORMAL.hurt, hours = roundf(Mode.NORMAL.hurt * 24 / Clocks.SPEED)}
 
 
 static func op(k: String, words: String, main := true, off := false) -> Dictionary:
@@ -86,9 +100,20 @@ static func opening(now: String) -> Dictionary:
 	begin(now)
 	var out := {look = "town", top = "", away = false, cast = [], name = "", words = "", more = "", acts = []}
 	var c := you()
-	if c and now not in ["choose", "bells"]:
+	if c and now not in ["choose", "bells", "mode"]:
 		out.you = C.who(c)
 	match now:
+		"mode":
+			var lines := {
+				normal = [t("mode.normal.1", bed()), t("mode.normal.2")] + ([t("mode.normal.3")] if Mode.NORMAL.harden else []),
+				hardcore = [t("mode.hardcore.1"), t("mode.hardcore.2"), t("mode.hardcore.3")],
+			}
+			out.merge({
+				look = "mode", away = true, top = t("mode.title"), words = t("mode.same" if mode else "mode.pick"),
+				modes = ["normal", "hardcore"].map(func(m: String) -> Dictionary:
+					return {m = m, t = t("mode." + m), lead = t("mode.%s.0" % m), lines = lines[m].map(C.said), on = mode == m, hard = m == "hardcore"}),
+				acts = [op("found", t("mode.go." + mode if mode else "open.next"), true, mode == "")],
+			}, true)
 		"bells":
 			out.merge({look = "bells", away = true, words = t("open.bells.%d" % (line + 1)), acts = [op("line", t("open.next"))]}, true)
 			if Opening.played_before():
@@ -113,6 +138,9 @@ static func opening(now: String) -> Dictionary:
 static func choice(out: Dictionary) -> void:
 	var five: Array = St.S.opening.get("five", [])
 	out.merge({look = "cast", away = true, top = t("open.five"), cast = cast(five, func(_c: Dictionary, i: int) -> bool: return i == pick)}, true)
+	# (A mode tapped by mistake can still be changed: nobody lives here yet.)
+	if St.S.get("mode"):
+		out.remode = {t = t("mode." + St.S.mode), note = t("mode.change"), hard = St.S.mode == "hardcore"}
 	if pick < 0:
 		out.words = t("open.pick")
 		out.more = t("open.stars")
@@ -152,7 +180,7 @@ static func along(out: Dictionary, c: Dictionary) -> void:
 	var best := four.filter(func(x: Dictionary) -> bool: return (x.cls if x.get("cls") else x.role) == need)
 	out.merge({look = "cast", away = true, cast = cast(four, func(x: Dictionary, _i: int) -> bool: return duo.has(x.name)), who = guard(), name = t("open.guard"), words = t("open.out", {name = c.name})}, true)
 	if left > 0:
-		out.more = t("open.duo." + need, {name = best[0].name, n = float(left)}) if n > 1 and best else t("open.duo.any" if n > 1 else "open.duo.one", {n = float(left)})
+		out.more = Mode.tm("open.duo." + need, {name = best[0].name, n = float(left)}) if n > 1 and best else Mode.tm("open.duo.any" if n > 1 else "open.duo.one", {n = float(left)})
 	else:
 		var stay := four.filter(func(x: Dictionary) -> bool: return not duo.has(x.name))
 		out.more = ["", t("open.duoDoneOne", {name = stay[0].name if stay else ""}), t("open.duoDone")][clampi(four.size() - n, 0, 2)]
@@ -226,7 +254,7 @@ static func creator() -> Dictionary:
 	var name: String = h.name.strip_edges()
 	return {
 		c = {col = h.col, crest = h.crest}, sign = C.RI[h.role], name = name if name else t("hero.yours"), sub = "%s %s%s · %s" % ["★".repeat(int(D.HERO.star)), roles[h.role], sub, h.pers],
-		intro = t("hero.introJoin") + " " + t("hero.falls"), parts = parts, why = Acts.hero_why(h),
+		intro = t("hero.introJoin") + " " + Mode.tm("hero.falls"), parts = parts, why = Acts.hero_why(h),
 	}
 
 
