@@ -347,7 +347,7 @@ func _flight(x: Pen, f: Dictionary, scr: Callable) -> void:
 			x.lines([a, b])
 			x.round_ends = false
 		"slash":
-			HitMarks.slash(x, scr.call(f.x, 0.7, f.y), f.a, f.t / 0.2, 1.2)
+			HitMarks.slash(x, scr.call(f.x, 0.7, f.y), f.a, f.t / 0.2, 1.2, f.cut if f.get("cut") else "")
 		"claw":
 			HitMarks.claw(x, scr.call(f.x, 0.7, f.y), f.t / 0.15, 1.1)
 		"heal":

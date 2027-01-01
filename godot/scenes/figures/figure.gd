@@ -19,6 +19,8 @@ const STRIDES := ["walk", "run"]
 ## The models a class or a role wears (MODELS in js/champions.js; T3ROLE in js/town3drig.js).
 const CLASS_MODELS := {Mage = ["battlemage", "battlemage-petite"]}
 const ROLE_MODELS := {tank = "tank-meshy", healer = "healer-meshy"}
+## A model's own clip for a move the others have none for (the second of a tank's three swings: TankSwings).
+const MORE_CLIPS := {"tank-meshy": {shove = "Shield_Push_Left"}}
 
 var mixed := 0.15  ## seconds to go over from one move to another
 var fights := false  ## in a battle: can light up and fade, and put down what they hold (say so before setup())
@@ -176,6 +178,9 @@ func _own(c: Dictionary, kind: String, rig: Dictionary) -> void:
 	for what: String in rig.clips:
 		if rig.clips[what]:
 			_clips[what] = rig.clips[what]
+	for what: String in MORE_CLIPS.get(kind, {}):
+		if _player.has_animation(MORE_CLIPS[kind][what]):
+			_clips[what] = MORE_CLIPS[kind][what]
 	var scene := body.get_child(0) as Node3D
 	scene.scale = Vector3.ONE * float(rig.s)
 	scene.position = -Vector3(rig.cx, rig.y0, rig.cz) * float(rig.s)
@@ -639,6 +644,12 @@ func pace(what: String, again := false, speed := 1.0) -> void:
 ## At this moment of the move they are at, once the next move(late) is done.
 func hold(at: float, late := 0.0) -> void:
 	_player.seek(clampf(at - late * _player.speed_scale, 0, _player.current_animation_length))
+
+
+## The move they are at stands at this moment of it, whatever its pace.
+func stay(at: float) -> void:
+	if _player.current_animation:
+		_player.seek(clampf(at, 0, _player.current_animation_length), true)
 
 
 func face(to: float, dt: float) -> void:

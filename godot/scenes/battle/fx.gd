@@ -48,6 +48,7 @@ func heard(kind: String, a: Array) -> void:
 			if a[1]:
 				a[0].lgAt = Fray.R.t
 				a[0].lgA = atan2(a[1].y - a[0].y, a[1].x - a[0].x)
+				a[0].lgK = a[2] if a.size() > 2 else null  # which of a tank's three swings it is, if one is
 				_armed[Fray.id(a[0])] = true
 		"burst":
 			burst(a[0], a[1], a[2], a[3], a[4], a[5] if a.size() > 5 else null)

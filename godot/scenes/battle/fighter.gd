@@ -36,6 +36,9 @@ var _until := 0.0  # until when their feet are planted for that blow (STAND in r
 var _style := ""
 var _ready_k := 0.0  # how far they are on their guard
 var _beat := 0  # which one of their blows in a row this is
+var _cut := ""  # which of a tank's three swings their last blow was (TankSwings), or ""
+var _body := {}  # how their body is turned in it, or still comes back from it
+var _from := {}  # and how the swing before left it
 var _shot := false  # the last one was from afar
 var _quick := 1.0  # how fast its clip goes
 var _prayer: Variant = null
@@ -255,7 +258,8 @@ func step(dt: float, gone: float) -> void:
 	position = Vector3((o.x + off.x) * Fray.S, _start_up() if monster else 0.0, (o.y + off.y) * Fray.S)
 	var t: float = Fray.R.t
 	# Facing: the way it moves, else toward what it last struck.
-	if moved > 0.05 and not _down:
+	# (A tank stepping into a swing looks where they strike.)
+	if moved > 0.05 and not _down and not (o.get("step") != null and t < Fray.num(o, "stand")):
 		_yaw = atan2(way.x, way.y)
 	elif not _down and _battle.fx.faces(o) != null:
 		_yaw = PI / 2 - float(_battle.fx.faces(o))
@@ -308,6 +312,7 @@ func step(dt: float, gone: float) -> void:
 	else:
 		_go_down(gone)
 		_bow()
+		_turn_in(gone)
 		_stand_ready(gone)
 		_skill()
 		_sweep()
@@ -559,6 +564,8 @@ const LEAVES := 0.06
 
 ## The blow a champion strikes now: [its move, its mark] (SkillMoves.BLOWS).
 func blow() -> Array:
+	if _cut:
+		return ["", TankSwings.MARKS[_cut]]
 	var all: Array = SkillMoves.BLOWS.get(_style, SkillMoves.BLOWS.slash)
 	return all[_beat % all.size()]
 
@@ -594,16 +601,24 @@ func _act(moved: float, gone: float) -> void:
 		_beat = _beat + 1 if _struck != null and Fray.num(o, "lgAt") - _struck < 2.5 else 0
 		_struck = o.lgAt
 		_style = _way_to_strike()
+		# (A tank's three swings have a look of their own, whatever the weapon.)
+		_cut = "" if monster else TankSwings.of(o)
+		_from = _body
 		_busy = {thrust = 0.28, chop = 0.6}.get(_style, 0.45)
 		_until = Fray.num(o, "stand") if Fray.num(o, "stand") > Fray.R.t else 0.0
 		# (Between two steps the whole blow fits into the time they stand.)
 		if _until and _now in ["walk", "run"]:
 			_busy = _until - Fray.R.t
+		if _cut:
+			_busy = TankSwings.HOLD
 		_swing = _busy
 		_shot = Fx.shoots(o)
 		want = "shoot" if _shot else "attack"
 		again = true
-		if not _pack:
+		if _cut:
+			want = TankSwings.move(_cut, _figure.knows("shove"))
+			_quick = 1.0
+		elif not _pack:
 			var clip := _figure.clip_of(want)
 			var at: Array = STRIKES.monster if clip == "attack" and monster and not String(look.body).begins_with("q-") else STRIKES.get(clip, [0.0, 0.0])
 			_quick = (at[1] - at[0]) / (LEAVES if _shot else Fx.HITS) if at[1] else 0.45 / _swing
@@ -611,6 +626,9 @@ func _act(moved: float, gone: float) -> void:
 			from = at[0]
 	else:
 		_busy -= gone
+		# (One who walks on does not stay in a swing; the step of the swing itself is no walk.)
+		if _cut and _busy > 0 and moved > 0.05 and Fray.t() >= Fray.num(o, "stand"):
+			_busy = 0
 		# (Their feet are free again: off they go. Until they do, they stay as the blow left them for a moment.)
 		if _until and moved > 0.05 and Fray.t() >= _until:
 			_busy = 0
@@ -645,6 +663,45 @@ func _act(moved: float, gone: float) -> void:
 	_owed += gone
 	if not monster or visible:
 		_catch_up()
+	# (Again with every picture: the clip stands where the swing is, at the swing's own pace.)
+	if _swings():
+		var at := TankSwings.clip_at(_figure.clip_of(_now), _cut, _swing - _busy)
+		if at >= 0:
+			_figure.stay(at)
+
+
+# Whether they are in one of a tank's three swings.
+func _swings() -> bool:
+	return _cut != "" and _busy > 0 and not _down
+
+
+# Their body turns into such a swing, and back out of it once it is over; the shield arm punches.
+func _turn_in(gone: float) -> void:
+	var b := {}
+	if _swings() and Fray.moves:
+		var s := _swing - _busy
+		b = TankSwings.body(_cut, s, _now == "shove")
+		# (However the last swing left them, they go on from there; and from standing as always, without a jump.)
+		var k := Fray.unit(s / TankSwings.BLEND)
+		if k < 1:
+			for n: String in TankSwings.PARTS:
+				b[n] = lerpf(_from.get(n, 0.0), b[n], k)
+		_body = b
+	elif _body:
+		var k := 0.0 if _down or not Fray.moves else exp(-TankSwings.EASE * gone)
+		b = _body.duplicate()
+		for n: String in TankSwings.PARTS:
+			b[n] *= k
+		_body = b if absf(b.turn) + absf(b.lean) + b.arm > 0.02 else {}
+	else:
+		return
+	_lean.basis = Basis.from_euler(Vector3(b.lean * cos(_yaw), b.turn, -b.lean * sin(_yaw)), EULER_ORDER_XYZ)
+	_lean.position.y = b.rise
+	if b.arm <= 0.01:
+		return
+	# The shield arm: drawn in to the chest, then out at what they face, the flat of the shield first.
+	_figure.reach("off", TankSwings.CHEST.lerp(TankSwings.OUT, b.push) * _figure.tall(), b.arm)
+	_figure.cover((_lean.basis * _figure.basis).orthonormalized().inverse() * Vector3(sin(_yaw), 0, cos(_yaw)), b.arm)
 
 
 # The same for a monster with a model of its own, which has moves of its own too.
