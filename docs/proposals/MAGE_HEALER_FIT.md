@@ -8,7 +8,7 @@ page says what becomes what. Names of skills are the package's.
 
 ## 1. Your decisions
 
-What I recommend comes first in each. **Answered so far: 1.** The Mage's are built on A for 3, 4, 6 and 7
+What I recommend comes first in each. **Answered so far: 1 and 5.** The Mage's are built on A for 3, 4, 6 and 7
 until you say otherwise, and on 2 as the Guardian's stands now: by level alone, stars not counted.
 
 1. **The package also brings new beginner skills for levels 1 to 9. Do they replace today's?**
@@ -47,6 +47,8 @@ until you say otherwise, and on 2 as the Guardian's stands now: by level alone, 
      gives a little more than a healer today, not several times as much (section 4).
    - B. Yes, but each such heal costs mana. Then they stop when the mana is gone, as today's do.
    - C. No. The Red Doctor cannot be built without it. The other two can, changed.
+   - **Decided: A,** as relayed by helper 7: the owner answered "A" in helper 7's chat, 1 January 2027. So:
+     healers only, with a limit on each heal, and tuned to a little more than today's healer.
 
 6. **May a Mage have a barrier (Veilweaver's Shroud)?** It heals nothing: it takes a blow before it
    lands, for themselves alone.
