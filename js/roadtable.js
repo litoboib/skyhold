@@ -1,4 +1,5 @@
-// Old Furrow Fields and Briarhook Wood. Keep 'test' for later areas and earlier saves.
+// Old Furrow Fields and Briarhook Wood, and Greywatch Rise on trial (ROAD_TRIALS). Keep 'test' for later areas and
+// earlier saves.
 // North first. One character = 100 steps. See docs/proposals/GOBLIN_ROAD.md.
 export const ROAD_LAYOUTS = {
   furrow2: {
@@ -273,6 +274,111 @@ export const ROAD_LAYOUTS = {
       line: { zones: [['I26', 'K26']], readies: 0 },
     },
   },
+  // Greywatch Rise (a trial area; ChatGPT's design of 1 January 2027, checked square by square). Every name and number
+  // here is a stand-in until the owner decides.
+  greywatch: {
+    daylight: true,
+    entrance: 'K30',
+    circle: 'K29',
+    exit: 'J1',
+    // The road round the broken watchtower, and the cart ruts that leave it at I22 and meet it again at K8.
+    roads: ['K30 K27 I25 I22 F20 E17 E14 G11 I9 K8 L6 L4 J2 J1', 'I22 M22 P20 P16 M14 L11 K8'],
+    width: 200,
+    fork: true,
+    // What its bands and ways are called ('field.road.' + each), where the Wood's names would be wrong.
+    names: ['scout', 'band.tower', 'scout', 'band.cart', 'band.ridge'],
+    words: { east: 'ruts', horn: 'hornRise' },
+    blocks: [
+      ['rocks', 'A1', 'H3'],
+      ['trees', 'A4', 'D10'],
+      ['ruined', 'E4', 'I6'],
+      ['trees', 'A11', 'B19'],
+      ['ruined', 'C12', 'C13'],
+      ['campfire', 'C14', 'C14'],
+      ['bushes', 'C17', 'C19'],
+      ['thicket', 'A20', 'D24'],
+      ['rocks', 'A25', 'G30'],
+      ['fence', 'E24', 'G24'],
+      ['trees', 'H28', 'I30'],
+      ['ruined', 'I12', 'J13'],
+      ['cart', 'K12', 'K13'],
+      ['rocks', 'H14', 'K17'],
+      ['bushes', 'G15', 'G17'],
+      ['thicket', 'H18', 'M19'],
+      ['rocks', 'J20', 'M20'],
+      ['bushes', 'L16', 'M17'],
+      ['rocks', 'M1', 'T2'],
+      ['trees', 'N3', 'T6'],
+      ['ruined', 'M8', 'N9'],
+      ['rocks', 'O7', 'Q8'],
+      ['rocks', 'R7', 'T7'],
+      ['rocks', 'P9', 'P14'],
+      ['crates', 'O11', 'O12'],
+      ['rocks', 'T8', 'T16'],
+      ['bushes', 'R17', 'T20'],
+      ['trees', 'R21', 'T25'],
+      ['fence', 'O24', 'Q25'],
+      ['thicket', 'O26', 'T30'],
+      ['rocks', 'M26', 'N30'],
+    ],
+    groups: [
+      [
+        ['goblin', 'J26'],
+        ['goblin', 'I26'],
+        ['goblin_archer', 'K25'],
+      ],
+      // The watch at the tower. Longeye has the horn: blown, the band on the ridge (4) is on its guard.
+      [
+        ['goblin_archer', 'E14', { role: 'lookout', named: 'longeye' }],
+        ['goblin', 'E15'],
+        ['goblin', 'E13'],
+        ['kobold', 'F14'],
+      ],
+      [
+        ['kobold', 'M22'],
+        ['goblin', 'N21'],
+        ['goblin_archer', 'O21'],
+      ],
+      // Those who empty the tipped cart (the closed squares K12 and K13).
+      [
+        ['goblin', 'K11'],
+        ['goblin', 'M11'],
+        ['goblin_archer', 'M10'],
+      ],
+      [
+        ['hobgoblin', 'L4'],
+        ['goblin', 'K4'],
+        ['goblin', 'M5'],
+        ['goblin_shaman', 'K3'],
+        ['goblin_archer', 'K5'],
+      ],
+    ],
+    finds: [
+      ['purse', 'K28', -1],
+      ['watchSupply', 'F13', 1],
+      ['harvestCart', 'L12', 3],
+      ['supply', 'L2', 4],
+    ],
+    // The dig end: a dead end off the cart ruts, into a cut in the rock.
+    side: {
+      name: 'dig',
+      road: 'P16 R15 R12 R9',
+      width: 120,
+      groups: [
+        [
+          ['kobold', 'R12', { named: 'deepnose' }],
+          ['kobold', 'R11'],
+          ['goblin_archer', 'Q9'],
+        ],
+        // (By himself, as the goblin in the hay is: he sleeps until Deepnose reaches him.)
+        [['goblin', 'S10', 'sleep']],
+      ],
+      names: ['dig', 'digSleeper'],
+      finds: [['stolenPouch', 'R9', 5]],
+      flee: { named: 'deepnose', to: 6 },
+      horn: { readies: 4 },
+    },
+  },
   test: {
     rows: [
       '..........+.........',
@@ -317,6 +423,9 @@ export const ROAD_LAYOUTS = {
 export const ROAD_NAMED = {
   sackfingers: { hp: 1.4 / 0.6, atk: 1 / 0.7, size: 1.3 },
   bramble: { hp: 1.4 / 0.75, atk: 1, size: 1.25, chant: 2 }, // chant: how many times as long her chant's fury lasts
+  // Greywatch Rise's two (stand-ins): an archer with the horn, and a kobold as Sackfingers is.
+  longeye: { hp: 1.4 / 0.65, atk: 1, size: 1.25 },
+  deepnose: { hp: 1.4 / 0.6, atk: 1 / 0.7, size: 1.3 },
 };
 // The small events of the side paths. Distances in steps, times in seconds.
 export const ROAD_SIDE = {
@@ -355,4 +464,12 @@ export const ROADS = {
     points: ['fields', 'woods', 'town'],
     areas: ['furrow2', 'briarhook'],
   },
+};
+// Areas on trial (the owner, 1 January 2027: Greywatch Rise first, "as a trial area you can walk on your phone").
+// They join nothing: no circle of theirs is kept, their way out leads home, and what is found there is counted
+// apart from the road's finds. Reached by roadTry() in js/road.js: with ?road=<key> in the address the South Gate
+// leads there. layout: its land in ROAD_LAYOUTS; foes: as ROADS.goblins.foes, here the Fields' (a stand-in, as every
+// name and number of a trial is until the owner decides).
+export const ROAD_TRIALS = {
+  greywatch: { layout: 'greywatch', foes: { hp: 1.4, atk: 1.8 } },
 };

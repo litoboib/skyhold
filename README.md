@@ -956,7 +956,7 @@ You can walk as far as the ground is drawn, where the mist closes in (`DRAWN` in
 `js/stonebridgeground.js`: a circle of 58 round the fountain, less one step), and only what is drawn is in
 the way: the rest of the town's layout, out to its wall at 88, is so far only in the grey box
 (`WHOLE`). A part of town that opens later adds its own circle to `DRAWN`, and its models to
-`js/stonebridgeplaces.js`.
+`js/stonebridgemodels.js` (by `scripts/stonebridgedata.mjs`).
 
 ### The town in 3D
 
@@ -1433,7 +1433,8 @@ js/                 Game code, loaded in this order. Data and rules files never 
   stonebridgewalk.js    Walking step by step, and slipping round small things by the stick
   stonebridgeroute.js   Finding a way from one point to another
   stonebridgesolids.js  Where in Stonebridge a champion cannot stand (made by scripts/stonebridgedata.mjs)
-  stonebridgeplaces.js  Which model stands where in the Great Square district (made by scripts/stonebridgedata.mjs)
+  stonebridgemodels.js  Which model stands where in the Great Square district, in few letters (made by scripts/stonebridgedata.mjs)
+  stonebridgeplaces.js  The same written out in full (PLACES): what everything else reads
   square3d.js       Stonebridge, the town in 3D: the Great Square, walked in the Town's street view
   square3dramp.js    The streets that slope between levels (stairs of kind 'ramp'): the ring road onto the terrace
   stonebridgetrim.js The terrace's grass banks, the hanging signs and the washing lines: where they are, what blocks walking
@@ -1517,6 +1518,7 @@ scripts/serve.js    Local preview server
 scripts/build.js    Bundles everything into dist/skyhold.html
 scripts/artpack.js  How the build writes the 3D art in fewer letters (and checks it unpacks the same)
 scripts/packgrid.js  How the map of where nobody can walk in Stonebridge is written in few signs
+scripts/packplaces.js  The same for where its models stand
 scripts/fonts.py    Trims the fonts in art/fonts into assets/fonts
 scripts/appdownloads.js  What the phone app downloads: first visit, opened again, an update (KB)
 scripts/balance.js  Balance sweep: plays levels headless many times (npm run balance)
@@ -1573,7 +1575,9 @@ the copy too. There are no selectable restore points, manual imports or exports.
   town there and stops the other one.
 - Every death is written down the moment it happens (`js/deathnote.js`): in room
   kept free beside the save, and in a second storage that confirms each write.
-  The notes are read as the game opens, and whoever is named in one is buried.
+  The one beside the save is crossed out only once the save and its backup show the death and
+  the second storage has answered. The notes are read as the game opens, and whoever is named
+  in one is buried. A Normal town that becomes Hardcore is written down the same way.
   If nothing at all accepts the note, the fight stops until **Try again** works.
 - After an error at the start, **Keep playing anyway** saves nothing, and a message says so. Deaths
   are written down all the same, so whoever falls then stays dead.

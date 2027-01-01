@@ -1,0 +1,945 @@
+{
+  "family_id": "mage",
+  "name": "Mage",
+  "role": "Ranged spell damage",
+  "gear": "Tower wand and stormglass",
+  "intro": "At the tower, every apprentice learns to mark a target. At level 15 choose a contract, a veil or an iron quill.",
+  "hostile_cast_range_m": 11,
+  "targeting": "Open with Stormglass. Burst the mark with Spark. Aim Forked Flame through groups and use Slow Glass to hold a lane.",
+  "starter_actions": [
+    {
+      "name": "Spark",
+      "role": "primary",
+      "cooldown_s": 0,
+      "effect": "Strike one enemy for 95% AP.",
+      "attack_interval_s": 0.9,
+      "damage_ap": 0.95,
+      "id": "mage_spark",
+      "level": 1,
+      "slot": 1,
+      "default_slot": 1,
+      "bank": "primary",
+      "allowed_slots": [
+        1
+      ],
+      "required": true,
+      "default": true
+    },
+    {
+      "name": "Stormglass",
+      "role": "focus",
+      "cooldown_s": 6,
+      "effect": "Hit for 140% AP. Your next primary on this foe within 4s bursts for 70% AP in 3 m.",
+      "damage_ap": 1.4,
+      "mark_s": 4,
+      "burst_ap": 0.7,
+      "radius_m": 3,
+      "id": "mage_stormglass",
+      "level": 1,
+      "slot": 2,
+      "default_slot": 2,
+      "bank": "signature",
+      "allowed_slots": [
+        2
+      ],
+      "required": true,
+      "default": true
+    },
+    {
+      "name": "Slow Glass",
+      "id": "mage_slow_glass",
+      "role": "control",
+      "cooldown_s": 10,
+      "effect": "Deal 95% AP in a 3 m circle. Slow by 35% for 2s.",
+      "level": 3,
+      "bank": "flex",
+      "allowed_slots": [
+        3
+      ],
+      "default_slot": 3,
+      "default": true,
+      "required": true,
+      "slot": 3,
+      "damage_ap": 0.95,
+      "radius_m": 3,
+      "slow": 0.35,
+      "duration_s": 2
+    },
+    {
+      "name": "Forked Flame",
+      "role": "area",
+      "cooldown_s": 8,
+      "effect": "Scorch each foe in a forward fan once for 145% AP.",
+      "damage_ap": 1.45,
+      "angle_deg": 75,
+      "id": "mage_forked_flame",
+      "level": 5,
+      "slot": 4,
+      "default_slot": 4,
+      "bank": "flex",
+      "allowed_slots": [
+        4
+      ],
+      "required": true,
+      "default": true
+    },
+    {
+      "name": "Spellbreak",
+      "role": "interrupt",
+      "cooldown_s": 12,
+      "effect": "Interrupt a marked cast and deal 105% AP.",
+      "damage_ap": 1.05,
+      "id": "mage_spellbreak",
+      "level": 7,
+      "slot": 5,
+      "default_slot": 5,
+      "bank": "flex",
+      "allowed_slots": [
+        5
+      ],
+      "required": true,
+      "default": true
+    },
+    {
+      "name": "Sky Rend",
+      "role": "area",
+      "cooldown_s": 36,
+      "effect": "Hit each enemy within 5 m of the target point for 200% AP.",
+      "damage_ap": 2,
+      "radius_m": 5,
+      "id": "mage_sky_rend",
+      "level": 9,
+      "slot": 6,
+      "default_slot": 6,
+      "bank": "ultimate",
+      "allowed_slots": [
+        6
+      ],
+      "required": true,
+      "default": true
+    }
+  ],
+  "paths": [
+    {
+      "name": "Hellbinder",
+      "path_id": "hellbinder",
+      "theme": "Bind a pack to one fate",
+      "gear": "Contract and iron chain",
+      "hostile_cast_range_m": 11,
+      "question": "How long can I keep them on the hook?",
+      "identity": "A devil offered to spare Stonebridge in exchange for a soul. She wrote his name on the contract. He has tried to get the book back ever since.",
+      "passive": "Fine Print",
+      "passive_id": "hellbinder_fine_print",
+      "passive_rule": "Hit a bound foe with a primary. Each other bound foe takes 30% AP, rising to 40% at level 20. If only one remains, the echo hits it instead.",
+      "passive_ranks": [
+        0.3,
+        0.4
+      ],
+      "actions": [
+        {
+          "name": "Wax Seal",
+          "role": "primary",
+          "cooldown_s": 0,
+          "effect": "Stamp one foe for 90% AP. Trigger Fine Print once on a bound target.",
+          "attack_interval_s": 0.85,
+          "damage_ap": 0.9,
+          "id": "hellbinder_wax_seal",
+          "level": 15,
+          "default_slot": 1,
+          "bank": "primary",
+          "allowed_slots": [
+            1
+          ],
+          "required": false,
+          "default": true
+        },
+        {
+          "name": "Hellfire Fan",
+          "role": "primary",
+          "cooldown_s": 0,
+          "effect": "Scorch up to three foes for 85% AP each. Only the lead hit can trigger Fine Print.",
+          "attack_interval_s": 1.2,
+          "damage_ap": 0.85,
+          "max_targets": 3,
+          "angle_deg": 65,
+          "id": "hellbinder_hellfire_fan",
+          "level": 18,
+          "default_slot": null,
+          "bank": "primary",
+          "allowed_slots": [
+            1
+          ],
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "Chain Pact",
+          "role": "curse",
+          "cooldown_s": 7,
+          "effect": "Hit one foe for 125% AP. Bind it and up to five others within 5 m for 5s.",
+          "damage_ap": 1.25,
+          "duration_s": 5,
+          "radius_m": 5,
+          "max_targets": 6,
+          "id": "hellbinder_chain_pact",
+          "level": 15,
+          "default_slot": 2,
+          "bank": "signature",
+          "allowed_slots": [
+            2
+          ],
+          "required": true,
+          "default": true
+        },
+        {
+          "name": "Burn Notice",
+          "role": "focus",
+          "cooldown_s": 8,
+          "effect": "Brand one foe. After 2s, deal 185% AP in a 3 m burst at its location.",
+          "damage_ap": 1.85,
+          "delay_s": 2,
+          "radius_m": 3,
+          "id": "hellbinder_burn_notice",
+          "level": 15,
+          "default_slot": 3,
+          "bank": "flex",
+          "allowed_slots": [
+            3,
+            4,
+            5
+          ],
+          "required": false,
+          "default": true
+        },
+        {
+          "name": "Foreclose",
+          "role": "area",
+          "cooldown_s": 10,
+          "effect": "Snap every active chain. Each bound foe takes 180% AP. The pact ends.",
+          "damage_ap": 1.8,
+          "requires_pact": true,
+          "id": "hellbinder_foreclose",
+          "level": 15,
+          "default_slot": 4,
+          "bank": "flex",
+          "allowed_slots": [
+            3,
+            4,
+            5
+          ],
+          "required": false,
+          "default": true
+        },
+        {
+          "name": "Gag Order",
+          "role": "interrupt",
+          "cooldown_s": 12,
+          "effect": "The claw closes on a marked caster. Interrupt it and deal 110% AP.",
+          "damage_ap": 1.1,
+          "id": "hellbinder_gag_order",
+          "level": 15,
+          "default_slot": 5,
+          "bank": "flex",
+          "allowed_slots": [
+            3,
+            4,
+            5
+          ],
+          "required": false,
+          "default": true
+        },
+        {
+          "name": "Iron Gate",
+          "id": "hellbinder_iron_gate",
+          "role": "control",
+          "cooldown_s": 10,
+          "effect": "Iron bars erupt in a 4 m line for 100% AP. Root ordinary foes for 1.5s.",
+          "level": 22,
+          "bank": "flex",
+          "allowed_slots": [
+            3,
+            4,
+            5
+          ],
+          "default_slot": null,
+          "default": false,
+          "required": false,
+          "damage_ap": 1,
+          "length_m": 4,
+          "root_s": 1.5
+        },
+        {
+          "name": "Brimstone",
+          "role": "area",
+          "cooldown_s": 9,
+          "effect": "Set a 4 m circle ablaze for 55% AP each second for 3s.",
+          "damage_ap_per_pulse": 0.55,
+          "pulses_s": [
+            1,
+            2,
+            3
+          ],
+          "radius_m": 4,
+          "id": "hellbinder_brimstone",
+          "level": 26,
+          "default_slot": null,
+          "bank": "flex",
+          "allowed_slots": [
+            3,
+            4,
+            5
+          ],
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "The Devil Kneels",
+          "role": "area",
+          "cooldown_s": 36,
+          "effect": "Slam the claw down for 180% AP in 5 m. Bound foes in the blow take 80% AP extra.",
+          "damage_ap": 1.8,
+          "bound_bonus_ap": 0.8,
+          "radius_m": 5,
+          "id": "hellbinder_the_devil_kneels",
+          "level": 30,
+          "default_slot": 6,
+          "bank": "ultimate",
+          "allowed_slots": [
+            6
+          ],
+          "required": true,
+          "default": true,
+          "inherits_once": "mage_sky_rend"
+        }
+      ],
+      "signature_id": "hellbinder_chain_pact",
+      "masteries": [
+        {
+          "id": "hellbinder_blood_ink",
+          "name": "Blood Ink",
+          "effect": "Chain Pact lasts 7s. A lone bound enemy takes an extra 20% AP per echo.",
+          "requires_equipped": []
+        },
+        {
+          "id": "hellbinder_broken_seals",
+          "name": "Broken Seals",
+          "effect": "Foreclose adds 35% AP per successful echo cycle during this pact, up to three cycles.",
+          "requires_equipped": [
+            "hellbinder_foreclose"
+          ]
+        }
+      ],
+      "chain_preview": {
+        "opener_id": "hellbinder_foreclose",
+        "follow_up": "Call the Debt",
+        "trigger": "Foreclose breaks at least three chains",
+        "effect": "Crush the last pact’s center for 120% AP in 4 m. This cannot start a new pact.",
+        "window_s": 2.5,
+        "enabled": false
+      },
+      "examples": [
+        {
+          "name": "The long bargain",
+          "level": 40,
+          "skill_ids": [
+            "hellbinder_wax_seal",
+            "hellbinder_chain_pact",
+            "hellbinder_burn_notice",
+            "hellbinder_gag_order",
+            "hellbinder_iron_gate",
+            "hellbinder_the_devil_kneels"
+          ],
+          "mastery_id": "hellbinder_blood_ink",
+          "tactic": "Keep the pact on a lone boss. Every Wax Seal makes the curse answer twice, once with the hit and once with its echo."
+        },
+        {
+          "name": "Break the pact",
+          "level": 40,
+          "skill_ids": [
+            "hellbinder_hellfire_fan",
+            "hellbinder_chain_pact",
+            "hellbinder_burn_notice",
+            "hellbinder_foreclose",
+            "hellbinder_brimstone",
+            "hellbinder_the_devil_kneels"
+          ],
+          "mastery_id": "hellbinder_broken_seals",
+          "tactic": "Bind the pack. Build three echoes with Hellfire Fan. Slam the claw while the chains still hold, then snap them all."
+        }
+      ],
+      "trial": "Chain a captain to five soldiers. Strike once, let the soldiers flee, then test the echo on the captain alone.",
+      "tradeoff": "Breaking a pact early gives up every echo until Chain Pact is ready again.",
+      "runtime_notes": [
+        "The primary target of Chain Pact is bound on hit. Pick up to five additional living targets by distance from it, then encounter order. Binding is a curse, never a pull or taunt. There is one pact per caster. Recasting replaces it and resets echo credits.",
+        "Remove a link when that target dies, leaves combat or breaks line of sight or 11 m reach. A lost lead does not end the other links. With no chosen target, focus the nearest bound survivor. No new targets join until the next pact.",
+        "Take a snapshot of eligible links on a successful primary impact. If the lead is bound, send one echo to each other member or one to that lead if alone. Finish the snapshot if the primary kills the lead. One echo credit per cycle, even with five echoes. Echoes cannot echo.",
+        "Blood Ink adds 20% AP only to a solo echo. Broken Seals reads the credit count once for each Foreclose cast. Clear links after damage. With zero links skip Foreclose and spend no cooldown. Burn Notice detonates at the last legal position if the carrier dies.",
+        "Iron Gate never creates blocking geometry. At the moment Foreclose snaps the links, save the lead’s last legal position as the center for Call the Debt."
+      ],
+      "mechanic": {
+        "cap": 6,
+        "mastery_solo_echo_ap": 0.2,
+        "mastery_pact_s": 7,
+        "mastery_bonus_per_cycle_ap": 0.35,
+        "mastery_max_cycles": 3
+      },
+      "auto": "Bind the largest cluster or the lone boss. Focus a bound survivor. Slam the claw before Foreclose when both are ready. Snap at three echo cycles or under 1s remaining. Without Foreclose, keep firing until the pact expires.",
+      "archetype": "Warlock",
+      "portrait_story": "The book opens to a fresh page whenever someone tries to bargain with her. The chained hand reaches for the pen. She makes it wait.",
+      "cast_description": "The chain goes slack. One tug drags a giant burning claw down on the marked ground. The links on each bound foe flash again as the pact collects its share.",
+      "cast_alt": "The Hellbinder hauls a manacled claw of molten stone down on a group of chained enemies."
+    },
+    {
+      "name": "Veilweaver",
+      "path_id": "veilweaver",
+      "character": "Veyra",
+      "theme": "Turn Mist into ash",
+      "gear": "Silver needle and brass shears",
+      "question": "Where will the ribbon return?",
+      "identity": "Veyra stitched mourning veils for families of lost patrols. One night she cut a length of Mist from the gate. By the time the hem touched the ground, her new shears had worn smooth.",
+      "hostile_cast_range_m": 11,
+      "passive": "Crumble",
+      "passive_id": "veilweaver_crumble",
+      "passive_rule": "Every third hit on a foe deals 50% AP extra to it and 25% AP to others within 2 m. At level 20 the burst rises to 70% and 35%. Each foe counts separately.",
+      "passive_ranks": [
+        0.5,
+        0.7
+      ],
+      "trial": "Cast Last Bloom, then Draw the Veil before the petals fall. With previews on, try striking the captain on both passes of the ribbon.",
+      "tradeoff": "Moving targets can escape the second hit of Last Bloom. Slow them first.",
+      "auto": "Open Last Bloom under the pack. Aim Draw the Veil across it before the second pulse. Use Fray to finish a cracked target. Keep Sever for marked casts.",
+      "runtime_notes": [
+        "Every direct impact counts once per target, including each Last Bloom pulse and each pass of the ribbon. Borrowed Time counts on detonation only. The first hit turns a foe gray. Two hits show cracks. A third hit resets it to zero. Removing a target clears its count.",
+        "Crumble can hit up to five bystanders. Its secondary ash never advances a count. Backstitch earns one direct hit per foe as a return pass. Other follow-ups earn none. No follow-up opens another chain.",
+        "Midnight reads the count before its impact. A cracked foe takes the bonus, then the impact resolves as one hit. Borrowed Time bursts at the last legal position on target death.",
+        "For the ultimate, suppress ordinary count gains from Sky Rend and its evolution. Force exactly one Crumble per directly affected foe, even at zero hits, then clear their counts. Surviving targets slow. Defeated enemies fall to cold ash."
+      ],
+      "actions": [
+        {
+          "name": "Fray",
+          "role": "primary",
+          "cooldown_s": 0,
+          "effect": "Fire a silver needle for 85% AP. Each shot counts once toward Crumble.",
+          "id": "veilweaver_fray",
+          "level": 15,
+          "default_slot": 1,
+          "bank": "primary",
+          "allowed_slots": [
+            1
+          ],
+          "required": false,
+          "default": true,
+          "damage_ap": 0.85,
+          "attack_interval_s": 0.85
+        },
+        {
+          "name": "Draw the Veil",
+          "role": "line",
+          "cooldown_s": 7,
+          "effect": "Send a ribbon of Mist along an 11 m line for 130% AP. Slow by 30% for 2s.",
+          "id": "veilweaver_draw_the_veil",
+          "level": 15,
+          "default_slot": 2,
+          "bank": "signature",
+          "allowed_slots": [
+            2
+          ],
+          "required": true,
+          "default": true,
+          "damage_ap": 1.3,
+          "length_m": 11,
+          "slow": 0.3,
+          "duration_s": 2
+        },
+        {
+          "name": "Borrowed Time",
+          "role": "focus",
+          "cooldown_s": 9,
+          "effect": "Age one foe. Slow it by 40% for 3s, then burst for 155% AP in 3 m.",
+          "id": "veilweaver_borrowed_time",
+          "level": 15,
+          "default_slot": 3,
+          "bank": "flex",
+          "allowed_slots": [
+            3,
+            4,
+            5
+          ],
+          "required": false,
+          "default": true,
+          "delay_s": 3,
+          "slow": 0.4,
+          "radius_m": 3,
+          "damage_ap": 1.55
+        },
+        {
+          "name": "Last Bloom",
+          "role": "area",
+          "cooldown_s": 10,
+          "effect": "Roses hit a 4 m circle for 90% AP. Their petals strike for 100% AP 2s later.",
+          "id": "veilweaver_last_bloom",
+          "level": 15,
+          "default_slot": 4,
+          "bank": "flex",
+          "allowed_slots": [
+            3,
+            4,
+            5
+          ],
+          "required": false,
+          "default": true,
+          "radius_m": 4,
+          "pulses_s": [
+            0,
+            2
+          ],
+          "pulse_ap": [
+            0.9,
+            1
+          ]
+        },
+        {
+          "name": "Sever",
+          "role": "interrupt",
+          "cooldown_s": 12,
+          "effect": "Snip the thread of an interruptible cast and deal 105% AP to the caster.",
+          "id": "veilweaver_sever",
+          "level": 15,
+          "default_slot": 5,
+          "bank": "flex",
+          "allowed_slots": [
+            3,
+            4,
+            5
+          ],
+          "required": false,
+          "default": true,
+          "damage_ap": 1.05
+        },
+        {
+          "name": "Ash Fan",
+          "role": "primary",
+          "cooldown_s": 0,
+          "effect": "Strike up to three foes for 70% AP each. Count one hit on each.",
+          "id": "veilweaver_ash_fan",
+          "level": 18,
+          "default_slot": null,
+          "bank": "primary",
+          "allowed_slots": [
+            1
+          ],
+          "required": false,
+          "default": false,
+          "max_targets": 3,
+          "damage_ap": 0.7,
+          "attack_interval_s": 1.15
+        },
+        {
+          "name": "Shroud",
+          "role": "defense",
+          "cooldown_s": 15,
+          "effect": "Wrap yourself in Mist. Gain a barrier worth 100% AP for 3s.",
+          "id": "veilweaver_shroud",
+          "level": 22,
+          "default_slot": null,
+          "bank": "flex",
+          "allowed_slots": [
+            3,
+            4,
+            5
+          ],
+          "required": false,
+          "default": false,
+          "barrier_ap": 1,
+          "duration_s": 3
+        },
+        {
+          "name": "Midnight",
+          "role": "area",
+          "cooldown_s": 9,
+          "effect": "Hit a 4 m circle for 115% AP. Foes already at two hits take 60% AP extra.",
+          "id": "veilweaver_midnight",
+          "level": 26,
+          "default_slot": null,
+          "bank": "flex",
+          "allowed_slots": [
+            3,
+            4,
+            5
+          ],
+          "required": false,
+          "default": false,
+          "radius_m": 4,
+          "damage_ap": 1.15,
+          "cracked_bonus_ap": 0.6
+        },
+        {
+          "name": "A Century in a Breath",
+          "role": "area",
+          "cooldown_s": 36,
+          "effect": "Force Crumble once per target after Sky Rend. Slow survivors by 40% for 3s.",
+          "id": "veilweaver_a_century_in_a_breath",
+          "level": 30,
+          "default_slot": 6,
+          "bank": "ultimate",
+          "allowed_slots": [
+            6
+          ],
+          "required": true,
+          "default": true,
+          "forced_crumble": 1,
+          "slow": 0.4,
+          "duration_s": 3,
+          "inherits_once": "mage_sky_rend"
+        }
+      ],
+      "signature_id": "veilweaver_draw_the_veil",
+      "masteries": [
+        {
+          "id": "veilweaver_pale_thread",
+          "name": "Pale Thread",
+          "effect": "Crumble deals an extra 45% AP to its main target if no other foe is within 2 m.",
+          "requires_equipped": []
+        },
+        {
+          "id": "veilweaver_ash_garden",
+          "name": "Ash Garden",
+          "effect": "Last Bloom’s petals cover 5 m. Each enemy hit by both waves takes 40% AP extra.",
+          "requires_equipped": [
+            "veilweaver_last_bloom"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "name": "A single thread",
+          "level": 40,
+          "skill_ids": [
+            "veilweaver_fray",
+            "veilweaver_draw_the_veil",
+            "veilweaver_borrowed_time",
+            "veilweaver_sever",
+            "veilweaver_shroud",
+            "veilweaver_a_century_in_a_breath"
+          ],
+          "mastery_id": "veilweaver_pale_thread",
+          "tactic": "Use Fray on an isolated boss. Save Shroud for a marked hit."
+        },
+        {
+          "name": "Garden of ash",
+          "level": 40,
+          "skill_ids": [
+            "veilweaver_ash_fan",
+            "veilweaver_draw_the_veil",
+            "veilweaver_last_bloom",
+            "veilweaver_sever",
+            "veilweaver_midnight",
+            "veilweaver_a_century_in_a_breath"
+          ],
+          "mastery_id": "veilweaver_ash_garden",
+          "tactic": "Lay roses beneath the pack. Sweep them with the veil. The automatic second bloom triggers Crumble."
+        }
+      ],
+      "mechanic": {
+        "hits": 3,
+        "neighbor_ranks": [
+          0.25,
+          0.35
+        ],
+        "radius_m": 2,
+        "neighbor_cap": 5
+      },
+      "chain_preview": {
+        "opener_id": "veilweaver_draw_the_veil",
+        "follow_up": "Backstitch",
+        "trigger": "Draw the Veil sends out its ribbon.",
+        "effect": "Move to change the angle. Pull the ribbon back to Veyra for 95% AP and one hit per foe.",
+        "window_s": 2.5,
+        "enabled": false
+      }
+    },
+    {
+      "name": "Storm Thief",
+      "path_id": "storm_thief",
+      "character": "Garran Rusk",
+      "theme": "Redirect chaos lightning",
+      "gear": "Three iron quills and a broken shackle",
+      "question": "Let the name jump or pin it?",
+      "identity": "At his execution, Garran scratched his name into the headsman’s axe. Lightning split the blade. The storm is still looking for him.",
+      "hostile_cast_range_m": 11,
+      "passive": "First Contact",
+      "passive_id": "storm_thief_first_contact",
+      "passive_rule": "The first time each enemy takes a False Name bolt per cast, a spark hits a different foe within 4 m for 35% AP. At level 20 it deals 50% AP. Sparks never jump again.",
+      "passive_ranks": [
+        0.35,
+        0.5
+      ],
+      "trial": "Face two guards, an archer and a captain. Watch the lit name move. With previews on, pin the captain. Repeat with the captain alone to see all four hits land.",
+      "tradeoff": "Pinning one enemy gives up the extra sparks from hitting new targets.",
+      "auto": "Start False Name on a priority target. Keep firing between bolts. Place Crosscurrent through a cluster and hold Thunderclap for an interrupt.",
+      "runtime_notes": [
+        "Light the selected target on cast. Strike at 1, 2, 3 and 4 seconds. After each bolt choose another legal foe at random, favoring those yet to be hit. If none are unhit, prefer a different survivor. When only one is eligible, all remaining bolts hit it.",
+        "A dead or invalid target releases any pin. Seek another target for the remaining bolts. Stop if no eligible target remains. A pin never adds a bolt. Choose the closest different legal enemy for First Contact, then encounter order. A spark cannot trigger First Contact.",
+        "Each successful Storm Ink attack advances its own counter once. A piercing attack gives one credit. Crosscurrent lays a stationary line centered at the aim point, with endpoints 3 m to either side. Count each foe once per surge.",
+        "The ultimate resolves Sky Rend, then strikes from the shadows in the same footprint. The three quills frame the area. Bosses take both hits and remain grounded."
+      ],
+      "actions": [
+        {
+          "name": "Storm Ink",
+          "role": "primary",
+          "cooldown_s": 0,
+          "effect": "Fire an iron quill for 90% AP. Every third shot pierces the line.",
+          "id": "storm_thief_storm_ink",
+          "level": 15,
+          "default_slot": 1,
+          "bank": "primary",
+          "allowed_slots": [
+            1
+          ],
+          "required": false,
+          "default": true,
+          "damage_ap": 0.9,
+          "pierce_every": 3,
+          "attack_interval_s": 0.85
+        },
+        {
+          "name": "False Name",
+          "role": "focus",
+          "cooldown_s": 8,
+          "effect": "Call down four bolts of 65% AP at 1s intervals. The lit name favors new foes. A lone boss takes all four.",
+          "id": "storm_thief_false_name",
+          "level": 15,
+          "default_slot": 2,
+          "bank": "signature",
+          "allowed_slots": [
+            2
+          ],
+          "required": true,
+          "default": true,
+          "damage_ap": 0.65,
+          "pulses_s": [
+            1,
+            2,
+            3,
+            4
+          ]
+        },
+        {
+          "name": "Ball Lightning",
+          "role": "area",
+          "cooldown_s": 9,
+          "effect": "A sphere pulses in a 3 m circle for 50% AP each second for 3s.",
+          "id": "storm_thief_ball_lightning",
+          "level": 15,
+          "default_slot": 3,
+          "bank": "flex",
+          "allowed_slots": [
+            3,
+            4,
+            5
+          ],
+          "required": false,
+          "default": true,
+          "damage_ap_per_pulse": 0.5,
+          "pulses_s": [
+            1,
+            2,
+            3
+          ],
+          "radius_m": 3
+        },
+        {
+          "name": "Crosscurrent",
+          "role": "line",
+          "cooldown_s": 10,
+          "effect": "Set two quills 6 m apart. The line surges for 60% AP at 0s, 1s and 2s.",
+          "id": "storm_thief_crosscurrent",
+          "level": 15,
+          "default_slot": 4,
+          "bank": "flex",
+          "allowed_slots": [
+            3,
+            4,
+            5
+          ],
+          "required": false,
+          "default": true,
+          "damage_ap_per_pulse": 0.6,
+          "pulses_s": [
+            0,
+            1,
+            2
+          ],
+          "length_m": 6
+        },
+        {
+          "name": "Thunderclap",
+          "role": "interrupt",
+          "cooldown_s": 12,
+          "effect": "Stop a marked cast. Deal 105% AP to that caster and foes within 3 m.",
+          "id": "storm_thief_thunderclap",
+          "level": 15,
+          "default_slot": 5,
+          "bank": "flex",
+          "allowed_slots": [
+            3,
+            4,
+            5
+          ],
+          "required": false,
+          "default": true,
+          "damage_ap": 1.05,
+          "radius_m": 3
+        },
+        {
+          "name": "Forked Quill",
+          "role": "primary",
+          "cooldown_s": 0,
+          "effect": "Hit two different enemies for 80% AP each. A lone foe takes one hit.",
+          "id": "storm_thief_forked_quill",
+          "level": 18,
+          "default_slot": null,
+          "bank": "primary",
+          "allowed_slots": [
+            1
+          ],
+          "required": false,
+          "default": false,
+          "max_targets": 2,
+          "damage_ap": 0.8,
+          "attack_interval_s": 1.1
+        },
+        {
+          "name": "Storm Cage",
+          "role": "control",
+          "cooldown_s": 14,
+          "effect": "Deal 105% AP in a 3 m ring. Root ordinary foes inside for 2s.",
+          "id": "storm_thief_storm_cage",
+          "level": 22,
+          "default_slot": null,
+          "bank": "flex",
+          "allowed_slots": [
+            3,
+            4,
+            5
+          ],
+          "required": false,
+          "default": false,
+          "damage_ap": 1.05,
+          "radius_m": 3,
+          "root_s": 2
+        },
+        {
+          "name": "Black Lightning",
+          "role": "focus",
+          "cooldown_s": 9,
+          "effect": "Hit for 160% AP. Add 55% AP if this foe bears the lit name at impact.",
+          "id": "storm_thief_black_lightning",
+          "level": 26,
+          "default_slot": null,
+          "bank": "flex",
+          "allowed_slots": [
+            3,
+            4,
+            5
+          ],
+          "required": false,
+          "default": false,
+          "damage_ap": 1.6,
+          "lit_bonus_ap": 0.55
+        },
+        {
+          "name": "The Sky Knows My Name",
+          "role": "area",
+          "cooldown_s": 36,
+          "effect": "After Sky Rend, lightning tears upward for 160% AP. Ordinary foes lift for 1s.",
+          "id": "storm_thief_the_sky_knows_my_name",
+          "level": 30,
+          "default_slot": 6,
+          "bank": "ultimate",
+          "allowed_slots": [
+            6
+          ],
+          "required": true,
+          "default": true,
+          "damage_ap": 1.6,
+          "lift_s": 1,
+          "inherits_once": "mage_sky_rend"
+        }
+      ],
+      "signature_id": "storm_thief_false_name",
+      "masteries": [
+        {
+          "id": "storm_thief_stolen_thunder",
+          "name": "Stolen Thunder",
+          "effect": "If all four bolts strike one enemy, the last bolt deals 90% AP extra.",
+          "requires_equipped": []
+        },
+        {
+          "id": "storm_thief_open_circuit",
+          "name": "Open Circuit",
+          "effect": "First Contact can hit a second distinct neighbor for half spark damage.",
+          "requires_equipped": []
+        }
+      ],
+      "examples": [
+        {
+          "name": "Under one name",
+          "level": 40,
+          "skill_ids": [
+            "storm_thief_storm_ink",
+            "storm_thief_false_name",
+            "storm_thief_ball_lightning",
+            "storm_thief_thunderclap",
+            "storm_thief_black_lightning",
+            "storm_thief_the_sky_knows_my_name"
+          ],
+          "mastery_id": "storm_thief_stolen_thunder",
+          "tactic": "Time Black Lightning while the boss is lit. Four strikes land even without a tap."
+        },
+        {
+          "name": "Bridge crossing",
+          "level": 40,
+          "skill_ids": [
+            "storm_thief_forked_quill",
+            "storm_thief_false_name",
+            "storm_thief_crosscurrent",
+            "storm_thief_thunderclap",
+            "storm_thief_storm_cage",
+            "storm_thief_the_sky_knows_my_name"
+          ],
+          "mastery_id": "storm_thief_open_circuit",
+          "tactic": "Root enemies along Crosscurrent. Let the name jump to spread sparks."
+        }
+      ],
+      "mechanic": {
+        "spark_range_m": 4,
+        "bolts_per_cast": 4
+      },
+      "chain_preview": {
+        "opener_id": "storm_thief_false_name",
+        "follow_up": "Final Sentence",
+        "trigger": "False Name lights its first mark.",
+        "effect": "Pin the enemy lit when you tap. Remaining bolts follow it. If it falls, they seek again.",
+        "window_s": 2.5,
+        "enabled": false
+      }
+    }
+  ],
+  "revision": "0.3",
+  "mode": "Normal",
+  "party_size_max": 3,
+  "slots": [
+    "primary",
+    "signature",
+    "flex",
+    "flex",
+    "flex",
+    "ultimate"
+  ],
+  "runtime_notes": [
+    "Limit each pulse to six distinct foes. Resolve ties in encounter order. Clear marks and temporary counters on defeat or encounter end.",
+    "At level 30 resolve Sky Rend once at the chosen point, then the listed evolution on those targets. Each evolution shares its cooldown with Sky Rend.",
+    "The existing dash uses its normal input and movement rules. Only its appearance changes with the Mage path. See dash.json. Chain previews default to off."
+  ]
+}

@@ -8,7 +8,10 @@
 //   more room and never look alike twice. Here the descriptions stand as plain text, with one or
 //   two signs in place of each run of letters that comes back often (the signs are ones the
 //   descriptions never use);
-// - repeated stretches of the rest refer back to text already written.
+// - repeated stretches of the rest (shapes, pictures, clips: bytes) refer back to bytes already
+//   written, wherever they start.
+// What is left of the bytes stands in letters that hold four bytes in five of them, where base64
+// needs five and a third.
 const GLB = 'Z2xURg', // 'glTF', the first letters of every model
   // Signs a description's shorthand never uses: the quote and backslash would need escaping in the
   // built file, and '<' could spell the end of the page's script.
@@ -97,7 +100,8 @@ function describe(heads) {
     codes = [...alone, ...lead.flatMap(l => second.map(s => l + s))],
     code = new Map(ids.map((id, i) => [id, codes[i]])),
     body = seq.map(s => (s === 10 ? sep : s < 128 ? String.fromCharCode(s) : code.get(s))).join(''),
-    cls = (/** @type {string[]} */ a) => a.map(c => '\\' + c).join('');
+    // (A letter stays bare: behind a backslash, d or w would mean something else.)
+    cls = (/** @type {string[]} */ a) => a.map(c => (/\w/.test(c) ? c : '\\' + c)).join('');
   return (
     `c=[...'${alone.join('')}'],w={};` +
     `for(const l of'${lead.join('')}')for(let i=32;i<127;i++)i!=39&&i!=92&&c.push(l+String.fromCharCode(i));` +
@@ -106,47 +110,90 @@ function describe(heads) {
   );
 }
 
-// Replace a repeat with ~, four base-36 digits for its start and two for its length.
-// Point only into plain letters already written. One pass in the browser can then
-// read every repeat straight from the packed string, with no chain of lookups.
-/** @param {string} text */
-function repeats(text) {
-  if (text.includes('~') || text.length >= 36 ** 4) return JSON.stringify(text);
-  const seen = new Map(),
-    chunks = [];
-  let literal = 0,
-    written = 0,
-    block = { end: text.length };
-  for (let i = 0; i + 9 <= text.length;) {
-    if (i - literal >= 9) {
-      const word = text.slice(i - 9, i);
-      if (!seen.has(word)) seen.set(word, { at: i - 9, offset: written + i - 9 - literal, block });
+// Bytes as letters, five for every four bytes (base64 takes five and a third). The signs run from
+// '(' to '|', but for two that the built file must not have as they are: '<' could spell the end of
+// the page's script and '\' would need escaping, so '#' and '%' stand in for them.
+/** @param {Uint8Array} bytes @returns {string} */
+function letters(bytes) {
+  let out = '';
+  for (let i = 0; i < bytes.length; i += 4) {
+    let n = 0;
+    for (let k = 0; k < 4; k++) n = n * 256 + (bytes[i + k] || 0);
+    let five = '';
+    for (let k = 0; k < 5; k++) {
+      const c = String.fromCharCode(40 + (n % 85));
+      five = (c === '<' ? '#' : c === '\\' ? '%' : c) + five;
+      n = Math.floor(n / 85);
     }
-    const key = text.slice(i, i + 9),
-      previous = seen.get(key);
-    if (!previous) {
-      i++;
+    out += five;
+  }
+  return out;
+}
+// The same backwards, in the game's own words (a few bytes too many at the end do no harm).
+const UNLETTER =
+  'u=s=>{const b=new Uint8Array(s.length/5*4);for(let i=0,o=0;i<s.length;){let n=0;' +
+  'for(let k=5;k--;){const c=s.charCodeAt(i++);n=n*85+(c==35?20:c==37?52:c-40)}' +
+  'b[o++]=n>>>24;b[o++]=n>>>16;b[o++]=n>>>8;b[o++]=n}return b}';
+
+const SHORTEST = 6, // bytes; a shorter repeat is hardly worth pointing at
+  LOOK = 64; // earlier places looked at for the longest repeat
+
+// The bytes with every repeat left out, and the list of those: how many bytes to take as they come,
+// how many to copy after them, and from how far back. Each number is written seven bits at a time.
+/** @param {Uint8Array} bytes @returns {{ plain: Uint8Array, steps: Uint8Array }} */
+function repeats(bytes) {
+  const plain = /** @type {number[]} */ ([]),
+    steps = /** @type {number[]} */ ([]),
+    seen = /** @type {Map<number, number[]>} */ (new Map()),
+    put = (/** @type {number} */ n) => {
+      for (; n > 127; n = Math.floor(n / 128)) steps.push((n % 128) + 128);
+      steps.push(n);
+    },
+    key = (/** @type {number} */ i) =>
+      bytes[i] * 16777216 + bytes[i + 1] * 65536 + bytes[i + 2] * 256 + bytes[i + 3],
+    learn = (/** @type {number} */ i) => {
+      if (i + 4 > bytes.length) return;
+      const at = seen.get(key(i));
+      if (at) at.push(i);
+      else seen.set(key(i), [i]);
+    },
+    longest = (/** @type {number} */ i) => {
+      const at = (i + 4 <= bytes.length && seen.get(key(i))) || [];
+      let n = 0,
+        from = 0;
+      for (let k = at.length - 1; k >= 0 && k >= at.length - LOOK; k--) {
+        let m = 4;
+        while (i + m < bytes.length && bytes[at[k] + m] === bytes[i + m]) m++;
+        if (m > n) [n, from] = [m, at[k]];
+      }
+      return { n, from };
+    };
+  let run = 0;
+  for (let i = 0; i < bytes.length;) {
+    const { n, from } = longest(i);
+    learn(i);
+    // (A longer one that starts at the next byte is worth the wait.)
+    if (n < SHORTEST || longest(i + 1).n > n + 1) {
+      plain.push(bytes[i++]);
+      run++;
       continue;
     }
-    const end = Math.min(i, previous.block.end);
-    let n = 9;
-    while (n < 1295 && previous.at + n < end && text[previous.at + n] === text[i + n]) n++;
-    chunks.push(
-      text.slice(literal, i),
-      '~' + previous.offset.toString(36).padStart(4, '0') + n.toString(36).padStart(2, '0'),
-    );
-    written += i - literal + 7;
-    block.end = i;
-    block = { end: text.length };
+    put(run);
+    put(n);
+    put(i - from);
+    run = 0;
+    for (let k = 1; k < n; k++) learn(i + k);
     i += n;
-    literal = i;
   }
-  chunks.push(text.slice(literal));
-  return (
-    JSON.stringify(chunks.join('')) +
-    '.replace(/~(....)(..)/g,(_,p,n,i,s)=>s.slice(parseInt(p,36),parseInt(p,36)+parseInt(n,36)))'
-  );
+  put(run);
+  put(0);
+  return { plain: Uint8Array.from(plain), steps: Uint8Array.from(steps) };
 }
+// The same backwards: `b` becomes all the bytes (`l` of them), from the letters `p` and `q`.
+const UNREPEAT =
+  'b=new Uint8Array(l);{let i=0,o=0,a=0,r=()=>{let n=0,m=1,c;do c=q[a++],n+=c%128*m,m*=128;while(c>127);return n};' +
+  'for(;;){let n=r();b.set(p.subarray(i,i+n),o);i+=n;o+=n;n=r();if(!n)break;' +
+  'for(const d=r();n--;o++)b[o]=b[o-d]}}';
 
 /**
  * The script that sets A3D, for the built game.
@@ -157,32 +204,44 @@ function compactArt(source) {
   const json = source.slice(source.indexOf('{'), source.lastIndexOf('}') + 1),
     art = JSON.parse(json),
     whole = JSON.stringify(art),
-    heads = /** @type {string[]} */ ([]);
-  // Each model: '^' which description '^' what comes before it '^' a few bytes after it '^' the
-  // rest. The rest starts a whole number of blocks in, as it did, so equal blocks still meet.
+    heads = /** @type {string[]} */ ([]),
+    parts = /** @type {Buffer[]} */ ([]);
+  // What is bytes written as base64 goes into one long row of bytes, in the order of the art.
+  // In its place stands '^', how many bytes it has there, and for a picture '^' and the words
+  // before it. A model's description is kept apart: '^^' and how many bytes the model has without.
   eachString(art, v => {
-    if (!v.startsWith(GLB)) return v;
-    const b = Buffer.from(v, 'base64'),
-      end = 20 + b.readUInt32LE(12),
-      head = b.subarray(20, end).toString('latin1'),
-      cut = Math.min(b.length, end + ((12 - (end % 12)) % 12));
-    if (b.toString('base64') !== v || !/^[\x20-\x7e]*$/.test(head) || cut % 3) return v;
-    heads.push(head);
-    const part = (/** @type {number} */ from, /** @type {number} */ to) =>
-      b.subarray(from, to).toString('base64');
-    return `^${heads.length - 1}^${part(0, 20)}^${part(end, cut)}^${part(cut, b.length)}`;
+    const at = v.startsWith('data:') ? v.indexOf(';base64,') + 8 : 0,
+      b = Buffer.from(v.slice(at), 'base64');
+    if (b.length < 3 || b.toString('base64') !== v.slice(at)) {
+      if (v[0] === '^') throw Error('A word of the art starts with the sign for packed bytes');
+      return v;
+    }
+    if (v.startsWith(GLB)) {
+      const end = 20 + b.readUInt32LE(12),
+        head = b.subarray(20, end).toString('latin1');
+      if (/^[\x20-\x7e]*$/.test(head)) {
+        heads.push(head);
+        parts.push(b.subarray(0, 20), b.subarray(end));
+        return '^^' + (b.length - head.length);
+      }
+    }
+    parts.push(b);
+    return '^' + b.length + (at ? '^' + v.slice(0, at) : '');
   });
-  const reading = heads.length ? describe(heads) : null;
-  // (No shorthand to be had: the art as it was, with only its repeats shortened.)
-  const text = reading ? JSON.stringify(art) : whole;
-  const out =
-    'const A3D=(()=>{const a=JSON.parse(' +
-    repeats(text) +
-    ')' +
-    (reading
-      ? `,${reading},f=o=>{for(const k in o){const v=o[k];if(typeof v=="string"){if(v[0]=="^"){const p=v.split("^");o[k]=btoa(atob(p[2])+j[p[1]]+atob(p[3]))+p[4]}}else f(v)}};f(a)`
-      : '') +
-    ';return a})();';
+  const reading = describe(heads);
+  if (!reading) throw Error("No shorthand to be had for the models' descriptions");
+  const bytes = Buffer.concat(parts),
+    { plain, steps } = repeats(bytes),
+    text = JSON.stringify(art),
+    // (Between single quotes the text's own double ones need no backslash.)
+    told = /['\\]/.test(text) ? JSON.stringify(text) : `'${text}'`,
+    out =
+      `const A3D=(()=>{const a=JSON.parse(${told}),${reading},` +
+      `${UNLETTER},l=${bytes.length},p=u('${letters(plain)}'),q=u('${letters(steps)}'),${UNREPEAT}` +
+      // (Letters from bytes a stretch at a time: a call takes only so many.)
+      'let at=0,h=0;const t=n=>{let s="";for(const e=at+n;at<e;)s+=String.fromCharCode.apply(0,b.subarray(at,at=Math.min(e,at+8192)));return s},' +
+      'f=o=>{for(const k in o){const v=o[k];if(typeof v=="string"){if(v[0]=="^"){const[,n,w]=v.split("^");' +
+      'o[k]=n?(w||"")+btoa(t(+n)):btoa(t(20)+j[h++]+t(w-20))}}else f(v)}};f(a);return a})();';
   // Unpack it as the game will, and compare with what went in.
   if (/[\n\r\u2028\u2029]|<\/script|<!--/i.test(out))
     throw Error('The packed art would end the script');

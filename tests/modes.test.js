@@ -258,6 +258,9 @@ module.exports = {
       eq(await page.locator('[data-j=harden]').count(), 0, 'and no button leads on or back');
       const raw = await page.evaluate(() => localStorage.getItem('skyhold'));
       await reloadWith(page, raw.replace('"mode":"hardcore"', '"mode":"normal"'));
+      // (If the second place had the note already, it is the one that says so, a moment after the
+      // game opens; if not, the note is still beside the save: js/deathnote.js.)
+      await page.waitForFunction(() => S.mode === 'hardcore');
       eq(await page.evaluate(() => S.mode), 'hardcore', 'an older copy does not take it back');
     },
   ),
