@@ -154,7 +154,10 @@ const T3FLAT = new WeakSet(),
 // A model's own choice of clip for an action, by its exact name, where the names above would
 // pick the wrong one (the tank has a slow and a quick slash; the quick one is his blow).
 const T3CLIPS = /** @type {Record<string, Record<string, string>>} */ ({
-  'tank-meshy': { idle: 'Idle_9', walk: 'Walking', attack: 'Right_Hand_Sword_Slash' },
+  'tank-meshy': {
+    ...{ idle: 'Idle_9', walk: 'Walking', attack: 'Right_Hand_Sword_Slash' },
+    shove: 'Shield_Push_Left', // (the second of his three swings: js/swingpose.js)
+  },
   battlemage: { idle: 'Idle_9', walk: 'Walking', shoot: 'Charged_Spell_Cast_1' },
   'battlemage-petite': { idle: 'Idle_9', walk: 'Walking', shoot: 'Charged_Spell_Cast_1' },
   goblin: { idle: 'Idle', walk: 'Walking', run: 'Running', attack: 'Right_Hand_Sword_Slash' },
@@ -302,6 +305,11 @@ function t3Rigged(/** @type {any} */ c, k) {
     a.setLoop(THREE.LoopOnce, 1);
     a.clampWhenFinished = true;
     act.heal = a;
+  }
+  if (c && rig.clips.shove) {
+    act.shove = mixer.clipAction(rig.clips.shove);
+    act.shove.setLoop(THREE.LoopOnce, 1);
+    act.shove.clampWhenFinished = true;
   }
   return { o, mixer, act, mats };
 }
