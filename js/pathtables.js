@@ -1,6 +1,7 @@
 // Data: the Guardian's three paths (Vanguard, Revenant, Gravewarden) and the Mage's (Hellbinder,
 // Veilweaver, Storm Thief), from the owner's packages (docs/proposals/skills-package/ and mage-healer-package/; how
-// they were fitted to this game: docs/proposals/SKILLS_FIT.md and MAGE_HEALER_FIT.md).
+// they were fitted to this game: docs/proposals/SKILLS_FIT.md and MAGE_HEALER_FIT.md). The healer's rows
+// are in js/pathtables3.js, and are part of the same tables.
 // Which skills may stand where: js/guardpath.js. What they do in a fight: js/pathskills.js and
 // js/pathfight.js.
 //
@@ -10,6 +11,8 @@
 // equal to keeps the package's length and share of health. Reach: 20 level units to the package's
 // metre for blows, 33 for shouts and shelter. A Mage's numbers are made the same way from the plain
 // bolt and the spells of the elements; 20 to the metre for all of theirs.
+
+import { HEALER_CLASS, HEALER_PATHS, HEALER_SKILLS } from './pathtables3.js';
 
 // The classes that have paths. n: what they are called on screen. role (and cls: a class of damage
 // dealer): who belongs to it. wants: the jobs a bar should have, and the warning if it has none
@@ -30,6 +33,7 @@ export const PATH_CLASSES = {
     wants: { break: 'no_interrupt' },
     turn: ['break', 'guard', 'bind', 'name', 'last', 'area', 'line', 'focus'],
   },
+  ...HEALER_CLASS,
 };
 // The levels at which things open. star: how many levels each star above the first counts as (as
 // MAGE_HEADSTART in js/skills.js does for mages); 0: stars count for nothing.
@@ -53,6 +57,8 @@ export const PATH_CAP = { takes: 0.2, barrier: 0.25 };
 //     crumble: every hit counts on the monster it lands on; the last of `hits` bursts: `pow` more on it
 //             and `near` on up to `most` others within `r`
 //     echo:    a basic attack on a monster in chains does `pow` on each other one in them
+//     note:    a barrier of `holds` plain heals for `last` seconds, with the signature heal; if a blow
+//              breaks it, it does `pow` to the monsters within `r`
 //     spark:   the first bolt of each False Name on a monster does `pow` on one other within `r`
 //   masteries: one of two. needs: the skill without which it does nothing.
 /** @type {Record<string, any>} */
@@ -297,6 +303,7 @@ export const PATHS = {
       },
     },
   },
+  ...HEALER_PATHS,
 };
 
 // Each skill. job: strike (the basic attack), taunt, break, area, line, focus (one monster), bind, name, guard or last
@@ -708,6 +715,7 @@ export const PATH_SKILLS = {
     daze: 1,
     d: 'Lightning falls on an area and tears up again for 400% damage in all, and lifts those it hits for 1 second.',
   },
+  ...HEALER_SKILLS,
 };
 /** The path a skill belongs to ('' for none): its id begins with it, and a path's own id may have more
  * than one word. @param {string} id */

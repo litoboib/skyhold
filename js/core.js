@@ -216,6 +216,8 @@ const SAVE_STEPS = [
   s => s,
   // 15 → 16: there is no mana any more (the owner, 1 January 2027), nor potions for it.
   s => dropMana(s),
+  // 16 → 17: a healer can choose a path as well. As with 14 → 15 nobody is given one.
+  s => s,
 ];
 export const SAVE_V = SAVE_STEPS.length;
 // Set when the save cannot be used as it is: 'newer' (made by a newer version of the game, so

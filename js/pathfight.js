@@ -30,6 +30,8 @@ import { alsoShot, strikeStep, wardBroke } from './pathspells.js';
 import { countHit, crackStep } from './crumble.js';
 import { chainStep, echo } from './chains.js';
 import { nameStep } from './stormname.js';
+import { budGrows } from './buds.js';
+import { candled, mendStep } from './pathheals.js';
 
 /** The path of a champion in a fight (never of a shadow or a risen monster), or null. @param {any} u */
 export const walks = u => (u?.clone ? null : pathOf(u?.c));
@@ -80,6 +82,7 @@ export function blowLanded(u, g) {
     }
   }
   if (passive(u, 'bells')) ring(u);
+  budGrows(u);
   countHit(u, g);
   echo(u, g);
   const D = passive(u, 'debt');
@@ -120,7 +123,7 @@ export function ring(u, n = 1) {
 /** Champion o gets a barrier of this share of their health; the stronger of two stays. burst: what it
  * does when a blow (never time) breaks it: a strike of pow by u on the monsters within r.
  * @param {any} o @param {number} share @param {number} secs @param {string} by the skill it is of
- * @param {{ u: any, pow: number, r: number } | null} [burst] */
+ * @param {{ u: any, pow: number, r: number, answer?: number, cast?: any } | null} [burst] */
 export function barrier(o, share, secs, by, burst = null) {
   const amt = Math.min(share, PATH_CAP.barrier) * o.max;
   if (o.dead || (o.bar || 0) > amt) return;
@@ -150,7 +153,7 @@ export function pathTakes(u, from) {
   for (const w of R.units)
     if (w !== u && !w.dead && w.fort?.ally && rdist(w, u) <= w.fort.r)
       best = Math.min(best, w.fort.ally);
-  m *= best;
+  m *= best * candled(u);
   if (from?.cowed > 0 && from.cowedBy !== u) m *= from.cowedTo;
   m *= braced(u, from);
   // (Never below the cap, for all that paths give together.)
@@ -265,6 +268,7 @@ export function pathStep(dt) {
     for (const g of inArea(x, x.r)) skillBlow(x.u, g, x.pow, '');
     R.fx.push({ k: 'ring', x: x.x, y: x.y, r: x.r, t: 0.5, col: '#b9a8ff' });
   }
+  mendStep(dt);
   strikeStep();
   if (R.tolls?.length) R.tolls = R.tolls.filter((/** @type {any} */ x) => R.t < x.at);
 }

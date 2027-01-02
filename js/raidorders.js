@@ -27,6 +27,8 @@ import { delveShown } from './delve.js';
 import { dClear, dSnap } from './delvewalk.js';
 import { aimsOwn, presser, raidFire } from './freeshot.js';
 import { paceOf, walks } from './pathfight.js';
+import { PATH_SKILLS } from './pathtables.js';
+import { healsOf } from './pathheals.js';
 import { castPath, pathAbilities, runToBreak } from './pathskills.js';
 // A healer's long heal: keeps casting, or is interrupted by a monster in reach.
 export function raidCastTick(u, nd, dt) {
@@ -160,7 +162,10 @@ export function raidDpsRing(u, k) {
 // The ring shown under a selected champion when no ability is being previewed.
 export function raidBaseRing(u) {
   if (u.beh === 'healer') {
-    const r = Math.max(...(u.c.heals || ['mend']).map(id => healReach(HEAL_SKILLS[id] || {})));
+    const r = Math.max(
+      walks(u) ? healReach({}) : 0,
+      ...healsOf(u).map(id => healReach(HEAL_SKILLS[id] || {})),
+    );
     return { r, col: '#7dffa8', heal: 1 };
   }
   if (u.beh === 'ranged') return { r: RAID.shootRange, col: '#ffe9a8' };
@@ -202,8 +207,9 @@ export function raidAbilities(u) {
       ring: { r: RAID.bubble.r, col: '#8fd8ff', heal: 1, pick: 1 },
       wait: () => u.bcd || 0,
     });
-  if (c.role === 'healer' && !path)
-    (c.heals || ['mend']).forEach(id => {
+  // (On a path only Choir of Dawn, until its ultimate.)
+  if (c.role === 'healer')
+    healsOf(u).forEach(id => {
       const k = HEAL_SKILLS[id];
       if (k)
         out.push({
@@ -340,7 +346,9 @@ export function raidCast(u, id, dir, to, at) {
     }[id[0]]();
   return ok
     ? ''
-    : classWhy(id) || restWhy(id) || t('hb'.includes(id[0]) ? 'raid.noAlly' : 'raid.noMonster');
+    : classWhy(id) ||
+        restWhy(id) ||
+        t('hb'.includes(id[0]) || PATH_SKILLS[k]?.mend ? 'raid.noAlly' : 'raid.noMonster');
 }
 
 // Why champion u cannot cast ability a now ('' if they can; null if the battle is over).
