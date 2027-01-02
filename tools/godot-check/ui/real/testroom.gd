@@ -141,10 +141,19 @@ func trying(room: CanvasLayer) -> void:
 			var m: RefCounted = g.F.R.units[0]
 			ok("%s is walked by a Mage: %s" % [P.n, m.name], m.c.get("cls") == "Mage" and m.c.role == "damage")
 			for a: String in Orders.raid_abilities(m).map(func(x: Dictionary) -> String: return x.id):
+				# (Not before the last one is cast: a busy machine would have the next asked for in the middle of it.)
+				await walk_until(func() -> bool: return not m.cast, 30)
 				room.ready_again()
+				# (One that snaps the chains needs chains to snap, and they last 5 seconds: put on again just before.)
+				if G.skills()[a.trim_prefix("p:")].get("spell") == "chains":
+					for b: String in G.path_slots(m.c):
+						if G.skills()[b].get("binds"):
+							g._asked("cast", {id = "p:" + b})
+							await walk_until(func() -> bool: return m.chains != null, 5)
+							await walk_until(func() -> bool: return not m.cast, 30)
 				await game(0.1)
 				g._asked("cast", {id = a})
-				await game(0.3)
+				await walk_until(func() -> bool: return wait_of(m, a) > 0.5, 5)
 				ok("  %s is cast on the dummy (then waits %.1f s)" % [a, wait_of(m, a)], wait_of(m, a) > 0.5)
 			await game(4.0)  # (what strikes later, and the false name's bolts)
 			ok("  and the room stands", g.F.R == room.room and not m.dead)
