@@ -1,7 +1,7 @@
 // Proof that a change to the fight's code changed nothing: 99 seeded battles of level 1 in plain Node,
 // where every champion knows every skill of their class and a player with dice of their own taps,
 // aims, dashes and switches at random (a third each: that player, the balance reports' person, nobody).
-// Each line ends in a fingerprint of every position, health and mana at every step. Run it before
+// Each line ends in a fingerprint of every position and all health at every step. Run it before
 // and after, and compare:
 //   node --no-warnings scripts/balanceprint.js > before.txt   (about a minute and a half)
 // The same lines: the same fights, to the last digit. (A changed number in a table changes them.)
@@ -80,10 +80,7 @@ async function one([th, i, mode]) {
         if (mode === 'random') {
           if (st % 400 === 0)
             R.units.forEach(u => {
-              if (!u.dead) {
-                u.hp = Math.max(u.hp, u.max * 0.7);
-                u.mp = u.mmax;
-              }
+              if (!u.dead) u.hp = Math.max(u.hp, u.max * 0.7);
             });
           if (st % 8 === 0) {
             if (st % 240 === 0) {
@@ -129,7 +126,6 @@ async function one([th, i, mode]) {
           mix(o.x);
           mix(o.y);
           mix(o.hp);
-          mix(o.mp);
           mix(o.daze);
           mix(o.face);
           mix(o.sh);

@@ -45,8 +45,7 @@ const trip = ([who, east, toTheEnd, side]) => {
     fallen = () => all - R.units.filter(u => !u.dead).length,
     out = { all, area: 0, dead: [], secs: [0, 0, 0], killed: [0, 0, 0], won: false, late: false };
   const think = balancePerson(who === 'person', u => {
-    if (raidAlive().some(o => o.hp / o.max < 0.97 || o.mp / o.mmax < 0.9))
-      return void (R.dest = null);
+    if (raidAlive().some(o => o.hp / o.max < 0.97)) return void (R.dest = null);
     if (R.road) {
       if (R.dest) return;
       // (An area on trial joins nothing: its way out leads home.)

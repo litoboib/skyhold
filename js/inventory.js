@@ -122,8 +122,10 @@ export function runeFx(c) {
   return o;
 }
 export const itemName = it => (isCon(it) ? CONSUMABLE[it.k].n : it.n);
+/** Something found for the bag, or null: a quarter of such finds is nothing (BAG.none). */
 export function newConsumable() {
-  return { k: pickW(CONSUMABLE, 'find'), q: 1 };
+  const k = pickW({ ...CONSUMABLE, none: { find: BAG.none } }, 'find');
+  return k === 'none' ? null : { k, q: 1 };
 }
 // Adds up to n of consumable k to c's bag, filling stacks first. Returns how many fit.
 /** @param {Champion} c */

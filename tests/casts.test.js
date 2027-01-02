@@ -123,13 +123,17 @@ module.exports = {
           Object.assign(g, { atk: 0, tgt: R.units.find(u => u !== R.lead), taunt: 0 });
           g.threat.clear();
           g.threat.set(g.tgt, 1e6);
-          Object.assign(R.lead, { mp: 150, scd: 0 });
+          Object.assign(R.lead, { scd: 0, kcd: 0 });
           window.from = R.t;
         });
-        await page.waitForFunction(() => R.lead.mp < 150 || R.t > window.from + 2, null, {
-          timeout: LONG,
-        });
-        return page.evaluate(() => R.lead.mp < 150);
+        await page.waitForFunction(
+          () => R.lead.scd > 0 || R.lead.kcd > 0 || R.t > window.from + 2,
+          null,
+          {
+            timeout: LONG,
+          },
+        );
+        return page.evaluate(() => R.lead.scd > 0 || R.lead.kcd > 0);
       };
       eq(await page.evaluate(() => byId('slead').value), 'tap', 'to begin with');
       await page.evaluate(start);

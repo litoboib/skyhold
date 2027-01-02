@@ -12,7 +12,7 @@ const town = fn => () =>
         dWalk(h.x + s * (h.w / 2 + d), h.y, true))) && h.w < 110);
       globalThis.W = { x: h.x - h.w / 2 - 15, y: h.y };
       globalThis.E = { x: h.x + h.w / 2 + 15, y: h.y };
-      R.units.forEach(u => Object.assign(u, { hp: 1e5, max: 1e5, mp: 150, mmax: 150, cd: 1e6 }));
+      R.units.forEach(u => Object.assign(u, { hp: 1e5, max: 1e5, cd: 1e6 }));
       globalThis.put = (u, p, dx = 0, dy = 0) => Object.assign(u, { x: p.x + dx, y: p.y + dy, home: null });
       globalThis.as = (cls, skills, el) => { Object.assign(A.c, { cls, dskills: skills, el, lv: 60 }); A.scd = 0; R.lead = A; };
     }`);
@@ -97,12 +97,11 @@ module.exports = {
         put(A, W);
         put(T, W, -60);
         put(H, W, -80);
-        A.mp = 150;
         A.hcd = {};
         const g = foe(E.x, E.y),
           said = raidCast(A, id);
         run(0.5);
-        out[id] = [said !== '', g.max - g.hp, A.mp];
+        out[id] = [said !== '', g.max - g.hp, Object.values(A.hcd).some(s => s > 0)];
       }
       // The healer who follows, and one told to attack.
       R.gobs = [];
@@ -118,7 +117,7 @@ module.exports = {
       return out;
     });
     for (const id of ['m:Ember Bolt', 'm:Fireball', 'm:Spark', 'm:Stone Spike', 'd:volley'])
-      eq([id, ...r[id]], [id, true, 0, 150]);
+      eq([id, ...r[id]], [id, true, 0, false]);
     eq([r.hold, r.first], [0, 0]);
   }),
   'a Shadow Step never ends in a house, nor goes through one': town(async game => {
@@ -156,7 +155,7 @@ module.exports = {
     });
     eq(r, [false, '']);
   }),
-  'nobody caught in a snare pays for a Shoulder Charge': town(async game => {
+  'nobody caught in a snare uses up a Shoulder Charge': town(async game => {
     const r = await game.evaluate(() => {
       as('Brawler', ['charge']);
       put(A, E, 20);
@@ -165,11 +164,11 @@ module.exports = {
       foe(E.x + 140, E.y);
       A.held = R.t + 2;
       const said = raidCast(A, 'd:charge'),
-        mana = A.mp;
+        waits = (A.hcd.charge || 0) > 0;
       A.held = 0;
-      return { no: said !== '', mana, then: raidCast(A, 'd:charge') };
+      return { no: said !== '', waits, then: raidCast(A, 'd:charge') };
     });
-    eq(r, { no: true, mana: 150, then: '' });
+    eq(r, { no: true, waits: false, then: '' });
   }),
   'a healer told to attack goes on healing': town(async game => {
     const r = await game.evaluate(() => {
@@ -178,7 +177,7 @@ module.exports = {
       put(H, E, 100);
       put(A, E, 90, 40);
       const g = foe(E.x + 20, E.y);
-      Object.assign(H, { cd: 0, hcd: {}, hgcd: 0, scd: 0, mp: 300, mmax: 300 });
+      Object.assign(H, { cd: 0, hcd: {}, hgcd: 0, scd: 0 });
       H.c.heals = ['mend', 'renew'];
       T.hp = 1e4;
       H.order = { k: 'attack', g };

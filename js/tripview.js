@@ -67,7 +67,6 @@ function whoHtml(u) {
     u.dead
       ? `<em>${tm('trip.fallen')}</em>`
       : bar('hp', u.hp / u.max, t('trip.health')) +
-        bar('mp', u.mp / u.mmax, t('trip.mana')) +
         bar('fed' + (fed < 0.5 ? ' low' : ''), fed, t(u.unfed ? 'trip.starving' : 'trip.hunger'))
   }</div></li>`;
 }

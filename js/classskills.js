@@ -164,7 +164,7 @@ export function raiseByChance(/** @type {any} */ u, /** @type {any} */ g) {
 
 // ---------- casting ----------
 // Each gets the champion, the skill, the awake monsters and whether the player asked for it; by
-// themselves champions wait for a moment that is worth the mana. True if it was used.
+// themselves champions wait for a moment that is worth it. True if it was used.
 /** @typedef {(u: any, k: any, foes: any[], force: boolean) => boolean} Cast */
 const after = (/** @type {any} */ g, /** @type {any} */ u) => g.tgt === u;
 /** @type {Record<string, Cast>} */

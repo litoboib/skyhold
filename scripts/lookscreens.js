@@ -126,14 +126,14 @@ const MORE = {
   brewing: [
     () => {
       S.plots[2] = { k: 'apoth', l: 2, hp: 140, w: [S.bench[0].name] };
-      Object.assign(UI, { view: 'game', tab: 'work', wk: 2, msel: null, brew: 'tonic', brewN: 2 });
+      Object.assign(UI, { view: 'game', tab: 'work', wk: 2, msel: null, brew: 'potion', brewN: 2 });
       draw();
       document.querySelector('.bpots')?.scrollIntoView();
     },
   ],
   'brewing, under way': [
     () => {
-      brewStart(S.plots[2], 'tonic', 2);
+      brewStart(S.plots[2], 'potion', 2);
       brewHour(S.plots[2], 5);
       draw();
       document.querySelector('.brewing')?.scrollIntoView();
@@ -209,8 +209,7 @@ const MORE = {
       for (const [k, n] of [
         ['potionS', 2],
         ['potion', 3],
-        ['tonicS', 2],
-        ['tonic', 1],
+        ['potionL', 1],
       ])
         c.inv[c.inv.findIndex(it => !it)] = { k, q: n };
       raidHud(true);
@@ -221,7 +220,7 @@ const MORE = {
     () => {
       document.querySelector('[data-pots]')?.click(); // (put away again)
       infoShow(R.gobs.find(g => !g.dead));
-      Object.assign(R.units[0], { hp: R.units[0].max * 0.6, mp: R.units[0].mmax * 0.45 });
+      Object.assign(R.units[0], { hp: R.units[0].max * 0.6 });
       R.units[1].hp *= 0.35;
       raidHud();
     },

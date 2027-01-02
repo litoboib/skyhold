@@ -110,6 +110,7 @@ module.exports = {
     'stormname.js',
     'aim.js',
     'relearn.js',
+    'oldmana.js',
     'oldtanks.js',
     'raidrest.js',
     'raidfight.js',

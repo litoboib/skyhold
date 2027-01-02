@@ -1,6 +1,6 @@
 /* The fight and the Mist in the menus' look: the same metal on the portrait, the strip along the
    top, the skill circles, buttons, messages and windows. Only colours and pictures: every size is
-   the other sheets'. Health is red and mana blue. */
+   the other sheets'. Health is red. */
 :root[data-look] {
   /* A skill's circle, the ring round it, and the great one's. */
   --well: radial-gradient(circle at 50% 35%, #3a3f47, #101114 75%);
@@ -110,9 +110,6 @@
 [data-look] .rwb.pot {
   border-color: #b5322a; /* (health's red, as in the game) */
 }
-[data-look] .rwb.pot.manas {
-  border-color: #3f7ae0;
-}
 /* (What a circle warns of stays the game's own: a monster's cast to break, a skill called off.) */
 [data-look] .rwb.now {
   border-color: #e6b8ff;
@@ -193,7 +190,7 @@
   color: var(--title);
 }
 
-/* ---------- The potions laid out to choose from: red heals, blue is mana ---------- */
+/* ---------- The potions laid out to choose from ---------- */
 [data-look] .rpots {
   border-color: var(--pane-edge);
   border-radius: calc(var(--r) + 1px);
@@ -205,9 +202,6 @@
   border-radius: var(--r);
   background: var(--well);
   color: var(--slab-ink);
-}
-[data-look] .rpk.manas {
-  border-color: #3f7ae0;
 }
 [data-look] .rpk.on {
   background: var(--on);

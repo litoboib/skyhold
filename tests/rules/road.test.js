@@ -301,10 +301,8 @@ module.exports = {
         out.push(roadTravel());
         R.gobs[0].aggro = false;
         lead.hp -= 11;
-        lead.mp -= 2;
-        const hp = lead.hp,
-          mp = lead.mp;
-        out.push(roadTravel(), R.road.i, R.lead.hp === hp, R.lead.mp === mp);
+        const hp = lead.hp;
+        out.push(roadTravel(), R.road.i, R.lead.hp === hp);
         out.push(R.map.finalCircle);
         Object.assign(R.lead, R.map.exit);
         roadStep();
@@ -328,7 +326,6 @@ module.exports = {
           false,
           true,
           1,
-          true,
           true,
           true,
           true,

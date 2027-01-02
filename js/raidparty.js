@@ -170,7 +170,7 @@ export function partyHud() {
     box.innerHTML = R.units
       .map(
         (/** @type {any} */ u, /** @type {number} */ i) =>
-          `<div class="rpm" data-ru="${i}" role="button">${portrait(u.c, true)}<span class="rnm"><b></b><em>${t('map.lv', { lv: u.c.lv || 1 })}</em></span>${bar('rhp', true)}${bar('rmp')}<i class="pail" hidden><img alt=""><b></b></i><i class="phot" hidden><img alt=""><b></b></i>${bar('rcast')}${fed ? bar('rfed') : ''}</div>`,
+          `<div class="rpm" data-ru="${i}" role="button">${portrait(u.c, true)}<span class="rnm"><b></b><em>${t('map.lv', { lv: u.c.lv || 1 })}</em></span>${bar('rhp', true)}<i class="pail" hidden><img alt=""><b></b></i><i class="phot" hidden><img alt=""><b></b></i>${bar('rcast')}${fed ? bar('rfed') : ''}</div>`,
       )
       .join('');
     R.units.forEach((/** @type {any} */ u, /** @type {number} */ i) =>
@@ -201,8 +201,7 @@ function unitHud(/** @type {HTMLElement} */ el, /** @type {any} */ u, /** @type 
             ),
     title = state ? t('raid.unit', { name: u.name, state }) : u.name,
     hp = { n: Math.max(0, Math.ceil(u.hp)), max: Math.round(u.max) },
-    mp = { n: Math.floor(u.mp), max: Math.round(u.mmax) },
-    says = t('raid.unitBars', { who: title, hp: hp.n, hpMax: hp.max, mp: mp.n, mpMax: mp.max }),
+    says = t('raid.unitBars', { who: title, hp: hp.n, hpMax: hp.max }),
     cast = qs(el, '.rcast');
   el.classList.toggle('dead', !!u.dead);
   el.classList.toggle('sel', raidWheelUnit() === u);
@@ -211,11 +210,9 @@ function unitHud(/** @type {HTMLElement} */ el, /** @type {any} */ u, /** @type 
   if (el.title !== title) el.title = title;
   if (el.getAttribute('aria-label') !== says) el.setAttribute('aria-label', says);
   fill(qs(el, '.rhp'), u.hp / u.max);
-  fill(qs(el, '.rmp'), u.mp / u.mmax);
   // (The numbers show only on the large one.)
   if (main) {
     raidSay(qs(el, '.rhp > b'), t('raid.bar', hp));
-    raidSay(qs(el, '.rmp > b'), t('raid.bar', mp));
   }
   // In the Mist, how well fed they are: it only falls once meals are missed.
   const fed = /** @type {HTMLElement | null} */ (el.querySelector('.rfed'));

@@ -5,7 +5,6 @@
   --pic-frame: url('../assets/hud/portrait-frame.svg');
   --pic-casing: url('../assets/hud/bar-casing.svg');
   --pic-health: url('../assets/hud/fill-health.svg');
-  --pic-mana: url('../assets/hud/fill-mana.svg');
 
   /* The large place: the frame, the health bar's length, and where both end (--rhead across,
      --rheadh down). The strip along the top and what is under it start there (css/battle.css). */
@@ -114,7 +113,6 @@
 /* The bars: a dark trough (.rbo), the filling in it, which slides out to the left as it empties,
    and behind the health a pale strip that follows a moment later: what was just lost. */
 .rhp,
-.rmp,
 .rcast,
 .rfed {
   position: relative;
@@ -122,9 +120,6 @@
   width: calc(100% - 4px);
   height: 5px;
   margin: 1px auto 0;
-}
-.rmp {
-  height: 4px;
 }
 .rcast,
 .rfed {
@@ -153,9 +148,6 @@
 .rhp .rbf {
   background-image: var(--pic-health);
 }
-.rmp .rbf {
-  background-image: var(--pic-mana);
-}
 .rcast .rbf {
   background: linear-gradient(#ffe9a0, #d99a2b);
 }
@@ -172,8 +164,7 @@
 }
 /* ---------- The large place ---------- */
 .rpm.main {
-  --hbar: calc(18px + 7px * var(--ts, 1)); /* the casings' heights */
-  --mbar: calc(8px + 12px * var(--ts, 1));
+  --hbar: calc(18px + 7px * var(--ts, 1)); /* the casing's height */
   left: 4px;
   top: 4px;
   width: calc(var(--rhead) - 10px);
@@ -234,7 +225,6 @@
 }
 .rpm.main .rnm,
 .rpm.main .rhp,
-.rpm.main .rmp,
 .rpm.main .rcast,
 .rpm.main .rfed {
   margin: 0 0 0 calc(var(--pframe) + 2px);
@@ -270,14 +260,10 @@
   width: var(--pbar);
   height: var(--hbar);
 }
-.rpm.main .rmp {
-  width: calc(var(--pbar) - 50px);
-  height: var(--mbar);
-}
 /* The casing round a bar is one picture, cut in nine: its ends keep their shape and only the
    middle stretches. The trough is its opening: a sixth of the height in from above and below, a
    third of the height from the ends. */
-.rpm.main :is(.rhp, .rmp)::after {
+.rpm.main .rhp::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -289,14 +275,11 @@
 .rpm.main .rhp {
   --case: var(--hbar);
 }
-.rpm.main .rmp {
-  --case: var(--mbar);
-}
-.rpm.main :is(.rhp, .rmp) .rbo {
+.rpm.main .rhp .rbo {
   inset: calc(var(--case) / 6) calc(var(--case) / 3);
   box-shadow: none;
 }
-.rpm.main :is(.rhp, .rmp) > b {
+.rpm.main .rhp > b {
   position: absolute;
   inset: 0;
   z-index: 1;
@@ -311,10 +294,7 @@
     0 0 3px #000,
     0 1px 1px #000;
 }
-.rpm.main .rmp > b {
-  font-size: calc(11px * var(--ts, 1));
-}
-/* Casting and hunger: two thin lines under the mana. */
+/* Casting and hunger: two thin lines under the health. */
 .rpm.main .rcast,
 .rpm.main .rfed {
   width: calc(var(--pbar) - 62px);
@@ -401,7 +381,7 @@
     box-shadow: 0 0 1px rgba(255, 70, 70, 0.3);
   }
 }
-/* On the large one they stand at the end of the mana bar, under the health. */
+/* On the large one they stand at the right, under the health. */
 .rpm.main :is(.phot, .pail) {
   top: calc(16px * var(--ts, 1) + var(--hbar) + 2px);
   right: 2px;

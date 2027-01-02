@@ -11,7 +11,7 @@ function start([party, flat]) {
   SET.taught = { 'raid.teach.lead': 1 };
   fight(1);
   R.lead = R.units[0];
-  Object.assign(R.lead, { mp: 1e4, scd: 0, wcd: 0 });
+  Object.assign(R.lead, { scd: 0, wcd: 0 });
   R.speed = 0;
 }
 // Puts the first monster where the middle of the Shield Wall button is on the ground, or far off.

@@ -62,7 +62,7 @@ const tools = `ownDice();
     R.lead = R.units[0];
     const at = kind === 'mist' ? { x: R.lead.x, y: R.lead.y } : { x: R.map.w / 2, y: R.map.h - 420 };
     R.units.forEach((u, i) => Object.assign(u,
-      { x: at.x + (i - 1) * 24, y: at.y, cd: 99, scd: 0, mp: 1e4, mmax: 1e4, hp: u.max * (i === dies ? 0.3 : 0.5), saved: 1 }));
+      { x: at.x + (i - 1) * 24, y: at.y, cd: 99, scd: 0, hp: u.max * (i === dies ? 0.3 : 0.5), saved: 1 }));
     R.gobs.forEach((g, i) => Object.assign(g, i < 3
       ? { k: 'goblin', x: at.x + (i - 1) * 20, y: at.y - 30, hp: 1e6, max: 1e6, atk: 0, def: 0, rng: 0, cd: 1e6, spd: 0 }
       : { x: 40, y: 40, dead: true, breach: true }));
@@ -143,7 +143,7 @@ const tools = `ownDice();
     const log = [going(), plain(R)];
     for (let i = 0; i < secs; i++) {
       step(1);
-      log.push(plain(R.units.concat(R.clones).map(u => [u.name, u.x, u.y, u.hp, u.mp, u.dead])));
+      log.push(plain(R.units.concat(R.clones).map(u => [u.name, u.x, u.y, u.hp, u.dead])));
     }
     log.push(plain(R));
     return log;

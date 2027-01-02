@@ -25,7 +25,7 @@ module.exports = {
         const r = await run(() => {
           const rounds = [];
           for (let n = 0; n < 6; n++) {
-            Object.assign(u, { scd: 0, hcd: {}, mp: 150, order: { k: 'attack', g: foes[0] } });
+            Object.assign(u, { scd: 0, hcd: {}, order: { k: 'attack', g: foes[0] } });
             const now = lost(() => cast('false_name'));
             u.order = null;
             // (Who bolts one to four strike.)
@@ -51,7 +51,7 @@ module.exports = {
     fight({ at: APART.slice(0, 2) }, async run => {
       const r = await run(() => {
         const begin = () =>
-          Object.assign(u, { scd: 0, hcd: {}, mp: 150, order: { k: 'attack', g: foes[0] } });
+          Object.assign(u, { scd: 0, hcd: {}, order: { k: 'attack', g: foes[0] } });
         begin();
         cast('false_name');
         foes[0].dead = true;
@@ -80,7 +80,7 @@ module.exports = {
         async run => {
           const r = await run(() => {
             const bolt = lv => {
-              Object.assign(u, { scd: 0, hcd: {}, mp: 150, order: { k: 'attack', g: foes[0] } });
+              Object.assign(u, { scd: 0, hcd: {}, order: { k: 'attack', g: foes[0] } });
               u.c.lv = lv;
               cast('false_name');
               const first = lost(() => go(1.05));
@@ -110,7 +110,7 @@ module.exports = {
     fight({ at: APART, mastery: 'storm_thief_stolen_thunder' }, async run => {
       const r = await run(() => {
         const four = far => {
-          Object.assign(u, { scd: 0, hcd: {}, mp: 150, order: { k: 'attack', g: foes[0] } });
+          Object.assign(u, { scd: 0, hcd: {}, order: { k: 'attack', g: foes[0] } });
           if (far) for (const g of foes.slice(1)) g.x += 900;
           cast('false_name');
           return lost(() => go(4.1)).reduce((a, x) => a + x, 0);
@@ -162,7 +162,7 @@ module.exports = {
           const r = await run(() => {
             const at = { x: foes[0].x, y: foes[0].y },
               beats = id => {
-                Object.assign(u, { scd: 0, hcd: {}, mp: 150 });
+                Object.assign(u, { scd: 0, hcd: {} });
                 return [lost(() => cast(id, at)), ...[1.05, 1, 1, 1].map(s => lost(() => go(s)))];
               };
             return { ball: beats('ball_lightning'), cross: beats('crosscurrent') };
@@ -187,7 +187,7 @@ module.exports = {
         },
         async run => {
           const r = await run(() => {
-            const next = () => Object.assign(u, { scd: 0, hcd: {}, mp: 150, order: null }),
+            const next = () => Object.assign(u, { scd: 0, hcd: {}, order: null }),
               at = { x: foes[0].x, y: foes[0].y };
             foes[1].boss = true;
             foes[0].cast = { from: R.t - 2, end: R.t + 9 };
@@ -234,7 +234,7 @@ module.exports = {
           u.hp = u.max / 2;
           for (let i = 0; i < 200; i++) {
             if (i === 100) u.c.path.slots = pathStart('storm_thief');
-            Object.assign(u, { scd: 0, mp: 150 });
+            Object.assign(u, { scd: 0 });
             foes.forEach((g, n) =>
               Object.assign(g, { tgt: u, x: u.x + at[n][0], y: u.y + at[n][1] }),
             );

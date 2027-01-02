@@ -3,6 +3,7 @@
 import { BASE, MULT, STAR } from './champions.js';
 import { BLD } from './buildings.js';
 import { BREW, POTION } from './gear.js';
+import { MANA_POTIONS } from './oldmana.js';
 
 const record = x => x !== null && typeof x === 'object' && !Array.isArray(x);
 const list = (xs, valid) => Array.isArray(xs) && xs.every(valid);
@@ -68,22 +69,23 @@ export function champion(c) {
 }
 
 // An order at the Apothecary (js/potions.js).
-const brewing = b =>
+const brewing = (b, v) =>
   record(b) &&
-  Object.hasOwn(POTION, b.k) &&
+  // (Version 16 takes mana potions out of an order: js/oldmana.js.)
+  (Object.hasOwn(POTION, b.k) || (v < 16 && Object.hasOwn(MANA_POTIONS, b.k))) &&
   level(b.n, BREW.most) &&
   b.h >= 0 &&
   b.h < Infinity &&
   record(b.paid) &&
   Object.values(b.paid).every(money);
-function plot(p) {
+function plot(p, v) {
   return (
     p === null ||
     (record(p) &&
       Object.hasOwn(BLD, p.k) &&
       level(p.l, 10) &&
       (p.w == null || list(p.w, name)) &&
-      (p.brew == null || brewing(p.brew)))
+      (p.brew == null || brewing(p.brew, v)))
   );
 }
 
@@ -126,7 +128,7 @@ export function validIsland(s) {
     !list(s.champs, champion) ||
     !list(s.bench ?? [], champion) ||
     !list(s.stash ?? [], item) ||
-    !list(s.plots ?? [], plot)
+    !list(s.plots ?? [], p => plot(p, s.v ?? 0))
   )
     return false;
   const { lodge, def, exp, trip, tripReport, slain, quarter } = s;

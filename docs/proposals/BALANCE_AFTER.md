@@ -67,7 +67,7 @@ who looks out and by a careless one (`scripts/balanceplayer.js`). 100 fights a r
 so 700 fights a line. Luck moves one row by up to 8 either way, a whole line by about 15.
 
 The switches are in the balance script only, not in the game:
-`npm run balance -- 100 off=wind` (also `amounts`, `costs`, `tricks`, `heals`),
+`npm run balance -- 100 off=wind` (also `amounts`, `tricks`, `heals`),
 `set='...'` for any number, `game=<dir>` for an older game.
 
 ## Wins in 100 fights, led well
