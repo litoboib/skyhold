@@ -110,6 +110,26 @@ export function slamMarks(x) {
   }
   x.globalAlpha = 1;
 }
+// Where an Archer's arrows are about to fall (js/rains.js): the circle, and a ring in it that closes on
+// the middle and thins as the time runs out.
+/** @param {Ctx} x */
+export function rainMarks(x) {
+  for (const s of R.strikes || []) {
+    if (s.rain == null || s.one || s.u.dead) continue;
+    const left = clamp((s.at - R.t) / (s.at - s.rain));
+    for (const [r, wide, col] of /** @type {[number, number, string][]} */ ([
+      [s.r, 5, 'rgba(14,20,8,.6)'],
+      [s.r, 2, s.col],
+      [s.r * left, 1.5 + 4 * left, s.col],
+    ])) {
+      x.strokeStyle = col;
+      x.lineWidth = wide;
+      x.beginPath();
+      x.arc(s.x, s.y, Math.max(1, r), 0, 7);
+      x.stroke();
+    }
+  }
+}
 // Each skill's mark on the floor (f.as says which; a plain ring for all others), f.t seconds before
 // it is gone.
 const LAST = { cleave: 0.3, volley: 0.4, rend: 0.4, spell: 0.45 };

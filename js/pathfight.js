@@ -30,6 +30,13 @@ import { alsoShot, strikeStep, wardBroke } from './pathspells.js';
 import { countHit, crackStep } from './crumble.js';
 import { chainStep, echo } from './chains.js';
 import { nameStep } from './stormname.js';
+import { goesOn, rainOn } from './rains.js';
+import { cord } from './tightline.js';
+import { heelStep, steadier, walked } from './setheels.js';
+import { bladed, parried, plainBlade, plainDone } from './blades.js';
+import { seamStep } from './seams.js';
+import { openStep } from './openings.js';
+import { backStep } from './backs.js';
 import { budGrows } from './buds.js';
 import { candled, mendStep } from './pathheals.js';
 
@@ -49,12 +56,21 @@ const strikeOf = (/** @type {any} */ u) => (walks(u) ? PATH_SKILLS[pathSlots(u.c
 // ---------- the basic attack ----------
 /** Seconds between champion u's plain blows. @param {any} u */
 export const paceOf = u => strikeOf(u)?.every ?? RAID.atkCd[u.beh];
-/** How many times their attack a plain blow or shot does. @param {any} u */
-export function blowPow(u) {
+// (A shot from afar may do more by where the monster is, or how the Archer stands.)
+function plainPow(/** @type {any} */ u, /** @type {any} */ g, /** @type {any} */ K) {
+  if (!g) return K.pow;
+  if (bladed(u)) return plainBlade(u, g, K);
+  if (K.rained && rainOn(u, g) < Infinity) return K.rained;
+  if (K.short && rdist(u, g) <= K.short.r) return K.short.pow;
+  const firm = K.pow + steadier(u, g);
+  return K.walked && walked(u, K.walked.secs) ? Math.max(K.walked.pow, firm) : firm;
+}
+/** How many times their attack a plain blow or shot does (at monster g). @param {any} u @param {any} [g] */
+export function blowPow(u, g) {
   const K = strikeOf(u);
   if (!K) return 1;
   return (
-    K.pow +
+    plainPow(u, g, K) +
     (u.reprise > 0 ? PATHS.vanguard.masteries.vanguard_reprisal.pow : 0) +
     (u.reckon ? PATHS.revenant.masteries.revenant_red_reckoning.pow : 0)
   );
@@ -82,6 +98,9 @@ export function blowLanded(u, g) {
     }
   }
   if (passive(u, 'bells')) ring(u);
+  if (K.beside) goesOn(u, g, K);
+  cord(u, g);
+  plainDone(u, g);
   budGrows(u);
   countHit(u, g);
   echo(u, g);
@@ -155,7 +174,7 @@ export function pathTakes(u, from) {
       best = Math.min(best, w.fort.ally);
   m *= best * candled(u);
   if (from?.cowed > 0 && from.cowedBy !== u) m *= from.cowedTo;
-  m *= braced(u, from);
+  m *= braced(u, from) * parried(u, from);
   // (Never below the cap, for all that paths give together.)
   return Math.max(PATH_CAP.takes, m);
 }
@@ -245,14 +264,19 @@ export function pathStep(dt) {
   for (const u of R.units) {
     if (u.dead) {
       u.fort = u.pact = u.firm = u.refuse = u.chains = u.lit = null;
+      u.stake = u.feather = u.seam = u.parry = u.hook = null;
       continue;
     }
     chainStep(u, dt);
     nameStep(u, dt);
     crackStep(u, dt);
+    heelStep(u, dt);
+    seamStep(u, dt);
+    openStep(u, dt);
+    backStep(u, dt);
     for (const k of ['barT', 'reprise']) runs(u, k, dt);
     if (!u.barT) u.bar = 0;
-    for (const k of ['fort', 'firm', 'pact', 'refuse'])
+    for (const k of ['fort', 'firm', 'pact', 'refuse', 'stake', 'parry'])
       if (u[k] && (u[k].left -= dt) <= 1e-6) u[k] = null;
     if (u.brace?.primed > 0) {
       runs(u.brace, 'primed', dt);

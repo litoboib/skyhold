@@ -1,18 +1,18 @@
-// A Mage (healer: a healer) on a path and the monsters round them, for the tests of their paths (pathspells.test.js,
-// hellbinder.test.js, veilweaver.test.js, stormthief.test.js, suncantor.test.js). Run inside the game:
-// stand({ at, path, lv, slots, mastery, healer }), at: where the
+// A Mage (or, cls, another class; healer: a healer) on a path and the monsters round them, for the tests of the
+// paths of those who are no Guardian. Run inside the game: stand({ at, path, lv, slots, mastery, cls, weapon, def, healer }), at: where the
 // monsters stand, seen from the Mage. It puts there u (the Mage), foes, go(seconds), lost(f) (what each monster
 // loses while f runs, in the Mage's own attack), cast(name of a skill, spot) and near(number).
 const { withGame } = require('./lib');
 /* global u, foes, near, pal */
-const stand = ({ at, path, lv = 40, slots, mastery, healer }) => {
+const stand = ({ at, path, lv = 40, slots, mastery, cls = 'Mage', weapon, def = 50, healer }) => {
   const who = (name, role, cls) => {
     const c = { name, role, cls, star: 1, tier: 1, v: 1, lv };
     addCls(c);
     ensureInv(c);
     return c;
   };
-  S.champs = [healer ? who('Aria', 'healer') : who('Aria', 'damage', 'Mage'), who('Bram', 'tank')];
+  S.champs = [healer ? who('Aria', 'healer') : who('Aria', 'damage', cls), who('Bram', 'tank')];
+  if (weapon) S.champs[0].eq.main = { k: weapon, b: weapon, p: 1, n: weapon };
   S.champs[0].path = { id: path, slots: slots || pathStart(path), ...(mastery && { mastery }) };
   S.bench = [];
   S.started = true;
@@ -34,7 +34,7 @@ const stand = ({ at, path, lv = 40, slots, mastery, healer }) => {
       y: me.y + at[i][1],
       hp: 1e6,
       max: 1e6,
-      def: 50,
+      def,
       atk: 0,
     });
     Object.assign(g, {
@@ -49,6 +49,7 @@ const stand = ({ at, path, lv = 40, slots, mastery, healer }) => {
     Object.assign(g, { family: undefined, spawnAt: 0 });
   });
   for (const w of R.units) Object.assign(w, { scd: 0, cd: 1e9, manual: true });
+  if (weapon === null) me.rw = null; // (bare hands: one plain shot)
   RAID.crit.chance = -1;
   RAID.acc = 1000; // (no shot misses)
   RAID.combo.within = -1;

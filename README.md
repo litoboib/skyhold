@@ -632,7 +632,12 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
     `docs/proposals/SKILLS_FIT.md`. The code serves any class (`PATH_CLASSES`). A **Mage** has three
     too: Hellbinder chains a pack together, so that a shot at one echoes on the others; under
     a Veilweaver every third hit on a monster bursts; and a Storm Thief's lightning seeks its prey. Until the ultimate they keep the strongest
-    spell of their element. A **healer** has three. Sun Cantor: a quick heal that leaves a short barrier on
+    spell of their element. An **Archer** has three: the Rainwright (arrows fall twice on a place, the second time harder on whoever stayed), the
+    Gatekite (catches, pins and drives off whatever reaches a friend) and the Stillstring (stands firm, and brings down the greatest monster from afar). An **Assassin** has three: the Stitchknife (sews a wound into
+    one monster and chooses when to pull it shut), the Hushsteel (strikes in the moment after a monster has
+    struck, and breaks casts) and the Gloamstep (hides, comes round behind and strikes from there)
+    (`docs/proposals/ARCHER_ASSASSIN_FIT.md`).
+    A **healer** has three. Sun Cantor: a quick heal that leaves a short barrier on
     the friend, a circle of candles, a march (`js/pathheals.js`). Briarsage: buds that sleep on friends and
     open at the next wound (`js/buds.js`). Red Doctor: part of the harm they do heals the most hurt friend
     (`js/reddoctor.js`). Choir of Dawn stays until the ultimate. How they
@@ -1361,10 +1366,21 @@ js/                 Game code, loaded in this order. Data and rules files never 
   classtables.js    Data: the numbers of those skills
   pathtables.js     Data: who has paths, their skills, passives and masteries
   pathtables3.js    Data: the healer's rows of those tables
+  pathtables2.js    Data: the same for whoever shoots (so far the Archer's three)
   guardpath.js      Rules: choosing a path, which skill may stand where, the mastery
   pathfight.js      Rules: the passives in a fight, barriers, wounds put off, who takes what of a blow
   pathspells.js     Rules: what paths that cast from afar share: later strikes, fans, a ward's burst
   crumble.js        Rules: the Veilweaver's every third hit on a monster, which bursts
+  rains.js          Rules: a Rainwright's second fall of arrows, and when one who acts by themselves shoots what
+  tightline.js      Rules: a Gatekite's cord, pushing a monster off whom it hunts, arrows round a friend
+  setheels.js       Rules: a Stillstring's settled shots, red feather and range stake
+  shotwho.js        Rules: whom an Archer's single shot is for
+  pathtables4.js    Data: the same for the Assassin's three paths
+  seams.js          Rules: a Stitchknife's Seam: six stitches on one monster and its last pull
+  openings.js       Rules: when a monster is open to a Hushsteel, and the blow that uses it
+  backs.js          Rules: a monster's back, a Gloamstep's hiding, walk round behind and step there
+  blades.js         Rules: what the Assassin's three paths share: a blow's strength, and the moment for each skill
+  pathart4.js       The pictures of their skills
   chains.js         Rules: the Hellbinder's pact: who is in chains, and what echoes in them
   stormname.js      Rules: the Storm Thief's False Name: the bolts that seek, and their sparks
   buds.js           Rules: the Briarsage's buds: who gets one, when it opens, what it heals

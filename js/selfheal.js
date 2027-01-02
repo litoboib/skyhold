@@ -26,6 +26,9 @@ const show = (u, got) => {
     R.txt.push({ x: u.x, y: u.y - 18, s: '+' + Math.round(got), col: '#7dffa8', t: 0.9 });
 };
 
+/** Champion u's own skill gives them this share of their health back, once. @param {any} u @param {number} share */
+export const mendSelf = (u, share) => show(u, regain(u, u.max * share));
+
 /** Once in every step of a battle, for each champion standing. */
 export function selfHealStep(u, dt) {
   u.rcd = Math.max(0, (u.rcd || 0) - dt);

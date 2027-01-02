@@ -79,11 +79,11 @@ function pays(/** @type {any} */ u, /** @type {any} */ g, /** @type {number} */ 
 
 // ---------- by themselves ----------
 /** Whether the skill of row K is worth using now by one who acts by themselves, as far as friends go:
- * some wait for a friend `below` a share of health, and a cleansing one for somebody who ails.
+ * some wait for a friend `under` a share of health, and a cleansing one for somebody who ails.
  * @param {any} u @param {any} K */
 export const calledFor = (u, K) => {
   const o = patient(u);
-  return !(K.below && !(o && share(o) < K.below)) && !(K.cures && !(o && ailing(o)));
+  return !(K.under && !(o && share(o) < K.under)) && !(K.cures && !(o && ailing(o)));
 };
 
 // ---------- what goes on meanwhile ----------

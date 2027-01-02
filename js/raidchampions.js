@@ -21,12 +21,17 @@ import { roundShield, shielded } from './goblintricks.js';
 import { gatherUnit } from './gather.js';
 import { ownAim } from './freeshot.js';
 import { tankFoe } from './aggro.js';
+import { ratherShoot } from './rains.js';
+import { rooted } from './setheels.js';
+import { ratherStab } from './blades.js';
+import { stalk } from './backs.js';
 import { closeIn, standBack } from './fightstand.js';
 import { exhausted } from './camping.js';
 import { raidAilMul, raidHurtUnit, raidStrike } from './raidhits.js';
 import { raidMoveTo, raidNearestGob, raidPriorityTarget, unblocked } from './raidmove.js';
 import { wider } from './raidfight.js';
-import { paceOf } from './pathfight.js';
+import { paceOf, walks } from './pathfight.js';
+import { pathOf } from './guardpath.js';
 
 /** What everyone's turn in one step goes by (made in raidStep).
  * @typedef {{ dt: number, alive: any[], aggro: any[], kills: number, fighting: boolean, tank: any,
@@ -143,11 +148,13 @@ function meleeTurn(/** @type {Step} */ f, u, near, nd, side) {
     u.state = 'retreat';
     return;
   }
-  const foe = R.plan
+  let foe = R.plan
     ? raidPriorityTarget(u, f.aggro, tank, R.plan.priority, nd + 45, kept(u)) || near
     : (tank && f.aggro.filter(g => g.tgt === tank).sort((a, b) => rdist(a, u) - rdist(b, u))[0]) ||
       near;
+  if (!R.plan || R.plan.priority === 'assist') foe = ratherStab(u, foe);
   u.state = 'fight';
+  if (stalk(u, foe, dt)) return;
   if (closeIn(u, foe, 24 + wider(foe), alive, dt) && u.cd <= 0) {
     raidStrike(u, foe);
     u.cd = paceOf(u);
@@ -157,14 +164,15 @@ function meleeTurn(/** @type {Step} */ f, u, near, nd, side) {
 function backTurn(/** @type {Step} */ f, u, near, nd, side) {
   const { dt, alive, tank, lead, away } = f;
   if (raidCastTick(u, nd, dt)) return;
-  const want = u.beh === 'healer' ? RAID.healerBack : RAID.rangedBack;
+  const want =
+    u.beh === 'healer' ? RAID.healerBack : ((walks(u) && pathOf(u.c).back) ?? RAID.rangedBack);
   // (Without a tank the first of the party is the one the others gather round, and "so far
   // behind the leader" is behind themselves: they would back away without end.)
   const spot = {
       x: lead.x + away.x * want - away.y * side,
       y: lead.y + away.y * want + away.x * side,
     },
-    placed = RAID.firstStands && u === lead && nd >= want;
+    placed = (RAID.firstStands && u === lead && nd >= want) || rooted(u, f.aggro);
   u.state = standBack(u, spot, near, nd, f.aggro, away, placed, dt);
   if (u.state === 'kite') u.kites = (u.kites || 0) + dt;
   if (u.beh === 'healer') {
@@ -175,10 +183,12 @@ function backTurn(/** @type {Step} */ f, u, near, nd, side) {
       u.cd = paceOf(u);
     }
   } else if (u.cd <= 0) {
-    const foe = R.plan
+    let foe = R.plan
       ? raidPriorityTarget(u, f.aggro, tank, R.plan.priority, RAID.shootRange, kept(u))
       : (tank && f.aggro.filter(g => g.tgt === tank && rdist(g, u) < RAID.shootRange)[0]) ||
         raidNearestGob(u, unblocked(u, f.aggro), RAID.shootRange);
+    // (Nobody is turned away from whom the player's plan names: the weakest, or the healer's hunter.)
+    if (foe && (!R.plan || R.plan.priority === 'assist')) foe = ratherShoot(u, foe, tank);
     if (foe) {
       u.fights = foe;
       raidStrike(u, foe);

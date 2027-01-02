@@ -1145,6 +1145,7 @@ export const TEXT = {
   'raid.ab.bash': 'Shield Bash',
   'raid.ab.bashNote':
     'Strikes one monster with the shield, breaks its cast, dazes it for a moment and angers it. Bosses are not dazed. Needs a shield in the off hand.',
+  'raid.ab.unsewn': 'No monster bears their Seam.',
   'raid.ab.walled': 'A stronger barrier still holds.',
   'raid.ab.bare': '{skill} needs a shield in the off hand',
   'raid.ab.bashBare': 'Shield Bash needs a shield in the off hand',
@@ -1504,6 +1505,10 @@ export const TEXT = {
   'raid.debtLeft': 'Borrowed wounds still to land: {n}',
   'raid.bells': 'Bells: {n} of 3',
   'raid.chained': 'Monsters in chains: {n}',
+  'raid.settled': 'Standing firm: this shot does more',
+  'raid.stitches': 'Stitches done: {n} of 6',
+  'raid.openNow': 'The monster is open: this blow does more',
+  'raid.fromBehind': 'From behind: this blow does more',
   'raid.shieldLeft': 'Vigor shield: soaks {n} more damage',
   'raid.map': 'Battle map',
   'raid.speed': 'Battle speed',
