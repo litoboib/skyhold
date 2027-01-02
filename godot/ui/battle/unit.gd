@@ -1,6 +1,6 @@
-# One of the party in a battle (js/raidparty.js): large at the top left with their bars beside them, or
-# small at the left edge with two thin ones under their face.
-# u: { c: who they are (name, role, look...), hp, max, mp, mmax, dead, sel, lead, lv, cast (how far a
+# One of the party in a battle (js/raidparty.js): large at the top left with their health beside them, or
+# small at the left edge with a thin bar of it under their face. (There is no mana in the game.)
+# u: { c: who they are (name, role, look...), hp, max, dead, sel, lead, lv, cast (how far a
 #   spell is, 0 to 1), fed (0 to 1, in the Mist), good: [ { pic } ], bad: [ { pic } ], ending, says }
 extends Control
 
@@ -15,7 +15,6 @@ var u := {}
 var main := false
 var face: Control
 var hp: Label
-var mp: Label
 var lost := 1.0  # the pale strip behind the health: what was just lost
 var wait := 0.0
 var frame := 80.0
@@ -49,11 +48,8 @@ func build(to: Dictionary, large: bool, wide: float, long: float) -> void:
 	line.position = Vector2(wide + 6, -2)
 	line.reset_size()
 	hp = number(12)
-	mp = number(11)
 	hp.position = Vector2(wide + 2, name_high())
 	hp.size = Vector2(long, case_hp())
-	mp.position = Vector2(wide + 2, name_high() + case_hp())
-	mp.size = Vector2(long - 50, case_mp())
 	var stars := K.words("★".repeat(u.c.get("star", 1)), {size = 11, col = Iron.NUM, wrap = false, mid = true, shade = true})
 	stars.set_meta("over", true)
 	add_child(stars)
@@ -75,10 +71,6 @@ func case_hp() -> float:
 	return 18 + 7 * Iron.ts
 
 
-func case_mp() -> float:
-	return 8 + 12 * Iron.ts
-
-
 func put(to: Dictionary) -> void:
 	if to.hp < u.hp:
 		wait = 0.35
@@ -89,9 +81,6 @@ func put(to: Dictionary) -> void:
 	tooltip_text = u.get("says", u.c.name)
 	if main:
 		hp.text = Words.t("raid.bar", {n = maxi(0, ceili(u.hp)), max = roundi(u.max)})
-		mp.visible = u.has("mmax")  # (there is no mana in the game any more: shown only for a state that still has it)
-		if mp.visible:
-			mp.text = Words.t("raid.bar", {n = floori(u.mp), max = roundi(u.mmax)})
 	badge("good", Color("0d2a17"), Color("c8ffd9"))
 	badge("bad", Color("2a0d0d"), Color("ff8a8a"))
 	queue_redraw()
@@ -164,14 +153,11 @@ func _draw() -> void:
 	if u.is_empty():
 		return
 	var health: float = clampf(u.hp / maxf(u.max, 1), 0, 1)
-	var has: bool = u.has("mmax")
-	var mana: float = clampf(u.mp / maxf(u.mmax, 1), 0, 1) if has else 0.0
 	if main:
 		var x := frame + 2
 		cased(Rect2(x, name_high(), bar, case_hp()), "hud:fill-health", health, lost)
-		if has:
-			cased(Rect2(x, name_high() + case_hp(), bar - 50, case_mp()), "hud:fill-mana", mana, 0)
-		var y := name_high() + case_hp() + (case_mp() if has else 0.0) + 2
+		# (Under the health, left of what helps and hurts them: how far a spell is, and how fed they are.)
+		var y := name_high() + case_hp() + 3
 		if u.get("cast", 0):
 			thin(Rect2(x + 6, y, bar - 62, 4), Color("e8c05a"), u.cast)
 			y += 6
@@ -180,12 +166,10 @@ func _draw() -> void:
 		return
 	var y := face.size.y + 1.5
 	thin(Rect2(2, y, size.x - 4, 5), Color("c9281c"), health, lost)
-	if has:
-		thin(Rect2(2, y + 6.5, size.x - 4, 4), Color("3f7ae0"), mana)
 	if u.get("cast", 0):
-		thin(Rect2(2, y + 11.5, size.x - 4, 3), Color("e8c05a"), u.cast)
+		thin(Rect2(2, y + 6.5, size.x - 4, 3), Color("e8c05a"), u.cast)
 	elif u.has("fed"):
-		thin(Rect2(2, y + 11.5, size.x - 4, 3), Color("c08c48"), u.fed)
+		thin(Rect2(2, y + 6.5, size.x - 4, 3), Color("c08c48"), u.fed)
 
 
 func thin(r: Rect2, col: Color, share: float, was := 0.0) -> void:
