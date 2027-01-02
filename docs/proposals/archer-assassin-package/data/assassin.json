@@ -1,0 +1,560 @@
+[
+  {
+    "path_id": "stitchknife",
+    "name": "Stitchknife",
+    "theme": "Open a wound and judge whether its victim will live long enough for the last tick.",
+    "question": "Do I cut the thread now or leave it in for the last pull?",
+    "identity": "Sailmakers at the quay finish their seams with a knot that tightens under strain. The Stitchknife puts that same knot in a monster’s hide. Pull early for a quick kill or let a big foe fight against it.",
+    "gear": "Light armour. Sword and dagger, paired daggers or any legal Assassin blades.",
+    "weakness": "A dead target takes the remaining ticks and the final pull with it.",
+    "passive": {
+      "id": "stitchknife_last_pull",
+      "name": "Last Pull"
+    },
+    "passive_ranks": [
+      {
+        "level": 15,
+        "rank": 1,
+        "effect": "When your Seam deals its sixth tick, add 55% AP to that tick. Closing or replacing it early pays nothing extra."
+      },
+      {
+        "level": 20,
+        "rank": 2,
+        "effect": "Replace 55% AP with 85% AP."
+      }
+    ],
+    "rules": "One Seam per Assassin. A new one replaces the old one. Each is six separate 25% AP hits at +1 through +6 s. The first primary to land on your still-open Seam is a guaranteed critical and uses that privilege once. It does not close the wound. Skills, other Assassins and ticks cannot take that critical. Only Cut Thread closes early. Count ticks already dealt on the signature button. Resolve the sixth tick and close the Seam immediately before processing orders at 6 s. Ticks and Cut Thread cannot pay the same stitch twice.",
+    "actions": [
+      {
+        "id": "stitchknife_seam_pick",
+        "name": "Seam Pick",
+        "slot": "primary",
+        "default_button": 1,
+        "level": 15,
+        "wait_s": 0.9,
+        "effect": "95% AP to one foe, or 101% AP if it bears your Seam.",
+        "auto": "Prefer your sewn foe.",
+        "icon": "A curved sail needle"
+      },
+      {
+        "id": "stitchknife_hook_knife",
+        "name": "Hook Knife",
+        "slot": "primary",
+        "default_button": null,
+        "level": 18,
+        "wait_s": 1.1,
+        "effect": "112% AP to one foe. Ignore 25% armour for this hit if it bears your Seam.",
+        "auto": "Prefer your sewn foe, otherwise the most armoured foe.",
+        "icon": "A hooked blade"
+      },
+      {
+        "id": "stitchknife_running_stitch",
+        "name": "Running Stitch",
+        "slot": "signature",
+        "default_button": 2,
+        "level": 15,
+        "wait_s": 9,
+        "effect": "80% AP to one foe. Apply Seam for 6 s with a new guaranteed critical opportunity.",
+        "auto": "Sew the highest-HP foe only when no Seam is open.",
+        "icon": "A loop of red thread"
+      },
+      {
+        "id": "stitchknife_cut_thread",
+        "name": "Cut Thread",
+        "slot": "flex",
+        "default_button": 3,
+        "level": 15,
+        "wait_s": 8,
+        "effect": "Requires your Seam. Close it and hit once for 90% AP plus 25% AP for each unpaid tick. Lose Last Pull and any unused guaranteed critical.",
+        "auto": "After spending the guaranteed critical, close the Seam if the hit would kill or the target is below 15% HP.",
+        "icon": "Open shears"
+      },
+      {
+        "id": "stitchknife_baste",
+        "name": "Baste",
+        "slot": "flex",
+        "default_button": 4,
+        "level": 15,
+        "wait_s": 10,
+        "effect": "130% AP to one foe, replaced by 180% AP after at least three ticks of your current Seam on it. Leaves it open.",
+        "auto": "Use on your sewn target after tick three. With no Seam, use on a foe below 30% HP.",
+        "icon": "Three long stitches"
+      },
+      {
+        "id": "stitchknife_needle_check",
+        "name": "Needle Check",
+        "slot": "flex",
+        "default_button": 5,
+        "level": 15,
+        "wait_s": 8,
+        "effect": "110% AP to one foe. Break its cast.",
+        "auto": "Strike the first eligible caster in reach.",
+        "icon": "A bent needle"
+      },
+      {
+        "id": "stitchknife_waxed_cord",
+        "name": "Waxed Cord",
+        "slot": "flex",
+        "default_button": null,
+        "level": 22,
+        "wait_s": 16,
+        "effect": "95% AP to one foe. If it bears your Seam and this hit removes HP while you are below 50% HP, restore 3% of your own maximum HP once.",
+        "auto": "Use on your sewn foe below 50% personal HP.",
+        "icon": "A spool of waxed cord"
+      },
+      {
+        "id": "stitchknife_hem_cut",
+        "name": "Hem Cut",
+        "slot": "flex",
+        "default_button": null,
+        "level": 26,
+        "wait_s": 12,
+        "effect": "105% AP to each foe in a 120° cone of length 2 m. Any foe bearing your Seam takes 155% AP instead.",
+        "auto": "Cover two or more foes, preferring the sewn foe on ties.",
+        "icon": "A torn hem"
+      },
+      {
+        "id": "stitchknife_the_last_knot",
+        "name": "The Last Knot",
+        "slot": "ultimate",
+        "default_button": 6,
+        "level": 30,
+        "wait_s": 80,
+        "effect": "230% AP to one foe plus 30% AP for each tick already dealt by your current Seam on it, up to five. Neither spends nor refreshes Seam.",
+        "auto": "Use after the fifth tick, or from tick two if the sewn foe is below 20% HP.",
+        "icon": "A tight red knot"
+      }
+    ],
+    "masteries": [
+      {
+        "id": "stitchknife_double_back",
+        "name": "Double Back",
+        "level": 40,
+        "needs": "stitchknife_baste",
+        "effect": "Baste reaches 180% AP after two ticks. On a sewn foe with at least four ticks dealt it instead reaches 215% AP. Auto may begin at tick two."
+      },
+      {
+        "id": "stitchknife_short_ends",
+        "name": "Short Ends",
+        "level": 40,
+        "needs": "stitchknife_cut_thread",
+        "effect": "Cut Thread’s base becomes 125% AP after four or five ticks. The value of each unpaid tick stays 25% AP."
+      }
+    ],
+    "sample_builds": [
+      {
+        "name": "Deep seam",
+        "buttons": [
+          "stitchknife_seam_pick",
+          "stitchknife_running_stitch",
+          "stitchknife_baste",
+          "stitchknife_needle_check",
+          "stitchknife_hem_cut",
+          "stitchknife_the_last_knot"
+        ],
+        "mastery_at_40": "stitchknife_double_back"
+      },
+      {
+        "name": "Quick unpick",
+        "buttons": [
+          "stitchknife_hook_knife",
+          "stitchknife_running_stitch",
+          "stitchknife_cut_thread",
+          "stitchknife_waxed_cord",
+          "stitchknife_needle_check",
+          "stitchknife_the_last_knot"
+        ],
+        "mastery_at_40": "stitchknife_short_ends"
+      }
+    ],
+    "verification_cases": [
+      "At rank II a full Running Stitch alone deals 80 + 6 × 25 + 85 = 315. Rank I deals 285.",
+      "After tick two, Cut Thread hits for 90 + 4 × 25 = 190. With the opener and two ticks that totals 320. There is no tick three.",
+      "The first Seam Pick on the wound deals 101 × 2.2 = 222.2. A second with a failed natural critical roll deals 101. An ally cannot consume the first hit.",
+      "At 499 of 1,000 HP Waxed Cord restores 30 after damaging the sewn target. At 500 it restores 0. At five ticks The Last Knot deals 380 and the final tick still deals 110 at rank II."
+    ],
+    "auto_priority": [
+      "stitchknife_needle_check",
+      "stitchknife_waxed_cord",
+      "stitchknife_running_stitch",
+      "stitchknife_the_last_knot",
+      "stitchknife_baste",
+      "stitchknife_cut_thread",
+      "stitchknife_hem_cut"
+    ],
+    "auto_notes": "Needle Check interrupts first. Waxed Cord takes the emergency slot. Compute Cut Thread’s prediction with current armour and deterministic modifiers only. If the guaranteed critical is unused, hold Cut Thread. Auto uses The Last Knot before closing an eligible wound.",
+    "play_example": "Use Running Stitch, take the guaranteed critical, and check remaining HP. At two ticks, close now to finish a 185 HP foe on zero armour. At high HP, wait for Last Pull."
+  },
+  {
+    "path_id": "gloamstep",
+    "name": "Gloamstep",
+    "theme": "Steal a rear angle while the enemy watches someone else.",
+    "question": "Should I strike unseen now or spend the last second getting behind?",
+    "identity": "The lamplighters in the river district leave a pool of darkness between every two lamps. A Gloamstep crosses it on foot. The knife comes out when a goblin turns to follow a louder pair of boots.",
+    "gear": "Light armour and paired blades. A single dagger or sword also works.",
+    "weakness": "When cornered alone, the Assassin has very few opportunities to reach a monster’s back.",
+    "passive": {
+      "id": "gloamstep_blind_shoulder",
+      "name": "Blind Shoulder"
+    },
+    "passive_ranks": [
+      {
+        "level": 15,
+        "rank": 1,
+        "effect": "A primary from the rear adds 18% AP to its coefficient. Once every 2 s per Assassin."
+      },
+      {
+        "level": 20,
+        "rank": 2,
+        "effect": "Replace 18% AP with 28% AP. Keep the 2 s wait."
+      }
+    ],
+    "rules": "Rear means within 60° either side of the direction opposite the foe’s current facing, sampled before the hit. At coincident centres or without facing, count front. Veil uses existing Vanish concealment and loss of target only. Walking is allowed. It grants no immunity or doubled blow. Enemies keep their threat records. Damage already aimed can still land. The first damaging action breaks Veil on use. A primary gains the opener bonus only if it breaks Veil. The rear icon lights when both angle and passive are ready. For Quay Crossing, use the existing legal rear landing and line checks. Do not teleport if blocked or movement-locked. Use no fallback target. Concealment follows owner question 4.",
+    "actions": [
+      {
+        "id": "gloamstep_underarm_cut",
+        "name": "Underarm Cut",
+        "slot": "primary",
+        "default_button": 1,
+        "level": 15,
+        "wait_s": 0.9,
+        "effect": "95% AP to one foe.",
+        "auto": "Prefer a reachable rear angle, then the current foe.",
+        "icon": "An upturned knife"
+      },
+      {
+        "id": "gloamstep_back_seam",
+        "name": "Back Seam",
+        "slot": "primary",
+        "default_button": null,
+        "level": 18,
+        "wait_s": 1.1,
+        "effect": "110% AP to one foe. From the rear ignore 40% of armour for this hit only.",
+        "auto": "Prefer a rear angle on the most armoured foe.",
+        "icon": "A split backplate"
+      },
+      {
+        "id": "gloamstep_lantern_out",
+        "name": "Lantern Out",
+        "slot": "signature",
+        "default_button": 2,
+        "level": 15,
+        "wait_s": 14,
+        "effect": "Veil self for 3 s. A primary breaking Veil adds 45% AP, or 70% AP from the rear, before the critical multiplier.",
+        "auto": "Hide while targeted below 45% HP or already in primary reach behind a foe. Seek the rear for at most 1.5 s.",
+        "icon": "A snuffed lantern"
+      },
+      {
+        "id": "gloamstep_quay_crossing",
+        "name": "Quay Crossing",
+        "slot": "flex",
+        "default_button": 3,
+        "level": 15,
+        "wait_s": 10,
+        "effect": "Use the existing Shadow Step landing behind a foe targeting another champion within 6 m of you. Hit for 120% AP and break its cast. No valid landing means no cast.",
+        "auto": "Break an eligible cast on a pursuer of an ally. Otherwise cross if lacking a rear angle and Lantern Out is ready.",
+        "icon": "A bootprint behind a heel"
+      },
+      {
+        "id": "gloamstep_lantern_hook",
+        "name": "Lantern Hook",
+        "slot": "flex",
+        "default_button": 4,
+        "level": 15,
+        "wait_s": 8,
+        "effect": "125% AP to one foe. From the rear deal 165% AP instead.",
+        "auto": "Strike from behind, or strike a foe below 25% HP.",
+        "icon": "A hook catching a wick"
+      },
+      {
+        "id": "gloamstep_dark_sleeve",
+        "name": "Dark Sleeve",
+        "slot": "flex",
+        "default_button": 5,
+        "level": 15,
+        "wait_s": 16,
+        "effect": "For 3 s take 25% less incoming direct hit damage yourself. Keeps Veil. No effect on damage over time.",
+        "auto": "Use when targeted below 55% HP.",
+        "icon": "A folded black cuff"
+      },
+      {
+        "id": "gloamstep_quick_wick",
+        "name": "Quick Wick",
+        "slot": "flex",
+        "default_button": null,
+        "level": 22,
+        "wait_s": 9,
+        "effect": "105% AP to one foe. Break its cast. If this breaks Veil, deal 160% AP instead.",
+        "auto": "Interrupt an eligible caster in reach, even during Veil.",
+        "icon": "A wick clipped in two"
+      },
+      {
+        "id": "gloamstep_lamp_sweep",
+        "name": "Lamp Sweep",
+        "slot": "flex",
+        "default_button": null,
+        "level": 26,
+        "wait_s": 12,
+        "effect": "110% AP to each foe in a 140° cone of length 2 m. Deal 145% AP instead to each foe struck from its rear.",
+        "auto": "Cover two or more foes. Prefer more rear hits on ties.",
+        "icon": "A crescent of lamplight"
+      },
+      {
+        "id": "gloamstep_behind_the_flame",
+        "name": "Behind the Flame",
+        "slot": "ultimate",
+        "default_button": 6,
+        "level": 30,
+        "wait_s": 80,
+        "effect": "260% AP to one foe, or 390% AP from the rear. If this breaks Veil add 40% AP to either result. No primary opener bonus.",
+        "auto": "Use from behind on a boss or captain, otherwise from behind against a foe above half HP in a pack of three or more.",
+        "icon": "A knife silhouetted in flame"
+      }
+    ],
+    "masteries": [
+      {
+        "id": "gloamstep_dark_crossing",
+        "name": "Dark Crossing",
+        "level": 40,
+        "needs": "gloamstep_quay_crossing",
+        "effect": "Quay Crossing keeps an existing Veil through its hit, without refreshing it. It grants no opener bonus itself. Auto may use it while veiled to obtain the rear."
+      },
+      {
+        "id": "gloamstep_crooked_hook",
+        "name": "Crooked Hook",
+        "level": 40,
+        "needs": "gloamstep_lantern_hook",
+        "effect": "A rear Lantern Hook also makes your next primary on that foe within 2 s count as rear even if it turns. The passive wait still applies. Consume once on a landed primary."
+      }
+    ],
+    "sample_builds": [
+      {
+        "name": "Lamplighter",
+        "buttons": [
+          "gloamstep_underarm_cut",
+          "gloamstep_lantern_out",
+          "gloamstep_quay_crossing",
+          "gloamstep_lantern_hook",
+          "gloamstep_dark_sleeve",
+          "gloamstep_behind_the_flame"
+        ],
+        "mastery_at_40": "gloamstep_dark_crossing"
+      },
+      {
+        "name": "Back alley",
+        "buttons": [
+          "gloamstep_back_seam",
+          "gloamstep_lantern_out",
+          "gloamstep_lantern_hook",
+          "gloamstep_quick_wick",
+          "gloamstep_lamp_sweep",
+          "gloamstep_behind_the_flame"
+        ],
+        "mastery_at_40": "gloamstep_crooked_hook"
+      }
+    ],
+    "verification_cases": [
+      "A rank II rear Underarm Cut out of Veil deals 95 + 28 + 70 = 193. A natural critical makes that 424.6. A frontal non-critical from Veil deals 140.",
+      "After a rear hit at 0 s, another at 1.8 s deals 95. At 2.7 s it deals 123. A hit at exactly 60° from directly behind qualifies, one at 60.1° does not.",
+      "Behind the Flame from the rear during Veil deals 430, with no additional 70 or 28. At exactly 3 s after Lantern Out it deals 390 from the rear.",
+      "An invalid landing spends 0 s of cooldown. With Dark Crossing a legal 120 hit at 2 s of Veil leaves 1 s for the opener."
+    ],
+    "auto_priority": [
+      "gloamstep_quick_wick",
+      "gloamstep_quay_crossing",
+      "gloamstep_dark_sleeve",
+      "gloamstep_lantern_out",
+      "gloamstep_behind_the_flame",
+      "gloamstep_lantern_hook",
+      "gloamstep_lamp_sweep"
+    ],
+    "auto_notes": "Quick Wick then Quay Crossing handle casts. Dark Sleeve then Lantern Out answer danger. While veiled, interrupt first and allow Dark Sleeve, then use Behind the Flame from the rear if eligible. Otherwise reserve the opener for a primary. Walk towards a legal spot at primary reach directly behind the foe for at most 1.5 s without crossing walls or overriding steering. Stop waiting once a rear strike is possible. Dark Crossing may use a legal crossing during this search.",
+    "play_example": "Cross behind a goblin pursuing the healer. Snuff the lantern there, then take a primary before the goblin turns. At low health, use concealment to wait out a dangerous swing instead."
+  },
+  {
+    "path_id": "hushsteel",
+    "name": "Hushsteel",
+    "theme": "Interrupt a caster or punish the brief recovery after an ordinary attack.",
+    "question": "Do I spend my interrupt on this opening or hold it for the shaman?",
+    "identity": "The old lock tenders of Stonebridge hear the click before a gate swings open. A Hushsteel listens for a breath before a chant or the clack of a weapon after a blow. For an instant the attacker is defenceless.",
+    "gear": "Light armour with a sword and dagger, two daggers or a single legal Assassin blade.",
+    "weakness": "At long range the Assassin can interrupt once but cannot follow up without closing the distance.",
+    "passive": {
+      "id": "hushsteel_missed_beat",
+      "name": "Missed Beat"
+    },
+    "passive_ranks": [
+      {
+        "level": 15,
+        "rank": 1,
+        "effect": "Your first primary during an Opening adds 20% AP before criticals and consumes your Opening on that foe."
+      },
+      {
+        "level": 20,
+        "rank": 2,
+        "effect": "Replace 20% AP with 30% AP. The window is unchanged."
+      }
+    ],
+    "rules": "A foe opens for 1.5 s immediately after releasing an ordinary attack against a champion, hit or miss, or for 3 s when this Assassin actually interrupts its cast. Track per Assassin and foe. Keep the later expiry and one use. Skills can test an Opening without spending it unless specified. Casting, a heavy wind-up, a periodic tick and an already interrupted cast do not count as ordinary releases. Only a live breakable cast can award interruption benefits. Show a cracked latch on the selected foe. A primed Opening carries Silent Hinge’s guaranteed critical. Merging windows keeps any unused guarantee. Resolve all qualifying breaks in stable battle order before damage. A currently casting foe with no breakable cast gives no bonus. A casting foe’s heavy wind-up alone does not qualify.",
+    "actions": [
+      {
+        "id": "hushsteel_latch_tap",
+        "name": "Latch Tap",
+        "slot": "primary",
+        "default_button": 1,
+        "level": 15,
+        "wait_s": 0.9,
+        "effect": "94% AP to one foe.",
+        "auto": "Take the Opening expiring soonest in reach.",
+        "icon": "A lifted latch"
+      },
+      {
+        "id": "hushsteel_lock_pick",
+        "name": "Lock Pick",
+        "slot": "primary",
+        "default_button": null,
+        "level": 18,
+        "wait_s": 1.05,
+        "effect": "105% AP to one foe. When consuming an Opening, ignore 50% armour for that hit only.",
+        "auto": "Prefer an open foe with the most armour.",
+        "icon": "A long lock pick"
+      },
+      {
+        "id": "hushsteel_cut_the_word",
+        "name": "Cut the Word",
+        "slot": "signature",
+        "default_button": 2,
+        "level": 15,
+        "wait_s": 9,
+        "effect": "Throw a knife up to 5 m for 100% AP. Break its cast. If it was not casting but had an Opening, deal 160% AP instead and consume the Opening.",
+        "auto": "Break a cast. With no awake foe capable of casting, spend a non-guaranteed Opening beyond primary reach.",
+        "icon": "A knife through a speech curl"
+      },
+      {
+        "id": "hushsteel_crossguard",
+        "name": "Crossguard",
+        "slot": "flex",
+        "default_button": 3,
+        "level": 15,
+        "wait_s": 12,
+        "effect": "For 2 s reduce the next direct hit you take by 35%. If reduced, open the attacker for 2 s. One hit consumes the guard.",
+        "auto": "Brace when the target of an incoming heavy blow due within 1 s, or targeted in melee below 50% HP.",
+        "icon": "Two crossed blades"
+      },
+      {
+        "id": "hushsteel_knuckle_rap",
+        "name": "Knuckle Rap",
+        "slot": "flex",
+        "default_button": 4,
+        "level": 15,
+        "wait_s": 8,
+        "effect": "100% AP to one foe. If open, deal 155% AP instead and slow it by 30% for 2 s.",
+        "auto": "Strike an open foe in reach before spending its Opening on a primary.",
+        "icon": "A studded glove"
+      },
+      {
+        "id": "hushsteel_closing_time",
+        "name": "Closing Time",
+        "slot": "flex",
+        "default_button": 5,
+        "level": 15,
+        "wait_s": 10,
+        "effect": "120% AP to one foe, replaced by 205% AP below 30% HP.",
+        "auto": "Finish the lowest-HP foe below 30% HP.",
+        "icon": "A closing padlock"
+      },
+      {
+        "id": "hushsteel_silent_hinge",
+        "name": "Silent Hinge",
+        "slot": "flex",
+        "default_button": null,
+        "level": 22,
+        "wait_s": 15,
+        "effect": "115% AP to one foe. Break its cast. On a successful interrupt the next primary consuming this Opening is a guaranteed critical.",
+        "auto": "Interrupt an eligible caster within melee reach before using Cut the Word.",
+        "icon": "A bent hinge"
+      },
+      {
+        "id": "hushsteel_loose_teeth",
+        "name": "Loose Teeth",
+        "slot": "flex",
+        "default_button": null,
+        "level": 26,
+        "wait_s": 12,
+        "effect": "95% AP to each foe in a 2 m circle around self. Each open foe takes 145% AP instead.",
+        "auto": "Use with two or more foes in the circle, including one open foe.",
+        "icon": "A chipped cog"
+      },
+      {
+        "id": "hushsteel_still_the_hall",
+        "name": "Still the Hall",
+        "slot": "ultimate",
+        "default_button": 6,
+        "level": 30,
+        "wait_s": 80,
+        "effect": "200% AP in a 3 m circle around self. Break every cast hit. Foes interrupted by this action take 320% AP instead. Surviving interrupted foes open for 3 s.",
+        "auto": "Use for two eligible casters, one eligible casting boss or three foes including an eligible caster.",
+        "icon": "A hand stilling a clapper"
+      }
+    ],
+    "masteries": [
+      {
+        "id": "hushsteel_far_catch",
+        "name": "Far Catch",
+        "level": 40,
+        "needs": "hushsteel_cut_the_word",
+        "effect": "Cut the Word reaches 7 m instead of 5 m. A successful interrupt with it opens the foe for 4 s instead of 3 s."
+      },
+      {
+        "id": "hushsteel_deadbolt",
+        "name": "Deadbolt",
+        "level": 40,
+        "needs": "hushsteel_knuckle_rap",
+        "effect": "An open foe takes 180% AP from Knuckle Rap instead of 155% AP. Extend the existing Opening by 0.5 s once on impact."
+      }
+    ],
+    "sample_builds": [
+      {
+        "name": "Chant hunter",
+        "buttons": [
+          "hushsteel_lock_pick",
+          "hushsteel_cut_the_word",
+          "hushsteel_crossguard",
+          "hushsteel_closing_time",
+          "hushsteel_silent_hinge",
+          "hushsteel_still_the_hall"
+        ],
+        "mastery_at_40": "hushsteel_far_catch"
+      },
+      {
+        "name": "Lock tender",
+        "buttons": [
+          "hushsteel_latch_tap",
+          "hushsteel_cut_the_word",
+          "hushsteel_crossguard",
+          "hushsteel_knuckle_rap",
+          "hushsteel_loose_teeth",
+          "hushsteel_still_the_hall"
+        ],
+        "mastery_at_40": "hushsteel_deadbolt"
+      }
+    ],
+    "verification_cases": [
+      "One goblin releases an ordinary attack at 0 s. Latch Tap at 1.49 s deals 124 at rank II. The next one deals 94 without another release. A first tap at 1.5 s would deal 94.",
+      "Silent Hinge stops a cast for 115. The next Latch Tap at rank II inside 3 s deals (94 + 30) × 2.2 = 272.8. A second Assassin gains no guarantee.",
+      "Still the Hall hits two casting foes and one idle foe for 320 + 320 + 200 = 840. Two casts break. The idle foe gains no Opening.",
+      "Crossguard turns the first 200 incoming direct damage into 130. A second 200 still deals 200. A 20 damage periodic tick neither consumes the guard nor opens its source."
+    ],
+    "auto_priority": [
+      "hushsteel_still_the_hall",
+      "hushsteel_silent_hinge",
+      "hushsteel_cut_the_word",
+      "hushsteel_crossguard",
+      "hushsteel_loose_teeth",
+      "hushsteel_knuckle_rap",
+      "hushsteel_closing_time"
+    ],
+    "auto_notes": "Check Still the Hall’s stated group or boss condition first for interrupts, then Silent Hinge, then Cut the Word. Crossguard answers personal danger. Reserve a primed Silent Hinge Opening for a primary except to interrupt. Extending the same Opening keeps the guarantee. Consumption or expiry clears it.",
+    "play_example": "When the shaman is out of reach, hold Cut the Word instead of spending it on a distant open foe. Once close, interrupt with Silent Hinge and spend that Opening with your primary."
+  }
+]
