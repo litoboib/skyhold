@@ -35,6 +35,7 @@ import {
   walks,
 } from './pathfight.js';
 import { countHit } from './crumble.js';
+import { plainThrough, sureBlow } from './blades.js';
 
 // Gear a fallen monster leaves. In the Mist it goes into the packs, if there is room; in a dungeon it
 // is the party's once the battle is won (js/raidresults.js). A town's defense and the street pay none.
@@ -294,6 +295,7 @@ export function raidStrike(u, g, swung = false) {
   const B = R.buff,
     crit =
       openWound(u, g) ||
+      sureBlow(u, g) ||
       rand() <
         RAID.crit.chance +
           (u.c.cls === 'Assassin' ? RAID.crit.assassin : 0) +
@@ -309,7 +311,9 @@ export function raidStrike(u, g, swung = false) {
       B.Pierce > 0 || u.c.cls === 'Mage' || u.c.cls === 'Necromancer' || (u.rw && u.rw.pierce);
   // (A swing at the air that met somebody is counted already.)
   const cut = swung ? swingOf(u) : nextSwing(u);
-  const hit = s => Math.max(1, u.atk * s * cm * rm * RAID.heroDmg - (pierce ? 0 : g.def));
+  const through = plainThrough(u, g);
+  const hit = s =>
+    Math.max(1, u.atk * s * cm * rm * RAID.heroDmg - (pierce ? 0 : g.def * (1 - through)));
   u.ambush = 0;
   if (!swung) emit('fx', 'lunge', u, g, cut);
   if (u.rw) {

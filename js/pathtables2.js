@@ -4,7 +4,7 @@
 //
 // The numbers are the package's as they stand: it knew an Archer's pace and reach. 20 units to the metre.
 //
-// A path's: blows: its skills are blows and arrows, no spells: they always land, armor is taken off, the
+// A path's: blows ('arrow', 'blade'): its skills are shots or blows, no spells: they always land, armor is taken off, the
 // Magic Tower adds nothing, and what is still to fall is gone with whoever shot it. turn: its
 // skills in the order in which one who acts by themselves tries them.
 //   passive afterfall: the second fall of a skill does `pow` more, [rank 1, rank 2], to those its first hit
@@ -51,7 +51,7 @@ export const PATHS2 = {
     gear: 'A bow or a double crossbow',
     d: 'Sends two falls of arrows at the same ground, and the second punishes whoever is still there.',
     weak: 'A pack that moves on leaves the second fall empty. Slow it first.',
-    ...{ hp: 1, takes: 1, speed: 1, threat: 1, blows: true },
+    ...{ hp: 1, takes: 1, speed: 1, threat: 1, blows: 'arrow' },
     signature: 'rainwright_orchard_rain',
     turn: [
       'rainwright_low_ceiling',
@@ -93,7 +93,7 @@ export const PATHS2 = {
     gear: 'A bow or a double crossbow',
     d: 'Guards the party from afar: catches whatever has reached a friend, slows it, pins it and drives it off.',
     weak: 'A lone boss cannot be slowed, pinned or pushed, and leaves the cords little to do.',
-    ...{ hp: 1, takes: 1, speed: 1, threat: 1, blows: true },
+    ...{ hp: 1, takes: 1, speed: 1, threat: 1, blows: 'arrow' },
     signature: 'gatekite_towline',
     turn: [
       'gatekite_cut_the_cry',
@@ -137,7 +137,7 @@ export const PATHS2 = {
     gear: 'A longbow or a heavy crossbow',
     d: 'Stands firm, takes aim from afar and brings down the greatest monster first.',
     weak: 'Whatever comes close or makes them step aside costs the next settled shot.',
-    ...{ hp: 1, takes: 1, speed: 1, threat: 1, blows: true, back: 170 },
+    ...{ hp: 1, takes: 1, speed: 1, threat: 1, blows: 'arrow', back: 170 },
     signature: 'stillstring_red_fletching',
     turn: [
       'stillstring_narrow_gap',

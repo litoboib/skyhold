@@ -11,7 +11,7 @@
 //        npm run paths -- foes=3       other strengths for the second time
 //        npm run paths -- mage         a Mage's paths: there all three of the party have the level (they
 //                                      need it against such goblins), and the Mage acts by themselves
-//        npm run paths -- archer       an Archer's, the same way
+//        npm run paths -- archer       an Archer's, the same way (or: assassin)
 // The dice are seeded, but each row deals other battles: with 20 a share near one half can be off by
 // 22 in 100 through luck alone, with 60 by 13. The Guardian is led by the balance report's careless
 // player (scripts/balanceplayer.js), who uses every skill and does not step out of red circles.
@@ -27,10 +27,17 @@ const args = process.argv.slice(2),
   JOBS = Math.max(1, Math.min(4, require('os').availableParallelism())),
   LEVELS = [15, 30, 40],
   // (A class of damage dealer: theirs are the paths to measure.)
-  CLS = args.includes('mage') ? 'Mage' : args.includes('archer') ? 'Archer' : '',
+  CLS = args.includes('mage')
+    ? 'Mage'
+    : args.includes('archer')
+      ? 'Archer'
+      : args.includes('assassin')
+        ? 'Assassin'
+        : '',
   WAYS = {
     Mage: ['none', 'hellbinder', 'veilweaver', 'storm_thief'],
     Archer: ['none', 'rainwright', 'gatekite', 'stillstring'],
+    Assassin: ['none', 'stitchknife', 'hushsteel', 'gloamstep'],
     '': ['none', 'vanguard', 'revenant', 'gravewarden'],
   }[CLS],
   // How much stronger the goblins are the second time, by the level.

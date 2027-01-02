@@ -633,7 +633,10 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
     too: Hellbinder chains a pack together, so that a shot at one echoes on the others; under
     a Veilweaver every third hit on a monster bursts; and a Storm Thief's lightning seeks its prey. Until the ultimate they keep the strongest
     spell of their element. An **Archer** has three: the Rainwright (arrows fall twice on a place, the second time harder on whoever stayed), the
-    Gatekite (catches, pins and drives off whatever reaches a friend) and the Stillstring (stands firm, and brings down the greatest monster from afar) (`docs/proposals/ARCHER_ASSASSIN_FIT.md`). What is planned for healers:
+    Gatekite (catches, pins and drives off whatever reaches a friend) and the Stillstring (stands firm, and brings down the greatest monster from afar). An **Assassin** has three: the Stitchknife (sews a wound into
+    one monster and chooses when to pull it shut), the Hushsteel (strikes in the moment after a monster has
+    struck, and breaks casts) and the Gloamstep (hides, comes round behind and strikes from there)
+    (`docs/proposals/ARCHER_ASSASSIN_FIT.md`). What is planned for healers:
     `docs/proposals/MAGE_HEALER_FIT.md`.
   - **💨 Dash**: hold the big attack button and slide the thumb down (`js/slidedash.js`): the champion
     dashes at once the way the other thumb pushes the stick (or away from the nearest threat, or the way
@@ -1367,6 +1370,12 @@ js/                 Game code, loaded in this order. Data and rules files never 
   tightline.js      Rules: a Gatekite's cord, pushing a monster off whom it hunts, arrows round a friend
   setheels.js       Rules: a Stillstring's settled shots, red feather and range stake
   shotwho.js        Rules: whom an Archer's single shot is for
+  pathtables4.js    Data: the same for the Assassin's three paths
+  seams.js          Rules: a Stitchknife's Seam: six stitches on one monster and its last pull
+  openings.js       Rules: when a monster is open to a Hushsteel, and the blow that uses it
+  backs.js          Rules: a monster's back, a Gloamstep's hiding, walk round behind and step there
+  blades.js         Rules: what the Assassin's three paths share: a blow's strength, and the moment for each skill
+  pathart4.js       The pictures of their skills
   chains.js         Rules: the Hellbinder's pact: who is in chains, and what echoes in them
   stormname.js      Rules: the Storm Thief's False Name: the bolts that seek, and their sparks
   pathskills.js     Rules: the paths' skills with a button (`npm run paths` sets the paths side by side)

@@ -23,6 +23,8 @@ import { ownAim } from './freeshot.js';
 import { tankFoe } from './aggro.js';
 import { ratherShoot } from './rains.js';
 import { rooted } from './setheels.js';
+import { ratherStab } from './blades.js';
+import { stalk } from './backs.js';
 import { closeIn, standBack } from './fightstand.js';
 import { exhausted } from './camping.js';
 import { raidAilMul, raidHurtUnit, raidStrike } from './raidhits.js';
@@ -146,11 +148,13 @@ function meleeTurn(/** @type {Step} */ f, u, near, nd, side) {
     u.state = 'retreat';
     return;
   }
-  const foe = R.plan
+  let foe = R.plan
     ? raidPriorityTarget(u, f.aggro, tank, R.plan.priority, nd + 45, kept(u)) || near
     : (tank && f.aggro.filter(g => g.tgt === tank).sort((a, b) => rdist(a, u) - rdist(b, u))[0]) ||
       near;
+  if (!R.plan || R.plan.priority === 'assist') foe = ratherStab(u, foe);
   u.state = 'fight';
+  if (stalk(u, foe, dt)) return;
   if (closeIn(u, foe, 24 + wider(foe), alive, dt) && u.cd <= 0) {
     raidStrike(u, foe);
     u.cd = paceOf(u);

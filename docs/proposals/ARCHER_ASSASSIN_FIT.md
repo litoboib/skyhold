@@ -1,6 +1,6 @@
 # The Archer's and the Assassin's paths: how the package fits our game
 
-Status: **steps A to E are built (the Archer's three paths), the Assassin's are a plan; only question 8 is open** (2 January 2027). The package is
+Status: **all six paths are built; only question 8 is open** (2 January 2027). The package is
 [archer-assassin-package/](archer-assassin-package/README.md): three Archer paths (Stillstring, Rainwright,
 Gatekite) and three Assassin paths (Stitchknife, Gloamstep, Hushsteel), by ChatGPT. This page says what
 becomes what, as [MAGE_HEALER_FIT.md](MAGE_HEALER_FIT.md) does for the Mage. Names of skills are the package's.
@@ -249,3 +249,39 @@ One lone monster that stands still, 80 seconds, by the computer, with a bow (dam
   their bosses, is not measured: tests stay on level 1.
 - A healer is still worth far more than a second Archer.
 - Nobody has tried them by hand or on a real phone.
+
+## 10. The Assassin's paths, as built
+
+The rules and waits are the package's, its damage is not: it was raised, as you allowed (question 6). What is ours:
+
+- **A monster's back** is the side away from whoever it hunts, 60 degrees to each side. So alone you hardly ever reach one.
+- **By themselves a Gloamstep walks round behind** a monster that hunts somebody else, and uses each great blow at its moment.
+- **Hiding ends nothing.** Monsters stay awake and remember; nobody rests meanwhile, and alone they come on again after 3 seconds.
+- **Quay Crossing is refused, and not spent,** where there is no room behind the monster, or it hunts the Assassin.
+- **Waxed Cord** gives 3% of their own health, only below half health and only from the monster with their Seam. No other skill
+  of the nine and none of the other two paths gives anybody health.
+- On the attack button a small sign stands for the stitches done, an open monster, or a blow from behind.
+- The 27 pictures are drawn signs until painted ones come.
+
+**The raise.** Plain blows, the Seam and the other skills do about a third more (Stitchknife) to half more (the other two). The three
+ultimates, the passives' shares, the waits and the 3% are the package's. Fought by the computer, beside a tank, 120 seconds on one
+monster that strikes (damage a second, in shares of the Assassin's attack, level 30):
+
+| On one monster      | No path | Stitchknife | Hushsteel | Gloamstep |
+| ------------------- | ------- | ----------- | --------- | --------- |
+| The package's       | 2.38    | 2.25        | 2.00      | 1.97      |
+| Raised (the game's) | 2.38    | 2.93        | 2.84      | 2.79      |
+
+`npm run paths -- 60 assassin hard` on the goblin town, 60 battles a row (luck alone can move a share by 13 points). Won of 100:
+
+| Level, with a healer | No path | Stitchknife   | Hushsteel     | Gloamstep     |
+| -------------------- | ------- | ------------- | ------------- | ------------- |
+| 15                   | 18      | 35, raised 35 | 28, raised 43 | 23, raised 33 |
+| 30                   | 10      | 17, raised 22 | 23, raised 32 | 20, raised 18 |
+| 40                   | 12      | 13, raised 25 | 15, raised 25 | 10, raised 32 |
+| The three together   | 13      | 22, raised 27 | 22, raised 33 | 18, raised 28 |
+
+- **Each is now a step up from no path,** about twice as many towns won, and not several times stronger.
+- **A healer is worth far more:** with an Archer in the healer's place, 0 to 2 towns of 100 are won, whatever the path.
+- **The road says nothing here:** against goblins this strong nobody reached its end, with or without a path.
+- Measured on level 1 only, and nobody has tried them by hand or on a real phone.

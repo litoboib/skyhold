@@ -14,6 +14,7 @@ import { pathSlots } from './guardpath.js';
 import { debtOf } from './pathfight.js';
 import { bound } from './chains.js';
 import { settled } from './setheels.js';
+import { bladeSign } from './blades.js';
 import { itemPic } from './itemart.js';
 import { isPotion } from './potions.js';
 import { raidHud } from './raidscreen.js';
@@ -256,15 +257,18 @@ export function raidSelHud() {
     own = /** @type {HTMLElement} */ (qs(wh, '.rown'));
   const held = bound(u).length,
     dots = u.bells || held,
-    firm = !!u.fights && !u.fights.dead && settled(u, u.fights);
-  raidHide(own, !dots && !firm && debt < 1);
-  raidSay(own, debt >= 1 ? '−' + Math.ceil(debt) : firm ? '◉' : '●'.repeat(dots));
+    firm = !!u.fights && !u.fights.dead && settled(u, u.fights),
+    sign = bladeSign(u);
+  raidHide(own, !dots && !firm && !sign && debt < 1);
+  raidSay(own, debt >= 1 ? '−' + Math.ceil(debt) : sign ? sign.s : firm ? '◉' : '●'.repeat(dots));
   raidMark(
     own,
     'aria-label',
     debt >= 1
       ? t('raid.debtLeft', { n: Math.ceil(debt) })
-      : t(firm ? 'raid.settled' : held ? 'raid.chained' : 'raid.bells', { n: dots }),
+      : sign
+        ? t(sign.key, { n: sign.n })
+        : t(firm ? 'raid.settled' : held ? 'raid.chained' : 'raid.bells', { n: dots }),
   );
   heldMark(wh);
   seeThrough(wh);

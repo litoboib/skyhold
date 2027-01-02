@@ -45,7 +45,7 @@ const withPaths = run =>
   });
 
 module.exports = {
-  'only a Guardian, a Mage and an Archer have paths: nobody else can take one, and another class’s does nothing':
+  'only a Guardian, a Mage, an Archer and an Assassin have paths: nobody else can take one, and another class’s does nothing':
     () =>
       withGame({ seed: 'pathclasses' }, async game => {
         const r = await game.evaluate(() => {
@@ -61,8 +61,8 @@ module.exports = {
             return [can, !!pathOf(c), pathSlots(c).length].join();
           });
         });
-        const other = Array(5).fill('false,false,0');
-        eq(r, ['true,true,5', 'false,false,0', 'true,false,0', 'true,false,0', ...other]);
+        const [no, other] = ['false,false,0', 'true,false,0'];
+        eq(r, ['true,true,5', no, other, other, no, other, no, no, no]);
       }),
 
   'each class is offered its own paths and cannot take another’s, and its name may have two words':

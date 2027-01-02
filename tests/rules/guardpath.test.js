@@ -182,6 +182,9 @@ module.exports = {
           rainwright: ['strike', 'area', 'area', 'break', 'area'],
           gatekite: ['strike', 'focus', 'focus', 'break', 'area'],
           stillstring: ['strike', 'focus', 'focus', 'focus', 'break'],
+          stitchknife: ['strike', 'focus', 'focus', 'focus', 'break'],
+          hushsteel: ['strike', 'break', 'guard', 'focus', 'focus'],
+          gloamstep: ['strike', 'guard', 'break', 'focus', 'guard'],
         };
         // (Those of an Archer that need a skill of level 22 or 26 sleep until it is put in the bar.)
         const masteries = id => [true, !['rainwright', 'gatekite', 'stillstring'].includes(id)];

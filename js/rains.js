@@ -12,6 +12,7 @@ import { unblocked } from './raidmove.js';
 import { spellHit } from './pathspells.js';
 import { held } from './shotwho.js';
 import { catches, gapOf } from './tightline.js';
+import { likedByBlade } from './blades.js';
 import { feathered } from './setheels.js';
 
 const awakeIn = (/** @type {any} */ at, /** @type {number} */ r) =>
@@ -89,7 +90,9 @@ export function timely(u, K, hit) {
 /** How good a spot with these monsters is for the skill of row K: as many as it takes, and of two with as
  * many the one it likes better. @param {any} u @param {any} K @param {any[]} hit */
 export function worthOf(u, K, hit) {
-  const { likes } = K.auto,
-    more = !likes ? [] : hit.filter(likes === 'rain' ? g => rainOn(u, g) < Infinity : held);
+  const { likes } = K.auto;
+  if (likes === 'sewn' || likes === 'rear')
+    return count(K.auto, hit) + likedByBlade(u, likes, hit) / 10;
+  const more = !likes ? [] : hit.filter(likes === 'rain' ? g => rainOn(u, g) < Infinity : held);
   return count(K.auto, hit) + more.length / 10;
 }

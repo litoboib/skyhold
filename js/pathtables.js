@@ -11,8 +11,9 @@
 // metre for blows, 33 for shouts and shelter. A Mage's numbers are made the same way from the plain
 // bolt and the spells of the elements; 20 to the metre for all of theirs.
 
-// (The Archer's: js/pathtables2.js.)
+// (The Archer's: js/pathtables2.js. The Assassin's: js/pathtables4.js.)
 import { CLASSES2, PATHS2, SKILLS2 } from './pathtables2.js';
+import { CLASSES4, PATHS4, SKILLS4 } from './pathtables4.js';
 
 // The classes that have paths. n: what they are called on screen. role (and cls: a class of damage
 // dealer): who belongs to it. wants: the jobs a bar should have, and the warning if it has none
@@ -34,6 +35,7 @@ export const PATH_CLASSES = {
     turn: ['break', 'guard', 'bind', 'name', 'last', 'area', 'line', 'focus'],
   },
   ...CLASSES2,
+  ...CLASSES4,
 };
 // The levels at which things open. star: how many levels each star above the first counts as (as
 // MAGE_HEADSTART in js/skills.js does for mages); 0: stars count for nothing.
@@ -302,6 +304,7 @@ export const PATHS = {
     },
   },
   ...PATHS2,
+  ...PATHS4,
 };
 
 // Each skill. job: strike (the basic attack), taunt, break, area, line, focus (one monster), bind, name, guard or last
@@ -714,6 +717,7 @@ export const PATH_SKILLS = {
     d: 'Lightning falls on an area and tears up again for 400% damage in all, and lifts those it hits for 1 second.',
   },
   ...SKILLS2,
+  ...SKILLS4,
 };
 /** The path a skill belongs to ('' for none): its id begins with it, and a path's own id may have more
  * than one word. @param {string} id */

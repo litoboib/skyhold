@@ -22,7 +22,7 @@ import { breakCast, castingNear, hasShield } from './raidcasts.js';
 import { raidAimDir } from './raidorders.js';
 import { raidMage, raidTaunt } from './raidskills.js';
 import { raidWind, windBlows, worthIt } from './selfheal.js';
-import { castSpell, spellTakes, walled } from './pathspells.js';
+import { castSpell, reachOfRow, spellTakes, walled } from './pathspells.js';
 import { barrier, clearDebt, debtOf, drag, ring } from './pathfight.js';
 
 const SPIN = Math.PI * 2;
@@ -39,6 +39,9 @@ const COLOR = /** @type {Record<string, string>} */ ({
   rainwright: '#a9d08a',
   gatekite: '#8fd0c4',
   stillstring: '#e6d9b0',
+  stitchknife: '#e0566a',
+  hushsteel: '#ffe08a',
+  gloamstep: '#9a8cff',
 });
 const colorOf = (/** @type {any} */ u) => COLOR[u.c.path.id] || '#ffd98a';
 
@@ -261,20 +264,22 @@ export function pathTurn(u, aggro) {
       : bar.some(id => PATH_SKILLS[id].job === job && castPath(u, id, false)),
   );
 }
+const reachOf = (/** @type {any} */ u, /** @type {any} */ K) =>
+  K.dash || (K.reach ? reachOfRow(u, K) : K.r);
 /** The player tapped a skill that breaks casts, and the monster casting is out of its reach: the
  * guardian goes up to it. @param {any} u @param {string} id */
 export function runToBreak(u, id) {
   const K = PATH_SKILLS[id];
-  if (K.job !== 'break' || K.spell) return false;
+  if (K.job !== 'break' || (K.spell && !K.reach)) return false;
   const g = castingNear(u, live(), RAID.bash.seek);
-  if (!g || rdist(g, u) <= (K.dash || K.r) + wider(g)) return false;
+  if (!g || rdist(g, u) <= reachOf(u, K) + wider(g)) return false;
   u.order = { k: 'attack', g, bash: id };
   return true;
 }
 /** Under such an order: uses it once there. @param {any} u @param {any} order */
 export function breakOnArrival(u, order) {
   const K = PATH_SKILLS[order.bash];
-  if (rdist(order.g, u) > (K.dash || K.r) + wider(order.g)) return;
+  if (rdist(order.g, u) > reachOf(u, K) + wider(order.g)) return;
   if (castPath(u, order.bash, true, K.arc && angle(u, order.g))) order.bash = false;
 }
 
@@ -299,7 +304,7 @@ export const pathAbilities = u =>
       spell = K.spell &&
         !'ward stance'.includes(K.spell) && {
           ...{
-            r: K.reach ?? ('self fan'.includes(K.spell) ? K.r : RAID.shootRange),
+            r: 'self fan'.includes(K.spell) ? K.r : reachOfRow(u, K),
             col: colorOf(u),
           },
           ...('area friend'.includes(K.spell) && { area: K.r, spot: true, across: K.across }),
@@ -314,9 +319,11 @@ export const pathAbilities = u =>
       lacks: () =>
         K.shield && !hasShield(u)
           ? t('raid.ab.bare', { skill: K.n })
-          : K.spell === 'ward' && walled(u, K)
-            ? t('raid.ab.walled')
-            : '',
+          : K.cuts && !u.seam
+            ? t('raid.ab.unsewn')
+            : K.spell === 'ward' && walled(u, K)
+              ? t('raid.ab.walled')
+              : '',
       wait: () => pathWait(u, id),
     };
   });

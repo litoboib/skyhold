@@ -33,6 +33,10 @@ import { nameStep } from './stormname.js';
 import { goesOn, rainOn } from './rains.js';
 import { cord } from './tightline.js';
 import { heelStep, steadier, walked } from './setheels.js';
+import { bladed, parried, plainBlade, plainDone } from './blades.js';
+import { seamStep } from './seams.js';
+import { openStep } from './openings.js';
+import { backStep } from './backs.js';
 
 /** The path of a champion in a fight (never of a shadow or a risen monster), or null. @param {any} u */
 export const walks = u => (u?.clone ? null : pathOf(u?.c));
@@ -53,6 +57,7 @@ export const paceOf = u => strikeOf(u)?.every ?? RAID.atkCd[u.beh];
 // (A shot from afar may do more by where the monster is, or how the Archer stands.)
 function plainPow(/** @type {any} */ u, /** @type {any} */ g, /** @type {any} */ K) {
   if (!g) return K.pow;
+  if (bladed(u)) return plainBlade(u, g, K);
   if (K.rained && rainOn(u, g) < Infinity) return K.rained;
   if (K.short && rdist(u, g) <= K.short.r) return K.short.pow;
   const firm = K.pow + steadier(u, g);
@@ -93,6 +98,7 @@ export function blowLanded(u, g) {
   if (passive(u, 'bells')) ring(u);
   if (K.beside) goesOn(u, g, K);
   cord(u, g);
+  plainDone(u, g);
   countHit(u, g);
   echo(u, g);
   const D = passive(u, 'debt');
@@ -165,7 +171,7 @@ export function pathTakes(u, from) {
       best = Math.min(best, w.fort.ally);
   m *= best;
   if (from?.cowed > 0 && from.cowedBy !== u) m *= from.cowedTo;
-  m *= braced(u, from);
+  m *= braced(u, from) * parried(u, from);
   // (Never below the cap, for all that paths give together.)
   return Math.max(PATH_CAP.takes, m);
 }
@@ -255,16 +261,19 @@ export function pathStep(dt) {
   for (const u of R.units) {
     if (u.dead) {
       u.fort = u.pact = u.firm = u.refuse = u.chains = u.lit = null;
-      u.stake = u.feather = null;
+      u.stake = u.feather = u.seam = u.parry = u.hook = null;
       continue;
     }
     chainStep(u, dt);
     nameStep(u, dt);
     crackStep(u, dt);
     heelStep(u, dt);
+    seamStep(u, dt);
+    openStep(u, dt);
+    backStep(u, dt);
     for (const k of ['barT', 'reprise']) runs(u, k, dt);
     if (!u.barT) u.bar = 0;
-    for (const k of ['fort', 'firm', 'pact', 'refuse', 'stake'])
+    for (const k of ['fort', 'firm', 'pact', 'refuse', 'stake', 'parry'])
       if (u[k] && (u[k].left -= dt) <= 1e-6) u[k] = null;
     if (u.brace?.primed > 0) {
       runs(u.brace, 'primed', dt);

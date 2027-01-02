@@ -5,6 +5,7 @@ import { PATH_SKILLS } from './pathtables.js';
 import { masteryOf, pathSlots, ultimateOf } from './guardpath.js';
 import { R, rdist } from './raid.js';
 import { raidNearestGob } from './raidmove.js';
+import { BLADE_WHO } from './blades.js';
 import { gapOf, quarry } from './tightline.js';
 import { heelAsks, feathered, settled, stoodFor } from './setheels.js';
 
@@ -78,7 +79,9 @@ const WHO = {
  * told: the one the player sent them at. @param {any} u @param {any} K @param {any[]} seen
  * @param {boolean} force @param {any} told */
 export const whom = (u, K, seen, force, told) =>
-  (force && told) || WHO[K.who](u, K, seen) || (force ? raidNearestGob(u, seen) : null);
+  (force && told) ||
+  (WHO[K.who] || BLADE_WHO[K.who])(u, K, seen) ||
+  (force ? raidNearestGob(u, seen) : null);
 
 /** Whether one who acts by themselves sets up their stake now: standing firm, but too near for it to
  * count without. @param {any} u @param {any} K */
