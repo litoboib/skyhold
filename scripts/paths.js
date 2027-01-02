@@ -29,7 +29,7 @@ const args = process.argv.slice(2),
   MAGE = args.includes('mage'),
   HEALER = args.includes('healer'),
   WAYS = HEALER
-    ? ['none', 'sun_cantor', 'briarsage', 'Archer']
+    ? ['none', 'sun_cantor', 'briarsage', 'red_doctor', 'Archer']
     : MAGE
       ? ['none', 'hellbinder', 'veilweaver', 'storm_thief']
       : ['none', 'vanguard', 'revenant', 'gravewarden'],

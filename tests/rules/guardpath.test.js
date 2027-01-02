@@ -180,6 +180,7 @@ module.exports = {
           veilweaver: ['strike', 'line', 'focus', 'area', 'break'],
           storm_thief: ['strike', 'name', 'area', 'area', 'break'],
           briarsage: ['strike', 'heal', 'row', 'area', 'cleanse'],
+          red_doctor: ['strike', 'vein', 'rescue', 'area', 'rescue'],
           sun_cantor: ['strike', 'heal', 'break', 'march', 'circle'],
         };
         for (const [id, p] of Object.entries(r[0]))

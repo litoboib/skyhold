@@ -22,6 +22,7 @@ import { breakCast, castingNear, hasShield } from './raidcasts.js';
 import { raidAimDir } from './raidorders.js';
 import { raidMage, raidTaunt } from './raidskills.js';
 import { raidWind, windBlows, worthIt } from './selfheal.js';
+import { calledFor, drawing } from './reddoctor.js';
 import { castMend, mendRing } from './pathheals.js';
 import { castSpell, spellTakes, walled } from './pathspells.js';
 import { barrier, clearDebt, debtOf, drag, ring } from './pathfight.js';
@@ -39,6 +40,7 @@ const COLOR = /** @type {Record<string, string>} */ ({
   storm_thief: '#8fe3ff',
   sun_cantor: '#ffe08a',
   briarsage: '#8fdc7a',
+  red_doctor: '#ff5a6e',
 });
 const colorOf = (/** @type {any} */ u) => COLOR[u.c.path.id] || '#ffd98a';
 
@@ -227,16 +229,30 @@ export const pathWait = (u, id) =>
     PATH_SKILLS[id].spell ? u.scd : 0,
     PATH_SKILLS[id].mend ? u.hgcd || 0 : 0,
   );
+// A spell's harm may heal a friend: one cast, one heal (js/reddoctor.js).
+function castRed(
+  /** @type {any} */ u,
+  /** @type {string} */ id,
+  /** @type {any} */ K,
+  /** @type {boolean} */ force,
+  /** @type {number | undefined} */ dir,
+) {
+  const landed = drawing(u, K),
+    did = castSpell(u, id, force, colorOf(u), dir);
+  landed();
+  return did;
+}
 /** Champion u uses skill id of their path. force: the player asked for it; dir: the way they aimed a
  * swing. True if it was used. @param {any} u @param {string} id @param {boolean} force
  * @param {number} [dir] */
 export function castPath(u, id, force, dir) {
   const K = PATH_SKILLS[id];
   if ((K.shield && !hasShield(u)) || pathWait(u, id) > 0.05) return false;
+  if (!force && !calledFor(u, K)) return false;
   const did = K.mend
     ? castMend(u, id, K, force)
     : K.spell
-      ? castSpell(u, id, force, colorOf(u), dir)
+      ? castRed(u, id, K, force, dir)
       : JOB[K.job](u, K, id, { force, dir });
   if (!did) return false;
   if (K.job !== 'taunt') u.hcd[id] = K.cd;
@@ -295,6 +311,8 @@ const SIGN = /** @type {Record<string, string>} */ ({
   march: '👣',
   row: '💚',
   seed: '🌱',
+  vein: '🎯',
+  rescue: '💚',
 });
 /** The buttons of one with a path: its signature, the three they chose, the ultimate. (A Guardian's
  * Second Wind, until then, is js/raidorders.js's.) @param {any} u */

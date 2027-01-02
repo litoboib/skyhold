@@ -8,7 +8,7 @@ import { R, rdist } from './raid.js';
 import { raidAlive } from './raidfight.js';
 import { raidHealUnit } from './raidheals.js';
 import { masteryOf, pathOf, pathRank } from './guardpath.js';
-import { inReach, on, oneHeal } from './pathheals.js';
+import { foesOn, inReach, oneHeal } from './pathheals.js';
 import { glimmer } from './crumble.js';
 
 const LEAF = '#8fdc7a';
@@ -37,7 +37,7 @@ export function budGrows(u) {
   u.growth = (u.growth || 0) + 1;
   if (u.growth < P.hits) return;
   u.growth = 0;
-  const o = unseeded(u).sort((a, b) => on(b).length - on(a).length)[0];
+  const o = unseeded(u).sort((a, b) => foesOn(b).length - foesOn(a).length)[0];
   if (o) return plant(u, o);
   const old = inReach(u)
     .filter((/** @type {any} */ a) => a.bud?.u === u)

@@ -17,6 +17,8 @@
 //   binds: chains on it and those near it. chained: so much more on a monster in chains (js/chains.js).
 //   seeks: a name that lights up on it. lit: so much more on who bears it (js/stormname.js).
 //   across: an area's hit only in a strip so wide to each side, across the way it was cast.
+//   veins, doubles, cures: the Red Doctor's (js/reddoctor.js): it opens a vein; twice the healing for a friend
+//   below this share of health; an ailment goes from whom it heals.
 //   blooms: so much more for each open flower of theirs, `upTo` so many (js/buds.js).
 //   cracked: so much more on a monster about to crumble. crumbles: all it hits do (js/crumble.js).
 // A basic attack's: most: how many monsters a shot takes, in a fan `arc` wide. pierces: every so many
@@ -41,6 +43,7 @@ import { bind, bound, ripe, sealsBroken } from './chains.js';
 import { nameIt, named } from './stormname.js';
 import { daze, spellGround } from './classskills.js';
 import { openBuds } from './buds.js';
+import { openVein } from './reddoctor.js';
 import { noteAnswers } from './pathheals.js';
 
 // One strike takes no more monsters than this (the package's rule).
@@ -231,6 +234,7 @@ export function castSpell(u, id, force, col, dir) {
   for (const g of hit) touch(g, K);
   if (snap) u.chains = null;
   if (K.binds && hit.length) bind(u, hit[0], K.binds);
+  if (K.veins && hit.length) openVein(u, hit[0], K);
   if (K.seeks && p.g) nameIt(u, p.g, K.seeks);
   if (K.burns) spellGround(u, { ground: { dur: K.burns }, range: K.r }, { x, y });
   // (What it does besides hitting it does once, at the first.)

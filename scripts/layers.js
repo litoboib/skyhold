@@ -109,6 +109,7 @@ module.exports = {
     'crumble.js',
     'pathheals.js',
     'buds.js',
+    'reddoctor.js',
     'chains.js',
     'stormname.js',
     'aim.js',

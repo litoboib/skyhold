@@ -632,10 +632,11 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
     `docs/proposals/SKILLS_FIT.md`. The code serves any class (`PATH_CLASSES`). A **Mage** has three
     too: Hellbinder chains a pack together, so that a shot at one echoes on the others; under
     a Veilweaver every third hit on a monster bursts; and a Storm Thief's lightning seeks its prey. Until the ultimate they keep the strongest
-    spell of their element. A **healer** has two so far. Sun Cantor: a quick heal that leaves a short barrier on
+    spell of their element. A **healer** has three. Sun Cantor: a quick heal that leaves a short barrier on
     the friend, a circle of candles, a march (`js/pathheals.js`). Briarsage: buds that sleep on friends and
-    open at the next wound (`js/buds.js`). Choir of Dawn stays until the ultimate. What is
-    planned: `docs/proposals/MAGE_HEALER_FIT.md`.
+    open at the next wound (`js/buds.js`). Red Doctor: part of the harm they do heals the most hurt friend
+    (`js/reddoctor.js`). Choir of Dawn stays until the ultimate. How they
+    were fitted and measured: `docs/proposals/MAGE_HEALER_FIT.md`.
   - **💨 Dash**: hold the big attack button and slide the thumb down (`js/slidedash.js`): the champion
     dashes at once the way the other thumb pushes the stick (or away from the nearest threat, or the way
     they face), and walks on if the stick is still held. Blocked, they go as far as is free, or slip along the
@@ -1367,6 +1368,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   chains.js         Rules: the Hellbinder's pact: who is in chains, and what echoes in them
   stormname.js      Rules: the Storm Thief's False Name: the bolts that seek, and their sparks
   buds.js           Rules: the Briarsage's buds: who gets one, when it opens, what it heals
+  reddoctor.js      Rules: the Red Doctor: what harm gives back to a friend, its limits, and open veins
   pathheals.js      Rules: what a healer's paths do for friends: the heals, Held Note, the circle, the march
   pathskills.js     Rules: the paths' skills with a button (`npm run paths` sets the paths side by side)
   classskillsfx.js  How they look, in both views: the marks on the ground and the signs on a body

@@ -1,4 +1,4 @@
-// Data: the healer's paths (the first two of three: Sun Cantor and Briarsage), from the owner's package
+// Data: the healer's paths (Sun Cantor, Briarsage and Red Doctor), from the owner's package
 // (docs/proposals/mage-healer-package/; how they were fitted to this game: docs/proposals/MAGE_HEALER_FIT.md).
 // Part of the tables of js/pathtables.js, which says what each field means; `mend` and what goes with it:
 // js/pathheals.js. What a healer gives is counted in their plain heal (oneHeal there): the package's Bind
@@ -11,7 +11,19 @@ export const HEALER_CLASS = {
     n: 'Healer',
     role: 'healer',
     wants: { break: 'no_interrupt' },
-    turn: ['row', 'heal', 'cleanse', 'last', 'break', 'circle', 'march', 'seed', 'area'],
+    turn: [
+      'row',
+      'heal',
+      'rescue',
+      'cleanse',
+      'last',
+      'break',
+      'vein',
+      'circle',
+      'march',
+      'seed',
+      'area',
+    ],
   },
 };
 
@@ -93,6 +105,44 @@ export const HEALER_PATHS = {
         fruit: 0.2,
         r: 80,
         d: 'When an open bud has healed its last, other friends nearby are healed by a quarter of Green Stitch.',
+      },
+    },
+  },
+  red_doctor: {
+    n: 'Red Doctor',
+    of: 'healer',
+    gear: 'Any staff or wand',
+    d: 'Draws a thread of life from a monster, and gives it to the friend who needs it most.',
+    weak: 'Heals little while there is nothing to hit. Keep Last Dose for that.',
+    hp: 1,
+    takes: 1,
+    speed: 1,
+    threat: 1,
+    signature: 'red_doctor_open_vein',
+    passive: {
+      id: 'red_doctor_vital_exchange',
+      n: 'Vital Exchange',
+      type: 'exchange',
+      share: [0.21, 0.25],
+      cap: 0.45,
+      d: [
+        'Part of the health their attacks and skills take from monsters heals the most hurt friend. Each cast heals once, and no more than about half of Last Dose.',
+        'Part of the health their attacks and skills take from monsters heals the most hurt friend, and more than before. Each cast heals once, and no more than about half of Last Dose.',
+      ],
+    },
+    masteries: {
+      red_doctor_redline: {
+        n: 'Redline',
+        needs: '',
+        cap: 0.13,
+        d: 'Each blow on an Open Vein can heal a third more.',
+      },
+      red_doctor_spare_vial: {
+        n: 'Spare Vial',
+        needs: 'red_doctor_last_dose',
+        extra: 0.3,
+        under: 0.25,
+        d: 'Last Dose heals about a third more if the friend has less than 25% health.',
       },
     },
   },
@@ -218,5 +268,64 @@ export const HEALER_SKILLS = {
     every: 2,
     thorns: { pow: 0.6, r: 120, arc: 1.3 },
     d: 'The old orchard wakes: heals the whole party 3 times, every 2 seconds. Each time thorns fly ahead for 60% damage.',
+  },
+  // ---------- Red Doctor ----------
+  red_doctor_ruby_needle: {
+    ...{ n: 'Ruby Needle', job: 'strike', bank: 'primary', lv: 15, slot: 1 },
+    pow: 1.1,
+    every: 1.2,
+    d: 'A needle that hits one monster for 110% damage.',
+  },
+  red_doctor_open_vein: {
+    ...{ n: 'Open Vein', job: 'vein', bank: 'signature', lv: 15, slot: 2 },
+    ...{ cd: 8, spell: 'one', veins: { last: 6, share: 0.067, cap: 0.1 } },
+    pow: 1.2,
+    d: 'Hits one monster for 120% damage and opens a vein for 6 seconds: once a second, each champion’s basic attack on it heals the most hurt friend.',
+  },
+  red_doctor_heartseeker: {
+    ...{ n: 'Heartseeker', job: 'rescue', bank: 'flex', lv: 15, slot: 3 },
+    ...{ cd: 6, spell: 'one', doubles: 0.4, below: 0.4 },
+    pow: 1.5,
+    d: 'Hits one monster for 150% damage. Heals twice as much if the friend has less than 40% health.',
+  },
+  red_doctor_shardburst: {
+    ...{ n: 'Shardburst', job: 'area', bank: 'flex', lv: 15, slot: 4 },
+    ...{ cd: 8, spell: 'area', r: 80 },
+    pow: 0.9,
+    d: 'A vial shatters: 90% damage to all in a circle. All of it together heals once.',
+  },
+  red_doctor_last_dose: {
+    ...{ n: 'Last Dose', job: 'rescue', bank: 'flex', lv: 15, slot: 5 },
+    ...{ cd: 5, mend: 'one', below: 0.4 },
+    heal: 0.9,
+    d: 'Heals the most hurt friend at once, even with no monster near.',
+  },
+  red_doctor_scarlet_fan: {
+    ...{ n: 'Scarlet Fan', job: 'strike', bank: 'primary', lv: 18, slot: 0 },
+    pow: 0.8,
+    every: 1.6,
+    ...{ most: 3, arc: 0.9 },
+    d: 'Needles fan out and hit up to 3 monsters for 80% damage each. Together they heal once.',
+  },
+  red_doctor_cauterize: {
+    ...{ n: 'Cauterize', job: 'break', bank: 'flex', lv: 22, slot: 0 },
+    ...{ cd: 8, spell: 'one', breaks: true },
+    pow: 1.05,
+    d: 'Hits one monster for 105% damage and breaks its cast.',
+  },
+  red_doctor_clean_cut: {
+    ...{ n: 'Clean Cut', job: 'cleanse', bank: 'flex', lv: 26, slot: 0 },
+    ...{ cd: 9, spell: 'one', cures: true },
+    pow: 1.1,
+    d: 'Hits one monster for 110% damage. Whoever it heals loses one bleed, poison, chill or weakness.',
+  },
+  red_doctor_glass_heart: {
+    ...{ n: 'Glass Heart', job: 'last', bank: 'ultimate', lv: 30, slot: 6 },
+    ...{ cd: 30, mend: 'peal' },
+    heal: 0.33,
+    times: 3,
+    every: 2,
+    beats: { times: 5, every: 1, r: 80, pow: 0.4, share: 0.2, cap: 0.08 },
+    d: 'Heals the whole party 3 times, every 2 seconds. The heart also beats 5 times: 40% damage to all monsters nearby, and a little of it heals everybody.',
   },
 };

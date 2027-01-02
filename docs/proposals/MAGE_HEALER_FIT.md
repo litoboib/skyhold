@@ -1,7 +1,6 @@
 # The Mage's and the healer's paths: how the package fits our game
 
-Status: **the three Mage paths and two of the healers', Sun Cantor and Briarsage, are built and measured; the Red
-Doctor is a plan** (2 January 2027). The package is [mage-healer-package/](mage-healer-package/README.md): three Mage paths
+Status: **all six are built and measured, the three Mage paths and the three healers'** (2 January 2027). The package is [mage-healer-package/](mage-healer-package/README.md): three Mage paths
 (Hellbinder, Veilweaver, Storm Thief) and three healer paths (Briarsage, Sun Cantor, Red Doctor). It
 was written without sight of our game, as the Guardian's was ([SKILLS_FIT.md](SKILLS_FIT.md)), so this
 page says what becomes what. Names of skills are the package's.
@@ -245,9 +244,9 @@ Each step can be merged alone, and the game is whole after each.
 - **G. Sun Cantor**, the nearest to today's healer. _(Built, 2 January 2027: `js/pathheals.js`, its rows in
   `js/pathtables3.js`; measured in section 8.)_
 - **H. Briarsage.** Buds. _(Built, 2 January 2027: `js/buds.js`; measured in section 9.)_
-- **I. Red Doctor**, last: the most new rules, and the one your answer to 5 decides.
+- **I. Red Doctor**, last: the most new rules, and the one your answer to 5 decides. _(Built, 2 January 2027: `js/reddoctor.js`.)_
 - **J. The three healer paths measured**, by health given and by battles won, against today's healer and
-  against everything but a healer.
+  against everything but a healer. _(By battles won, 2 January 2027: section 10.)_
 
 Healers (G to I) need A and B but not C to F, so two can build at once.
 
@@ -347,3 +346,33 @@ who leads the healer.
 
 A Briarsage of level 15 is no stronger than a healer on no path, only different. With the first numbers (buds 0.28 and 0.4, Green
 Stitch 0.8) they were weaker than one at levels 15 and 30.
+
+## 10. Red Doctor, as built, and the three healer paths side by side
+
+- **Vital Exchange:** what one shot or cast of theirs takes from monsters heals the most hurt friend: a hit as strong as their plain attack gives
+  0.21 of a plain heal (level 20: 0.25), and no cast more than 0.45. Nothing for what a shield took, for more health than the monster had
+  left, or for harm that comes later by itself.
+- **Open Vein** marks one monster for 6 seconds: once a second each champion's plain blow on it heals the most hurt friend, by
+  at most 0.1 of a plain heal (Redline: 0.13). One vein for each Red Doctor.
+- **Last Dose** (0.9, every 5 seconds) needs no monster. By themselves they keep it, and **Heartseeker**, for a friend below 40% health.
+- **Glass Heart** heals everybody three times like the other two, and beats five times on the monsters near.
+
+`npm run paths -- healer hard`, 2 January 2027, town 100 each, road 60 each, everybody acting by themselves: how many of 100 were won
+
+| Where, goblins    | Level | Today's healer | Sun Cantor | Briarsage | Red Doctor | An Archer in their place |
+| ----------------- | ----- | -------------- | ---------- | --------- | ---------- | ------------------------ |
+| Goblin town, x2   | 15    | 26             | 37         | 26        | 20         | 0                        |
+|                   | 30    | 73             | 79         | 81        | 73         | 26                       |
+|                   | 40    | 93             | 95         | 93        | 90         | 62                       |
+| Goblin town, x2.5 | 30    | 31             | 51         | 40        | 39         | 0                        |
+|                   | 40    | 55             | 73         | 72        | 65         | 9                        |
+| Goblin road, x2.1 | 30    | 13             | 43         | 23        | 35         | 0                        |
+|                   | 40    | 90             | 100        | 100       | 100        | 70                       |
+
+- **From level 30, where it is hard, each path is a step up from today's healer:** 8 to 20 more of 100 in the town, 10 to 30 on the road.
+  Where it is easy they are equal, and at level 15 only the Sun Cantor is ahead.
+- **Every healer is worth far more than an Archer in their place**, by 28 to 73 of 100 in the town from level 30.
+- **The Red Doctor's fights are the shortest**, for they strike as they heal.
+
+**Not measured:** the health each gives, counted by itself (only battles won); the second masteries; the skills of level 18 to 26; a player who leads the
+healer; two healers in one party.

@@ -24,6 +24,7 @@ import { emit } from './hooks.js';
 import { raidAggro, raidAlive, wider } from './raidfight.js';
 import { angle, dangerSpots, spotOn, turn } from './fightkit.js';
 import { budStep, finish, plant, unseeded } from './buds.js';
+import { heartBeats, redStep } from './reddoctor.js';
 import { spellHit } from './pathspells.js';
 import { ailing, cleanse } from './classskills.js';
 import { aimedAt, inArea } from './aim.js';
@@ -51,7 +52,7 @@ const doomed = (/** @type {any} */ o) =>
     dangerSpots().filter(z => z.end - R.t <= 1),
   );
 // The awake monsters that can strike friend o from where they stand.
-export const on = (/** @type {any} */ o) =>
+export const foesOn = (/** @type {any} */ o) =>
   raidAggro().filter(g => g.tgt === o && rdist(g, o) <= (g.rng || RAID.hand) + wider(g));
 const ring = (/** @type {any} */ o, /** @type {number} */ r, t = 0.5) =>
   R.fx.push({ k: 'ring', x: o.x, y: o.y, r, t, col: SUN });
@@ -103,7 +104,9 @@ const FOR = {
     if (struck && !(low && share(low) < RAID.healAt.urgent)) return struck;
     if (!force) return low && share(low) < RAID.healAt.hot ? low : null;
     // (Nobody hurt: whoever has most monsters on them.)
-    return low && low.hp < low.max ? low : near.sort((a, b) => on(b).length - on(a).length)[0];
+    return low && low.hp < low.max
+      ? low
+      : near.sort((a, b) => foesOn(b).length - foesOn(a).length)[0];
   },
   cure: u => inReach(u).find(ailing),
   row(u, K, force) {
@@ -128,8 +131,8 @@ const FOR = {
   circle(u, K, force) {
     const spot = aimedAt(u);
     if (spot) return spot;
-    const o = inReach(u).sort((a, b) => on(b).length - on(a).length)[0],
-      foes = o ? on(o) : [];
+    const o = inReach(u).sort((a, b) => foesOn(b).length - foesOn(a).length)[0],
+      foes = o ? foesOn(o) : [];
     return o && (force || foes.length > 1 || foes.some(g => g.boss)) ? o : null;
   },
   march: (u, K, force) =>
@@ -146,7 +149,9 @@ export function castMend(u, id, K, force) {
   const o = FOR[K.mend](u, K, force);
   if (!o) return false;
   if (K.mend === 'one') {
-    raidHealUnit(u, o, oneHeal(u) * K.heal);
+    const M = masteryOf(u.c),
+      more = M?.extra && M.needs === id && share(o) < M.under ? M.extra : 0;
+    raidHealUnit(u, o, oneHeal(u) * (K.heal + more));
     holdNote(u, o, id, {});
     finish(o);
   } else if (K.mend === 'cure') {
@@ -167,6 +172,7 @@ export function castMend(u, id, K, force) {
     }
   } else {
     (R.peals ||= []).push({ u, left: K.times, next: R.t + K.every, K, id });
+    if (K.beats) heartBeats(u, K.beats);
     ring(u, 60, 0.7);
   }
   emit('fx', 'restore', u, o === u || o.c ? o : u);
@@ -202,6 +208,7 @@ function thorns(/** @type {any} */ u, /** @type {any} */ T) {
 /** Once in every step of a battle. @param {number} dt */
 export function mendStep(dt) {
   budStep(dt);
+  redStep(dt);
   for (const o of R.units) if (o.march && (o.dead || (o.march.left -= dt) <= 1e-6)) o.march = null;
   if (R.candles?.length) {
     const blink = Math.floor(R.t * 2) !== Math.floor((R.t - dt) * 2);

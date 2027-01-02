@@ -714,6 +714,8 @@ export const TEXT = {
   'paths.job.circle': 'Shelters many',
   'paths.job.march': 'Hurries the party',
   'paths.job.row': 'Heals in a line',
+  'paths.job.vein': 'Opens a vein',
+  'paths.job.rescue': 'Saves one',
   'paths.job.seed': 'Plants buds',
   'paths.job.choir': 'Heals all',
   'paths.job.wind': 'Healing',
