@@ -170,7 +170,11 @@ const walked = (seed, most, look, trial) => {
       horn: 0,
       line: 0,
       arch: 0,
-    };
+      lit: 0,
+      marked: 0,
+      burst: 0,
+    },
+    kegs = new Set();
   const order = (i, c) => {
     for (const o of [c, c.at, c.dir])
       for (const k in o || {}) if (typeof o[k] === 'number') o[k] = Math.round(o[k] * 1024) / 1024;
@@ -240,6 +244,12 @@ const walked = (seed, most, look, trial) => {
         did.scarecrow = 1;
       if (R.gobs.some(g => g.fled && !g.flee && !g.dead)) did.fled = 1;
       for (const k of ['horn', 'line', 'arch']) if (R.side?.[k]) did[k] = 1;
+      // (A powder goblin: its keg lit, its circle marked, and gone with it.)
+      for (const g of R.gobs) {
+        if (g.fuse) did.lit = 1;
+        if (g.fuse && g.windup) ((did.marked = 1), kegs.add(g));
+        if (kegs.has(g) && g.dead) did.burst = 1;
+      }
       if (Math.abs(i - look) < 3) shown.push([i, everybody()]);
       if (R.msg !== msg) said.push([i, (msg = R.msg)]);
     }

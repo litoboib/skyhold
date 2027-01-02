@@ -389,6 +389,153 @@ const TABLE := {
 			clear = {road = 56.0, camps = 0.0, houses = -99.0, solid = -99.0, chests = 34.0, fires = 24.0, puddles = 1.0},
 		},
 	},
+	# Emberwick Heath (a trial area: js/roadtable.js, `emberwick`; designed by ChatGPT, docs/proposals/EMBERWICK_HEATH.md): a
+	# burnt heath by day. Nothing new is made for it: ash and char by the ground's colours, the Wood's burnt trees, the town's
+	# flower bush in purple for heather, the rag line of the Wood across the Fuse Road, kegs by the crates.
+	# (All of it proposed: the owner has not seen it yet.)
+	emberwick = {
+		light = {
+			back = "#5e544c", sky = ["#e6dcd2", 1.8], floor = ["#6e6058", 1.4], sun = ["#ffc890", 3.5], from = Vector3(-8, 9.5, 5),
+		},
+		ground = {
+			earth = ["#3c342e", "#26211d", "#5a4c40"],
+			turf = "#4a3e3a",
+			road = "#74685e",
+			cobble = "#8a7d72",
+			gap = "#2c2622",
+			wide = 84.0,
+			ragged = 24.0,
+			plaza = 0.0,
+			puddle = "#4a4c4c",
+			puddles = 0,
+			outer = 320.0,
+			fine = 0.715,
+			spare = true,
+			beyond = "#3a302e",
+			paving = 0.1,
+			under = 0.3,
+			leaf = "#7a5290",
+			leaf_too = "#3a2c26",
+			ploughed = "#2a2420",
+			straw = "#6e5e4c",
+			ruts = true,  # the Rutted Hollow is wheel ruts, not a road
+		},
+		# What spilled from the tipped cart, towards the find beside it.
+		drags = [{along = [[215, 1790], [285, 1825], [340, 1850]], grain = [0.9, 0.6, 0.2]}],
+		grass = {
+			colors = ["#6e5e4e", "#54483c", "#8a6a9c", "#7a5a8c", "#463c36", "#9c7cae"],
+			bend = 0.05,
+			dry = 1.0,
+			rows = [
+				{along = "blocks", from = -34, to = 18, many = 8.0, size = [0.95, 0.5], bare = 0.5},
+				{along = "road", from = 6, to = 40, many = 5.0, size = [0.42, 0.6], bare = 0.65},
+			],
+			clear = {road = 90.0, camps = 0.0, houses = -99.0, solid = 4.0, chests = 24.0, fires = 15.0, puddles = 0.95},
+		},
+		meadow = {large = 460.0, bare = 0.3, many = 9000, size = [0.5, 0.9]},
+		stones = {
+			large = {model = "shared/props/mossy-stone.glb", many = 110, size = [0.1, 0.24], color = "#8e857c"},
+			small = {many = 900, size = [0.03, 0.075], colors = ["#4e4843", "#3e3935", "#5c544c"]},
+			clear = {road = 0.0, camps = 0.0, houses = -99.0, solid = 6.0, chests = 24.0, fires = 12.0, puddles = 0.7},
+		},
+		closed = {
+			late = [
+				# The rag line across the Fuse Road (the cold fuse): its stakes on the closed squares at both ends (J19, N19).
+				{model = "warning-line", at = [950, 1850], turn = 0.0, long = 92, clear = 40, sink = 0.06, thin = true, casts = true, light = 1.3},
+				{model = "warning-line", at = [1350, 1850], turn = 0.0, long = 92, clear = 40, sink = 0.06, thin = true, casts = true, light = 1.3},
+				# The tipped cart by the Hauler's band, and the lookout's perch above the ridge.
+				{model = "harvest-cart", at = [150, 1800], turn = 1.5708, long = 115, clear = 58, casts = true, light = 1.15},
+				{model = "goblin-lookout", at = [1850, 1760], turn = -0.35, long = 70, clear = 60, sink = 0.12, thin = true, casts = true, light = 1.3, glow = 1.2},
+			],
+			# (the cart's squares have nothing else that stands tall)
+			instead = {Vector2i(1, 17): "bare"},
+			# Where the three ways part (on the heather's corner west of the fork).
+			posts = [
+				{model = "signpost-light", at = [676, 2424], to = [1150, 2050], long = 42, foot = 2.0, thin = true},
+			],
+			bare = {
+				low = [{model = "loose-stones", high = [0.24, 0.36], sink = 0.04, colors = ["#9a9088"]}, {model = "dry-grass", high = [0.35, 0.5], sink = 0.03, foot = 0.6, colors = ["#a89078"], light = 1.1}],
+			},
+			# (The barricade of the barred cut is a fence until one is made: R7 to T7.)
+			fence = {
+				rim = {model = "broken-fence-light", long = 100, inset = 16, sides = "long", askew = 0.12, casts = true, colors = ["#a08c78"], light = 1.2},
+				fill = [
+					{model = "dry-grass", high = [0.45, 0.8], many = 0.7, clump = [2, 3], sink = 0.03, foot = 0.6, colors = ["#a89078", "#8c7866"], light = 1.1},
+					{model = "mossy-stone", high = [0.6, 1.1], many = 0.3, sink = 0.3, foot = 0.85, colors = ["#9a9088"], light = 1.2},
+				],
+				low = [{model = "loose-stones", high = [0.24, 0.36], sink = 0.04, colors = ["#9a9088"]}, {model = "dry-grass", high = [0.35, 0.5], sink = 0.03, foot = 0.6, colors = ["#a89078"], light = 1.1}],
+			},
+			ruined = {
+				rim = {model = "broken-wall-light", long = 100, inset = 24, askew = 0.16, casts = true, sink = 0.03, colors = ["#b0a498"]},
+				fill = [
+					{model = "rubble-heap", high = [0.4, 0.75], many = 0.6, sink = 0.05},
+					{model = "mossy-stone", high = [0.6, 1.1], many = 0.6, sink = 0.3, foot = 0.85, colors = ["#9a9088"], light = 1.2},
+					{model = "burnt-tree-light", high = [2.0, 3.4], many = 0.15, deep = 2, sink = 0.05, foot = 0.55, casts = true},
+					{model = "thorn-bush", high = [0.55, 0.9], many = 0.25, sink = 0.03, foot = 0.65, colors = ["#8a7a68"]},
+				],
+				low = [{model = "loose-stones", high = [0.24, 0.36], sink = 0.04, colors = ["#9a9088"]}, {model = "dry-grass", high = [0.35, 0.5], sink = 0.03, foot = 0.6, colors = ["#a89078"], light = 1.1}],
+			},
+			# (Powder goblins keep their kegs here.)
+			crates = {
+				once = [
+					{model = "goblin-loot", at = [-0.24, -0.2], long = 54, casts = true},
+					{model = "barrel", at = [0.4, 0.3], long = 40, casts = true},
+				],
+				fill = [{model = "barrel", high = [0.6, 0.75], many = 0.5, casts = true}],
+				low = [{model = "loose-stones", high = [0.24, 0.36], sink = 0.04, colors = ["#9a9088"]}, {model = "dry-grass", high = [0.35, 0.5], sink = 0.03, foot = 0.6, colors = ["#a89078"], light = 1.1}],
+			},
+			bushes = {
+				fill = [
+					{model = "flower-bush-light", leafy = true, high = [0.4, 0.8], flat = [0.45, 0.8], sink = 0.16, foot = 0.8, many = 0.6, clump = [2, 4], colors = ["#c08ae0", "#a06cc8", "#d4a8ee"], light = 1.25},
+					{model = "thorn-bush", high = [0.55, 0.9], many = 0.4, sink = 0.03, foot = 0.65, colors = ["#8a7a68"]},
+					{model = "mossy-stone", high = [0.6, 1.1], many = 0.3, sink = 0.3, foot = 0.85, colors = ["#9a9088"], light = 1.2},
+				],
+				low = [{model = "loose-stones", high = [0.24, 0.36], sink = 0.04, colors = ["#9a9088"]}, {model = "dry-grass", high = [0.35, 0.5], sink = 0.03, foot = 0.6, colors = ["#a89078"], light = 1.1}],
+			},
+			rocks = {
+				fill = [
+					{model = "tall-rock-light", high = [1.2, 2.6], many = 0.9, foot = 0.9, casts = true, colors = ["#a89e94", "#8e857c"], light = 1.25},
+					{model = "mossy-stone", high = [0.6, 1.1], many = 1.2, sink = 0.3, foot = 0.85, colors = ["#9a9088"], light = 1.2},
+					{model = "dry-grass", high = [0.45, 0.8], many = 0.3, clump = [2, 3], sink = 0.03, foot = 0.6, colors = ["#a89078", "#8c7866"], light = 1.1},
+				],
+				low = [{model = "loose-stones", high = [0.24, 0.36], sink = 0.04, colors = ["#9a9088"]}, {model = "dry-grass", high = [0.35, 0.5], sink = 0.03, foot = 0.6, colors = ["#a89078"], light = 1.1}],
+			},
+			trees = {
+				fill = [
+					{model = "burnt-tree-light", high = [2.0, 3.4], many = 0.6, deep = 2, sink = 0.05, foot = 0.55, casts = true},
+					{model = "tree-stump-light", high = [0.42, 0.62], many = 0.3, sink = 0.04, colors = ["#6a5a4c", "#54463a"]},
+					{model = "fallen-log-light", high = [0.45, 0.62], many = 0.16, foot = 0.8, sink = 0.05, colors = ["#6a5a4c"]},
+					{model = "flower-bush-light", leafy = true, high = [0.4, 0.8], flat = [0.45, 0.8], sink = 0.16, foot = 0.8, many = 0.2, clump = [2, 4], colors = ["#c08ae0", "#a06cc8", "#d4a8ee"], light = 1.25},
+					{model = "dry-grass", high = [0.45, 0.8], many = 0.5, clump = [2, 3], sink = 0.03, foot = 0.6, colors = ["#a89078", "#8c7866"], light = 1.1},
+				],
+				low = [{model = "loose-stones", high = [0.24, 0.36], sink = 0.04, colors = ["#9a9088"]}, {model = "dry-grass", high = [0.35, 0.5], sink = 0.03, foot = 0.6, colors = ["#a89078"], light = 1.1}],
+			},
+			thicket = {
+				fill = [
+					{model = "thorn-bush", high = [0.6, 1.0], many = 0.9, sink = 0.03, foot = 0.65, colors = ["#8a7a68", "#746452"]},
+					{model = "burnt-tree-light", high = [2.0, 3.4], many = 0.12, deep = 2, sink = 0.05, foot = 0.55, casts = true},
+					{model = "flower-bush-light", leafy = true, high = [0.4, 0.8], flat = [0.45, 0.8], sink = 0.16, foot = 0.8, many = 0.25, clump = [2, 4], colors = ["#c08ae0", "#a06cc8", "#d4a8ee"], light = 1.25},
+				],
+				low = [{model = "loose-stones", high = [0.24, 0.36], sink = 0.04, colors = ["#9a9088"]}, {model = "dry-grass", high = [0.35, 0.5], sink = 0.03, foot = 0.6, colors = ["#a89078"], light = 1.1}],
+			},
+			beyond = {
+				fill = [
+					{model = "burnt-tree-light", high = [2.0, 3.4], many = 0.22, deep = 3, sink = 0.05, foot = 0.55, casts = true},
+					{model = "tall-rock-light", high = [1.2, 2.6], many = 0.3, foot = 0.9, casts = true, colors = ["#a89e94", "#8e857c"], light = 1.25},
+					{model = "mossy-stone", high = [0.6, 1.1], many = 0.6, sink = 0.3, foot = 0.85, colors = ["#9a9088"], light = 1.2},
+				],
+				low = [{model = "loose-stones", high = [0.24, 0.36], sink = 0.04, colors = ["#9a9088"]}, {model = "dry-grass", high = [0.35, 0.5], sink = 0.03, foot = 0.6, colors = ["#a89078"], light = 1.1}],
+			},
+		},
+		things = {
+			size = [0.8, 1.2],
+			apart = 34.0,
+			kinds = [
+				{model = "trampled-grass", sink = 0.04, soft = true, high = 0.05, rows = [{along = "road", from = 6, to = 40, many = 16}, {along = "open", from = 0, to = 0, many = 60}]},
+			],
+			clear = {road = 56.0, camps = 0.0, houses = -99.0, solid = -99.0, chests = 34.0, fires = 24.0, puddles = 1.0},
+		},
+	},
 	briarhook = {
 		light = {
 			back = "#0d1410", sky = ["#c3d3c4", 2.1], floor = ["#6a5a40", 1.6], rim = ["#ffd8a0", 1.5], spot = ["#ffe0b4", 14.0],

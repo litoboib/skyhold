@@ -6,7 +6,10 @@ extends "audit.gd"
 
 const Road := preload("res://rules/battle/road.gd")
 const Roads := preload("res://ui/real/roads.gd")
-const AREA := "greywatch"
+var AREA := "greywatch"
+var CALLED := "Greywatch Rise"
+var GOBS := 34  # how many goblins stand there, in how many bands
+var CAMPS := 10
 
 var rise: CanvasLayer
 var town := {}
@@ -21,6 +24,7 @@ func play() -> void:
 		await call(k)
 		rise.queue_free()
 		Prefs.trial_rise = []
+		Prefs.trial_heath = []
 
 
 static func _less(s: Dictionary) -> String:
@@ -65,7 +69,7 @@ func entry() -> Control:
 	g.over = "settings"
 	g._show_over()
 	await rest(0.3)
-	var go: Array = g.stage.over.find_children("*", "BaseButton", true, false).filter(func(b: BaseButton) -> bool: return b.text.begins_with("Greywatch Rise"))
+	var go: Array = g.stage.over.find_children("*", "BaseButton", true, false).filter(func(b: BaseButton) -> bool: return b.text.begins_with(CALLED))
 	if go.size() != 1:
 		return null
 	for s: ScrollContainer in g.stage.over.find_children("*", "ScrollContainer", true, false):
@@ -76,9 +80,12 @@ func entry() -> Control:
 
 # From the settings, into the copy.
 func enter(k: String) -> void:
-	rise = load("res://ui/start/rise.gd").new(g)
+	rise = load("res://ui/start/rise.gd").new(g, AREA, CALLED)
 	root.add_child(rise)
-	Prefs.trial_rise = ["Greywatch Rise: walk a new area on trial with your party (nothing is kept or lost)", rise.enter]
+	if AREA == "greywatch":
+		Prefs.trial_rise = [CALLED + ": walk a new area on trial with your party (nothing is kept or lost)", rise.enter]
+	else:
+		Prefs.trial_heath = [CALLED + ": walk a second area on trial (nothing is kept or lost)", rise.enter]
 	g.St.save()
 	town = S()
 	was = _less(town)
@@ -109,7 +116,7 @@ func as_it_was(how: String) -> void:
 # Its name, map and ways; the dig end; home from the way out.
 func walk() -> void:
 	var R: RefCounted = g.F.R
-	ok("the party walks it: %d champions, %d goblins in %d bands" % [R.units.size(), R.gobs.size(), R.map.camps.size()], R.units.size() == S().champs.size() and R.gobs.size() == 34 and R.map.camps.size() == 10)
+	ok("the party walks it: %d champions, %d goblins in %d bands" % [R.units.size(), R.gobs.size(), R.map.camps.size()], R.units.size() == S().champs.size() and R.gobs.size() == GOBS and R.map.camps.size() == CAMPS)
 	ok("the top of the screen says where they are", T.t("field.road.greywatch") in words_of(g.stage.page))
 	ok("its way out of the trial is on the screen", rise._leave.is_visible_in_tree() and on_screen(rise._leave))
 	ok("at the way in the way home is there, and no way on", Roads.ways().any(func(w: Dictionary) -> bool: return w.k == "home") and not Roads.ways().any(func(w: Dictionary) -> bool: return w.k == "next"))
@@ -197,7 +204,7 @@ func leave() -> void:
 	await press_at((await entry()).get_global_rect().get_center())
 	await rest(0.8)
 	await game(0.1)
-	ok("a second walk begins anew", Road.trial() == AREA and g.F.R != R and g.F.R.killed == 0 and g.F.R.gobs.size() == 34)
+	ok("a second walk begins anew", Road.trial() == AREA and g.F.R != R and g.F.R.killed == 0 and g.F.R.gobs.size() == GOBS)
 	await press_at(rise._leave.get_global_rect().get_center())
 	await rest(0.8)
 	await as_it_was("again")

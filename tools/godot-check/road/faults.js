@@ -96,6 +96,21 @@ const FAULTS = [
     'for j in range(joins + 1, road.size()):',
     'for j in range(joins + 2, road.size()):',
   ],
+  // The second area on trial, Emberwick Heath: powder goblins on a road, its rag line.
+  [
+    'walks',
+    '6 area=emberwick most=2500',
+    'raidcasts',
+    'F.rdist(g, foe) < RAID.fuse.from and DelveWalk.d_clear(g, foe)',
+    'F.rdist(g, foe) < RAID.fuse.from * 0.8 and DelveWalk.d_clear(g, foe)',
+  ],
+  [
+    'walks',
+    '6 area=emberwick most=2500',
+    'raidcasts',
+    '(g.max / tough) * K.own',
+    '(g.max / tough) * K.own * 1.5',
+  ],
   // What it pays.
   ['loot', '', 'road', 'return pow(trail().crystalFactor, s.trips.n - 1)', 'return 1.0'],
   ['loot', '', 'road', 'was and was.day == day else', 'was else'],

@@ -83,7 +83,7 @@ run(async () => {
   );
   console.log(
     `(${[1, 2, 3].map(n => sum(a => +(a.size === n))).join(', ')} parties of one, two and three; ${sum(a => +a.stick)} with a held stick; ` +
-      `${of('fields')} steps in the Fields, ${of('wood')} in the Wood${AREA ? `, ${of('rise')} in ${AREA} (${of('ruts')} walks by its second road)` : ''}; ${of('areas')} areas begun, ${of('east')} walks by the den's track, ${of('side')} by a side path (a named goblin felled in ${of('named')}; the scarecrow's blow in ${of('scarecrow')}, Sackfingers reached his friends in ${of('fled')}, the horn blown in ${of('horn')}, the warning line crossed in ${of('line')}, the thorn arch sprung in ${of('arch')}), ${of('home')} times home, ${of('town')} into the goblin town, ` +
+      `${of('fields')} steps in the Fields, ${of('wood')} in the Wood${AREA ? `, ${of('rise')} in ${AREA} (${of('ruts')} walks by its second road)` : ''}; ${of('areas')} areas begun, ${of('east')} walks by the den's track, ${of('side')} by a side path (a named goblin felled in ${of('named')}; the scarecrow's blow in ${of('scarecrow')}, Sackfingers reached his friends in ${of('fled')}, the horn blown in ${of('horn')}, the warning line crossed in ${of('line')}, the thorn arch sprung in ${of('arch')}; a powder goblin's keg lit in ${of('lit')}, its circle marked in ${of('marked')}, burst in ${of('burst')}), ${of('home')} times home, ${of('town')} into the goblin town, ` +
       `${of('lost')} parties lost, ${of('fell')} champions fell, closed and opened ${of('reopened')} times)`,
   );
   for (const x of bad.slice(0, 12)) console.log(`walk ${x.a.seed}: ${x.why}`.slice(0, 900));

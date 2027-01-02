@@ -1,17 +1,18 @@
-# A trial build's area on trial (start.gd), asked for in the settings: Greywatch Rise (ROAD_TRIALS in js/roadtable.js,
-# docs/proposals/GREYWATCH_RISE.md), walked by the town's party as the goblin road is. It joins nothing: every way out of it
+# A trial build's area on trial (start.gd), asked for in the settings: Greywatch Rise or Emberwick Heath (ROAD_TRIALS in
+# js/roadtable.js, docs/proposals/GREYWATCH_RISE.md and EMBERWICK_HEATH.md), walked by the town's party as the goblin road is. It joins nothing: every way out of it
 # leads home. All of it happens in a copy of the town that is thrown away, as in the test room: nothing is saved, won, used up
 # or lost, and whoever falls there is back as they were. For trying things only: no player's game has it.
 # (The owner, 1 January 2027, asked whether a walk there should count or stay a trial: "Trial always".)
 extends "res://ui/start/testroom.gd"
 
-const AREA := "greywatch"
+var area := "greywatch"
 
 
-func _init(game: Node) -> void:
+func _init(game: Node, of := "greywatch", named := "Greywatch Rise") -> void:
 	super(game)
-	called = "Greywatch Rise"
-	_leave.text = "Leave Greywatch Rise"
+	area = of
+	called = named
+	_leave.text = "Leave " + named
 	_paths.visible = false
 	_try.visible = false
 
@@ -23,7 +24,7 @@ func _begin() -> void:
 		S.champs.append(S.bench.pop_front())
 	if S.get("road"):
 		S.road.erase("run")
-	if not Road.road_try(AREA):
+	if not Road.road_try(area):
 		_home()
 		play.told = {title = called, text = called + " opens once your party is at home and well.", button = "OK", extra = []}
 		return

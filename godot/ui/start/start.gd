@@ -266,10 +266,14 @@ func _begin() -> void:
 	var rise := Rise.new(play)
 	add_sibling(rise)
 	get_parent().move_child(rise, -1)
+	var heath := Rise.new(play, "emberwick", "Emberwick Heath")
+	add_sibling(heath)
+	get_parent().move_child(heath, -1)
 	get_parent().move_child(speed, -1)
 	get_parent().move_child(self, -1)
 	Prefs.trial_room = ["Test room: try your tank's skills on a dummy", room.enter]
 	Prefs.trial_rise = ["Greywatch Rise: walk a new area on trial with your party (nothing is kept or lost)", rise.enter]
+	Prefs.trial_heath = ["Emberwick Heath: walk a second area on trial, a burnt heath with powder goblins (nothing is kept or lost)", heath.enter]
 	Prefs.trial_big = ["Big fight test: a whole band and every skill at once, about a minute", big.test]
 	Prefs.trial_go = ["Speed test: tap here, then start it in town or in a fight", func() -> void: speed.asked = true]
 	if ear.all():

@@ -66,7 +66,7 @@ static func chart() -> Dictionary:
 	var words: Dictionary = F.R.map.get("words", {}) if walks else {}
 	var go := [C.tap(t("field.road.set"), "set_out", {i = -1}, not ready)]
 	if walks:
-		go = [C.tap(t("field.road.walk"), "walk", {circle = true, east = false}), C.tap(t("field.road.west" if fork else "field.road.exit"), "walk", {circle = false, east = false})]
+		go = [C.tap(t("field.road.walk"), "walk", {circle = true, east = false}), C.tap(t("field.road." + words.get("west", "west") if fork else "field.road.exit"), "walk", {circle = false, east = false})]
 		if fork:
 			go.append(C.tap(t("field.road." + words.get("east", "east")), "walk", {circle = false, east = true}))
 		if side:
