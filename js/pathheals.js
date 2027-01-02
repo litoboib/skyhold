@@ -9,8 +9,12 @@
 //   'cure'    takes one ailment off a friend, and heals them by `heal` if there was one.
 //   'circle'  a circle of `r` where friends take `takes` of each blow, for `last` seconds.
 //   'march'   the whole party walks `faster`, and only `slows` of what slows them holds, for `last` seconds.
+//             (buds: plants one there too.)
+//   'row'     heals by `heal` the healer and all in a strip, `wide` to each side, as far as the friend.
+//   'graft'   plants a bud (js/buds.js) on everybody who has neither bud nor flower.
 //   'peal'    heals everybody living in `times` parts of `heal`, one each `every` seconds; the first
-//             brings the passive to all of them.
+//             brings the passive to all of them. thorns: each part also strikes the monsters in an arc
+//             before the healer, { pow, r, arc }.
 //
 // On a champion: march { left, faster, slows }. In the battle: R.candles { x, y, r, takes, left },
 // R.peals { u, left, next, K, id }.
@@ -18,9 +22,11 @@ import { RAID } from './dungeons.js';
 import { R, rdist } from './raid.js';
 import { emit } from './hooks.js';
 import { raidAggro, raidAlive, wider } from './raidfight.js';
-import { dangerSpots, spotOn } from './fightkit.js';
+import { angle, dangerSpots, spotOn, turn } from './fightkit.js';
+import { budStep, finish, plant, unseeded } from './buds.js';
+import { spellHit } from './pathspells.js';
 import { ailing, cleanse } from './classskills.js';
-import { aimedAt } from './aim.js';
+import { aimedAt, inArea } from './aim.js';
 import { neediest, raidHealUnit } from './raidheals.js';
 import { masteryOf, pathOf, pathRank, ultimateOf } from './guardpath.js';
 import { barrier } from './pathfight.js';
@@ -34,7 +40,7 @@ export const healsOf = u =>
   pathOf(u.c) ? (ultimateOf(u.c) ? [] : ['chorus']) : u.c.heals || ['mend'];
 const reach = RAID.healRange;
 const share = (/** @type {any} */ o) => o.hp / o.max;
-const inReach = (/** @type {any} */ u) =>
+export const inReach = (/** @type {any} */ u) =>
   raidAlive()
     .filter(o => rdist(o, u) < reach)
     .sort(neediest);
@@ -45,12 +51,13 @@ const doomed = (/** @type {any} */ o) =>
     dangerSpots().filter(z => z.end - R.t <= 1),
   );
 // The awake monsters that can strike friend o from where they stand.
-const on = (/** @type {any} */ o) =>
+export const on = (/** @type {any} */ o) =>
   raidAggro().filter(g => g.tgt === o && rdist(g, o) <= (g.rng || RAID.hand) + wider(g));
 const ring = (/** @type {any} */ o, /** @type {number} */ r, t = 0.5) =>
   R.fx.push({ k: 'ring', x: o.x, y: o.y, r, t, col: SUN });
 
 // ---------- Held Note ----------
+const shelters = (/** @type {any} */ u) => pathOf(u.c)?.passive.type === 'note';
 /** Champion u's note holds round friend o: a barrier that strikes back if a blow breaks it. cast: one
  * object for all the notes of one casting. @param {any} u @param {any} o @param {string} id @param {any} cast */
 function holdNote(u, o, id, cast) {
@@ -73,6 +80,18 @@ export function noteAnswers(B) {
 }
 
 // ---------- the skills ----------
+// Champion u and the friends in the strip of row K from them to friend o.
+const inRow = (/** @type {any} */ u, /** @type {any} */ o, /** @type {any} */ K) => {
+  const long = rdist(u, o) || 1,
+    x = (o.x - u.x) / long,
+    y = (o.y - u.y) / long;
+  return raidAlive().filter(a => {
+    const on = (a.x - u.x) * x + (a.y - u.y) * y;
+    return (
+      a === u || (on > 0 && on <= long + 1 && Math.abs((a.y - u.y) * x - (a.x - u.x) * y) <= K.wide)
+    );
+  });
+};
 /** Whom each kind is for, used now; null: nobody. By themselves (not force) only when it is worth it.
  * @type {Record<string, (u: any, K: any, force: boolean) => any>} */
 const FOR = {
@@ -80,13 +99,32 @@ const FOR = {
     const near = inReach(u),
       low = near[0],
       // (Nobody waits for a second note while one holds.)
-      struck = near.find(o => doomed(o) && !(o.bar > 0));
+      struck = shelters(u) && near.find(o => doomed(o) && !(o.bar > 0));
     if (struck && !(low && share(low) < RAID.healAt.urgent)) return struck;
     if (!force) return low && share(low) < RAID.healAt.hot ? low : null;
     // (Nobody hurt: whoever has most monsters on them.)
     return low && low.hp < low.max ? low : near.sort((a, b) => on(b).length - on(a).length)[0];
   },
   cure: u => inReach(u).find(ailing),
+  row(u, K, force) {
+    const best = inReach(u)
+      .filter((/** @type {any} */ o) => o !== u)
+      .map((/** @type {any} */ o) => ({
+        o,
+        hurt: inRow(u, o, K).filter(a => share(a) < RAID.healAt.group),
+      }))
+      .sort((/** @type {any} */ a, /** @type {any} */ b) => b.hurt.length - a.hurt.length)[0];
+    if (force) return best?.o || u;
+    // (By themselves for two or more; whoever is near death gets their heal for one first.)
+    const one = pathOf(u.c).signature,
+      dying = inReach(u).some(a => share(a) < RAID.healAt.urgent) && !(u.hcd?.[one] > 0);
+    return best?.hurt.length > 1 && !dying ? best.o : null;
+  },
+  // (By themselves as a fight begins, not for one friend alone.)
+  graft(u, K, force) {
+    const n = unseeded(u).length;
+    return n && (force || (n > 1 && raidAggro().length)) ? u : null;
+  },
   circle(u, K, force) {
     const spot = aimedAt(u);
     if (spot) return spot;
@@ -110,9 +148,15 @@ export function castMend(u, id, K, force) {
   if (K.mend === 'one') {
     raidHealUnit(u, o, oneHeal(u) * K.heal);
     holdNote(u, o, id, {});
+    finish(o);
   } else if (K.mend === 'cure') {
     cleanse(o);
-    raidHealUnit(u, o, oneHeal(u) * K.heal);
+    if (K.heal) raidHealUnit(u, o, oneHeal(u) * K.heal);
+    if (K.buds) plant(u, o);
+  } else if (K.mend === 'row') {
+    for (const a of inRow(u, o, K)) raidHealUnit(u, a, oneHeal(u) * K.heal, a !== o);
+  } else if (K.mend === 'graft') {
+    for (const a of unseeded(u)) plant(u, a);
   } else if (K.mend === 'circle') {
     (R.candles ||= []).push({ x: o.x, y: o.y, r: K.r, takes: K.takes, left: K.last });
     ring(o, K.r, 0.7);
@@ -143,8 +187,21 @@ export const candled = u =>
  * @param {any} o @param {number} slow */
 export const marchPace = (o, slow) =>
   o.march ? (1 + o.march.faster) * (1 - (1 - slow) * o.march.slows) : slow;
+// Thorns fly the way the nearest awake monster is, or ahead.
+function thorns(/** @type {any} */ u, /** @type {any} */ T) {
+  const near = inArea(u, T.r)
+      .filter((/** @type {any} */ g) => g.aggro)
+      .sort((/** @type {any} */ a, /** @type {any} */ b) => rdist(a, u) - rdist(b, u)),
+    way = near[0] ? angle(u, near[0]) : u.face;
+  R.fx.push({ k: 'sweep', x: u.x, y: u.y, a: way, r: T.r, arc: T.arc, t: 0.35 });
+  for (const g of near
+    .filter((/** @type {any} */ g) => Math.abs(turn(way, angle(u, g))) <= T.arc / 2)
+    .slice(0, 6))
+    spellHit(u, g, T.pow);
+}
 /** Once in every step of a battle. @param {number} dt */
 export function mendStep(dt) {
+  budStep(dt);
   for (const o of R.units) if (o.march && (o.dead || (o.march.left -= dt) <= 1e-6)) o.march = null;
   if (R.candles?.length) {
     const blink = Math.floor(R.t * 2) !== Math.floor((R.t - dt) * 2);
@@ -165,6 +222,7 @@ export function mendStep(dt) {
       R.fx.push({ k: 'heal', x: o.x, y: o.y, t: 0.6 });
       if (p.left === p.K.times) holdNote(p.u, o, p.id, cast);
     }
+    if (p.K.thorns) thorns(p.u, p.K.thorns);
     p.next += p.K.every;
     p.left--;
   }
@@ -174,6 +232,6 @@ export function mendStep(dt) {
 export const mendRing = (K, col) =>
   K.mend === 'circle'
     ? { r: reach, area: K.r, col, heal: 1, spot: 'ground' }
-    : K.mend === 'peal' || K.mend === 'march'
+    : ['peal', 'march', 'graft'].includes(K.mend)
       ? null
       : { r: reach, col, heal: 1 };

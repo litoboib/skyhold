@@ -35,6 +35,7 @@ import {
   walks,
 } from './pathfight.js';
 import { countHit } from './crumble.js';
+import { budOpens } from './buds.js';
 
 // Gear a fallen monster leaves. In the Mist it goes into the packs, if there is room; in a dungeon it
 // is the party's once the battle is won (js/raidresults.js). A town's defense and the street pay none.
@@ -238,6 +239,7 @@ export function raidHurtUnit(u, d, from, kind) {
   if (blow) d = landsNow(u, d, from);
   const had = u.hp;
   u.hp -= d;
+  if (d > 0 && u.bud) budOpens(u);
   u.hitT = 0.15;
   if (blow) emit('fx', 'hit', u, from, '#e04a3a', d > u.max * 0.18 || (from && from.boss));
   u.hits = (u.hits || 0) + 1;

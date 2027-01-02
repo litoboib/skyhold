@@ -3,7 +3,8 @@
 // stand({ at, path, lv, slots, mastery, healer }), at: where the
 // monsters stand, seen from the Mage. It puts there u (the Mage), foes, go(seconds), lost(f) (what each monster
 // loses while f runs, in the Mage's own attack), cast(name of a skill, spot) and near(number).
-/* global u, foes, near */
+const { withGame } = require('./lib');
+/* global u, foes, near, pal */
 const stand = ({ at, path, lv = 40, slots, mastery, healer }) => {
   const who = (name, role, cls) => {
     const c = { name, role, cls, star: 1, tier: 1, v: 1, lv };
@@ -68,4 +69,18 @@ const stand = ({ at, path, lv = 40, slots, mastery, healer }) => {
   };
   window.cast = (id, at) => raidCast(u, 'p:' + path + '_' + id, undefined, undefined, at);
 };
-module.exports = { stand };
+// A healer on a path (o.path), for their tests: u, and Bram the tank beside them (pal), with 1,000 health each and no
+// armor. one: what a plain heal of theirs gives. run(f): f in the game.
+const healing = (o, run) =>
+  withGame({ seed: o.path }, async game => {
+    await game.evaluate(stand, { at: [[60, 0]], healer: true, ...o });
+    await game.evaluate(() => {
+      window.pal = R.units[1];
+      for (const w of R.units) Object.assign(w, { hp: 1000, max: 1000, def: 0 });
+      Object.assign(pal, { x: u.x + 30, y: u.y });
+      window.one = RAID.healBase + u.atk * RAID.healAtk;
+      foes[0].def = 0;
+    });
+    await run(f => game.evaluate(f));
+  });
+module.exports = { stand, healing };

@@ -443,6 +443,7 @@ export const classWhy = (/** @type {string} */ id) =>
     'd:boneburst': t('skill.no.risen'),
     'h:cleanse': t('skill.no.ailing'),
     'p:sun_cantor_clear_voice': t('skill.no.ailing'),
+    'p:briarsage_bitter_sap': t('skill.no.ailing'),
     'r:wind': t('skill.no.unhurt'),
     'd:blink': t('skill.no.room'),
     'd:charge': t('skill.no.way'),

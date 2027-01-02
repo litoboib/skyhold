@@ -38,6 +38,7 @@ const COLOR = /** @type {Record<string, string>} */ ({
   hellbinder: '#ff7a3c',
   storm_thief: '#8fe3ff',
   sun_cantor: '#ffe08a',
+  briarsage: '#8fdc7a',
 });
 const colorOf = (/** @type {any} */ u) => COLOR[u.c.path.id] || '#ffd98a';
 
@@ -292,6 +293,8 @@ const SIGN = /** @type {Record<string, string>} */ ({
   cleanse: '✨',
   circle: '🕯️',
   march: '👣',
+  row: '💚',
+  seed: '🌱',
 });
 /** The buttons of one with a path: its signature, the three they chose, the ultimate. (A Guardian's
  * Second Wind, until then, is js/raidorders.js's.) @param {any} u */

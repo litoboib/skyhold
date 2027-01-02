@@ -1,4 +1,4 @@
-// Data: the healer's paths (the first of three: Sun Cantor), from the owner's package
+// Data: the healer's paths (the first two of three: Sun Cantor and Briarsage), from the owner's package
 // (docs/proposals/mage-healer-package/; how they were fitted to this game: docs/proposals/MAGE_HEALER_FIT.md).
 // Part of the tables of js/pathtables.js, which says what each field means; `mend` and what goes with it:
 // js/pathheals.js. What a healer gives is counted in their plain heal (oneHeal there): the package's Bind
@@ -11,7 +11,7 @@ export const HEALER_CLASS = {
     n: 'Healer',
     role: 'healer',
     wants: { break: 'no_interrupt' },
-    turn: ['heal', 'cleanse', 'last', 'break', 'circle', 'march', 'area'],
+    turn: ['row', 'heal', 'cleanse', 'last', 'break', 'circle', 'march', 'seed', 'area'],
   },
 };
 
@@ -53,6 +53,46 @@ export const HEALER_PATHS = {
         needs: 'sun_cantor_mercy_verse',
         heal: 0.3,
         d: 'When a blow breaks a Held Note, the most hurt friend is healed by about a third of Mercy Verse, once for each casting.',
+      },
+    },
+  },
+  briarsage: {
+    n: 'Briarsage',
+    of: 'healer',
+    gear: 'Any staff or wand',
+    d: 'Grafts sleeping buds onto friends. When a friend is wounded, the bud opens and heals them.',
+    weak: 'A great blow can land before the first bud is planted.',
+    hp: 1,
+    takes: 1,
+    speed: 1,
+    threat: 1,
+    signature: 'briarsage_green_stitch',
+    passive: {
+      id: 'briarsage_sleeping_bud',
+      n: 'Sleeping Bud',
+      type: 'bud',
+      hits: 3,
+      heals: [0.4, 0.5],
+      ticks: 4,
+      last: 12,
+      d: [
+        'Every third basic attack that hits plants a bud on the friend in most danger. It sleeps for 12 seconds. When they are wounded it opens and heals them over 4 seconds, by less than half of Green Stitch.',
+        'Every third basic attack that hits plants a bud on the friend in most danger. It sleeps for 12 seconds. When they are wounded it opens and heals them over 4 seconds, by more than half of Green Stitch.',
+      ],
+    },
+    masteries: {
+      briarsage_winter_stock: {
+        n: 'Winter Stock',
+        needs: '',
+        last: 24,
+        d: 'Buds sleep for 24 seconds, so they can be planted before a fight.',
+      },
+      briarsage_fruitfall: {
+        n: 'Fruitfall',
+        needs: '',
+        fruit: 0.2,
+        r: 80,
+        d: 'When an open bud has healed its last, other friends nearby are healed by a quarter of Green Stitch.',
       },
     },
   },
@@ -120,5 +160,63 @@ export const HEALER_SKILLS = {
     times: 3,
     every: 2,
     d: 'Every bell rings: heals the whole party 3 times, every 2 seconds. The first time Held Note shelters them all.',
+  },
+  // ---------- Briarsage ----------
+  briarsage_thorn_needle: {
+    ...{ n: 'Thorn Needle', job: 'strike', bank: 'primary', lv: 15, slot: 1 },
+    pow: 0.9,
+    every: 1.07,
+    d: 'A quick thorn that hits one monster for 90% damage. Every third that hits plants a bud.',
+  },
+  briarsage_green_stitch: {
+    ...{ n: 'Green Stitch', job: 'heal', bank: 'signature', lv: 15, slot: 2 },
+    ...{ cd: 3, mend: 'one' },
+    heal: 0.9,
+    d: 'Heals the most hurt friend at once. An open bud on them gives all it has left.',
+  },
+  briarsage_orchard_row: {
+    ...{ n: 'Orchard Row', job: 'row', bank: 'flex', lv: 15, slot: 3 },
+    ...{ cd: 7, mend: 'row', wide: 24 },
+    heal: 0.6,
+    d: 'Heals the healer and everybody in a line to a friend, each by two thirds of Green Stitch.',
+  },
+  briarsage_briar_snare: {
+    ...{ n: 'Briar Snare', job: 'area', bank: 'flex', lv: 15, slot: 4 },
+    ...{ cd: 8, spell: 'area', r: 60, root: 2 },
+    pow: 1.1,
+    d: 'Thorns burst from the ground: 110% damage to all in a circle, who cannot walk for 2 seconds. Bosses can.',
+  },
+  briarsage_bitter_sap: {
+    ...{ n: 'Bitter Sap', job: 'cleanse', bank: 'flex', lv: 15, slot: 5 },
+    ...{ cd: 9, mend: 'cure', buds: true },
+    d: 'Takes one bleed, poison, chill or weakness off a friend, and plants a bud on them if they have none.',
+  },
+  briarsage_split_cane: {
+    ...{ n: 'Split Cane', job: 'strike', bank: 'primary', lv: 18, slot: 0 },
+    pow: 0.8,
+    every: 1.47,
+    ...{ most: 3, arc: 0.9 },
+    d: 'Thorns fan out and hit up to 3 monsters for 80% damage each. A whole fan counts once for the buds.',
+  },
+  briarsage_wild_graft: {
+    ...{ n: 'Wild Graft', job: 'seed', bank: 'flex', lv: 22, slot: 0 },
+    ...{ cd: 15, mend: 'graft' },
+    d: 'Plants a bud on everybody in the party who has none.',
+  },
+  briarsage_seedburst: {
+    ...{ n: 'Seedburst', job: 'area', bank: 'flex', lv: 26, slot: 0 },
+    ...{ cd: 9, spell: 'area', r: 60 },
+    pow: 1,
+    ...{ blooms: 0.25, upTo: 3 },
+    d: 'Seeds burst: 100% damage to all in a circle, and 25% more for each open bud, up to 3.',
+  },
+  briarsage_spring_unburied: {
+    ...{ n: 'Spring Unburied', job: 'last', bank: 'ultimate', lv: 30, slot: 6 },
+    ...{ cd: 30, mend: 'peal' },
+    heal: 0.33,
+    times: 3,
+    every: 2,
+    thorns: { pow: 0.6, r: 120, arc: 1.3 },
+    d: 'The old orchard wakes: heals the whole party 3 times, every 2 seconds. Each time thorns fly ahead for 60% damage.',
   },
 };

@@ -1,7 +1,7 @@
 # The Mage's and the healer's paths: how the package fits our game
 
-Status: **the three Mage paths and the first of the healers', Sun Cantor, are built and measured; the other two
-healers' are a plan** (2 January 2027). The package is [mage-healer-package/](mage-healer-package/README.md): three Mage paths
+Status: **the three Mage paths and two of the healers', Sun Cantor and Briarsage, are built and measured; the Red
+Doctor is a plan** (2 January 2027). The package is [mage-healer-package/](mage-healer-package/README.md): three Mage paths
 (Hellbinder, Veilweaver, Storm Thief) and three healer paths (Briarsage, Sun Cantor, Red Doctor). It
 was written without sight of our game, as the Guardian's was ([SKILLS_FIT.md](SKILLS_FIT.md)), so this
 page says what becomes what. Names of skills are the package's.
@@ -244,7 +244,7 @@ Each step can be merged alone, and the game is whole after each.
   _(Done, 1 January 2027: section 7.)_
 - **G. Sun Cantor**, the nearest to today's healer. _(Built, 2 January 2027: `js/pathheals.js`, its rows in
   `js/pathtables3.js`; measured in section 8.)_
-- **H. Briarsage.** Buds.
+- **H. Briarsage.** Buds. _(Built, 2 January 2027: `js/buds.js`; measured in section 9.)_
 - **I. Red Doctor**, last: the most new rules, and the one your answer to 5 decides.
 - **J. The three healer paths measured**, by health given and by battles won, against today's healer and
   against everything but a healer.
@@ -325,3 +325,25 @@ march all count from the first blow. At one strength of goblins (x2.5, level 40)
 
 **Not measured:** Answering Choir, Choir Bell, Clear Voice and High Noon in whole battles (each has its own test), and a player
 who leads the healer.
+
+## 9. Briarsage, as built and measured
+
+- Every third plain hit plants a **Sleeping Bud** on the friend most monsters are on. At the next wound (lost health, not a blow a
+  barrier took) it opens and gives 0.4 of a plain heal (level 20: 0.5) in four parts, one a second. One bud or flower to a friend.
+- **Green Stitch** heals one friend for 0.9 every 3 seconds and brings out what their open bud still holds. **Orchard Row** heals the
+  healer and all in a line for 0.6. **Briar Snare** holds monsters for 2 seconds, never a boss.
+- A planted bud no longer needs its healer: it opens even if they have fallen. It is gone with whoever wears it.
+- By themselves they use the row when two are hurt and nobody is near death, else the heal for one.
+
+`npm run paths -- healer hard`, 2 January 2027, the same fights as in section 8:
+
+| Where, goblins    | Level | Today's healer | Briarsage | Sun Cantor | An Archer in their place |
+| ----------------- | ----- | -------------- | --------- | ---------- | ------------------------ |
+| Goblin town, x2   | 15    | 26             | 26        | 37         | 0                        |
+| Goblin town, x2.5 | 30    | 31             | 40        | 51         | 0                        |
+|                   | 40    | 55             | 72        | 73         | 9                        |
+| Goblin road, x2.1 | 30    | 13             | 23        | 43         | 0                        |
+|                   | 40    | 90             | 100       | 100        | 70                       |
+
+A Briarsage of level 15 is no stronger than a healer on no path, only different. With the first numbers (buds 0.28 and 0.4, Green
+Stitch 0.8) they were weaker than one at levels 15 and 30.

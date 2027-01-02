@@ -1,23 +1,10 @@
 // The Sun Cantor, a healer's path (js/pathheals.js, js/pathtables.js): what each skill does for friends,
 // Held Note and its masteries, the limits on what they heal, and what they do by themselves.
-const { withGame, eq, ok } = require('./lib'),
-  { stand } = require('./magestand');
-/* global u, foes, near, go, lost, cast, pal, one -- put into the game by stand() and sing() */
+const { eq, ok } = require('./lib'),
+  { healing } = require('./magestand');
+/* global u, foes, near, go, lost, cast, pal, one -- put into the game by healing() */
 
-// The healer u, and Bram the tank beside them (pal), with 1,000 health each and no armor. one: what a plain
-// heal of theirs gives.
-const sing = (o, run) =>
-  withGame({ seed: 'suncantor' }, async game => {
-    await game.evaluate(stand, { at: [[60, 0]], path: 'sun_cantor', healer: true, ...o });
-    await game.evaluate(() => {
-      window.pal = R.units[1];
-      for (const w of R.units) Object.assign(w, { hp: 1000, max: 1000, def: 0 });
-      Object.assign(pal, { x: u.x + 30, y: u.y });
-      window.one = RAID.healBase + u.atk * RAID.healAtk;
-      foes[0].def = 0;
-    });
-    await run(f => game.evaluate(f));
-  });
+const sing = (o, run) => healing({ path: 'sun_cantor', ...o }, run);
 const ALL = [
   ...['sun_cantor_choir_bell', 'sun_cantor_mercy_verse', 'sun_cantor_clear_voice'],
   ...['sun_cantor_high_noon', 'sun_cantor_silence_break'],

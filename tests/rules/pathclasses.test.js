@@ -88,7 +88,7 @@ module.exports = {
         });
         eq(r.offered, [
           ['hellbinder', 'veilweaver', 'storm_thief', 'mage_test'],
-          ['sun_cantor', 'healer_test'],
+          ['sun_cantor', 'briarsage', 'healer_test'],
           ['vanguard', 'revenant', 'gravewarden'],
           [],
         ]);

@@ -118,6 +118,7 @@ import * as m_chains from './chains.js';
 import * as m_stormname from './stormname.js';
 import * as m_pathtables3 from './pathtables3.js';
 import * as m_pathheals from './pathheals.js';
+import * as m_buds from './buds.js';
 import * as m_oldmana from './oldmana.js';
 import * as m_oldtanks from './oldtanks.js';
 import * as m_relearn from './relearn.js';
@@ -454,6 +455,7 @@ for (const m of [
   m_stormname,
   m_pathtables3,
   m_pathheals,
+  m_buds,
   m_oldmana,
   m_oldtanks,
   m_relearn,

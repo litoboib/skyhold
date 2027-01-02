@@ -17,6 +17,7 @@
 //   binds: chains on it and those near it. chained: so much more on a monster in chains (js/chains.js).
 //   seeks: a name that lights up on it. lit: so much more on who bears it (js/stormname.js).
 //   across: an area's hit only in a strip so wide to each side, across the way it was cast.
+//   blooms: so much more for each open flower of theirs, `upTo` so many (js/buds.js).
 //   cracked: so much more on a monster about to crumble. crumbles: all it hits do (js/crumble.js).
 // A basic attack's: most: how many monsters a shot takes, in a fan `arc` wide. pierces: every so many
 // shots one goes through all in its way, `wide` to each side.
@@ -39,6 +40,7 @@ import { countHit, cracked, crumble } from './crumble.js';
 import { bind, bound, ripe, sealsBroken } from './chains.js';
 import { nameIt, named } from './stormname.js';
 import { daze, spellGround } from './classskills.js';
+import { openBuds } from './buds.js';
 import { noteAnswers } from './pathheals.js';
 
 // One strike takes no more monsters than this (the package's rule).
@@ -221,7 +223,10 @@ export function castSpell(u, id, force, col, dir) {
   const { x, y } = p.at;
   if (K.barrier) barrier(u, K.barrier, K.last, id);
   const snap = K.spell === 'chains',
-    pow = (K.pow || 0) + (snap ? sealsBroken(u) : 0),
+    pow =
+      (K.pow || 0) +
+      (snap ? sealsBroken(u) : 0) +
+      (K.blooms ? K.blooms * Math.min(K.upTo, openBuds(u)) : 0),
     hit = p.hit.filter(g => !pow || spellHit(u, g, pow, K));
   for (const g of hit) touch(g, K);
   if (snap) u.chains = null;

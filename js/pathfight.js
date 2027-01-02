@@ -30,6 +30,7 @@ import { alsoShot, strikeStep, wardBroke } from './pathspells.js';
 import { countHit, crackStep } from './crumble.js';
 import { chainStep, echo } from './chains.js';
 import { nameStep } from './stormname.js';
+import { budGrows } from './buds.js';
 import { candled, mendStep } from './pathheals.js';
 
 /** The path of a champion in a fight (never of a shadow or a risen monster), or null. @param {any} u */
@@ -81,6 +82,7 @@ export function blowLanded(u, g) {
     }
   }
   if (passive(u, 'bells')) ring(u);
+  budGrows(u);
   countHit(u, g);
   echo(u, g);
   const D = passive(u, 'debt');
