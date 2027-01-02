@@ -25,7 +25,7 @@ func play() -> void:
 	await example()
 	await fresh()
 	await asleep()
-	for id: String in GuardPath.paths():
+	for id: String in OWN.call():
 		await fresh()
 		await in_battle(id)
 	await fresh()
@@ -33,8 +33,12 @@ func play() -> void:
 	await wholes()
 
 
+# (A Guardian's three. A Mage's are tried in the test room: testroom.gd.)
+var OWN := func() -> Array: return GuardPath.paths().keys().filter(func(id: String) -> bool: return GuardPath.paths()[id].of == "guardian")
+
+
 func wholes() -> void:
-	for id: String in str(asked.get("whole", ",".join(GuardPath.paths().keys()))).split(","):
+	for id: String in str(asked.get("whole", ",".join(OWN.call()))).split(","):
 		await fresh()
 		await whole(id)
 
@@ -389,7 +393,7 @@ func panel() -> void:
 	ok("the Guardian's Skills page offers a look at the paths before level 15", find(Text.t("paths.openLook")) != null)
 	await press(Text.t("paths.openLook"))
 	ok("  the panel opens on the three paths %s" % [g.stage.shown_over], over() != null and over().state.view == "paths" and over().state.ways.size() == 3)
-	ok("  none can be taken yet, and it says from when (%s)" % note(), over().state.ways.all(func(w: Dictionary) -> bool: return w.take.off) and note() == Text.t("paths.closed", {lv = 15.0, now = 14.0}))
+	ok("  none can be taken yet, and it says from when (%s)" % note(), over().state.ways.all(func(w: Dictionary) -> bool: return w.take.off) and note() == Text.t("paths.closed", {lv = 15.0, now = 14.0, who = GuardPath.classes().guardian.n}))
 	await fits("closed")
 	await press(Text.t("paths.done"))
 	ok("  Done shuts it", over() == null and g.stage.shown[0] == "champion")

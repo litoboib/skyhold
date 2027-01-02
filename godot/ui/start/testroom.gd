@@ -53,7 +53,8 @@ var _taps := []  # [button, what it does]: the chooser's
 var _marks := []  # [button, whether it is the one chosen]
 var _path := ""  # the path on trial, and at which level
 var _level := 0.0
-var _fresh := {}  # the Guardian as they came in
+var _fresh := {}  # whoever is in there, as they came in
+var _came := {}  # each one who has been in there, as they came in, by name
 var _worn := {}  # and as the room last began with them
 var _fell := 0.0  # seconds since they fell in there
 var _tapped := 0  # when a button of the room was last tapped (ms)
@@ -86,22 +87,27 @@ func _ready() -> void:
 # The chooser: a path, a level, goblins, and everything ready again.
 func _chooser() -> void:
 	var rows := VBoxContainer.new()
-	rows.add_theme_constant_override("separation", 6)
+	rows.add_theme_constant_override("separation", 5)
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	rows.add_child(_title)
-	var paths := []
-	for id: String in GuardPath.paths():
-		paths.append([GuardPath.paths()[id].n, try_path.bind(id), func() -> bool: return _path == id])
+	# (A row of paths for each class that has them: the Guardian's, the Mage's.)
+	var ways := []
+	for k: String in GuardPath.classes():
+		var paths := []
+		for id: String in GuardPath.paths():
+			if GuardPath.paths()[id].of == k:
+				paths.append([GuardPath.paths()[id].n, try_path.bind(id), func() -> bool: return _path == id])
+		ways.append(paths)
 	var levels := LEVELS.map(func(l: float) -> Array: return ["Level %d" % l, try_level.bind(l), func() -> bool: return _level == l])
 	var more := [["Add 3 goblins", add_foes, null], ["Send them away", no_foes, null], ["Ready again", ready_again, null]]
-	for row: Array in [paths, levels, more, [["Close", func() -> void: _panel.visible = false, null]]]:
+	for row: Array in ways + [levels, more, [["Close", func() -> void: _panel.visible = false, null]]]:
 		var line := HBoxContainer.new()
 		line.alignment = BoxContainer.ALIGNMENT_CENTER
 		line.add_theme_constant_override("separation", 6)
 		for b: Array in row:
 			var button := Button.new()
 			button.text = b[0]
-			button.custom_minimum_size = Vector2(118, 40)
+			button.custom_minimum_size = Vector2(118, 36)
 			line.add_child(button)
 			_taps.append([button, b[1]])
 			if b[2]:
@@ -157,6 +163,7 @@ func enter() -> void:
 	play.told = {}
 	_who = St.all_c()[id]
 	_fresh = _who.duplicate(true)
+	_came = {_who.name: _fresh}
 	_path = ""
 	_level = 0.0
 	_begin()
@@ -182,30 +189,50 @@ func try_path(id: String) -> void:
 	_try_on(id, _level if _level else LEVELS[-1])
 
 
-## The path on trial (Vanguard, if none was chosen) as it is at this level.
+## The path on trial (if none was chosen, the first of whoever is in there; Vanguard for anybody else) as it is at this
+## level.
 func try_level(l: float) -> void:
-	_try_on(_path if _path else GuardPath.paths().keys()[0], l)
+	var own := GuardPath.paths_for(_who)
+	_try_on(_path if _path else own[0] if own else GuardPath.paths().keys()[0], l)
 
 
 func _try_on(id: String, l: float) -> void:
 	if not room or not GuardPath.paths().has(id):
 		return
-	if _who.get("role") != "tank":
-		_stand_in()
+	# (Whoever walks that path goes in: the town's own, or one made for the copy.)
+	var of: String = GuardPath.paths()[id].of
+	if GuardPath.path_class(_who) != of:
+		var own: Variant = null
+		for c: Dictionary in St.all_c():
+			if GuardPath.path_class(c) == of:
+				own = c
+				break
+		if own:
+			_who = own
+			if not _came.has(own.name):
+				_came[own.name] = own.duplicate(true)
+			_fresh = _came[own.name]
+		else:
+			_stand_in(of)
 	_path = id
 	_level = l
 	_wear()
 	_begin()
 
 
-# A town without a Guardian: one made for the copy alone, as a champion is summoned (gear.js: one weapon, a shield, basic clothes).
-func _stand_in() -> void:
-	var c := {name = "Stand-in Guardian", role = "tank", star = 3.0, tier = 3.0, v = Units.vr(), fl = 0.0, lv = 1.0}
+# A town without a Guardian, or without a Mage: one made for the copy alone, as a champion is summoned (gear.js: one
+# weapon, a tank's shield, basic clothes).
+func _stand_in(of := "guardian") -> void:
+	var row: Dictionary = GuardPath.classes()[of]
+	var c := {name = "Stand-in " + row.n, role = row.role, star = 3.0, tier = 3.0, v = Units.vr(), fl = 0.0, lv = 1.0}
+	if row.get("cls"):
+		c.cls = row.cls
 	Units.add_cls(c)
 	Inv.ensure_inv(c)
 	St.S.get_or_add("bench", []).append(c)
 	_who = c
 	_fresh = c.duplicate(true)
+	_came[c.name] = _fresh
 
 
 # The level and the path on trial, on the Guardian as they came in: the path's first skills, and at the level of
@@ -277,7 +304,7 @@ func _foes() -> bool:
 
 ## A Guardian's Skills panel, with every level reached in this copy: whatever is chosen there is tried here.
 func choose() -> void:
-	if not room or _who.get("role") != "tank":
+	if not room or not GuardPath.paths_for(_who):
 		return
 	_panel.visible = false
 	# (With a path on trial the panel shows the level on trial: what is shut there is shut at that level.)
@@ -367,7 +394,7 @@ static func _line(s: SurfaceTool, a: Vector2, b: Vector2) -> void:
 
 func _process(dt: float) -> void:
 	_bar.visible = room != null and PathView.c == null
-	_paths.visible = _who.get("role") == "tank"
+	_paths.visible = not GuardPath.paths_for(_who).is_empty()
 	if not room or not _bar.visible:
 		_panel.visible = false
 	if not room:
@@ -398,7 +425,7 @@ func _process(dt: float) -> void:
 	_fell = 0.0
 	u.mp = u.mmax
 	# (Hurt a little for Second Wind's sake, while they have it and nobody is there to hurt them.)
-	if u.wind == null and u.rcd <= 0 and not _foes() and GuardPath.ultimate_of(_who) == "":
+	if u.beh == "tank" and u.wind == null and u.rcd <= 0 and not _foes() and GuardPath.ultimate_of(_who) == "":
 		u.hp = minf(u.hp, u.max * HURT)
 	dummy.hp = HEALTH
 	dummy.x = dummy.hx

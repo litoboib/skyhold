@@ -313,14 +313,17 @@ static func skills(c: Dictionary) -> Array:
 	var own := func(id: String, name: String, says: String, mp: Variant = 0) -> Dictionary: return {a = name, b = C.said(says + (mana.call(mp) if mp else "")), pic = "skill:" + id}
 	var known := support(c)
 	var list := []
-	# A Guardian: the panel where a path and its skills are chosen; on a path, their six, the passive and the mastery.
-	if c.role == "tank":
+	# Whoever has paths (a Guardian, a Mage): the panel where a path and its skills are chosen; on a path, their six, the
+	# passive and the mastery, in place of all their other skills, as on the wheel.
+	var walks := false
+	if GuardPath.paths_for(c):
 		var P: Variant = GuardPath.path_of(c)
 		out.append(C.go([C.tap(t("paths.open" if P else "paths.openPick" if GuardPath.path_open(c) else "paths.openLook"), "paths")]))
 		if P:
+			walks = true
 			for id: String in PathView.places(c):
 				if id:
-					var K: Dictionary = D.TANK_SKILLS.wind if id == "wind" else GuardPath.skills()[id]
+					var K := PathView.row_of(c, id)
 					list.append({a = K.n, b = C.said(K.d + (mana.call(K.mp) if K.get("mp") else "")), pic = PathView.pic(id)})
 			list.append({a = P.passive.n, b = C.said(P.passive.d[GuardPath.path_rank(c) - 1])})
 			var M: Variant = GuardPath.mastery_of(c)
@@ -335,7 +338,7 @@ static func skills(c: Dictionary) -> Array:
 			if D.TANK_SKILLS.has(id):
 				var k: Dictionary = D.TANK_SKILLS[id]
 				list.append(own.call("r:" + id, k.n, k.d, k.mp))
-	elif c.role != "tank":
+	elif c.role != "tank" and not walks:
 		for k: String in known:
 			list.append(own.call("s:" + k, k, DESC[k], SUPPORT_USE[k].mp))
 	if list:
@@ -344,6 +347,8 @@ static func skills(c: Dictionary) -> Array:
 		if D.SKILLS.has(c.role) and known.size() < most:
 			out.append(C.words(t("skills.moreStars", {n = float(known.size()), most = most}), true))
 	list = []
+	if walks:
+		return out + _crafts(c)
 	if c.role == "healer":
 		list.append(own.call("b:bubble", t("raid.ab.bubble"), t("raid.ab.bubbleNote"), D.RAID.bubble.mp))
 	for id: String in c.get("heals", []):
@@ -371,7 +376,13 @@ static func skills(c: Dictionary) -> Array:
 			list.append(own.call("d:" + id, D.DPS_SKILLS[id].n, D.DPS_SKILLS[id].d, D.DPS_SKILLS[id].mp))
 	if list:
 		out.append_array([C.title(t("skills.combat")), C.rows(list)])
-	list = []
+	return out + _crafts(c)
+
+
+# What they are good at in town.
+static func _crafts(c: Dictionary) -> Array:
+	var out := []
+	var list := []
 	for k: String in SKL:
 		if k == "arcane" and not D.TOWER.classes.has(c.get("cls", "")):
 			continue

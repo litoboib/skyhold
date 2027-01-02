@@ -27,6 +27,7 @@ const FreeShot := preload("res://rules/battle/freeshot.gd")
 const Gather := preload("res://rules/battle/gather.gd")
 const GuardPath := preload("res://rules/core/guardpath.gd")
 const PathFight := preload("res://rules/battle/pathfight.gd")
+const Chains := preload("res://rules/battle/chains.gd")
 const Mist := preload("res://rules/battle/mist.gd")
 const MistFoes := preload("res://rules/battle/mistfoes.gd")
 const Pack := preload("res://rules/battle/pack.gd")
@@ -368,12 +369,14 @@ static func wheel(u: F.Body, f: Node) -> Dictionary:
 		big.pic = Packs.pic(arm)
 	else:
 		big.sign = "⚔️"
-	# What a path's own skills spend or clear stands on the attack button: bells, or wounds to come.
+	# What a path's own skills spend or clear stands on the attack button: bells, monsters in chains, or wounds to come.
 	var debt := PathFight.debt_of(u)
-	var tally := "−%d" % ceili(debt) if debt >= 1 else "●".repeat(int(u.bells))
+	var held: int = Chains.bound(u).size()
+	var dots: int = int(u.bells) if u.bells else held
+	var tally := "−%d" % ceili(debt) if debt >= 1 else "●".repeat(dots)
 	return {
 		big = big, skills = all.slice(0, circles), more = more, tally = tally,
-		tallyName = "" if tally == "" else t("raid.debtLeft", {n = ceili(debt)}) if debt >= 1 else t("raid.bells", {n = int(u.bells)}), potion = pot(u, drink) if drink else null,
+		tallyName = "" if tally == "" else t("raid.debtLeft", {n = ceili(debt)}) if debt >= 1 else t("raid.chained" if held and not u.bells else "raid.bells", {n = dots}), potion = pot(u, drink) if drink else null,
 		potions = Tables.POTION.keys().filter(func(k: String) -> bool: return Inv.bag_count(u.c, k) > 0).map(func(k: String) -> Dictionary: return pot(u, k)),
 		pick = f.pv.get("pick", ""), dash = "none" if not R.ex or R.auto else "wait" if wait > 0 else "ready",
 		full = snappedf(1 - wait / Dash.WAIT, 0.01), danger = Dash.in_danger(u),

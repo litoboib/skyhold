@@ -1,4 +1,4 @@
-# The Guardian's Skills panel, opened from their Skills page (champs.gd): choosing a path, which skill stands in which of
+# The Skills panel of whoever has paths (a Guardian, a Mage), opened from their Skills page (champs.gd): choosing a path, which skill stands in which of
 # the six places, the passive and the mastery (js/pathview.js). What is allowed is decided in rules/core/guardpath.gd;
 # the tables are js/pathtables.js. Here: what the panel shows (page(), for pages/paths.gd) and what its taps do.
 extends RefCounted
@@ -9,6 +9,7 @@ const St := preload("res://rules/town/state.gd")
 const Tables := preload("res://rules/core/tables.gd")
 const G := preload("res://rules/core/guardpath.gd")
 const SelfHeal := preload("res://rules/battle/selfheal.gd")
+const CoreUnits := preload("res://rules/core/units.gd")
 
 ## Who it is open for (null: shut), what it shows ("skills", "passives" or "paths"), the skill looked at, whether it waits
 ## for a place to put that skill in, and the last thing it said.
@@ -52,18 +53,36 @@ static func may(who: Dictionary) -> bool:
 	return lent.may.call() if lent else G.may_train(who)
 
 
+# What stands in the sixth place until the ultimate: a Guardian's Second Wind, if they know it ("wind"), or a Mage's
+# strongest spell ("m:" and its name).
+static func before(who: Dictionary) -> String:
+	if SelfHeal.wind_of(who):
+		return "wind"
+	var spells := CoreUnits.spells_of(who)
+	return "m:" + spells[0].n if spells else ""
+
+
 static func pic(id: String) -> String:
-	return "skill:" + ("r:wind" if id == "wind" else "p:" + id)
+	return "skill:" + ("r:wind" if id == "wind" else id if id.begins_with("m:") else "p:" + id)
+
+
+## The table row of whatever stands in a place.
+static func row_of(who: Dictionary, id: String) -> Dictionary:
+	if id == "wind":
+		return Tables.TANK_SKILLS.wind.merged({job = "wind", lv = 0.0})
+	if id.begins_with("m:"):
+		return CoreUnits.spells_of(who)[0].merged({job = "spell", lv = 0.0}, true)
+	return G.skills()[id]
 
 
 static func name_of(id: String) -> String:
-	return Tables.TANK_SKILLS.wind.n if id == "wind" else G.skills()[id].n
+	return row_of(c, id).n
 
 
-# The six places: the five chosen, then Second Wind (if they know it) or the ultimate.
+# The six places: the five chosen, then the ultimate or what stands there before it.
 static func places(who: Dictionary) -> Array:
 	var last := G.ultimate_of(who)
-	return G.path_slots(who) + [last if last else ("wind" if SelfHeal.wind_of(who) else "")]
+	return G.path_slots(who) + [last if last else before(who)]
 
 
 # The skill a mastery changes: the one it needs, else the basic attack.
@@ -142,7 +161,7 @@ static func grid() -> Array:
 static func skill() -> Dictionary:
 	if sel == "":
 		return {}
-	var K: Dictionary = Tables.TANK_SKILLS.wind.merged({job = "wind", lv = 0.0}) if sel == "wind" else G.skills()[sel]
+	var K := row_of(c, sel)
 	var n := places(c).find(sel) + 1
 	var m: Variant = G.mastery_of(c)
 	var spots := G.places_of(sel)
@@ -220,7 +239,7 @@ static func ways() -> Array:
 	var home := may(c)
 	var all := G.paths()
 	var out := []
-	for id: String in all:
+	for id: String in G.paths_for(c):
 		var P: Dictionary = all[id]
 		var own: bool = c.get("path") is Dictionary and c.path.get("id") == id
 		out.append({
@@ -236,13 +255,13 @@ static func note() -> String:
 	if say:
 		return say
 	if not G.path_open(c):
-		return t("paths.closed", {lv = G.lv().path, now = G.path_level(c)})
+		return t("paths.closed", {lv = G.lv().path, now = G.path_level(c), who = G.classes()[G.path_class(c)].n})
 	if not may(c):
 		return t("paths.away")
 	if view == "paths" or G.path_of(c) == null:
 		return t("paths.change" if c.get("path") else "paths.choose")
 	var warnings: Array = G.judge_path(c, c.path).warnings
-	return " ".join(["inactive_mastery", "no_guard", "no_interrupt"].filter(func(w: String) -> bool: return warnings.has(w)).map(func(w: String) -> String: return t("paths.warn." + w)))
+	return " ".join((["inactive_mastery"] + G.classes()[G.path_class(c)].wants.values()).filter(func(w: String) -> bool: return warnings.has(w)).map(func(w: String) -> String: return t("paths.warn." + w)))
 
 
 # ---------- what its taps do ----------
