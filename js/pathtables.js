@@ -11,6 +11,9 @@
 // metre for blows, 33 for shouts and shelter. A Mage's numbers are made the same way from the plain
 // bolt and the spells of the elements; 20 to the metre for all of theirs.
 
+// (The Archer's: js/pathtables2.js.)
+import { CLASSES2, PATHS2, SKILLS2 } from './pathtables2.js';
+
 // The classes that have paths. n: what they are called on screen. role (and cls: a class of damage
 // dealer): who belongs to it. wants: the jobs a bar should have, and the warning if it has none
 // (`paths.warn.` in js/text.js). turn: the order in which one who acts by themselves tries the jobs.
@@ -30,6 +33,7 @@ export const PATH_CLASSES = {
     wants: { break: 'no_interrupt' },
     turn: ['break', 'guard', 'bind', 'name', 'last', 'area', 'line', 'focus'],
   },
+  ...CLASSES2,
 };
 // The levels at which things open. star: how many levels each star above the first counts as (as
 // MAGE_HEADSTART in js/skills.js does for mages); 0: stars count for nothing.
@@ -297,6 +301,7 @@ export const PATHS = {
       },
     },
   },
+  ...PATHS2,
 };
 
 // Each skill. job: strike (the basic attack), taunt, break, area, line, focus (one monster), bind, name, guard or last
@@ -708,6 +713,7 @@ export const PATH_SKILLS = {
     daze: 1,
     d: 'Lightning falls on an area and tears up again for 400% damage in all, and lifts those it hits for 1 second.',
   },
+  ...SKILLS2,
 };
 /** The path a skill belongs to ('' for none): its id begins with it, and a path's own id may have more
  * than one word. @param {string} id */

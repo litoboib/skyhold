@@ -36,6 +36,7 @@ const COLOR = /** @type {Record<string, string>} */ ({
   veilweaver: '#c9d2dc',
   hellbinder: '#ff7a3c',
   storm_thief: '#8fe3ff',
+  rainwright: '#a9d08a',
 });
 const colorOf = (/** @type {any} */ u) => COLOR[u.c.path.id] || '#ffd98a';
 
@@ -243,6 +244,12 @@ export function castPath(u, id, force, dir) {
 export function pathTurn(u, aggro) {
   const bar = pathSlots(u.c),
     last = ultimateOf(u.c);
+  // (A path with an order of its own, skill by skill: js/pathtables2.js.)
+  const own = pathOf(u.c).turn;
+  if (own)
+    return own.some(
+      (/** @type {string} */ id) => (id === last || bar.includes(id)) && castPath(u, id, false),
+    );
   return PATH_CLASSES[pathOf(u.c).of].turn.some(job =>
     // (Until the ultimate, what stood in its place: a Guardian's Second Wind, a Mage's great spell.)
     job === 'last'
@@ -289,9 +296,10 @@ export const pathAbilities = u =>
       r = { taunt: RAID.tauntR, guard: K.ally && K.r }[K.job] ?? (K.dash || K.r),
       spell = K.spell &&
         K.spell !== 'ward' && {
-          ...{ r: K.spell === 'self' ? K.r : RAID.shootRange, col: colorOf(u) },
+          ...{ r: 'self fan'.includes(K.spell) ? K.r : RAID.shootRange, col: colorOf(u) },
           ...(K.spell === 'area' && { area: K.r, spot: true, across: K.across }),
           ...(K.spell === 'line' && { wide: K.wide, spot: 'line' }),
+          ...(K.spell === 'fan' && { cone: K.arc, spot: 'line' }),
           look: (/** @type {any} */ at) => spellTakes(u, K, true, at),
         },
       ring = spell || (r ? { r, col: colorOf(u), ...(K.arc && { arc: K.arc }) } : null);

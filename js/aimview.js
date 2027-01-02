@@ -122,7 +122,7 @@ function lookMark(
   /** @type {any} */ p,
 ) {
   if (!p) return;
-  const none = (ring.wide || ring.area) && !p.hit.length; // (one that would meet nobody: grey)
+  const none = (ring.wide || ring.area || ring.cone) && !p.hit.length; // (one that would meet nobody: grey)
   x.fillStyle = none ? 'rgba(150,150,160,.22)' : 'rgba(255,214,120,.3)';
   x.strokeStyle = none ? '#a9a9b4' : '#ffe08a';
   x.lineWidth = 2.5;
@@ -134,6 +134,13 @@ function lookMark(
     x.lineTo(p.at.x + sx, p.at.y + sy);
     x.lineTo(p.at.x - sx, p.at.y - sy);
     x.lineTo(u.x - sx, u.y - sy);
+    x.closePath();
+    x.fill();
+    x.stroke();
+  } else if (ring.cone) {
+    x.beginPath();
+    x.moveTo(u.x, u.y);
+    x.arc(u.x, u.y, ring.r, p.a - ring.cone / 2, p.a + ring.cone / 2);
     x.closePath();
     x.fill();
     x.stroke();

@@ -1,7 +1,6 @@
 # The Archer's and the Assassin's paths: how the package fits our game
 
-Status: **a plan, nothing is built. Questions 1 to 4 are decided, 5 to 8 wait for your answers (section 1)** and for the game without mana to
-be merged (2 January 2027). The package is
+Status: **steps A and B are built (the Rainwright), the rest is a plan; only question 8 is open** (2 January 2027). The package is
 [archer-assassin-package/](archer-assassin-package/README.md): three Archer paths (Stillstring, Rainwright,
 Gatekite) and three Assassin paths (Stitchknife, Gloamstep, Hushsteel), by ChatGPT. This page says what
 becomes what, as [MAGE_HEALER_FIT.md](MAGE_HEALER_FIT.md) does for the Mage. Names of skills are the package's.
@@ -10,13 +9,14 @@ becomes what, as [MAGE_HEALER_FIT.md](MAGE_HEALER_FIT.md) does for the Mage. Nam
 
 - **The Assassin's numbers are too low.** An Assassin of today who knows only Bleed hurts one monster
   more than a Gloamstep or a Hushsteel would, so taking a path could be a step down. They must go up (section 3).
-- **A Hushsteel finds little to do against the warchief**, who never strikes an ordinary blow (question 5).
+- **A Hushsteel finds little to do against the warchief**, who never strikes an ordinary blow (question 5: now his red circles count).
 - **A Stillstring led by the computer would hardly ever be "settled"** unless it learns to stand still (section 2).
 - **Getting behind a monster** is new to our rules: today a monster has no back.
 
 ## 1. Your decisions
 
-**1 to 4, ChatGPT's own questions, are decided:** "Go with the recommendations" (the owner, in the main chat, 2 January 2027). 5 to 8 are mine and still open; what I recommend comes first in each.
+**1 to 7 are decided** (the owner, in the main chat, 2 January 2027): 1 to 4, ChatGPT's own questions, with "Go with the
+recommendations"; 5, 6 and raising the Assassin's numbers (section 3) with "Yes to all three". Only 8 is open.
 
 1. **Should monsters' armor let at least 40% of every blow through, as champions' armor does now?** Our handoff to
    ChatGPT said so by mistake. That rule is only about monsters' blows on champions.
@@ -31,20 +31,14 @@ becomes what, as [MAGE_HEALER_FIT.md](MAGE_HEALER_FIT.md) does for the Mage. Nam
    - **Decided: allowed, and it never ends, escapes or resets a fight.** Monsters only fail to pick them as a target for
      that short while; they stay awake and remember. Resting takes 8 seconds of calm, so nobody heals by hiding.
 5. **A Hushsteel strikes harder just after a monster has struck. The warchief never strikes an ordinary blow,
-   only his red circles. Do those count?** The package says no. Then the whole path rests on his two horn calls.
-   - **A. Yes, for bosses: once a red circle has gone off, he is open for 1.5 seconds.** It rewards stepping out of the
-     circle and straight back in.
-   - B. No, as the package says. Then the path is for shamans and packs, and weak against bosses.
+   only his red circles. Do those count?**
+   - **Decided: yes, for bosses.** Once a red circle has gone off, he is open for 1.5 seconds.
 6. **Waxed Cord (a Stitchknife, level 22) gives its user back 3% of their own health.** It is the only healing in the
-   whole package. It works only below half health and on a monster they have sewn, once in 16 seconds.
-   - **A. Yes, as written.** Your rule allows a champion's own class skill to heal themselves. It is about 4 health for
-     a 1-star Assassin of level 30, where one Mending Light gives 36.
-   - B. No healing on any path. It becomes a plain skill.
-7. **Until level 30 the package leaves the sixth button empty.** A Guardian has Second Wind there and a Mage their
-   strongest spell.
-   - **A. Leave it empty.** An Archer or Assassin learns their skills by chance, so there is none that everybody has, and
-     five new buttons are more than most have now.
-   - B. The strongest of the skills they know stays there until 30.
+   whole package.
+   - **Decided: yes, as written:** only below half health, on a monster they have sewn, once in 16 seconds. It is about 4
+     health for a 1-star Assassin of level 30, where one Mending Light gives 36.
+7. **Until level 30 the package leaves the sixth button empty.**
+   - **Decided: it stays empty.**
 8. **When can they choose a path?** Still open for the Guardian and the Mage, and all classes should have one answer.
    The package counts levels alone, as the game does now, so hardly anybody gets there today.
    - **A. Each star above the first counts as ten levels,** as for a Mage's spells. A 3-star champion can choose from the
@@ -125,7 +119,8 @@ still: 153 and 235.
 - **The Assassin's are not.** Two reasons: Bleed is very strong (a plain blow, half their attack each second for 6
   seconds, a sure critical hit, and all that every 7 seconds), and the package's skills never strike critically, while
   a third of an Assassin's plain blows do. A Stitchknife's own wound does less than the Bleed it replaces.
-- **What I would do:** keep every rule and wait, and raise the plain blow and the signature first, then the skills, until
+- **Decided: they may go up while building,** so that each path is a step up from none, not several times stronger, with a
+  healer still worth more. I keep every rule and wait, and raise the plain blow and the signature first, then the skills, until
   each path wins clearly more than no path. Not the ultimates: with the Mage, great blows at the start of a fight made
   a healer matter less.
 - **A Seam's ticks would pass armor by,** as today's Bleed does. The package takes the armor off each of its six small
@@ -137,7 +132,7 @@ still: 153 and 235.
 | Your rule                                              | What in the package touches it                                                                                                                       | What we do                                                                                                                        |
 | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | No healing or shielding of friends                     | **Kept.** I went through all 54 skills and the 12 masteries: none does. Gatekite's two circles lie round a friend, but only hurt and hold monsters   | A test will hold that no health but the user's own ever goes up                                                                   |
-| Healing only from healers, potions, own skill and gear | Waxed Cord, on its user alone                                                                                                                        | **Question 6**                                                                                                                    |
+| Healing only from healers, potions, own skill and gear | Waxed Cord, on its user alone                                                                                                                        | **Decided (6).**                                                                                                                  |
 | A healer stays worth more                              | The paths slow, pin, push and break casts, so less is hurt and less is healed. Against that, whoever gives up Blood Thirst heals themselves far less | Measured with a healer and with someone else in their place, as the Mage's were                                                   |
 | No retreat, nothing that ends a fight                  | Lantern Out hides. Dark Sleeve and Crossguard only lessen blows                                                                                      | **Decided (4).** A test will hold that the monsters stay awake and remember                                                       |
 | Nobody is brought back, no death refused               | **Kept.** Nothing does                                                                                                                               | Wounds, rains and openings end with whoever made them                                                                             |
@@ -167,20 +162,19 @@ painted pictures are counted apart. The phone app would need 54 new ones, for th
 Each step can be merged alone, and the game is whole after each. The sizes are against the Mage's paths: a small step is
 like the Veilweaver's own rules, a large one like the Storm Thief with all its tests.
 
-| Step                                                                                                                                       | Size   |
-| ------------------------------------------------------------------------------------------------------------------------------------------ | ------ |
-| **A. What they share:** paths for the two classes, a weapon's shot on a path, armor ignored for a hit, a second table. Nobody can reach it | Medium |
-| **B. Rainwright:** the simplest, most of it is there                                                                                       | Small  |
-| **C. Gatekite:** the gap, the push away from a friend, circles round a friend                                                              | Medium |
-| **D. Stillstring:** standing still, the feather, and a computer that holds its ground                                                      | Medium |
-| **E. The Archer's three measured and mended,** with and without a healer                                                                   | Medium |
-| **F. Stitchknife:** a wound for each Assassin                                                                                              | Medium |
-| **G. Hushsteel:** openings, the one-hit guard, a sign on the monster                                                                       | Medium |
-| **H. Gloamstep,** last: a monster's back, hiding without being forgotten, and a computer that walks round behind                           | Large  |
-| **I. The Assassin's three measured and mended.** Their numbers must go up, so this is not a formality                                      | Large  |
+| Step                                                                                                                                          | Size   |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| **A. What they share (built):** a weapon's shot on a path, a path's own order of skills, a second table. Armor ignored for a hit comes with D | Medium |
+| **B. Rainwright (built, section 8):** the simplest, most of it was there                                                                      | Small  |
+| **C. Gatekite:** the gap, the push away from a friend, circles round a friend                                                                 | Medium |
+| **D. Stillstring:** standing still, the feather, and a computer that holds its ground                                                         | Medium |
+| **E. The Archer's three measured and mended,** with and without a healer                                                                      | Medium |
+| **F. Stitchknife:** a wound for each Assassin                                                                                                 | Medium |
+| **G. Hushsteel:** openings, the one-hit guard, a sign on the monster                                                                          | Medium |
+| **H. Gloamstep,** last: a monster's back, hiding without being forgotten, and a computer that walks round behind                              | Large  |
+| **I. The Assassin's three measured and mended.** Their numbers must go up, so this is not a formality                                         | Large  |
 
-The Archer's (B to E) and the Assassin's (F to I) need A but not each other, so two can build at once. **Not before**
-the game without mana is merged and questions 5 to 7 are answered. 8 can wait: it is one number.
+The Archer's (B to E) and the Assassin's (F to I) need A but not each other, so two can build at once. Question 8 can wait: it is one number.
 
 ## 7. How far to trust this
 
@@ -188,3 +182,29 @@ the game without mana is merged and questions 5 to 7 are answered. 8 can wait: i
   **on no path**: one who plays for the moment will find it more often.
 - Section 3's table is arithmetic. It compares the paths with each other and with today, and says nothing of who wins.
 - The battles were watched on the game that still has mana. I did not count them again without it.
+
+## 8. The Rainwright, as built
+
+Every number is the package's. What is ours:
+
+- Mud Scatter, the fan and the rest count a monster that is asleep only where the player aims at it.
+- One fall of arrows hits at most 6 monsters, as the Mage's areas do.
+- By themselves they never leave the monster the tank fights for a better shot, nor whom your battle plan names.
+- The circle of a second fall is drawn on the ground, with a ring in it that closes as the time runs out.
+- The nine pictures are drawn signs until painted ones come.
+
+`npm run paths -- 40 archer hard` (2 January 2027, the game without mana): all three of the party at the level, goblins 2, 3 and
+3.5 times as strong, 40 battles and 40 road trips a row. Luck alone can move a share by 16 points. Won of 100, no path, then Rainwright:
+
+| Level, and who is beside them | Goblin town | Road  |
+| ----------------------------- | ----------- | ----- |
+| 15, a healer                  | 43, 73      | 5, 38 |
+| 30, a healer                  | 28, 68      | 0, 30 |
+| 40, a healer                  | 20, 55      | 0, 35 |
+| 15, another Archer            | 0, 3        | 0, 0  |
+| 30, another Archer            | 0, 3        | 0, 0  |
+| 40, another Archer            | 0, 13       | 0, 3  |
+
+- **A clear step up from no path, and a healer is still worth far more than a second Archer.**
+- An Archer starts far below a Mage here: no path won 70, 77 and 80 of 100 in the town for a Mage beside a healer.
+- Nobody has tried it by hand or on a real phone.

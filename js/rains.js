@@ -1,0 +1,79 @@
+// An Archer's falls of arrows (js/pathtables2.js), part of the game's rules (docs/PORTING.md): what the
+// second fall on a place does to those the first one hit, which monsters stand where more is about to
+// fall, the arrow that goes on to a neighbour, and the moments an Archer who acts by themselves waits for.
+//
+// What is still to fall is in R.strikes (js/pathspells.js), with rain: when it was shot.
+import { PATH_SKILLS } from './pathtables.js';
+import { pathOf, pathRank, pathSlots } from './guardpath.js';
+import { RAID } from './dungeons.js';
+import { R, rdist } from './raid.js';
+import { raidAggro } from './raidfight.js';
+import { unblocked } from './raidmove.js';
+import { spellHit } from './pathspells.js';
+
+const awakeIn = (/** @type {any} */ at, /** @type {number} */ r) =>
+  raidAggro().filter(g => g !== at && !g.dead && rdist(g, at) < r);
+
+/** How much more the second fall of a skill of champion u does to those its first one hit. @param {any} u */
+export function afterfall(u) {
+  const P = pathOf(u.c)?.passive;
+  return P?.type === 'afterfall' ? P.pow[pathRank(u.c) - 1] : 0;
+}
+/** When champion u's next arrows fall where monster g stands (Infinity: none will).
+ * @param {any} u @param {any} g */
+export const rainOn = (u, g) =>
+  (R.strikes || [])
+    .filter((/** @type {any} */ s) => s.u === u && s.rain != null && rdist(g, s) < s.r)
+    .reduce((/** @type {number} */ n, /** @type {any} */ s) => Math.min(n, s.at), Infinity);
+
+// ---------- the basic attack ----------
+/** A shot of row K has landed on monster g: what it does to the nearest other one.
+ * @param {any} u @param {any} g @param {any} K */
+export function goesOn(u, g, K) {
+  const [o] = awakeIn(g, K.beside.r).sort((a, b) => rdist(a, g) - rdist(b, g));
+  if (!o) return;
+  spellHit(u, o, K.beside.pow);
+  R.fx.push({ k: 'arrow', x: g.x, y: g.y, x2: o.x, y2: o.y, t: 0.18, n: 1 });
+}
+/** Whom champion u shoots at by themselves instead of monster foe, if their shot would do nothing special
+ * there: one as much the party's business (on the tank, or not) for which it would.
+ * @param {any} u @param {any} foe @param {any} tank */
+export function ratherShoot(u, foe, tank) {
+  const K = PATH_SKILLS[pathSlots(u.c)[0]];
+  if (!foe || !K?.likes) return foe;
+  // (The more the better: neighbours for the arrow that goes on; or how soon the next arrows fall.)
+  const good = (/** @type {any} */ g) =>
+    K.likes === 'crowd' ? awakeIn(g, K.beside.r).length : Math.max(0, 9 - (rainOn(u, g) - R.t));
+  if (good(foe)) return foe;
+  let best = foe,
+    most = 0;
+  for (const g of unblocked(u, raidAggro())) {
+    if (rdist(g, u) > RAID.shootRange || (g.tgt === tank) !== (foe.tgt === tank)) continue;
+    const n = good(g);
+    if (n > most) [best, most] = [g, n];
+  }
+  return best;
+}
+
+// ---------- the moments for a skill ----------
+const held = (/** @type {any} */ g) => g.pin > 0 || g.drag > 0 || g.slow > 0;
+// Those who count toward `least`.
+const count = (/** @type {any} */ A, /** @type {any[]} */ hit) =>
+  A.walks ? hit.filter(g => !g.boss && !(g.pin > 0)).length : hit.length;
+/** Whether one who acts by themselves uses the skill of row K on these monsters.
+ * @param {any} u @param {any} K @param {any[]} hit */
+export function timely(u, K, hit) {
+  const A = K.auto,
+    ripe = (/** @type {any} */ g) => !A.weak || g.hp / g.max < K.below.at;
+  if (A.boss && hit.length >= A.boss && hit.some(g => g.boss && ripe(g))) return true;
+  if (A.held && hit.some(g => g.pin > 0)) return true;
+  if (A.close && hit.some(g => rdist(g, u) <= A.close)) return true;
+  return count(A, hit) >= A.least && hit.some(ripe);
+}
+/** How good a spot with these monsters is for the skill of row K: as many as it takes, and of two with as
+ * many the one it likes better. @param {any} u @param {any} K @param {any[]} hit */
+export function worthOf(u, K, hit) {
+  const { likes } = K.auto,
+    more = !likes ? [] : hit.filter(likes === 'rain' ? g => rainOn(u, g) < Infinity : held);
+  return count(K.auto, hit) + more.length / 10;
+}

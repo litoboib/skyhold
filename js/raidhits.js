@@ -313,12 +313,20 @@ export function raidStrike(u, g, swung = false) {
   u.ambush = 0;
   if (!swung) emit('fx', 'lunge', u, g, cut);
   if (u.rw) {
+    // (On a path the weapon still says how many fly and how hard: each does its share of that path's shot.
+    // However many land, it is one blow for whatever a blow sets off.)
+    const pow = u.rw.hit * blowPow(u, g);
+    let landed = false;
     for (let i = 0; i < u.rw.shots; i++)
-      if (raidShotLands(u, g)) raidHurtGob(g, hit(u.rw.hit), u, crit ? 'crit' : '');
+      if (raidShotLands(u, g)) {
+        raidHurtGob(g, hit(pow), u, crit ? 'crit' : '');
+        landed = true;
+      }
+    if (landed) blowLanded(u, g);
     R.fx.push({ k: 'arrow', x: u.x, y: u.y, x2: g.x, y2: g.y, t: 0.18, n: u.rw.shots });
   } else if (u.beh === 'ranged' || u.beh === 'healer') {
     const lands = raidShotLands(u, g),
-      pow = blowPow(u),
+      pow = blowPow(u, g),
       others = shotTakes(u, g);
     if (lands) {
       raidHurtGob(g, hit(pow), u, crit ? 'crit' : '');
@@ -338,7 +346,7 @@ export function raidStrike(u, g, swung = false) {
       });
     R.fx.push({ k: 'bolt', x: u.x, y: u.y, x2: g.x, y2: g.y, t: 0.22, col: RCOL[u.c.role] });
   } else {
-    raidHurtGob(g, hit(blowPow(u)), u, crit ? 'crit' : '');
+    raidHurtGob(g, hit(blowPow(u, g)), u, crit ? 'crit' : '');
     blowLanded(u, g);
     R.fx.push({ k: 'slash', x: g.x, y: g.y, a: u.face, t: 0.2, cut });
   }

@@ -1,4 +1,4 @@
-// The Skills panel of a Guardian and of a Mage (js/pathview.js): a path is taken, a skill put in another's place, a
+// The Skills panel of a Guardian, a Mage and an Archer (js/pathview.js): a path is taken, a skill put in another's place, a
 // mastery chosen, all by touch, on a phone held sideways. Which choices are allowed is judged in
 // tests/rules/guardpath.test.js.
 const { withPage, newGame, reloadWith, ok, eq } = require('./lib');
@@ -20,12 +20,14 @@ const guardian = (page, lv, path = '', ts = 1) =>
     },
     [lv, path, ts, SHOW],
   );
-// Run in the page: makes the hero a Mage of fire, of this level and path.
-const asMage = ([lv, path]) => {
+// Run in the page: makes the hero a Mage of fire (or an Archer), of this level and path.
+const asMage = ([lv, path, cls = 'Mage']) => {
   const c = S.champs[0];
-  Object.assign(c, { role: 'damage', cls: 'Mage', el: 'fire', dskills: [], lv, fl: lv - 1 });
+  Object.assign(c, { role: 'damage', cls, dskills: [], lv, fl: lv - 1 });
   c.eq.off = null;
   delete c.path;
+  delete c.el;
+  if (cls === 'Mage') c.el = 'fire';
   if (path) choosePath(c, path);
 };
 // (Two taps on one spot within half a second are a double tap, and the second does nothing: js/dom.js.)
@@ -259,18 +261,20 @@ module.exports = {
             all[path + ' passives'] = await look();
             await tap(page, '[data-do=close]');
           }
-          await page.evaluate(asMage, [40, '']);
-          await page.evaluate(() => openPaths(S.champs[0]));
-          all.mage = await look();
-          for (const path of await page.evaluate(() => pathsFor(S.champs[0]))) {
-            await page.evaluate(p => {
-              choosePath(S.champs[0], p);
-              openPaths(S.champs[0]);
-            }, path);
-            all[path] = await look();
-            await tap(page, '[data-view=passives]');
-            all[path + ' passives'] = await look();
-            await tap(page, '[data-do=close]');
+          for (const cls of ['Mage', 'Archer']) {
+            await page.evaluate(asMage, [40, '', cls]);
+            await page.evaluate(() => openPaths(S.champs[0]));
+            all[cls] = await look();
+            for (const path of await page.evaluate(() => pathsFor(S.champs[0]))) {
+              await page.evaluate(p => {
+                choosePath(S.champs[0], p);
+                openPaths(S.champs[0]);
+              }, path);
+              all[path] = await look();
+              await tap(page, '[data-view=passives]');
+              all[path + ' passives'] = await look();
+              await tap(page, '[data-do=close]');
+            }
           }
           for (const k in all) eq(all[k], [], k);
         }),

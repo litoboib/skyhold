@@ -30,6 +30,7 @@ import { alsoShot, strikeStep, wardBroke } from './pathspells.js';
 import { countHit, crackStep } from './crumble.js';
 import { chainStep, echo } from './chains.js';
 import { nameStep } from './stormname.js';
+import { goesOn, rainOn } from './rains.js';
 
 /** The path of a champion in a fight (never of a shadow or a risen monster), or null. @param {any} u */
 export const walks = u => (u?.clone ? null : pathOf(u?.c));
@@ -47,12 +48,12 @@ const strikeOf = (/** @type {any} */ u) => (walks(u) ? PATH_SKILLS[pathSlots(u.c
 // ---------- the basic attack ----------
 /** Seconds between champion u's plain blows. @param {any} u */
 export const paceOf = u => strikeOf(u)?.every ?? RAID.atkCd[u.beh];
-/** How many times their attack a plain blow or shot does. @param {any} u */
-export function blowPow(u) {
+/** How many times their attack a plain blow or shot does (at monster g). @param {any} u @param {any} [g] */
+export function blowPow(u, g) {
   const K = strikeOf(u);
   if (!K) return 1;
   return (
-    K.pow +
+    (K.rained && g && rainOn(u, g) < Infinity ? K.rained : K.pow) +
     (u.reprise > 0 ? PATHS.vanguard.masteries.vanguard_reprisal.pow : 0) +
     (u.reckon ? PATHS.revenant.masteries.revenant_red_reckoning.pow : 0)
   );
@@ -80,6 +81,7 @@ export function blowLanded(u, g) {
     }
   }
   if (passive(u, 'bells')) ring(u);
+  if (K.beside) goesOn(u, g, K);
   countHit(u, g);
   echo(u, g);
   const D = passive(u, 'debt');

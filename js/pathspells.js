@@ -7,6 +7,7 @@
 //   spell: 'one'  one monster: one that casts (if it `breaks`), then the one told to attack, then the
 //                 nearest. 'area': all within `r` of a spot. 'self': all within `r` of the champion.
 //          'chains': all in the champion's chains, which snap.
+//          'fan': all in a fan `arc` wide and `r` long before the champion.
 //          'line': all in a strip, `wide` to each side, as far as a shot flies. 'ward': no monster: a
 //          `barrier` (a share of health) on the champion for `last` seconds.
 //   pow: the hit at once (none: nothing at once). late: [[seconds, pow], ...]: the same again, later,
@@ -17,8 +18,10 @@
 //   seeks: a name that lights up on it. lit: so much more on who bears it (js/stormname.js).
 //   across: an area's hit only in a strip so wide to each side, across the way it was cast.
 //   cracked: so much more on a monster about to crumble. crumbles: all it hits do (js/crumble.js).
+//   near, below, auto: js/pathtables2.js.
 // A basic attack's: most: how many monsters a shot takes, in a fan `arc` wide. pierces: every so many
 // shots one goes through all in its way, `wide` to each side.
+import { emit } from './hooks.js';
 import { RAID } from './dungeons.js';
 import { elMul } from './combat.js';
 import { arcMul } from './town.js';
@@ -32,12 +35,13 @@ import { breakCast, castingNear } from './raidcasts.js';
 import { takes } from './classpick.js';
 import { dClear } from './delvewalk.js';
 import { barrier, drag } from './pathfight.js';
-import { masteryOf } from './guardpath.js';
+import { masteryOf, pathOf } from './guardpath.js';
 import { PATH_SKILLS } from './pathtables.js';
 import { countHit, cracked, crumble } from './crumble.js';
 import { bind, bound, ripe, sealsBroken } from './chains.js';
 import { nameIt, named } from './stormname.js';
 import { daze, spellGround } from './classskills.js';
+import { afterfall, timely, worthOf } from './rains.js';
 
 // One strike takes no more monsters than this (the package's rule).
 const MOST = 6;
@@ -48,20 +52,23 @@ const ring = (/** @type {any} */ at, /** @type {number} */ r, /** @type {string}
 export function rootGob(g, secs) {
   if (!g.boss && !g.dead) g.pin = Math.max(g.pin || 0, secs);
 }
+/** Whether the skills of champion u's path are blows, not spells (js/pathtables2.js). @param {any} u */
+const blows = u => !!pathOf(u.c)?.blows;
 /** What a spell of pow by champion u does to monster g. (A Mage's element stays their own, whatever the
  * path.) @param {any} u @param {any} g @param {number} pow */
 export function spellDmg(u, g, pow) {
   const el = u.c.el ? elMul(u.c.el, g.family || R.mon) : 1;
   return Math.max(
     1,
-    u.atk * pow * el * raidBuffMul() * arcMul(u.c) * RAID.heroDmg -
+    u.atk * pow * el * raidBuffMul() * (blows(u) ? 1 : arcMul(u.c)) * RAID.heroDmg -
       (u.c.cls === 'Mage' ? 0 : armorOf(g)), // (a mage's magic passes armor by)
   );
 }
 /** One hit of a path's spell on monster g, which may dodge it as any shot. True if it landed. K: the
  * skill's row. @param {any} u @param {any} g @param {number} pow @param {any} [K] */
 export function spellHit(u, g, pow, K = {}) {
-  if (g.dead || !raidShotLands(u, g)) return false;
+  if (g.dead || (!blows(u) && !raidShotLands(u, g))) return false;
+  if (K.below && g.hp / g.max < K.below.at) pow = K.below.pow;
   const more =
     (K.cracked && cracked(u, g) ? K.cracked : 0) +
     (K.chained && bound(u).includes(g) ? K.chained : 0) +
@@ -112,7 +119,7 @@ function shown(
 // ---------- strikes that come later ----------
 /** Champion u's strike of pow on all within r of (x, y) comes in `secs` seconds. on: the monster it
  * goes with. again: so much more on those hit before. R.strikes: { u, x, y, r, pow, at, on, again, K, col }
- * @param {any} u @param {{ x: number, y: number, r: number, pow: number, on?: any, again?: { hit: any[], pow: number }, K?: any, col?: string, across?: number, a?: number, all?: boolean }} s
+ * @param {any} u @param {{ x: number, y: number, r: number, pow: number, on?: any, again?: { hit: any[], pow: number }, K?: any, rain?: number, col?: string, across?: number, a?: number, all?: boolean }} s
  * @param {number} secs */
 export function strikeLater(u, s, secs) {
   (R.strikes ||= []).push({ u, at: R.t + secs, K: {}, col: '#9fd8ff', ...s });
@@ -120,6 +127,7 @@ export function strikeLater(u, s, secs) {
 /** Once in every step of a battle. */
 export function strikeStep() {
   if (!R.strikes?.length) return;
+  R.strikes = R.strikes.filter((/** @type {any} */ s) => !(s.u.dead && blows(s.u)));
   for (const s of R.strikes) if (s.on && !s.on.dead) Object.assign(s, { x: s.on.x, y: s.on.y });
   const due = R.strikes.filter((/** @type {any} */ s) => s.at <= R.t + 1e-6);
   if (!due.length) return;
@@ -127,9 +135,11 @@ export function strikeStep() {
   for (const s of due) {
     for (const g of round(s, s.r, s.across, s.a, s.all)) {
       const more = s.again?.hit.includes(g) ? s.again.pow : 0;
-      if (spellHit(s.u, g, s.pow + more)) touch(g, s.K);
+      if (spellHit(s.u, g, s.pow + more, s.K)) touch(g, s.K);
     }
-    shown(s, s.r, s.col, s.across, s.a);
+    if (s.rain != null)
+      R.fx.push({ k: 'ring', x: s.x, y: s.y, r: s.r, t: 0.4, col: s.col, as: 'volley' });
+    else shown(s, s.r, s.col, s.across, s.a);
   }
 }
 
@@ -154,6 +164,23 @@ export function spellTakes(u, K, force, way = aimedAt(u)) {
       .slice(0, MOST);
     return worth({ ...p, hit }, force);
   }
+  if (K.spell === 'fan') {
+    const fan = (/** @type {number} */ a, all = false) => ({
+      at: { x: u.x + Math.cos(a) * K.r, y: u.y + Math.sin(a) * K.r },
+      a,
+      hit: round(u, K.r, 0, 0, all).filter(
+        (/** @type {any} */ g) => Math.abs(turn(a, angle(u, g))) <= K.arc / 2 && dClear(u, g),
+      ),
+    });
+    if (way) return fan(angle(u, way), true);
+    return best(
+      u,
+      K,
+      force,
+      unblocked(u, raidAggro()).filter(g => rdist(g, u) < K.r),
+      (/** @type {any} */ g) => ({ ...fan(angle(u, g)), g }),
+    );
+  }
   if (K.spell === 'self') return worth({ at: u, hit: round(u, K.r) }, force);
   if (K.spell === 'area' && way) {
     const a = angle(u, way);
@@ -162,23 +189,42 @@ export function spellTakes(u, K, force, way = aimedAt(u)) {
   const seen = unblocked(u, raidAggro()).filter(g => rdist(g, u) <= RAID.shootRange + wider(g)),
     told = u.order?.k === 'attack' && seen.includes(u.order.g) ? u.order.g : null,
     caster = K.breaks && castingNear(u, seen, Infinity, !force);
-  if (K.breaks && !caster && !force) return null;
+  if (K.breaks && !caster && !force) {
+    // (One that hits those beside it too is used on a crowd, but kept while anything casts.)
+    if (!K.near || seen.some(g => g.cast)) return null;
+    const g = seen.find(g => timely(u, K, round(g, K.near.r)));
+    return g ? { at: g, g, hit: [g] } : null;
+  }
   if (K.spell === 'one') {
     const lit = K.lit && seen.includes(named(u)) && named(u),
       g = caster || told || lit || raidNearestGob(u, seen);
     return g ? { at: g, g, hit: [g] } : null;
   }
-  /** @type {any} */
-  let best = null;
-  // (With as many here as there, a player means the one they are at, then the nearest.)
   const first = (/** @type {any} */ g) => (g === told ? -1 : rdist(g, u));
   if (force) seen.sort((a, b) => first(a) - first(b));
-  for (const g of caster ? [caster] : seen) {
-    const a = angle(u, g),
-      hit = round(g, K.r, K.across, a);
-    if (!best || hit.length > best.hit.length) best = { at: g, g, a, hit };
+  return best(u, K, force || !!caster, caster ? [caster] : seen, (/** @type {any} */ g) => {
+    const a = angle(u, g);
+    return { at: g, g, a, hit: round(g, K.r, K.across, a) };
+  });
+}
+// Of these monsters the one at which a skill takes the most (made: what it takes there), if that is worth it.
+// (With as many here as there, a player means the one they are at, then the nearest.)
+function best(
+  /** @type {any} */ u,
+  /** @type {any} */ K,
+  /** @type {boolean} */ force,
+  /** @type {any[]} */ foes,
+  /** @type {(g: any) => { at: any, g?: any, a?: number, hit: any[] }} */ made,
+) {
+  /** @type {any} */
+  let top = null,
+    most = -1;
+  for (const p of foes.map(made)) {
+    const n = K.auto && !force ? worthOf(u, K, p.hit) : p.hit.length;
+    if (n > most) [top, most] = [p, n];
   }
-  return best && (caster ? best : worth(best, force));
+  if (!top || (K.auto && !force)) return top && timely(u, K, top.hit) ? top : null;
+  return worth(top, force);
 }
 /** Whether a barrier stronger than that of row K holds already. @param {any} u @param {any} K */
 export const walled = (u, K) => (u.bar || 0) > K.barrier * u.max;
@@ -197,18 +243,34 @@ export function castSpell(u, id, force, col) {
   if (!p) return false;
   // (A mastery of this very spell, which makes its later part wider and harder on those hit twice.)
   const M = masteryOf(u.c),
-    wide = M?.needs === id && M.again ? M : null;
+    mine = M?.needs === id ? M : null,
+    again = K.pow ? (mine?.again || 0) + afterfall(u) : 0, // (with no first hit, none is the second)
+    arrows = blows(u);
   u.face = p.at === u ? u.face : angle(u, p.at);
-  if (p.at !== u) R.fx.push({ k: 'bolt', x: u.x, y: u.y, x2: p.at.x, y2: p.at.y, t: 0.25, col });
+  if (arrows) {
+    emit('fx', 'lunge', u, p.at);
+    R.fx.push({ k: 'arrow', x: u.x, y: u.y, x2: p.at.x, y2: p.at.y, t: 0.18, n: 3 });
+  } else if (p.at !== u)
+    R.fx.push({ k: 'bolt', x: u.x, y: u.y, x2: p.at.x, y2: p.at.y, t: 0.25, col });
   const a = angle(u, p.at),
     all = K.spell === 'area' && !!aimedAt(u);
-  if (K.r) shown(p.at, K.r, col, K.across, a);
+  if (K.spell === 'fan') R.fx.push({ k: 'sweep', x: u.x, y: u.y, a, r: K.r, arc: K.arc, t: 0.35 });
+  else if (arrows && K.r && K.pow)
+    R.fx.push({ k: 'ring', x: p.at.x, y: p.at.y, r: K.r, t: 0.4, col, as: 'volley' });
+  else if (K.r && !arrows) shown(p.at, K.r, col, K.across, a);
   const { x, y } = p.at;
   if (K.barrier) barrier(u, K.barrier, K.last, id);
   const snap = K.spell === 'chains',
     pow = (K.pow || 0) + (snap ? sealsBroken(u) : 0),
     hit = p.hit.filter(g => !pow || spellHit(u, g, pow, K));
-  for (const g of hit) touch(g, K);
+  for (const g of hit) {
+    touch(g, K);
+    if (mine?.slow) touch(g, mine);
+  }
+  if (K.near && p.g) {
+    for (const o of round(p.g, K.near.r)) if (o !== p.g) spellHit(u, o, K.near.pow);
+    shown(p.g, K.near.r, col);
+  }
   if (snap) u.chains = null;
   if (K.binds && hit.length) bind(u, hit[0], K.binds);
   if (K.seeks && p.g) nameIt(u, p.g, K.seeks);
@@ -221,7 +283,7 @@ export function castSpell(u, id, force, col) {
         ...{
           x,
           y,
-          r: wide?.r ?? K.r,
+          r: mine?.r ?? K.r,
           pow,
           on: K.rides ? p.g : undefined,
           col,
@@ -229,7 +291,8 @@ export function castSpell(u, id, force, col) {
           a,
           all,
         },
-        again: wide ? { hit, pow: wide.again } : undefined,
+        again: again ? { hit, pow: again } : undefined,
+        ...(arrows && { rain: R.t, K: { below: K.below } }),
       },
       secs,
     );

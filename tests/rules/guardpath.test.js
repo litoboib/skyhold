@@ -179,12 +179,15 @@ module.exports = {
           hellbinder: ['strike', 'bind', 'focus', 'area', 'break'],
           veilweaver: ['strike', 'line', 'focus', 'area', 'break'],
           storm_thief: ['strike', 'name', 'area', 'area', 'break'],
+          rainwright: ['strike', 'area', 'area', 'break', 'area'],
         };
+        // (Roofing Crew sleeps until its Roof Nails, a skill of level 22, is put in the bar.)
+        const masteries = id => [true, id !== 'rainwright'];
         for (const [id, p] of Object.entries(r[0]))
           eq(
             p,
             {
-              ...{ skills: [2, 1, 5, 1], signature: true, masteries: [true, true] },
+              ...{ skills: [2, 1, 5, 1], signature: true, masteries: masteries(id) },
               ...{
                 bars: [1, 2, 8, 20, 20, 20],
                 jobs: jobs[id] || ['strike', 'taunt', 'break', 'area', 'guard'],

@@ -632,7 +632,7 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
     `docs/proposals/SKILLS_FIT.md`. The code serves any class (`PATH_CLASSES`). A **Mage** has three
     too: Hellbinder chains a pack together, so that a shot at one echoes on the others; under
     a Veilweaver every third hit on a monster bursts; and a Storm Thief's lightning seeks its prey. Until the ultimate they keep the strongest
-    spell of their element. What is planned for healers:
+    spell of their element. An **Archer** has one so far, the Rainwright: arrows fall twice on a place, the second time harder on whoever stayed (`docs/proposals/ARCHER_ASSASSIN_FIT.md`). What is planned for healers:
     `docs/proposals/MAGE_HEALER_FIT.md`.
   - **💨 Dash**: hold the big attack button and slide the thumb down (`js/slidedash.js`): the champion
     dashes at once the way the other thumb pushes the stick (or away from the nearest threat, or the way
@@ -1357,10 +1357,12 @@ js/                 Game code, loaded in this order. Data and rules files never 
   classpick.js      Rules: whom such a skill would take now, asked by the skill and by its held button
   classtables.js    Data: the numbers of those skills
   pathtables.js     Data: who has paths (so far a Guardian, three), their skills, passives and masteries
+  pathtables2.js    Data: the same for whoever shoots (so far the Archer's Rainwright)
   guardpath.js      Rules: choosing a path, which skill may stand where, the mastery
   pathfight.js      Rules: the passives in a fight, barriers, wounds put off, who takes what of a blow
   pathspells.js     Rules: what paths that cast from afar share: later strikes, fans, a ward's burst
   crumble.js        Rules: the Veilweaver's every third hit on a monster, which bursts
+  rains.js          Rules: a Rainwright's second fall of arrows, and when one who acts by themselves shoots what
   chains.js         Rules: the Hellbinder's pact: who is in chains, and what echoes in them
   stormname.js      Rules: the Storm Thief's False Name: the bolts that seek, and their sparks
   pathskills.js     Rules: the paths' skills with a button (`npm run paths` sets the paths side by side)

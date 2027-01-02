@@ -21,6 +21,7 @@ import { roundShield, shielded } from './goblintricks.js';
 import { gatherUnit } from './gather.js';
 import { ownAim } from './freeshot.js';
 import { tankFoe } from './aggro.js';
+import { ratherShoot } from './rains.js';
 import { closeIn, standBack } from './fightstand.js';
 import { exhausted } from './camping.js';
 import { raidAilMul, raidHurtUnit, raidStrike } from './raidhits.js';
@@ -175,10 +176,12 @@ function backTurn(/** @type {Step} */ f, u, near, nd, side) {
       u.cd = paceOf(u);
     }
   } else if (u.cd <= 0) {
-    const foe = R.plan
+    let foe = R.plan
       ? raidPriorityTarget(u, f.aggro, tank, R.plan.priority, RAID.shootRange, kept(u))
       : (tank && f.aggro.filter(g => g.tgt === tank && rdist(g, u) < RAID.shootRange)[0]) ||
         raidNearestGob(u, unblocked(u, f.aggro), RAID.shootRange);
+    // (Nobody is turned away from whom the player's plan names: the weakest, or the healer's hunter.)
+    if (foe && (!R.plan || R.plan.priority === 'assist')) foe = ratherShoot(u, foe, tank);
     if (foe) {
       u.fights = foe;
       raidStrike(u, foe);

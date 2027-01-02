@@ -19,7 +19,7 @@ import { raidHud } from './raidscreen.js';
 import { raidAggro, raidAlive, raidToast } from './raidfight.js';
 import { raidNearestGob } from './raidmove.js';
 import { delveLead, delveShown, delveTap } from './delve.js';
-import { dangerMark, slamMarks } from './groundmarks.js';
+import { dangerMark, rainMarks, slamMarks } from './groundmarks.js';
 import { fuseRing } from './castmarks.js';
 import { drawTricks } from './trickmarks.js';
 import { inArea } from './aim.js';
@@ -41,6 +41,7 @@ const rgba = (hex, a) => {
 export function raidDrawRings(x) {
   // First what is the party's own, then over it whatever can hurt them.
   for (const f of R.fx) if (underfoot(f)) classMark(x, f);
+  rainMarks(x);
   gatherMark(x);
   laidMarks(x);
   drawTricks(x);
