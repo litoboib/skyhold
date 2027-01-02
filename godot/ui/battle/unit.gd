@@ -182,10 +182,11 @@ func _draw() -> void:
 	thin(Rect2(2, y, size.x - 4, 5), Color("c9281c"), health, lost)
 	if has:
 		thin(Rect2(2, y + 6.5, size.x - 4, 4), Color("3f7ae0"), mana)
+	var under := y + (11.5 if has else 6.5)  # (right under the health bar, where no mana bar lies between)
 	if u.get("cast", 0):
-		thin(Rect2(2, y + 11.5, size.x - 4, 3), Color("e8c05a"), u.cast)
+		thin(Rect2(2, under, size.x - 4, 3), Color("e8c05a"), u.cast)
 	elif u.has("fed"):
-		thin(Rect2(2, y + 11.5, size.x - 4, 3), Color("c08c48"), u.fed)
+		thin(Rect2(2, under, size.x - 4, 3), Color("c08c48"), u.fed)
 
 
 func thin(r: Rect2, col: Color, share: float, was := 0.0) -> void:
