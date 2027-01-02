@@ -47,6 +47,19 @@ const slots = page => page.evaluate(() => S.champs[0].path?.slots.map(s => s.spl
 const text = (page, sel) => page.textContent('#pathdlg ' + sel);
 
 module.exports = {
+  'every skill of a path and of the Guardian has its picture, painted or drawn': () =>
+    withPage(phone(640, 360), async page => {
+      const r = await page.evaluate(() => {
+        const ids = [
+          ...['t:taunt', 'k:bash', 'c:sweep', 'w:wall', 'r:wind', 'hit:tank'],
+          ...Object.keys(PATH_SKILLS).map(id => 'p:' + id),
+        ];
+        return [ids.length, ids.filter(id => !skillSrc(id) || !skillGlow(id))];
+      });
+      ok(r[0] > 100, r[0] + ' skills');
+      eq(r[1], [], 'without a picture or its glow');
+    }),
+
   'a healer takes the Sun Cantor’s path, with Choir of Dawn in the sixth place, and heals with it in a battle':
     () =>
       withPage(phone(640, 360), async page => {

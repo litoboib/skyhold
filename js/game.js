@@ -136,7 +136,6 @@ import * as m_relearn from './relearn.js';
 import * as m_classskillart from './classskillart.js';
 import * as m_pathart2 from './pathart2.js';
 import * as m_pathart4 from './pathart4.js';
-import * as m_pathart from './pathart.js';
 import * as m_classskillskit from './classskillskit.js';
 import * as m_classskillsfx from './classskillsfx.js';
 import * as m_classskillsover from './classskillsover.js';
@@ -486,7 +485,6 @@ for (const m of [
   m_classskillart,
   m_pathart2,
   m_pathart4,
-  m_pathart,
   m_classskillskit,
   m_classskillsfx,
   m_classskillsover,
