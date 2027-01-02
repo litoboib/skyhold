@@ -12,6 +12,8 @@ const Money := preload("res://rules/town/money.gd")
 
 
 func play() -> void:
+	# (Its battles are entered by the portal: in a trial the goblin town is walked to, and the portal says no.)
+	load("res://rules/battle/road.gd").on = false
 	for k: String in str(asked.get("only", "jail,work,look,flat,lists,drawn,merchant,keepers,date,leads,corner,dropped,large,tougher,troll,warchief,promised,portal,back,making,plans")).split(","):
 		await fresh()
 		await call(k)
