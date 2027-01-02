@@ -31,7 +31,7 @@ static func drop_mana(s: Dictionary) -> Dictionary:
 			for i: int in c.inv.size():
 				if gone.call(c.inv[i]):
 					c.inv[i] = null
-			if fell.any(func(d: Dictionary) -> bool: return d.n == c.name):
+			if fell.any(func(d: Dictionary) -> bool: return d.n == c.get("name")):
 				worth[0] = had
 	if worth[0]:
 		s.manaPaid = s.get("manaPaid", 0.0) + worth[0]

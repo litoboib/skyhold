@@ -79,6 +79,12 @@ const FAULTS = [
   ['mist', '3 most=5000', 'mistfoes', 'const EDGE := 20.0', 'const EDGE := 21.0'],
   ['mist', '1 first=5', 'mist', 'Tables.TRIP.hunger * dt', 'Tables.TRIP.hunger * 1.01 * dt'],
   ['mist', '1 first=53', 'findwait', 'if fight and m.get("ask"):', 'if false:'],
+  // (No mana: what a champion does puts them in combat by itself, and rests go by health alone.)
+  ['town', 24, 'fightkit', '\tu.calm = 0.0\n\tu.hcd[id] = row.cd', '\tu.hcd[id] = row.cd'],
+  ['town', 24, 'raidheals', '\tu.calm = 0.0\n\tu.hcd[k.id] = k.cd', '\tu.hcd[k.id] = k.cd'],
+  ['town', 120, 'raidskills', '\tu.calm = 0.0\n\tu.scd = K.cd', '\tu.scd = K.cd'],
+  ['town', 24, 'raidrest', '(u.max * RAID.hpRest)\n', '(u.max * RAID.hpRest) * 1.1\n'],
+  ['mist', 16, 'tripmind', 'if hp < M.rest:', 'if hp < M.rest * 0.9:'],
   ['mist', '3 most=5000', 'camping', '1.4 if m.region == "frost"', '1.41 if m.region == "frost"'],
 ];
 const DIR = path.join(ROOT, 'dist/godot-check/faulty');
