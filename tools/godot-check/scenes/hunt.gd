@@ -133,7 +133,6 @@ func play() -> void:
 			u.scd = 0.0
 			u.kcd = 0.0
 			u.wcd = 0.0
-			u.mp = u.mmax
 			u.hp = u.max
 			var did: bool = skills[id].call()
 			if not did:
@@ -161,7 +160,6 @@ func play() -> void:
 		u.scd = 0.0
 		u.kcd = 0.0
 		u.wcd = 0.0
-		u.mp = u.mmax
 		await fight_on(0.6)
 		around.call()
 		if not skills[id].call():

@@ -46,9 +46,6 @@ class Body:
 	var sh := 0.0  # Vigor's shield
 	var bub := 0.0  # Shield Bubble
 	var bubT := 0.0
-	var mp := 0.0
-	var mmax := 0.0
-	var mpWas := NAN
 	var rune := {}  # {spd, crit, els}
 	var rw := {}  # the bow or crossbow; {}: none
 	var scd := 0.0  # seconds until the next skill

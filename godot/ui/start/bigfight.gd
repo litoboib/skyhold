@@ -100,7 +100,6 @@ func _process(_dt: float) -> void:
 		g.aggro = true
 	for u in room.units:
 		u.hp = u.max
-		u.mp = u.mmax
 		u.x = _spots[u].x
 		u.y = _spots[u].y
 		var turn: Dictionary = _next[u]

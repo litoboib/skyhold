@@ -1,5 +1,5 @@
-## Resting after a fight (js/raidrest.js). A party left standing gets its health and mana back once it is out of combat
-## (RAID.calm, hpRest and manaRest). Resting changes none of that: it says how long it will take, keeps everyone where they
+## Resting after a fight (js/raidrest.js). A party left standing gets its health back once it is out of combat
+## (RAID.calm, and hpRest). Resting changes none of that: it says how long it will take, keeps everyone where they
 ## are, and ends when all are full, when something wakes or when the player moves on.
 extends RefCounted
 
@@ -13,17 +13,16 @@ const RaidFight := preload("res://rules/battle/raidfight.gd")
 
 
 ## In combat or out of it, once in every step for each champion standing. Out of combat: for RAID.calm seconds they have
-## not attacked, cast a spell (spent mana), been hit or stood in an awake monster's reach, and no awake monster was after
-## any of the party (the owner, 25 December 2026). Only then do their health and mana slowly refill.
+## not attacked, cast a spell, been hit or stood in an awake monster's reach, and no awake monster was after
+## any of the party (the owner, 25 December 2026). Only then does their health slowly refill. (What they do sets u.calm to 0
+## itself; Shield Wall alone does not.)
 static func calm_step(u: F.Body, aggro: Array, dt: float) -> void:
 	var RAID := Tables.RAID
-	if u.mp < (u.mp if is_nan(u.mpWas) else u.mpWas) or aggro.any(func(g: F.Body) -> bool: return _threatens(g, u)):
+	if aggro.any(func(g: F.Body) -> bool: return _threatens(g, u)):
 		u.calm = 0.0
 	u.calm += dt
 	if u.calm >= RAID.calm:
-		u.mp = minf(u.mmax, u.mp + RAID.manaRest[u.beh] * dt)
 		u.hp = minf(u.max, u.hp + u.max * RAID.hpRest * dt)
-	u.mpWas = u.mp
 
 
 ## Whether awake monster g is after one of the party, or champion u stands where it could attack them.
@@ -36,12 +35,12 @@ static func _threatens(g: F.Body, u: F.Body) -> bool:
 	)
 
 
-## Seconds until everyone living is at full health and mana, if nothing disturbs them.
+## Seconds until everyone living is at full health, if nothing disturbs them.
 static func rest_secs() -> float:
 	var RAID := Tables.RAID
 	var most := 0.0
 	for u in RaidFight.raid_alive():
-		var need := maxf((u.max - u.hp) / (u.max * RAID.hpRest), (u.mmax - u.mp) / RAID.manaRest[u.beh])
+		var need: float = (u.max - u.hp) / (u.max * RAID.hpRest)
 		if need > 0.01:
 			most = maxf(most, need + maxf(0, RAID.calm - u.calm))
 	return most

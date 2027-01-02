@@ -218,8 +218,10 @@ func cut() -> void:
 		if u != r.lead:
 			u.max *= 10000
 			u.hp = u.max
-			# (A healer whom nothing fells and who never runs dry drew every goblin off the leader, once in some 40 times.)
-			u.mp = 0.0
+			# (A healer whom nothing fells drew every goblin off the leader, once in some 40 times: theirs wait.)
+			for id: String in u.c.get("heals", ["mend"]):
+				u.hcd[id] = 1.0e6
+			u.bcd = 1.0e6
 	var home: Vector2 = g.stage.page.hands.stick.global_position + g.stage.page.hands.stick.home_rect().get_center()
 	touch(home, true, 1)
 	slide(home + Vector2(0, -40), Vector2(0, -40), 1)
@@ -315,7 +317,7 @@ func alike() -> void:
 			ok("taps while they catch up do nothing (%d pictures)" % pictures, ignored and pictures > 1)
 		var r: RefCounted = g.Trip._run
 		came.append(JSON.stringify([
-			r.t, r.killed, r.over, r.units.map(func(u: RefCounted) -> Array: return [u.name, u.hp, u.mp, u.x, u.y, u.hunger]),
+			r.t, r.killed, r.over, r.units.map(func(u: RefCounted) -> Array: return [u.name, u.hp, u.calm, u.x, u.y, u.hunger]),
 			r.mist.owed, r.mist.crystals, r.mist.get("log"), S().res, names(g.St.all_c()), Dice.rand(),
 		]))
 		g.set_process(true)

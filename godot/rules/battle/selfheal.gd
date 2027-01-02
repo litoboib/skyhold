@@ -74,11 +74,10 @@ static func raid_wind(u: F.Body, aggro: Array, force := false) -> bool:
 	if id == "":
 		return false
 	var K: Dictionary = Tables.TANK_SKILLS[id]
-	if u.rcd > 0.05 or u.mp < K.mp:
+	if u.rcd > 0.05:
 		return false
 	if not force and (u.hp / u.max >= K.at or not worth_it(u, aggro)):
 		return false
-	u.mp -= K.mp
 	u.rcd = K.cd
 	u.calm = 0.0
 	wind_blows(u, K, aggro)

@@ -2,6 +2,7 @@ extends RefCounted
 ## Whether a save is sound (js/savecheck.js): the parts the game reads as it starts. It never stops
 ## on a value of the wrong kind; it only says no.
 
+const OldMana := preload("res://rules/town/oldmana.gd")
 const J = preload("js.gd")
 const D = preload("data.gd")
 
@@ -93,7 +94,8 @@ static func _brewing(b: Variant) -> bool:
 	return (
 		b is Dictionary
 		and b.get("k") is String
-		and D.POTION.has(b.k)
+		# (Version 5 takes mana potions out of an order: oldmana.gd. Until then one may still stand in a kept town.)
+		and (D.POTION.has(b.k) or OldMana.MANA_POTIONS.has(b.k))
 		and _level(b.get("n"), D.BREW.most)
 		and _money(b.get("h"))
 		and b.get("paid") is Dictionary

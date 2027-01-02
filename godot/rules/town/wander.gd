@@ -125,7 +125,9 @@ static func wander_hour() -> void:
 			_log(c, D.RESI[r], Words.t(
 				"wander.found", {"n": v, "what": D.RESN[r].to_lower(), "spot": spot}), FOUND)
 		elif Dice.rand() < W.item * cu:
-			var it := Inv.new_consumable()
+			var it: Variant = Inv.new_consumable()
+			if it == null:
+				continue
 			Inv.stash_add(it)
 			var spot: String = Dice.pick(W.spots)
 			var what: Dictionary = D.CONSUMABLE[it.k]

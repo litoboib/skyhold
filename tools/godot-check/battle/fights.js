@@ -421,7 +421,7 @@ const picture = () => {
       u.x +
       3 * u.y +
       7 * u.hp +
-      11 * u.mp +
+      11 * (u.calm || 0) +
       13 * u.cd +
       17 * (u.blow ? u.blow.i + 1 : 0) +
       19 * (u.step ? u.step.left : 0);
@@ -512,7 +512,7 @@ const everybody = () =>
   [...R.units, ...R.gobs, ...R.clones].map((o, i) => [
     o.name || o.k || 'shadow',
     i,
-    ...[o.x, o.y, o.hp, o.mp || 0, o.cd, o.scd || 0, o.state || '', o.tag || '', o.aggro ? 1 : 0],
+    ...[o.x, o.y, o.hp, o.calm || 0, o.cd, o.scd || 0, o.state || '', o.tag || '', o.aggro ? 1 : 0],
     o.tgt ? R.units.indexOf(o.tgt) : -9,
     o.fights ? R.gobs.indexOf(o.fights) : -9,
     ...[o.taunt || 0, o.slow || 0, o.hid || 0, (o.ails || []).length, (o.dots || []).length],

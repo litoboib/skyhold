@@ -236,7 +236,7 @@ static func _last(u: F.Body, K: Dictionary, id: String, force: bool) -> bool:
 	var W: Dictionary = Tables.TANK_SKILLS.wind
 	if not force and (u.hp / u.max >= W.at or not SelfHeal.worth_it(u, RaidFight.raid_aggro())):
 		return false
-	# (Second Wind once, as it is for every Guardian: its mana and wait are this skill's.)
+	# (Second Wind once, as it is for every Guardian: its wait is this skill's.)
 	SelfHeal.wind_blows(u, W, RaidFight.raid_aggro())
 	if K.has("takes"):
 		u.firm = {id = id, left = K.last, takes = K.takes}
@@ -281,7 +281,7 @@ static func path_wait(u: F.Body, id: String) -> float:
 ## aims itself). True if it was used.
 static func cast_path(u: F.Body, id: String, force: bool, dir := NAN) -> bool:
 	var K: Dictionary = GuardPath.skills()[id]
-	if (K.get("shield") and not RaidCasts.has_shield(u)) or path_wait(u, id) > 0.05 or u.mp < K.mp:
+	if (K.get("shield") and not RaidCasts.has_shield(u)) or path_wait(u, id) > 0.05:
 		return false
 	var used := false
 	match "spell" if K.get("spell") else K.job:
@@ -300,7 +300,6 @@ static func cast_path(u: F.Body, id: String, force: bool, dir := NAN) -> bool:
 	if not used:
 		return false
 	if K.job != "taunt":
-		u.mp -= K.mp
 		u.hcd[id] = K.cd
 	if K.job != "guard":
 		u.calm = 0.0
@@ -358,7 +357,7 @@ static func path_abilities(u: F.Body) -> Array:
 		var K: Dictionary = GuardPath.skills()[id]
 		var r: Variant = Tables.RAID.tauntR if K.job == "taunt" else K.get("dash", K.get("r"))
 		var a := {
-			id = "p:" + id, e = SIGN[K.job], n = K.n, d = K.d, mp = K.mp, cd = K.cd, breaks = K.get("breaks", false),
+			id = "p:" + id, e = SIGN[K.job], n = K.n, d = K.d, cd = K.cd, breaks = K.get("breaks", false),
 			lacks = Text.t("raid.ab.bare", {skill = K.n}) if K.get("shield") and not RaidCasts.has_shield(u) else "",
 			wait = func() -> float: return path_wait(u, id),
 		}

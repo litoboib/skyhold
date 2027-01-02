@@ -423,7 +423,6 @@ func _process(dt: float) -> void:
 			play._show_over()
 		return
 	_fell = 0.0
-	u.mp = u.mmax
 	# (Hurt a little for Second Wind's sake, while they have it and nobody is there to hurt them.)
 	if u.beh == "tank" and u.wind == null and u.rcd <= 0 and not _foes() and GuardPath.ultimate_of(_who) == "":
 		u.hp = minf(u.hp, u.max * HURT)

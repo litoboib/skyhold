@@ -171,8 +171,6 @@ static func skill() -> Dictionary:
 	var facts := [t("paths.job." + K.job)]
 	if K.get("every"):
 		facts.append(t("paths.every", {s = K.every}))
-	if K.get("mp"):
-		facts.append(t("skills.mana", {n = K.mp}))
 	if K.get("cd"):
 		facts.append(t("paths.wait", {s = K.cd}))
 	var out := {name = K.n, facts = facts, text = C.bare(K.d), how = "", button = null}

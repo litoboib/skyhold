@@ -246,10 +246,9 @@ static func _decide(r: F.Battle, m: Dictionary) -> String:
 			r.dest = null
 		return "ask"
 	var hp := _low(r, func(u: F.Body) -> float: return u.hp / u.max)
-	var mp := _low(r, func(u: F.Body) -> float: return u.mp / u.mmax)
-	if hp < M.rest or mp < M.mana:
+	if hp < M.rest:
 		m.resting = true
-	elif hp >= M.ready and mp >= M.ready:
+	elif hp >= M.ready:
 		m.resting = false
 	if m.get("resting"):
 		r.dest = null

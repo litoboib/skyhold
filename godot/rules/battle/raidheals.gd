@@ -16,13 +16,12 @@ const RaidFight := preload("res://rules/battle/raidfight.gd")
 ## to a share of their max health. True if cast.
 static func raid_bubble(u: F.Body, o: F.Body = null) -> bool:
 	var B: Dictionary = Tables.RAID.bubble
-	if u.bcd > 0.05 or u.mp < B.mp:
+	if u.bcd > 0.05:
 		return false
 	if not o:
 		o = _first(F.R.units.filter(func(a: F.Body) -> bool: return not a.dead and F.rdist(a, u) <= B.r))
 	if not o or o.dead or F.rdist(o, u) > B.r:
 		return false
-	u.mp -= B.mp
 	u.bcd = B.cd
 	u.calm = 0.0
 	o.bub = ceilf(o.max * B["pow"])
@@ -88,7 +87,7 @@ static func raid_heal(u: F.Body, alive: Array, aggro: Array, only := "") -> bool
 		return alive.filter(func(o: F.Body) -> bool: return not o.dead and F.rdist(o, u) < r)
 	var ready := []
 	for id: String in u.c.heals if u.c.get("heals") else ["mend"]:
-		if Tables.HEAL_SKILLS.has(id) and u.hcd.get(id, 0.0) <= 0 and u.mp >= Tables.HEAL_SKILLS[id].mp:
+		if Tables.HEAL_SKILLS.has(id) and u.hcd.get(id, 0.0) <= 0:
 			ready.append(Tables.HEAL_SKILLS[id])
 	if not ready:
 		return false
@@ -102,7 +101,7 @@ static func raid_heal(u: F.Body, alive: Array, aggro: Array, only := "") -> bool
 	var grp: Variant = by.get("group")
 	var li: F.Body = _first(in_reach.call(ins)) if ins else null
 	var lc: F.Body = _first(in_reach.call(cst)) if cst else null
-	# When to heal, by spell (RAID.healAt): wait until an ally is really hurt, to save mana.
+	# When to heal, by spell (RAID.healAt): wait until an ally is really hurt, so the spell is ready when it counts.
 	var H: Dictionary = RAID.healAt
 	var pli := li.hp / li.max if li else 9.0
 	var plc := lc.hp / lc.max if lc else 9.0
@@ -156,7 +155,7 @@ static func raid_heal(u: F.Body, alive: Array, aggro: Array, only := "") -> bool
 			return false
 	if not k:
 		return false
-	u.mp -= k.mp
+	u.calm = 0.0
 	u.hcd[k.id] = k.cd
 	u.cd = 0.5
 	u.hgcd = 0.5

@@ -118,7 +118,6 @@ func in_battle(id: String) -> void:
 	ok("  a goblin stands beside them, awake", g.fights.RaidFight.raid_aggro().has(foe) and g.fights.Delve.delve_shown(foe))
 	var signs := {}
 	for c: Control in shown():
-		u.mp = u.mmax
 		u.hp = u.max * 0.5
 		u.cast = null
 		await game(0.2)

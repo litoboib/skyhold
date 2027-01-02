@@ -53,7 +53,9 @@ static func raid_used_line() -> String:
 
 ## A consumable found on the way, into the stash (potions: the town's store).
 static func _loot() -> String:
-	var it := Inventory.new_consumable()
+	var it: Variant = Inventory.new_consumable()
+	if it == null:
+		return ""
 	Inventory.stash_add(it)
 	return Text.t("raid.found", {items = Tables.CONSUMABLE[it.k].e + " " + Tables.CONSUMABLE[it.k].n})
 

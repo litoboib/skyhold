@@ -163,8 +163,10 @@ static func rune_fx(c: Dictionary) -> Dictionary:
 	return o
 
 
-static func new_consumable() -> Dictionary:
-	return {k = pick_w(Tables.CONSUMABLE, "find"), q = 1.0}
+## Something found for the bag, or null: a quarter of such finds is nothing (BAG.none).
+static func new_consumable() -> Variant:
+	var k := pick_w(Tables.CONSUMABLE.merged({none = {find = Tables.BAG.none}}), "find")
+	return null if k == "none" else {k = k, q = 1.0}
 
 
 ## Adds up to n of consumable k to c's bag, filling stacks first. Gives how many fit.

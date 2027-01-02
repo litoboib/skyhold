@@ -38,7 +38,6 @@ func play() -> void:
 			var c: Control = g.stage.page.wheel.skills[i]
 			if not c.o.has("id"):
 				continue
-			u.mp = u.mmax
 			for k: Variant in u.cds if u.get("cds") is Dictionary else {}:
 				u.cds[k] = 0.0
 			await game(0.3)

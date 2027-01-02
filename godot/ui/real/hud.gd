@@ -142,7 +142,7 @@ static func unit(x: F.Body, u: F.Body) -> Dictionary:
 	elif x.state in STATES:
 		says = t("raid.state." + ("heal" if x.state in ["back", "shoot"] and x.beh == "healer" else x.state))
 	var out := {
-		c = C.who(x.c), hp = maxf(0, x.hp), max = x.max, mp = x.mp, mmax = x.mmax, dead = x.dead, sel = x == u,
+		c = C.who(x.c), hp = maxf(0, x.hp), max = x.max, dead = x.dead, sel = x == u,
 		lead = x == R.lead and R.ex and not R.auto and not x.dead, lv = int(x.c.get("lv", 1)), says = says,
 	}
 	if x.cast:
@@ -320,15 +320,14 @@ static func strike_of(u: F.Body) -> String:
 
 static func skill(u: F.Body, a: Dictionary, caster: bool) -> Dictionary:
 	var w: float = a.wait.call()
-	var dry: bool = w <= 0.05 and u.mp < a.mp
 	var ring: Dictionary = a.ring if a.get("ring") else {}
 	var can: bool = str(RaidOrders.raid_cant_cast(u, a)) == ""
 	var asks := func(k: String) -> bool: return ring.get(k) is Callable and Is.yes(ring[k].call())
 	var out := {
 		id = a.id, name = a.n, aim = "arc" if ring.get("arc") else "spot" if ring.get("spot") else "",
 		reach = Is.yes(ring.get("r")), wait = minf(1, w / a.cd) if w > 0.05 else 0.0,
-		say = t("raid.needsShield") if a.get("lacks") else "%.1fs" % w if w > 0.05 else t("raid.needs", {n = a.mp}) if dry else "",
-		off = w > 0.05 or dry or u.cast != null or a.get("lacks", "") != "" or asks.call("idle"), dry = dry,
+		say = t("raid.needsShield") if a.get("lacks") else "%.1fs" % w if w > 0.05 else "",
+		off = w > 0.05 or u.cast != null or a.get("lacks", "") != "" or asks.call("idle"),
 		now = caster and can and Is.yes(a.get("breaks")), ripe = can and asks.call("ripe"),
 	}
 	if Art.has("skill:" + a.id):
@@ -340,7 +339,7 @@ static func skill(u: F.Body, a: Dictionary, caster: bool) -> Dictionary:
 
 static func pot(u: F.Body, k: String) -> Dictionary:
 	var P: Dictionary = Tables.POTION[k]
-	return {k = k, pic = "kind:" + k, name = P.n, size = t("potion." + P.size), count = int(Inv.bag_count(u.c, k)), mana = not P.get("heal")}
+	return {k = k, pic = "kind:" + k, name = P.n, size = t("potion." + P.size), count = int(Inv.bag_count(u.c, k))}
 
 
 static func wheel(u: F.Body, f: Node) -> Dictionary:

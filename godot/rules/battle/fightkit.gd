@@ -106,10 +106,10 @@ static func counted(name: String) -> void:
 	F.R.casts[name] = F.R.casts.get(name, 0) + 1
 
 
-## Champion u has used the skill of this row: its mana, its wait, a short pause before the next, and its name over
+## Champion u has used the skill of this row: it is in combat, with the row's wait, a short pause before the next, and its name over
 ## their head.
 static func skill_used(u: F.Body, row: Dictionary, id: String, name: String, as_name: String) -> void:
-	u.mp -= row.mp
+	u.calm = 0.0
 	u.hcd[id] = row.cd
 	u.scd = 1.0
 	u.tag = name

@@ -49,7 +49,6 @@ func put(o: RefCounted, p: Vector2) -> void:
 func well(R: RefCounted) -> void:
 	for u: RefCounted in R.units:
 		u.hp = u.max
-		u.mp = u.mmax
 	for o: RefCounted in R.gobs:
 		if not o.dead:
 			o.hp = o.max

@@ -48,7 +48,8 @@ const ask = seeds => {
         for (let k = 0; k < 9; k++) {
           const it = rnd(8)
             ? newItem(1 + rnd(25), rnd(3) ? undefined : pick(OWN))
-            : newConsumable();
+            : // (A find may turn out to be nothing, since the mana potions went: then a plain item.)
+              newConsumable() || newItem(1);
           if (!isCon(it) && rnd(2)) it.r = pick(Object.keys(ELS));
           if (rnd(5) === 0) it.durability = rnd(100);
           c.inv[k] = it;

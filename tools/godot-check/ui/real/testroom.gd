@@ -48,7 +48,6 @@ func play() -> void:
 	ok("time goes by (%.1f), nobody is hurt, and the dummy stands where it stood" % (R.t - t), R.t > t + 4 and u.hp >= hp and not d.dead and Vector2(d.x, d.y).distance_to(at) < 3 and not R.over)
 	ok("blows land on it", d.lastHit != null)
 	ok("the dummy is seen, and no goblin in it", room._stands.is_visible_in_tree() and g.fights.view.fighters.get_children().all(func(f: Node) -> bool: return not (f is Fighter and f.monster and f.visible)))
-	ok("mana never runs out", u.mp == u.mmax)
 	await paths(room)
 	await trying(room)
 	g.put_away()

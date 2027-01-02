@@ -134,7 +134,7 @@ func whole() -> String:
 	var all := []
 	for o: F.Body in r.units + r.gobs:
 		all.append([
-			o.name, o.k, o.x, o.y, o.hp, o.mp, o.dead, o.aggro, o.calm, o.cd, o.back, o.denSleeper, o.dots.size(),
+			o.name, o.k, o.x, o.y, o.hp, o.dead, o.aggro, o.calm, o.cd, o.back, o.denSleeper, o.dots.size(),
 			r.units.find(o.tgt) if o.tgt else -9,
 		])
 	return JSON.stringify([
@@ -453,10 +453,9 @@ func test_killed_in_the_wood_and_in_the_goblin_town() -> void:
 	found()
 	Road.road_set_out()
 	F.R.units[0].hp -= 11
-	F.R.units[0].mp = 3.0
 	at(F.R.map.exit)
 	calm()
-	check("into the Wood", Road.road_travel() and F.R.road.i == 1 and F.R.units[0].mp == 3 and F.R.units[0].hp == F.R.units[0].max - 11)
+	check("into the Wood", Road.road_travel() and F.R.road.i == 1 and F.R.units[0].hp == F.R.units[0].max - 11)
 	same_twice("in the Wood")
 	F.R.haul = 5.0
 	at(F.R.map.exit)
