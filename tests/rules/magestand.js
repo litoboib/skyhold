@@ -1,16 +1,18 @@
-// A Mage on a path and the monsters round them, for the tests of the Mage's paths (pathspells.test.js,
-// hellbinder.test.js, veilweaver.test.js, stormthief.test.js). Run inside the game: stand({ at, path, lv, slots, mastery }), at: where the
+// A Mage (healer: a healer) on a path and the monsters round them, for the tests of their paths (pathspells.test.js,
+// hellbinder.test.js, veilweaver.test.js, stormthief.test.js, suncantor.test.js). Run inside the game:
+// stand({ at, path, lv, slots, mastery, healer }), at: where the
 // monsters stand, seen from the Mage. It puts there u (the Mage), foes, go(seconds), lost(f) (what each monster
 // loses while f runs, in the Mage's own attack), cast(name of a skill, spot) and near(number).
-/* global u, foes, near */
-const stand = ({ at, path, lv = 40, slots, mastery }) => {
+const { withGame } = require('./lib');
+/* global u, foes, near, pal */
+const stand = ({ at, path, lv = 40, slots, mastery, healer }) => {
   const who = (name, role, cls) => {
     const c = { name, role, cls, star: 1, tier: 1, v: 1, lv };
     addCls(c);
     ensureInv(c);
     return c;
   };
-  S.champs = [who('Aria', 'damage', 'Mage'), who('Bram', 'tank')];
+  S.champs = [healer ? who('Aria', 'healer') : who('Aria', 'damage', 'Mage'), who('Bram', 'tank')];
   S.champs[0].path = { id: path, slots: slots || pathStart(path), ...(mastery && { mastery }) };
   S.bench = [];
   S.started = true;
@@ -61,8 +63,24 @@ const stand = ({ at, path, lv = 40, slots, mastery }) => {
   window.lost = f => {
     const was = foes.map(g => g.hp);
     f();
-    return foes.map((g, i) => near((was[i] - g.hp) / (u.atk * elMul(u.c.el, R.mon))));
+    return foes.map((g, i) =>
+      near((was[i] - g.hp) / (u.atk * (u.c.el ? elMul(u.c.el, R.mon) : 1))),
+    );
   };
   window.cast = (id, at) => raidCast(u, 'p:' + path + '_' + id, undefined, undefined, at);
 };
-module.exports = { stand };
+// A healer on a path (o.path), for their tests: u, and Bram the tank beside them (pal), with 1,000 health each and no
+// armor. one: what a plain heal of theirs gives. run(f): f in the game.
+const healing = (o, run) =>
+  withGame({ seed: o.path }, async game => {
+    await game.evaluate(stand, { at: [[60, 0]], healer: true, ...o });
+    await game.evaluate(() => {
+      window.pal = R.units[1];
+      for (const w of R.units) Object.assign(w, { hp: 1000, max: 1000, def: 0 });
+      Object.assign(pal, { x: u.x + 30, y: u.y });
+      window.one = RAID.healBase + u.atk * RAID.healAtk;
+      foes[0].def = 0;
+    });
+    await run(f => game.evaluate(f));
+  });
+module.exports = { stand, healing };
