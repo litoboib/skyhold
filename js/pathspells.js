@@ -43,7 +43,7 @@ import { nameIt, named } from './stormname.js';
 import { daze, spellGround } from './classskills.js';
 import { afterfall, timely, worthOf } from './rains.js';
 import { roundFriend, tow, unpin } from './tightline.js';
-import { feathered, plucked, still } from './setheels.js';
+import { feathered, plucked, stoodFor } from './setheels.js';
 import { held, stakeTime, whom } from './shotwho.js';
 
 // One strike takes no more monsters than this (the package's rule).
@@ -169,7 +169,7 @@ function lateHit(/** @type {any} */ s) {
   if (g.dead || rdist(g, u) > RAID.shootRange + wider(g) || !dClear(u, g)) return;
   if (s.ran && rdist(g, s.from) < s.ran) return;
   const S = s.steady,
-    firm = S && still(u) >= R.t - s.rain - 1e-6 && rdist(u, g) >= S.far;
+    firm = S && stoodFor(u) >= R.t - s.rain - 1e-6 && rdist(u, g) >= S.far;
   R.fx.push({ k: 'arrow', x: u.x, y: u.y, x2: g.x, y2: g.y, t: 0.18, n: 1 });
   spellHit(u, g, firm ? S.pow : s.pow, s.K);
   ring(g, 22, s.col);

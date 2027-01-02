@@ -6,7 +6,7 @@ import { masteryOf, pathSlots, ultimateOf } from './guardpath.js';
 import { R, rdist } from './raid.js';
 import { raidNearestGob } from './raidmove.js';
 import { gapOf, quarry } from './tightline.js';
-import { asks, feathered, settled, still } from './setheels.js';
+import { heelAsks, feathered, settled, stoodFor } from './setheels.js';
 
 /** @typedef {(u: any, K: any, seen: any[]) => any} Who */
 /** The one of a list for which `of` is least. @param {any[]} list @param {(g: any) => number} of */
@@ -86,5 +86,5 @@ export function stakeTime(u, K) {
   const g = u.fights;
   if (!g || g.dead || u.stake || settled(u, g)) return false;
   const M = masteryOf(u.c);
-  return rdist(u, g) >= K.far && still(u) >= (M?.still ?? asks(u).still);
+  return rdist(u, g) >= K.far && stoodFor(u) >= (M?.still ?? heelAsks(u).still);
 }

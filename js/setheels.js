@@ -17,11 +17,11 @@ const heels = (/** @type {any} */ u) => {
   return P?.type === 'heels' ? P : null;
 };
 /** Seconds champion u has stood still in this fight. @param {any} u */
-export const still = u => (u.stood ? R.t - u.stood.at : 0);
+export const stoodFor = u => (u.stood ? R.t - u.stood.at : 0);
 /** Whether champion u took a step in the last `secs` seconds. @param {any} u @param {number} secs */
 export const walked = (u, secs) => !!u.stood && R.t - u.stood.moved <= secs;
 /** How long they have to stand still, and how far off a monster has to be. @param {any} u */
-export function asks(u) {
+export function heelAsks(u) {
   const P = heels(u),
     M = u.stake && masteryOf(u.c);
   return {
@@ -32,14 +32,14 @@ export function asks(u) {
 /** Whether champion u's shot at monster g is a settled one. @param {any} u @param {any} g */
 export function settled(u, g) {
   if (!heels(u)) return false;
-  const need = asks(u);
-  return still(u) >= need.still - 1e-6 && rdist(u, g) >= need.far;
+  const need = heelAsks(u);
+  return stoodFor(u) >= need.still - 1e-6 && rdist(u, g) >= need.far;
 }
 /** Whether champion u, of a path that `roots`, stays where they are though the party's shape has moved on:
  * while a monster they can shoot at is far enough off for a settled shot. @param {any} u @param {any[]} foes */
 export const rooted = (u, foes) =>
   !!heels(u)?.roots &&
-  unblocked(u, foes).some(g => rdist(u, g) >= asks(u).far && rdist(u, g) < RAID.shootRange);
+  unblocked(u, foes).some(g => rdist(u, g) >= heelAsks(u).far && rdist(u, g) < RAID.shootRange);
 /** What a settled shot of champion u does more at monster g (0: it is not one). @param {any} u @param {any} g */
 export const steadier = (u, g) => (settled(u, g) ? heels(u).pow[pathRank(u.c) - 1] : 0);
 

@@ -53,7 +53,7 @@ module.exports = {
       const r = await run(() => {
         foes[0].aggro = false;
         for (let i = 0; i < 60; i++) (heelStep(u, 0.05), (R.t += 0.05));
-        const idle = still(u);
+        const idle = stoodFor(u);
         foes[0].aggro = true;
         for (let i = 0; i < 30; i++) ((R.t += 0.05), heelStep(u, 0.05));
         return [idle <= 0.06, settled(u, foes[0])];
