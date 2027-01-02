@@ -3,7 +3,6 @@
 // and the enhancers' and sabotagers' skills (js/skills.js) and the tank's own, told apart by shape as much as by colour. Stand-ins until painted icons
 // come: skillPic() is the one place to swap them.
 import { CLASS_DRAW } from './classskillart.js';
-import { PATH_DRAW } from './pathart.js';
 import { PATH_DRAW2 } from './pathart2.js';
 import { PATH_DRAW4 } from './pathart4.js';
 import { ICONS } from './icons.js';
@@ -367,45 +366,6 @@ const DRAW = {
       p('M14 36a12 12 0 0 1-1-24C17 0 36-2 42 9C54 6 63 14 62 24C61 32 56 36 50 36z', 'b') +
       shine('M10 20c1-3 3-5 6-5M20 9c4-4 9-5 13-3', 2.4),
   ],
-  // The tank (on screen: the Guardian; their Taunt is painted, PAINTED below).
-  // Sweeping Slash: the bright half circle the blade leaves.
-  'c:sweep': [
-    ['steel', 'gold', 'leather'],
-    () =>
-      p('M2 44A30 32 0 0 1 62 44L46 40A15 16 0 0 0 18 40z', '#d2ec62') +
-      `<path d="M7 36A26 28 0 0 1 52 26" fill="none" stroke="#fbffd8" stroke-width="3" stroke-linecap="round"/>` +
-      at(
-        30,
-        58,
-        38,
-      )(
-        p('M-5 -12V-46l5-9 5 9v34z') +
-          fold('M0 -48v34') +
-          p('M-11 -12h22v5h-22z', 'b') +
-          p('M-3 -7h6v10h-6z', 'c'),
-      ),
-  ],
-  // Shield Wall: three tower shields side by side.
-  'w:wall': [
-    ['steel', 'water', 'gold'],
-    () => {
-      const one = p('M-13 -24h26v34L0 24l-13-14z') + p('M-8 -19h16V7L0 16l-8-9z', 'b');
-      return (
-        at(15, 28, 0, 0.9)(one) +
-        at(49, 28, 0, 0.9)(one) +
-        at(32, 34, 0, 1.12)(one + p('M-3 -14h6v8h5v6h-5v9h-6v-9h-5v-6h5z', 'c'))
-      );
-    },
-  ],
-  // Second Wind: a heart, green again, with a deep breath blowing round it.
-  'r:wind': [
-    ['leaf', 'wind'],
-    () =>
-      at(7, 1, 0, 0.78)(p(HEART) + shine('M14 26c0-6 4-9 8-9', 3)) +
-      band('M3 45C16 52 34 52 49 45C58 40 61 30 54 27C49 25 45 30 49 34', 5, 'b') +
-      band('M12 57C24 61 38 60 48 56', 4, 'b'),
-  ],
-  // (Shield Bash is painted too.)
   // The healer's Shield Bubble: someone safe inside it.
   'b:bubble': [
     ['water', 'ice'],
@@ -576,8 +536,8 @@ const DRAW = {
 };
 // Skills with a painted picture of their own, by the same id.
 /** @type {Record<string, string>} */
-// (hit:tank: the Guardian's attack button, in place of the weapon in their hand. Those that are drawn above as well
-// keep their drawing for a build that goes without the painted ones.)
+// (hit:tank: the Guardian's attack button, in place of the weapon in their hand.) What is painted has no drawing here:
+// the painted pictures are part of every build.
 export const PAINTED = {
   't:taunt': ICONS.spells.taunt,
   'k:bash': ICONS.spells['shield-bash'],
@@ -623,7 +583,7 @@ const pathGlow = (/** @type {string} */ id) =>
   PATH_GLOW[Object.keys(PATH_GLOW).find(p => id.startsWith('p:' + p + '_')) || ''];
 /** The colour a skill's button glows in ('' for one with no picture). */
 export function skillGlow(/** @type {string} */ id) {
-  const drawn = DRAW[id] || CLASS_DRAW[id] || PATH_DRAW[id] || PATH_DRAW2[id] || PATH_DRAW4[id];
+  const drawn = DRAW[id] || CLASS_DRAW[id] || PATH_DRAW2[id] || PATH_DRAW4[id];
   return GLOW[id] || (PAINTED[id] && pathGlow(id)) || (drawn ? stuffTone(drawn[0][0]) : '');
 }
 /** A skill's picture as HTML, by its id on the wheel ('' for one that has none drawn). */
@@ -638,7 +598,7 @@ const srcs = new Map();
 export function skillSrc(/** @type {string} */ id) {
   let src = PAINTED[id] || srcs.get(id);
   if (src === undefined) {
-    const drawn = DRAW[id] || CLASS_DRAW[id] || PATH_DRAW[id] || PATH_DRAW2[id] || PATH_DRAW4[id];
+    const drawn = DRAW[id] || CLASS_DRAW[id] || PATH_DRAW2[id] || PATH_DRAW4[id];
     srcs.set(id, (src = drawn ? svgSrc(drawn[0], drawn[1](), 64) : ''));
   }
   return src;

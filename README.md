@@ -1276,7 +1276,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   unitsview.js      The Units screen: a tall card per champion, a champion's page (figure left,
                     status right, tabs below), skins, fallen, codex
   pathview.js       A Guardian's Skills panel: the path, the six places, the passive and the mastery
-  pathart.js        The pictures of the paths' skills (stand-ins for painted ones)
+  pathart2.js       The pictures of an Archer's paths' skills, until painted ones come (the others' are painted)
   synthview.js      The Synthesis page: whom to dissolve, and what it gives
   packview.js       The pack on a trip into the Mist: the same page as the Inventory screen
   tripgear.js       Its rules: changing gear between fights, taking what was found
@@ -1380,7 +1380,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   openings.js       Rules: when a monster is open to a Hushsteel, and the blow that uses it
   backs.js          Rules: a monster's back, a Gloamstep's hiding, walk round behind and step there
   blades.js         Rules: what the Assassin's three paths share: a blow's strength, and the moment for each skill
-  pathart4.js       The pictures of their skills
+  pathart4.js       The pictures of their skills, until painted ones come
   chains.js         Rules: the Hellbinder's pact: who is in chains, and what echoes in them
   stormname.js      Rules: the Storm Thief's False Name: the bolts that seek, and their sparks
   buds.js           Rules: the Briarsage's buds: who gets one, when it opens, what it heals

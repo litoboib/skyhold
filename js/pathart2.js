@@ -1,5 +1,5 @@
 // Pictures of the skills of an Archer's paths (js/pathtables2.js), for the battle buttons and the
-// Skills page: small SVGs as in js/pathart.js. Stand-ins until painted ones come.
+// Skills page: small SVGs as in js/skillart.js. Stand-ins until painted ones come.
 import { fold, p, shine } from './itemart.js';
 import { ARROW, at, band } from './skillart.js';
 

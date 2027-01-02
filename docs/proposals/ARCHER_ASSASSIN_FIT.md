@@ -1,6 +1,6 @@
 # The Archer's and the Assassin's paths: how the package fits our game
 
-Status: **all six paths are built; only question 8 is open** (2 January 2027). The package is
+Status: **all six paths are built and in the game; only question 8 is open** (2 January 2027). The owner, in the main chat that day: "Merge the six paths as designed". So the three Archer paths keep the package's numbers, though the Rainwright wins more of level 1's towns than the other two (section 9). The package is
 [archer-assassin-package/](archer-assassin-package/README.md): three Archer paths (Stillstring, Rainwright,
 Gatekite) and three Assassin paths (Stitchknife, Gloamstep, Hushsteel), by ChatGPT. This page says what
 becomes what, as [MAGE_HEALER_FIT.md](MAGE_HEALER_FIT.md) does for the Mage. Names of skills are the package's.

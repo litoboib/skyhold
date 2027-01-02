@@ -1,5 +1,5 @@
 // Pictures of the skills of an Assassin's paths (js/pathtables4.js), for the battle buttons and the
-// Skills page: small SVGs as in js/pathart.js. Stand-ins until painted ones come.
+// Skills page: small SVGs as in js/skillart.js. Stand-ins until painted ones come.
 import { fold, p, shine } from './itemart.js';
 import { at, band } from './skillart.js';
 
