@@ -179,15 +179,23 @@ module.exports = {
           hellbinder: ['strike', 'bind', 'focus', 'area', 'break'],
           veilweaver: ['strike', 'line', 'focus', 'area', 'break'],
           storm_thief: ['strike', 'name', 'area', 'area', 'break'],
+          rainwright: ['strike', 'area', 'area', 'break', 'area'],
+          gatekite: ['strike', 'focus', 'focus', 'break', 'area'],
+          stillstring: ['strike', 'focus', 'focus', 'focus', 'break'],
+          stitchknife: ['strike', 'focus', 'focus', 'focus', 'break'],
+          hushsteel: ['strike', 'break', 'guard', 'focus', 'focus'],
+          gloamstep: ['strike', 'guard', 'break', 'focus', 'guard'],
           briarsage: ['strike', 'heal', 'row', 'area', 'cleanse'],
           red_doctor: ['strike', 'vein', 'rescue', 'area', 'rescue'],
           sun_cantor: ['strike', 'heal', 'break', 'march', 'circle'],
         };
+        // (Those of an Archer that need a skill of level 22 or 26 sleep until it is put in the bar.)
+        const masteries = id => [true, !['rainwright', 'gatekite', 'stillstring'].includes(id)];
         for (const [id, p] of Object.entries(r[0]))
           eq(
             p,
             {
-              ...{ skills: [2, 1, 5, 1], signature: true, masteries: [true, true] },
+              ...{ skills: [2, 1, 5, 1], signature: true, masteries: masteries(id) },
               ...{
                 bars: [1, 2, 8, 20, 20, 20],
                 jobs: jobs[id] || ['strike', 'taunt', 'break', 'area', 'guard'],

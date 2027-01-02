@@ -33,8 +33,8 @@ const mark = (/** @type {any} */ at, /** @type {string} */ as, r = 20, secs = 0.
   });
 
 // ---------- what skills do to a monster ----------
-const heavy = (/** @type {any} */ g) =>
-  (famOf(g.family || R.mon).size || 1) * (kindOf(g).size || 1) >= 1.15;
+/** Whether monster g is a big one, which a push moves half as far. @param {any} g */
+export const heavy = g => (famOf(g.family || R.mon).size || 1) * (kindOf(g).size || 1) >= 1.15;
 /** Pushes monster g `far` away from a spot (drawn to it: a minus). Big ones half as far, bosses not. */
 export function shove(/** @type {any} */ g, /** @type {any} */ from, /** @type {number} */ far) {
   if (g.boss || g.dead || !far) return;

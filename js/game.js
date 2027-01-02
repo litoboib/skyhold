@@ -108,12 +108,22 @@ import * as m_raidhits from './raidhits.js';
 import * as m_dash from './dash.js';
 import * as m_raidskills from './raidskills.js';
 import * as m_raidheals from './raidheals.js';
+import * as m_pathtables2 from './pathtables2.js';
+import * as m_pathtables4 from './pathtables4.js';
 import * as m_pathtables from './pathtables.js';
 import * as m_guardpath from './guardpath.js';
 import * as m_pathfight from './pathfight.js';
 import * as m_pathskills from './pathskills.js';
 import * as m_pathspells from './pathspells.js';
 import * as m_crumble from './crumble.js';
+import * as m_rains from './rains.js';
+import * as m_tightline from './tightline.js';
+import * as m_setheels from './setheels.js';
+import * as m_shotwho from './shotwho.js';
+import * as m_seams from './seams.js';
+import * as m_openings from './openings.js';
+import * as m_backs from './backs.js';
+import * as m_blades from './blades.js';
 import * as m_chains from './chains.js';
 import * as m_stormname from './stormname.js';
 import * as m_pathtables3 from './pathtables3.js';
@@ -124,6 +134,8 @@ import * as m_oldmana from './oldmana.js';
 import * as m_oldtanks from './oldtanks.js';
 import * as m_relearn from './relearn.js';
 import * as m_classskillart from './classskillart.js';
+import * as m_pathart2 from './pathart2.js';
+import * as m_pathart4 from './pathart4.js';
 import * as m_pathart from './pathart.js';
 import * as m_classskillskit from './classskillskit.js';
 import * as m_classskillsfx from './classskillsfx.js';
@@ -446,12 +458,22 @@ for (const m of [
   m_dash,
   m_raidskills,
   m_raidheals,
+  m_pathtables2,
+  m_pathtables4,
   m_pathtables,
   m_guardpath,
   m_pathfight,
   m_pathskills,
   m_pathspells,
   m_crumble,
+  m_rains,
+  m_tightline,
+  m_setheels,
+  m_shotwho,
+  m_seams,
+  m_openings,
+  m_backs,
+  m_blades,
   m_chains,
   m_stormname,
   m_pathtables3,
@@ -462,6 +484,8 @@ for (const m of [
   m_oldtanks,
   m_relearn,
   m_classskillart,
+  m_pathart2,
+  m_pathart4,
   m_pathart,
   m_classskillskit,
   m_classskillsfx,

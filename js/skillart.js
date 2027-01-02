@@ -4,6 +4,8 @@
 // come: skillPic() is the one place to swap them.
 import { CLASS_DRAW } from './classskillart.js';
 import { PATH_DRAW } from './pathart.js';
+import { PATH_DRAW2 } from './pathart2.js';
+import { PATH_DRAW4 } from './pathart4.js';
 import { ICONS } from './icons.js';
 import { artImg, fold, gem, p, shine, stuffTone, svgSrc } from './itemart.js';
 
@@ -608,12 +610,20 @@ const PATH_GLOW = {
   briarsage: '#4a963e',
   sun_cantor: '#d8a428',
   red_doctor: '#b01e3a',
+  // The Archer's.
+  rainwright: '#5c8a3a',
+  gatekite: '#2f8a86',
+  stillstring: '#a8843a',
+  // The Assassin's.
+  stitchknife: '#a82840',
+  hushsteel: '#8a7a4a',
+  gloamstep: '#5a4aa8',
 };
 const pathGlow = (/** @type {string} */ id) =>
   PATH_GLOW[Object.keys(PATH_GLOW).find(p => id.startsWith('p:' + p + '_')) || ''];
 /** The colour a skill's button glows in ('' for one with no picture). */
 export function skillGlow(/** @type {string} */ id) {
-  const drawn = DRAW[id] || CLASS_DRAW[id] || PATH_DRAW[id];
+  const drawn = DRAW[id] || CLASS_DRAW[id] || PATH_DRAW[id] || PATH_DRAW2[id] || PATH_DRAW4[id];
   return GLOW[id] || (PAINTED[id] && pathGlow(id)) || (drawn ? stuffTone(drawn[0][0]) : '');
 }
 /** A skill's picture as HTML, by its id on the wheel ('' for one that has none drawn). */
@@ -628,7 +638,7 @@ const srcs = new Map();
 export function skillSrc(/** @type {string} */ id) {
   let src = PAINTED[id] || srcs.get(id);
   if (src === undefined) {
-    const drawn = DRAW[id] || CLASS_DRAW[id] || PATH_DRAW[id];
+    const drawn = DRAW[id] || CLASS_DRAW[id] || PATH_DRAW[id] || PATH_DRAW2[id] || PATH_DRAW4[id];
     srcs.set(id, (src = drawn ? svgSrc(drawn[0], drawn[1](), 64) : ''));
   }
   return src;

@@ -17,6 +17,7 @@ import { raidAfflict, raidHurtGob, raidHurtUnit } from './raidhits.js';
 import { raidMoveTo, raidNearestGob } from './raidmove.js';
 import { fellUp } from './raidnews.js';
 import { raidToast, reachOf } from './raidfight.js';
+import { hasStruck } from './openings.js';
 
 // A warning locks onto a point. Moving out works even without a dash (js/dash.js).
 // (Not over the news of a death, nor after it: by then the circle has gone off.)
@@ -50,6 +51,7 @@ function heavyBlow(g, alive) {
   g.windup = null;
   g.cd = (g.mcd || R.mcd) / haste(g) / (R.debuff.Slow > 0 ? SUPPORT.Slow : 1);
   emit('fx', 'slam', zone.x, zone.y, zone.radius);
+  if (g.boss) hasStruck(g); // (he strikes no other way)
   const ail = g.boss && kindOf(g).inflict;
   for (const u of alive) {
     // (Whoever is dashing: where they are going to.)
@@ -132,6 +134,7 @@ function strike(g, t, slow) {
     monsterBlow(g, !(R.debuff.Silence > 0) && rand() < RAID.crit.foe ? RAID.crit.foeBlow : 1),
     g,
   );
+  if (!t.clone) hasStruck(g);
   // Some monsters' hits leave an ailment (a dire wolf's bite may make them bleed).
   if (K.inflict && !t.dead && !t.dash && rand() < K.inflict[1]) raidAfflict(t, g, K.inflict[0]);
   g.cd = ((g.mcd || R.mcd) * (g.boss ? 1.3 : 1)) / slow;

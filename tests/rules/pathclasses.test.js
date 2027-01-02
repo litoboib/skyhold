@@ -45,7 +45,7 @@ const withPaths = run =>
   });
 
 module.exports = {
-  'only a Guardian, a Mage and a healer have paths: nobody else can take one, and another class’s does nothing':
+  'only a Guardian, a Mage, an Archer, an Assassin and a healer have paths: nobody else can take one, and another class’s does nothing':
     () =>
       withGame({ seed: 'pathclasses' }, async game => {
         const r = await game.evaluate(() => {
@@ -61,11 +61,8 @@ module.exports = {
             return [can, !!pathOf(c), pathSlots(c).length].join();
           });
         });
-        eq(r, [
-          'true,true,5',
-          ...['true,false,0', 'true,false,0'],
-          ...Array(6).fill('false,false,0'),
-        ]);
+        const [no, other] = ['false,false,0', 'true,false,0'];
+        eq(r, ['true,true,5', other, other, other, no, other, no, no, no]);
       }),
 
   'each class is offered its own paths and cannot take another’s, and its name may have two words':
@@ -90,7 +87,7 @@ module.exports = {
           ['hellbinder', 'veilweaver', 'storm_thief', 'mage_test'],
           ['sun_cantor', 'briarsage', 'red_doctor', 'healer_test'],
           ['vanguard', 'revenant', 'gravewarden'],
-          [],
+          ['rainwright', 'gatekite', 'stillstring'],
         ]);
         eq(r.of, ['mage_test', 'revenant', '']);
         eq(

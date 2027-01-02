@@ -284,7 +284,7 @@ export const HEALER_SKILLS = {
   },
   red_doctor_heartseeker: {
     ...{ n: 'Heartseeker', job: 'rescue', bank: 'flex', lv: 15, slot: 3 },
-    ...{ cd: 6, spell: 'one', doubles: 0.4, below: 0.4 },
+    ...{ cd: 6, spell: 'one', doubles: 0.4, under: 0.4 },
     pow: 1.5,
     d: 'Hits one monster for 150% damage. Heals twice as much if the friend has less than 40% health.',
   },
@@ -296,7 +296,7 @@ export const HEALER_SKILLS = {
   },
   red_doctor_last_dose: {
     ...{ n: 'Last Dose', job: 'rescue', bank: 'flex', lv: 15, slot: 5 },
-    ...{ cd: 5, mend: 'one', below: 0.4 },
+    ...{ cd: 5, mend: 'one', under: 0.4 },
     heal: 0.9,
     d: 'Heals the most hurt friend at once, even with no monster near.',
   },
