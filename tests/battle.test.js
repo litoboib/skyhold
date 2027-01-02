@@ -604,7 +604,6 @@ module.exports = {
         u.x = g.x - 30;
         u.y = g.y;
         u.scd = 0;
-        u.mp = u.mmax;
         raidStep(0.02); // the party's light now shows the monster
         raidSelect(u);
       });
@@ -642,7 +641,6 @@ module.exports = {
             g = R.gobs.find(o => !o.dead && !o.boss);
           u.x = g.x - 30;
           u.y = g.y;
-          u.mp = u.mmax;
           g.max = g.hp = 1e6;
           raidStep(0.02);
           raidSelect(u);
@@ -795,7 +793,6 @@ module.exports = {
           });
           near.x = h.x + 60;
           far.x = h.x + RAID.bubble.r + 80;
-          h.mp = h.mmax;
           raidSelect(h);
           return { near: R.units.indexOf(near), far: R.units.indexOf(far) };
         });
@@ -815,7 +812,7 @@ module.exports = {
           const o = R.units[i],
             h = R.lead,
             hp = o.hp;
-          const got = { t: o.bubT, bub: o.bub, cd: h.bcd, mpUsed: h.mmax - h.mp, pv: !!R.pv };
+          const got = { t: o.bubT, bub: o.bub, cd: h.bcd, pv: !!R.pv };
           raidHurtUnit(o, Math.floor(o.bub / 2) + o.def, null, 'ail');
           got.soaked = o.hp === hp;
           return got;
@@ -823,7 +820,6 @@ module.exports = {
         eq(r.t, 5, 'tapping an ally inside the ring shields them for 5 seconds');
         ok(r.bub > 0 && r.soaked, 'the bubble soaks damage');
         eq(r.cd, 10, 'a 10 second cooldown');
-        eq(r.mpUsed, 25, 'it costs mana');
         ok(!r.pv, 'the ring goes away');
         // It shows round them, and is gone after 5 seconds.
         ok(

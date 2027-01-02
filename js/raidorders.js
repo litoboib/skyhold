@@ -118,7 +118,6 @@ export function raidUseItem(u, i) {
   if (!k || u.dead || R.over) return '';
   if (u.bagCd > 0) return t('raid.moment', { name: u.name });
   if (k.heal && u.hp >= u.max) return t('raid.fullHp', { name: u.name });
-  if (k.mana && u.mp >= u.mmax) return t('raid.fullMp', { name: u.name });
   if (k.bomb) {
     const g = raidNearestGob(u, inArea(u, RAID.shootRange));
     if (!g) return t('raid.noMonster');
@@ -131,13 +130,6 @@ export function raidUseItem(u, i) {
     u.hp = Math.min(u.max, u.hp + a);
     R.txt.push({ x: u.x, y: u.y - 18, s: '+' + a, col: '#7dffa8', t: 0.9 });
     R.fx.push({ k: 'heal', x: u.x, y: u.y, t: 0.6 });
-  }
-  if (k.mana) {
-    const was = u.mp;
-    u.mp = Math.min(u.mmax, u.mp + k.mana);
-    // (A spell cast in the same moment still shows as mana spent: calmStep, js/raidrest.js.)
-    if (u.mpWas != null) u.mpWas += u.mp - was;
-    R.txt.push({ x: u.x, y: u.y - 18, s: '+' + k.mana, col: '#8ab8ff', t: 0.9 });
   }
   if (k.ward) {
     u.wall = Math.max(u.wall || 0, k.ward);
@@ -206,7 +198,6 @@ export function raidAbilities(u) {
       e: '💠',
       n: t('raid.ab.bubble'),
       d: t('raid.ab.bubbleNote'),
-      mp: RAID.bubble.mp,
       cd: RAID.bubble.cd,
       ring: { r: RAID.bubble.r, col: '#8fd8ff', heal: 1, pick: 1 },
       wait: () => u.bcd || 0,
@@ -220,7 +211,6 @@ export function raidAbilities(u) {
           e: '💚',
           n: k.n,
           d: k.d,
-          mp: k.mp,
           cd: k.cd,
           ring: healRing(u, k),
           wait: () => Math.max(u.hcd[id] || 0, u.hgcd || 0),
@@ -234,7 +224,6 @@ export function raidAbilities(u) {
         e: (ELS[c.el] && ELS[c.el].e) || '✨',
         n: sp.n,
         d: sp.d,
-        mp: sp.mp,
         cd: sp.cd,
         breaks: sp.breaks,
         ring: {
@@ -255,7 +244,6 @@ export function raidAbilities(u) {
           e: '⚔️',
           n: k.n,
           d: k.d,
-          mp: k.mp,
           cd: k.cd,
           breaks: k.breaks,
           ring: raidDpsRing(u, k),
@@ -270,7 +258,6 @@ export function raidAbilities(u) {
         n: t('raid.ab.taunt'),
         d: t('raid.ab.tauntNote'),
         ring: { r: RAID.tauntR, col: '#ffb347' },
-        mp: RAID.skill.tank.mp,
         cd: RAID.skill.tank.cd,
         wait: () => Math.max(0, u.scd),
       },
@@ -280,7 +267,6 @@ export function raidAbilities(u) {
         n: t('raid.ab.sweep'),
         d: t('raid.ab.sweepNote'),
         ring: { r: RAID.sweep.r, col: '#6fb6ff', arc: RAID.sweep.arc },
-        mp: 0,
         cd: RAID.sweep.cd,
         wait: () => u.ccd || 0,
       },
@@ -290,7 +276,6 @@ export function raidAbilities(u) {
         n: t('raid.ab.bash'),
         d: t('raid.ab.bashNote'),
         ring: { r: RAID.bash.r, col: '#ffe9a8' },
-        mp: RAID.bash.mp,
         cd: RAID.bash.cd,
         breaks: true,
         lacks: () => (bashes(u) ? '' : t('raid.ab.bashBare')),
@@ -299,8 +284,8 @@ export function raidAbilities(u) {
     );
   const wind = windOf(c);
   if (wind && !(path && ultimateOf(c))) {
-    const { n, d, mp, cd } = TANK_SKILLS[wind];
-    out.push({ id: 'r:' + wind, e: '💚', n, d, mp, cd, ring: windRing(u), wait: () => u.rcd || 0 });
+    const { n, d, cd } = TANK_SKILLS[wind];
+    out.push({ id: 'r:' + wind, e: '💚', n, d, cd, ring: windRing(u), wait: () => u.rcd || 0 });
   }
   // (Last of the tank's: where they have five, it stands beside the wheel of four.)
   if (c.role === 'tank' && !path)
@@ -309,7 +294,6 @@ export function raidAbilities(u) {
       e: '🛡️',
       n: t('raid.tag.shieldWall'),
       d: t('raid.ab.wallNote'),
-      mp: 0,
       cd: RAID.wallCd,
       wait: () => u.wcd || 0,
     });
@@ -321,7 +305,6 @@ export function raidAbilities(u) {
         e: c.role === 'enhancer' ? '✨' : '🌀',
         n: k,
         d: DESC[k],
-        mp: use.mp,
         cd: use.cd,
         breaks: use.breaks,
         ring: supportRing(u, k),
@@ -366,7 +349,6 @@ export function raidCantCast(u, a) {
   if (a.lacks?.()) return a.lacks();
   if (u.cast) return t('raid.busy', { name: u.name });
   if (a.wait() > 0.05) return t('raid.notReady', { skill: a.n });
-  if (u.mp < a.mp) return t('raid.noMana');
   return '';
 }
 

@@ -64,9 +64,8 @@ export const windOf = c =>
  * are hurt and the fight is worth it. Returns true if used. */
 export function raidWind(u, aggro, force) {
   const K = TANK_SKILLS[windOf(u.c)];
-  if (!K || (u.rcd || 0) > 0.05 || u.mp < K.mp) return false;
+  if (!K || (u.rcd || 0) > 0.05) return false;
   if (!force && (u.hp / u.max >= K.at || !worthIt(u, aggro))) return false;
-  u.mp -= K.mp;
   u.rcd = K.cd;
   u.calm = 0;
   windBlows(u, K, aggro);

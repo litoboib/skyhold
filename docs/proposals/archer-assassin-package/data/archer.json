@@ -1,0 +1,560 @@
+[
+  {
+    "path_id": "stillstring",
+    "name": "Stillstring",
+    "theme": "Trade a clear patch of ground for sustained damage against one large target.",
+    "question": "Can I finish one more shot before I have to move?",
+    "identity": "The watch on Stonebridge’s south tower learns to shoot between gusts. A Stillstring carries that patience down to the road, planting both heels before picking out a seam in a breastplate.",
+    "gear": "Longbow for critical shots. Heavy crossbow against plate. Light or medium armour.",
+    "weakness": "A pursuer inside 6 m or a forced step costs the next settled shot.",
+    "passive": {
+      "id": "stillstring_set_heels",
+      "name": "Set Heels"
+    },
+    "passive_ranks": [
+      {
+        "level": 15,
+        "rank": 1,
+        "effect": "After 1.2 s continuously stationary in combat, add 8% AP to the primary coefficient against a target at least 6 m away."
+      },
+      {
+        "level": 20,
+        "rank": 2,
+        "effect": "Replace 8% AP with 14% AP. The same distance and time apply."
+      }
+    ],
+    "rules": "Any actual movement resets the stationary timer, including a push. Turning and firing in place do not. The feather belongs to its shooter. Only one target can wear it per shooter. Its first qualifying hit spends it even if the foe dies. Show a closed eye when both time and distance qualify. In this path a pursuer is a foe targeting the shooter.",
+    "actions": [
+      {
+        "id": "stillstring_quiet_draw",
+        "name": "Quiet Draw",
+        "slot": "primary",
+        "default_button": 1,
+        "level": 15,
+        "wait_s": 1.2,
+        "effect": "110% AP to one foe.",
+        "auto": "Shoot the boss first, otherwise the foe with most current HP.",
+        "icon": "A taut string"
+      },
+      {
+        "id": "stillstring_walking_nock",
+        "name": "Walking Nock",
+        "slot": "primary",
+        "default_button": null,
+        "level": 18,
+        "wait_s": 1,
+        "effect": "90% AP to one foe, or 103% AP if the shooter moved in the last 1 s. Never combine the movement bonus with Set Heels. Use whichever yields the higher coefficient.",
+        "auto": "Shoot the closest pursuer within 6 m, otherwise the feathered foe.",
+        "icon": "A boot beside a nock"
+      },
+      {
+        "id": "stillstring_red_fletching",
+        "name": "Red Fletching",
+        "slot": "signature",
+        "default_button": 2,
+        "level": 15,
+        "wait_s": 10,
+        "effect": "80% AP to one foe. Feather it for 6 s. The next damaging flex or ultimate hit by this Archer on it gains 40% AP in that hit.",
+        "auto": "If settled with the ultimate ready, feather a boss or, in its absence, a captain above half HP. Otherwise use on a boss or highest-HP foe if a damaging flex is ready within 2 s.",
+        "icon": "One crimson feather"
+      },
+      {
+        "id": "stillstring_rivet_shot",
+        "name": "Rivet Shot",
+        "slot": "flex",
+        "default_button": 3,
+        "level": 15,
+        "wait_s": 9,
+        "effect": "155% AP to one foe. Ignore 50% of its current armour for this hit only.",
+        "auto": "Shoot the feathered foe, otherwise the foe with most armour.",
+        "icon": "A split rivet"
+      },
+      {
+        "id": "stillstring_hock_cord",
+        "name": "Hock Cord",
+        "slot": "flex",
+        "default_button": 4,
+        "level": 15,
+        "wait_s": 12,
+        "effect": "80% AP to one foe. Pin for 1.8 s.",
+        "auto": "Pin the nearest mobile non-boss pursuing the shooter within 5 m.",
+        "icon": "A knotted cord"
+      },
+      {
+        "id": "stillstring_narrow_gap",
+        "name": "Narrow Gap",
+        "slot": "flex",
+        "default_button": 5,
+        "level": 15,
+        "wait_s": 8,
+        "effect": "115% AP to one foe. Break its cast.",
+        "auto": "Fire at the first eligible caster.",
+        "icon": "An arrow through a slit"
+      },
+      {
+        "id": "stillstring_last_notch",
+        "name": "Last Notch",
+        "slot": "flex",
+        "default_button": null,
+        "level": 22,
+        "wait_s": 12,
+        "effect": "110% AP to one foe, replaced by 205% AP below 30% HP.",
+        "auto": "Shoot the lowest-HP foe below 30% HP.",
+        "icon": "A notched arrowhead"
+      },
+      {
+        "id": "stillstring_range_stake",
+        "name": "Range Stake",
+        "slot": "flex",
+        "default_button": null,
+        "level": 26,
+        "wait_s": 16,
+        "effect": "For 5 s, reduce the Set Heels distance requirement from 6 m to 3 m. The stationary time still applies.",
+        "auto": "Use after 1.2 s stationary when the current foe is at least 3 m but under 6 m away.",
+        "icon": "A striped range post"
+      },
+      {
+        "id": "stillstring_through_the_eye",
+        "name": "Through the Eye",
+        "slot": "ultimate",
+        "default_button": 6,
+        "level": 30,
+        "wait_s": 80,
+        "effect": "Lock one foe. In 1 s hit it for 300% AP, or 410% AP if stationary throughout that second and at least 6 m away at impact. Recheck range and sight. Movement only removes the bonus.",
+        "auto": "Lock a feathered boss when settled. Without a boss, lock a feathered captain above half HP when settled.",
+        "icon": "A brass sight aperture"
+      }
+    ],
+    "masteries": [
+      {
+        "id": "stillstring_split_rivet",
+        "name": "Split Rivet",
+        "level": 40,
+        "needs": "stillstring_rivet_shot",
+        "effect": "Rivet Shot ignores 100% of armour on a feathered foe for that hit. Check the feather before spending it."
+      },
+      {
+        "id": "stillstring_field_measure",
+        "name": "Field Measure",
+        "level": 40,
+        "needs": "stillstring_range_stake",
+        "effect": "Range Stake also cuts the stationary requirement to 0.4 s while active. Credit actual time already stationary. Auto may activate it after 0.4 s at any legal range of at least 3 m if not already settled."
+      }
+    ],
+    "sample_builds": [
+      {
+        "name": "Tower watch",
+        "buttons": [
+          "stillstring_quiet_draw",
+          "stillstring_red_fletching",
+          "stillstring_rivet_shot",
+          "stillstring_narrow_gap",
+          "stillstring_last_notch",
+          "stillstring_through_the_eye"
+        ],
+        "mastery_at_40": "stillstring_split_rivet"
+      },
+      {
+        "name": "Road patrol",
+        "buttons": [
+          "stillstring_walking_nock",
+          "stillstring_red_fletching",
+          "stillstring_hock_cord",
+          "stillstring_range_stake",
+          "stillstring_narrow_gap",
+          "stillstring_through_the_eye"
+        ],
+        "mastery_at_40": "stillstring_field_measure"
+      }
+    ],
+    "verification_cases": [
+      "At 6 m after 1.2 s, Quiet Draw has coefficient 124% AP at rank II. A bow with two ordinary hits deals 74.4 + 74.4. At 5.99 m it deals 66 + 66.",
+      "At rank I under the same conditions a heavy crossbow deals 118 × 1.2 = 141.6 through 90 armour. One step drops this to 132 until settled again.",
+      "On 60 armour, a feathered Rivet Shot deals 155 + 40 − 30 = 165. Split Rivet makes it 195. The feather is gone either way.",
+      "Move at 0.7 s of Through the Eye and stay in sight at 8 m. The hit is 300. Stay still instead for 410. Breaking sight at impact gives 0 and spends the wait."
+    ],
+    "auto_priority": [
+      "stillstring_narrow_gap",
+      "stillstring_hock_cord",
+      "stillstring_through_the_eye",
+      "stillstring_red_fletching",
+      "stillstring_range_stake",
+      "stillstring_last_notch",
+      "stillstring_rivet_shot"
+    ],
+    "auto_notes": "Narrow Gap breaks casts. Hock Cord answers danger. Hold other feather spenders during the 1 s flight of Through the Eye unless an interrupt or emergency is needed. For auto, settled means the passive is active against the chosen foe. When the ultimate is ready against a boss or captain above half HP at 6 m or more, hold Red Fletching until settled. If a feather is already on a settled target, try the ultimate before other non-emergency attacks.",
+    "play_example": "Do I step away from a telegraphed blow, losing Set Heels? Evade first. Walking Nock rewards the next moving shot."
+  },
+  {
+    "path_id": "rainwright",
+    "name": "Rainwright",
+    "theme": "Time a second fall of arrows for the ground the pack will occupy.",
+    "question": "Will the pack still be here when the second flight lands?",
+    "identity": "Orchard guards used to listen for the pause between hailstones and the crash of breaking branches. A Rainwright teaches goblins to fear that pause. The first flight stakes out a patch of earth and the second punishes anyone still there.",
+    "gear": "Bow for pairs of quick arrows or double crossbow for light bolts. Light or medium armour.",
+    "weakness": "A moving pack can leave the second impact empty.",
+    "passive": {
+      "id": "rainwright_afterfall",
+      "name": "Afterfall"
+    },
+    "passive_ranks": [
+      {
+        "level": 15,
+        "rank": 1,
+        "effect": "The second beat of each two-beat action gains 15% AP against each foe hit by its first beat."
+      },
+      {
+        "level": 20,
+        "rank": 2,
+        "effect": "Replace 15% AP with 25% AP per returning foe."
+      }
+    ],
+    "rules": "A beat is a single area hit. Record the first beat’s victims separately for each cast. A foe can leave and re-enter. The second beat also hits newcomers at base power. Rain centres stay fixed. Side Nock’s secondary arrow is a separate skill hit that cannot trigger another secondary arrow. Mark the next impact with a thinning circle on the ground.",
+    "actions": [
+      {
+        "id": "rainwright_side_nock",
+        "name": "Side Nock",
+        "slot": "primary",
+        "default_button": 1,
+        "level": 15,
+        "wait_s": 1.2,
+        "effect": "95% AP to one foe. If any projectile lands, deal 30% AP once to its nearest other foe within 2 m.",
+        "auto": "Shoot a foe with a neighbour within 2 m, preferring the most neighbours.",
+        "icon": "Two splayed arrowheads"
+      },
+      {
+        "id": "rainwright_drum_nock",
+        "name": "Drum Nock",
+        "slot": "primary",
+        "default_button": null,
+        "level": 18,
+        "wait_s": 1.1,
+        "effect": "100% AP to one foe, or 112% AP if inside a pending friendly rain from this Archer.",
+        "auto": "Shoot a foe in the next pending rain, preferring the earliest impact.",
+        "icon": "A taut drumskin"
+      },
+      {
+        "id": "rainwright_orchard_rain",
+        "name": "Orchard Rain",
+        "slot": "signature",
+        "default_button": 2,
+        "level": 15,
+        "wait_s": 12,
+        "effect": "Two beats at a ground point, radius 2.5 m. Deal 55% AP now and 65% AP after 1.5 s.",
+        "auto": "Centre on at least two foes or one boss. Prefer pinned foes on ties.",
+        "icon": "A falling pear pierced by an arrow"
+      },
+      {
+        "id": "rainwright_mud_scatter",
+        "name": "Mud Scatter",
+        "slot": "flex",
+        "default_button": 3,
+        "level": 15,
+        "wait_s": 10,
+        "effect": "80% AP in a 2.5 m ground circle. Slow by 35% for 2 s.",
+        "auto": "Hit at least two mobile non-bosses. Prefer a group inside a pending rain.",
+        "icon": "A splash of mud"
+      },
+      {
+        "id": "rainwright_low_ceiling",
+        "name": "Low Ceiling",
+        "slot": "flex",
+        "default_button": 4,
+        "level": 15,
+        "wait_s": 8,
+        "effect": "100% AP to one foe. Break its cast. Deal 45% AP once to each other foe within 1.5 m of it.",
+        "auto": "Prioritise a caster. Otherwise hit a foe with two neighbours inside 1.5 m.",
+        "icon": "A broken roof tile"
+      },
+      {
+        "id": "rainwright_threshing_fan",
+        "name": "Threshing Fan",
+        "slot": "flex",
+        "default_button": 5,
+        "level": 15,
+        "wait_s": 9,
+        "effect": "100% AP in a 70° cone of length 6 m.",
+        "auto": "Turn to cover at least two foes or a single foe within 3 m.",
+        "icon": "A fan of shafts"
+      },
+      {
+        "id": "rainwright_roof_nails",
+        "name": "Roof Nails",
+        "slot": "flex",
+        "default_button": null,
+        "level": 22,
+        "wait_s": 14,
+        "effect": "Two beats in a 1.5 m ground circle. Deal 70% AP now and 100% AP after 1 s.",
+        "auto": "Choose a boss, a pinned target or at least two foes in the circle.",
+        "icon": "A square iron nail"
+      },
+      {
+        "id": "rainwright_late_harvest",
+        "name": "Late Harvest",
+        "slot": "flex",
+        "default_button": null,
+        "level": 26,
+        "wait_s": 16,
+        "effect": "One ground impact after 1 s, radius 3 m. Deal 90% AP, replaced by 150% AP to each foe below 40% HP at impact.",
+        "auto": "Choose at least two foes with one below 40% HP, or a boss below 40% HP.",
+        "icon": "A bent ear of wheat"
+      },
+      {
+        "id": "rainwright_black_orchard",
+        "name": "Black Orchard",
+        "slot": "ultimate",
+        "default_button": 6,
+        "level": 30,
+        "wait_s": 80,
+        "effect": "Two beats in a 3.5 m ground circle. Deal 110% AP now and 155% AP after 2 s.",
+        "auto": "Cover at least four foes or a boss with one neighbour. Prefer clusters already slowed.",
+        "icon": "A black tree crowned with arrows"
+      }
+    ],
+    "masteries": [
+      {
+        "id": "rainwright_low_branches",
+        "name": "Low Branches",
+        "level": 40,
+        "needs": "rainwright_orchard_rain",
+        "effect": "Orchard Rain’s first beat also slows for 30% for 1.5 s. Bosses keep their speed."
+      },
+      {
+        "id": "rainwright_roofing_crew",
+        "name": "Roofing Crew",
+        "level": 40,
+        "needs": "rainwright_roof_nails",
+        "effect": "Increase only the second radius of Roof Nails from 1.5 m to 2.5 m. Newcomers never receive Afterfall."
+      }
+    ],
+    "sample_builds": [
+      {
+        "name": "Orchard gate",
+        "buttons": [
+          "rainwright_side_nock",
+          "rainwright_orchard_rain",
+          "rainwright_mud_scatter",
+          "rainwright_low_ceiling",
+          "rainwright_threshing_fan",
+          "rainwright_black_orchard"
+        ],
+        "mastery_at_40": "rainwright_low_branches"
+      },
+      {
+        "name": "Town roofs",
+        "buttons": [
+          "rainwright_drum_nock",
+          "rainwright_orchard_rain",
+          "rainwright_roof_nails",
+          "rainwright_late_harvest",
+          "rainwright_low_ceiling",
+          "rainwright_black_orchard"
+        ],
+        "mastery_at_40": "rainwright_roofing_crew"
+      }
+    ],
+    "verification_cases": [
+      "Two foes stay for both beats of Orchard Rain. At rank II each takes 55 + 65 + 25 = 145. Together they take 290.",
+      "A foe leaving before beat two takes 55. A newcomer takes 65. At rank I a foe that leaves then re-enters takes 135.",
+      "Three ordinary double-crossbow bolts from Side Nock deal 3 × 47.5 = 142.5 to the target. One neighbour takes 30 total. Three misses produce 0 on both.",
+      "With Roofing Crew a stationary foe 2 m from Roof Nails takes 100. The foe at its centre takes 70 + 100 + 25 = 195 at rank II."
+    ],
+    "auto_priority": [
+      "rainwright_low_ceiling",
+      "rainwright_mud_scatter",
+      "rainwright_black_orchard",
+      "rainwright_orchard_rain",
+      "rainwright_roof_nails",
+      "rainwright_late_harvest",
+      "rainwright_threshing_fan"
+    ],
+    "auto_notes": "Low Ceiling takes the interrupt first. With no cast to break, spend Low Ceiling only on its stated cluster. Use Mud Scatter before delayed shots. A pending rain is any of your ground circles with an impact still due, including Late Harvest. Use only these circles for Drum Nock.",
+    "play_example": "Open with Mud Scatter at a gate, then put Orchard Rain over it. If the pack crosses the gate before the second fall, use the close fan instead."
+  },
+  {
+    "path_id": "gatekite",
+    "name": "Gatekite",
+    "theme": "Keep one pursuer at a time off the party’s heels.",
+    "question": "Which gap will close first, mine or my companion’s?",
+    "identity": "A Gatekite walks beside the last cart in a caravan. When a goblin slips past the front rank, the archer spools a cord around its ankles and lets the cart pull away.",
+    "gear": "Bow or double crossbow for reliable contact. Heavy crossbow for armoured hunters. Light or medium armour.",
+    "weakness": "A lone boss that ignores movement control leaves little work for the cords.",
+    "passive": {
+      "id": "gatekite_tight_line",
+      "name": "Tight Line"
+    },
+    "passive_ranks": [
+      {
+        "level": 15,
+        "rank": 1,
+        "effect": "A primary that lands on a pursuer within 2.5 m of its quarry adds one 30% AP skill hit and slows it by 25% for 1.5 s. Once per foe per Archer every 5 s."
+      },
+      {
+        "level": 20,
+        "rank": 2,
+        "effect": "Replace 30% AP with 45% AP and 25% slow with 35%. Keep the duration and wait."
+      }
+    ],
+    "rules": "A pursuer is a foe targeting a living party champion, including the shooter. Its quarry is that champion. Check the distance from foe to quarry at the start of the shot. A boss still takes bonus damage. Shortest gap means the smallest such distance. Push directly away from the quarry and stop at the first impassable point.",
+    "actions": [
+      {
+        "id": "gatekite_escort_shot",
+        "name": "Escort Shot",
+        "slot": "primary",
+        "default_button": 1,
+        "level": 15,
+        "wait_s": 1.1,
+        "effect": "100% AP to one foe.",
+        "auto": "Shoot the pursuer with the shortest gap.",
+        "icon": "A fletched arrow over a wheel"
+      },
+      {
+        "id": "gatekite_close_string",
+        "name": "Close String",
+        "slot": "primary",
+        "default_button": null,
+        "level": 18,
+        "wait_s": 0.95,
+        "effect": "90% AP to one foe, or 100% AP within 4 m of the shooter.",
+        "auto": "Shoot the closest foe within 4 m, otherwise the shortest-gap pursuer.",
+        "icon": "A short curved bow"
+      },
+      {
+        "id": "gatekite_towline",
+        "name": "Towline",
+        "slot": "signature",
+        "default_button": 2,
+        "level": 15,
+        "wait_s": 10,
+        "effect": "100% AP to one pursuer. Push it 2 m away from its quarry. When used on a boss, deal 145% AP instead, with no push.",
+        "auto": "Target the shortest gap up to 2.5 m. If none qualifies, hit a pursuing boss.",
+        "icon": "A taut rope loop"
+      },
+      {
+        "id": "gatekite_wheel_pin",
+        "name": "Wheel Pin",
+        "slot": "flex",
+        "default_button": 3,
+        "level": 15,
+        "wait_s": 9,
+        "effect": "85% AP to one foe and pin for 2.5 s.",
+        "auto": "Pin a moving unpinned non-boss pursuer at a gap of 2.5–5 m.",
+        "icon": "A pinned wheel"
+      },
+      {
+        "id": "gatekite_cut_the_cry",
+        "name": "Cut the Cry",
+        "slot": "flex",
+        "default_button": 4,
+        "level": 15,
+        "wait_s": 8,
+        "effect": "115% AP to one foe and break its cast.",
+        "auto": "Shoot the earliest eligible caster.",
+        "icon": "A severed horn strap"
+      },
+      {
+        "id": "gatekite_gravel_wake",
+        "name": "Gravel Wake",
+        "slot": "flex",
+        "default_button": 5,
+        "level": 15,
+        "wait_s": 14,
+        "effect": "Deal 80% AP and slow by 40% for 3 s in a 2 m circle centred on one living party champion within 10 m, including self.",
+        "auto": "Choose the champion with the most foes in the circle, at least one mobile non-boss required.",
+        "icon": "A spray of gravel"
+      },
+      {
+        "id": "gatekite_running_knot",
+        "name": "Running Knot",
+        "slot": "flex",
+        "default_button": null,
+        "level": 22,
+        "wait_s": 12,
+        "effect": "Deal 100% AP to one foe. After 1.5 s deal another 75% AP if it has moved at least 1.5 m from its original point, including pushes.",
+        "auto": "Select a moving pursuer at a gap of at least 3 m.",
+        "icon": "A loose slipknot"
+      },
+      {
+        "id": "gatekite_gate_bolt",
+        "name": "Gate Bolt",
+        "slot": "flex",
+        "default_button": null,
+        "level": 26,
+        "wait_s": 11,
+        "effect": "150% AP to one foe, replaced by 200% AP if pinned or slowed by anyone at impact.",
+        "auto": "Shoot a pinned or slowed foe, otherwise a boss.",
+        "icon": "A sliding iron bolt"
+      },
+      {
+        "id": "gatekite_bar_the_road",
+        "name": "Bar the Road",
+        "slot": "ultimate",
+        "default_button": 6,
+        "level": 30,
+        "wait_s": 80,
+        "effect": "210% AP and a 2 s pin in a 4 m circle around a living party champion within 10 m, including self. Bosses take 290% AP instead and resist the pin.",
+        "auto": "Choose the champion with the most nearby foes, at least three or a boss required.",
+        "icon": "A dropped portcullis"
+      }
+    ],
+    "masteries": [
+      {
+        "id": "gatekite_long_rope",
+        "name": "Long Rope",
+        "level": 40,
+        "needs": "gatekite_towline",
+        "effect": "Towline pushes 3 m instead of 2 m. If terrain stops it short of 3 m, deal a separate 40% AP hit. Never trigger this on a boss."
+      },
+      {
+        "id": "gatekite_iron_ferrule",
+        "name": "Iron Ferrule",
+        "level": 40,
+        "needs": "gatekite_gate_bolt",
+        "effect": "Gate Bolt on a pinned foe deals 225% AP instead of 200% AP and ends this Archer’s pins on it after damage. Other sources’ pins stay."
+      }
+    ],
+    "sample_builds": [
+      {
+        "name": "Caravan guard",
+        "buttons": [
+          "gatekite_escort_shot",
+          "gatekite_towline",
+          "gatekite_wheel_pin",
+          "gatekite_cut_the_cry",
+          "gatekite_gravel_wake",
+          "gatekite_bar_the_road"
+        ],
+        "mastery_at_40": "gatekite_long_rope"
+      },
+      {
+        "name": "Hunter trap",
+        "buttons": [
+          "gatekite_close_string",
+          "gatekite_towline",
+          "gatekite_wheel_pin",
+          "gatekite_running_knot",
+          "gatekite_gate_bolt",
+          "gatekite_bar_the_road"
+        ],
+        "mastery_at_40": "gatekite_iron_ferrule"
+      }
+    ],
+    "verification_cases": [
+      "At a 2.5 m gap, Escort Shot with a bow at rank II deals 60 + 60 + 45 = 165. At 2.51 m it deals 120. If only one arrow lands at 2.5 m it deals 105.",
+      "Trigger Tight Line at 0 s. A qualifying hit at 4.99 s adds 0. At 5 s it adds 45 once, even with three bolts.",
+      "A wall 0.8 m behind the pursuer stops Long Rope there. It takes 100 + 40 = 140. A boss takes 145 and moves 0 m.",
+      "Bar the Road catches two goblins and one boss. Total damage is 210 + 210 + 290 = 710. Only the goblins stop for 2 s."
+    ],
+    "auto_priority": [
+      "gatekite_cut_the_cry",
+      "gatekite_bar_the_road",
+      "gatekite_towline",
+      "gatekite_running_knot",
+      "gatekite_wheel_pin",
+      "gatekite_gravel_wake",
+      "gatekite_gate_bolt"
+    ],
+    "auto_notes": "Cut the Cry breaks casts. Towline takes precedence over a mass pin if a pursuer is within 1 m of a champion. Running Knot compares start and finish positions, not distance travelled. Use the quarry’s facing to push in the rare case of coincident centres.",
+    "play_example": "Use Wheel Pin on the approach, then shoot the pinned hunter with Gate Bolt. Save Towline for the one that gets through."
+  }
+]

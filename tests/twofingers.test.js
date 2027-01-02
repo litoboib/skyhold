@@ -13,7 +13,7 @@ function start() {
   R.mist.hunt = R.mist.rollAt = 1e9;
   byItself(R, false);
   R.gobs.forEach(g => (g.spawnAt = Infinity));
-  R.units.forEach(u => Object.assign(u, { mp: 999, mmax: 999 }));
+  R.units.forEach(u => (u.scd = 0)); // (a wait that begins is then a skill used)
   raidSelect(R.units.find(u => u.beh === 'tank'));
   raidHud();
 }
@@ -73,7 +73,13 @@ module.exports = {
       await page.waitForFunction(n => R.lead === R.units[n], n, { timeout: 60000 });
       await both('.rwb.s0', '#rpack', 600);
       await page.waitForFunction(() => packIsOpen(), null, { timeout: 60000 });
-      eq(await page.evaluate(() => R.units.every(u => u.mp >= 999)), true, 'nobody cast');
+      eq(
+        await page.evaluate(() =>
+          R.units.every(u => !(u.scd > 0) && !Object.values(u.hcd || {}).some(s => s > 0)),
+        ),
+        true,
+        'nobody cast',
+      );
     },
   ),
   'two quick taps that overlap both count: the big button is one swing, as the thumb lands': inMist(

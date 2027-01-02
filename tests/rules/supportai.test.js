@@ -175,7 +175,7 @@ module.exports = {
         ])
           for (const spell of ['mend', 'grace', 'renew']) {
             h.c.heals = [spell];
-            Object.assign(h, { mp: 300, cd: 0, hcd: {}, cast: null });
+            Object.assign(h, { cd: 0, hcd: {}, cast: null });
             R.units.forEach(u => Object.assign(u, { hp: u.max, hots: [] }));
             tank.hp = tank.max * 0.3;
             other.hp = other.max * 0.3;
@@ -203,7 +203,7 @@ module.exports = {
         const tried = () =>
           Object.keys(HEAL_SKILLS).filter(spell => {
             h.c.heals = [spell];
-            Object.assign(h, { mp: 300, cd: 0, hcd: {}, cast: null });
+            Object.assign(h, { cd: 0, hcd: {}, cast: null });
             return raidHeal(h, raidAlive(), [g]);
           });
         const whole = tried();
@@ -227,7 +227,7 @@ module.exports = {
           if (R.raf) cancelAnimationFrame(R.raf);
           const u = R.units[2],
             foes = R.gobs.filter(g => !g.boss).slice(0, 3);
-          Object.assign(u, { x: 450, y: 1800, cd: 99, scd: 0, mp: 300, hcd: {} });
+          Object.assign(u, { x: 450, y: 1800, cd: 99, scd: 0, hcd: {} });
           // Three awake, a little further than a shot carries; then one step nearer than that.
           const at = d =>
             foes.forEach((g, i) =>
@@ -260,7 +260,7 @@ module.exports = {
         if (R.raf) cancelAnimationFrame(R.raf);
         const u = R.units[2],
           g = R.gobs.find(g => !g.boss);
-        Object.assign(u, { x: 450, y: 1800, scd: 0, mp: 300, hcd: {} });
+        Object.assign(u, { x: 450, y: 1800, scd: 0, hcd: {} });
         Object.assign(g, {
           x: 450,
           y: 1700,

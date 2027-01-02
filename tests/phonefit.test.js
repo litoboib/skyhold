@@ -395,7 +395,7 @@ module.exports = {
       startDungeon(1);
       R.speed = 0;
       const inv = (R.lead.c.inv = Array(10).fill(null));
-      ['potionS', 'tonicS', 'potionM', 'tonicM'].forEach((k, i) => (inv[i] = { k, q: 3 }));
+      ['potionS', 'potion', 'potionL'].forEach((k, i) => (inv[i] = { k, q: 3 }));
       raidHud(true);
     });
     await page.tap('.rwb.potx');

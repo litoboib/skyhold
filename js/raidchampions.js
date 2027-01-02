@@ -33,7 +33,7 @@ import { paceOf } from './pathfight.js';
  *   healers: any[], lead: any, sleeper: any, goal: any, away: {x: number, y: number} }} Step */
 
 // The first champion or their skill can kill a target earlier in this
-// same step. Do not waste the next champion's attack or mana on it.
+// same step. Do not waste the next champion's attack or skill on it.
 export function refreshEnemies(/** @type {Step} */ f) {
   if (f.kills !== R.killed) {
     f.aggro = f.aggro.filter(g => !g.dead);

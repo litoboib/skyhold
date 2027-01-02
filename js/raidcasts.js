@@ -150,12 +150,11 @@ export const hasShield = u => u.c?.eq?.off?.k === 'shield';
  */
 export function raidBash(u, force) {
   const B = RAID.bash;
-  if (!bashes(u) || (u.kcd || 0) > 0.05 || u.mp < B.mp) return false;
+  if (!bashes(u) || (u.kcd || 0) > 0.05) return false;
   const near = R.gobs.filter(g => !g.dead && R.t >= g.spawnAt && delveShown(g) && inBash(u, g)),
     told = u.order?.k === 'attack' && near.includes(u.order.g) ? u.order.g : null,
     g = castingNear(u, near, Infinity, !force) || (force && (told || raidNearestGob(u, near)));
   if (!g) return false;
-  u.mp -= B.mp;
   u.kcd = B.cd;
   u.calm = 0;
   u.face = angle(u, g);

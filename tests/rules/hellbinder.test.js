@@ -71,12 +71,12 @@ module.exports = {
         eq(r, { left: [false, false, true], alone: [0, 0, 2.05], back: 1, held: 1, over: null });
       }),
 
-  'Foreclose snaps the chains, and with none to snap costs nothing; by themselves they wait for three echoes':
+  'Foreclose snaps the chains, and with none to snap is not used up; by themselves they wait for three echoes':
     () =>
       fight({ at: PACK }, async run => {
         const r = await run(() => {
           PATH_CLASSES.mage.turn = ['area'];
-          const none = [cast('foreclose') !== '', u.mp, u.hcd.hellbinder_foreclose || 0];
+          const none = [cast('foreclose') !== '', u.hcd.hellbinder_foreclose || 0];
           u.order = { k: 'attack', g: foes[0] };
           cast('chain_pact');
           u.scd = 0;
@@ -84,16 +84,16 @@ module.exports = {
           const waits = bound(u).length;
           for (let i = 0; i < 3; i++) raidStrike(u, foes[0]);
           const snap = lost(() => raidSkill(u, foes));
-          return { none, waits, snap, left: bound(u).length, mp: u.mp };
+          return { none, waits, snap, left: bound(u).length };
         });
-        eq(r, { none: [true, 150, 0], waits: 3, snap: [1, 1, 1, 0], left: 0, mp: 120 });
+        eq(r, { none: [true, 0], waits: 3, snap: [1, 1, 1, 0], left: 0 });
       }),
 
   'Burn Notice goes with its monster; Gag Order breaks a cast; Hellfire Fan takes three and echoes once':
     () =>
       fight({ at: PACK, slots: bar('hellfire_fan') }, async run => {
         const r = await run(() => {
-          const next = () => Object.assign(u, { scd: 0, hcd: {}, mp: 150 });
+          const next = () => Object.assign(u, { scd: 0, hcd: {} });
           u.order = { k: 'attack', g: foes[0] };
           const now = lost(() => cast('burn_notice'));
           foes[0].x = foes[3].x + 5;
@@ -117,7 +117,7 @@ module.exports = {
     () =>
       fight({ at: PACK, slots: bar('', '', 'iron_gate', 'brimstone') }, async run => {
         const r = await run(() => {
-          const next = () => Object.assign(u, { scd: 0, hcd: {}, mp: 150 }),
+          const next = () => Object.assign(u, { scd: 0, hcd: {} }),
             at = { x: foes[0].x, y: foes[0].y + 15 };
           foes[1].boss = true;
           const gate = lost(() => cast('iron_gate', at)),
@@ -144,7 +144,7 @@ module.exports = {
     fight({ at: PACK, mastery: 'hellbinder_blood_ink' }, async run => {
       const r = await run(() => {
         const pact = () => {
-          Object.assign(u, { scd: 0, hcd: {}, mp: 150, order: { k: 'attack', g: foes[0] } });
+          Object.assign(u, { scd: 0, hcd: {}, order: { k: 'attack', g: foes[0] } });
           cast('chain_pact');
           u.order = null;
           u.scd = 0;
@@ -176,7 +176,7 @@ module.exports = {
         let healed = false;
         u.hp = u.max / 2;
         for (let i = 0; i < 200; i++) {
-          Object.assign(u, { scd: 0, mp: 150 });
+          Object.assign(u, { scd: 0 });
           foes.forEach((g, n) =>
             Object.assign(g, { tgt: u, x: u.x + at[n][0], y: u.y + at[n][1] }),
           );

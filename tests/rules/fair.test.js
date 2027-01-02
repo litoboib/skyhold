@@ -43,7 +43,7 @@ module.exports = {
             was = false;
           for (let i = 0; i < 1200; i++) {
             R.units.forEach((u, k) => {
-              Object.assign(u, { x: g.hx + far + k, y: g.hy, hp: u.max, spd: 0, cd: 9, mana: 0 });
+              Object.assign(u, { x: g.hx + far + k, y: g.hy, hp: u.max, spd: 0, cd: 9 });
             });
             g.hp = g.max;
             R.map.chests[g.camp].open = false; // (the party would open it)

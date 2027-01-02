@@ -17,7 +17,7 @@ const stage = `(${party})(1, 1, [4]);
     R.map.grid.fill(1); // (open ground: no house stands in these scenes)
     if (R.raf) cancelAnimationFrame(R.raf);
     const u = R.units[0];
-    Object.assign(u, { x: 450, y: 1800, home: { x: 450, y: 1800 }, cd: 99, scd: 0, mp: 1e4 });
+    Object.assign(u, { x: 450, y: 1800, home: { x: 450, y: 1800 }, cd: 99, scd: 0 });
     R.lead = u;
     R.gobs = R.gobs.filter(g => !g.boss).slice(0, 4);
     R.gobs.forEach((g, i) => {
@@ -400,7 +400,7 @@ module.exports = {
           [o] = R.units;
         h.c.heals = ['cleanse'];
         const cast = () => {
-          Object.assign(h, { mp: 300, cd: 0, hcd: {} });
+          Object.assign(h, { cd: 0, hcd: {} });
           return raidHeal(h, R.units, []);
         };
         Object.assign(h, { x: o.x + 20, y: o.y });
@@ -497,8 +497,6 @@ module.exports = {
             k => CLASS_SKILLS[k] || k === 'whirl' || k === 'barrage',
           )) {
             let used = false;
-            // (From the seventh battle on they never lack mana: a mage's spells leave none for Repel
-            // in nine battles of ten, which would make this a matter of luck.)
             for (let go = 0; go < 14 && !used; go++) {
               eval(`(${party})(1, 1, [0, 1, 4])`);
               const c = S.champs[2];
@@ -509,7 +507,6 @@ module.exports = {
               R.auto = true;
               const u = R.units[2];
               for (let n = 0; n < 6000 && !R.over && !used; n++) {
-                if (go > 5) u.mp = u.mmax;
                 raidStep(0.05);
                 used = !!u.hcd?.[id];
               }
@@ -663,10 +660,9 @@ module.exports = {
             (out.others ||= []).push([id, lost(), u.tag]);
         }
         // At nobody: nothing spent.
-        const u = scene('Archer'),
-          mp = u.mp;
+        const u = scene('Archer');
         out.none = ['pin', 'longshot'].map(id => cast(u, id, { x: 450, y: 1600 }));
-        out.kept = u.mp === mp;
+        out.kept = !u.hcd.pin && !u.hcd.longshot;
         // Blink goes where the thumb says, and never into a wall.
         const m = scene('Mage');
         cast(m, 'blink', { x: 450, y: 1740 });
@@ -766,10 +762,10 @@ module.exports = {
         const u = as('Archer'),
           [a, b] = R.gobs,
           cast = (id, at) => {
-            Object.assign(u, { scd: 0, hcd: {}, mp: 1e4 });
+            Object.assign(u, { scd: 0, hcd: {} });
             R.gobs.forEach(g => (g.hp = g.max));
             const why = raidCast(u, 'd:' + id, undefined, undefined, at);
-            return [why, lost().map(n => n > 0), u.mp < 1e4];
+            return [why, lost().map(n => n > 0), (u.hcd[id] || 0) > 0];
           },
           look = id => raidDpsRing(u, DPS_SKILLS[id]).look(null);
         run(0.05);

@@ -70,7 +70,7 @@ module.exports = {
           again = () =>
             page.evaluate(() => {
               R.gobs.forEach(g => (g.hp = 1e6));
-              Object.assign(R.lead, { mp: 150, scd: 0, hcd: {} });
+              Object.assign(R.lead, { scd: 0, hcd: {} });
               raidHud();
             }),
           // (A page hears of a finger's move with its next picture.)
@@ -86,7 +86,11 @@ module.exports = {
         await page.waitForFunction(() => R.pv.off?.x > 80);
         await send('touchEnd');
         eq(await page.evaluate(hit), [false, false, true, true], 'the two on the right');
-        eq(await page.evaluate(() => [R.lead.mp, R.pv]), [110, null], 'cast once');
+        eq(
+          await page.evaluate(() => [Object.values(R.lead.hcd).some(s => s > 0), R.pv]),
+          [true, null],
+          'cast once',
+        );
 
         await again();
         await send('touchStart', at);
@@ -100,13 +104,17 @@ module.exports = {
         await restThumb(page, () => send('touchMove', [x - 4, y]));
         await send('touchEnd');
         eq(
-          await page.evaluate(() => [R.lead.mp, !R.pv, !document.querySelector('.calloff')]),
-          [150, true, true],
+          await page.evaluate(() => [
+            Object.values(R.lead.hcd).some(s => s > 0),
+            !R.pv,
+            !document.querySelector('.calloff'),
+          ]),
+          [false, true, true],
           'called off: nothing spent',
         );
 
         await page.touchscreen.tap(x, y);
-        await page.waitForFunction(() => R.lead.mp < 150);
+        await page.waitForFunction(() => Object.values(R.lead.hcd).some(s => s > 0));
         eq(await page.evaluate(hit), [true, true, false, false], 'a tap: the nearest');
         eq(
           await page.evaluate(() => [R.msg, !!SET.taught['raid.teach.aim']]),
@@ -121,8 +129,11 @@ module.exports = {
         await send('touchMove', [x - 90, y]);
         await send('touchEnd');
         eq(
-          await page.evaluate(() => [R.lead.mp, R.msg === t('raid.aim.none')]),
-          [150, true],
+          await page.evaluate(() => [
+            Object.values(R.lead.hcd).some(s => s > 0),
+            R.msg === t('raid.aim.none'),
+          ]),
+          [false, true],
           'nobody there',
         );
       }),
@@ -136,21 +147,20 @@ module.exports = {
       ]) {
         await page.evaluate(el => {
           Object.assign(R.lead.c, { cls: 'Mage', el, lv: 1, star: 1, dskills: [] });
-          Object.assign(R.lead, { mp: 150, scd: 0, hcd: {} });
+          Object.assign(R.lead, { scd: 0, hcd: {} });
           R.msg = '';
           R.msgT = 0;
           raidHud();
         }, el);
         const { send, at } = await touch(page, 'm:' + name),
-          said = () =>
-            page.evaluate(n => R.msg === t('raid.aim.self', { skill: n }) && R.lead.mp, name);
+          said = () => page.evaluate(n => R.msg === t('raid.aim.self', { skill: n }), name);
         // A quick tap casts it, and says nothing of the sort.
         await page.touchscreen.tap(...at);
-        await page.waitForFunction(() => R.lead.mp < 150);
+        await page.waitForFunction(() => Object.values(R.lead.hcd).some(s => s > 0));
         await page.waitForTimeout(500);
         eq(await said(), false, name + ' tapped');
         await page.evaluate(() => {
-          Object.assign(R.lead, { mp: 150, scd: 0, hcd: {} });
+          Object.assign(R.lead, { scd: 0, hcd: {} });
           raidHud();
         });
         await send('touchStart', at);
@@ -158,7 +168,7 @@ module.exports = {
           n => byId('rmsg').textContent === t('raid.aim.self', { skill: n }),
           name,
         );
-        eq(await said(), 150, name + ' held');
+        eq(await said(), true, name + ' held');
         ok(
           await page.evaluate(() => {
             const b = byId('rmsg').getBoundingClientRect();
@@ -167,7 +177,11 @@ module.exports = {
           'the line fits',
         );
         await send('touchEnd');
-        eq(await page.evaluate(() => R.lead.mp), 150, name + ': nothing spent');
+        eq(
+          await page.evaluate(() => Object.values(R.lead.hcd).some(s => s > 0)),
+          false,
+          name + ': nothing spent',
+        );
       }
     }),
 
@@ -186,7 +200,11 @@ module.exports = {
       await page.waitForFunction(() => R.pv?.off);
       await send('touchCancel');
       await page.waitForFunction(() => !R.pv);
-      eq(await page.evaluate(() => R.lead.mp), 150, 'taken away');
+      eq(
+        await page.evaluate(() => Object.values(R.lead.hcd).some(s => s > 0)),
+        false,
+        'taken away',
+      );
     }),
 
   'aiming works with the other thumb on the stick': () =>
@@ -202,7 +220,11 @@ module.exports = {
       await send('touchMove', [90, 130, 1], [x + 45, y - 8, 2]);
       await page.waitForFunction(() => R.pv.off?.x > 0);
       await send('touchEnd', [x + 45, y - 8, 2]);
-      eq(await page.evaluate(() => [R.lead.mp, R.pv]), [110, null], 'cast');
+      eq(
+        await page.evaluate(() => [Object.values(R.lead.hcd).some(s => s > 0), R.pv]),
+        [true, null],
+        'cast',
+      );
       await send('touchEnd', [90, 130, 1]);
     }),
 

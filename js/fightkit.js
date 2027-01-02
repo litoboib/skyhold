@@ -79,11 +79,11 @@ export const counted = as => {
   R.casts ||= {};
   R.casts[as] = (R.casts[as] || 0) + 1;
 };
-/** Champion u has used the skill of this row: its mana, its wait, a short pause before the next, and
- * its name over their head. @param {any} u @param {{ mp: number, cd: number }} row
+/** Champion u has used the skill of this row: it is in combat, with the row's wait, a short pause before the next, and
+ * its name over their head. @param {any} u @param {{ cd: number }} row
  * @param {string} id @param {string} name @param {string} as */
 export function skillUsed(u, row, id, name, as) {
-  u.mp -= row.mp;
+  u.calm = 0;
   u.hcd[id] = row.cd;
   u.scd = 1;
   u.tag = name;

@@ -42,10 +42,11 @@ function raidLoot(n) {
   const got = [];
   for (let i = 0; i < n; i++) {
     const it = newConsumable();
+    if (!it) continue;
     stashAdd(it);
     got.push(CONSUMABLE[it.k].e + ' ' + CONSUMABLE[it.k].n);
   }
-  return t('raid.found', { items: got.join(', ') });
+  return got.length ? t('raid.found', { items: got.join(', ') }) : '';
 }
 // How many battles below the town were won today.
 const winsToday = () => (S.dayWins?.day === dayId() ? S.dayWins.n : 0);

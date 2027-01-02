@@ -364,9 +364,6 @@ const DRAW = {
   potionS: () => vial(...RED),
   potion: () => bottle(...RED),
   potionL: () => jug(...RED),
-  tonicS: () => vial(...BLUE, STAR),
-  tonic: () => bottle(...BLUE, STAR),
-  tonicL: () => jug(...BLUE, STAR),
   stoneskin: () => bottle('#b2a58c', '#4c4334', ''),
   firebomb: () =>
     `<circle cx="30" cy="40" r="20" fill="url(#a)" stroke="${INK}" stroke-width="1.600"/>` +
@@ -377,12 +374,9 @@ const DRAW = {
 };
 /** @type {[string, string]} */
 const RED = ['#d2323a', '#6d1016'];
-/** @type {[string, string]} */
-const BLUE = ['#4a8cf0', '#142f78'];
-// Told apart without colour too: a healing potion has a cross on it, a mana potion a star; and
+// Told apart without colour too: a healing potion has a cross on it; and
 // each size has a shape of its own (a slim vial, a round flask, a wide jug with two handles).
 const CROSS = 'M-3-9h6v6h6v6h-6v6h-6v-6h-6v-6h6z',
-  STAR = 'M0-11L3-3L11 0L3 3L0 11L-3 3L-11 0L-3-3z',
   mark = (/** @type {string} */ d, /** @type {number} */ y, /** @type {number} */ big) =>
     `<path d="${d}" transform="translate(32 ${y}) scale(${big})" fill="#fff" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/>`;
 const vial = (/** @type {string} */ light, /** @type {string} */ deep, sign = CROSS) =>

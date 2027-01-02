@@ -3,6 +3,7 @@
 //
 // The town and the trip in one save must belong together: js/core.js asks here before it takes a
 // copy or writes over the other one.
+import { dropMana } from './oldmana.js';
 import { PARTY_MAX } from './champions.js';
 import { relearnOne } from './relearn.js';
 import { champion } from './savecheck.js';
@@ -119,6 +120,7 @@ export function mendTrip(/** @type {Save} */ s) {
     if (s.champs.length < PARTY_MAX) s.champs.push(c);
     else s.bench = (s.bench || []).concat(c);
   }
+  dropMana(s); // (theirs, if they set out with any: paid for as the town's were)
 }
 /**
  * An older copy of the town takes the place of one that shows deaths since: they count in it too

@@ -55,11 +55,11 @@ module.exports = {
           const aimed = lost(() => cast('draw_the_veil', { x: u.x - 50, y: u.y }));
           Object.assign(u, { scd: 0, hcd: {} });
           const own = lost(() => cast('draw_the_veil'));
-          return { aimed, own, slow: foes.map(g => g.drag > 0 && near(g.dragPace)), mp: u.mp };
+          return { aimed, own, slow: foes.map(g => g.drag > 0 && near(g.dragPace)) };
         });
         eq(r, {
           ...{ aimed: [0, 0, 0, 0.7], own: [0.7, 0.7, 0, 0] },
-          ...{ slow: [0.7, 0.7, false, 0.7], mp: 110 },
+          ...{ slow: [0.7, 0.7, false, 0.7] },
         });
       },
     ),
@@ -123,13 +123,13 @@ module.exports = {
           u.hp = u.max / 2;
           raidSkill(u, foes);
           PATH_CLASSES.mage.turn = by;
-          const out = { idle, bar: near(u.bar / u.max), friend: R.units[1].bar || 0, mp: u.mp };
+          const out = { idle, bar: near(u.bar / u.max), friend: R.units[1].bar || 0 };
           raidHurtUnit(u, 1, foes[0]);
           out.hp = near(u.hp / u.max);
           go(3.1);
           return { ...out, left: u.bar };
         });
-        eq(r, { idle: 0, bar: 0.1, friend: 0, mp: 135, hp: 0.5, left: 0 });
+        eq(r, { idle: 0, bar: 0.1, friend: 0, hp: 0.5, left: 0 });
       }),
 
   'A Century in a Breath strikes once, makes each it hits crumble once, and leaves no count': () =>
@@ -177,11 +177,10 @@ module.exports = {
           };
           const out = [15, 20, 30].map(wheel);
           u.c.lv = 20;
-          const was = u.mp;
           // (By themselves too: with every button of the path still waiting, that spell.)
           for (const id of pathSlots(u.c)) u.hcd[id] = 9;
           raidSkill(u, foes);
-          return { out, spent: was - u.mp, tag: u.tag };
+          return { out, waits: (u.hcd.Fireball || 0) > 0, tag: u.tag };
         });
         const own = ['Draw the Veil', 'Borrowed Time', 'Last Bloom', 'Sever'];
         eq(r.out, [
@@ -189,7 +188,7 @@ module.exports = {
           [...own, 'Fireball'],
           [...own, 'A Century in a Breath'],
         ]);
-        eq([r.spent, r.tag], [40, 'Fireball']);
+        eq([r.waits, r.tag], [true, 'Fireball']);
       }),
 
   'a whole battle on the path: every skill is used by themselves, and no health ever comes back':
@@ -200,7 +199,7 @@ module.exports = {
             turns = [];
           u.hp = u.max / 2;
           for (let i = 0; i < 200; i++) {
-            Object.assign(u, { scd: 0, mp: 150 });
+            Object.assign(u, { scd: 0 });
             // (They step back from monsters: these stay as far off as they were.)
             foes.forEach((g, n) =>
               Object.assign(g, { tgt: u, x: u.x + 150 + n * 40, y: u.y + n * 5 }),

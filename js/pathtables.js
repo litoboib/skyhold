@@ -303,7 +303,7 @@ export const PATHS = {
 // (the ultimate). spell: cast from afar; what such a row holds is told in js/pathspells.js.
 // bank: where it may stand: primary (the first place), signature (the second), flex (the third to
 // the fifth) or ultimate (the sixth). lv: the level it opens at. slot: its place in a new bar.
-//   pow: times their attack; every (a strike): seconds between blows; mp, cd: mana and wait.
+//   pow: times their attack; every (a strike): seconds between blows; cd: the wait.
 //   r: reach; arc: how wide a swing opens (radians, none: all round); dash: how far they run for it.
 //   shield: needs one, as Shield Bash does. breaks: ends a monster's cast. daze: seconds.
 //   undo: the share of all wounds still to land that goes. clear: as much of full health of them.
@@ -323,28 +323,28 @@ export const PATH_SKILLS = {
   },
   vanguard_commanding_roar: {
     ...{ n: 'Commanding Roar', job: 'taunt', bank: 'signature', lv: 15, slot: 2 },
-    ...{ mp: 15, cd: 8 },
+    ...{ cd: 8 },
     cow: 0.85,
     last: 4,
     d: 'A Taunt. The monsters it reaches do 15% less damage to the rest of the party for 4 seconds.',
   },
   vanguard_crushing_bash: {
     ...{ n: 'Crushing Bash', job: 'break', bank: 'flex', lv: 15, slot: 3 },
-    ...{ mp: 20, cd: 8, r: 70, shield: true, breaks: true },
+    ...{ cd: 8, r: 70, shield: true, breaks: true },
     pow: 1.4,
     daze: 2.25,
     d: 'Smashes one monster for 140% damage, breaks its cast and dazes it for 2.25 seconds.',
   },
   vanguard_whirlwind_slash: {
     ...{ n: 'Whirlwind Slash', job: 'area', bank: 'flex', lv: 15, slot: 4 },
-    ...{ mp: 0, cd: 1.5, r: 60 },
+    ...{ cd: 1.5, r: 60 },
     pow: 0.96,
     always: { push: 20 },
     d: 'Hits every monster close by for 96% damage and pushes it back a little.',
   },
   vanguard_iron_fortress: {
     ...{ n: 'Iron Fortress', job: 'guard', bank: 'flex', lv: 15, slot: 5 },
-    ...{ mp: 0, cd: 20 },
+    ...{ cd: 20 },
     takes: 0.36,
     ally: 0.8,
     r: 133,
@@ -353,7 +353,7 @@ export const PATH_SKILLS = {
   },
   vanguard_unbreakable: {
     ...{ n: 'Unbreakable', job: 'last', bank: 'ultimate', lv: 30, slot: 6 },
-    ...{ mp: 30, cd: 40 },
+    ...{ cd: 40 },
     takes: 0.75,
     last: 8,
     d: 'Second Wind, and for its 8 seconds 25% less damage.',
@@ -367,14 +367,14 @@ export const PATH_SKILLS = {
   },
   vanguard_shield_rush: {
     ...{ n: 'Shield Rush', job: 'break', bank: 'flex', lv: 22, slot: 0 },
-    ...{ mp: 20, cd: 10, dash: 100, shield: true, breaks: true },
+    ...{ cd: 10, dash: 100, shield: true, breaks: true },
     pow: 1.1,
     daze: 1.5,
     d: 'Runs at a monster, hits it for 110% damage, breaks its cast and dazes it for 1.5 seconds.',
   },
   vanguard_hold_the_line: {
     ...{ n: 'Hold the Line', job: 'area', bank: 'flex', lv: 26, slot: 0 },
-    ...{ mp: 0, cd: 2, r: 100, arc: Math.PI, rest: 8 },
+    ...{ cd: 2, r: 100, arc: Math.PI, rest: 8 },
     pow: 0.78,
     also: { slow: 0.45, last: 3 },
     d: 'A long half circle for 78% damage. Once every 8 seconds it also slows them by 45% for 3 seconds.',
@@ -388,7 +388,7 @@ export const PATH_SKILLS = {
   },
   revenant_death_grip: {
     ...{ n: 'Death Grip', job: 'taunt', bank: 'signature', lv: 15, slot: 2 },
-    ...{ mp: 15, cd: 8 },
+    ...{ cd: 8 },
     pulls: 3,
     pact: 0.25,
     most: 0.1,
@@ -398,7 +398,7 @@ export const PATH_SKILLS = {
   },
   revenant_blood_strike: {
     ...{ n: 'Blood Strike', job: 'break', bank: 'flex', lv: 15, slot: 3 },
-    ...{ mp: 20, cd: 8, r: 70, breaks: true },
+    ...{ cd: 8, r: 70, breaks: true },
     pow: 1.6,
     marks: 0.01,
     last: 4,
@@ -406,7 +406,7 @@ export const PATH_SKILLS = {
   },
   revenant_soul_cleave: {
     ...{ n: 'Soul Cleave', job: 'area', bank: 'flex', lv: 15, slot: 4 },
-    ...{ mp: 0, cd: 1.5, r: 70, arc: (Math.PI * 5) / 4, rest: 6 },
+    ...{ cd: 1.5, r: 70, arc: (Math.PI * 5) / 4, rest: 6 },
     pow: 1.11,
     always: { push: 20 },
     also: { clear: 0.01, most: 3 },
@@ -414,7 +414,7 @@ export const PATH_SKILLS = {
   },
   revenant_bone_armor: {
     ...{ n: 'Bone Armor', job: 'guard', bank: 'flex', lv: 15, slot: 5 },
-    ...{ mp: 0, cd: 20 },
+    ...{ cd: 20 },
     takes: 0.57,
     last: 5,
     undo: 0.5,
@@ -422,7 +422,7 @@ export const PATH_SKILLS = {
   },
   revenant_refuse_death: {
     ...{ n: 'Refuse Death', job: 'last', bank: 'ultimate', lv: 30, slot: 6 },
-    ...{ mp: 30, cd: 40 },
+    ...{ cd: 40 },
     undo: 1,
     saves: 4, // (the owner's word, 31 December 2026: allowed with permanent death)
     d: 'Second Wind, every wound still to land is cleared at once, and for 4 seconds the first killing blow leaves them at 1 health.',
@@ -435,14 +435,14 @@ export const PATH_SKILLS = {
   },
   revenant_grave_step: {
     ...{ n: 'Grave Step', job: 'break', bank: 'flex', lv: 22, slot: 0 },
-    ...{ mp: 20, cd: 10, dash: 120, breaks: true },
+    ...{ cd: 10, dash: 120, breaks: true },
     pow: 1.3,
     clear: 0.02,
     d: 'Rushes at a monster, hits it for 130% damage, breaks its cast and clears 2% of full health in wounds.',
   },
   revenant_reaping_wheel: {
     ...{ n: 'Reaping Wheel', job: 'area', bank: 'flex', lv: 26, slot: 0 },
-    ...{ mp: 0, cd: 2, r: 60, rest: 8 },
+    ...{ cd: 2, r: 60, rest: 8 },
     pow: 1.2,
     always: { push: 20 },
     also: { barrier: 0.04, last: 3 },
@@ -457,21 +457,21 @@ export const PATH_SKILLS = {
   },
   gravewarden_funeral_bell: {
     ...{ n: 'Funeral Bell', job: 'taunt', bank: 'signature', lv: 15, slot: 2 },
-    ...{ mp: 15, cd: 8 },
+    ...{ cd: 8 },
     slow: 0.3,
     last: 3,
     d: 'A Taunt. The monsters it reaches walk 30% slower for 3 seconds.',
   },
   gravewarden_coffin_slam: {
     ...{ n: 'Coffin Slam', job: 'break', bank: 'flex', lv: 15, slot: 3 },
-    ...{ mp: 20, cd: 8, r: 70, arc: (Math.PI * 3) / 4, shield: true, breaks: true },
+    ...{ cd: 8, r: 70, arc: (Math.PI * 3) / 4, shield: true, breaks: true },
     pow: 1.3,
     daze: 1.5,
     d: 'Slams all in front for 130% damage, breaks their casts and knocks them down for 1.5 seconds.',
   },
   gravewarden_soul_harvest: {
     ...{ n: 'Soul Harvest', job: 'area', bank: 'flex', lv: 15, slot: 4 },
-    ...{ mp: 0, cd: 1.5, r: 60, rest: 6 },
+    ...{ cd: 1.5, r: 60, rest: 6 },
     pow: 0.87,
     always: { push: 20 },
     also: { bells: 1 },
@@ -479,14 +479,14 @@ export const PATH_SKILLS = {
   },
   gravewarden_burial_shroud: {
     ...{ n: 'Burial Shroud', job: 'guard', bank: 'flex', lv: 15, slot: 5 },
-    ...{ mp: 0, cd: 20 },
+    ...{ cd: 20 },
     barrier: 0.08,
     last: 6,
     d: 'Spends every bell on a barrier for 6 seconds: 8% of full health, and more for each bell.',
   },
   gravewarden_open_the_coffin: {
     ...{ n: 'Open the Coffin', job: 'last', bank: 'ultimate', lv: 30, slot: 6 },
-    ...{ mp: 30, cd: 40, r: 100 },
+    ...{ cd: 40, r: 100 },
     pow: 2,
     bell: 0.6,
     d: 'Second Wind, and a burst round the guardian for 200% damage, 60% more for each bell it spends.',
@@ -499,14 +499,14 @@ export const PATH_SKILLS = {
   },
   gravewarden_pallbearers_hook: {
     ...{ n: 'Pallbearer’s Hook', job: 'break', bank: 'flex', lv: 22, slot: 0 },
-    ...{ mp: 20, cd: 10, r: 120, breaks: true },
+    ...{ cd: 10, r: 120, breaks: true },
     pow: 1,
     pull: true,
     d: 'Hits one monster further off for 100% damage, breaks its cast and drags it close.',
   },
   gravewarden_grave_circle: {
     ...{ n: 'Grave Circle', job: 'area', bank: 'flex', lv: 26, slot: 0 },
-    ...{ mp: 0, cd: 2, r: 80, rest: 8 },
+    ...{ cd: 2, r: 80, rest: 8 },
     pow: 1.02,
     also: { root: 1.5 },
     d: 'Hits every monster around for 102% damage. Once every 8 seconds it also holds them in place for 1.5 seconds.',
@@ -520,26 +520,26 @@ export const PATH_SKILLS = {
   },
   hellbinder_chain_pact: {
     ...{ n: 'Chain Pact', job: 'bind', bank: 'signature', lv: 15, slot: 2 },
-    ...{ mp: 10, cd: 7, spell: 'one' },
+    ...{ cd: 7, spell: 'one' },
     pow: 0.7,
     binds: { most: 6, r: 100, secs: 5 },
     d: 'Hits one monster for 70% damage and chains it to those near it, 6 in all, for 5 seconds.',
   },
   hellbinder_burn_notice: {
     ...{ n: 'Burn Notice', job: 'focus', bank: 'flex', lv: 15, slot: 3 },
-    ...{ mp: 10, cd: 8, spell: 'one', r: 60, rides: true },
+    ...{ cd: 8, spell: 'one', r: 60, rides: true },
     late: [[2, 1]],
     d: 'Brands one monster. 2 seconds later it bursts for 100% damage to all around it.',
   },
   hellbinder_foreclose: {
     ...{ n: 'Foreclose', job: 'area', bank: 'flex', lv: 15, slot: 4 },
-    ...{ mp: 20, cd: 11, spell: 'chains' },
+    ...{ cd: 11, spell: 'chains' },
     pow: 1,
     d: 'Snaps the chains: every monster in them takes 100% damage.',
   },
   hellbinder_gag_order: {
     ...{ n: 'Gag Order', job: 'break', bank: 'flex', lv: 15, slot: 5 },
-    ...{ mp: 10, cd: 8, spell: 'one', breaks: true },
+    ...{ cd: 8, spell: 'one', breaks: true },
     pow: 0.5,
     d: 'Hits one monster for 50% damage and breaks its cast.',
   },
@@ -552,14 +552,14 @@ export const PATH_SKILLS = {
   },
   hellbinder_iron_gate: {
     ...{ n: 'Iron Gate', job: 'area', bank: 'flex', lv: 22, slot: 0 },
-    ...{ mp: 10, cd: 6, spell: 'area', r: 40 },
+    ...{ cd: 6, spell: 'area', r: 40 },
     pow: 0.5,
     root: 1.5,
     d: 'Bars burst from the ground in a small area: 50% damage, and nobody hit can walk for 1.5 seconds.',
   },
   hellbinder_brimstone: {
     ...{ n: 'Brimstone', job: 'area', bank: 'flex', lv: 26, slot: 0 },
-    ...{ mp: 20, cd: 10, spell: 'area', r: 80, burns: 3 },
+    ...{ cd: 10, spell: 'area', r: 80, burns: 3 },
     late: [
       [1, 0.3],
       [2, 0.3],
@@ -569,7 +569,7 @@ export const PATH_SKILLS = {
   },
   hellbinder_the_devil_kneels: {
     ...{ n: 'The Devil Kneels', job: 'last', bank: 'ultimate', lv: 30, slot: 6 },
-    ...{ mp: 45, cd: 80, spell: 'area', r: 100 },
+    ...{ cd: 80, spell: 'area', r: 100 },
     pow: 4.5,
     chained: 0.8,
     d: 'A burning claw comes down on an area for 450% damage, and 80% more on monsters in chains.',
@@ -583,7 +583,7 @@ export const PATH_SKILLS = {
   },
   veilweaver_draw_the_veil: {
     ...{ n: 'Draw the Veil', job: 'line', bank: 'signature', lv: 15, slot: 2 },
-    ...{ mp: 20, cd: 7.9, spell: 'line', wide: 14 },
+    ...{ cd: 7.9, spell: 'line', wide: 14 },
     pow: 0.7,
     slow: 0.3,
     last: 2,
@@ -591,7 +591,7 @@ export const PATH_SKILLS = {
   },
   veilweaver_borrowed_time: {
     ...{ n: 'Borrowed Time', job: 'focus', bank: 'flex', lv: 15, slot: 3 },
-    ...{ mp: 10, cd: 9, spell: 'one', r: 60, rides: true },
+    ...{ cd: 9, spell: 'one', r: 60, rides: true },
     slow: 0.4,
     last: 3,
     late: [[3, 0.8]],
@@ -599,14 +599,14 @@ export const PATH_SKILLS = {
   },
   veilweaver_last_bloom: {
     ...{ n: 'Last Bloom', job: 'area', bank: 'flex', lv: 15, slot: 4 },
-    ...{ mp: 20, cd: 11, spell: 'area', r: 80 },
+    ...{ cd: 11, spell: 'area', r: 80 },
     pow: 0.5,
     late: [[2, 0.55]],
     d: 'Roses strike an area for 50% damage, and their petals for 55% 2 seconds later.',
   },
   veilweaver_sever: {
     ...{ n: 'Sever', job: 'break', bank: 'flex', lv: 15, slot: 5 },
-    ...{ mp: 10, cd: 8, spell: 'one', breaks: true },
+    ...{ cd: 8, spell: 'one', breaks: true },
     pow: 0.5,
     d: 'Hits one monster for 50% damage and breaks its cast.',
   },
@@ -619,21 +619,21 @@ export const PATH_SKILLS = {
   },
   veilweaver_shroud: {
     ...{ n: 'Shroud', job: 'guard', bank: 'flex', lv: 22, slot: 0 },
-    ...{ mp: 15, cd: 15, spell: 'ward' },
+    ...{ cd: 15, spell: 'ward' },
     barrier: 0.1,
     last: 3,
     d: 'Wraps the mage in Mist: a barrier of 10% of their health for 3 seconds.',
   },
   veilweaver_midnight: {
     ...{ n: 'Midnight', job: 'area', bank: 'flex', lv: 26, slot: 0 },
-    ...{ mp: 20, cd: 10, spell: 'area', r: 80 },
+    ...{ cd: 10, spell: 'area', r: 80 },
     pow: 0.65,
     cracked: 0.35,
     d: 'Hits an area for 65% damage, and for 35% more where the next hit is the one that makes a monster crumble.',
   },
   veilweaver_a_century_in_a_breath: {
     ...{ n: 'A Century in a Breath', job: 'last', bank: 'ultimate', lv: 30, slot: 6 },
-    ...{ mp: 45, cd: 80, spell: 'area', r: 100 },
+    ...{ cd: 80, spell: 'area', r: 100 },
     pow: 2.4,
     crumbles: true,
     slow: 0.4,
@@ -650,13 +650,13 @@ export const PATH_SKILLS = {
   },
   storm_thief_false_name: {
     ...{ n: 'False Name', job: 'name', bank: 'signature', lv: 15, slot: 2 },
-    ...{ mp: 10, cd: 8, spell: 'one' },
+    ...{ cd: 8, spell: 'one' },
     seeks: { bolts: 4, pow: 0.3, every: 1 },
     d: 'A name lights up on a monster. 4 bolts of 30% damage come for it, one each second, and after each the name jumps to another.',
   },
   storm_thief_ball_lightning: {
     ...{ n: 'Ball Lightning', job: 'area', bank: 'flex', lv: 15, slot: 3 },
-    ...{ mp: 20, cd: 10, spell: 'area', r: 60 },
+    ...{ cd: 10, spell: 'area', r: 60 },
     late: [
       [1, 0.25],
       [2, 0.25],
@@ -666,7 +666,7 @@ export const PATH_SKILLS = {
   },
   storm_thief_crosscurrent: {
     ...{ n: 'Crosscurrent', job: 'area', bank: 'flex', lv: 15, slot: 4 },
-    ...{ mp: 20, cd: 11, spell: 'area', r: 60, across: 16 },
+    ...{ cd: 11, spell: 'area', r: 60, across: 16 },
     pow: 0.3,
     late: [
       [1, 0.3],
@@ -676,7 +676,7 @@ export const PATH_SKILLS = {
   },
   storm_thief_thunderclap: {
     ...{ n: 'Thunderclap', job: 'break', bank: 'flex', lv: 15, slot: 5 },
-    ...{ mp: 10, cd: 8, spell: 'area', r: 60, breaks: true },
+    ...{ cd: 8, spell: 'area', r: 60, breaks: true },
     pow: 0.45,
     d: 'Strikes a monster and all around it for 45% damage and breaks their casts.',
   },
@@ -689,21 +689,21 @@ export const PATH_SKILLS = {
   },
   storm_thief_storm_cage: {
     ...{ n: 'Storm Cage', job: 'area', bank: 'flex', lv: 22, slot: 0 },
-    ...{ mp: 10, cd: 8.4, spell: 'area', r: 60 },
+    ...{ cd: 8.4, spell: 'area', r: 60 },
     pow: 0.45,
     root: 2,
     d: 'A cage of lightning: 45% damage in an area, and nobody hit can walk for 2 seconds.',
   },
   storm_thief_black_lightning: {
     ...{ n: 'Black Lightning', job: 'focus', bank: 'flex', lv: 26, slot: 0 },
-    ...{ mp: 10, cd: 9, spell: 'one' },
+    ...{ cd: 9, spell: 'one' },
     pow: 0.7,
     lit: 0.25,
     d: 'Hits one monster for 70% damage, and 25% more if the false name is on it.',
   },
   storm_thief_the_sky_knows_my_name: {
     ...{ n: 'The Sky Knows My Name', job: 'last', bank: 'ultimate', lv: 30, slot: 6 },
-    ...{ mp: 45, cd: 80, spell: 'area', r: 100 },
+    ...{ cd: 80, spell: 'area', r: 100 },
     pow: 4,
     daze: 1,
     d: 'Lightning falls on an area and tears up again for 400% damage in all, and lifts those it hits for 1 second.',

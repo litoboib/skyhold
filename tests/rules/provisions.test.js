@@ -108,7 +108,6 @@ module.exports = {
                 hunger: hungers[i],
                 unfed: hungers[i] < 100,
                 hp: 7,
-                mp: 3,
                 dead: i === dead,
               }),
             );
@@ -118,7 +117,7 @@ module.exports = {
               m.rations,
               r.units.map(u => u.hunger),
               r.units.map(u => u.unfed),
-              r.units.every(u => u.hp === 7 && u.mp === 3),
+              r.units.every(u => u.hp === 7),
               r.msg,
             ];
           },

@@ -45,6 +45,25 @@ module.exports = {
       eq(after, ['newer', raw], 'newer save untouched');
       ok(await page.locator('#lnote').isVisible(), 'the player is told');
     }),
+  'a town that had mana potions is paid for them, and told so once': () => {
+    const raw = fs.readFileSync(path.join(__dirname, 'saves/2026-12-24-303b1ac-town.json'), 'utf8');
+    return withPage({ clock: JSON.parse(raw).hapT + 60000 }, async page => {
+      const look = () =>
+        page.evaluate(() => [
+          S.manaCrystals >= 24385,
+          'manaPaid' in S,
+          byId('lnote').hidden ? '' : byId('lnote').textContent,
+        ]);
+      await reloadWith(page, raw);
+      const [paid, left, note] = await look();
+      ok(paid && !left, 'paid: 20 at 400');
+      ok(note.includes('their usual price: 8000 mana crystals'), 'told: ' + note);
+      await page.evaluate(() => save());
+      await reloadWith(page, await page.evaluate(() => localStorage.getItem('skyhold')));
+      ok(!(await look())[2].includes('mana potions'), 'not told again');
+    });
+  },
+
   'a damaged save comes back as it last loaded': () =>
     withPage(async page => {
       await newGame(page);
@@ -138,6 +157,8 @@ for (const f of OLD)
       if (old.v < 7)
         for (const it of old.stash || [])
           if (it.k === 'potion' || it.k === 'tonic') goods[it.k] = (goods[it.k] || 0) + it.q;
+      // (Mana potions went with mana: js/oldmana.js.)
+      if (!(old.v >= 16)) for (const k in goods) if (k.startsWith('tonic')) delete goods[k];
       // (What someone wore who fell in a battle is found now and then: a potion of theirs, too.)
       const theirs = k =>
         [...old.champs, ...(old.bench || [])]

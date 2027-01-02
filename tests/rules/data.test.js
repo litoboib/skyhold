@@ -155,15 +155,15 @@ module.exports = {
           });
         }
         for (const [k, H] of Object.entries(HEAL_SKILLS))
-          if (!H.n || !(H.mp >= 0) || !(H.cd > 0)) b.push('heal skill ' + k);
+          if (!H.n || !(H.cd > 0)) b.push('heal skill ' + k);
         for (const [k, D] of Object.entries(DPS_SKILLS)) {
-          if (!D.n || !(D.mp >= 0) || !(D.cd > 0)) b.push('damage skill ' + k);
+          if (!D.n || !(D.cd > 0)) b.push('damage skill ' + k);
           (D.for || []).forEach(
             f => ['melee', 'ranged'].includes(f) || CLASSES.includes(f) || b.push(k + ' for ' + f),
           );
         }
         for (const [k, D] of Object.entries(TANK_SKILLS))
-          if (!D.n || !(D.mp >= 0) || !(D.cd > D.dur) || !(D.star >= 1)) b.push('tank skill ' + k);
+          if (!D.n || !(D.cd > D.dur) || !(D.star >= 1)) b.push('tank skill ' + k);
         for (const [el, list] of Object.entries(MAGE_SPELLS)) {
           if (!ELS[el]) b.push('spells for unknown element ' + el);
           list.forEach(sp => (sp.n && sp.lv >= 1) || b.push(el + ' spell ' + sp.n));

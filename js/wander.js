@@ -102,6 +102,7 @@ export function wanderHour() {
       );
     } else if (rand() < WANDER.item * cu) {
       const it = newConsumable();
+      if (!it) return;
       stashAdd(it);
       log(
         c,
