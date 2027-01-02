@@ -37,6 +37,8 @@ const COLOR = /** @type {Record<string, string>} */ ({
   hellbinder: '#ff7a3c',
   storm_thief: '#8fe3ff',
   rainwright: '#a9d08a',
+  gatekite: '#8fd0c4',
+  stillstring: '#e6d9b0',
 });
 const colorOf = (/** @type {any} */ u) => COLOR[u.c.path.id] || '#ffd98a';
 
@@ -295,9 +297,12 @@ export const pathAbilities = u =>
     const K = PATH_SKILLS[id],
       r = { taunt: RAID.tauntR, guard: K.ally && K.r }[K.job] ?? (K.dash || K.r),
       spell = K.spell &&
-        K.spell !== 'ward' && {
-          ...{ r: 'self fan'.includes(K.spell) ? K.r : RAID.shootRange, col: colorOf(u) },
-          ...(K.spell === 'area' && { area: K.r, spot: true, across: K.across }),
+        !'ward stance'.includes(K.spell) && {
+          ...{
+            r: K.reach ?? ('self fan'.includes(K.spell) ? K.r : RAID.shootRange),
+            col: colorOf(u),
+          },
+          ...('area friend'.includes(K.spell) && { area: K.r, spot: true, across: K.across }),
           ...(K.spell === 'line' && { wide: K.wide, spot: 'line' }),
           ...(K.spell === 'fan' && { cone: K.arc, spot: 'line' }),
           look: (/** @type {any} */ at) => spellTakes(u, K, true, at),

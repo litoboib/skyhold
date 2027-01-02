@@ -87,7 +87,7 @@ module.exports = {
           ['hellbinder', 'veilweaver', 'storm_thief', 'mage_test'],
           ['healer_test'],
           ['vanguard', 'revenant', 'gravewarden'],
-          ['rainwright'],
+          ['rainwright', 'gatekite', 'stillstring'],
         ]);
         eq(r.of, ['mage_test', 'revenant', '']);
         eq(

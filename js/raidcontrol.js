@@ -13,6 +13,7 @@ import { qs } from './dom.js';
 import { pathSlots } from './guardpath.js';
 import { debtOf } from './pathfight.js';
 import { bound } from './chains.js';
+import { settled } from './setheels.js';
 import { itemPic } from './itemart.js';
 import { isPotion } from './potions.js';
 import { raidHud } from './raidscreen.js';
@@ -249,19 +250,21 @@ export function raidSelHud() {
           .join('') + inv.map((it, i) => (i === pot ? '' : item(it, i))).join('');
     wh.innerHTML = `<button class="rwb big${u.c.role === 'tank' ? ' lit' : ''}" style="--glow:${skillGlow('hit:tank')}" data-rx="hit" aria-label="${t(shoots(u) ? 'raid.fire' : 'raid.swing')}" title="${t(shoots(u) ? 'raid.fireTip' : 'raid.swingTip')}"><span>${hit || (main ? itemPic(main) : '⚔️')}</span></button><b class="rown" role="img" hidden></b>${circles}${drinks || item(inv[pot], pot)}${more ? `<div class="rmore">${more}</div>` : ''}`;
   }
-  // What a path's own skills spend or clear stands on the attack button: bells, monsters in chains, or wounds to come.
+  // What a path's own skills spend or clear stands on the attack button: bells, monsters in chains, or wounds to
+  // come; or that the next shot is a settled one.
   const debt = debtOf(u),
     own = /** @type {HTMLElement} */ (qs(wh, '.rown'));
   const held = bound(u).length,
-    dots = u.bells || held;
-  raidHide(own, !dots && debt < 1);
-  raidSay(own, debt >= 1 ? '−' + Math.ceil(debt) : '●'.repeat(dots));
+    dots = u.bells || held,
+    firm = !!u.fights && !u.fights.dead && settled(u, u.fights);
+  raidHide(own, !dots && !firm && debt < 1);
+  raidSay(own, debt >= 1 ? '−' + Math.ceil(debt) : firm ? '◉' : '●'.repeat(dots));
   raidMark(
     own,
     'aria-label',
     debt >= 1
       ? t('raid.debtLeft', { n: Math.ceil(debt) })
-      : t(held ? 'raid.chained' : 'raid.bells', { n: dots }),
+      : t(firm ? 'raid.settled' : held ? 'raid.chained' : 'raid.bells', { n: dots }),
   );
   heldMark(wh);
   seeThrough(wh);

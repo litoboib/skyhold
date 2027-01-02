@@ -31,6 +31,8 @@ import { countHit, crackStep } from './crumble.js';
 import { chainStep, echo } from './chains.js';
 import { nameStep } from './stormname.js';
 import { goesOn, rainOn } from './rains.js';
+import { cord } from './tightline.js';
+import { heelStep, steadier, walked } from './setheels.js';
 
 /** The path of a champion in a fight (never of a shadow or a risen monster), or null. @param {any} u */
 export const walks = u => (u?.clone ? null : pathOf(u?.c));
@@ -48,12 +50,20 @@ const strikeOf = (/** @type {any} */ u) => (walks(u) ? PATH_SKILLS[pathSlots(u.c
 // ---------- the basic attack ----------
 /** Seconds between champion u's plain blows. @param {any} u */
 export const paceOf = u => strikeOf(u)?.every ?? RAID.atkCd[u.beh];
+// (A shot from afar may do more by where the monster is, or how the Archer stands.)
+function plainPow(/** @type {any} */ u, /** @type {any} */ g, /** @type {any} */ K) {
+  if (!g) return K.pow;
+  if (K.rained && rainOn(u, g) < Infinity) return K.rained;
+  if (K.short && rdist(u, g) <= K.short.r) return K.short.pow;
+  const firm = K.pow + steadier(u, g);
+  return K.walked && walked(u, K.walked.secs) ? Math.max(K.walked.pow, firm) : firm;
+}
 /** How many times their attack a plain blow or shot does (at monster g). @param {any} u @param {any} [g] */
 export function blowPow(u, g) {
   const K = strikeOf(u);
   if (!K) return 1;
   return (
-    (K.rained && g && rainOn(u, g) < Infinity ? K.rained : K.pow) +
+    plainPow(u, g, K) +
     (u.reprise > 0 ? PATHS.vanguard.masteries.vanguard_reprisal.pow : 0) +
     (u.reckon ? PATHS.revenant.masteries.revenant_red_reckoning.pow : 0)
   );
@@ -82,6 +92,7 @@ export function blowLanded(u, g) {
   }
   if (passive(u, 'bells')) ring(u);
   if (K.beside) goesOn(u, g, K);
+  cord(u, g);
   countHit(u, g);
   echo(u, g);
   const D = passive(u, 'debt');
@@ -244,14 +255,16 @@ export function pathStep(dt) {
   for (const u of R.units) {
     if (u.dead) {
       u.fort = u.pact = u.firm = u.refuse = u.chains = u.lit = null;
+      u.stake = u.feather = null;
       continue;
     }
     chainStep(u, dt);
     nameStep(u, dt);
     crackStep(u, dt);
+    heelStep(u, dt);
     for (const k of ['barT', 'reprise']) runs(u, k, dt);
     if (!u.barT) u.bar = 0;
-    for (const k of ['fort', 'firm', 'pact', 'refuse'])
+    for (const k of ['fort', 'firm', 'pact', 'refuse', 'stake'])
       if (u[k] && (u[k].left -= dt) <= 1e-6) u[k] = null;
     if (u.brace?.primed > 0) {
       runs(u.brace, 'primed', dt);

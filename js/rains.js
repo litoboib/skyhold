@@ -10,6 +10,9 @@ import { R, rdist } from './raid.js';
 import { raidAggro } from './raidfight.js';
 import { unblocked } from './raidmove.js';
 import { spellHit } from './pathspells.js';
+import { held } from './shotwho.js';
+import { catches, gapOf } from './tightline.js';
+import { feathered } from './setheels.js';
 
 const awakeIn = (/** @type {any} */ at, /** @type {number} */ r) =>
   raidAggro().filter(g => g !== at && !g.dead && rdist(g, at) < r);
@@ -23,7 +26,7 @@ export function afterfall(u) {
  * @param {any} u @param {any} g */
 export const rainOn = (u, g) =>
   (R.strikes || [])
-    .filter((/** @type {any} */ s) => s.u === u && s.rain != null && rdist(g, s) < s.r)
+    .filter((/** @type {any} */ s) => s.u === u && s.rain != null && !s.one && rdist(g, s) < s.r)
     .reduce((/** @type {number} */ n, /** @type {any} */ s) => Math.min(n, s.at), Infinity);
 
 // ---------- the basic attack ----------
@@ -35,20 +38,34 @@ export function goesOn(u, g, K) {
   spellHit(u, o, K.beside.pow);
   R.fx.push({ k: 'arrow', x: g.x, y: g.y, x2: o.x, y2: o.y, t: 0.18, n: 1 });
 }
+// How good monster g is for the shot of row K, 0 for nothing special: the neighbours an arrow can go on to;
+// how soon the next arrows fall on it; how near it is to whom it hunts, if the cord would catch it, or
+// else how near to the Archer, if that counts; the boss; one that is after the Archer, or has the feather.
+/** @type {Record<string, (u: any, g: any, K: any) => number>} */
+const GOOD = {
+  crowd: (u, g, K) => awakeIn(g, K.beside.r).length,
+  rain: (u, g) => Math.max(0, 9 - (rainOn(u, g) - R.t)),
+  gap: (u, g, K) =>
+    catches(u, g) ? 200 - gapOf(g) : K.short && rdist(u, g) <= K.short.r ? 0.1 : 0,
+  boss: (u, g) => (g.boss ? 1 : 0),
+  chaser: (u, g, K) =>
+    g.tgt === u && rdist(u, g) <= K.walked.r ? 200 - rdist(u, g) : feathered(u, g) ? 1 : 0,
+};
 /** Whom champion u shoots at by themselves instead of monster foe, if their shot would do nothing special
  * there: one as much the party's business (on the tank, or not) for which it would.
  * @param {any} u @param {any} foe @param {any} tank */
 export function ratherShoot(u, foe, tank) {
   const K = PATH_SKILLS[pathSlots(u.c)[0]];
   if (!foe || !K?.likes) return foe;
-  // (The more the better: neighbours for the arrow that goes on; or how soon the next arrows fall.)
-  const good = (/** @type {any} */ g) =>
-    K.likes === 'crowd' ? awakeIn(g, K.beside.r).length : Math.max(0, 9 - (rainOn(u, g) - R.t));
+  const good = (/** @type {any} */ g) => GOOD[K.likes](u, g, K);
   if (good(foe)) return foe;
   let best = foe,
     most = 0;
+  // (Most only between those the tank has, or those it has not; one who guards the others may leave the tank's.)
+  const apart = (/** @type {any} */ g) => g.tgt !== tank;
   for (const g of unblocked(u, raidAggro())) {
-    if (rdist(g, u) > RAID.shootRange || (g.tgt === tank) !== (foe.tgt === tank)) continue;
+    if (rdist(g, u) > RAID.shootRange || !(apart(g) === apart(foe) || (K.leaves && apart(g))))
+      continue;
     const n = good(g);
     if (n > most) [best, most] = [g, n];
   }
@@ -56,7 +73,6 @@ export function ratherShoot(u, foe, tank) {
 }
 
 // ---------- the moments for a skill ----------
-const held = (/** @type {any} */ g) => g.pin > 0 || g.drag > 0 || g.slow > 0;
 // Those who count toward `least`.
 const count = (/** @type {any} */ A, /** @type {any[]} */ hit) =>
   A.walks ? hit.filter(g => !g.boss && !(g.pin > 0)).length : hit.length;

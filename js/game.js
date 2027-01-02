@@ -116,6 +116,9 @@ import * as m_pathskills from './pathskills.js';
 import * as m_pathspells from './pathspells.js';
 import * as m_crumble from './crumble.js';
 import * as m_rains from './rains.js';
+import * as m_tightline from './tightline.js';
+import * as m_setheels from './setheels.js';
+import * as m_shotwho from './shotwho.js';
 import * as m_chains from './chains.js';
 import * as m_stormname from './stormname.js';
 import * as m_oldmana from './oldmana.js';
@@ -453,6 +456,9 @@ for (const m of [
   m_pathspells,
   m_crumble,
   m_rains,
+  m_tightline,
+  m_setheels,
+  m_shotwho,
   m_chains,
   m_stormname,
   m_oldmana,

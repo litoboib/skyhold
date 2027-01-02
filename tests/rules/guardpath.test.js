@@ -180,9 +180,11 @@ module.exports = {
           veilweaver: ['strike', 'line', 'focus', 'area', 'break'],
           storm_thief: ['strike', 'name', 'area', 'area', 'break'],
           rainwright: ['strike', 'area', 'area', 'break', 'area'],
+          gatekite: ['strike', 'focus', 'focus', 'break', 'area'],
+          stillstring: ['strike', 'focus', 'focus', 'focus', 'break'],
         };
-        // (Roofing Crew sleeps until its Roof Nails, a skill of level 22, is put in the bar.)
-        const masteries = id => [true, id !== 'rainwright'];
+        // (Those of an Archer that need a skill of level 22 or 26 sleep until it is put in the bar.)
+        const masteries = id => [true, !['rainwright', 'gatekite', 'stillstring'].includes(id)];
         for (const [id, p] of Object.entries(r[0]))
           eq(
             p,

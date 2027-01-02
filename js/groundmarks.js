@@ -115,7 +115,7 @@ export function slamMarks(x) {
 /** @param {Ctx} x */
 export function rainMarks(x) {
   for (const s of R.strikes || []) {
-    if (s.rain == null || s.u.dead) continue;
+    if (s.rain == null || s.one || s.u.dead) continue;
     const left = clamp((s.at - R.t) / (s.at - s.rain));
     for (const [r, wide, col] of /** @type {[number, number, string][]} */ ([
       [s.r, 5, 'rgba(14,20,8,.6)'],

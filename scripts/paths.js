@@ -30,7 +30,7 @@ const args = process.argv.slice(2),
   CLS = args.includes('mage') ? 'Mage' : args.includes('archer') ? 'Archer' : '',
   WAYS = {
     Mage: ['none', 'hellbinder', 'veilweaver', 'storm_thief'],
-    Archer: ['none', 'rainwright'],
+    Archer: ['none', 'rainwright', 'gatekite', 'stillstring'],
     '': ['none', 'vanguard', 'revenant', 'gravewarden'],
   }[CLS],
   // How much stronger the goblins are the second time, by the level.

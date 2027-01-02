@@ -22,12 +22,14 @@ import { gatherUnit } from './gather.js';
 import { ownAim } from './freeshot.js';
 import { tankFoe } from './aggro.js';
 import { ratherShoot } from './rains.js';
+import { rooted } from './setheels.js';
 import { closeIn, standBack } from './fightstand.js';
 import { exhausted } from './camping.js';
 import { raidAilMul, raidHurtUnit, raidStrike } from './raidhits.js';
 import { raidMoveTo, raidNearestGob, raidPriorityTarget, unblocked } from './raidmove.js';
 import { wider } from './raidfight.js';
-import { paceOf } from './pathfight.js';
+import { paceOf, walks } from './pathfight.js';
+import { pathOf } from './guardpath.js';
 
 /** What everyone's turn in one step goes by (made in raidStep).
  * @typedef {{ dt: number, alive: any[], aggro: any[], kills: number, fighting: boolean, tank: any,
@@ -158,14 +160,15 @@ function meleeTurn(/** @type {Step} */ f, u, near, nd, side) {
 function backTurn(/** @type {Step} */ f, u, near, nd, side) {
   const { dt, alive, tank, lead, away } = f;
   if (raidCastTick(u, nd, dt)) return;
-  const want = u.beh === 'healer' ? RAID.healerBack : RAID.rangedBack;
+  const want =
+    u.beh === 'healer' ? RAID.healerBack : ((walks(u) && pathOf(u.c).back) ?? RAID.rangedBack);
   // (Without a tank the first of the party is the one the others gather round, and "so far
   // behind the leader" is behind themselves: they would back away without end.)
   const spot = {
       x: lead.x + away.x * want - away.y * side,
       y: lead.y + away.y * want + away.x * side,
     },
-    placed = RAID.firstStands && u === lead && nd >= want;
+    placed = (RAID.firstStands && u === lead && nd >= want) || rooted(u, f.aggro);
   u.state = standBack(u, spot, near, nd, f.aggro, away, placed, dt);
   if (u.state === 'kite') u.kites = (u.kites || 0) + dt;
   if (u.beh === 'healer') {

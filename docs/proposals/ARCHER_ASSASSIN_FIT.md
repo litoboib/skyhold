@@ -1,6 +1,6 @@
 # The Archer's and the Assassin's paths: how the package fits our game
 
-Status: **steps A and B are built (the Rainwright), the rest is a plan; only question 8 is open** (2 January 2027). The package is
+Status: **steps A to E are built (the Archer's three paths), the Assassin's are a plan; only question 8 is open** (2 January 2027). The package is
 [archer-assassin-package/](archer-assassin-package/README.md): three Archer paths (Stillstring, Rainwright,
 Gatekite) and three Assassin paths (Stitchknife, Gloamstep, Hushsteel), by ChatGPT. This page says what
 becomes what, as [MAGE_HEALER_FIT.md](MAGE_HEALER_FIT.md) does for the Mage. Names of skills are the package's.
@@ -166,9 +166,9 @@ like the Veilweaver's own rules, a large one like the Storm Thief with all its t
 | --------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
 | **A. What they share (built):** a weapon's shot on a path, a path's own order of skills, a second table. Armor ignored for a hit comes with D | Medium |
 | **B. Rainwright (built, section 8):** the simplest, most of it was there                                                                      | Small  |
-| **C. Gatekite:** the gap, the push away from a friend, circles round a friend                                                                 | Medium |
-| **D. Stillstring:** standing still, the feather, and a computer that holds its ground                                                         | Medium |
-| **E. The Archer's three measured and mended,** with and without a healer                                                                      | Medium |
+| **C. Gatekite (built, section 9):** the gap, the push away from a friend, circles round a friend                                              | Medium |
+| **D. Stillstring (built, section 9):** standing still, the feather, and a computer that holds its ground                                      | Medium |
+| **E. The Archer's three measured and mended (done, section 9),** with and without a healer                                                    | Medium |
 | **F. Stitchknife:** a wound for each Assassin                                                                                                 | Medium |
 | **G. Hushsteel:** openings, the one-hit guard, a sign on the monster                                                                          | Medium |
 | **H. Gloamstep,** last: a monster's back, hiding without being forgotten, and a computer that walks round behind                              | Large  |
@@ -178,7 +178,7 @@ The Archer's (B to E) and the Assassin's (F to I) need A but not each other, so 
 
 ## 7. How far to trust this
 
-- Nothing has been built or played. Section 2's shares are from battles on dungeon level 1, by the computer, with champions
+- Sections 2 to 6 were written before anything was built. Section 2's shares are from battles on dungeon level 1, by the computer, with champions
   **on no path**: one who plays for the moment will find it more often.
 - Section 3's table is arithmetic. It compares the paths with each other and with today, and says nothing of who wins.
 - The battles were watched on the game that still has mana. I did not count them again without it.
@@ -208,3 +208,44 @@ Every number is the package's. What is ours:
 - **A clear step up from no path, and a healer is still worth far more than a second Archer.**
 - An Archer starts far below a Mage here: no path won 70, 77 and 80 of 100 in the town for a Mage beside a healer.
 - Nobody has tried it by hand or on a real phone.
+
+## 9. The Gatekite and the Stillstring, as built
+
+Every number is the package's. What is ours:
+
+- **The Stillstring keeps their place** while there is a monster to shoot at 6 m or more away, though the party's line has moved
+  on. Without that the computer walked them back into line a third of the time, they hardly ever stood the 1.2 seconds, and they
+  did worse than an Archer on no path. They also stand further behind the front (8.5 m, not 6).
+- The boss, or whatever is close to a friend, may be shot at although the tank fights something else: that is what these two are
+  for. Whom your battle plan names still comes first.
+- Gate Bolt, Rivet Shot and the other single shots, tapped by you, hit whoever you told them to attack; then whom the skill is
+  for; then the nearest.
+- A big monster is pushed half as far, as by every push in the game.
+- While the next shot is a settled one, ◉ stands on the attack button. The red feather shows as a red ring under its monster.
+- The eighteen pictures are drawn signs until painted ones come.
+
+`npm run paths -- 60 archer hard` (2 January 2027): as in section 8, with 60 a row. Luck alone can move a share by 13 points. Won
+of 100: no path, Rainwright, Gatekite, Stillstring.
+
+| Level, and who is beside them | Goblin town    | Road         |
+| ----------------------------- | -------------- | ------------ |
+| 15, a healer                  | 35, 73, 45, 35 | 3, 38, 8, 18 |
+| 30, a healer                  | 25, 68, 47, 28 | 0, 25, 8, 2  |
+| 40, a healer                  | 18, 60, 47, 23 | 0, 42, 22, 0 |
+| 15, another Archer            | 0, 3, 2, 2     | 0, 0, 0, 0   |
+| 30, another Archer            | 0, 3, 3, 2     | 0, 0, 0, 0   |
+| 40, another Archer            | 0, 13, 2, 2    | 0, 2, 2, 0   |
+
+One lone monster that stands still, 80 seconds, by the computer, with a bow (damage a second, in shares of the Archer's attack):
+
+| Level 30                | None | Rainwright | Gatekite | Stillstring |
+| ----------------------- | ---- | ---------- | -------- | ----------- |
+| A boss                  | 1.01 | 1.08       | 1.29     | 1.58        |
+| A goblin, on the Archer | 1.09 | 0.95       | 1.09     | 1.53        |
+| A goblin, on the tank   | 1.08 | 0.94       | 1.25     | 1.43        |
+
+- **Each has its own place:** the Rainwright for crowds, the Gatekite for keeping the party alive, the Stillstring for a boss.
+- **Goblins come in crowds, so here the Stillstring is no better than no path.** Whether that is right for the deeper levels, with
+  their bosses, is not measured: tests stay on level 1.
+- A healer is still worth far more than a second Archer.
+- Nobody has tried them by hand or on a real phone.

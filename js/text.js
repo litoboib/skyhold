@@ -1478,6 +1478,7 @@ export const TEXT = {
   'raid.debtLeft': 'Borrowed wounds still to land: {n}',
   'raid.bells': 'Bells: {n} of 3',
   'raid.chained': 'Monsters in chains: {n}',
+  'raid.settled': 'Standing firm: this shot does more',
   'raid.shieldLeft': 'Vigor shield: soaks {n} more damage',
   'raid.map': 'Battle map',
   'raid.speed': 'Battle speed',

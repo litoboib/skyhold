@@ -611,6 +611,8 @@ const PATH_GLOW = {
   red_doctor: '#b01e3a',
   // The Archer's.
   rainwright: '#5c8a3a',
+  gatekite: '#2f8a86',
+  stillstring: '#a8843a',
 };
 const pathGlow = (/** @type {string} */ id) =>
   PATH_GLOW[Object.keys(PATH_GLOW).find(p => id.startsWith('p:' + p + '_')) || ''];
