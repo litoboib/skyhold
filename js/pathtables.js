@@ -156,7 +156,7 @@ export const PATHS = {
     d: 'Every hammer blow rings a bell. The bells become a barrier, or one great burst.',
     weak: 'The slowest of the three, and in need of time to gather bells.',
     hp: 1.15,
-    takes: 0.975,
+    takes: 0.9,
     speed: 0.875,
     threat: 1.05,
     signature: 'gravewarden_funeral_bell',

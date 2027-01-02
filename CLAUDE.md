@@ -29,10 +29,11 @@ with no home and stay at an inn (details to design with the owner).
   mode is Hardcore, and only Hardcore earns honours. In neither mode: save export/import, save
   slots, or anything else that would let a player undo a loss. What Normal does differently is one
   table (`NORMAL` in js/mode.js): change a line of it only at the owner's word.
-- **Save versions are fine** as long as an upgrade never makes the game easier. (Three exceptions, by the
+- **Save versions are fine** as long as an upgrade never makes the game easier. (Four exceptions, by the
   owner's word: tanks of a kept town without a shield were handed a basic one, 31 December 2026; a game
   without mana may be easier for careless parties with a healer, 1 January 2027; and a kept town was paid the
-  usual price for the mana potions it still had, found ones too, 2 January 2027.)
+  usual price for the mana potions it still had, found ones too, 2 January 2027; and a Gravewarden, a
+  kept town's too, takes 90 of each 100 damage as the Vanguard does, 2 January 2027.)
 - **No healing in combat.** A champion is in combat until they have gone RAID.calm (8) seconds
   without attacking, casting a spell, being hit, being a monster's target or standing within an
   awake monster's attack range, and nobody rests while the party has a fight on (25 December
