@@ -7,7 +7,7 @@
 //        npm run road -- town              the goblin town at the end of it too (much slower)
 //        npm run road -- foes='[{"hp":1,"atk":1},{"hp":1,"atk":1}]'    other strengths, for this run only
 //        npm run road -- mode=normal       a Normal town (js/mode.js): the fallen wake hurt, else the same
-//        npm run road -- area=greywatch    an area on trial (ROAD_TRIALS in js/roadtable.js) in place of the road: by
+//        npm run road -- area=greywatch    an area on trial (or area=emberwick) (ROAD_TRIALS in js/roadtable.js) in place of the road: by
 //                                          its road, by its second road (every other trip) and, ":side", its side path
 // The dice are seeded. With 40 trips a share near one half can be off by 15 in 100 through luck alone, with 100 by 10.
 const { openGame } = require('../tests/rules/lib'),
