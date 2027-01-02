@@ -55,7 +55,7 @@ function chart() {
  ${trail.points.map((_, i) => point(i, here, atGate)).join('')}</section>`
  }
  <footer><span>${t(trial && atGate ? (ready ? 'field.road.trial' : 'field.road.need') : side ? 'field.road.sideHint.' + side : fork ? 'field.road.fork' : atGate && !ready ? 'field.road.need' : atGate && S.road?.circles.length ? 'field.road.jump' : 'field.road.guide')}</span>
- ${atGate ? `<button data-do="go" ${ready ? '' : 'disabled'}>${t('field.road.set')}</button>` : `<button data-do="circle">${t('field.road.walk')}</button><button data-do="exit">${t(fork ? 'field.road.west' : 'field.road.exit')}</button>${fork ? `<button data-do="east">${t('field.road.' + ((words && words.east) || 'east'))}</button>` : ''}${side ? `<button data-do="side">${t('field.road.side.' + side)}</button>` : ''}`}</footer>`;
+ ${atGate ? `<button data-do="go" ${ready ? '' : 'disabled'}>${t('field.road.set')}</button>` : `<button data-do="circle">${t('field.road.walk')}</button><button data-do="exit">${t(fork ? 'field.road.' + ((words && words.west) || 'west') : 'field.road.exit')}</button>${fork ? `<button data-do="east">${t('field.road.' + ((words && words.east) || 'east'))}</button>` : ''}${side ? `<button data-do="side">${t('field.road.side.' + side)}</button>` : ''}`}</footer>`;
   document.body.append(d);
   d.onclose = () => d.remove();
   d.onclick = e => {
