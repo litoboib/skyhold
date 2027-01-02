@@ -377,3 +377,17 @@ harder goblins, it was 48, 54 and 68 of 100 at 1, 2 and 3 stars. Each line turns
 - **Or leave it:** a player who steers meets today's numbers, and the left column says only how the computer does by itself.
 
 Not measured: the goblin road, whole trips, towns with a healer on a path, and a real player.
+
+## The Gravewarden takes a little less harm
+
+Your word, 2 January 2027: it takes 90% of each blow, as the Vanguard does, where it took 97.5%. Won of 100, goblins 1.8 times
+as strong (`npm run paths -- 60 hard foes=1.8`, luck up to 13 points), before, then after:
+
+| Where       | Level | With a healer | With an Archer in the healer's place |
+| ----------- | ----- | ------------- | ------------------------------------ |
+| Goblin road | 30    | 8, 38         | 0, 0                                 |
+|             | 40    | 85, 97        | 27, 67                               |
+| Goblin town | 30    | not measured  | 20, 32                               |
+|             | 40    | not measured  | 50, 62                               |
+
+At level 30 it still cannot hold the road without a healer against such goblins. A kept town's Gravewarden gets this too.

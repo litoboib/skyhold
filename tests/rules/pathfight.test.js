@@ -222,7 +222,7 @@ module.exports = {
           // A barrier takes blows first, and only the stronger of two stays.
           const was = u.bar;
           u.hp = u.max;
-          raidHurtUnit(u, was / 0.975 / 2, g);
+          raidHurtUnit(u, was / 0.9 / 2, g);
           const held = u.hp === u.max && u.bar < was * 0.6;
           barrier(u, 0.01, 9);
           const kept = u.bar > u.max * 0.01;

@@ -36,7 +36,7 @@ for a long time** (question 1). Past 40 nothing new comes. All of these levels s
   shouts and shelter, so that the package's plain skills reach as far as ours do now.
 - **Health, speed and toughness** differ by path by the package's share: a Vanguard has 10% more
   health, takes 10% less and walks 5% slower; a Revenant takes 2.5% more and walks 5% faster; a
-  Gravewarden has 15% more health, takes 2.5% less and walks 12.5% slower.
+  Gravewarden has 15% more health, takes 10% less (2.5% until 2 January 2027) and walks 12.5% slower.
 - **The computer's Guardian** uses path skills by their job, at the moments it uses today's.
 
 ## The other classes
