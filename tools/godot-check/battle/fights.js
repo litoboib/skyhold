@@ -177,6 +177,25 @@ const aTown = (seed, kind) => {
       if (lv >= 40 && n % 5) c.path.mastery = Object.keys(PATHS[id].masteries)[(n >> 3) % 2];
       if (n % 23 === 22) c.path.slots = [slots[0], slots[1], slots[2], slots[2], slots[4]];
     });
+  // Mages on a path, the same way (two in three of them).
+  allC()
+    .filter(c => c.cls === 'Mage')
+    .forEach((c, i) => {
+      const n = (((seed * 48271) >>> 4) % 8192) + i;
+      if (n % 3 === 0) return;
+      const id = Object.keys(PATHS).filter(k => PATHS[k].of === 'mage')[(n >> 1) % 3],
+        lv = [15, 18, 22, 26, 30, 40][(n >> 2) % 6],
+        slots = pathStart(id);
+      c.lv = lv;
+      pathSkills(id).forEach((k, j) => {
+        const K = PATH_SKILLS[k],
+          p = placesOf(k);
+        if (K.lv <= lv && p.length && !slots.includes(k) && (n >> (4 + (j % 5))) & 1)
+          slots[p[(n + j) % p.length] - 1] = k;
+      });
+      c.path = { id, slots };
+      if (lv >= 40 && n % 5) c.path.mastery = Object.keys(PATHS[id].masteries)[(n >> 3) % 2];
+    });
   const all = allC();
   for (let i = 0; i < 6; i++) relAdd(pick(all).name, pick(all).name, rnd(140) - 30);
   S.formation = pick(['ranks', 'wedge', 'arc', 'none']);
@@ -433,6 +452,15 @@ const picture = () => {
   }
   for (const g of R.gobs) c += (g.drag || 0) + (g.cowed || 0) + (g.marked || 0);
   for (const x of R.tolls || []) c += x.at;
+  // A Mage's path: chains, the false name, hits towards crumbling, strikes to come (js/pathspells.js).
+  for (const u of R.units) {
+    c +=
+      (u.shots || 0) +
+      (u.chains ? u.chains.left + 3 * u.chains.on.length + 5 * u.chains.echoes : 0);
+    c += u.lit ? u.lit.left + u.lit.at + 3 * u.lit.hit.length : 0;
+  }
+  for (const g of R.gobs) for (const n of g.crumbs?.values() || []) c += 7 * n;
+  for (const x of R.strikes || []) c += x.at + x.pow;
   return [a, b, c];
 };
 /** What a trip has gathered and noted. */

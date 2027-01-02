@@ -18,6 +18,7 @@ const DelveWalk := preload("res://rules/battle/delvewalk.gd")
 const RaidCasts := preload("res://rules/battle/raidcasts.gd")
 const RaidFight := preload("res://rules/battle/raidfight.gd")
 const RaidHits := preload("res://rules/battle/raidhits.gd")
+const PathFight := preload("res://rules/battle/pathfight.gd")
 const RaidMove := preload("res://rules/battle/raidmove.gd")
 const RoadSide := preload("res://rules/battle/roadside.gd")
 const Troll := preload("res://rules/battle/troll.gd")
@@ -141,7 +142,7 @@ static func round_shield(u: F.Body, foes: Array, dt: float) -> bool:
 				if u.cd > 0:
 					return false
 				RaidHits.raid_strike(u, other)
-				u.cd = RAID.atkCd.ranged
+				u.cd = PathFight.pace_of(u)
 				return true
 		var at := Kit.angle(g, u)
 		var by := Kit.turn(at, g.guard + PI)
@@ -152,7 +153,7 @@ static func round_shield(u: F.Body, foes: Array, dt: float) -> bool:
 		return true
 	if u.cd <= 0:
 		RaidHits.raid_strike(u, g)
-		u.cd = RAID.atkCd.ranged
+		u.cd = RAID.atkCd.ranged if melee else PathFight.pace_of(u)
 	return true
 
 

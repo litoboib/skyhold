@@ -139,6 +139,11 @@ class Body:
 	var bar := 0.0  # a barrier: what it still holds
 	var barBy := ""  # ... the skill it is of
 	var barT := 0.0  # ... and for how long
+	var barBurst: Variant = null  # ... and what it does when a blow breaks it: {u, pow, r} (pathspells.gd)
+	var chains: Variant = null  # a Hellbinder's pact: {left, on, echoes} (chains.gd)
+	var lit: Variant = null  # a Storm Thief's name: {g, left, at, pow, every, hit} (stormname.gd)
+	var shots := 0  # plain shots made, towards the one that goes through all (pathspells.gd)
+	var crumbs: Variant = null  # on a monster: hits towards crumbling, by champion (crumble.gd)
 	var fort: Variant = null  # Iron Fortress and its like: {id, left, takes, ally, r}
 	var firm: Variant = null  # an ultimate's own protection: {id, left, takes}
 	var refuse: Variant = null  # Refuse Death: {id, left}
@@ -315,6 +320,7 @@ class Battle:
 	var street: Variant = null  # how far the opening's street is (openingstreet.gd)
 	var road: Variant = null  # the road to the goblin town (road.gd): {i, seed, layout, chance}
 	var side: Variant = null  # what has happened on its side path (roadside.gd): {line, arch, horn}
+	var strikes := []  # strikes of a path's spells still to come (pathspells.gd)
 	var tolls := []  # Last Toll's second strikes to come (pathfight.gd): {u, x, y, r, at, pow}
 	var roadTown := false  # the goblin town, come to on foot
 	var savedAt := 0.0  # when such a battle was last put into the save

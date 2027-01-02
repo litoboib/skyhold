@@ -53,7 +53,7 @@ static func cast_at(u: F.Body, id: String, p: Dictionary) -> String:
 	var spot: Variant = ring.spot
 	if not ["ground", "way"].has(spot):
 		var on: Variant = null
-		if ["one", "line"].has(spot):
+		if ring.get("look"):
 			on = ring.look.call(u.aimAt)
 			on = on.hit if on else null
 		elif ring.get("area"):

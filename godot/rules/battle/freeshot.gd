@@ -113,7 +113,7 @@ static func _shoot(u: F.Body, a: float) -> void:
 	if not g:
 		g = foe
 	u.face = a
-	u.cd = Tables.RAID.atkCd.ranged
+	u.cd = PathFight.pace_of(u)
 	if g:
 		RaidHits.raid_strike(u, g)
 		return

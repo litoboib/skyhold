@@ -225,7 +225,11 @@ static func raid_abilities(u: F.Body) -> Array:
 	var RAID := Tables.RAID
 	var c := u.c
 	var out := []
-	match c.role:
+	# (Whoever walks a path has its skills in place of their own, pathskills.gd.)
+	var path := PathFight.walks(u) != null
+	if path:
+		out.append_array(PathSkills.path_abilities(u))
+	match "" if path and c.role in ["healer", "enhancer", "sabotager"] else c.role:
 		"healer":
 			# The Shield Bubble comes first (always on the wheel): tap it, then an ally.
 			out.append({
@@ -241,9 +245,8 @@ static func raid_abilities(u: F.Body) -> Array:
 						ring = SupportPick.heal_ring(u, k), wait = _waits(u, id, "hgcd"),
 					})
 		"damage":
-			for sp: Dictionary in Units.mage_path(c):
-				if not sp.known:
-					continue
+			# (On a path, the strongest of them until its ultimate.)
+			for sp: Dictionary in Units.spells_of(c):
 				var ring := {
 					r = RAID.shootRange, area = RAID.leap if sp.type == "chain" else sp.get("range"),
 					col = F.RELEM.get(c.get("el"), "#ffffff"),
@@ -253,7 +256,7 @@ static func raid_abilities(u: F.Body) -> Array:
 					id = "m:" + sp.n, e = Tables.ELS.get(c.get("el"), {e = "✨"}).e, n = sp.n, d = sp.d, mp = sp.mp,
 					cd = sp.cd, breaks = sp.get("breaks", false), ring = ring, wait = _waits(u, sp.n, "scd"),
 				})
-			for id: String in c.dskills if c.get("dskills") else []:
+			for id: String in c.dskills if c.get("dskills") and not path else []:
 				if Tables.DPS_SKILLS.has(id):
 					var k: Dictionary = Tables.DPS_SKILLS[id]
 					out.append({
@@ -261,11 +264,7 @@ static func raid_abilities(u: F.Body) -> Array:
 						breaks = k.get("breaks", false), ring = raid_dps_ring(u, k), wait = _waits(u, id, "scd"),
 					})
 		"tank":
-			# (A Guardian with a path has its skills in place of these, pathskills.gd.)
-			var path := PathFight.walks(u) != null
-			if path:
-				out.append_array(PathSkills.path_abilities(u))
-			else:
+			if not path:
 				out.append({
 					id = "t:taunt", e = "📣", n = Text.t("raid.ab.taunt"), d = Text.t("raid.ab.tauntNote"),
 					ring = {r = RAID.tauntR, col = "#ffb347"}, mp = RAID.skill.tank.mp, cd = RAID.skill.tank.cd,

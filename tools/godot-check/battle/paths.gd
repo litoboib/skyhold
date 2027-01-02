@@ -20,7 +20,7 @@ func _init() -> void:
 			placed = [p.error, p.get("pick"), p.get("waits"), p.get("warnings")]
 		judged.append([
 			j.error, j.warnings, j.active, G.path_rank(c), G.ultimate_of(c), G.path_slots(c), m.id if m else null,
-			G.path_open(c), G.path_level(c), G.path_of(c) != null, placed,
+			G.path_open(c), G.path_level(c), G.path_of(c) != null, G.path_class(c), G.paths_for(c), placed,
 		])
 	# The player's choices at home, one after another; the champion's path after each.
 	State.S = State.fresh()
@@ -54,6 +54,20 @@ func _init() -> void:
 	did.call(G.choose_mastery(c, "gravewarden_shelter"))
 	c.role = "healer"
 	did.call(G.choose_path(c, "vanguard"))
+	# A Mage's.
+	c.merge({role = "damage", cls = "Mage", el = "fire", lv = 40.0}, true)
+	did.call(G.choose_path(c, "vanguard"))
+	did.call(G.choose_path(c, "storm_thief"))
+	did.call(G.equip_skill(c, "storm_thief_storm_cage", 4))
+	did.call(G.equip_skill(c, "storm_thief_forked_quill", 1))
+	did.call(G.equip_skill(c, "hellbinder_iron_gate", 3))
+	did.call(G.choose_mastery(c, "storm_thief_open_circuit"))
+	did.call(G.choose_path(c, "hellbinder"))
+	did.call(G.choose_mastery(c, "hellbinder_broken_seals"))
+	did.call(G.choose_path(c, "veilweaver"))
+	did.call(G.equip_skill(c, "veilweaver_shroud", 5))
+	c.cls = "Archer"
+	did.call(G.choose_path(c, "hellbinder"))
 	var file := FileAccess.open(DIR + "paths-gd.json", FileAccess.WRITE)
 	file.store_string(JSON.stringify({judged = judged, steps = steps, v = State.SAVE_V}))
 	file.close()

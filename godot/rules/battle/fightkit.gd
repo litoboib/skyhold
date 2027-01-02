@@ -92,6 +92,16 @@ static func slowed(g: F.Body) -> float:
 
 
 ## Counts it, for the checks and the balance reports.
+## The list in the order of what `key` says of each, the lowest first; equals stay in the order they came (as a sort does
+## in today's game).
+static func by_key(list: Array, key: Callable) -> Array:
+	var rows := []
+	for i in list.size():
+		rows.append([key.call(list[i]), i])
+	rows.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0] if a[0] != b[0] else a[1] < b[1])
+	return rows.map(func(r: Array) -> Variant: return list[r[1]])
+
+
 static func counted(name: String) -> void:
 	F.R.casts[name] = F.R.casts.get(name, 0) + 1
 

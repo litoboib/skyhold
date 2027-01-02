@@ -210,15 +210,13 @@ static func raid_mage(u: F.Body, aggro: Array, only := "") -> bool:
 	var R := F.R
 	var RAID := Tables.RAID
 	var force := only != ""
-	# By themselves they keep back the mana to Blink out of trouble.
+	# By themselves they keep back the mana to Blink out of trouble (which no path has).
 	var kept := 0.0
-	if not force and u.c.get("dskills") and u.c.dskills.has("blink"):
+	if not force and PathFight.walks(u) == null and u.c.get("dskills") and u.c.dskills.has("blink"):
 		kept = Tables.DPS_SKILLS.blink.mp
-	var ready := Units.mage_path(u.c).filter(
+	var ready := Units.spells_of(u.c).filter(
 		func(sp: Dictionary) -> bool:
-			return (
-				sp.known and (not force or sp.n == only) and u.hcd.get(sp.n, 0.0) <= 0 and u.mp >= sp.mp + kept
-			)
+			return (not force or sp.n == only) and u.hcd.get(sp.n, 0.0) <= 0 and u.mp >= sp.mp + kept
 	)
 	ready.reverse()
 	var col: String = F.RELEM.get(u.c.get("el"), "#fff")
@@ -279,12 +277,13 @@ static func raid_mage(u: F.Body, aggro: Array, only := "") -> bool:
 
 
 static func raid_skill(u: F.Body, aggro: Array) -> bool:
+	# (Whoever walks a path has its skills in place of their own.)
+	if PathFight.walks(u) != null:
+		return PathSkills.path_turn(u, aggro)
 	# (A mage's own two skills are a way out of trouble: they come before the spells.)
 	if u.c.role == "damage":
 		return raid_dps(u, aggro) or (u.c.get("cls") == "Mage" and raid_mage(u, aggro))
 	# (Shield Wall is free: neither an empty mana bar nor a Taunt just now holds it back.)
-	if u.beh == "tank" and PathFight.walks(u) != null:
-		return PathSkills.path_turn(u, aggro)
 	if u.beh == "tank":
 		return raid_wall(u) or SelfHeal.raid_wind(u, aggro) or RaidCasts.raid_bash(u) or raid_taunt(u, aggro)
 	return SupportSkills.raid_support_cast(u, aggro) if u.c.role == "enhancer" or u.c.role == "sabotager" else false

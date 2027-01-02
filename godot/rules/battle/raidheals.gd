@@ -76,6 +76,9 @@ static func _first(list: Array) -> F.Body:
 static func raid_heal(u: F.Body, alive: Array, aggro: Array, only := "") -> bool:
 	var R := F.R
 	var RAID := Tables.RAID
+	# (On a path, their heals are its skills: pathskills.gd, in raid_skill.)
+	if load("res://rules/battle/pathfight.gd").walks(u) != null:
+		return false
 	# A spell the player picks only waits for the short pause between spells, not for attacks.
 	if (u.hgcd if only else u.cd) > 0:
 		return false

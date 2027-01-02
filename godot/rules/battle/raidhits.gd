@@ -22,6 +22,7 @@ const FindLast := preload("res://rules/battle/findlast.gd")
 const Pack := preload("res://rules/battle/pack.gd")
 const Mist := preload("res://rules/battle/mist.gd")
 const PathFight := preload("res://rules/battle/pathfight.gd")
+const Crumble := preload("res://rules/battle/crumble.gd")
 const RCOL := {tank = "#5b7fb8", healer = "#3fa86a", damage = "#c4553c", enhancer = "#d9a43a", sabotager = "#8a5bb8"}
 
 
@@ -328,9 +329,17 @@ static func raid_strike(u: F.Body, g: F.Body, swung := false) -> void:
 		R.fx.append({k = "arrow", x = u.x, y = u.y, x2 = g.x, y2 = g.y, t = 0.18, n = u.rw.shots})
 	elif u.beh == "ranged" or u.beh == "healer":
 		var lands := raid_shot_lands(u, g)
+		var pow := PathFight.blow_pow(u)
+		var others := PathFight.shot_takes(u, g)
 		if lands:
-			raid_hurt_gob(g, hit.call(1.0), u, "crit" if crit else "")
-		if lands and cls == "Mage":
+			raid_hurt_gob(g, hit.call(pow), u, "crit" if crit else "")
+			PathFight.blow_landed(u, g)
+		for o: F.Body in others:
+			if not o.dead and raid_shot_lands(u, o):
+				raid_hurt_gob(o, hit.call(pow), u, "")
+				Crumble.count_hit(u, o)
+		# (On a path, its own shot takes the place of this splash.)
+		if lands and cls == "Mage" and PathFight.walks(u) == null:
 			for o in R.gobs:
 				# (Not one of a wave that has not come yet.)
 				if o != g and not o.dead and not (R.t < o.spawnAt) and F.rdist(o, g) < RAID.splash.r:

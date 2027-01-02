@@ -1,5 +1,5 @@
-## A Guardian's path and the skills they bring to a fight (js/guardpath.js): what is open at which level, which skill
-## may stand in which place, and changing any of it. The tables are js/pathtables.js (Tables.of("pathtables")); what the
+## A champion's path and the skills they bring to a fight (js/guardpath.js): whose paths are whose (the Guardian's are
+## the first: PATH_CLASSES), what is open at which level, which skill may stand in which place, and changing any of it. The tables are js/pathtables.js (Tables.of("pathtables")); what the
 ## skills do, rules/battle/pathskills.gd.
 ##
 ## In the save a champion has c.path = {id, slots, mastery}: slots are the first five places (the basic attack, the
@@ -28,9 +28,35 @@ static func lv() -> Dictionary:
 	return Tables.of("pathtables").PATH_LV
 
 
-## The path a skill belongs to (its id begins with it).
+static func classes() -> Dictionary:
+	return Tables.of("pathtables").PATH_CLASSES
+
+
+## The path a skill belongs to ("" for none): its id begins with it, and a path's own id may have more than one word.
 static func path_of_skill(id: String) -> String:
-	return id.split("_")[0]
+	for p: String in paths():
+		if id.begins_with(p + "_"):
+			return p
+	return ""
+
+
+## The class whose paths champion c can walk (a key of PATH_CLASSES), or "".
+static func path_class(c: Variant) -> String:
+	if not c is Dictionary:
+		return ""
+	for k: String in classes():
+		var row: Dictionary = classes()[k]
+		if row.role == c.get("role") and (not row.get("cls") or row.cls == c.get("cls")):
+			return k
+	return ""
+
+
+## The ids of the paths champion c could take, whatever their level.
+static func paths_for(c: Variant) -> Array:
+	var k := path_class(c)
+	if k == "":
+		return []
+	return paths().keys().filter(func(id: String) -> bool: return paths()[id].of == k)
 
 
 ## The level that counts for a path.
@@ -39,17 +65,18 @@ static func path_level(c: Dictionary) -> float:
 	return (l if l else 1.0) + (c.star - 1) * lv().star
 
 
-## The table row of a champion's path, or null.
+## The table row of a champion's path, or null (another class's is none).
 static func path_of(c: Variant) -> Variant:
-	if not c is Dictionary or c.get("role") != "tank" or not c.get("path") is Dictionary:
+	if not c is Dictionary or not c.get("path") is Dictionary:
 		return null
 	var id: Variant = c.path.get("id")
-	return paths().get(id) if id is String else null
+	var P: Variant = paths().get(id) if id is String else null
+	return P if P != null and P.of == path_class(c) else null
 
 
 ## Whether they may choose a path.
 static func path_open(c: Dictionary) -> bool:
-	return c.get("role") == "tank" and path_level(c) >= lv().path
+	return not paths_for(c).is_empty() and path_level(c) >= lv().path
 
 
 ## How strong the passive is: 0 with no path, then 1 and 2.
@@ -59,8 +86,6 @@ static func path_rank(c: Dictionary) -> int:
 
 ## Every skill of a path, in the order of the table.
 static func path_skills(path: String) -> Array:
-	if not paths().has(path):
-		return []
 	return skills().keys().filter(func(id: String) -> bool: return path_of_skill(id) == path)
 
 
@@ -99,7 +124,7 @@ static func judge_path(c: Dictionary, pick: Variant) -> Dictionary:
 	var level := path_level(c)
 	if not path_open(c):
 		return _no("closed")
-	if not pick is Dictionary or not pick.get("id") is String or not paths().has(pick.id):
+	if not pick is Dictionary or not pick.get("id") is String or not paths_for(c).has(pick.id):
 		return _no("path")
 	var P: Dictionary = paths()[pick.id]
 	var slots: Variant = pick.get("slots")
@@ -120,10 +145,10 @@ static func judge_path(c: Dictionary, pick: Variant) -> Dictionary:
 			return _no("place")
 	var jobs: Array = slots.map(func(id: String) -> String: return skills()[id].job)
 	var warnings := []
-	if not jobs.has("guard"):
-		warnings.append("no_guard")
-	if not jobs.has("break"):
-		warnings.append("no_interrupt")
+	var wants: Dictionary = classes()[P.of].wants
+	for job: String in wants:
+		if not jobs.has(job):
+			warnings.append(wants[job])
 	var active := false
 	var mastery: Variant = pick.get("mastery")
 	if mastery:
@@ -185,7 +210,7 @@ static func place_skill(c: Dictionary, id: String, n: Variant, waits := {}) -> D
 # ---------- the player's choices, at home ----------
 ## Whether champion c can change path and skills now: at home, with no battle on.
 static func may_train(c: Dictionary) -> bool:
-	return c.get("role") == "tank" and not State.RUN.busy and not is_out.call(c.name)
+	return not paths_for(c).is_empty() and not State.RUN.busy and not is_out.call(c.name)
 
 
 ## Champion c takes a path (or changes it): its first skills, and no mastery yet. False if they cannot.

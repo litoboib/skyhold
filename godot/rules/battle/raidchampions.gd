@@ -182,7 +182,7 @@ static func _melee_turn(f: Turn, u: F.Body, near: F.Body, nd: float, side: float
 	u.state = "fight"
 	if FightStand.close_in(u, foe, 24 + RaidFight.wider(foe), f.alive, f.dt) and u.cd <= 0:
 		RaidHits.raid_strike(u, foe)
-		u.cd = RAID.atkCd.melee
+		u.cd = PathFight.pace_of(u)
 
 
 ## Ranged and healers stay back and kite anything that gets into melee range.
@@ -207,7 +207,7 @@ static func _back_turn(f: Turn, u: F.Body, near: F.Body, nd: float, side: float)
 			var seen := RaidMove.raid_nearest_gob(u, RaidMove.unblocked(u, f.aggro), RAID.shootRange)
 			if seen:
 				RaidHits.raid_strike(u, seen)
-				u.cd = RAID.atkCd.ranged
+				u.cd = PathFight.pace_of(u)
 	elif u.cd <= 0:
 		var foe: F.Body = null
 		if F.R.plan:
@@ -222,7 +222,7 @@ static func _back_turn(f: Turn, u: F.Body, near: F.Body, nd: float, side: float)
 		if foe:
 			u.fights = foe
 			RaidHits.raid_strike(u, foe)
-			u.cd = RAID.atkCd.ranged
+			u.cd = PathFight.pace_of(u)
 		else:
 			RaidMove.raid_move_to(u, near.x, near.y, u.spd, f.dt)
 

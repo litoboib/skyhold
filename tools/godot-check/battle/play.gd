@@ -177,6 +177,16 @@ static func picture() -> Array:
 			c += u.brace.n + u.brace.primed
 	for g in R.gobs:
 		c += g.drag + g.cowed + g.marked
+	# A Mage's path: chains, the false name, hits towards crumbling, strikes to come (pathspells.gd).
+	for u in R.units:
+		c += u.shots + (u.chains.left + 3 * u.chains.on.size() + 5 * u.chains.echoes if u.chains else 0.0)
+		c += u.lit.left + u.lit.at + 3 * u.lit.hit.size() if u.lit else 0.0
+	for g in R.gobs:
+		if g.crumbs:
+			for n: float in g.crumbs.values():
+				c += 7 * n
+	for x: Dictionary in R.strikes:
+		c += x.at + x["pow"]
 	for x: Dictionary in R.tolls:
 		c += x.at
 	return [a, b, c]

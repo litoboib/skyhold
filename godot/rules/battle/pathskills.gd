@@ -24,9 +24,16 @@ const RaidOrders := preload("res://rules/battle/raidorders.gd")
 const RaidSkills := preload("res://rules/battle/raidskills.gd")
 const SelfHeal := preload("res://rules/battle/selfheal.gd")
 const SupportPick := preload("res://rules/battle/supportpick.gd")
+const PathSpells := preload("res://rules/battle/pathspells.gd")
 const SPIN := PI * 2
-const COLOR := {vanguard = "#ffd98a", revenant = "#ff6b6b", gravewarden = "#b9a8ff"}
-const SIGN := {"taunt": "📣", "break": "💥", "area": "🗡️", "guard": "🛡️", "last": "💚"}
+const COLOR := {
+	vanguard = "#ffd98a", revenant = "#ff6b6b", gravewarden = "#b9a8ff", veilweaver = "#c9d2dc", hellbinder = "#ff7a3c",
+	storm_thief = "#8fe3ff",
+}
+const SIGN := {
+	"taunt": "📣", "break": "💥", "area": "🗡️", "line": "🌫️", "focus": "⏳", "bind": "⛓️", "name": "⚡", "guard": "🛡️",
+	"last": "💚",
+}
 
 
 static func _sound(s: String) -> void:
@@ -79,6 +86,12 @@ static func _broken(g: F.Body, K: Dictionary) -> void:
 
 
 # ---------- the skills, by job ----------
+# (Only a tank's blow that breaks a cast draws the monster onto them.)
+static func _angers(u: F.Body, hit: Array) -> void:
+	if u.beh == "tank":
+		Aggro.draw_on(u, Tables.RAID.tankDraw.bash, hit)
+
+
 static func _taunt(u: F.Body, K: Dictionary, id: String, force: bool) -> bool:
 	var RAID := Tables.RAID
 	var aggro := RaidFight.raid_aggro()
@@ -135,7 +148,7 @@ static func _break(u: F.Body, K: Dictionary, id: String, force: bool, dir: float
 		for g: F.Body in hit:
 			_broken(g, K)
 			Kit.skill_blow(u, g, K["pow"])
-		Aggro.draw_on(u, RAID.tankDraw.bash, hit)
+		_angers(u, hit)
 		_swing(u, K, way)
 		return true
 	var one := _mark(u, K, force)
@@ -151,7 +164,7 @@ static func _break(u: F.Body, K: Dictionary, id: String, force: bool, dir: float
 	if K.get("pull"):
 		ClassSkills.shove(one, u, -F.rdist(one, u))
 	Kit.skill_blow(u, one, K["pow"])
-	Aggro.draw_on(u, RAID.tankDraw.bash, [one])
+	_angers(u, [one])
 	_circle(one, 20, color_of(u))
 	return true
 
@@ -254,13 +267,14 @@ static func rush_lands(u: F.Body, g: F.Body, id: String) -> void:
 	_broken(g, K)
 	if K.has("clear"):
 		PathFight.clear_debt(u, u.max * K.clear)
-	Aggro.draw_on(u, Tables.RAID.tankDraw.bash, [g])
+	_angers(u, [g])
 
 
 # ---------- using one ----------
 ## Seconds until champion u can use skill id again (their taunt waits as every Taunt does).
 static func path_wait(u: F.Body, id: String) -> float:
-	return maxf(0, u.scd if GuardPath.skills()[id].job == "taunt" else u.hcd.get(id, 0.0))
+	var K: Dictionary = GuardPath.skills()[id]
+	return maxf(maxf(0, u.scd if K.job == "taunt" else u.hcd.get(id, 0.0)), u.scd if K.get("spell") else 0.0)
 
 
 ## Champion u uses skill id of their path. force: the player asked for it; dir: the way they aimed a swing (NAN: it
@@ -270,7 +284,9 @@ static func cast_path(u: F.Body, id: String, force: bool, dir := NAN) -> bool:
 	if (K.get("shield") and not RaidCasts.has_shield(u)) or path_wait(u, id) > 0.05 or u.mp < K.mp:
 		return false
 	var used := false
-	match K.job:
+	match "spell" if K.get("spell") else K.job:
+		"spell":
+			used = PathSpells.cast_spell(u, id, force, color_of(u))
 		"taunt":
 			used = _taunt(u, K, id, force)
 		"break":
@@ -294,22 +310,24 @@ static func cast_path(u: F.Body, id: String, force: bool, dir := NAN) -> bool:
 	return true
 
 
-## What a Guardian with a path does by themselves, in the order of every Guardian (raidskills.gd).
+## What one with a path does by themselves, in the order of their class (`turn` in PATH_CLASSES).
 static func path_turn(u: F.Body, aggro: Array) -> bool:
 	var bar := GuardPath.path_slots(u.c)
 	var last := GuardPath.ultimate_of(u.c)
-	var use := func(job: String) -> bool:
-		return bar.any(func(id: String) -> bool: return GuardPath.skills()[id].job == job and cast_path(u, id, false))
-	return (
-		use.call("guard") or (cast_path(u, last, false) if last else SelfHeal.raid_wind(u, aggro)) or use.call("break")
-		or use.call("taunt")
-	)
+	for job: String in GuardPath.classes()[GuardPath.path_of(u.c).of].turn:
+		# (Until the ultimate, what stood in its place: a Guardian's Second Wind, a Mage's great spell.)
+		if job == "last":
+			if cast_path(u, last, false) if last else (SelfHeal.raid_wind(u, aggro) or RaidSkills.raid_mage(u, aggro)):
+				return true
+		elif bar.any(func(id: String) -> bool: return GuardPath.skills()[id].job == job and cast_path(u, id, false)):
+			return true
+	return false
 
 
 ## The player tapped a skill that breaks casts, and the monster casting is out of its reach: the guardian goes up to it.
 static func run_to_break(u: F.Body, id: String) -> bool:
 	var K: Dictionary = GuardPath.skills()[id]
-	if K.job != "break":
+	if K.job != "break" or K.get("spell"):
 		return false
 	var g := RaidCasts.casting_near(u, _live(), Tables.RAID.bash.seek)
 	if not g or F.rdist(g, u) <= K.get("dash", K.get("r")) + RaidFight.wider(g):
@@ -328,8 +346,8 @@ static func break_on_arrival(u: F.Body, order: Dictionary) -> void:
 
 
 # ---------- on the wheel ----------
-## The buttons of a Guardian with a path: their taunt, the three they chose, the ultimate. (Second Wind, until then, is
-## raidorders.gd's.)
+## The buttons of one with a path: its signature, the three they chose, the ultimate. (A Guardian's Second Wind, until
+## then, is raidorders.gd's.)
 static func path_abilities(u: F.Body) -> Array:
 	var ids := GuardPath.path_slots(u.c).slice(1)
 	ids.append(GuardPath.ultimate_of(u.c))
@@ -344,7 +362,17 @@ static func path_abilities(u: F.Body) -> Array:
 			lacks = Text.t("raid.ab.bare", {skill = K.n}) if K.get("shield") and not RaidCasts.has_shield(u) else "",
 			wait = func() -> float: return path_wait(u, id),
 		}
-		if r:
+		var spell: Variant = K.get("spell")
+		if spell == "ward" and PathSpells.walled(u, K):
+			a.lacks = Text.t("raid.ab.walled")
+		if spell and spell != "ward":
+			a.ring = {r = K.r if spell == "self" else Tables.RAID.shootRange, col = color_of(u)}
+			if spell == "area":
+				a.ring.merge({area = K.r, spot = true, across = K.get("across")})
+			if spell == "line":
+				a.ring.merge({wide = K.wide, spot = "line"})
+			a.ring.look = func(at: Variant) -> Variant: return PathSpells.spell_takes(u, K, true, at, true)
+		elif r:
 			a.ring = {r = r, col = color_of(u)}
 			if K.has("arc"):
 				a.ring.arc = K.arc
