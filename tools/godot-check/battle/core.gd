@@ -69,7 +69,8 @@ func live(got: Dictionary) -> void:
 				var L := 1.0 + Dice.rnd(25)
 				it = Inv.new_item(L, "" if Dice.rnd(3) else Dice.pick(theirs))
 			else:
-				it = Inv.new_consumable()
+				var found: Variant = Inv.new_consumable()
+				it = found if found != null else Inv.new_item(1.0)
 			if not Inv.is_con(it) and Dice.rnd(2):
 				it.r = Dice.pick(Tables.ELS.keys())
 			if Dice.rnd(5) == 0:

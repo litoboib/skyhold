@@ -89,7 +89,9 @@ func put(to: Dictionary) -> void:
 	tooltip_text = u.get("says", u.c.name)
 	if main:
 		hp.text = Words.t("raid.bar", {n = maxi(0, ceili(u.hp)), max = roundi(u.max)})
-		mp.text = Words.t("raid.bar", {n = floori(u.mp), max = roundi(u.mmax)})
+		mp.visible = u.has("mmax")  # (there is no mana in the game any more: shown only for a state that still has it)
+		if mp.visible:
+			mp.text = Words.t("raid.bar", {n = floori(u.mp), max = roundi(u.mmax)})
 	badge("good", Color("0d2a17"), Color("c8ffd9"))
 	badge("bad", Color("2a0d0d"), Color("ff8a8a"))
 	queue_redraw()
@@ -162,12 +164,14 @@ func _draw() -> void:
 	if u.is_empty():
 		return
 	var health: float = clampf(u.hp / maxf(u.max, 1), 0, 1)
-	var mana: float = clampf(u.mp / maxf(u.mmax, 1), 0, 1)
+	var has: bool = u.has("mmax")
+	var mana: float = clampf(u.mp / maxf(u.mmax, 1), 0, 1) if has else 0.0
 	if main:
 		var x := frame + 2
 		cased(Rect2(x, name_high(), bar, case_hp()), "hud:fill-health", health, lost)
-		cased(Rect2(x, name_high() + case_hp(), bar - 50, case_mp()), "hud:fill-mana", mana, 0)
-		var y := name_high() + case_hp() + case_mp() + 2
+		if has:
+			cased(Rect2(x, name_high() + case_hp(), bar - 50, case_mp()), "hud:fill-mana", mana, 0)
+		var y := name_high() + case_hp() + (case_mp() if has else 0.0) + 2
 		if u.get("cast", 0):
 			thin(Rect2(x + 6, y, bar - 62, 4), Color("e8c05a"), u.cast)
 			y += 6
@@ -176,7 +180,8 @@ func _draw() -> void:
 		return
 	var y := face.size.y + 1.5
 	thin(Rect2(2, y, size.x - 4, 5), Color("c9281c"), health, lost)
-	thin(Rect2(2, y + 6.5, size.x - 4, 4), Color("3f7ae0"), mana)
+	if has:
+		thin(Rect2(2, y + 6.5, size.x - 4, 4), Color("3f7ae0"), mana)
 	if u.get("cast", 0):
 		thin(Rect2(2, y + 11.5, size.x - 4, 3), Color("e8c05a"), u.cast)
 	elif u.has("fed"):

@@ -66,7 +66,7 @@ const person = () => {
   for (const k in none) if (!(k in globalThis)) globalThis[k] = none[k];
   globalThis.balancePerson = (looks, calm) => {
     const LATE = 0.45, // seconds before a person has seen a warning and moved their thumb
-      share = (u, k) => u[k] / (k === 'hp' ? u.max : u.mmax),
+      share = (u, k) => u[k] / u.max,
       can = (u, id) => {
         const a = raidAbilities(u).find(x => x.id === id);
         return !!a && raidCantCast(u, a) === '';
@@ -148,7 +148,7 @@ const person = () => {
       if (share(u, 'hp') < 0.55 && foes.length > 1) use('last');
       if (loose) use('taunt');
       if (near) use('area');
-      if (near && u.mp > 90) use('break');
+      if (near) use('break');
     };
     const skills = (u, foes) => {
       if (u.beh === 'tank' && u.c.path) return void onPath(u, foes);
@@ -160,8 +160,8 @@ const person = () => {
         if (loose.length && can(u, 't:taunt')) raidCast(u, 't:taunt');
         const near = raidNearestGob(u, foes, RAID.sweep.r);
         if (near && can(u, 'c:sweep')) raidCast(u, 'c:sweep');
-        // With mana to spare, Shield Bash is a good blow too.
-        if (near && u.mp > 90 && can(u, 'k:bash')) raidCast(u, 'k:bash');
+        // Shield Bash is a good blow too.
+        if (near && can(u, 'k:bash')) raidCast(u, 'k:bash');
         return;
       }
       // Whoever leads once the tank has fallen: heal the hurt, else the first skill that finds a use.
@@ -227,7 +227,7 @@ const battle = ([L, who]) => {
   if (shoots && who !== 'computer') raidSelect(shoots);
   const think = balancePerson(who === 'person', u => {
     // Rest until everyone is close to full, then walk to the nearest pack of the next camp.
-    const tired = raidAlive().some(o => o.hp / o.max < 0.97 || o.mp / o.mmax < 0.9);
+    const tired = raidAlive().some(o => o.hp / o.max < 0.97);
     if (tired) return void (R.dest = null);
     const camp = R.map.camps.find(k => !k.freed && !k.side),
       g =

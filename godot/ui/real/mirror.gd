@@ -93,6 +93,7 @@ func _ours(b: F.Body, d: Dictionary) -> void:
 	d.grit = b.grit
 	d.spin = b.spin
 	d.stand = b.stand  # (until when their feet are planted for a blow)
+	d.step = b.step  # (a tank's step with a swing, or null: they go on facing their blow)
 	_order(b, d)
 
 

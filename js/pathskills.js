@@ -1,7 +1,7 @@
-// The skills of a Guardian's path that have a button, part of the game's rules (docs/PORTING.md): what
-// each does when it is used, by the player (js/raidorders.js) or by the Guardian's own sense
+// The skills of a path that have a button (a Guardian's, a Mage's), part of the game's rules
+// (docs/PORTING.md): what each does when it is used, by the player (js/raidorders.js) or by the champion's own sense
 // (js/raidskills.js), and what the button says of itself. Tables: js/pathtables.js.
-import { PATH_SKILLS } from './pathtables.js';
+import { PATH_CLASSES, PATH_SKILLS } from './pathtables.js';
 import { masteryOf, pathOf, pathRank, pathSlots, ultimateOf } from './guardpath.js';
 import { TANK_SKILLS } from './skills.js';
 import { RAID } from './dungeons.js';
@@ -20,8 +20,9 @@ import { heldFast } from './goblintricks.js';
 import { aimedAt } from './aim.js';
 import { breakCast, castingNear, hasShield } from './raidcasts.js';
 import { raidAimDir } from './raidorders.js';
-import { raidTaunt } from './raidskills.js';
+import { raidMage, raidTaunt } from './raidskills.js';
 import { raidWind, windBlows, worthIt } from './selfheal.js';
+import { castSpell, spellTakes, walled } from './pathspells.js';
 import { barrier, clearDebt, debtOf, drag, ring } from './pathfight.js';
 
 const SPIN = Math.PI * 2;
@@ -32,6 +33,9 @@ const COLOR = /** @type {Record<string, string>} */ ({
   vanguard: '#ffd98a',
   revenant: '#ff6b6b',
   gravewarden: '#b9a8ff',
+  veilweaver: '#c9d2dc',
+  hellbinder: '#ff7a3c',
+  storm_thief: '#8fe3ff',
 });
 const colorOf = (/** @type {any} */ u) => COLOR[u.c.path.id] || '#ffd98a';
 
@@ -57,6 +61,10 @@ function broken(/** @type {any} */ g, /** @type {any} */ K) {
   if (K.breaks) breakCast(g);
   if (K.daze) daze(g, K.daze);
 }
+
+// (Only a tank's blow that breaks a cast draws the monster onto them.)
+const angers = (/** @type {any} */ u, /** @type {any[]} */ hit) =>
+  u.beh === 'tank' && drawOn(u, RAID.tankDraw.bash, hit);
 
 // ---------- the skills, by job ----------
 /** @typedef {(u: any, K: any, id: string, o: { force: boolean, dir?: number }) => boolean} Cast */
@@ -105,7 +113,7 @@ const JOB = {
         broken(g, K);
         skillBlow(u, g, K.pow);
       }
-      drawOn(u, RAID.tankDraw.bash, hit);
+      angers(u, hit);
       swing(u, K, way);
       return true;
     }
@@ -117,7 +125,7 @@ const JOB = {
     broken(g, K);
     if (K.pull) shove(g, u, -rdist(g, u));
     skillBlow(u, g, K.pow);
-    drawOn(u, RAID.tankDraw.bash, [g]);
+    angers(u, [g]);
     circle(g, 20, colorOf(u));
     return true;
   },
@@ -176,7 +184,7 @@ const JOB = {
   last(u, K, id, { force }) {
     const W = TANK_SKILLS.wind;
     if (!force && (u.hp / u.max >= W.at || !worthIt(u, raidAggro()))) return false;
-    // (Second Wind once, as it is for every Guardian: its mana and wait are this skill's.)
+    // (Second Wind once, as it is for every Guardian: its wait is this skill's.)
     windBlows(u, W, raidAggro());
     if (K.takes) u.firm = { id, left: K.last, takes: K.takes };
     if (K.undo) clearDebt(u, debtOf(u) * K.undo);
@@ -203,50 +211,52 @@ export function rushLands(u, g, id) {
   const K = PATH_SKILLS[id];
   broken(g, K);
   if (K.clear) clearDebt(u, u.max * K.clear);
-  drawOn(u, RAID.tankDraw.bash, [g]);
+  angers(u, [g]);
 }
 
 // ---------- using one ----------
 /** Seconds until champion u can use skill id again (their taunt waits as every Taunt does).
  * @param {any} u @param {string} id */
 export const pathWait = (u, id) =>
-  Math.max(0, (PATH_SKILLS[id].job === 'taunt' ? u.scd : u.hcd[id]) || 0);
+  Math.max(
+    0,
+    (PATH_SKILLS[id].job === 'taunt' ? u.scd : u.hcd[id]) || 0,
+    PATH_SKILLS[id].spell ? u.scd : 0,
+  );
 /** Champion u uses skill id of their path. force: the player asked for it; dir: the way they aimed a
  * swing. True if it was used. @param {any} u @param {string} id @param {boolean} force
  * @param {number} [dir] */
 export function castPath(u, id, force, dir) {
   const K = PATH_SKILLS[id];
-  if ((K.shield && !hasShield(u)) || pathWait(u, id) > 0.05 || u.mp < K.mp) return false;
-  if (!JOB[K.job](u, K, id, { force, dir })) return false;
-  if (K.job !== 'taunt') {
-    u.mp -= K.mp;
-    u.hcd[id] = K.cd;
-  }
+  if ((K.shield && !hasShield(u)) || pathWait(u, id) > 0.05) return false;
+  if (!(K.spell ? castSpell(u, id, force, colorOf(u)) : JOB[K.job](u, K, id, { force, dir })))
+    return false;
+  if (K.job !== 'taunt') u.hcd[id] = K.cd;
   if (K.job !== 'guard') u.calm = 0;
   u.tag = K.n;
   u.tagT = 1.2;
   counted('path:' + id);
   return true;
 }
-/** What a Guardian with a path does by themselves, in the order of every Guardian (js/raidskills.js).
+/** What one with a path does by themselves, in the order of their class (`turn` in PATH_CLASSES).
  * @param {any} u @param {any[]} aggro */
 export function pathTurn(u, aggro) {
   const bar = pathSlots(u.c),
-    last = ultimateOf(u.c),
-    use = (/** @type {string} */ job) =>
-      bar.some(id => PATH_SKILLS[id].job === job && castPath(u, id, false));
-  return (
-    use('guard') ||
-    (last ? castPath(u, last, false) : raidWind(u, aggro)) ||
-    use('break') ||
-    use('taunt')
+    last = ultimateOf(u.c);
+  return PATH_CLASSES[pathOf(u.c).of].turn.some(job =>
+    // (Until the ultimate, what stood in its place: a Guardian's Second Wind, a Mage's great spell.)
+    job === 'last'
+      ? last
+        ? castPath(u, last, false)
+        : raidWind(u, aggro) || raidMage(u, aggro)
+      : bar.some(id => PATH_SKILLS[id].job === job && castPath(u, id, false)),
   );
 }
 /** The player tapped a skill that breaks casts, and the monster casting is out of its reach: the
  * guardian goes up to it. @param {any} u @param {string} id */
 export function runToBreak(u, id) {
   const K = PATH_SKILLS[id];
-  if (K.job !== 'break') return false;
+  if (K.job !== 'break' || K.spell) return false;
   const g = castingNear(u, live(), RAID.bash.seek);
   if (!g || rdist(g, u) <= (K.dash || K.r) + wider(g)) return false;
   u.order = { k: 'attack', g, bash: id };
@@ -264,20 +274,36 @@ const SIGN = /** @type {Record<string, string>} */ ({
   taunt: '📣',
   break: '💥',
   area: '🗡️',
+  line: '🌫️',
+  focus: '⏳',
+  bind: '⛓️',
+  name: '⚡',
   guard: '🛡️',
   last: '💚',
 });
-/** The buttons of a Guardian with a path: their taunt, the three they chose, the ultimate. (Second
- * Wind, until then, is js/raidorders.js's.) @param {any} u */
+/** The buttons of one with a path: its signature, the three they chose, the ultimate. (A Guardian's
+ * Second Wind, until then, is js/raidorders.js's.) @param {any} u */
 export const pathAbilities = u =>
   [...pathSlots(u.c).slice(1), ultimateOf(u.c)].filter(Boolean).map(id => {
     const K = PATH_SKILLS[id],
       r = { taunt: RAID.tauntR, guard: K.ally && K.r }[K.job] ?? (K.dash || K.r),
-      ring = r ? { r, col: colorOf(u), ...(K.arc && { arc: K.arc }) } : null;
+      spell = K.spell &&
+        K.spell !== 'ward' && {
+          ...{ r: K.spell === 'self' ? K.r : RAID.shootRange, col: colorOf(u) },
+          ...(K.spell === 'area' && { area: K.r, spot: true, across: K.across }),
+          ...(K.spell === 'line' && { wide: K.wide, spot: 'line' }),
+          look: (/** @type {any} */ at) => spellTakes(u, K, true, at),
+        },
+      ring = spell || (r ? { r, col: colorOf(u), ...(K.arc && { arc: K.arc }) } : null);
     return {
-      ...{ id: 'p:' + id, e: SIGN[K.job], n: K.n, d: K.d, mp: K.mp, cd: K.cd, breaks: !!K.breaks },
+      ...{ id: 'p:' + id, e: SIGN[K.job], n: K.n, d: K.d, cd: K.cd, breaks: !!K.breaks },
       ring: ring || (K.job === 'last' ? windRing(u) : undefined),
-      lacks: () => (K.shield && !hasShield(u) ? t('raid.ab.bare', { skill: K.n }) : ''),
+      lacks: () =>
+        K.shield && !hasShield(u)
+          ? t('raid.ab.bare', { skill: K.n })
+          : K.spell === 'ward' && walled(u, K)
+            ? t('raid.ab.walled')
+            : '',
       wait: () => pathWait(u, id),
     };
   });

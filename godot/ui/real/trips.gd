@@ -67,7 +67,7 @@ static func person(u: F.Body) -> Dictionary:
 	var fed := u.hunger / 100
 	return {
 		c = C.who(u.c), t = u.name,
-		bars = [[t("trip.health"), u.hp / u.max, "3f9a62"], [t("trip.mana"), u.mp / maxf(1, u.mmax), "4478d8"], [t("trip.starving" if u.unfed else "trip.hunger"), fed, "d0533e" if fed < 0.5 else "d9a43a"]],
+		bars = [[t("trip.health"), u.hp / u.max, "3f9a62"], [t("trip.starving" if u.unfed else "trip.hunger"), fed, "d0533e" if fed < 0.5 else "d9a43a"]],
 	}
 
 

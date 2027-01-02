@@ -40,7 +40,7 @@ static func raid_dps(u: F.Body, aggro: Array, only := "") -> bool:
 	var ready := []
 	for id: String in u.c.dskills if u.c.get("dskills") else []:
 		if Tables.DPS_SKILLS.has(id) and (not force or id == only):
-			if u.hcd.get(id, 0.0) <= 0 and u.mp >= Tables.DPS_SKILLS[id].mp:
+			if u.hcd.get(id, 0.0) <= 0:
 				ready.append(Tables.DPS_SKILLS[id])
 	for k: Dictionary in ready:
 		if _use(u, k, aggro, force):
@@ -210,15 +210,9 @@ static func raid_mage(u: F.Body, aggro: Array, only := "") -> bool:
 	var R := F.R
 	var RAID := Tables.RAID
 	var force := only != ""
-	# By themselves they keep back the mana to Blink out of trouble.
-	var kept := 0.0
-	if not force and u.c.get("dskills") and u.c.dskills.has("blink"):
-		kept = Tables.DPS_SKILLS.blink.mp
-	var ready := Units.mage_path(u.c).filter(
+	var ready := Units.spells_of(u.c).filter(
 		func(sp: Dictionary) -> bool:
-			return (
-				sp.known and (not force or sp.n == only) and u.hcd.get(sp.n, 0.0) <= 0 and u.mp >= sp.mp + kept
-			)
+			return (not force or sp.n == only) and u.hcd.get(sp.n, 0.0) <= 0
 	)
 	ready.reverse()
 	var col: String = F.RELEM.get(u.c.get("el"), "#fff")
@@ -279,12 +273,13 @@ static func raid_mage(u: F.Body, aggro: Array, only := "") -> bool:
 
 
 static func raid_skill(u: F.Body, aggro: Array) -> bool:
+	# (Whoever walks a path has its skills in place of their own.)
+	if PathFight.walks(u) != null:
+		return PathSkills.path_turn(u, aggro)
 	# (A mage's own two skills are a way out of trouble: they come before the spells.)
 	if u.c.role == "damage":
 		return raid_dps(u, aggro) or (u.c.get("cls") == "Mage" and raid_mage(u, aggro))
-	# (Shield Wall is free: neither an empty mana bar nor a Taunt just now holds it back.)
-	if u.beh == "tank" and PathFight.walks(u) != null:
-		return PathSkills.path_turn(u, aggro)
+	# (Shield Wall is free: a Taunt just now does not hold it back.)
 	if u.beh == "tank":
 		return raid_wall(u) or SelfHeal.raid_wind(u, aggro) or RaidCasts.raid_bash(u) or raid_taunt(u, aggro)
 	return SupportSkills.raid_support_cast(u, aggro) if u.c.role == "enhancer" or u.c.role == "sabotager" else false
@@ -345,7 +340,7 @@ static func raid_sweep(u: F.Body, dir := NAN) -> bool:
 static func raid_taunt(u: F.Body, aggro: Array, force := false) -> bool:
 	var RAID := Tables.RAID
 	var K: Dictionary = RAID.skill.tank
-	if u.scd > 0 or u.mp < K.mp:
+	if u.scd > 0:
 		return false
 	var near := _within(aggro, u, RAID.tauntR)
 	if not near or (not force and not near.any(func(g: F.Body) -> bool: return g.tgt != u)):
@@ -357,6 +352,6 @@ static func raid_taunt(u: F.Body, aggro: Array, force := false) -> bool:
 	F.R.fx.append({"k": "ring", "x": u.x, "y": u.y, "r": RAID.tauntR, "t": 0.6, "col": "#ffb347", "as": "taunt"})
 	u.tag = Text.t("raid.tag.taunt")
 	u.tagT = 1.2
-	u.mp -= K.mp
+	u.calm = 0.0
 	u.scd = K.cd
 	return true

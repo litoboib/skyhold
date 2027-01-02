@@ -48,7 +48,6 @@ func play() -> void:
 	ok("time goes by (%.1f), nobody is hurt, and the dummy stands where it stood" % (R.t - t), R.t > t + 4 and u.hp >= hp and not d.dead and Vector2(d.x, d.y).distance_to(at) < 3 and not R.over)
 	ok("blows land on it", d.lastHit != null)
 	ok("the dummy is seen, and no goblin in it", room._stands.is_visible_in_tree() and g.fights.view.fighters.get_children().all(func(f: Node) -> bool: return not (f is Fighter and f.monster and f.visible)))
-	ok("mana never runs out", u.mp == u.mmax)
 	await paths(room)
 	await trying(room)
 	g.put_away()
@@ -72,7 +71,7 @@ func paths(room: CanvasLayer) -> void:
 	var G: GDScript = load("res://rules/core/guardpath.gd")
 	var T: GDScript = load("res://rules/core/text.gd")
 	var real: float = g.F.R.units[0].c.get("lv", 1.0)
-	for id: String in G.paths():
+	for id: String in G.paths_for(room._who):
 		var button: Rect2 = room._paths.get_global_rect()
 		ok("%s: the button for paths and skills is on the screen %s" % [id, button], room._paths.is_visible_in_tree() and Rect2(Vector2.ZERO, Vector2(root.size) / root.content_scale_factor).encloses(button))
 		await press_at(button.get_center())
@@ -136,7 +135,44 @@ func trying(room: CanvasLayer) -> void:
 				and (G.ultimate_of(u.c) != "") == (l >= G.lv().ultimate) and (G.mastery_of(u.c) != null) == (l >= G.lv().mastery)
 				and ids.size() == 5 and room._panel.visible)
 		await shot("try " + id)
+		# A Mage's path: whoever walks it is a Mage, and each of its skills can be used on the dummy.
+		if P.of == "mage":
+			var m: RefCounted = g.F.R.units[0]
+			ok("%s is walked by a Mage: %s" % [P.n, m.name], m.c.get("cls") == "Mage" and m.c.role == "damage")
+			for a: String in Orders.raid_abilities(m).map(func(x: Dictionary) -> String: return x.id):
+				# (Not before the last one is cast: a busy machine would have the next asked for in the middle of it.)
+				await walk_until(func() -> bool: return not m.cast, 30)
+				room.ready_again()
+				# (One that snaps the chains needs chains to snap, and they last 5 seconds: put on again just before.)
+				if G.skills()[a.trim_prefix("p:")].get("spell") == "chains":
+					for b: String in G.path_slots(m.c):
+						if G.skills()[b].get("binds"):
+							g._asked("cast", {id = "p:" + b})
+							await walk_until(func() -> bool: return m.chains != null, 5)
+							await walk_until(func() -> bool: return not m.cast, 30)
+				await game(0.1)
+				g._asked("cast", {id = a})
+				await walk_until(func() -> bool: return wait_of(m, a) > 0.5, 5)
+				ok("  %s is cast on the dummy (then waits %.1f s)" % [a, wait_of(m, a)], wait_of(m, a) > 0.5)
+			await game(4.0)  # (what strikes later, and the false name's bolts)
+			ok("  and the room stands", g.F.R == room.room and not m.dead)
+			# Their own Skills panel: the Mage's three paths and no Guardian's, six places, the other paths a tap away.
+			await tap.call("Close")
+			await press_at(room._paths.get_global_rect().get_center())
+			await rest(0.4)
+			var T: GDScript = load("res://rules/core/text.gd")
+			var page: Dictionary = g.stage.over.state if g.stage.shown_over and g.stage.shown_over[0] == "paths" else {}
+			ok("  their Skills panel opens with six places %s" % [page.get("places", []).map(func(x: Dictionary) -> String: return x.id)], page.get("places", []).size() == 6 and page.places.all(func(x: Dictionary) -> bool: return x.id != ""))
+			await shot("mage panel " + id)
+			await press(T.t("paths.tab.paths"))
+			var ways: Array = g.stage.over.state.ways.map(func(w: Dictionary) -> String: return w.id)
+			ok("  and offers a Mage's paths alone %s" % [ways], ways == G.paths_for(m.c) and ways.size() == 3 and ways.has(id))
+			await shot("mage paths " + id)
+			await press(T.t("paths.done"))
+			await rest(0.6)
+			await game(0.2)
 	# Goblins that hit back, and everything ready again.
+	await tap.call(G.paths().vanguard.n)
 	var R: RefCounted = g.F.R
 	var u: RefCounted = R.units[0]
 	await tap.call("Add 3 goblins")
@@ -169,7 +205,14 @@ func trying(room: CanvasLayer) -> void:
 	# A town without a Guardian: a stand-in, made for the copy alone.
 	var real: Dictionary = room._who
 	var many: int = g.St.all_c().size()
-	room._who = g.St.all_c().filter(func(c: Dictionary) -> bool: return c.role != "tank")[0]
+	var mages: int = g.St.all_c().filter(func(c: Dictionary) -> bool: return c.get("cls") == "Mage").size()
+	await tap.call(G.paths().hellbinder.n)
+	var mage: RefCounted = g.F.R.units[0]
+	ok("a Mage's path with %d Mage(s) in town: %s goes in" % [mages, mage.name], mage.c.get("cls") == "Mage" and mage.c.path.id == "hellbinder" and (g.St.all_c().size() == many) == (mages > 0))
+	many = g.St.all_c().size()
+	for k: String in ["champs", "bench"]:
+		g.St.S[k] = g.St.S.get(k, []).filter(func(c: Dictionary) -> bool: return c.role != "tank")
+	many = g.St.all_c().size()
 	await tap.call(G.paths().revenant.n)
 	var s: RefCounted = g.F.R.units[0]
 	ok("whoever is no Guardian gets a stand-in: %s, %s, level %d, with %s" % [s.name, s.c.get("cls"), s.c.lv, s.c.eq.keys()], s.c.role == "tank" and not is_same(s.c, real) and s.c.path.id == "revenant" and s.c.eq.has("main") and s.c.eq.has("off") and g.St.all_c().size() == many + 1)

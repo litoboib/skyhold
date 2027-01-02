@@ -81,7 +81,7 @@ module.exports = {
       );
     }),
 
-  'goblins hit 15% harder than before 2027': () =>
+  'goblins hit 15% harder than before 2027, and 10% more since there is no mana': () =>
     town(async game => {
       eq(
         await game.evaluate(() => {
@@ -92,7 +92,7 @@ module.exports = {
           raidForget();
           return r;
         }),
-        4.968, // 3.2 x 1.35 x 1.15
+        5.472, // 3.2 x 1.35 x 1.15
       );
     }),
 };

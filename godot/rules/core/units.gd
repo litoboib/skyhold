@@ -176,6 +176,15 @@ static func mage_path(c: Dictionary) -> Array:
 	)
 
 
+## The spells of their element a mage casts now: all they know; on a path only the strongest, until the path's ultimate
+## takes its place.
+static func spells_of(c: Dictionary) -> Array:
+	var known := mage_path(c).filter(func(sp: Dictionary) -> bool: return sp.known)
+	if GuardPath.path_of(c) == null:
+		return known
+	return [] if GuardPath.ultimate_of(c) else known.slice(-1)
+
+
 static func floor_of(c: Dictionary) -> float:
 	return c.fl if c.get("fl") else 0.0
 

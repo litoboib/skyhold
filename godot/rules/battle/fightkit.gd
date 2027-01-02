@@ -92,14 +92,24 @@ static func slowed(g: F.Body) -> float:
 
 
 ## Counts it, for the checks and the balance reports.
+## The list in the order of what `key` says of each, the lowest first; equals stay in the order they came (as a sort does
+## in today's game).
+static func by_key(list: Array, key: Callable) -> Array:
+	var rows := []
+	for i in list.size():
+		rows.append([key.call(list[i]), i])
+	rows.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0] if a[0] != b[0] else a[1] < b[1])
+	return rows.map(func(r: Array) -> Variant: return list[r[1]])
+
+
 static func counted(name: String) -> void:
 	F.R.casts[name] = F.R.casts.get(name, 0) + 1
 
 
-## Champion u has used the skill of this row: its mana, its wait, a short pause before the next, and its name over
+## Champion u has used the skill of this row: it is in combat, with the row's wait, a short pause before the next, and its name over
 ## their head.
 static func skill_used(u: F.Body, row: Dictionary, id: String, name: String, as_name: String) -> void:
-	u.mp -= row.mp
+	u.calm = 0.0
 	u.hcd[id] = row.cd
 	u.scd = 1.0
 	u.tag = name

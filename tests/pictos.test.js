@@ -90,7 +90,7 @@ module.exports = {
         'emoji without a drawing',
       );
     },
-  'health has a red heart and mana a blue drop': () =>
+  'a heart is red, a drop of water blue and a star gold': () =>
     withPage(async page => {
       // What colour the middle of each picture is, on dark ground and on pale.
       const seen = await page.evaluate(() => {

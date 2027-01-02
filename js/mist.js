@@ -103,7 +103,7 @@ export function noteWoken(r) {
 }
 
 // ---------- food and hunger ----------
-// Food is packed once, at departure; none is found outside. A meal never restores health or mana.
+// Food is packed once, at departure; none is found outside. A meal never restores health.
 function eat(r) {
   const m = r.mist;
   let missed = 0;

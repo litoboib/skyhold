@@ -135,7 +135,7 @@ static func picture() -> Array:
 	var a := 0.0
 	var b := float(R.fx.size())
 	for u in R.units:
-		a += u.x + 3 * u.y + 7 * u.hp + 11 * u.mp + 13 * u.cd + 17 * (u.blow.i + 1 if u.blow else 0.0) + 19 * (u.step.left if u.step else 0.0)
+		a += u.x + 3 * u.y + 7 * u.hp + 11 * u.calm + 13 * u.cd + 17 * (u.blow.i + 1 if u.blow else 0.0) + 19 * (u.step.left if u.step else 0.0)
 	for g in R.gobs:
 		a += g.x + 3 * g.y + 7 * g.hp + (5.0 if g.aggro else 0.0)
 	for k in R.clones:
@@ -177,6 +177,16 @@ static func picture() -> Array:
 			c += u.brace.n + u.brace.primed
 	for g in R.gobs:
 		c += g.drag + g.cowed + g.marked
+	# A Mage's path: chains, the false name, hits towards crumbling, strikes to come (pathspells.gd).
+	for u in R.units:
+		c += u.shots + (u.chains.left + 3 * u.chains.on.size() + 5 * u.chains.echoes if u.chains else 0.0)
+		c += u.lit.left + u.lit.at + 3 * u.lit.hit.size() if u.lit else 0.0
+	for g in R.gobs:
+		if g.crumbs:
+			for n: float in g.crumbs.values():
+				c += 7 * n
+	for x: Dictionary in R.strikes:
+		c += x.at + x["pow"]
 	for x: Dictionary in R.tolls:
 		c += x.at
 	return [a, b, c]
@@ -207,7 +217,7 @@ static func everybody() -> Array:
 	for i in all.size():
 		var o: F.Body = all[i]
 		out.append([
-			o.name if o.name else o.k if o.k else "shadow", i, o.x, o.y, o.hp, o.mp, o.cd, o.scd, o.state, o.tag,
+			o.name if o.name else o.k if o.k else "shadow", i, o.x, o.y, o.hp, o.calm, o.cd, o.scd, o.state, o.tag,
 			1 if o.aggro else 0, R.units.find(o.tgt) if o.tgt else -9, R.gobs.find(o.fights) if o.fights else -9, o.taunt,
 			o.slow, o.hid, o.ails.size(), o.dots.size(), 1 if o.windup else 0, o.lurk, o.wall, o.bub, 1 if o.dead else 0
 		])

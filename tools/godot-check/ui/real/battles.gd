@@ -43,6 +43,8 @@ func names(list: Array) -> Array:
 
 
 func play() -> void:
+	# (These battles begin at the portal. Where the road is open, as in a trial, the goblin town is walked to.)
+	load("res://rules/battle/road.gd").on = false
 	await ready_town(3)
 	var only: PackedStringArray = str(asked.get("only", "refuse,pushes,defend,cut,lose,waits,alike,mist")).split(",")
 	for k: String in only:
@@ -66,11 +68,21 @@ func refuse() -> void:
 	await rest()
 
 
+# Into the goblin town, and the battle is there. (From a packed game its first pictures take a while to open.)
+func by_portal() -> void:
+	g.Taps.act(g, "enter")
+	var to := Time.get_ticks_msec() + 30000
+	while g.F.R == null and Time.get_ticks_msec() < to:
+		await process_frame
+	if g.F.R == null:
+		ok("the battle began", false)
+
+
 # The stick only ever walks, and the attack button stops it only for the moment of each blow (0.35 s: shoot, step, shoot,
 # the owner, 28 December 2026): a tank with goblins all round, near enough that every
 # step points at one, walks on for as long as the thumb is down. (The owner's phone, 27 December 2026: they stood still.)
 func pushes() -> void:
-	g.Taps.act(g, "enter")
+	await by_portal()
 	await rest(0.5)
 	var R: RefCounted = g.F.R
 	var u: RefCounted = R.units.filter(func(m: RefCounted) -> bool: return m.beh == "tank")[0]
@@ -168,7 +180,7 @@ func lose() -> void:
 	if S().champs.is_empty():
 		S().champs = [S().bench.pop_front()]
 	var before := names(S().champs)
-	g.Taps.act(g, "enter")
+	await by_portal()
 	await rest(0.2)
 	for u: RefCounted in g.F.R.units:
 		u.hp = 1.0
@@ -197,7 +209,7 @@ func into_town() -> void:
 # Someone falls, and the game is killed in the middle of the fight, with no word that it is being closed.
 func cut() -> void:
 	Dice.seed_with("somebody falls")
-	g.Taps.act(g, "enter")
+	await by_portal()
 	await game(0.2)
 	for o: RefCounted in g.F.R.gobs:  # (so that someone surely falls)
 		o.atk *= 20
@@ -206,8 +218,10 @@ func cut() -> void:
 		if u != r.lead:
 			u.max *= 10000
 			u.hp = u.max
-			# (A healer whom nothing fells and who never runs dry drew every goblin off the leader, once in some 40 times.)
-			u.mp = 0.0
+			# (A healer whom nothing fells drew every goblin off the leader, once in some 40 times: theirs wait.)
+			for id: String in u.c.get("heals", ["mend"]):
+				u.hcd[id] = 1.0e6
+			u.bcd = 1.0e6
 	var home: Vector2 = g.stage.page.hands.stick.global_position + g.stage.page.hands.stick.home_rect().get_center()
 	touch(home, true, 1)
 	slide(home + Vector2(0, -40), Vector2(0, -40), 1)
@@ -303,7 +317,7 @@ func alike() -> void:
 			ok("taps while they catch up do nothing (%d pictures)" % pictures, ignored and pictures > 1)
 		var r: RefCounted = g.Trip._run
 		came.append(JSON.stringify([
-			r.t, r.killed, r.over, r.units.map(func(u: RefCounted) -> Array: return [u.name, u.hp, u.mp, u.x, u.y, u.hunger]),
+			r.t, r.killed, r.over, r.units.map(func(u: RefCounted) -> Array: return [u.name, u.hp, u.calm, u.x, u.y, u.hunger]),
 			r.mist.owed, r.mist.crystals, r.mist.get("log"), S().res, names(g.St.all_c()), Dice.rand(),
 		]))
 		g.set_process(true)

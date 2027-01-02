@@ -134,8 +134,6 @@ static func raid_use_item(u: F.Body, i: int) -> String:
 		return Text.t("raid.moment", {name = u.name})
 	if k.get("heal") and u.hp >= u.max:
 		return Text.t("raid.fullHp", {name = u.name})
-	if k.get("mana") and u.mp >= u.mmax:
-		return Text.t("raid.fullMp", {name = u.name})
 	if k.get("bomb"):
 		var g := RaidMove.raid_nearest_gob(u, Aim.in_area(u, RAID.shootRange))
 		if not g:
@@ -149,13 +147,6 @@ static func raid_use_item(u: F.Body, i: int) -> String:
 		u.hp = minf(u.max, u.hp + a)
 		R.txt.append({x = u.x, y = u.y - 18, s = "+" + Num.shown(a), col = "#7dffa8", t = 0.9})
 		R.fx.append({k = "heal", x = u.x, y = u.y, t = 0.6})
-	if k.get("mana"):
-		var was := u.mp
-		u.mp = minf(u.mmax, u.mp + k.mana)
-		# (A spell cast in the same moment still shows as mana spent: calm_step.)
-		if not is_nan(u.mpWas):
-			u.mpWas += u.mp - was
-		R.txt.append({x = u.x, y = u.y - 18, s = "+" + Num.shown(k.mana), col = "#8ab8ff", t = 0.9})
 	if k.get("ward"):
 		u.wall = maxf(u.wall, k.ward)
 		R.fx.append({k = "ring", x = u.x, y = u.y, r = 24, t = 0.6, col = "#c9b48a"})
@@ -220,78 +211,77 @@ static func _wait(u: F.Body, field: String) -> Callable:
 	return func() -> float: return maxf(0, u.get(field))
 
 
-## Every ability this champion can cast by hand: {id, e, n, d, mp, cd, ring, breaks, wait: seconds until it can be used}.
+## Every ability this champion can cast by hand: {id, e, n, d, cd, ring, breaks, wait: seconds until it can be used}.
 static func raid_abilities(u: F.Body) -> Array:
 	var RAID := Tables.RAID
 	var c := u.c
 	var out := []
-	match c.role:
+	# (Whoever walks a path has its skills in place of their own, pathskills.gd.)
+	var path := PathFight.walks(u) != null
+	if path:
+		out.append_array(PathSkills.path_abilities(u))
+	match "" if path and c.role in ["healer", "enhancer", "sabotager"] else c.role:
 		"healer":
 			# The Shield Bubble comes first (always on the wheel): tap it, then an ally.
 			out.append({
 				id = "b:bubble", e = "💠", n = Text.t("raid.ab.bubble"), d = Text.t("raid.ab.bubbleNote"),
-				mp = RAID.bubble.mp, cd = RAID.bubble.cd, wait = _wait(u, "bcd"),
+				cd = RAID.bubble.cd, wait = _wait(u, "bcd"),
 				ring = {r = RAID.bubble.r, col = "#8fd8ff", heal = 1, pick = 1},
 			})
 			for id: String in c.heals if c.get("heals") else ["mend"]:
 				if Tables.HEAL_SKILLS.has(id):
 					var k: Dictionary = Tables.HEAL_SKILLS[id]
 					out.append({
-						id = "h:" + id, e = "💚", n = k.n, d = k.d, mp = k.mp, cd = k.cd,
+						id = "h:" + id, e = "💚", n = k.n, d = k.d,  cd = k.cd,
 						ring = SupportPick.heal_ring(u, k), wait = _waits(u, id, "hgcd"),
 					})
 		"damage":
-			for sp: Dictionary in Units.mage_path(c):
-				if not sp.known:
-					continue
+			# (On a path, the strongest of them until its ultimate.)
+			for sp: Dictionary in Units.spells_of(c):
 				var ring := {
 					r = RAID.shootRange, area = RAID.leap if sp.type == "chain" else sp.get("range"),
 					col = F.RELEM.get(c.get("el"), "#ffffff"),
 				}
 				ring.merge(Aim.aim_ring(sp))
 				out.append({
-					id = "m:" + sp.n, e = Tables.ELS.get(c.get("el"), {e = "✨"}).e, n = sp.n, d = sp.d, mp = sp.mp,
+					id = "m:" + sp.n, e = Tables.ELS.get(c.get("el"), {e = "✨"}).e, n = sp.n, d = sp.d, 
 					cd = sp.cd, breaks = sp.get("breaks", false), ring = ring, wait = _waits(u, sp.n, "scd"),
 				})
-			for id: String in c.dskills if c.get("dskills") else []:
+			for id: String in c.dskills if c.get("dskills") and not path else []:
 				if Tables.DPS_SKILLS.has(id):
 					var k: Dictionary = Tables.DPS_SKILLS[id]
 					out.append({
-						id = "d:" + id, e = "⚔️", n = k.n, d = k.d, mp = k.mp, cd = k.cd,
+						id = "d:" + id, e = "⚔️", n = k.n, d = k.d,  cd = k.cd,
 						breaks = k.get("breaks", false), ring = raid_dps_ring(u, k), wait = _waits(u, id, "scd"),
 					})
 		"tank":
-			# (A Guardian with a path has its skills in place of these, pathskills.gd.)
-			var path := PathFight.walks(u) != null
-			if path:
-				out.append_array(PathSkills.path_abilities(u))
-			else:
+			if not path:
 				out.append({
 					id = "t:taunt", e = "📣", n = Text.t("raid.ab.taunt"), d = Text.t("raid.ab.tauntNote"),
-					ring = {r = RAID.tauntR, col = "#ffb347"}, mp = RAID.skill.tank.mp, cd = RAID.skill.tank.cd,
+					ring = {r = RAID.tauntR, col = "#ffb347"},  cd = RAID.skill.tank.cd,
 					wait = _wait(u, "scd"),
 				})
 				out.append({
 					id = "c:sweep", e = "🗡️", n = Text.t("raid.ab.sweep"), d = Text.t("raid.ab.sweepNote"),
-					ring = {r = RAID.sweep.r, col = "#6fb6ff", arc = RAID.sweep.arc}, mp = 0.0, cd = RAID.sweep.cd,
+					ring = {r = RAID.sweep.r, col = "#6fb6ff", arc = RAID.sweep.arc},  cd = RAID.sweep.cd,
 					wait = _wait(u, "ccd"),
 				})
 				out.append({
 					id = "k:bash", e = "💥", n = Text.t("raid.ab.bash"), d = Text.t("raid.ab.bashNote"),
-					ring = {r = RAID.bash.r, col = "#ffe9a8"}, mp = RAID.bash.mp, cd = RAID.bash.cd, breaks = true,
+					ring = {r = RAID.bash.r, col = "#ffe9a8"},  cd = RAID.bash.cd, breaks = true,
 					lacks = "" if RaidCasts.bashes(u) else Text.t("raid.ab.bashBare"), wait = _wait(u, "kcd"),
 				})
 			var wind := SelfHeal.wind_of(c)
 			if wind and not (path and GuardPath.ultimate_of(c)):
 				var K: Dictionary = Tables.TANK_SKILLS[wind]
 				out.append({
-					id = "r:" + wind, e = "💚", n = K.n, d = K.d, mp = K.mp, cd = K.cd,
+					id = "r:" + wind, e = "💚", n = K.n, d = K.d,  cd = K.cd,
 					ring = SupportPick.wind_ring(u), wait = _wait(u, "rcd"),
 				})
 			# (Last of the tank's: where they have five, it stands beside the wheel of four.)
 			if not path:
 				out.append({
-					id = "w:wall", e = "🛡️", n = Text.t("raid.tag.shieldWall"), d = Text.t("raid.ab.wallNote"), mp = 0.0,
+					id = "w:wall", e = "🛡️", n = Text.t("raid.tag.shieldWall"), d = Text.t("raid.ab.wallNote"), 
 					cd = RAID.wallCd, wait = _wait(u, "wcd"),
 				})
 		"enhancer", "sabotager":
@@ -299,7 +289,7 @@ static func raid_abilities(u: F.Body) -> Array:
 				var use: Dictionary = Tables.SUPPORT_USE[k]
 				out.append({
 					id = "s:" + k, e = "✨" if c.role == "enhancer" else "🌀", n = k, d = Tables.DESC.get(k, ""),
-					mp = use.mp, cd = use.cd, breaks = use.get("breaks", false), ring = SupportPick.support_ring(u, k),
+					cd = use.cd, breaks = use.get("breaks", false), ring = SupportPick.support_ring(u, k),
 					wait = _waits(u, k, "scd"),
 				})
 	return out
@@ -361,8 +351,6 @@ static func raid_cant_cast(u: F.Body, a: Dictionary) -> Variant:
 		return Text.t("raid.busy", {name = u.name})
 	if a.wait.call() > 0.05:
 		return Text.t("raid.notReady", {skill = a.n})
-	if u.mp < a.mp:
-		return Text.t("raid.noMana")
 	return ""
 
 

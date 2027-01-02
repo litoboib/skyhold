@@ -1,5 +1,5 @@
 ## The road to the goblin town (js/road.js): from the South Gate through the Old Furrow Fields and Briarhook Wood, a battle
-## in each, to the town itself. Wounds, mana, deaths and what was found go along from one area to the next. The party's
+## in each, to the town itself. Wounds, deaths and what was found go along from one area to the next. The party's
 ## earnings are paid once: as it goes home, or as it enters the town. Whoever wants to use it: docs/proposals/GODOT_ROAD.md.
 ##   road_set_out()  ->  the usual battle  ->  road_travel() to go on, road_travel(true) to go home
 ##   road_upgrade(), road_resume()   as the game opens, after St.finish_load()
@@ -241,7 +241,6 @@ static func carry_on(cfg: Dictionary, R: F.Battle) -> void:
 		var old: F.Body = F.first(cfg.get("carry", []), func(o: F.Body) -> bool: return o.name == u.name)
 		if old:
 			u.hp = minf(u.max, old.hp)
-			u.mp = minf(u.mmax, old.mp)
 			u.calm = old.calm
 			u.bagCd = old.bagCd
 			u.hcd = old.hcd

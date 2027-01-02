@@ -144,7 +144,6 @@ func tick(rules := true) -> void:
 		u.kcd = maxf(u.kcd, 0.5)
 		u.wcd = maxf(u.wcd, 0.5)
 		u.bcd = maxf(u.bcd, 0.5)
-		u.mp = u.mmax
 	for o: RefCounted in R.gobs:
 		o.cd = 99.0
 		o.layAt = 1e9
@@ -331,7 +330,6 @@ func _hero(k: String, u: RefCounted) -> void:
 			me.bcd = 0.0
 			me.rcd = 0.0
 			me.hcd.clear()
-			me.mp = me.mmax
 			me.cast = null
 			said[0] = Orders.raid_cast(me, id, WAY, body if id[0] == "b" else null)
 			if Vector2(me.x, me.y).distance_to(SPOT) > 12:

@@ -44,7 +44,7 @@ import { mood } from './lodge.js';
 import { worldNow } from './clock.js';
 import { isOut, outTxt } from './wildgate.js';
 import { spend } from './money.js';
-import { pathOf } from './guardpath.js';
+import { pathOf, ultimateOf } from './guardpath.js';
 export const vr = () => Math.round((0.9 + rand() * 0.2) * 100) / 100;
 export function newName() {
   S.used = S.used || [];
@@ -193,6 +193,12 @@ export function magePath(c) {
   if (!path) return [];
   const eff = (c.lv || 1) + (c.star - 1) * MAGE_HEADSTART;
   return path.map(sp => ({ ...sp, known: eff >= sp.lv }));
+}
+/** The spells of their element a mage casts now: all they know; on a path only the strongest, until the
+ * path's ultimate takes its place. @param {Champion} c */
+export function spellsOf(c) {
+  const known = magePath(c).filter(sp => sp.known);
+  return !pathOf(c) ? known : ultimateOf(c) ? [] : known.slice(-1);
 }
 // A tank learns what their stars allow (TANK_SKILLS): on being summoned and on gaining a star.
 /** @param {Champion} c */

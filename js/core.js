@@ -2,6 +2,7 @@ import { emit } from './hooks.js';
 import { validIsland } from './savecheck.js';
 import { keepDead, mendTrip, oneSkill, tripFits } from './mistpack.js';
 import { handShields } from './oldtanks.js';
+import { dropMana } from './oldmana.js';
 import { relearn } from './relearn.js';
 import { flag, newNumber, store } from './platform.js';
 // The game's core, part of its rules (see docs/PORTING.md): the dice, the save and loading it,
@@ -210,6 +211,11 @@ const SAVE_STEPS = [
     }
     return s;
   },
+  // 14 → 15: a Mage can choose a path as well (js/pathtables.js). As with 12 → 13 nobody is given one;
+  // the new version is there so that an older copy of the game leaves the town alone.
+  s => s,
+  // 15 → 16: there is no mana any more (the owner, 1 January 2027), nor potions for it.
+  s => dropMana(s),
 ];
 export const SAVE_V = SAVE_STEPS.length;
 // Set when the save cannot be used as it is: 'newer' (made by a newer version of the game, so

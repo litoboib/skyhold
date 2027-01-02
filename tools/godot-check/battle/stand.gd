@@ -5,6 +5,7 @@ extends SceneTree
 const Clock := preload("res://rules/core/clock.gd")
 const Dice := preload("res://rules/core/dice.gd")
 const Tables := preload("res://rules/core/tables.gd")
+const Units := preload("res://rules/core/units.gd")
 const Inventory := preload("res://rules/core/inventory.gd")
 const Delve := preload("res://rules/battle/delve.gd")
 const F := preload("res://rules/battle/fight.gd")
@@ -65,7 +66,9 @@ func stage(seed_: String) -> void:
 	for u in R.units:
 		for clock in ["scd", "ccd", "kcd", "bcd", "wcd"]:
 			u.set(clock, 1e6)
-		u.mp = 0.0
+		for id: String in u.c.get("heals", ["mend"]) + u.c.get("dskills", []) + u.c.get("sskills", []) + Units.spells_of(u.c).map(func(sp: Dictionary) -> String: return sp.n):
+			u.hcd[id] = 1e6
+		u.rcd = 1e6
 	R.lead = tank
 
 

@@ -14,7 +14,7 @@ const Check = preload("savecheck.gd")
 ## The version of the save's layout. A town of the Godot game starts at 1: old web saves are not
 ## read (the owner's answer in docs/proposals/GODOT_MOVE.md). When the layout changes, add a step to
 ## _upgrade(); a step never gives anything and never makes the game easier.
-const SAVE_V := 4
+const SAVE_V := 5
 
 ## The files, in the device's folder: the town, the last copy that was good, and a damaged town set
 ## aside.
@@ -148,6 +148,9 @@ static func _upgrade(s: Dictionary, from: int) -> Dictionary:
 			s.erase("mode")
 			if s.get("opening") is Dictionary and s.opening.get("step") == "choose":
 				s.opening.step = "bells"
+	# 4 to 5: there is no mana any more (the owner, 1 January 2027), nor potions for it: the town is paid for those it had.
+	if from < 5:
+		load("res://rules/town/oldmana.gd").drop_mana(s)
 	s.v = float(SAVE_V)
 	return s
 
@@ -185,6 +188,7 @@ static func _fits(s: Dictionary) -> bool:
 static func _mend(s: Dictionary) -> void:
 	if mend_trip.is_valid():
 		mend_trip.call(s)
+		load("res://rules/town/oldmana.gd").drop_mana(s)  # (theirs, if they set out with any: paid for as the town's were)
 	elif not _fits(s):
 		s.erase("trip")
 		s.erase("mistRun")

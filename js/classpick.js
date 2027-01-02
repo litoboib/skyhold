@@ -3,7 +3,7 @@
 // screen while the player holds its button (js/aimview.js): what is shown is what is struck.
 //
 // at: the spot the player aims at (js/aim.js), or null: then the skill finds its own target.
-// force: the player asked for it. By themselves champions wait for a moment worth the mana.
+// force: the player asked for it. By themselves champions wait for a moment worth it.
 import { RAID } from './dungeons.js';
 import { R, rdist } from './raid.js';
 import { wider } from './raidfight.js';

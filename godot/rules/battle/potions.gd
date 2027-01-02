@@ -18,7 +18,7 @@ static func _carried(c: Dictionary) -> Array:
 ## The bag slot of the healing potion that champion c, down to `share` of their health, drinks by themselves, or -1. The
 ## larger ones are kept for when it is that bad (POTION.below), unless there is nothing smaller.
 static func sip_alone(c: Dictionary, share: float) -> int:
-	var heals := _carried(c).filter(func(k: String) -> bool: return Tables.POTION[k].has("heal"))
+	var heals := _carried(c)
 	if not heals:
 		return -1
 	var k: String = heals[0]
@@ -28,15 +28,9 @@ static func sip_alone(c: Dictionary, share: float) -> int:
 	return c.inv.find_custom(func(it: Variant) -> bool: return it != null and it.k == k)
 
 
-## The kind of potion the player's button drinks: the one they chose (`want`) while any is left; then the smallest that
-## does the same; then the smallest of the others. '' without any.
+## The kind of potion the player's button drinks: the one they chose (`want`) while any is left; then the smallest. '' without any.
 static func potion_ready(c: Dictionary, want := "") -> String:
 	var has := _carried(c)
 	if want and has.has(want):
 		return want
-	if want:
-		var heals: bool = Tables.POTION.get(want, {}).get("heal", 0.0) != 0
-		for k: String in has:
-			if (Tables.POTION[k].get("heal", 0.0) != 0) == heals:
-				return k
 	return has[0] if has else ""

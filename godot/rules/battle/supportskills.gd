@@ -1,5 +1,5 @@
 ## The enhancers' and sabotagers' skills in a battle (js/supportskills.js): when they use one by themselves, what each
-## does, and the two that are laid on the ground (the War Banner and the Snare). None of them heals or gives mana back.
+## does, and the two that are laid on the ground (the War Banner and the Snare). None of them heals.
 extends RefCounted
 
 const F := preload("res://rules/battle/fight.gd")
@@ -24,7 +24,7 @@ static func support_of(c: Dictionary) -> Array:
 	return all.filter(func(k: String) -> bool: return Tables.SUPPORT_USE.has(k))
 
 
-## A fight worth spending mana on: three monsters, or a captain or a boss.
+## A fight worth a skill: three monsters, or a captain or a boss.
 static func real_fight(aggro: Array) -> bool:
 	return aggro.size() >= Tables.RAID.real or aggro.any(func(g: F.Body) -> bool: return g.captain or g.boss)
 
@@ -36,7 +36,7 @@ static func raid_support_cast(u: F.Body, aggro: Array, only := "") -> bool:
 		return false
 	for k: String in support_of(u.c):
 		var use: Dictionary = Tables.SUPPORT_USE[k]
-		if (only and k != only) or u.hcd.get(k, 0.0) > 0 or u.mp < use.mp:
+		if (only and k != only) or u.hcd.get(k, 0.0) > 0:
 			continue
 		if not only and not _has_use(u, aggro, k):
 			continue
@@ -49,7 +49,7 @@ static func raid_support_cast(u: F.Body, aggro: Array, only := "") -> bool:
 	return false
 
 
-## Whether one who acts by themselves would spend their mana on skill k now.
+## Whether one who acts by themselves would use skill k now.
 static func _has_use(u: F.Body, aggro: Array, k: String) -> bool:
 	var R := F.R
 	if k == "Silence":

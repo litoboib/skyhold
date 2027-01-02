@@ -73,8 +73,6 @@ const OFF = {
   wind: `TANK_SKILLS.wind.star = 99`,
   // The class skills' newest amounts.
   amounts: `DPS_SKILLS.longshot.pow = 1.4; DPS_SKILLS.charge.pow = 1.3`,
-  // The enhancers' and sabotagers' mana, as first planned.
-  costs: `for (const k in SUPPORT_USE) SUPPORT_USE[k].mp += 10`,
   // The person's own answers to snares, shields and a chased healer. (Companions keep theirs.)
   tricks: `balanceOff = 'tricks'`,
   // The healers' spells as strong and as slow as before the class skills.

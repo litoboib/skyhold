@@ -31,13 +31,12 @@ const on = (seed, fn) => () =>
   });
 
 module.exports = {
-  'Taunt costs half what it did, and still holds every monster nearby': on('taunt', async game => {
+  'Taunt holds every monster nearby': on('taunt', async game => {
     const r = await game.evaluate(() => {
-      const was = T.mp,
-        did = raidTaunt(T, raidAggro(), true);
-      return [did, was - T.mp, RAID.skill.tank.mp, anger(), R.gobs.map(g => g.taunt > 0)];
+      const did = raidTaunt(T, raidAggro(), true);
+      return [did, anger(), R.gobs.map(g => g.taunt > 0)];
     });
-    eq(r, [true, 15, 15, [50, 50, 0], [true, true, false]], 'the Taunt');
+    eq(r, [true, [50, 50, 0], [true, true, false]], 'the Taunt');
   }),
 
   'Shield Wall and Second Wind anger every awake monster in reach, Shield Bash the one struck': on(

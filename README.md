@@ -334,7 +334,7 @@ itself. It prints how many came home, who died, what they drank, what that cost 
 in the woods and on the ice, against a pack of each of the four zones, the boss, and the hunters an
 ambush sends by day and by night. A new town's own three go, a 1★ party with each class in turn as the
 third champion, one with no healer, and a 2★ party, led by the same person (and four of them by the
-careless one too). It says who won, deaths, health and mana left, how long it took, what killed whom and
+careless one too). It says who won, deaths, health left, how long it took, what killed whom and
 which third champion does best. `npm run balance:mist -- 60 own two` plays 60 of each row for two parties,
 `--rows` prints every row, `--round=0.5` tries bosses with half their walk (`TRIP.round`), and `--save` and `--check` work on `scripts/balancemist.json`. It needs no
 browser: all of it with 20 fights a row (3,920 fights) takes about a minute and a half to two minutes on four processors.
@@ -397,7 +397,7 @@ cost nothing in speed; they are there so everything has one place to find and ba
 **`js/skills.js`**: what champions can do
 
 - `SKILLS`, `DESC`: role skills. An enhancer or sabotager knows 1 to 4 (`SUPPORT_LEARN`, by stars; kept
-  in `sskills`). `SUPPORT`: how strong each is; `SUPPORT_USE`: its mana, how often, how long, how wide
+  in `sskills`). `SUPPORT`: how strong each is; `SUPPORT_USE`: how often, how long, how wide
 - `HEAL_SKILLS`, `HEAL_LEARN`: healer spells (instant, heal over time, long cast, group)
 - `DPS_SKILLS`, `DPS_LEARN`: damage dealer skills. Each class learns its own (`for`); the Shoulder
   Charge, Grit, Finish, Pinning Arrow, Long Shot, Blink, Repel, Raise, Bone Burst, Grave Hands and
@@ -436,8 +436,8 @@ cost nothing in speed; they are there so everything has one place to find and ba
 - `SLOTS`: the equipment slots and their order on screen
 - `ENCHANT`: runes from the tower's Enchanting wing (cost by item power, success chance,
   what each element's rune adds, bonus damage for weapon runes)
-- `POTION`: healing and mana potions, each Minor, Regular and Large, with every amount about them:
-  what they restore, what the Apothecary takes for one (at the market's prices about 150, 400 and
+- `POTION`: healing potions, Minor, Regular and Large, with every amount about them:
+  what they heal, what the Apothecary takes for one (at the market's prices about 150, 400 and
   1,000 crystals' worth), how long it brews, the Apothecary level it needs, how often it is found, and
   under what share of health a champion drinks one that large by themselves
 - `CONSUMABLE`, `BAG`: all items champions carry into battle (the potions, stoneskin draughts,
@@ -457,7 +457,7 @@ cost nothing in speed; they are there so everything has one place to find and ba
 
 **`js/dungeons.js`**: how battles and levels play
 
-- `RAID`: the real-time battle engine (party AI distances, attack speed, mana, heal power) and
+- `RAID`: the real-time battle engine (party AI distances, attack speed, heal power) and
   dungeon level 1, the goblin-held town (goblin camps, goblin strength, loot). `through`: the
   share of a monster's blow that always gets past a champion's armor
 - `DUNGEON`: dungeon levels (monster health, attack and armour multipliers, boss strength,
@@ -586,8 +586,8 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
   the chant or kill it first. **The powder goblin** lights its keg, runs at you and bursts after 3
   seconds, on goblins too: shoot it early or lead it into its friends. No monster heals another.
 - **Enhancers and Sabotagers** learn a skill at 1★, another at 2★, 4★ and 6★ (`js/supportskills.js`). By
-  themselves they wait for a real fight before spending mana: 3 monsters, a captain or a boss
-  (`RAID.real`). Led by you, each skill is one tap. No skill of theirs heals or gives mana back.
+  themselves they wait for a real fight: 3 monsters, a captain or a boss
+  (`RAID.real`). Led by you, each skill is one tap. No skill of theirs heals.
   - Most work on the whole party, or on every monster in the fight, for 10 seconds. Vigor shields everyone. Focus
     never misses. Pierce goes through armor. Slow makes a boss strike slower too.
   - **War Banner** is planted on the ground: whoever stands in its ring attacks 30% faster.
@@ -605,7 +605,7 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
   or tap 🏁 Leave. There is no retreat from a dungeon, nor falling back from a
   town's defense: the party wins or falls.
 - The champion you play stands large at the top left: a round portrait in a frame, their stars on it,
-  and beside it their name and level, health and mana (with the numbers), badges, and a thin line
+  and beside it their name and level, health (with the numbers), badges, and a thin line
   while they cast (in the Mist another shows how well fed they are). The others are small below them,
   down the left edge; tap one and the two change places (`js/raidparty.js`). Hold or hover for a
   champion's name and what they are doing. A green badge means something helpful works on them (a
@@ -629,7 +629,11 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
     Gravewarden, chosen on their Skills page (`js/pathview.js`). A path gives nine skills: the attack,
     its taunt, three places to fill as one likes, and Second Wind or, later, the ultimate; a passive;
     and one of two masteries from level 40. What was decided and what waits for the owner:
-    `docs/proposals/SKILLS_FIT.md`.
+    `docs/proposals/SKILLS_FIT.md`. The code serves any class (`PATH_CLASSES`). A **Mage** has three
+    too: Hellbinder chains a pack together, so that a shot at one echoes on the others; under
+    a Veilweaver every third hit on a monster bursts; and a Storm Thief's lightning seeks its prey. Until the ultimate they keep the strongest
+    spell of their element. What is planned for healers:
+    `docs/proposals/MAGE_HEALER_FIT.md`.
   - **💨 Dash**: hold the big attack button and slide the thumb down (`js/slidedash.js`): the champion
     dashes at once the way the other thumb pushes the stick (or away from the nearest threat, or the way
     they face), and walks on if the stick is still held. Blocked, they go as far as is free, or slip along the
@@ -644,14 +648,14 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
     and turns on the tank. Free, 1.5 second cooldown. A quick tap (or the keyboard) aims at the
     nearest monster. Only by hand: the tank's own fighting does not use it.
   - **Tank: 💚 Second Wind** (`TANK_SKILLS`): 2% of their full health comes back every second for 8
-    seconds. 30 mana, 40 second cooldown. On their own, tanks use it below 55% of their health and
+    seconds. 40 second cooldown. On their own, tanks use it below 55% of their health and
     only in a real fight.
   - **Brawler or Assassin: 🩸 Blood Thirst**, one of the skills they may know (`DPS_SKILLS`): a
-    blow of 1.5 times their attack, and for 8 seconds 35% of the damage their blows do comes back to them as health. 35 mana, 15 second
+    blow of 1.5 times their attack, and for 8 seconds 35% of the damage their blows do comes back to them as health. 15 second
     cooldown. It keeps the fighter going; measured, it does not make the party safer. While either works, the champion glows (green, or red) and their portrait shows it.
   - **Healer: 💠 Shield Bubble** (RAID.bubble): tap the bubble and a ring shows round the healer;
     tap an ally inside it (on the map or their portrait) to wrap them in a faint bubble that
-    soaks damage (30% of their max health) for 5 seconds. 25 mana, 10 second cooldown. Tap the
+    soaks damage (30% of their max health) for 5 seconds. 10 second cooldown. Tap the
     button again, or open ground, to give up. Only by hand as well.
   - In a town defense nobody leads: the champion tapped waits for orders (the stick moves them, a tap
     on a monster sends them at it), and a second tap lets them act on their own again.
@@ -669,19 +673,19 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
   shows "Miss" (a dodged spell leaves no burn or slow). Champions have 90 accuracy (archers 100, Focus +10; `RAID.acc`), monsters an
   agility by family and kind (`agi` in js/monsters.js: wraiths and imps are hard to hit,
   golems and trolls easy). Melee blows always land.
-- **Healers save mana**: a healer's own spells wait until an ally is really hurt (a quick heal
+- **Healers wait for the wounded**: a healer's own spells wait until an ally is really hurt (a quick heal
   at half health, heal over time at three quarters; `RAID.healAt`), rather than topping up a
   scratch.
-- **Health and mana** never come back by themselves in combat: health only from a healer's
-  spells, potions and what a champion's own class skill or worn gear gives (`js/selfheal.js`),
-  mana only from a mana potion. A champion is out of combat once they have
+- **Health** never comes back by itself in combat: only from a healer's
+  spells, potions and what a champion's own class skill or worn gear gives (`js/selfheal.js`). A champion is out of combat once they have
   gone 8 seconds (`RAID.calm`) without attacking, casting a spell, being hit or standing within an
   awake monster's attack range, and without any awake monster being after anyone of the party
-  (nobody rests while the party has a fight on, however far behind it they stand); then their health and mana slowly refill (`RAID.hpRest`, `RAID.manaRest`).
+  (nobody rests while the party has a fight on, however far behind it they stand); then their health slowly refills (`RAID.hpRest`).
+- **There is no mana** (since 1 January 2027): a skill costs nothing and waits only its own time (`cd`).
 - **Packs**: a room's monsters stand in packs of random size (1 to 6) spread across it. A monster that notices the
   party (or is hit) wakes only its own pack and any monster right beside it, so you can pull one
   pack at a time instead of the whole room (`RAID.aggroR`, `packMin`, `packMax`, `packGap`, `packCall`).
-- **Abilities**: tap one to cast it now. Greyed out means it is cooling down or short of mana.
+- **Abilities**: tap one to cast it now. Greyed out means it is cooling down.
   Press and hold an ability (or hover with a mouse) to see its range on the ground without
   casting: for heals, allies in reach glow and the rest fade. Each heal's reach is its `range`
   in `HEAL_SKILLS`.
@@ -710,8 +714,7 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
 - **How the buttons look**: held by a thumb (or waiting for an ally to be tapped) a skill's button is
   pressed in with a bright ring (`js/heldbutton.js`); one that covers an awake monster turns half
   see-through and works as ever (`js/seethrough.js`)
-- **What the buttons say**: seconds until a skill is ready; how much mana it takes, in blue, when the
-  mana is not there; grey while it has nothing to do (Raise with nobody fallen, Bone Burst with none of
+- **What the buttons say**: seconds until a skill is ready; grey while it has nothing to do (Raise with nobody fallen, Bone Burst with none of
   the dead beside a monster, Cleanse with nobody ailing); a red glow on Finish when a monster below 30%
   health is in reach
 - **Stay close** (`js/gather.js`, the button in `js/gatherview.js`, G on a keyboard): a switch, shown
@@ -1133,7 +1136,7 @@ groups (one folder each):
     own copies of 256 in `godot/ui/icons/skills/`.
     A painted one fills its round button to the ring; the drawn ones are shown larger than before too.
 - **Buffs** (`buffs/`, `ICONS.buffs`): something helpful working on a champion, shown on the
-  **right** of their portrait (for the champion you play: beside the mana bar), outlined **green**. A
+  **right** of their portrait (for the champion you play: under the health bar), outlined **green**. A
   spell names it as `buff`.
   - `heal-over-time`: a glowing leaf. Verdant Renewal and Spring Bloom.
   - The enhancers' party skills, on every champion while they last (`BUFF_ICON` in
@@ -1206,7 +1209,7 @@ its element. An apprentice must be studying there. Each try costs crystals and o
 (60% base, +3% per Arcane study level of the best apprentice, +10% when they walk that
 element's path, up to 95%); a failure spends the materials but never harms the gear.
 
-The tower screen also lists planned wings (spell research, elemental attunement, mana well,
+The tower screen also lists planned wings (spell research, elemental attunement,
 scrying orb, grand library). To add one, give its `TOWER.wings` entry
 `live: true` and write its feature.
 
@@ -1353,9 +1356,13 @@ js/                 Game code, loaded in this order. Data and rules files never 
   townwalls.js      Rules: the goblin town's houses as closed ground; where one of a pack may stand
   classpick.js      Rules: whom such a skill would take now, asked by the skill and by its held button
   classtables.js    Data: the numbers of those skills
-  pathtables.js     Data: a Guardian's three paths, their skills, passives and masteries
+  pathtables.js     Data: who has paths (so far a Guardian, three), their skills, passives and masteries
   guardpath.js      Rules: choosing a path, which skill may stand where, the mastery
   pathfight.js      Rules: the passives in a fight, barriers, wounds put off, who takes what of a blow
+  pathspells.js     Rules: what paths that cast from afar share: later strikes, fans, a ward's burst
+  crumble.js        Rules: the Veilweaver's every third hit on a monster, which bursts
+  chains.js         Rules: the Hellbinder's pact: who is in chains, and what echoes in them
+  stormname.js      Rules: the Storm Thief's False Name: the bolts that seek, and their sparks
   pathskills.js     Rules: the paths' skills with a button (`npm run paths` sets the paths side by side)
   classskillsfx.js  How they look, in both views: the marks on the ground and the signs on a body
   classskillsover.js What stands or flies over those marks

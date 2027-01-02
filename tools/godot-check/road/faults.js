@@ -45,7 +45,6 @@ const FAULTS = [
   // Going on and going home.
   ['walks', '2 most=1500', 'road', 'const NEAR := 68.0', 'const NEAR := 70.0'],
   ['files', '', 'road', 'u.hp = minf(u.max, old.hp)', 'u.hp = u.max'],
-  ['walks', '2 first=8 most=2500', 'road', 'u.mp = minf(u.mmax, old.mp)', 'u.mp = u.mmax'],
   ['walks', '2 first=8 most=2500', 'road', 'u.hcd = old.hcd', 'pass'],
   ['walks', '1 first=12 most=2500', 'road', 'u.dead or u.calm >= Tables.RAID.calm)', 'true)'],
   ['files', '', 'road', '\tvar lost := _fallen()\n\tif home or', '\tvar lost := ""\n\tif home or'],

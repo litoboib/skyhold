@@ -714,9 +714,10 @@ export const ENCHANT = {
   },
 };
 // Potions: a costly second lifeline (the owner, 24 December 2026), and every amount about them.
-// Healing and mana, each in three sizes, the smallest first; how they are brewed, packed and
-// chosen is in js/potions.js. ('potion' and 'tonic' are the names from before there were sizes.)
-// heal: share of max health. mana: mana restored.
+// They heal, in three sizes, the smallest first; how they are brewed, packed and
+// chosen is in js/potions.js. ('potion' is the name from before there were sizes.)
+// Mana potions went with mana (1 January 2027).
+// heal: share of max health.
 // below: champions drink one this large by themselves only under this share of health.
 // cost: what the Apothecary takes for one, all of it when the brewing is ordered. At the market's
 //   prices (herbs 21, food 1.45) a Minor one comes to about 150 crystals, a Regular 400, a Large 1,000.
@@ -732,13 +733,10 @@ export const POTION = {
   potionS: { e: '🧪', n: 'Minor healing potion', heal: 0.2, below: 0.3, ...SIP[0] },
   potion: { e: '🧪', n: 'Regular healing potion', heal: 0.4, below: 0.2, ...SIP[1] },
   potionL: { e: '🧪', n: 'Large healing potion', heal: 0.7, below: 0.1, ...SIP[2] },
-  tonicS: { e: '🔮', n: 'Minor mana potion', mana: 30, ...SIP[0] },
-  tonic: { e: '🔮', n: 'Regular mana potion', mana: 60, ...SIP[1] },
-  tonicL: { e: '🔮', n: 'Large mana potion', mana: 120, ...SIP[2] },
 };
 export const BREW = { most: 5 }; // potions in one order
 for (const P of Object.values(POTION))
-  P.d = P.heal ? `Restores ${Math.round(P.heal * 100)}% of health.` : `Restores ${P.mana} mana.`;
+  P.d = `Restores ${Math.round((P.heal || 0) * 100)}% of health.`;
 // Consumables champions carry in their bags (10 slots, shared with gear) and use in battle: the
 // potions, and others that are only found. ward: seconds of half damage. bomb: times the user's
 // attack, to monsters within range.
@@ -762,6 +760,9 @@ export const CONSUMABLE = {
   },
 };
 export const BAG = {
+  // Beside the `find` of each: how often such a find turns out to be nothing. The mana potions' share,
+  // when they went: had it gone to the others, everybody would find more healing than before.
+  none: 25,
   stack: 5, // items of one kind per bag slot
   cd: 1, // seconds between items for one champion
   autoAt: 0.3, // champions on auto drink their own potion below this share of health

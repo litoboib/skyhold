@@ -17,7 +17,7 @@ const stage = `(${party})(1, 1);
   SET.taught = { 'raid.teach.lead': 1 };
   R.msgT = 0;
   R.units.forEach((u, i) =>
-    Object.assign(u, { x: 450 + i * 20, y: 1300, hp: 1e6, max: 1e6, def: 0, cd: 1e9, mp: 0, scd: 1e9 }),
+    Object.assign(u, { x: 450 + i * 20, y: 1300, hp: 1e6, max: 1e6, def: 0, cd: 1e9, scd: 1e9 }),
   );
   Object.assign(troll, { x: 450, y: 1270, spawnAt: 0, aggro: true, tgt: tank, cd: 1e9, mcd: 1e9 });
   troll.threat.clear();

@@ -8,7 +8,7 @@ import { DPS_SKILLS } from './skills.js';
 import { RAID } from './dungeons.js';
 import { drawOn, inEarshot } from './aggro.js';
 import { rand } from './core.js';
-import { magePath } from './units.js';
+import { spellsOf } from './units.js';
 import { arcMul } from './town.js';
 import { elMul } from './combat.js';
 import { R, RELEM, rdist } from './raid.js';
@@ -27,7 +27,7 @@ import { raidAggro } from './raidfight.js';
 import { raidNearestGob, unblocked } from './raidmove.js';
 import { raidBuffMul, raidHurtGob, raidShotLands, raidStrike } from './raidhits.js';
 
-// Skills that spend mana.
+// Skills that wait their time (cd) before they can be used again.
 // A damage dealer uses one of their own random skills (DPS_SKILLS). Returns true if used.
 export function raidDps(u, aggro, only) {
   if (u.scd > 0) return false;
@@ -35,7 +35,7 @@ export function raidDps(u, aggro, only) {
   const reach = u.beh === 'melee' ? RAID.hand : RAID.shootRange;
   const ready = (u.c.dskills || [])
     .map(id => DPS_SKILLS[id] && { id, ...DPS_SKILLS[id] })
-    .filter(k => k && (!only || k.id === only) && (u.hcd[k.id] || 0) <= 0 && u.mp >= k.mp);
+    .filter(k => k && (!only || k.id === only) && (u.hcd[k.id] || 0) <= 0);
   for (const k of ready) {
     if (k.type === 'cleave') {
       const near = aggro.filter(g => rdist(g, u) < k.range);
@@ -145,12 +145,8 @@ export function raidMage(u, aggro, only) {
   const force = !!only;
   const el = u.c.el,
     em = g => (el ? elMul(el, g.family || R.mon) : 1) * raidBuffMul() * arcMul(u.c);
-  // By themselves they keep back the mana to Blink out of trouble.
-  const kept = !force && u.c.dskills?.includes('blink') ? DPS_SKILLS.blink.mp : 0;
-  const ready = magePath(u.c)
-    .filter(
-      sp => sp.known && (!only || sp.n === only) && (u.hcd[sp.n] || 0) <= 0 && u.mp >= sp.mp + kept,
-    )
+  const ready = spellsOf(u.c)
+    .filter(sp => (!only || sp.n === only) && (u.hcd[sp.n] || 0) <= 0)
     .reverse();
   // Spells can miss like any ranged shot (raidShotLands): each monster dodges on its own. One that
   // does not is hurt as the bolt reaches it (raidLand); more: what else the spell leaves on it.
@@ -229,10 +225,11 @@ export function raidMage(u, aggro, only) {
   return false;
 }
 export function raidSkill(u, aggro) {
+  // (Whoever walks a path has its skills in place of their own.)
+  if (walks(u)) return pathTurn(u, aggro);
   // (A mage's own two skills are a way out of trouble: they come before the spells.)
   if (u.c.role === 'damage') return raidDps(u, aggro) || (u.c.cls === 'Mage' && raidMage(u, aggro));
-  // (Shield Wall is free: neither an empty mana bar nor a Taunt just now holds it back.)
-  if (u.beh === 'tank' && walks(u)) return pathTurn(u, aggro);
+  // (Shield Wall is free: a Taunt just now does not hold it back.)
   if (u.beh === 'tank')
     return raidWall(u) || raidWind(u, aggro) || raidBash(u) || raidTaunt(u, aggro);
   if (u.c.role === 'enhancer' || u.c.role === 'sabotager') return raidSupportCast(u, aggro);
@@ -291,7 +288,7 @@ function sweepHits(u, dir, list) {
 // Tank: pulls every monster nearby onto themselves.
 export function raidTaunt(u, aggro, force) {
   const R2 = RAID.skill.tank;
-  if (u.scd > 0 || u.mp < R2.mp) return false;
+  if (u.scd > 0) return false;
   const near = aggro.filter(g => rdist(g, u) < RAID.tauntR);
   if (!near.length || (!force && !near.some(g => g.tgt !== u))) return false;
   near.forEach(g => {
@@ -302,7 +299,7 @@ export function raidTaunt(u, aggro, force) {
   R.fx.push({ k: 'ring', x: u.x, y: u.y, r: RAID.tauntR, t: 0.6, col: '#ffb347', as: 'taunt' });
   u.tag = t('raid.tag.taunt');
   u.tagT = 1.2;
-  u.mp -= R2.mp;
+  u.calm = 0;
   u.scd = R2.cd;
   return true;
 }

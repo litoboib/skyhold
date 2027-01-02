@@ -67,22 +67,26 @@ module.exports = Object.fromEntries(
             });
             const money = () => page.evaluate(() => [townMoney(), S.res.herbs]);
             eq(await page.locator('#brewGo').count(), 0, 'nothing is chosen for the player');
-            eq(await page.locator('.bpot:disabled').count(), 2, 'the large ones wait for level 4');
-            await page.locator('[data-brew=tonic]').tap();
+            eq(await page.locator('.bpot:disabled').count(), 1, 'the large one waits for level 4');
+            await page.locator('[data-brew=potion]').tap();
             await page.locator('[data-many]').nth(2).tap();
             // (In one go: the page is drawn anew as the clock moves, and a button found before that
             // is gone by the time it is scrolled to.)
             await page.evaluate(() => byId('brewGo').scrollIntoView({ block: 'nearest' }));
             eq(await wrong(page, '#brewGo, [data-many]', 40), [], 'the buttons');
             ok(
-              /2 × Regular mana potion: ◆ 580/.test(await page.locator('#brewSum').innerText()),
+              /2 × Regular healing potion: ◆ 580/.test(await page.locator('#brewSum').innerText()),
               await page.locator('#brewSum').innerText(),
             );
             eq(await money(), [700, 40], 'choosing costs nothing');
             const b = await page.locator('#brewGo').boundingBox();
             await tapsAt(page, b.x + b.width / 2, b.y + b.height / 2, 2, 120);
             eq(await money(), [120, 30], 'paid once for a double tap');
-            eq(await page.evaluate(() => [S.plots[0].brew.k, S.plots[0].brew.n]), ['tonic', 2], '');
+            eq(
+              await page.evaluate(() => [S.plots[0].brew.k, S.plots[0].brew.n]),
+              ['potion', 2],
+              '',
+            );
             await page.locator('#brewStop').tap();
             eq(await money(), [700, 40], 'and given back');
           }),
@@ -96,8 +100,8 @@ module.exports = Object.fromEntries(
             await page.evaluate(() => {
               for (const c of S.champs)
                 c.inv = [
-                  ...['potionL', 'potionS', 'potion', 'tonicS', 'tonic', 'tonicL', 'firebomb'],
-                  ...[null, null, null],
+                  ...['potionL', 'potionS', 'potion', 'firebomb'],
+                  ...Array(6).fill(null),
                 ].map(k => k && { k, q: 2 });
               startDungeon(1);
               R.speed = 0; // (the fight stands still while the buttons are tried)
@@ -115,7 +119,7 @@ module.exports = Object.fromEntries(
             await pot.tap();
             eq(await drink(), was, 'refused, not wasted');
             await page.locator('.potx').tap();
-            eq(await page.locator('.rpk').count(), 6, 'all kinds to choose from');
+            eq(await page.locator('.rpk').count(), 3, 'all kinds to choose from');
             eq(await wrong(page, '.rpk', 44), [], 'the choice');
             await page.evaluate(() => (raidWheelUnit().hp = 1));
             await page.locator('[data-pot=potionL]').tap();
@@ -138,7 +142,7 @@ module.exports = Object.fromEntries(
             await text(page, size[2]);
             await page.evaluate(() => {
               S.manaCrystals = 700;
-              Object.assign(S.res, { herbs: 40, food: 90, potionS: 0, potion: 0, tonicS: 0 });
+              Object.assign(S.res, { herbs: 40, food: 90, potionS: 0, potion: 0 });
               S.plots[0] = { k: 'apoth', l: 1, hp: 100, w: [S.bench[0].name] };
               Object.assign(UI, { view: 'game', tab: 'work', wk: 0 });
               draw();
@@ -187,7 +191,7 @@ module.exports = Object.fromEntries(
               for (const c of S.champs) {
                 c.inv = Array(10).fill(null);
                 c.inv[0] = { k: 'potionS', q: 1 };
-                c.inv[1] = { k: 'tonicS', q: 1 };
+                c.inv[1] = { k: 'potion', q: 1 };
               }
               UI.tab = 'town';
               draw();
@@ -199,14 +203,14 @@ module.exports = Object.fromEntries(
               hurt = () =>
                 page.evaluate(() => {
                   const u = raidWheelUnit();
-                  Object.assign(u, { hp: 1, mp: 0, bagCd: 0 });
+                  Object.assign(u, { hp: 1, bagCd: 0 });
                 });
             await page.locator('.potx').tap();
             await page.locator('[data-pot=potionS]').tap();
             await says('#rmsg', /Minor healing potion is ready: tap it to drink/);
             await hurt();
             await pot.tap();
-            await says('#rmsg', /That was the last of those. Next: Minor mana potion/);
+            await says('#rmsg', /That was the last of those. Next: Regular healing potion/);
             await hurt();
             await pot.tap();
             await says('#rmsg', /That was .+’s last potion/);

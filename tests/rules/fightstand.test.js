@@ -305,7 +305,7 @@ module.exports = {
           if (R.raf) cancelAnimationFrame(R.raf);
           const [T, H, A] = R.units,
             one = R.gobs.find(g => !g.boss && !g.rng);
-          R.units.forEach(u => Object.assign(u, { scd: 1e6, ccd: 1e6, kcd: 1e6, bcd: 1e6, wcd: 1e6, mp: 0, cd: 1e6 }));
+          R.units.forEach(u => Object.assign(u, { scd: 1e6, ccd: 1e6, kcd: 1e6, bcd: 1e6, wcd: 1e6, cd: 1e6 }));
           R.map.chests = [{ x: 20, y: 20 }];
           const out = { scenes: 0, held: 0, caught: 0, stood: 0, past: 0 };
           for (const h of R.map.houses.slice(0, 14))

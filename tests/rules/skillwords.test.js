@@ -28,7 +28,7 @@ module.exports = {
         for (const k of Object.values(MAGE_SPELLS).flat())
           check(k.n, k.d, [...deep(k), ...(k.jumps ? [k.jumps + 1] : [])]);
         for (const k of Object.values(CONSUMABLE))
-          check(k.n, k.d, [...[k.heal, k.mana, k.ward, k.bomb].filter(Boolean), 0.5]);
+          check(k.n, k.d, [...[k.heal, k.ward, k.bomb].filter(Boolean), 0.5]);
         // (A Guardian's paths, js/pathtables.js: what a row holds in rows of its own counts too.)
         const all = o =>
           Object.values(o).flatMap(v =>

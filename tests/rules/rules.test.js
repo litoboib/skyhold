@@ -98,7 +98,7 @@ module.exports = {
       eq([r.healed, r.own], [0, 0], 'times anyone got health back');
     }),
 
-  'out of combat for 8 seconds, health and mana slowly come back': () =>
+  'out of combat for 8 seconds, health slowly comes back': () =>
     withGame({ seed: 'rules' }, async game => {
       const r = await game.evaluate(noHealers => {
         eval('(' + noHealers + ')')();
@@ -110,13 +110,12 @@ module.exports = {
         const u = R.units[0],
           run = s => {
             for (let i = 0; i < s / 0.05; i++) raidStep(0.05);
-            return [u.hp, u.mp];
+            return u.hp;
           };
         u.hp = Math.round(u.max * 0.5);
-        u.mp = 0;
         u.calm = 0;
         const quiet = raidAggro().length === 0,
-          was = [u.hp, u.mp],
+          was = u.hp,
           early = run(RAID.calm - 1),
           later = run(3);
         // A monster close by puts them back in combat: nothing more comes back.
@@ -126,20 +125,20 @@ module.exports = {
         g.y = u.y;
         g.tgt = R.units[1];
         u.hp = Math.round(u.max * 0.5);
-        const near = [u.hp, run(0.5)[0]];
+        const near = [u.hp, run(0.5)];
         raidForget();
         RUN.busy = false;
         return {
           quiet,
-          early: early[0] === was[0] && early[1] === was[1],
-          up: later[0] > was[0] && later[1] > was[1],
-          full: later[0] <= u.max,
+          early: early === was,
+          up: later > was,
+          full: later <= u.max,
           near: near[1] <= near[0],
         };
       }, noHealers.toString());
       ok(r.quiet, 'no fight at the entrance');
       ok(r.early, 'nothing comes back in the first 8 seconds');
-      ok(r.up, 'then health and mana come back');
+      ok(r.up, 'then health comes back');
       ok(r.full, 'never past the maximum');
       ok(r.near, 'a monster within reach stops it');
     }),

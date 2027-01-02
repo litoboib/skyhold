@@ -186,7 +186,7 @@ static func has_shield(u: F.Body) -> bool:
 static func raid_bash(u: F.Body, force := false) -> bool:
 	var R := F.R
 	var B: Dictionary = Tables.RAID.bash
-	if not bashes(u) or u.kcd > 0.05 or u.mp < B.mp:
+	if not bashes(u) or u.kcd > 0.05:
 		return false
 	var near := R.gobs.filter(
 		func(g: F.Body) -> bool: return not g.dead and R.t >= g.spawnAt and Delve.delve_shown(g) and _in_bash(u, g)
@@ -199,7 +199,6 @@ static func raid_bash(u: F.Body, force := false) -> bool:
 			g = RaidMove.raid_nearest_gob(u, near)
 	if not g:
 		return false
-	u.mp -= B.mp
 	u.kcd = B.cd
 	u.calm = 0.0
 	u.face = Kit.angle(u, g)

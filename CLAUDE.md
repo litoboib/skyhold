@@ -29,8 +29,10 @@ with no home and stay at an inn (details to design with the owner).
   mode is Hardcore, and only Hardcore earns honours. In neither mode: save export/import, save
   slots, or anything else that would let a player undo a loss. What Normal does differently is one
   table (`NORMAL` in js/mode.js): change a line of it only at the owner's word.
-- **Save versions are fine** as long as an upgrade never makes the game easier. (The one gift, by the
-  owner's word, 31 December 2026: tanks of a kept town without a shield were handed a basic one.)
+- **Save versions are fine** as long as an upgrade never makes the game easier. (Three exceptions, by the
+  owner's word: tanks of a kept town without a shield were handed a basic one, 31 December 2026; a game
+  without mana may be easier for careless parties with a healer, 1 January 2027; and a kept town was paid the
+  usual price for the mana potions it still had, found ones too, 2 January 2027.)
 - **No healing in combat.** A champion is in combat until they have gone RAID.calm (8) seconds
   without attacking, casting a spell, being hit, being a monster's target or standing within an
   awake monster's attack range, and nobody rests while the party has a fight on (25 December
@@ -38,10 +40,11 @@ with no home and stay at an inn (details to design with the owner).
   comes back only from a healer's spells (including heal-over-time spells), potions, and what a
   champion's own class skill or worn gear gives (all in the data tables: `TANK_SKILLS` and type
   `leech` in skills.js, `regen` in gear.js; js/selfheal.js), nothing else (24 December 2026: a party
-  can venture without a healer). A healer must stay worth more than all of these. Mana comes back
-  only from a mana tonic. Out of combat, their health and mana slowly refill (RAID.hpRest,
-  RAID.manaRest). Champions come back to full when they return to base, and every battle starts
-  at full health and mana.
+  can venture without a healer). A healer must stay worth more than all of these. Out of combat,
+  their health slowly refills (RAID.hpRest). Champions come back to full when they return to base, and
+  every battle starts at full health.
+- **No mana (1 January 2027).** Skills cost nothing and wait only their own time (`cd`). Mana potions
+  went with it: their share of what is found is nothing (`BAG.none`), never more healing.
 - **No retreat (25 December 2026).** A dungeon battle and a town's defense have no Retreat or Fall
   back button: the party wins or falls (Leave comes with the win). The goblin town is won once its
   warchief is slain, whatever goblins are left (30 December 2026).
@@ -107,7 +110,7 @@ npm run test:dist    # build dist/skyhold.html and test that
 npm run lint && npm run types && npm run format:check   # types: a value that may be missing must be checked first
 npm run balance      # seeded level 1 balance report; --save to update scripts/balance.json
 npm run road         # the goblin road by the rules alone: how often somebody falls in each area
-npm run paths        # a Guardian's three paths beside each other, on level 1's goblins
+npm run paths        # a Guardian's three paths beside each other, on level 1's goblins (-- mage: a Mage's)
 npm run trips        # whole trips into the Mist by the rules alone: who comes home, with what
 npm run balance:mist # seeded report of single fights in the Mist; --save to update scripts/balancemist.json
 npm run soak         # the game plays itself for 120 days (fighting level 1), checking nothing impossible happens

@@ -320,9 +320,10 @@ static func _chest(c: Dictionary) -> void:
 	R.haul += n
 	Hooks.emit("loot", c, n)
 	if Dice.rand() < Tables.DELVE.chestItem:
-		var it := Inventory.new_consumable()
-		Inventory.stash_add(it)
-		found.append(Tables.CONSUMABLE[it.k].e + " " + Tables.CONSUMABLE[it.k].n)
+		var it: Variant = Inventory.new_consumable()
+		if it != null:
+			Inventory.stash_add(it)
+			found.append(Tables.CONSUMABLE[it.k].e + " " + Tables.CONSUMABLE[it.k].n)
 	var got := Text.joined(found, " + ")
 	if not got:
 		got = Text.t("raid.chestEmpty")

@@ -254,8 +254,6 @@ static func _champion(c: Dictionary, team: Array, i: int, st: Dictionary) -> F.B
 	u.y = st.y + floorf(i / 6.0) * 34 + (-20.0 if b == "tank" else 30.0 if b == "healer" or b == "ranged" else 0.0)
 	u.hp = Num.jsround(s.hp * bm)
 	u.max = u.hp
-	u.mp = RAID.mana[b]
-	u.mmax = u.mp
 	u.atk = s.atk * bm
 	u.def = s.def
 	u.rune = Inventory.rune_fx(c)

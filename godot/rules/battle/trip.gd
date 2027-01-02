@@ -116,6 +116,7 @@ static func recover_mist() -> void:
 		return
 	var r := TripSave.unpack(S.mistRun) as F.Battle
 	r.ground(r.map)
+	load("res://rules/town/oldmana.gd").mana_gone(r)
 	for u in r.units:
 		# The dead keep the copy in the trip: they are gone from the town.
 		var c: Variant = F.first(State.all_c(), func(x: Dictionary) -> bool: return x.name == u.name)

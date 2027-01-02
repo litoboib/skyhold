@@ -4,7 +4,7 @@
 // Fields marked ? are missing from older saves, or only there once something has happened.
 
 /** What a resource is: wood, stone, food, herbs, ore, or a kind of potion (a POTION key: potionS,
- * potion, potionL, tonicS, tonic, tonicL). (Money: manaCrystals.) */
+ * potion, potionL; until version 16 also tonicS, tonic, tonicL). (Money: manaCrystals.) */
 type Res = Record<string, number>;
 
 /** A piece of gear or a consumable, in a bag, a slot or the stash. */
@@ -131,7 +131,7 @@ interface Champion {
   dskills?: string[];
   /** what a tank has learned (TANK_SKILLS) */
   tskills?: string[];
-  /** a Guardian's path, the five skills they chose and the mastery (js/guardpath.js) */
+  /** the path of one whose class has paths (a Guardian's or a Mage's), the five skills they chose and the mastery (js/guardpath.js) */
   path?: { id: string; slots: string[]; mastery?: string };
   /** skill levels by skill */
   sk?: Record<string, number>;
@@ -505,6 +505,8 @@ interface Save {
   slain?: ({ n: string; soft?: number } & Death)[];
   /** skills an upgrade swapped, until the player is told (js/relearn.js) */
   relearned?: { n: string; was: string; now: string }[];
+  /** crystals an upgrade paid for the mana potions there were, until the player is told (js/oldmana.js) */
+  manaPaid?: number;
   legendNew?: boolean;
   /** from before the Wildgate closed: the team out there, and its last report (js/gatehome.js) */
   exp?: Expedition | null;

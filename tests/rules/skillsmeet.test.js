@@ -15,7 +15,7 @@ const more = `() => {
   });
   globalThis.aids = (role, k) => {
     Object.assign(H.c, { role, sskills: [k] });
-    Object.assign(H, { scd: 0, mp: 1e3, mmax: 1e3, hcd: {} });
+    Object.assign(H, { scd: 0, hcd: {} });
     const used = raidSupportCast(H, raidAggro(), k);
     H.scd = 1e6;
     return used;

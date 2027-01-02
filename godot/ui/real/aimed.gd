@@ -89,7 +89,7 @@ static func _taken(x: Pen, hit: Array) -> void:
 static func _taken_by(x: Pen, u: F.Body, ring: Dictionary, p: Variant) -> void:
 	if not p:
 		return
-	var none: bool = ring.get("wide") and p.hit.is_empty()
+	var none: bool = (ring.get("wide") or ring.get("area")) and p.hit.is_empty()  # (one that would meet nobody: grey)
 	var inner := NONE_IN if none else GOOD_IN
 	var edge := NONE if none else GOOD
 	x.ink = inner
@@ -104,6 +104,19 @@ static func _taken_by(x: Pen, u: F.Body, ring: Dictionary, p: Variant) -> void:
 		x.to(b.x + side.x, b.y + side.y)
 		x.to(b.x - side.x, b.y - side.y)
 		x.to(a.x - side.x, a.y - side.y)
+		x.shut()
+		x.fill()
+		x.stroke()
+	elif ring.get("across"):
+		# (A strip across the way it is cast.)
+		var way: Vector2 = Vector2(cos(p.a), sin(p.a)) * ring.across
+		var side: Vector2 = Vector2(-sin(p.a), cos(p.a)) * ring.area
+		var o := Vector2(p.at.x, p.at.y)
+		x.begin()
+		x.move(o.x - way.x - side.x, o.y - way.y - side.y)
+		x.to(o.x + way.x - side.x, o.y + way.y - side.y)
+		x.to(o.x + way.x + side.x, o.y + way.y + side.y)
+		x.to(o.x - way.x + side.x, o.y - way.y + side.y)
 		x.shut()
 		x.fill()
 		x.stroke()

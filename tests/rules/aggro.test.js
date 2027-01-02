@@ -19,7 +19,6 @@ module.exports = {
         H.hp = H.max / 2;
         raidHealUnit(H, H, 50);
         const heal = [of(g, H), of(far, H), of(asleep, H)];
-        T.mp = 100;
         T.scd = 0;
         Object.assign(T, { x: 450, y: 1750 });
         const was = of(g, T);

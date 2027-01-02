@@ -199,7 +199,10 @@ module.exports = {
     () =>
       withPage(phone, async page => {
         const [a, b, c] = await setup(page, [900, 950, 0, 1000, 1000], 20);
-        await page.clock.runFor(1500);
+        // (The question is looked for once a second, from when the page began: moved on in one go, the
+        // clock could stand most of a second past its showing, and the tap below was then no early one.
+        // So the clock goes on in small steps, and stops at the showing.)
+        for (let i = 0; i < 30 && !(await isOpen(page)); i++) await page.clock.runFor(100);
         await open(page);
         ok(await fits(page), 'the question does not fit the screen');
         const at = await page.evaluate(() => worldNow());

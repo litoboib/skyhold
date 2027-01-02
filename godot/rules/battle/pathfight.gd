@@ -12,6 +12,10 @@ const Aim := preload("res://rules/battle/aim.gd")
 const RaidCasts := preload("res://rules/battle/raidcasts.gd")
 const RaidFight := preload("res://rules/battle/raidfight.gd")
 const RaidHits := preload("res://rules/battle/raidhits.gd")
+const PathSpells := preload("res://rules/battle/pathspells.gd")
+const Crumble := preload("res://rules/battle/crumble.gd")
+const Chains := preload("res://rules/battle/chains.gd")
+const StormName := preload("res://rules/battle/stormname.gd")
 
 
 static func front() -> float:
@@ -92,6 +96,8 @@ static func blow_landed(u: F.Body, g: F.Body) -> void:
 					barrier(o, K.third.barrier, K.third.last, GuardPath.path_slots(u.c)[0])
 	if _passive(u, "bells"):
 		ring(u)
+	Crumble.count_hit(u, g)
+	Chains.echo(u, g)
 	var D: Variant = _passive(u, "debt")
 	if not D:
 		return
@@ -106,7 +112,12 @@ static func blow_landed(u: F.Body, g: F.Body) -> void:
 		u.reckon = true
 
 
-## How much attention champion u's blows draw, times a Guardian's.
+## Who else champion u's shot at monster g takes (none but on a path that says so).
+static func shot_takes(u: F.Body, g: F.Body) -> Array:
+	return PathSpells.also_shot(u, g, _strike_of(u))
+
+
+## How much attention champion u's blows draw, times their class's.
 static func threat_of(u: F.Body) -> float:
 	var P: Variant = walks(u)
 	return P.threat if P else 1.0
@@ -130,13 +141,15 @@ static func ring(u: F.Body, n := 1) -> void:
 
 
 # ---------- barriers ----------
-## Champion o gets a barrier of this share of their health; the stronger of two stays. by: the skill it is of.
-static func barrier(o: F.Body, share: float, secs: float, by: String) -> void:
+## Champion o gets a barrier of this share of their health; the stronger of two stays. by: the skill it is of. burst: what
+## it does when a blow (never time) breaks it: a strike of pow by u on the monsters within r ({u, pow, r}).
+static func barrier(o: F.Body, share: float, secs: float, by: String, burst: Variant = null) -> void:
 	var amt: float = minf(share, cap().barrier) * o.max
 	if o.dead or o.bar > amt:
 		return
 	o.bar = amt
 	o.barBy = by
+	o.barBurst = burst
 	o.barT = secs
 	F.R.fx.append({k = "ring", x = o.x, y = o.y, r = 22.0, t = 0.5, col = "#9fc4ff"})
 
@@ -146,6 +159,8 @@ static func soaked(u: F.Body, d: float) -> float:
 	var by := minf(u.bar, d)
 	if by:
 		u.bar -= by
+	if by and not u.bar > 0:
+		PathSpells.ward_broke(u)
 	return d - by
 
 
@@ -280,7 +295,12 @@ static func path_step(dt: float) -> void:
 			u.pact = null
 			u.firm = null
 			u.refuse = null
+			u.chains = null
+			u.lit = null
 			continue
+		Chains.chain_step(u, dt)
+		StormName.name_step(u, dt)
+		Crumble.crack_step(u, dt)
 		for k: String in ["barT", "reprise"]:
 			_runs(u, k, dt)
 		if not u.barT:
@@ -308,6 +328,7 @@ static func path_step(dt: float) -> void:
 			for g: F.Body in Aim.in_area(x, x.r):
 				Kit.skill_blow(x.u, g, x.pow, "")
 			R.fx.append({k = "ring", x = x.x, y = x.y, r = x.r, t = 0.5, col = "#b9a8ff"})
+	PathSpells.strike_step()
 	if R.tolls:
 		R.tolls = R.tolls.filter(func(x: Dictionary) -> bool: return R.t < x.at)
 

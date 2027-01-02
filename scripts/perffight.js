@@ -92,13 +92,12 @@ function stage() {
     Object.assign(g, at(i), { k: kinds[i], spawnAt: 0, aggro: true, tgt: L, hp: 1e5, max: 2e5 }),
   );
   crowd.forEach(g => Object.assign(g, { hx: g.x, hy: g.y }));
-  R.units.forEach(u => Object.assign(u, { max: 1e5, hp: 7e4, mmax: 1e4, mp: 1e4 }));
+  R.units.forEach(u => Object.assign(u, { max: 1e5, hp: 7e4 }));
   let n = 0;
   // Before each picture: everyone uses the next skill that is ready, and nobody runs out of life.
   PF.before = () => {
     n++;
     R.units.forEach((u, i) => {
-      u.mp = u.mmax;
       if ((n + i * 5) % 14) return;
       const all = raidAbilities(u).filter(a => a.wait() <= 0);
       if (all.length) raidCast(u, all[Math.floor(n / 14) % all.length].id);

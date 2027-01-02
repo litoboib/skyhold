@@ -169,6 +169,10 @@ func begin() -> void:
 	St.set_s(had if had is Dictionary else St.fresh())
 	if St.problem:
 		note(C.t("save." + St.problem))
+	# What the town was paid for its mana potions (rules/town/oldmana.gd): told once.
+	if St.S.get("manaPaid"):
+		note(C.t("save.manaPaid", {n = St.S.manaPaid}))
+		St.S.erase("manaPaid")
 	var fell: Array = Grave.bury_left()
 	if fell:
 		note(C.tm("save.fell", {names = ", ".join(fell)}))
