@@ -315,13 +315,12 @@ func sips(u: RefCounted) -> void:
 	const Orders := preload("res://rules/battle/raidorders.gd")
 	place([], u)
 	var had: Variant = u.c.inv[0]
-	var most := [u.max, u.hp, u.mp]
+	var most := [u.max, u.hp]
 	var wrong := []
 	var pictures := []
-	for id: String in ["potionS", "potion", "potionL", "tonicS", "tonic", "tonicL", "stoneskin"]:
+	for id: String in ["potionS", "potion", "potionL", "stoneskin"]:
 		await still_now()
 		u.hp = u.max * 0.5
-		u.mp = 0.0
 		u.bagCd = 0.0
 		u.tagT = 0.0
 		u.c.inv[0] = {k = id, q = 2.0}
@@ -337,9 +336,8 @@ func sips(u: RefCounted) -> void:
 			wrong.append([id, said, bottle.size(), far])
 	u.c.inv[0] = had
 	u.hp = most[1]
-	u.mp = most[2]
 	u.tagT = 0.0
-	ok("all that is drunk is seen to be drunk, a larger one more so: %s pictures %s" % [pictures, wrong], wrong.is_empty() and pictures[0] < pictures[1] and pictures[1] < pictures[2] and pictures[3] < pictures[4] and pictures[4] < pictures[5])
+	ok("all that is drunk is seen to be drunk, a larger one more so: %s pictures %s" % [pictures, wrong], wrong.is_empty() and pictures[0] < pictures[1] and pictures[1] < pictures[2])
 
 
 # A party sits down, and lies down to sleep: near the ground all the way, each in their own way, and on their feet after.

@@ -35,7 +35,6 @@ run(async () => {
         for (const u of R.units) {
           u.hcd = {};
           u.scd = u.hgcd = 0;
-          u.mp = u.mmax;
           const first = ['m:Fireball', 'c:sweep', i % 600 === 60 ? 'b:bubble' : 'h:mend'],
             known = raidAbilities(u).sort((a, b) => first.includes(b.id) - first.includes(a.id));
           for (const a of known) if (!raidCast(u, a.id)) break;
