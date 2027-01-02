@@ -254,7 +254,7 @@ module.exports = {
         const under = await page.evaluate(() => {
           const was = R.lead.c.inv,
             inv = (R.lead.c.inv = Array(10).fill(null));
-          ['potionS', 'tonicS', 'stoneskin', 'firebomb'].forEach((k, i) => (inv[i] = { k, q: 3 }));
+          ['potionS', 'potionL', 'stoneskin', 'firebomb'].forEach((k, i) => (inv[i] = { k, q: 3 }));
           raidHud(true);
           const card = byId('finddlg').getBoundingClientRect(),
             items = [...document.querySelectorAll('#raid .rwb')];

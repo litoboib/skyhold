@@ -21,7 +21,7 @@ const PALETTE = {
 };
 
 // Two keep a colour of their own, as they are looked for in a hurry: the red heart of
-// health and the blue drop of mana. (The lines between are as in the rest.)
+// health and the blue drop of water. (The lines between are as in the rest.)
 /** @type {Record<string, { light: Partial<Tone>, dark: Partial<Tone> }>} */
 const KEPT = {
   heart: {

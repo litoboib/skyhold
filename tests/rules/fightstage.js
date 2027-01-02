@@ -15,7 +15,7 @@ const stage = third => `(${party})(1, 1, [0, 1, ${third}]);
   R.map.grid.fill(1); // (open ground: no house stands in these scenes)
   if (R.raf) cancelAnimationFrame(R.raf);
   [globalThis.T, globalThis.H, globalThis.A] = R.units;
-  R.units.forEach(u => Object.assign(u, { scd: 1e6, ccd: 1e6, kcd: 1e6, bcd: 1e6, wcd: 1e6, mp: 0 }));
+  R.units.forEach(u => Object.assign(u, { scd: 1e6, ccd: 1e6, kcd: 1e6, bcd: 1e6, wcd: 1e6 }));
   const one = R.gobs.find(g => !g.boss && !g.rng);
   R.gobs = [];
   R.map.chests = [{ x: 20, y: 20 }];

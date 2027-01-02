@@ -1,6 +1,6 @@
 // The enhancers' and sabotagers' skills in a battle, part of the game's rules (docs/PORTING.md):
 // when they use one by themselves, what each does, and the two that are laid on the ground (the War
-// Banner and the Snare). None of them heals or gives mana back. Numbers: SUPPORT and SUPPORT_USE in
+// Banner and the Snare). None of them heals. Numbers: SUPPORT and SUPPORT_USE in
 // js/skills.js; what is seen of them: js/supportmarks.js.
 import { BANNER, SUPPORT, SUPPORT_USE } from './skills.js';
 import { RAID } from './dungeons.js';
@@ -20,7 +20,7 @@ const GOLD = '#ffd34d',
   ALLIES = 260; // how far off friends still count when choosing where a banner goes
 /** The skills champion c knows, those the game still has. */
 export const supportOf = c => (c.sskills || []).filter(k => SUPPORT_USE[k]);
-/** A fight worth spending mana on: three monsters, or a captain or a boss. */
+/** A fight worth a skill: three monsters, or a captain or a boss. */
 export const realFight = aggro => aggro.length >= RAID.real || aggro.some(g => g.captain || g.boss);
 
 /**
@@ -31,7 +31,7 @@ export function raidSupportCast(u, aggro, only) {
   if (u.scd > 0 || !aggro.length) return false;
   for (const k of supportOf(u.c)) {
     const use = SUPPORT_USE[k];
-    if ((only && k !== only) || (u.hcd[k] || 0) > 0 || u.mp < use.mp) continue;
+    if ((only && k !== only) || (u.hcd[k] || 0) > 0) continue;
     if (!only && !hasUse(u, aggro, k)) continue;
     if (!(LAID[k] ? lay(u, aggro, k) : works(u, aggro, k))) continue;
     skillUsed(u, use, k, k, 's:' + k);
@@ -40,7 +40,7 @@ export function raidSupportCast(u, aggro, only) {
   }
   return false;
 }
-// Whether one who acts by themselves would spend their mana on skill k now.
+// Whether one who acts by themselves would use skill k now.
 function hasUse(u, aggro, k) {
   if (k === 'Silence') {
     if (castingNear(u, aggro, Infinity, true)) return true;

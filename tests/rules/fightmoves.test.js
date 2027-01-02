@@ -7,14 +7,14 @@ const { withGame, ok, eq } = require('./lib'),
 
 // A dungeon break on level 1 (open ground), fought by a tank (U), a healer (H) and an assassin (A), with
 // four plain goblins who do nothing and cannot be missed. Two of them come with the next wave. Everyone
-// stands where a case puts them, in combat, so nobody's health or mana comes back by itself.
+// stands where a case puts them, in combat, so nobody's health comes back by itself.
 const field = `(${party})(1, 1, [0, 1, 2]);
   S.breakQ = 1;
   startDefense();
   if (R.raf) cancelAnimationFrame(R.raf);
   [globalThis.U, globalThis.H, globalThis.A] = ['tank', 'healer', 'damage'].map(r =>
     R.units.find(u => u.c.role === r));
-  R.units.forEach((u, i) => Object.assign(u, { x: 200 + i * 60, y: 1200, cd: 99, scd: 0, mp: 1e4, mmax: 1e4 }));
+  R.units.forEach((u, i) => Object.assign(u, { x: 200 + i * 60, y: 1200, cd: 99, scd: 0 }));
   R.gobs.forEach((g, i) =>
     Object.assign(g, { k: 'goblin', x: 60 + i * 200, y: 60, hp: 1e6, max: 1e6, atk: 0, def: 0, rng: 0, cd: 1e6, agi: -1e3 }));
   globalThis.put = (o, x, y, more) => Object.assign(o, { x, y }, more);
@@ -196,7 +196,7 @@ module.exports = {
   'Shield Bubble goes to the most hurt in reach, soaks before health does, and fades in 5 seconds':
     onField('bubble', async game => {
       const r = await game.evaluate(() => {
-        Object.assign(H, { mp: 100, hp: H.max });
+        Object.assign(H, { hp: H.max });
         const stand = () => {
           put(H, 400, 1200);
           put(A, 400, 1100);
@@ -206,7 +206,7 @@ module.exports = {
         Object.assign(U, { max: 200, hp: 20 });
         stand();
         const said = [raidCast(H, 'b:bubble')],
-          bub = [A.bub, !!U.bub, H.mp];
+          bub = [A.bub, !!U.bub];
         raidHurtUnit(A, 50, R.gobs[0]);
         const told = [R.txt.at(-1).s];
         raidHurtUnit(A, 50, R.gobs[0]);
@@ -221,14 +221,10 @@ module.exports = {
         const late = A.bub;
         step(0.2);
         const over = A.bub;
-        step(5);
-        stand();
-        H.mp = 24;
-        said.push(raidCast(H, 'b:bubble'));
         const nm = t('raid.ab.bubble');
         return {
           said,
-          want: ['', t('raid.notReady', { skill: nm }), t('raid.noAlly'), '', t('raid.noMana')],
+          want: ['', t('raid.notReady', { skill: nm }), t('raid.noAlly'), ''],
           bub,
           soaked,
           told,
@@ -237,7 +233,7 @@ module.exports = {
         };
       });
       eq(r.said, r.want, 'what the button answers');
-      eq(r.bub, [60, false, 75], '30% of 200 health on the one in reach, for 25 mana');
+      eq(r.bub, [60, false], '30% of 200 health on the one in reach');
       eq(r.soaked, [0, 60], 'the first 60 of 100 damage, then health');
       eq(r.told, ['Blocked', '-40'], 'a blow soaked whole says so, not "-0"');
       eq([r.late, r.over], [60, 0], 'after 4.9 and 5.1 seconds');
@@ -275,7 +271,7 @@ module.exports = {
           const all = [];
           for (let i = 0; i < 40; i++) {
             const was = lost()[2];
-            Object.assign(A, { hcd: {}, scd: 0, mp: 1e4 });
+            Object.assign(A, { hcd: {}, scd: 0 });
             if (sly) raidCast(A, 'd:vanish');
             raidStrike(A, c);
             all.push(lost()[2] - was);
@@ -398,18 +394,18 @@ module.exports = {
         if (R.raf) cancelAnimationFrame(R.raf);
         const [h, n] = [heal, dps].map(c => R.units.find(u => u.c === c));
         R.lead = n;
-        R.units.forEach((u, i) => Object.assign(u, { x: 440 + i * 20, y: 1800, mp: 200, mmax: 200, scd: 0, hgcd: 0 }));
+        R.units.forEach((u, i) => Object.assign(u, { x: 440 + i * 20, y: 1800, scd: 0, hgcd: 0 }));
         R.gobs = R.gobs.slice(0, 2);
         R.gobs.forEach((g, i) => Object.assign(g, { x: 60 + i * 30, y: 60, boss: false }));
         const say = [[h, 'h:cleanse'], [n, 'd:raise'], [n, 'd:boneburst']].map(([u, id]) => {
           const why = raidCast(u, id);
-          return [why, u.mp, (u.hcd[id.slice(2)] || 0) > 0];
+          return [why, (u.hcd[id.slice(2)] || 0) > 0];
         });
         // Three of the dead already up: a fourth is refused, unless one of them was left far behind.
         Object.assign(R.gobs[0], { x: 480, y: 1800, dead: true });
         for (let i = 0; i < 3; i++)
           R.clones.push({ clone: true, minion: true, c: n.c, x: 460, y: 1780, hp: 9, max: 9 });
-        say.push([raidCast(n, 'd:raise'), n.mp, false]);
+        say.push([raidCast(n, 'd:raise'), false]);
         const first = R.clones[0];
         first.y = 60;
         const far = [raidCast(n, 'd:raise'), !!first.dead, R.clones.filter(k => !k.dead).length];
@@ -417,8 +413,8 @@ module.exports = {
       }`);
       eq(
         r[0],
-        r[2].map(why => [why, 200, false]),
-        'the reason, the mana left, and no wait begun',
+        r[2].map(why => [why, false]),
+        'the reason, and no wait begun',
       );
       eq(r[1], ['', true, 3], 'the one left behind crumbles for the new one');
     }),

@@ -118,7 +118,7 @@ module.exports = {
                 UI.busy = false;
                 // Potions of two kinds in every bag: the drink and the button to choose another.
                 for (const c of S.champs)
-                  c.inv.splice(0, 2, ...['potion', 'tonic'].map(k => ({ k, q: 9 })));
+                  c.inv.splice(0, 2, ...['potion', 'potionL'].map(k => ({ k, q: 9 })));
                 startDungeon(1);
                 R.speed = 0;
                 R.gobs.forEach(g => (g.spawnAt = Infinity));
@@ -263,7 +263,7 @@ module.exports = {
               eq(small, [], 'too small to tap');
               // The bars' numbers and the name lie inside their places.
               const cut = await page.evaluate(() =>
-                [...document.querySelectorAll('.rpm.main :is(.rhp, .rmp) > b, .rpm.main .rnm')]
+                [...document.querySelectorAll('.rpm.main .rhp > b, .rpm.main .rnm')]
                   .filter(e => e.scrollWidth > e.clientWidth + 1)
                   .map(e => e.textContent),
               );
@@ -408,18 +408,16 @@ module.exports = {
         [was.spots[lead], was.spots[n], was.spots[other]],
         'the two changed places, and the third stayed',
       );
-      // Read out: who it is, their health and their mana, for the large one and the others.
+      // Read out: who it is, and their health, for the large one and the others.
       const says = await page.evaluate(() => {
         const [a, b] = R.units;
         a.hp = 7;
-        a.mp = 3;
         b.hp = 5.2;
         raidHud();
         return [a, b].map((u, i) => [
           document.querySelector(`[data-ru="${i}"]`).getAttribute('aria-label'),
           u.name,
           `Health ${i ? 6 : 7} of ${Math.round(u.max)}`,
-          `mana ${i ? Math.floor(u.mp) : 3} of ${Math.round(u.mmax)}`,
         ]);
       });
       for (const [label, ...parts] of says)
@@ -428,7 +426,7 @@ module.exports = {
           label + ' / ' + parts,
         );
     }),
-  'the bars show health and mana as they are, in numbers too': () =>
+  'the bar shows health as it is, in numbers too': () =>
     withPage({ viewport: { width: 844, height: 390 }, seed: 'party' }, async page => {
       await newGame(page);
       const r = await page.evaluate(() => {
@@ -448,25 +446,20 @@ module.exports = {
           },
           look = () => {
             raidHud();
-            return [full('.rhp'), qs(el, '.rhp > b').textContent, full('.rmp')];
+            return [full('.rhp'), qs(el, '.rhp > b').textContent];
           };
         u.max = 200;
-        u.mmax = 100;
-        return [
-          [200, 100],
-          [50, 25],
-          [0.4, 0],
-        ].map(([hp, mp]) => {
-          Object.assign(u, { hp, mp });
+        return [200, 50, 0.4].map(hp => {
+          u.hp = hp;
           return look();
         });
       });
       eq(
         r,
         [
-          [100, '200 / 200', 100],
-          [25, '50 / 200', 25],
-          [0, '1 / 200', 0],
+          [100, '200 / 200'],
+          [25, '50 / 200'],
+          [0, '1 / 200'],
         ],
         'how full, and the words',
       );

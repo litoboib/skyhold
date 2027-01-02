@@ -30,7 +30,7 @@ const stage = `(${party})(1, 6, [0, 1, 3]);
     R.lead = u;
     R.gobs = [g];
     R.speed = 1;
-    Object.assign(u, west, { home: { ...west }, hp: 1e6, max: 1e6, cd: 99, scd: 0, mp: 1e4, face: 0 });
+    Object.assign(u, west, { home: { ...west }, hp: 1e6, max: 1e6, cd: 99, scd: 0, face: 0 });
     Object.assign(g, { k: 'goblin', x: 40, y: 40, hx: 40, hy: 40, hp: 1e6, max: 1e6, atk: 0, def: 0 });
     Object.assign(g, { spawnAt: 0, aggro: true, tgt: u, rng: 0, cd: 1e6, spd: 0, windup: null, agi: -1e3 });
     return { u, g, h, west, east };

@@ -397,7 +397,7 @@ module.exports = {
                 return JSON.stringify([
                   R.t,
                   R.over,
-                  R.units.map(u => [u.name, u.x, u.y, u.hp, u.mp, u.cd, !!u.dead]),
+                  R.units.map(u => [u.name, u.x, u.y, u.hp, u.cd, !!u.dead]),
                   R.gobs.map(g => [g.x, g.y, g.hp, !!g.dead]),
                 ]);
               }, n);
@@ -466,7 +466,7 @@ module.exports = {
                   S.portal,
                   R.speed,
                   R.t,
-                  R.units.map(u => [u.name, u.x, u.y, u.hp, u.mp, u.hunger, !!u.dead]),
+                  R.units.map(u => [u.name, u.x, u.y, u.hp, u.hunger, !!u.dead]),
                   R.gobs.map(g => [g.x, g.y, g.hp, !!g.dead]),
                 ]);
               }, n);

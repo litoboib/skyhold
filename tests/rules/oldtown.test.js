@@ -66,6 +66,19 @@ function meant(s, now, classSkills) {
   eq(said.sort(), told.sort(), 'the player is told of every skill that changed');
   if (now.relearned) s.relearned = now.relearned;
   if (s.v < 14) s.mode = 'hardcore'; // (every town there was: js/mode.js)
+  // Mana potions went with mana, for their usual price (the owner's word, 2 January 2027; js/oldmana.js).
+  // (These towns hold none but the regular one, at 400.)
+  if (s.v < 16) {
+    const bags = people(s).flatMap(c => c.inv || []),
+      paid =
+        400 *
+        bags
+          .filter(it => it?.k === 'tonic')
+          .reduce((n, it) => n + (it.q ?? 1), Math.floor(s.res.tonic || 0));
+    if (paid) Object.assign(s, { manaPaid: paid, manaCrystals: s.manaCrystals + paid });
+    delete s.res.tonic;
+    for (const c of people(s)) c.inv &&= c.inv.map(it => (it?.k === 'tonic' ? null : it));
+  }
   s.v = now.v;
   delete s.mistRun; // (the trip has a case of its own)
   return s;
@@ -194,8 +207,12 @@ for (const town of TOWNS) {
             ),
             monsters: r.gobs.map(g => [g.k, Math.round(g.hp), !!g.dead]),
             party: r.units.map(u => ({
-              ...{ name: u.name, hp: u.hp, max: u.max, mp: u.mp, dead: !!u.dead },
-              ...{ hunger: u.hunger, bag: u.c.inv, worn: u.c.eq },
+              ...{ name: u.name, hp: u.hp, max: u.max, dead: !!u.dead },
+              ...{
+                hunger: u.hunger,
+                bag: u.c.inv.map(it => (/^tonic/.test(it?.k) ? null : it)),
+                worn: u.c.eq,
+              },
             })),
           });
           return [of(unpackTrip(JSON.parse(raw).mistRun)), of(trip())];

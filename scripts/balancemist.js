@@ -143,7 +143,6 @@ const fight = ({ i, team, land, meet, who, whole }) => {
       out: up.length > 0 && living().length > 0, // of time
       deaths: r.units.length - up.length,
       hp: share('hp', 'max'),
-      mp: share('mp', 'mmax'),
       secs: steps * STEP,
       // Whether a boss came to a fight that was not his.
       joined: meet !== 'boss' && r.gobs.some(g => g.boss && (g.dead || g.aggro)),
@@ -213,11 +212,9 @@ const pct = x => Math.round(x * 100) + '%',
     won: +mean(list, 'won').toFixed(3),
     deaths: +mean(list, 'deaths').toFixed(2),
     hp: +mean(list, 'hp').toFixed(2),
-    mp: +mean(list, 'mp').toFixed(2),
     secs: Math.round(mean(list, 'secs')),
   }),
-  line = r =>
-    `won ${pct(r.won)}, deaths ${r.deaths}, health left ${pct(r.hp)}, mana ${pct(r.mp)}, ${r.secs}s`,
+  line = r => `won ${pct(r.won)}, deaths ${r.deaths}, health left ${pct(r.hp)}, ${r.secs}s`,
   // All fights of the cases that fit.
   all = fits => cases.filter(fits).flatMap(c => got[c.k]);
 
@@ -316,7 +313,6 @@ function print(out) {
         ['won', 'Won', pct],
         ['deaths', 'Deaths', x => x],
         ['hp', 'Health left', pct],
-        ['mp', 'Mana left', pct],
         ['secs', 'Length', x => x + 's'],
       ],
     });

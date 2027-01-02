@@ -91,7 +91,6 @@ const further = () => {
       r.units.map(u => ({
         k: u.c.cls || u.c.role,
         hp: u.dead ? 0 : pct(u.hp / u.max),
-        mp: pct(u.mp / u.mmax),
       }));
   withBattle(r, () => {
     for (let s = 0; s < 30000 && !r.over; s++) {
@@ -140,7 +139,6 @@ const further = () => {
             boss: foes.some(g => g.boss),
             slain: foes.filter(g => g.dead).length,
             left: r.units.filter(o => !o.dead).length,
-            healerMana: healer && !healer.dead ? Math.round(healer.mp) : null,
             healerFar: healer && !healer.dead ? Math.round(rdist(healer, u)) : null,
           });
         }

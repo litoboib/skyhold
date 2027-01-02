@@ -11,7 +11,7 @@ const stage = `(${party})(1, 1);
   R.units.forEach((u, i) => Object.assign(u, { x: 450 + i * 30, y: 1800, cd: 99, scd: 0 }));`;
 
 module.exports = {
-  'a tank close to falling raises Shield Wall with no mana, and just after a Taunt': () =>
+  'a tank close to falling raises Shield Wall, also just after a Taunt': () =>
     withGame({ seed: 'wall' }, async game => {
       const r = await game.evaluate(stage => {
         eval(stage);
@@ -24,13 +24,13 @@ module.exports = {
           return u.wall > 0;
         };
         return [
-          wall({ mp: 0, scd: 0 }),
-          wall({ mp: 150, scd: 7 }),
-          wall({ mp: 0, scd: 7, hp: u.max * 0.9 }),
+          wall({ scd: 0 }),
+          wall({ scd: 7 }),
+          wall({ scd: 7, hp: u.max * 0.9 }),
           wall({ wcd: 5 }),
         ];
       }, stage);
-      eq(r, [true, true, false, false], 'no mana, after a Taunt, healthy, not back yet');
+      eq(r, [true, true, false, false], 'at once, after a Taunt, healthy, not back yet');
     }),
 
   'a group heal waits for 2 hurt allies in a party of 3, and for 3 among more': () =>
@@ -40,7 +40,7 @@ module.exports = {
         const h = R.units.find(u => u.beh === 'healer');
         h.c.heals = ['chorus'];
         const sung = hurt => {
-          Object.assign(h, { mp: 300, cd: 0, hcd: {} });
+          Object.assign(h, { cd: 0, hcd: {} });
           R.units.forEach((u, i) => (u.hp = u.max * (i < hurt ? 0.6 : 1)));
           return raidHeal(h, R.units, []);
         };
@@ -64,13 +64,13 @@ module.exports = {
         // Both have every reason to: a hurt friend, a tank close to falling, a monster on another.
         const cast = (set = undefined, how = () => {}) => {
           SET.lead = set;
-          Object.assign(tank, { hp: tank.max * 0.3, wall: 0, wcd: 0, scd: 0, mp: 150 });
-          Object.assign(healer, { mp: 300, cd: 0, hcd: {}, hgcd: 0, cast: null });
+          Object.assign(tank, { hp: tank.max * 0.3, wall: 0, wcd: 0, scd: 0 });
+          Object.assign(healer, { cd: 0, hcd: {}, hgcd: 0, cast: null });
           Object.assign(g, { x: 450, y: 1700, aggro: true, hp: 1e6, cd: 99, atk: 0, warned: true });
           R.units.forEach((u, i) => Object.assign(u, { x: 450 + i * 30, y: 1800, order: null }));
           how();
           raidStep(0.05);
-          return [tank.wall > 0, healer.mp < 300];
+          return [tank.wall > 0, Object.values(healer.hcd).some(s => s > 0)];
         };
         R.lead = tank;
         const out = { tank: cast(), self: cast('self') };
@@ -103,7 +103,7 @@ module.exports = {
         // (One step, so that the fog lifts round them.)
         raidStep(0.01);
         const bash = (how = {}, who = {}) => {
-          Object.assign(u, { x: 450, y: 1800, mp: 150, kcd: 0, order: null }, who);
+          Object.assign(u, { x: 450, y: 1800, kcd: 0, order: null }, who);
           Object.assign(near, {
             x: 460,
             y: 1800,
@@ -121,14 +121,13 @@ module.exports = {
             why,
             !!g.cast,
             g.daze,
-            150 - u.mp,
+            u.kcd > 0,
             Math.round(1e6 - g.hp) === Math.round(u.atk * 1.2),
           ];
         };
         const out = {
           goblin: bash(),
           boss: bash({ boss: true }),
-          poor: bash({}, { mp: 10 }),
           soon: bash({}, { kcd: 5 }),
           far: bash({ x: 640 }).slice(1, 3),
           runs: [u.order?.bash, u.order?.g === g],
@@ -145,9 +144,8 @@ module.exports = {
         out.still = still >= 25;
         return out;
       }, stage);
-      eq(r.goblin, ['', false, 1.5, 20, true], 'the casting goblin, though another stood nearer');
-      eq(r.boss, ['', false, 0, 20, true], 'a boss');
-      eq([!!r.poor[0], r.poor[1]], [true, true], 'with no mana');
+      eq(r.goblin, ['', false, 1.5, true, true], 'the casting goblin, though another stood nearer');
+      eq(r.boss, ['', false, 0, true, true], 'a boss');
       eq([!!r.soon[0], r.soon[1]], [true, true], 'before it is back');
       eq(r.runs, [true, true], 'one out of reach: the tank sets off');
       eq(r.there, [false, true, false], 'and bashes it on arriving');
@@ -171,13 +169,13 @@ module.exports = {
             [40, false],
             [180, true],
           ]) {
-            Object.assign(u, { x: 450, y: 1800, mp: 150, kcd: 0, order: null });
+            Object.assign(u, { x: 450, y: 1800, kcd: 0, order: null });
             Object.assign(g, { x: 450 + far, y: 1800, daze: 0 });
             g.cast = { from: R.t - 2, end: R.t + 1 }; // (by themselves they are a little late)
             const a = raidAbilities(u).find(a => a.id === 'k:bash');
             if (force) out.push(raidCast(u, 'k:bash'), a.lacks(), !!u.order);
             else out.push(raidBash(u));
-            out.push(!!g.cast, 150 - u.mp);
+            out.push(!!g.cast, u.kcd > 0);
           }
           return out;
         };
@@ -189,10 +187,28 @@ module.exports = {
           blade: go({ k: 'weapon1h', b: 'sword', p: 2, n: 'S' }),
         };
       }, stage);
-      const bare = [r.no, r.no, false, true, 0, false, true, 0, r.no, r.no, false, true, 0];
+      const bare = [
+        r.no,
+        r.no,
+        false,
+        true,
+        false,
+        false,
+        true,
+        false,
+        r.no,
+        r.no,
+        false,
+        true,
+        false,
+      ];
       eq(r.none, bare, 'nothing in the off hand');
       eq(r.blade, bare, 'no shield in it');
-      eq(r.with, ['', '', false, false, 20, true, false, 20, '', '', true, true, 0], 'with one');
+      eq(
+        r.with,
+        ['', '', false, false, true, true, false, true, '', '', true, true, false],
+        'with one',
+      );
     }),
 
   'every tank has Shield Bash, one from before it too, and nothing is added to the save': () =>
@@ -226,7 +242,7 @@ module.exports = {
         R.lead = u;
         const how = (id, c) => {
           Object.assign(u.c, c);
-          Object.assign(u, { x: 450, y: 1800, mp: 150, scd: 0, hcd: {}, beh: raidBeh(u.c) });
+          Object.assign(u, { x: 450, y: 1800, scd: 0, hcd: {}, beh: raidBeh(u.c) });
           Object.assign(near, { x: 480, y: 1800, aggro: true, hp: 1e6, agi: -100, cast: null });
           Object.assign(g, { x: 560, y: 1800, aggro: true, hp: 1e6, agi: -100 });
           g.cast = { from: R.t, end: R.t + 3 };
@@ -260,9 +276,7 @@ module.exports = {
         // lights its fuse and is gone before it can strike.)
         for (const o of mates) Object.assign(o, { k: 'goblin', rng: 0 });
         const chant = during => {
-          R.units.forEach(o =>
-            Object.assign(o, { hp: 1e6, max: 1e6, cd: 99, mp: 0, x: 450, y: 1800 }),
-          );
+          R.units.forEach(o => Object.assign(o, { hp: 1e6, max: 1e6, cd: 99, x: 450, y: 1800 }));
           Object.assign(g, {
             x: 450,
             y: 1700,
@@ -348,7 +362,6 @@ module.exports = {
               max: 1e6,
               def: 0,
               cd: 99,
-              mp: 0,
               x: 450,
               y: 1800 + i * 200,
               order: null,
@@ -453,10 +466,7 @@ module.exports = {
           const g = R.gobs[0],
             u = R.lead,
             hurt = () =>
-              R.units.forEach(o => {
-                Object.assign(o, { hp: o.max * 0.4, mp: o.mmax * 0.5, calm: 0, order: null });
-                o.mpWas = o.mp;
-              });
+              R.units.forEach(o => Object.assign(o, { hp: o.max * 0.4, calm: 0, order: null }));
           const run = resting => {
             hurt();
             R.rest = false;

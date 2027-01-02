@@ -33,7 +33,7 @@ const stand = o => {
     Object.assign(g, { x: u.x + x, y: u.y + y, hp: 1e6, max: 1e6, def: 0, atk: 0, aggro: true });
     Object.assign(g, { k: 'goblin', captain: false, rng: 0, tgt: u, cd: 1e9, spd: 0 });
   });
-  for (const w of [u, ally]) Object.assign(w, { scd: 0, cd: 1e9, manual: true, def: 0, mp: 150 });
+  for (const w of [u, ally]) Object.assign(w, { scd: 0, cd: 1e9, manual: true, def: 0 });
   Object.assign(ally, { x: u.x - 30, y: u.y });
   R.sel = null;
   u.face = 0;
@@ -178,7 +178,7 @@ module.exports = {
             raidHurtUnit(u, 1e6, g);
             const low = u.hp;
             raidHurtUnit(ally, 1e6, g);
-            Object.assign(u, { hp: u.max * 0.4, mp: 150, debt: [] });
+            Object.assign(u, { hp: u.max * 0.4, debt: [] });
             u.hcd.revenant_refuse_death = 0;
             const again = cast('refuse_death');
             go(4.1);
@@ -257,7 +257,6 @@ module.exports = {
           b.push(hurt(ally));
           // Everything at once, and Stand Fast on top.
           u.hcd = {};
-          u.mp = 150;
           cast('iron_fortress');
           cast('unbreakable');
           u.face = 0;
@@ -311,24 +310,24 @@ module.exports = {
         },
       ),
 
-  'every skill of every path does its blow, costs its mana and waits its time': async () => {
+  'every skill of every path does its blow and waits its time': async () => {
     const want = {
       vanguard: {
-        ...{ crushing_bash: [1.4, 20, 8], whirlwind_slash: [0.96, 0, 1.5] },
-        ...{ shield_rush: [1.1, 20, 10], hold_the_line: [0.78, 0, 2], unbreakable: [0, 30, 40] },
+        ...{ crushing_bash: [1.4, 8], whirlwind_slash: [0.96, 1.5] },
+        ...{ shield_rush: [1.1, 10], hold_the_line: [0.78, 2], unbreakable: [0, 40] },
       },
       revenant: {
-        ...{ blood_strike: [1.6, 20, 8], soul_cleave: [1.11, 0, 1.5], grave_step: [1.3, 20, 10] },
-        ...{ reaping_wheel: [1.2, 0, 2], refuse_death: [0, 30, 40], bone_armor: [0, 0, 20] },
+        ...{ blood_strike: [1.6, 8], soul_cleave: [1.11, 1.5], grave_step: [1.3, 10] },
+        ...{ reaping_wheel: [1.2, 2], refuse_death: [0, 40], bone_armor: [0, 20] },
       },
       gravewarden: {
-        ...{ coffin_slam: [1.3, 20, 8], soul_harvest: [0.87, 0, 1.5], grave_circle: [1.02, 0, 2] },
-        ...{ pallbearers_hook: [1, 20, 10], open_the_coffin: [2, 30, 40] },
+        ...{ coffin_slam: [1.3, 8], soul_harvest: [0.87, 1.5], grave_circle: [1.02, 2] },
+        ...{ pallbearers_hook: [1, 10], open_the_coffin: [2, 40] },
       },
     };
     for (const path in want)
       for (const [id, row] of Object.entries(want[path])) {
-        const last = row[2] === 40,
+        const last = row[1] === 40,
           at = /shield_rush|grave_step|hook/.test(id) ? [[90, 0]] : [[30, 0]],
           // (Those that are not in the first bar.)
           put = {};
@@ -338,7 +337,6 @@ module.exports = {
           if (/whirlwind|soul_cleave|soul_harvest/.test(id)) delete put[3];
           await game.evaluate(stand, { path, at, put });
           const r = await game.evaluate(id => {
-            const mp = u.mp;
             let said;
             const d = dealt(g, () => {
                 said = cast(id);
@@ -346,7 +344,7 @@ module.exports = {
               }),
               again = cast(id);
             const wait = +(pathWait(u, u.c.path.id + '_' + id) + 0.5).toFixed(3);
-            return [said, d, mp - u.mp, wait, again !== ''];
+            return [said, d, wait, again !== ''];
           }, id);
           eq(r, ['', ...row, true], path + ' ' + id);
         });
@@ -482,7 +480,7 @@ module.exports = {
                   const n = K.bank === 'primary' ? 0 : K.bank === 'signature' ? 1 : 2;
                   if (n !== 1) u.c.path.slots = pathStart('${path}');
                   if (!u.c.path.slots.includes(id)) u.c.path.slots[n] = id;
-                  Object.assign(u, { hcd: {}, scd: 0, mp: 150, bells: 3, hp: u.max / 2, order: null });
+                  Object.assign(u, { hcd: {}, scd: 0, bells: 3, hp: u.max / 2, order: null });
                   u.debt = [{ amt: 1, left: 99 }];
                   ally.hp = ally.max / 2;
                   const was = [u.hp, ally.hp];
@@ -501,9 +499,9 @@ module.exports = {
   'without a shield three of the skills say so and cannot be used; the rest can': () =>
     fight({ path: 'vanguard', bare: true }, async run => {
       const r = await run(() => {
-        const mp = u.mp;
         return [
-          ...[cast('crushing_bash'), castPath(u, 'vanguard_crushing_bash', true), mp - u.mp],
+          ...[cast('crushing_bash'), castPath(u, 'vanguard_crushing_bash', true)],
+          pathWait(u, 'vanguard_crushing_bash'),
           cast('whirlwind_slash'),
           Object.values(PATH_SKILLS)
             .filter(k => k.shield)
@@ -521,7 +519,7 @@ module.exports = {
       fight({ path: 'gravewarden' }, async run => {
         const r = await run(() => {
           const turn = f => {
-            Object.assign(u, { hcd: {}, scd: 0, mp: 150, hp: u.max });
+            Object.assign(u, { hcd: {}, scd: 0, hp: u.max });
             Object.assign(g, { cast: null, tgt: u, daze: 0 });
             R.casts = {};
             f();

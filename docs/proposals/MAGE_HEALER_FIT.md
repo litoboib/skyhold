@@ -6,6 +6,9 @@ of your answers are still needed (section 1)** (1 January 2027). The package is 
 was written without sight of our game, as the Guardian's was ([SKILLS_FIT.md](SKILLS_FIT.md)), so this
 page says what becomes what. Names of skills are the package's.
 
+**Since 1 January 2027 there is no mana** (your word; [HEALER_WORTH.md](HEALER_WORTH.md)): wherever this page
+speaks of mana or of a cost, only the waits still count.
+
 ## 1. Your decisions
 
 What I recommend comes first in each. **Answered so far: 1 and 5.** The Mage's are built on A for 3, 4, 6 and 7

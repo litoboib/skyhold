@@ -27,9 +27,7 @@ async function begin(page, third = 'sabotager') {
       fight(1);
       R.speed = 0;
       const at = R.units[0];
-      R.units.forEach((u, i) =>
-        Object.assign(u, { x: at.x + i * 26, y: at.y, mp: 1e4, mmax: 1e4, cd: 1e6, scd: 0 }),
-      );
+      R.units.forEach((u, i) => Object.assign(u, { x: at.x + i * 26, y: at.y, cd: 1e6, scd: 0 }));
       R.gobs.length = 3;
       R.gobs.forEach((g, i) => {
         Object.assign(g, { x: at.x + 30 + i * 14, y: at.y - 50, spawnAt: 0, aggro: true });
@@ -158,7 +156,7 @@ for (const [width, height] of [
       });
       eq(await said(page), [await page.evaluate(() => t('skill.no.unhurt')), '', '', ''], 'why');
       eq(await outOfReach(page), [], 'the tank’s buttons');
-      eq(await page.evaluate(() => [R.lead.mp, !!R.lead.wind]), [1e4, false], 'nothing spent');
+      eq(await page.evaluate(() => [R.lead.rcd || 0, !!R.lead.wind]), [0, false], 'nothing spent');
       await page.evaluate(() => {
         R.lead.hp = R.lead.max / 2;
         raidHud(true);
@@ -214,7 +212,11 @@ for (const [width, height] of [
         timeout: LONG,
       });
       eq(await said(page), [await page.evaluate(() => t('skill.no.fight')), '', '', ''], 'why');
-      eq(await page.evaluate(() => [R.lead.mp, R.buff.Fury > 0]), [1e4, false], 'nothing spent');
+      eq(
+        await page.evaluate(() => [R.lead.hcd?.Fury || 0, R.buff.Fury > 0]),
+        [0, false],
+        'nothing spent',
+      );
 
       // They wake: Vigor is for all three, and so is the banner where it would stand.
       await page.evaluate(() => {

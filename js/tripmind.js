@@ -182,10 +182,9 @@ export function tripMind(r, dt) {
     return doing('ask');
   }
   const low = k => Math.min(...alive.map(k));
-  const hp = low(u => u.hp / u.max),
-    mp = low(u => u.mp / u.mmax);
-  if (hp < M.rest || mp < M.mana) m.resting = true;
-  else if (hp >= M.ready && mp >= M.ready) m.resting = false;
+  const hp = low(u => u.hp / u.max);
+  if (hp < M.rest) m.resting = true;
+  else if (hp >= M.ready) m.resting = false;
   if (m.resting) {
     r.dest = null;
     return doing('rest');

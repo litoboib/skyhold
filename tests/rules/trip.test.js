@@ -69,7 +69,7 @@ module.exports = {
               seen.push([
                 [r.t, r.killed, m.crystals, m.wood, m.stone, m.gear.length, m.rations, m.kits],
                 [m.fatigue, m.doing, !!m.sleepUntil],
-                r.units.map(u => [u.name, u.hp, u.mp, u.x, u.y]),
+                r.units.map(u => [u.name, u.hp, u.x, u.y]),
               ]);
             }
           });

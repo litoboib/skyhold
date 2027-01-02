@@ -9,8 +9,7 @@ import { t } from './text.js';
 
 /** @type {any} whose potions are laid out to choose from */
 let openFor = null;
-const sizeName = (/** @type {string} */ k) => t('potion.' + POTION[k].size),
-  tone = (/** @type {string} */ k) => (POTION[k].heal ? 'heals' : 'manas');
+const sizeName = (/** @type {string} */ k) => t('potion.' + POTION[k].size);
 /** What the wheel's potion part shows now, to know when to draw it again. @param {any} u */
 export const potionSig = u => [potionReady(u.c, u.pot), openFor === u].join();
 /** The button, the one to choose with, and what there is to choose from. @param {any} u */
@@ -23,7 +22,7 @@ export function potionHtml(u) {
     open = openFor === u && kinds.length > 1,
     says = (/** @type {string} */ x) =>
       `${POTION[x].n}, ${t('potion.left', { n: bagCount(u.c, x) })}`;
-  return `<button class="rwb pot ${tone(k)}" data-rb="${slot}" aria-label="${says(k)}" title="${P.n}: ${P.d}"><span>${itemPic({ k })}</span><em>${bagCount(u.c, k)}</em></button><span class="rpotn" aria-hidden="true">${sizeName(k)}</span>${
+  return `<button class="rwb pot heals" data-rb="${slot}" aria-label="${says(k)}" title="${P.n}: ${P.d}"><span>${itemPic({ k })}</span><em>${bagCount(u.c, k)}</em></button><span class="rpotn" aria-hidden="true">${sizeName(k)}</span>${
     kinds.length > 1
       ? `<button class="rwb potx" data-pots="1" aria-expanded="${open}" aria-label="${t('potion.choose')}" title="${t('potion.choose')}"><span>${open ? '✕' : '⇄'}</span></button>`
       : ''
@@ -32,7 +31,7 @@ export function potionHtml(u) {
       ? `<div class="rpots" role="group" aria-label="${t('potion.choose')}">${kinds
           .map(
             x =>
-              `<button class="rpk ${tone(x)} ${x === k ? 'on' : ''}" data-pot="${x}" aria-label="${says(x)}" aria-pressed="${x === k}">${itemPic({ k: x })}<b>${sizeName(x)}</b><em>×${bagCount(u.c, x)}</em></button>`,
+              `<button class="rpk heals ${x === k ? 'on' : ''}" data-pot="${x}" aria-label="${says(x)}" aria-pressed="${x === k}">${itemPic({ k: x })}<b>${sizeName(x)}</b><em>×${bagCount(u.c, x)}</em></button>`,
           )
           .join('')}</div>`
       : ''

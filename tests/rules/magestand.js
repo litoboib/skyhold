@@ -46,7 +46,7 @@ const stand = ({ at, path, lv = 40, slots, mastery }) => {
     });
     Object.assign(g, { family: undefined, spawnAt: 0 });
   });
-  for (const w of R.units) Object.assign(w, { scd: 0, cd: 1e9, manual: true, mp: 150 });
+  for (const w of R.units) Object.assign(w, { scd: 0, cd: 1e9, manual: true });
   RAID.crit.chance = -1;
   RAID.acc = 1000; // (no shot misses)
   RAID.combo.within = -1;

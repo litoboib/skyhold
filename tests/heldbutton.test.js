@@ -16,7 +16,7 @@ async function lead(page) {
     SET.taught = { 'raid.teach.lead': 1 };
     fight(1);
     R.lead = R.units.find(u => u.c.role === 'healer');
-    Object.assign(R.lead, { mp: 1e4, mmax: 1e4, scd: 0 });
+    Object.assign(R.lead, { scd: 0 });
     R.speed = 0;
     raidHud(true);
   }, party.toString());

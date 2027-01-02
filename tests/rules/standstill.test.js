@@ -6,7 +6,7 @@ const { withGame, ok, eq } = require('./lib'),
   { party: mixed } = require('../../scripts/balanceplayer');
 
 const MANY = +(process.env.STALL || 0);
-// Seconds in which nobody loses or gets back health or mana, no goblin is on its way and the party
+// Seconds in which nobody loses or gets back health, no goblin is on its way and the party
 // comes to no place it has not been. In 1,500 battles the longest was 14, but for one last shooter
 // without a tank, who backs away over the whole level (35: RAID.firstStands in js/dungeons.js).
 const QUIET = 60;
@@ -39,7 +39,7 @@ const BATTLE = `([mode, k, QUIET]) => {
     raidStep(0.05);
     const first = R.units.find(u => !u.dead),
       at = first && Math.floor(first.x / 30) + ',' + Math.floor(first.y / 30),
-      all = [...R.gobs, ...R.units].reduce((a, o) => a * 1.0001 + o.hp + (o.mp || 0), 0),
+      all = [...R.gobs, ...R.units].reduce((a, o) => a * 1.0001 + o.hp, 0),
       comes = R.gobs.some(g => !g.dead && R.t < g.spawnAt);
     quiet = all !== was || comes || (at && !been.has(at)) ? 0 : quiet + 0.05;
     been.add(at);

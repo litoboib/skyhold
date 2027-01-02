@@ -18,7 +18,7 @@ const stage = `(${party})(1, 1, [4]);
     R.map.grid.fill(1); // (open ground: no house stands in these scenes)
     if (R.raf) cancelAnimationFrame(R.raf);
     const u = R.units[0];
-    Object.assign(u, { x: 450, y: 1800, home: { x: 450, y: 1800 }, cd: 99, scd: 0, mp: 1e4 });
+    Object.assign(u, { x: 450, y: 1800, home: { x: 450, y: 1800 }, cd: 99, scd: 0 });
     R.lead = u;
     R.gobs = R.gobs.filter(g => !g.boss).slice(0, 4);
     clear();
@@ -165,14 +165,11 @@ module.exports = {
         Object.assign(u.c, { role: 'tank', tskills: ['wind'] });
         put([[25, 0]]);
         u.rcd = 0;
-        out.wind = [raidWind(u, foes(), true), u.mp > 1000 && raidWind(u, foes(), true)];
-        u.rcd = 0;
-        u.mp = TANK_SKILLS.wind.mp - 1;
-        out.poor = raidWind(u, foes(), true);
+        out.wind = [raidWind(u, foes(), true), raidWind(u, foes(), true)];
         // What works on the whole party, or on every monster, is not cast again until it is over.
         const cast = (role, k) => {
           Object.assign(u.c, { role, sskills: [k] });
-          Object.assign(u, { mp: 1e4, scd: 0, hcd: {} });
+          Object.assign(u, { scd: 0, hcd: {} });
           return raidSupportCast(u, foes());
         };
         put([[25, 0], [40, 0], [0, 40]]); // prettier-ignore
@@ -189,7 +186,7 @@ module.exports = {
       });
       eq(r.thirst, [false, true], 'Blood Thirst: unhurt, and at 30%');
       eq(r.weak, false, 'not for one that is about to fall');
-      eq([r.wind, r.poor], [[true, false], false], 'Second Wind: twice; without the mana');
+      eq(r.wind, [true, false], 'Second Wind: twice');
       eq(
         [r.Fury, r.Slow],
         [
@@ -208,7 +205,7 @@ module.exports = {
         const lay = around => {
           put(around);
           R.laid = [];
-          Object.assign(u, { mp: 1e4, scd: 0, hcd: {} });
+          Object.assign(u, { scd: 0, hcd: {} });
           if (!raidSupportCast(u, R.gobs)) return null;
           return [Math.round(R.laid[0].x - 450), Math.round(R.laid[0].y - 1800)];
         };
@@ -258,7 +255,7 @@ module.exports = {
             new Set(goals.map(g => Math.round(g.y / cell))).size > 2];
           // Tired, at the very edge of the map, with a monster asleep close by.
           const bed = (x, y, gx, gy) => {
-            R.units.forEach(u => Object.assign(u, { x, y, hp: u.max, mp: u.mmax, dead: false }));
+            R.units.forEach(u => Object.assign(u, { x, y, hp: u.max, dead: false }));
             R.gobs = [];
             gob('a', gx - R.lead.x, gy - R.lead.y, 1);
             Object.assign(m, { fatigue: 95, kits: 1, site: null, camp: null, think: 0, resting: false, auto: true });

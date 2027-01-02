@@ -17,7 +17,7 @@ const brewer = (game, l = 1, res = { herbs: 100, food: 5000, crystals: 5000 }) =
   );
 
 module.exports = {
-  'a potion costs about 150, 400 or 1,000 crystals’ worth, healing and mana alike': () =>
+  'a potion costs about 150, 400 or 1,000 crystals’ worth, and all of them heal': () =>
     withGame(async game => {
       const r = await game.evaluate(() => {
         const worth = P =>
@@ -25,36 +25,25 @@ module.exports = {
             (a, [r, n]) => a + n * (r === 'crystals' ? 1 : MARKET.goods[r].price),
             0,
           );
-        const of = f => Object.values(POTION).filter(P => P[f]);
         return {
-          heal: of('heal').map(P => [P.size, P.heal, Math.round(worth(P))]),
-          mana: of('mana').map(P => [P.size, P.mana, Math.round(worth(P))]),
-          levels: of('heal').map(P => P.lv <= topLevel('apoth')),
+          all: Object.values(POTION).map(P => [P.size, P.heal, Math.round(worth(P))]),
+          levels: Object.values(POTION).map(P => P.lv <= topLevel('apoth')),
           says: Object.values(POTION).map(P => P.d),
         };
       });
       eq(
-        r.heal,
+        r.all,
         [
           ['minor', 0.2, 148],
           ['regular', 0.4, 399],
           ['large', 0.7, 999],
         ],
-        'healing',
-      );
-      eq(
-        r.mana,
-        [
-          ['minor', 30, 148],
-          ['regular', 60, 399],
-          ['large', 120, 999],
-        ],
-        'mana',
+        'what each heals and costs',
       );
       eq(r.levels, [true, true, true], 'an Apothecary can be good enough for each');
       eq(
-        [r.says[0], r.says[5]],
-        ['Restores 20% of health.', 'Restores 120 mana.'],
+        [r.says[0], r.says[2]],
+        ['Restores 20% of health.', 'Restores 70% of health.'],
         'said as it is',
       );
     }),
@@ -108,7 +97,8 @@ module.exports = {
           tries.push([brewStart(p, k, n), all() === was]);
         };
         no('potion', 1); // needs level 2
-        no('tonicL', 1); // needs level 4
+        no('potionL', 1); // needs level 4
+        no('tonicS', 1); // (there are no mana potions any more)
         for (const n of [0, -1, 1.5, NaN, 6]) no('potionS', n);
         no('stoneskin', 1);
         S.manaCrystals = 104;
@@ -120,9 +110,9 @@ module.exports = {
         const two = brewStart(p, 'potion', 1);
         brewStop(p);
         p.l = 4;
-        return { tries, two, four: brewStart(p, 'tonicL', 1) };
+        return { tries, two, four: brewStart(p, 'potionL', 1) };
       });
-      eq(r.tries, Array(10).fill([false, true]), 'refused, and nothing taken');
+      eq(r.tries, Array(11).fill([false, true]), 'refused, and nothing taken');
       eq([r.two, r.four], [true, true], 'a better Apothecary can');
     }),
 
@@ -170,10 +160,10 @@ module.exports = {
           startDungeon(1);
           if (R.raf) cancelAnimationFrame(R.raf);
           const u = R.units[0],
-            // What drinking k changes about them, their health and mana aside.
+            // What drinking k changes about them, their health aside.
             drink = k => {
               u.c.inv = [{ k, q: 1 }, ...Array(9).fill(null)];
-              Object.assign(u, { hp: 1, mp: 0, bagCd: 0 });
+              Object.assign(u, { hp: 1, bagCd: 0 });
               const mark = () => [
                   u.wall || 0,
                   u.bub || 0,
@@ -189,7 +179,7 @@ module.exports = {
             alive = POTIONS.map(drink);
           const refused = set => {
             u.c.inv[0] = { k: 'potionL', q: 1 };
-            Object.assign(u, { hp: 0, mp: 0, bagCd: 0 });
+            Object.assign(u, { hp: 0, bagCd: 0 });
             set();
             raidUseItem(u, 0);
             return [u.hp, u.c.inv[0].q];
@@ -198,7 +188,7 @@ module.exports = {
             over = refused(() => ((u.dead = false), (R.over = true)));
           return { alive, dead, over };
         });
-        eq(r.alive, Array(6).fill([null, true]), 'drunk, and nothing but health or mana changed');
+        eq(r.alive, Array(3).fill([null, true]), 'drunk, and nothing but health changed');
         eq(
           [r.dead, r.over],
           [
@@ -232,33 +222,36 @@ module.exports = {
       eq(r.again, r.end, 'stopping twice');
     }),
 
-  'found potions are mostly small ones, a large one is very rare, and they go to the store': () =>
-    withGame({ seed: 'finds' }, async game => {
-      await game.found(1);
-      const r = await game.evaluate(() => {
-        const n = {};
-        S.stash = [];
-        for (const k of Object.keys(POTION)) S.res[k] = 0;
-        for (let i = 0; i < 20000; i++) {
-          const it = newConsumable();
-          n[it.k] = (n[it.k] || 0) + 1;
-          stashAdd(it);
-        }
-        return { n, store: POTIONS.map(k => S.res[k]), stash: S.stash.map(it => it.k).sort() };
-      });
-      const { n } = r,
-        kinds = ['potionS', 'potion', 'potionL', 'tonicS', 'tonic', 'tonicL'],
-        all = kinds.reduce((a, k) => a + n[k], 0);
-      eq(
-        r.store,
-        kinds.map(k => n[k]),
-        'in the store',
-      );
-      eq(r.stash, ['firebomb', 'stoneskin'], 'the rest in the stash');
-      ok(all > 9000 && all < 11000, 'as many potions in all as before: ' + all);
-      ok((n.potionS + n.tonicS) / all > 0.75, 'mostly small');
-      ok((n.potionL + n.tonicL) / all < 0.04, 'large ones rare');
-    }),
+  'found potions are mostly small ones, a large one is very rare, they go to the store, and the old share of mana potions is nothing':
+    () =>
+      withGame({ seed: 'finds' }, async game => {
+        await game.found(1);
+        const r = await game.evaluate(() => {
+          const n = {};
+          S.stash = [];
+          for (const k of Object.keys(POTION)) S.res[k] = 0;
+          for (let i = 0; i < 20000; i++) {
+            const it = newConsumable();
+            n[it?.k || 'none'] = (n[it?.k || 'none'] || 0) + 1;
+            if (it) stashAdd(it);
+          }
+          return { n, store: POTIONS.map(k => S.res[k]), stash: S.stash.map(it => it.k).sort() };
+        });
+        const { n } = r,
+          kinds = ['potionS', 'potion', 'potionL'],
+          all = kinds.reduce((a, k) => a + n[k], 0);
+        eq(
+          r.store,
+          kinds.map(k => n[k]),
+          'in the store',
+        );
+        eq(r.stash, ['firebomb', 'stoneskin'], 'the rest in the stash');
+        // (Of four finds one was a healing potion and one a mana potion, the rest stones and bombs.)
+        ok(all > 4700 && all < 5300, 'as many healing potions as when there was mana: ' + all);
+        ok(n.none > 4700 && n.none < 5300, 'and nothing as often: ' + n.none);
+        ok(n.potionS / all > 0.75, 'mostly small');
+        ok(n.potionL / all < 0.04, 'large ones rare');
+      }),
 
   'by themselves champions keep a large potion for when a small one is too little': () =>
     withGame({ seed: 'sip' }, async game => {
@@ -269,7 +262,7 @@ module.exports = {
             c.inv = [...ks.map(k => ({ k, q: 1 })), null];
             return ks[sipAlone(c, share)] || '';
           },
-          all = ['potionL', 'tonicL', 'potion', 'potionS'];
+          all = ['potionL', 'potion', 'potionS'];
         return [
           sip(0.29, ...all),
           sip(0.15, ...all),
@@ -277,7 +270,7 @@ module.exports = {
           sip(0.05, 'potion', 'potionS'),
           sip(0.15, 'potionL', 'potionS'),
           sip(0.29, 'potionL'),
-          sip(0.05, 'tonicL'),
+          sip(0.05, 'firebomb'),
         ];
       });
       eq(
@@ -293,7 +286,7 @@ module.exports = {
       const r = await game.evaluate(() => {
         S.champs[0].inv = [
           { k: 'potionL', q: 1 },
-          { k: 'tonicS', q: 2 },
+          { k: 'potion', q: 1 },
           { k: 'potionS', q: 2 },
           ...Array(7).fill(null),
         ];
@@ -307,31 +300,31 @@ module.exports = {
               u.c.inv.findIndex(it => it?.k === k),
             );
           };
-        const ready = [potionReady(u.c), potionReady(u.c, 'potionL'), potionReady(u.c, 'tonicL')];
+        const ready = [
+          potionReady(u.c),
+          potionReady(u.c, 'potionL'),
+          potionReady(u.c, 'tonicL'),
+          potionReady(u.c, 'potion'),
+        ];
         const was = held(),
-          refused = [use('potionL'), use('tonicS')],
+          refused = [use('potionL'), use('potionS')],
           same = JSON.stringify(held()) === JSON.stringify(was);
         u.hp = 1;
-        u.mp = 0;
-        const said = [use('potionS'), use('tonicS')],
-          got = [u.hp - 1 === Math.round(u.max * 0.2), u.mp];
+        const said = use('potionS'),
+          got = u.hp - 1 === Math.round(u.max * 0.2);
         const soon = raidUseItem(u, 0);
         use('potionL');
         const then = potionReady(u.c, 'potionL');
         u.c.inv = u.c.inv.map(() => null);
         return { ready, refused, same, said, got, soon, then, none: potionReady(u.c, 'potion') };
       });
-      eq(r.ready, ['potionS', 'potionL', 'tonicS'], 'what the button drinks');
-      ok(/full health/.test(r.refused[0]) && /full/.test(r.refused[1]), r.refused.join(' / '));
-      ok(r.same, 'a refused potion is kept');
-      eq(
-        [r.said, r.got],
-        [
-          ['', ''],
-          [true, 30],
-        ],
-        'a fifth of their health, 30 mana',
+      eq(r.ready, ['potionS', 'potionL', 'potionS', 'potion'], 'what the button drinks');
+      ok(
+        r.refused.every(s => /full health/.test(s)),
+        r.refused.join(' / '),
       );
+      ok(r.same, 'a refused potion is kept');
+      eq([r.said, r.got], ['', true], 'a fifth of their health');
       ok(/moment/.test(r.soon), 'a second between two: ' + r.soon);
       eq([r.then, r.none], ['potionS', ''], 'when the chosen one is gone, and with none');
     }),
@@ -348,64 +341,60 @@ module.exports = {
           bag = POTIONS.map(k => bagCount(c, k));
         returnPotion(
           c,
-          c.inv.findIndex(it => it?.k === 'tonicL'),
+          c.inv.findIndex(it => it?.k === 'potionL'),
         );
         c.inv.forEach((it, i) => it && toStash(c, i));
         return { packed, left, bag, back: POTIONS.map(k => S.res[k]), held: potionsHeld(c) };
       });
-      eq(r.packed, Array(6).fill(''), 'packed');
-      eq([r.left, r.bag], [0, [1, 2, 3, 4, 5, 6]], 'by kind');
-      eq([r.back, r.held], [[1, 2, 3, 4, 5, 6], 0], 'and back');
+      eq(r.packed, Array(3).fill(''), 'packed');
+      eq([r.left, r.bag], [0, [1, 2, 3]], 'by kind');
+      eq([r.back, r.held], [[1, 2, 3], 0], 'and back');
     }),
 
-  'an older save’s potions become Regular ones, as many and as strong, once': () =>
-    withGame(async game => {
-      const s = JSON.parse(
-        fs.readFileSync(path.join(__dirname, '../saves/2026-12-24-f0e59d2.json'), 'utf8'),
-      );
-      eq(s.v, 6, 'a save from just before');
-      s.res.potion = 3;
-      s.stash = [
-        { k: 'tonic', q: 4 },
-        { k: 'firebomb', q: 1 },
-        { k: 'potion', q: 2 },
-      ];
-      s.champs[0].inv = [{ k: 'potion', q: 2 }, { k: 'tonic', q: 1 }, ...Array(8).fill(null)];
-      s.plots[0] = { k: 'apoth', l: 3, hp: 180, w: [], prog: 4.5, made: 7 };
-      const r = await game.evaluate(raw => {
-        const once = text => {
-          localStorage.removeItem('skyhold-good');
-          localStorage.setItem('skyhold', text);
-          setS(load());
-          finishLoad();
-          save();
-          const { potion, tonic } = POTION,
-            p = S.plots[0];
-          return {
-            store: POTIONS.map(k => S.res[k] || 0),
-            stash: S.stash.map(it => it.k),
-            bag: S.champs[0].inv.filter(Boolean).map(it => [it.k, it.q]),
-            brew: [p.prog ?? null, p.brew ?? null, p.made],
-            strong: [potion.heal, tonic.mana, potion.size, tonic.size],
+  'an older save’s potions become Regular ones, as many and as strong, once; its mana potions are gone':
+    () =>
+      withGame(async game => {
+        const s = JSON.parse(
+          fs.readFileSync(path.join(__dirname, '../saves/2026-12-24-f0e59d2.json'), 'utf8'),
+        );
+        eq(s.v, 6, 'a save from just before');
+        s.res.potion = 3;
+        s.stash = [
+          { k: 'tonic', q: 4 },
+          { k: 'firebomb', q: 1 },
+          { k: 'potion', q: 2 },
+        ];
+        s.champs[0].inv = [{ k: 'potion', q: 2 }, { k: 'tonic', q: 1 }, ...Array(8).fill(null)];
+        s.plots[0] = { k: 'apoth', l: 3, hp: 180, w: [], prog: 4.5, made: 7 };
+        const r = await game.evaluate(raw => {
+          const once = text => {
+            localStorage.removeItem('skyhold-good');
+            localStorage.setItem('skyhold', text);
+            setS(load());
+            finishLoad();
+            save();
+            const { potion } = POTION,
+              p = S.plots[0];
+            return {
+              store: POTIONS.map(k => S.res[k] || 0),
+              stash: S.stash.map(it => it.k),
+              bag: S.champs[0].inv.map(it => it && [it.k, it.q]).slice(0, 2),
+              tonics: S.res.tonic ?? null,
+              brew: [p.prog ?? null, p.brew ?? null, p.made],
+              strong: [potion.heal, potion.size],
+            };
           };
-        };
-        const a = once(raw);
-        return [a, once(localStorage.getItem('skyhold'))];
-      }, JSON.stringify(s));
-      eq(r[0].store, [0, 5, 0, 0, 4, 0], 'all in the store');
-      eq(r[0].stash, ['firebomb'], 'the stash keeps the rest');
-      eq(
-        r[0].bag,
-        [
-          ['potion', 2],
-          ['tonic', 1],
-        ],
-        'the bags as they were',
-      );
-      eq(r[0].brew, [null, null, 7], 'nothing half brewed');
-      eq(r[0].strong, [0.4, 60, 'regular', 'regular'], 'as strong as before');
-      eq(r[1], r[0], 'loaded twice');
-    }),
+          const a = once(raw);
+          return [a, once(localStorage.getItem('skyhold'))];
+        }, JSON.stringify(s));
+        eq(r[0].store, [0, 5, 0], 'all in the store');
+        eq(r[0].stash, ['firebomb'], 'the stash keeps the rest');
+        eq(r[0].bag, [['potion', 2], null], 'the bags as they were, without the mana potion');
+        eq(r[0].tonics, null, 'nor in the store');
+        eq(r[0].brew, [null, null, 7], 'nothing half brewed');
+        eq(r[0].strong, [0.4, 'regular'], 'as strong as before');
+        eq(r[1], r[0], 'loaded twice');
+      }),
 
   'each size takes its own hours of work, and what is left of an hour goes to the next in the order':
     () =>
@@ -448,7 +437,6 @@ module.exports = {
           out.done = S.res.potionS;
           return out;
         });
-        eq(r.alike.slice(0, 3).map(x => x[1]), r.alike.slice(3).map(x => x[1]), 'healing and mana alike'); // prettier-ignore
         const [s, m, l] = r.alike.map(x => x[1]);
         ok(s > 0 && s < m && m < l, `a larger one takes longer: ${[s, m, l]}`);
         ok(
@@ -521,27 +509,27 @@ module.exports = {
       await game.found(1);
       const r = await game.evaluate(() => {
         const c = S.champs[0],
-          look = () => [S.res.tonic, bagCount(c, 'tonic')],
+          look = () => [S.res.potion, bagCount(c, 'potion')],
           out = {};
         c.inv = Array(10).fill({ k: 'ring', p: 1, n: 'R' });
-        c.inv[0] = { k: 'tonic', q: 3 };
+        c.inv[0] = { k: 'potion', q: 3 };
         c.inv[1] = null;
-        S.res.tonic = 9;
+        S.res.potion = 9;
         // Two more beside the three, and five in the empty place.
-        out.most = potionsMost(c, 'tonic');
-        out.tooMany = [packPotion(c, 8, 'tonic') === t('inv.full'), ...look()];
-        out.none = [0, -1, NaN].map(n => packPotion(c, n, 'tonic') === t('inv.noPotion'));
-        out.other = packPotion(c, 1, 'tonicL') === t('inv.noPotion');
+        out.most = potionsMost(c, 'potion');
+        out.tooMany = [packPotion(c, 8, 'potion') === t('inv.full'), ...look()];
+        out.none = [0, -1, NaN].map(n => packPotion(c, n, 'potion') === t('inv.noPotion'));
+        out.other = packPotion(c, 1, 'potionL') === t('inv.noPotion');
         out.same = look();
-        out.fits = [packPotion(c, 7, 'tonic'), ...look()];
-        out.stacks = c.inv.filter(it => it?.k === 'tonic').map(it => it.q);
+        out.fits = [packPotion(c, 7, 'potion'), ...look()];
+        out.stacks = c.inv.filter(it => it?.k === 'potion').map(it => it.q);
         // Back into the store one at a time: whether more are left in that place.
         c.inv[2] = { k: 'potionS', q: 2 };
         out.held = potionsHeld(c);
         out.back = [returnPotion(c, 2), returnPotion(c, 2), c.inv[2]];
-        S.res.tonic = 1;
-        out.few = [potionsMost(c, 'tonic'), packPotion(c, 3, 'tonic') === t('inv.noPotion')];
-        out.is = [isPotion({ k: 'tonicL', q: 1 }), isPotion({ k: 'ring', p: 1 }), isPotion(null)];
+        S.res.potion = 1;
+        out.few = [potionsMost(c, 'potion'), packPotion(c, 3, 'potion') === t('inv.noPotion')];
+        out.is = [isPotion({ k: 'potionL', q: 1 }), isPotion({ k: 'ring', p: 1 }), isPotion(null)];
         return out;
       });
       eq(r.most, 7, 'as many as there is room for');

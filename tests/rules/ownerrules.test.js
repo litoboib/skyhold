@@ -1,5 +1,5 @@
 // The owner's rules (CLAUDE.md), said once more from the outside, by the rules alone: every battle
-// starts at full health and mana; a healer stays worth more than all a champion can give
+// starts at full health; a healer stays worth more than all a champion can give
 // themselves; a dungeon battle and a town's defense are fought to the end; and a town kept by a
 // newer version of the game, which may know of deaths this one does not, is left as it is.
 const fs = require('fs'),
@@ -8,60 +8,56 @@ const fs = require('fs'),
   { party } = require('../party');
 
 module.exports = {
-  'every battle starts at full health and mana: below the town, at its gate and out in the Mist':
-    () =>
-      withGame({ seed: 'full' }, async game => {
-        await game.found(5);
-        const r = await game.evaluate(() => {
-          // Whatever state they are in: still recovering from the last fight, hungry and low.
-          for (const c of allC())
-            Object.assign(c, { recoveringUntil: worldNow() + 864e5, hunger: 5, hap: 30, rs: 60 });
-          S.champs = S.champs.slice(0, 3);
-          S.res.food = S.res.wood = 500;
-          const town = allC().length,
-            full = () =>
-              R.units.every(
-                u => u.hp === u.max && u.mp === u.mmax && u.max >= stats(u.c).hp && u.mp > 0,
-              ),
-            leave = () => {
-              // Everyone is hurt and spent when it ends.
-              for (const u of R.units) Object.assign(u, { hp: 1, mp: 0 });
-              raidForget();
-              RUN.busy = false;
-            },
-            res = {};
-          for (const n of [1, 2]) {
-            startDungeon(1);
-            res['dungeon ' + n] = [R.units.length, full()];
-            leave();
-          }
-          S.breakQ = 2;
-          for (const n of [1, 2]) {
-            startDefense();
-            res['defense ' + n] = [R.units.length === town, full()];
-            leave();
-          }
-          for (const n of [1, 2]) {
-            startDungeon(1, { fed: 7 });
-            res['trip ' + n] = [R.units.length, !!R.mist, full()];
-            leave();
-            delete S.trip;
-          }
-          return res;
-        });
-        eq(
-          r,
-          {
-            'dungeon 1': [3, true],
-            'dungeon 2': [3, true],
-            'defense 1': [true, true],
-            'defense 2': [true, true],
-            'trip 1': [3, true, true],
-            'trip 2': [3, true, true],
+  'every battle starts at full health: below the town, at its gate and out in the Mist': () =>
+    withGame({ seed: 'full' }, async game => {
+      await game.found(5);
+      const r = await game.evaluate(() => {
+        // Whatever state they are in: still recovering from the last fight, hungry and low.
+        for (const c of allC())
+          Object.assign(c, { recoveringUntil: worldNow() + 864e5, hunger: 5, hap: 30, rs: 60 });
+        S.champs = S.champs.slice(0, 3);
+        S.res.food = S.res.wood = 500;
+        const town = allC().length,
+          full = () => R.units.every(u => u.hp === u.max && u.max >= stats(u.c).hp),
+          leave = () => {
+            // Everyone is hurt when it ends.
+            for (const u of R.units) u.hp = 1;
+            raidForget();
+            RUN.busy = false;
           },
-          'who fights (at the gate: the whole town), and whether all of them are whole',
-        );
-      }),
+          res = {};
+        for (const n of [1, 2]) {
+          startDungeon(1);
+          res['dungeon ' + n] = [R.units.length, full()];
+          leave();
+        }
+        S.breakQ = 2;
+        for (const n of [1, 2]) {
+          startDefense();
+          res['defense ' + n] = [R.units.length === town, full()];
+          leave();
+        }
+        for (const n of [1, 2]) {
+          startDungeon(1, { fed: 7 });
+          res['trip ' + n] = [R.units.length, !!R.mist, full()];
+          leave();
+          delete S.trip;
+        }
+        return res;
+      });
+      eq(
+        r,
+        {
+          'dungeon 1': [3, true],
+          'dungeon 2': [3, true],
+          'defense 1': [true, true],
+          'defense 2': [true, true],
+          'trip 1': [3, true, true],
+          'trip 2': [3, true, true],
+        },
+        'who fights (at the gate: the whole town), and whether all of them are whole',
+      );
+    }),
 
   'whatever spells a healer was dealt, their healing is more than Second Wind, Blood Thirst and renewing gear give two champions together':
     () =>
@@ -104,7 +100,9 @@ module.exports = {
             Object.assign(g, { hx: g.x, hy: g.y, hp: 1e7, max: 1e7, def: 0, atk: 0, cd: 1e9 });
             Object.assign(g, { aggro: true, tgt: t, threat: new Map([[t, 5]]) });
             Object.assign(d, { x: g.x + 20, y: g.y });
-            const at = [];
+            const at = [],
+              used = [0, 0],
+              waits = [0, 0];
             for (let i = 1; i <= 180 * 20; i++) {
               // (The brawler not so badly that they fall back to the healer: RAID.retreatAt.)
               if (i % 20 === 0) {
@@ -115,9 +113,15 @@ module.exports = {
               raidCast(t, 'r:wind');
               raidCast(d, 'd:thirst');
               raidStep(0.05);
+              // (Used by them or by the player: the wait has begun anew.)
+              [t.rcd || 0, d.hcd?.thirst || 0].forEach((s, j) => {
+                if (s > waits[j]) used[j]++;
+                waits[j] = s;
+              });
               if (i % 1200 === 0) at.push([Math.round(R.healed || 0), Math.round(R.regained || 0)]);
             }
-            if (!(t.mp < t.mmax && d.mp < d.mmax)) out.unused.push(heals);
+            // (In three minutes the one is ready 5 times, the other 12.)
+            if (used[0] < 4 || used[1] < 10) out.unused.push(heals);
             out.rows.push([heals.join('+'), at[0], at[2]]);
             raidForget();
             RUN.busy = false;

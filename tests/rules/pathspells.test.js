@@ -13,7 +13,7 @@ const invent = () => {
     turn: ['break', 'area'],
   };
   PATHS.ink_test = { ...PATHS.gravewarden, of: 'mage', masteries: {} };
-  const spell = { mp: 10, cd: 8, lv: 1, bank: 'flex' };
+  const spell = { cd: 8, lv: 1, bank: 'flex' };
   Object.assign(PATH_SKILLS, {
     ink_test_fan: {
       ...{ n: 'Fan', job: 'strike', bank: 'primary', lv: 1, slot: 1 },
@@ -146,9 +146,8 @@ module.exports = {
         async run => {
           const r = await run(() => {
             const turn = () => {
-              const was = u.mp;
-              raidSkill(u, foes);
-              return [was - u.mp, u.tag];
+              const did = raidSkill(u, foes);
+              return [!!did, u.tag];
             };
             const alone = turn();
             foes[1].cast = { from: R.t - 2, end: R.t + 9 };
@@ -158,7 +157,7 @@ module.exports = {
             u.scd = 0;
             return { alone: alone[0], broke, soon, two: turn() };
           });
-          eq(r, { alone: 0, broke: [10, 'Stop', true], soon: 0, two: [10, 'Pool'] });
+          eq(r, { alone: false, broke: [true, 'Stop', true], soon: false, two: [true, 'Pool'] });
         },
       ),
 
