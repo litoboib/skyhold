@@ -30,7 +30,7 @@ module.exports = {
             const begin = awake =>
               foes.forEach((g, i) =>
                 Object.assign(g, { aggro: i < awake, pack: 90 + i, camp: g.camp, tgt: null }),
-              ) || Object.assign(u, { scd: 0, hcd: {}, mp: 150, order: null });
+              ) || Object.assign(u, { scd: 0, hcd: {}, order: null });
             begin(1);
             const alone = lost(() => {
               castPath(u, 'storm_thief_ball_lightning', false);
@@ -72,38 +72,16 @@ module.exports = {
       },
     ),
 
-  'a Mage on a path keeps no mana back for the Blink they gave up': () =>
-    fight(
-      {
-        path: 'veilweaver',
-        lv: 20,
-        at: [
-          [110, 0],
-          [110, 15],
-          [110, -15],
-        ],
-      },
-      async run => {
-        const r = await run(() => {
-          u.c.dskills = ['blink'];
-          const [sp] = spellsOf(u.c);
-          Object.assign(u, { scd: 0, hcd: {}, mp: sp.mp });
-          return [!!raidMage(u, raidAggro()), sp.n];
-        });
-        eq(r[0], true, r[1]);
-      },
-    ),
-
-  'a barrier that finds a stronger one in its place costs nothing': () =>
+  'a barrier that finds a stronger one in its place is not used up': () =>
     fight({ path: 'veilweaver', at: [[30, 0]] }, async run => {
       const r = await run(() => {
         u.c.path.slots[4] = 'veilweaver_shroud';
-        Object.assign(u, { scd: 0, hcd: {}, mp: 100 });
+        Object.assign(u, { scd: 0, hcd: {} });
         Object.assign(u, { bar: u.max * 0.9, barT: 9 });
         const used = castPath(u, 'veilweaver_shroud', true);
-        return [used, u.mp, u.bar === u.max * 0.9];
+        return [used, u.hcd.veilweaver_shroud || 0, u.bar === u.max * 0.9];
       });
-      eq(r, [false, 100, true]);
+      eq(r, [false, 0, true]);
     }),
 
   'what a held button shows is what the spell takes: the thickest of them, and only the strip across the way':
@@ -170,7 +148,7 @@ module.exports = {
         async run => {
           const r = await run(() => {
             const tap = order => {
-              Object.assign(u, { scd: 0, hcd: {}, mp: 150, order });
+              Object.assign(u, { scd: 0, hcd: {}, order });
               return lost(() => cast('thunderclap'));
             };
             return [tap(null), tap({ k: 'attack', g: foes[2] })];

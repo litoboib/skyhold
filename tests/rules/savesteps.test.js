@@ -111,13 +111,19 @@ function want(s, now) {
   // (12 → 13 and 14 → 15 give nobody a path: they choose it themselves.)
   // (Every town there was is Hardcore: the fallen never return.)
   if (v < 14) w.mode = 'hardcore';
+  // (Mana potions went with mana, and nothing is paid for them: js/oldmana.js.)
+  if (v < 16) {
+    delete w.res.tonic;
+    w.stash = w.stash.filter(it => it.k !== 'tonic');
+    for (const c of people(w)) if (c.inv) c.inv = c.inv.map(it => (it?.k === 'tonic' ? null : it));
+  }
   // (A number of their own, for whoever had none.)
   w.id ??= now.id;
   people(w).forEach((c, i) => (c.id ??= people(now)[i]?.id));
   return w;
 }
 const SHIELD = { k: 'shield', p: 2, n: 'Worn Buckler', b: 'buckler' };
-const VERSIONS = 15; // the versions there are steps from: a new step needs its line above
+const VERSIONS = 16; // the versions there are steps from: a new step needs its line above
 
 module.exports = {
   'a tank of a kept town is handed one plain shield, once: on the arm, in the bag or in the store; nobody else is':
@@ -255,14 +261,17 @@ module.exports = {
         if (old.v === undefined || old.v < 12)
           for (const c of people(old).filter(c => c.role === 'tank' && c.eq?.off?.k !== 'shield'))
             was[c.name].eq = { ...c.eq, off: { ...SHIELD } };
+        // (Mana potions are gone from every bag: 15 → 16.)
+        for (const c of Object.values(was))
+          c.inv = c.inv?.map(it => (/^tonic/.test(it?.k) ? null : it));
         eq(differ(was, all(now)), [], f + ': the champions');
         const rest = s => {
-          const { potion, tonic, ...res } = { ...s.res, gold: null },
+          const { potion, ...res } = { ...s.res, gold: null, tonic: null },
             held = k => (s.stash || []).filter(it => it.k === k).reduce((a, it) => a + it.q, 0);
           return {
             res,
             // (Potions moved from the stash to the store: as many in both together.)
-            potions: [(potion || 0) + held('potion'), (tonic || 0) + held('tonic')],
+            potions: (potion || 0) + held('potion'),
             stash: (s.stash || []).filter(it => it.k !== 'potion' && it.k !== 'tonic'),
             ...{
               b: s.b,

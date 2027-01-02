@@ -168,7 +168,9 @@ careless player, 40 trips, luck up to 16.
 
 # A game without mana? (1 January 2027)
 
-Status: **measured, nothing changed; waits for the owner.** They asked: "Do you think it'd be better to
+Status: **decided and built (version C below).** The owner said "Yeah", 1 January 2027, to "Should mana be
+taken out, with goblins hitting 10% harder, even though careless parties with a healer would find the goblin
+town easier?" They asked: "Do you think it'd be better to
 just get rid of mana and have healing skills just be cooldown based?"
 
 **Our advice: yes. Take mana out, keep every waiting time as it is, and let goblins hit 10% harder.** A

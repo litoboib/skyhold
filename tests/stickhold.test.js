@@ -21,7 +21,7 @@ function start() {
         t: R.t,
         y: u.y,
         cast: !!u.cast,
-        mp: u.mp,
+        waits: u.hcd?.grace || 0,
         evade: u.evadeUntil || 0,
         dest: !!R.dest,
       });
@@ -205,7 +205,6 @@ module.exports = {
       await page.evaluate(() => {
         const u = R.lead;
         u.c.heals = ['grace'];
-        u.mp = u.mmax = 200;
         R.units.find(o => o !== u).hp = 1;
         raidHud();
         window.watchLead();
@@ -231,17 +230,15 @@ module.exports = {
       await touch('touchEnd', thumb);
       const r = await page.evaluate(() => {
         const c = window.seen.filter(s => s.cast),
-          k = HEAL_SKILLS.grace,
-          // (The mana as the cast ended: walking on in peace, it slowly comes back.)
-          done = window.seen[window.seen.indexOf(c[c.length - 1]) + 1];
+          k = HEAL_SKILLS.grace;
         return {
           full: c[c.length - 1].t - c[0].t > k.cast - 0.3,
           stood: c.slice(1).every(s => s.y === c[1].y && !s.dest),
-          mana: Math.round(200 - done.mp) === k.mp,
+          waits: c[0].waits > 0,
           once: R.casts.cast,
         };
       });
-      eq(r, { full: true, stood: true, mana: true, once: 1 }, 'the cast');
+      eq(r, { full: true, stood: true, waits: true, once: 1 }, 'the cast');
     }),
   'on a trip into the Mist too, a held thumb waits for a cast and then leads on': () =>
     withPage(phone, async page => {
@@ -256,7 +253,6 @@ module.exports = {
         const u = R.units.find(u => u.beh === 'healer');
         raidSelect(u);
         u.c.heals = ['grace'];
-        u.mp = u.mmax = 200;
         R.units.find(o => o !== u).hp = 1;
       });
       const { touch, thumb } = await fingers(page);
@@ -344,7 +340,6 @@ module.exports = {
       await page.evaluate(start);
       await page.evaluate(() => {
         R.lead.c.heals = ['grace'];
-        R.lead.mp = R.lead.mmax = 200;
         R.units.find(o => o !== R.lead).hp = 1;
         window.watchLead();
       });

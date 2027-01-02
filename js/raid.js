@@ -193,8 +193,6 @@ export function startBattle(cfg) {
       hp: Math.round(s.hp * bm),
       max: Math.round(s.hp * bm),
       sh: 0,
-      mp: RAID.mana[b],
-      mmax: RAID.mana[b],
       atk: s.atk * bm,
       def: s.def,
       spd:
@@ -223,7 +221,6 @@ export function startBattle(cfg) {
     if (old)
       Object.assign(u, {
         hp: Math.min(u.max, old.hp),
-        mp: Math.min(u.mmax, old.mp),
         calm: old.calm,
         bagCd: old.bagCd,
         hcd: old.hcd,

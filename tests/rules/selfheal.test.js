@@ -48,19 +48,17 @@ module.exports = {
         const u = R.units[0],
           K = TANK_SKILLS.wind,
           was = u.hp,
-          mp = u.mp,
           said = raidCast(u, 'r:wind'),
           run = s => {
             for (let i = 0; i < Math.round(s / 0.05); i++) raidStep(0.05);
             return (u.hp - was) / u.max;
           };
-        const all = [said, mp - u.mp === K.mp, run(1.05), run(K.dur - 0.9), run(5)],
+        const all = [said, u.rcd === K.cd, run(1.05), run(K.dur - 0.9), run(5)],
           again = raidCast(u, 'r:wind') !== '';
         run(K.cd);
-        u.mp = 100;
         return { all, again, ready: raidCast(u, 'r:wind'), share: K.pow, dur: K.dur };
       });
-      eq(r.all.slice(0, 2), ['', true], 'cast, for its mana');
+      eq(r.all.slice(0, 2), ['', true], 'cast, and its wait begun');
       const near = (a, b) => Math.abs(a - b) < 1e-6;
       ok(near(r.all[2], r.share), 'one second: ' + r.all[2]);
       ok(near(r.all[3], r.share * r.dur), 'all of it: ' + r.all[3]);
@@ -83,7 +81,7 @@ module.exports = {
           g = R.gobs[0],
           tries = [];
         const at = (hp, foe) => {
-          Object.assign(u, { hp: u.max * hp, wind: null, rcd: 0, mp: 150 });
+          Object.assign(u, { hp: u.max * hp, wind: null, rcd: 0 });
           g.hp = foe;
           tries.push(raidWind(u, raidAggro()));
         };
@@ -146,7 +144,7 @@ module.exports = {
                 few = u.atk * 5, // (what a few of their blows take)
                 far = use === 'wind' ? 149 : 39,
                 tries = (hp, foe, more, force) => {
-                  Object.assign(u, { hp: u.max * hp, wind: null, leech: null, rcd: 0, mp: 150 });
+                  Object.assign(u, { hp: u.max * hp, wind: null, leech: null, rcd: 0 });
                   Object.assign(g, { hp: foe, x: u.x + 20, boss: false, dead: false }, more);
                   R.gobs = [g];
                   const did = use === 'wind' ? raidWind(u, R.gobs, force) : startLeech(u, K, R.gobs, force); // prettier-ignore

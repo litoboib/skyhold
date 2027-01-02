@@ -66,6 +66,11 @@ function meant(s, now, classSkills) {
   eq(said.sort(), told.sort(), 'the player is told of every skill that changed');
   if (now.relearned) s.relearned = now.relearned;
   if (s.v < 14) s.mode = 'hardcore'; // (every town there was: js/mode.js)
+  // Mana potions went with mana, for nothing (js/oldmana.js).
+  if (s.v < 16) {
+    delete s.res.tonic;
+    for (const c of people(s)) c.inv &&= c.inv.map(it => (it?.k === 'tonic' ? null : it));
+  }
   s.v = now.v;
   delete s.mistRun; // (the trip has a case of its own)
   return s;
@@ -194,8 +199,12 @@ for (const town of TOWNS) {
             ),
             monsters: r.gobs.map(g => [g.k, Math.round(g.hp), !!g.dead]),
             party: r.units.map(u => ({
-              ...{ name: u.name, hp: u.hp, max: u.max, mp: u.mp, dead: !!u.dead },
-              ...{ hunger: u.hunger, bag: u.c.inv, worn: u.c.eq },
+              ...{ name: u.name, hp: u.hp, max: u.max, dead: !!u.dead },
+              ...{
+                hunger: u.hunger,
+                bag: u.c.inv.map(it => (/^tonic/.test(it?.k) ? null : it)),
+                worn: u.c.eq,
+              },
             })),
           });
           return [of(unpackTrip(JSON.parse(raw).mistRun)), of(trip())];

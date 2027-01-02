@@ -4,7 +4,7 @@
 // Fields marked ? are missing from older saves, or only there once something has happened.
 
 /** What a resource is: wood, stone, food, herbs, ore, or a kind of potion (a POTION key: potionS,
- * potion, potionL, tonicS, tonic, tonicL). (Money: manaCrystals.) */
+ * potion, potionL; until version 16 also tonicS, tonic, tonicL). (Money: manaCrystals.) */
 type Res = Record<string, number>;
 
 /** A piece of gear or a consumable, in a bag, a slot or the stash. */

@@ -6,6 +6,7 @@ import { S, allC, save } from './core.js';
 import { trip, tripResume } from './trip.js';
 import { giveCrystals } from './mist.js';
 import { lieDown } from './burial.js';
+import { manaGone } from './oldmana.js';
 import { packTrip, unpackTrip } from './mistpack.js';
 
 let last = 0,
@@ -64,6 +65,7 @@ export function recoverMist() {
     run.mist.crystals = 0;
     giveCrystals(run);
   }
+  manaGone(run);
   for (const u of run.units) {
     // The dead keep the copy in the trip: they are gone from the town.
     const c = allC().find(c => c.name === u.name);

@@ -75,7 +75,7 @@ const battle = ([who, kit, lines]) => {
   startDungeon(1);
   if (R.raf) cancelAnimationFrame(R.raf);
   // Every gain of health is put down to whoever gave it, by where in the game it was given.
-  const got = { healer: 0, potion: 0, skill: 0, gear: 0, rest: 0, restFight: 0, lost: 0, manaFight: 0 }; // prettier-ignore
+  const got = { healer: 0, potion: 0, skill: 0, gear: 0, rest: 0, restFight: 0, lost: 0 }; // prettier-ignore
   const awake = () => R.gobs.some(g => g.aggro && !g.dead);
   for (const u of R.units) {
     let hp = u.hp;
@@ -111,10 +111,7 @@ const battle = ([who, kit, lines]) => {
     fights = 0,
     was = false;
   while (!R.over && steps < 36000) {
-    const mp = R.units.map(u => u.mp);
     raidStep(0.05);
-    // Mana that came back by itself while a monster was awake (casting only takes it; no tonic here).
-    if (awake()) R.units.forEach((u, i) => (got.manaFight += Math.max(0, u.mp - mp[i])));
     if (awake() && !was) fights++;
     was = awake();
     steps++;
@@ -155,12 +152,12 @@ const only = opt('only', ''),
       const each = k => row.got.reduce((a, r) => a + r[k], 0) / N,
         f = k => each(k).toFixed(2);
       console.log(
-        `| ${row.who.slice(1).join(' + ')} | ${row.kit} | ${Math.round(100 * each('won'))}% | ${f('fell')} | ${each('fights').toFixed(1)} | ${each('mins').toFixed(1)} | ${f('lost')} | ${f('healer')} | ${f('potion')} | ${f('skill')} | ${f('gear')} | ${f('rest')} | ${f('restFight')} | ${each('manaFight').toFixed(0)} |`,
+        `| ${row.who.slice(1).join(' + ')} | ${row.kit} | ${Math.round(100 * each('won'))}% | ${f('fell')} | ${each('fights').toFixed(1)} | ${each('mins').toFixed(1)} | ${f('lost')} | ${f('healer')} | ${f('potion')} | ${f('skill')} | ${f('gear')} | ${f('rest')} | ${f('restFight')} |`,
       );
     }
   };
   console.log(
-    '| With the tank | Brings | Won | Fell | Fights | Minutes | Health lost | Healer | Potions | Own skill | Worn gear | Rest, nothing awake | Rest, something awake | Mana back, something awake |',
+    '| With the tank | Brings | Won | Fell | Fights | Minutes | Health lost | Healer | Potions | Own skill | Worn gear | Rest, nothing awake | Rest, something awake |',
   );
   await Promise.all(Array.from({ length: Number(process.env.JOBS) || 2 }, work));
 })();

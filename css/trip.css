@@ -177,9 +177,6 @@ body:has(#lobby:not([hidden])) #tripchip {
   height: 100%;
   background: linear-gradient(90deg, #3f9a62, #6fd08c);
 }
-.tbar.mp > i > i {
-  background: linear-gradient(90deg, #2f6fd1, #69a8ff);
-}
 .tbar.fed > i > i {
   background: linear-gradient(90deg, #b9812f, #f0c569);
 }

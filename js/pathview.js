@@ -103,7 +103,6 @@ function skillHtml(/** @type {Champion} */ c) {
   const facts = [
     t('paths.job.' + K.job),
     ...(K.every ? [t('paths.every', { s: K.every })] : []),
-    ...(K.mp ? [t('skills.mana', { n: K.mp })] : []),
     ...(K.cd ? [t('paths.wait', { s: K.cd })] : []),
   ];
   const do_ = at.placing
@@ -276,7 +275,7 @@ export function pathSummary(c) {
       .filter(Boolean)
       .map(id => {
         const K = rowOf(c, id);
-        return `<tr><td>${pic(id)} ${K.n}</td><td>${K.d}${K.mp ? ` <span style="color:var(--mute)">${t('skills.mana', { n: K.mp })}</span>` : ''}</td></tr>`;
+        return `<tr><td>${pic(id)} ${K.n}</td><td>${K.d}${K.cd ? ` <span style="color:var(--mute)">${t('paths.wait', { s: K.cd })}</span>` : ''}</td></tr>`;
       })
       .concat(
         `<tr><td>${P.passive.n}</td><td>${P.passive.d[pathRank(c) - 1]}</td></tr>`,

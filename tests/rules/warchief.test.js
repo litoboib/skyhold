@@ -17,7 +17,7 @@ const stage = `(${party})(1, 1);
   SET.taught = { 'raid.teach.lead': 1 };
   R.msgT = 0;
   R.units.forEach((u, i) =>
-    Object.assign(u, { x: 450 + i * 90, y: 1300, hp: 1e6, max: 1e6, def: 0, cd: 1e9, mp: 0, scd: 1e9 }),
+    Object.assign(u, { x: 450 + i * 90, y: 1300, hp: 1e6, max: 1e6, def: 0, cd: 1e9, scd: 1e9 }),
   );
   Object.assign(chief, { x: 450, y: 1270, spawnAt: 0, aggro: true, tgt: tank, cd: 0, mcd: 3 });
   chief.threat.clear();
@@ -93,7 +93,7 @@ module.exports = {
         run(1, () => !chief.cast);
         out.lifts = !!chief.cast;
         // The first is broken by the tank's Shield Bash: nobody comes, and he does not try it again.
-        Object.assign(tank, { x: chief.x, y: chief.y + 25, mp: 100, kcd: 0 });
+        Object.assign(tank, { x: chief.x, y: chief.y + 25, kcd: 0 });
         out.bashed = raidBash(tank, true);
         run(6);
         out.broken = [!!chief.cast, R.gobs.length];

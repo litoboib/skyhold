@@ -138,6 +138,8 @@ for (const f of OLD)
       if (old.v < 7)
         for (const it of old.stash || [])
           if (it.k === 'potion' || it.k === 'tonic') goods[it.k] = (goods[it.k] || 0) + it.q;
+      // (Mana potions went with mana: js/oldmana.js.)
+      if (!(old.v >= 16)) for (const k in goods) if (k.startsWith('tonic')) delete goods[k];
       // (What someone wore who fell in a battle is found now and then: a potion of theirs, too.)
       const theirs = k =>
         [...old.champs, ...(old.bench || [])]

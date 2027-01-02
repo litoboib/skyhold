@@ -16,7 +16,7 @@ const stage = `(${party})(1, 6, [0, 1, 3]);
     if (R.raf) cancelAnimationFrame(R.raf);
     const u = (R.lead = R.units[n]);
     R.units.forEach((o, i) =>
-      Object.assign(o, { x: 450 + i * 30, y: 1800, cd: 1e6, scd: 0, hcd: {}, mp: 1e4 }),
+      Object.assign(o, { x: 450 + i * 30, y: 1800, cd: 1e6, scd: 0, hcd: {} }),
     );
     R.gobs = R.gobs.filter(g => !g.boss).slice(0, 3);
     R.gobs.forEach((g, i) => {
@@ -136,19 +136,24 @@ module.exports = {
         ok(r.rest, 'with every monster held the Snare rests');
       }),
 
-  'Second Wind rests while the tank is unhurt, and costs nothing then': () =>
+  'Second Wind rests while the tank is unhurt, and is not used up then': () =>
     inBattle('wind', async game => {
       const r = await game.evaluate(() => {
         const u = lead(0, { tskills: ['wind'] }),
           ring = raidAbilities(u).find(a => a.id === 'r:wind').ring,
-          out = { idle: !!ring.idle(), none: ring.look(), why: raidCast(u, 'r:wind'), mp: u.mp };
+          out = {
+            idle: !!ring.idle(),
+            none: ring.look(),
+            why: raidCast(u, 'r:wind'),
+            rcd: u.rcd || 0,
+          };
         u.hp = u.max / 2;
         out.shown = ring.look().hit[0] === u;
         out.ready = !ring.idle();
         out.said = raidCast(u, 'r:wind');
-        return { ...out, spent: u.mp < out.mp, wind: !!u.wind, no: t('skill.no.unhurt') };
+        return { ...out, waits: u.rcd > 0, wind: !!u.wind, no: t('skill.no.unhurt') };
       });
-      eq([r.idle, r.none, r.why, r.mp], [true, null, r.no, 1e4], 'at full health');
-      eq([r.ready, r.shown, r.said, r.spent, r.wind], [true, true, '', true, true], 'hurt');
+      eq([r.idle, r.none, r.why, r.rcd], [true, null, r.no, 0], 'at full health');
+      eq([r.ready, r.shown, r.said, r.waits, r.wind], [true, true, '', true, true], 'hurt');
     }),
 };

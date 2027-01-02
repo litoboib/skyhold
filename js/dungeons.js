@@ -20,8 +20,8 @@ export const RAID = {
   ],
   gobHp: 6, // goblin health and attack, times a level-1 dungeon monster (mon() in combat.js)
   // (1.35 until 1 January 2027, then 15% more by the owner's word, for healers to matter:
-  // docs/proposals/HEALER_WORTH.md. Goblin town, road and Mist; deeper levels have DUNGEON.monAtk.)
-  gobAtk: 1.5525,
+  // and the same day 10% more, as mana went: docs/proposals/HEALER_WORTH.md. Goblin town, road and Mist; deeper levels have DUNGEON.monAtk.)
+  gobAtk: 1.71,
   // Armor is taken off a blow, but this share of it always gets through to a champion (the owner,
   // 1 January 2027: "the armour rule"). Blows on monsters go by their armor alone, as before.
   through: 0.4,
@@ -37,21 +37,17 @@ export const RAID = {
   heroDmg: 1,
   atkCd: { tank: 1.1, melee: 0.9, ranged: 1.2, healer: 1.2 },
   speed: { tank: 85, melee: 95, ranged: 90, healer: 90 },
-  // Mana: full at the start of each battle. It never refills in combat (only a mana tonic
-  // restores it then); out of combat it comes back at manaRest per second.
-  mana: { tank: 150, melee: 150, ranged: 150, healer: 300 },
-  manaRest: { tank: 5, melee: 5, ranged: 5, healer: 7 },
   // Out of combat (RAID.calm seconds without attacking, casting, being hit or standing within an
   // awake monster's reach, plus calmReach, and with no awake monster after anyone of the party),
-  // health comes back at hpRest of the maximum per second, and mana at manaRest per second.
+  // health comes back at hpRest of the maximum per second. (There is no mana since 1 January 2027, by the
+  // owner's word: a skill waits its own time, `cd`, and costs nothing.)
   calm: 8,
   calmReach: 30,
   hpRest: 0.03,
-  // The tank's Taunt (the others' skills: js/skills.js). Cheap (the owner, 26 December 2026): a
-  // tank's mana comes back only at rest, and holding the monsters is what they are for.
-  skill: { tank: { mp: 15, cd: 8 } },
+  // The tank's Taunt (the others' skills: js/skills.js).
+  skill: { tank: { cd: 8 } },
   tauntR: 200, // taunt radius
-  // Enhancers and sabotagers who act by themselves keep their mana for a fight with this many
+  // Enhancers and sabotagers who act by themselves keep their skills for a fight with this many
   // monsters awake, or a captain or a boss.
   real: 3,
   // Abilities on the battle's button wheel (the rest go in a row beside it). With the attack button that
@@ -66,7 +62,7 @@ export const RAID = {
   // not use it).
   // Healer's Shield Bubble: tap it, then an ally within r; they soak pow x their max health of
   // damage for time seconds.
-  bubble: { r: 180, mp: 25, cd: 10, time: 5, pow: 0.3 },
+  bubble: { r: 180, cd: 10, time: 5, pow: 0.3 },
   sweep: { r: 70, arc: Math.PI, cd: 1.5, pow: 0.9, threat: 40, push: 20 },
   tauntTime: 6,
   tankThreat: 4, // tanks draw this many times more attention per point of damage
@@ -102,8 +98,8 @@ export const RAID = {
   healRange: 280, // reach of any heal without its own range
   healBase: 20, // heal = healBase + healer attack x healAtk
   healAtk: 4,
-  // A healer's own spells wait until an ally is this hurt (share of health left), so mana goes
-  // where it matters: group when 2 allies are under `group` (3 with more than 3 champions there,
+  // A healer's own spells wait until an ally is this hurt (share of health left), so that it
+  // is ready where it matters: group when 2 allies are under `group` (3 with more than 3 champions there,
   // as in a town's defense), a quick heal at once under
   // `urgent`, a long cast under `cast`, heal over time under `hot`, otherwise a quick heal
   // under `instant`.
@@ -131,7 +127,7 @@ export const RAID = {
   breakLate: 1,
   // Every tank's Shield Bash: pow x attack to one monster within r, which is dazed for `daze`
   // seconds (never a boss). With only a casting monster further off, up to `seek`, they run to it.
-  bash: { mp: 20, cd: 8, pow: 1.2, daze: 1.5, r: 70, seek: 220 },
+  bash: { cd: 8, pow: 1.2, daze: 1.5, r: 70, seek: 220 },
   // The goblin shaman's chant: `time` seconds, then all awake goblins within r of it hit `more`
   // harder for `lasts` seconds. The first comes `first` seconds after waking, the next `every` later.
   chant: { time: 3, first: 1, every: 14, r: 200, more: 0.3, lasts: 8 },
@@ -301,11 +297,10 @@ export const TRIP = {
   step: 0.05, // seconds of battle in one step while the player is elsewhere
   burst: 1500, // the most steps in one go, so catching up never freezes the game
   save: { calm: 30, fight: 2 }, // seconds between the trip's own saves
-  // How the party behaves by itself (js/tripmind.js). Shares are of full health or mana.
+  // How the party behaves by itself (js/tripmind.js). Shares are of full health.
   mind: {
     every: 0.5, // seconds between decisions
     rest: 0.75, // someone below this share of health: stop and rest...
-    mana: 0.5, // ...or below this share of mana...
     ready: 0.97, // ...until everyone is back to this
     risk: 0.45, // the share of its health the party will expect to lose in a fight it picks
     tired: 70, // fatigue at which it camps even by day

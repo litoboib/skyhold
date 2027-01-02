@@ -14,10 +14,9 @@ import { walks } from './pathfight.js';
 // seconds o soaks damage up to a share of their max health. Returns true if cast.
 export function raidBubble(u, o) {
   const B = RAID.bubble;
-  if ((u.bcd || 0) > 0.05 || u.mp < B.mp) return false;
+  if ((u.bcd || 0) > 0.05) return false;
   if (!o) o = R.units.filter(a => !a.dead && rdist(a, u) <= B.r).sort(neediest)[0];
   if (!o || o.dead || rdist(o, u) > B.r) return false;
-  u.mp -= B.mp;
   u.bcd = B.cd;
   u.calm = 0;
   o.bub = Math.ceil(o.max * B.pow);
@@ -58,7 +57,7 @@ export function raidHeal(u, alive, aggro, only) {
     tank = alive.find(o => o.beh === 'tank');
   const ready = (u.c.heals || ['mend'])
     .map(id => HEAL_SKILLS[id] && { id, ...HEAL_SKILLS[id] })
-    .filter(k => k && (u.hcd[k.id] || 0) <= 0 && u.mp >= k.mp);
+    .filter(k => k && (u.hcd[k.id] || 0) <= 0);
   const of = t => ready.find(k => k.type === t),
     ins = of('instant'),
     cst = of('cast'),
@@ -66,7 +65,8 @@ export function raidHeal(u, alive, aggro, only) {
     grp = of('group'),
     li = lowIn(ins),
     lc = lowIn(cst);
-  // When to heal, by spell (RAID.healAt): wait until an ally is really hurt, to save mana.
+  // When to heal, by spell (RAID.healAt): wait until an ally is really hurt, so the
+  // spell is ready when it counts.
   const H = RAID.healAt;
   // The spell chosen and the ally it goes to (champions are not typed yet).
   /** @type {any} */
@@ -102,7 +102,7 @@ export function raidHeal(u, alive, aggro, only) {
     if (!k || (!tgt && k.type !== 'group')) return false;
   }
   if (!k) return false;
-  u.mp -= k.mp;
+  u.calm = 0;
   u.hcd[k.id] = k.cd;
   u.cd = 0.5;
   u.hgcd = 0.5;

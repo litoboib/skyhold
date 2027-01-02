@@ -21,7 +21,7 @@ async function lead(page, cls, skills) {
       SET.t3d = false;
       fight(1);
       const u = (R.lead = R.units[2]);
-      Object.assign(u, { mp: 1e4, mmax: 1e4, cd: 1e6, scd: 0 });
+      Object.assign(u, { cd: 1e6, scd: 0 });
       R.gobs.length = 3;
       R.gobs.forEach((g, i) => {
         Object.assign(g, { x: u.x + 24 + i * 12, y: u.y - 12 + i * 12, spawnAt: 0, aggro: true });
@@ -143,48 +143,28 @@ module.exports['who vanishes in the middle of a 3D fight is seen through, then s
     eq(await solid(3), [true, 1], 'seen through, and the card is told once');
     eq(await solid(0), [false, 1], 'solid again');
   });
-module.exports[
-  'a button without the mana for it says how much it takes; Raise rests with nobody fallen'
-] = () =>
-  withPage(phone, async page => {
-    await lead(page, 'Necromancer', ['raise', 'withertouch']);
-    const look = (/** @type {number} */ mp, /** @type {boolean} */ dead) =>
-      page.evaluate(
-        ([mp, dead]) => {
+module.exports['Raise rests with nobody fallen, and no button ever lacks anything but its time'] =
+  () =>
+    withPage(phone, async page => {
+      await lead(page, 'Necromancer', ['raise', 'withertouch']);
+      const look = (/** @type {boolean} */ dead) =>
+        page.evaluate(dead => {
           R.speed = 0;
-          Object.assign(R.lead, { mp, scd: 0, hcd: {} });
+          Object.assign(R.lead, { scd: 0, hcd: {} });
           R.gobs[2].dead = dead;
           raidHud(true);
           return ['raise', 'withertouch'].map(id => {
-            const b = /** @type {any} */ (document.querySelector(`[data-ra="d:${id}"]`)),
-              em = b.querySelector('em');
-            return [
-              b.classList.contains('off'),
-              b.classList.contains('dry'),
-              em.textContent,
-              em.scrollWidth <= em.clientWidth + 1,
-            ];
+            const b = /** @type {any} */ (document.querySelector(`[data-ra="d:${id}"]`));
+            return [b.classList.contains('off'), b.querySelector('em').textContent];
           });
-        },
-        [mp, dead],
+        }, dead);
+      eq(await look(true), Array(2).fill([false, '']), 'ready');
+      eq(
+        (await look(false)).map(b => b[0]),
+        [true, false],
+        'nobody to raise',
       );
-    const need = await page.evaluate(() => [35, 25].map(n => t('raid.needs', { n })));
-    eq(
-      await look(0, true),
-      need.map(s => [true, true, s, true]),
-      'no mana',
-    );
-    eq(
-      await look(100, true),
-      need.map(() => [false, false, '', true]),
-      'ready',
-    );
-    eq(
-      (await look(100, false)).map(b => b[0]),
-      [true, false],
-      'nobody to raise',
-    );
-  });
+    });
 for (const [cls, skills] of Object.entries({
   Brawler: ['charge', 'grit', 'whirl'],
   Assassin: ['finish', 'bleed'],

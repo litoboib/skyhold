@@ -540,7 +540,7 @@ Object.assign(module.exports, {
               } else fight(1, kind === 'trip' ? {} : false);
               const r = R,
                 seen = [];
-              for (const u of r.units) u.hp = u.max = 25; // (so that somebody falls)
+              for (const u of r.units) u.hp = u.max = 15; // (so that somebody falls)
               for (let i = 0; i < 4000 && !r.over; i++) {
                 raidStep(0.05);
                 if (i % 100 === 0)
