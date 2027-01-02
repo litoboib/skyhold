@@ -36,6 +36,8 @@ import {
 } from './pathfight.js';
 import { countHit } from './crumble.js';
 import { plainThrough, sureBlow } from './blades.js';
+import { budOpens } from './buds.js';
+import { drawing, drew } from './reddoctor.js';
 
 // Gear a fallen monster leaves. In the Mist it goes into the packs, if there is room; in a dungeon it
 // is the party's once the battle is won (js/raidresults.js). A town's defense and the street pay none.
@@ -100,6 +102,7 @@ export function raidHurtGob(g, d, u, kind) {
   }
   if (kind === '' || kind === 'crit') d = pastShield(g, d, u) * openTo(g);
   leechHit(u, g, d, kind);
+  if (kind === '' || kind === 'crit') drew(u, Math.min(d, g.hp));
   g.hp -= d;
   g.hitT = 0.15;
   if (kind !== 'bleed')
@@ -239,6 +242,7 @@ export function raidHurtUnit(u, d, from, kind) {
   if (blow) d = landsNow(u, d, from);
   const had = u.hp;
   u.hp -= d;
+  if (d > 0 && u.bud) budOpens(u);
   u.hitT = 0.15;
   if (blow) emit('fx', 'hit', u, from, '#e04a3a', d > u.max * 0.18 || (from && from.boss));
   u.hits = (u.hits || 0) + 1;
@@ -292,6 +296,7 @@ export function raidShotLands(u, g) {
 }
 // One attack from champion u against monster g. swung: it is under way already (js/freeshot.js).
 export function raidStrike(u, g, swung = false) {
+  const landed = drawing(u, undefined, true);
   const B = R.buff,
     crit =
       openWound(u, g) ||
@@ -354,4 +359,5 @@ export function raidStrike(u, g, swung = false) {
     blowLanded(u, g);
     R.fx.push({ k: 'slash', x: g.x, y: g.y, a: u.face, t: 0.2, cut });
   }
+  landed();
 }

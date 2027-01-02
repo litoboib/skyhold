@@ -12,6 +12,7 @@
 //        npm run paths -- mage         a Mage's paths: there all three of the party have the level (they
 //                                      need it against such goblins), and the Mage acts by themselves
 //        npm run paths -- archer       an Archer's, the same way (or: assassin)
+//        npm run paths -- healer       a healer's paths, the same way, beside an Archer in their place
 // The dice are seeded, but each row deals other battles: with 20 a share near one half can be off by
 // 22 in 100 through luck alone, with 60 by 13. The Guardian is led by the balance report's careless
 // player (scripts/balanceplayer.js), who uses every skill and does not step out of red circles.
@@ -27,17 +28,21 @@ const args = process.argv.slice(2),
   JOBS = Math.max(1, Math.min(4, require('os').availableParallelism())),
   LEVELS = [15, 30, 40],
   // (A class of damage dealer: theirs are the paths to measure.)
+  HEALER = args.includes('healer'),
   CLS = args.includes('mage')
     ? 'Mage'
     : args.includes('archer')
       ? 'Archer'
       : args.includes('assassin')
         ? 'Assassin'
-        : '',
+        : HEALER
+          ? 'Healer'
+          : '',
   WAYS = {
     Mage: ['none', 'hellbinder', 'veilweaver', 'storm_thief'],
     Archer: ['none', 'rainwright', 'gatekite', 'stillstring'],
     Assassin: ['none', 'stitchknife', 'hushsteel', 'gloamstep'],
+    Healer: ['none', 'sun_cantor', 'briarsage', 'red_doctor', 'Archer'],
     '': ['none', 'vanguard', 'revenant', 'gravewarden'],
   }[CLS],
   // How much stronger the goblins are the second time, by the level.
@@ -45,11 +50,11 @@ const args = process.argv.slice(2),
 
 /** Sets the one measured to this level and path. All know Second Wind and carry the same gear. */
 const dress = ([way, lv, cls]) => {
-  const c = S.champs[cls ? 2 : 0];
+  const c = S.champs[cls === 'Healer' ? 1 : cls ? 2 : 0];
   S.champs[0].tskills = ['wind'];
   for (const o of cls ? S.champs : [c]) setFloor(o, lv - 1);
   if (pathLevel(c) !== lv) throw new Error('Expected level ' + lv + ', not ' + pathLevel(c));
-  if (way === 'none') return;
+  if (way === 'none' || way === 'Archer') return;
   if (!choosePath(c, way)) throw new Error('No path ' + way);
   // (The first of its two masteries.)
   if (lv >= PATH_LV.mastery) chooseMastery(c, Object.keys(PATHS[way].masteries)[0]);
@@ -72,7 +77,12 @@ async function play({ where, lv, way, second, more }) {
       ROADS.goblins.foes = ROADS.goblins.foes.map(f => ({ hp: f.hp * m, atk: f.atk * m }));
     }, more);
     for (let i = 0; i < N; i++) {
-      await game.evaluate(party, [1, 1, CLS || 'Assassin', second]);
+      await game.evaluate(party, [
+        1,
+        1,
+        CLS && !HEALER ? CLS : 'Assassin',
+        way === 'Archer' ? way : second,
+      ]);
       await game.evaluate(dress, [way, lv, CLS]);
       if (where === 'town') out.push(await game.evaluate(battle, [1, 'careless']));
       else {
@@ -102,7 +112,7 @@ async function play({ where, lv, way, second, more }) {
   for (const where of ['town', 'road'].filter(w => !only || w === only))
     for (const lv of LEVELS)
       for (const more of hard ? [+(FOES || MORE[lv])] : [1, +(FOES || MORE[lv])])
-        for (const second of ['healer', 'Archer'])
+        for (const second of HEALER ? ['healer'] : ['healer', 'Archer'])
           for (const way of WAYS) rows.push({ where, lv, way, second, more });
   const done = Array(rows.length);
   let next = 0;
@@ -121,7 +131,7 @@ async function play({ where, lv, way, second, more }) {
   rows.forEach((r, i) => {
     if (i % WAYS.length === 0)
       console.log(
-        `\n${r.where}, ${CLS ? 'all at' : 'Guardian'} level ${r.lv}, goblins x${r.more}, ${r.second === 'healer' ? 'with a healer' : 'no healer (an Archer)'}`,
+        `\n${r.where}, ${CLS ? 'all at' : 'Guardian'} level ${r.lv}, goblins x${r.more}, ${HEALER ? 'the healer (Archer: one in their place)' : r.second === 'healer' ? 'with a healer' : 'no healer (an Archer)'}`,
       );
     const d = done[i];
     console.log(

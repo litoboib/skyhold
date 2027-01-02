@@ -185,6 +185,9 @@ module.exports = {
           stitchknife: ['strike', 'focus', 'focus', 'focus', 'break'],
           hushsteel: ['strike', 'break', 'guard', 'focus', 'focus'],
           gloamstep: ['strike', 'guard', 'break', 'focus', 'guard'],
+          briarsage: ['strike', 'heal', 'row', 'area', 'cleanse'],
+          red_doctor: ['strike', 'vein', 'rescue', 'area', 'rescue'],
+          sun_cantor: ['strike', 'heal', 'break', 'march', 'circle'],
         };
         // (Those of an Archer that need a skill of level 22 or 26 sleep until it is put in the bar.)
         const masteries = id => [true, !['rainwright', 'gatekite', 'stillstring'].includes(id)];

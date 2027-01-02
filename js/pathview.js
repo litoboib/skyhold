@@ -6,7 +6,7 @@ import { t } from './text.js';
 import { on } from './hooks.js';
 import { showDlg, tapRepeats } from './dom.js';
 import { allC } from './core.js';
-import { TANK_SKILLS } from './skills.js';
+import { HEAL_SKILLS, TANK_SKILLS } from './skills.js';
 import { PATHS, PATH_CLASSES, PATH_LV, PATH_SKILLS } from './pathtables.js';
 import {
   chooseMastery,
@@ -41,18 +41,26 @@ let el = null;
 let at;
 
 // What stands in the sixth place until the ultimate: a Guardian's Second Wind, if they know it ('wind'),
-// or a Mage's strongest spell ('m:' and its name).
+// a Mage's strongest spell ('m:' and its name), or a healer's Choir of Dawn.
 const before = (/** @type {Champion} */ c) =>
-  windOf(c) ? 'wind' : spellsOf(c).length ? 'm:' + spellsOf(c)[0].n : '';
+  c.role === 'healer'
+    ? 'h:chorus'
+    : windOf(c)
+      ? 'wind'
+      : spellsOf(c).length
+        ? 'm:' + spellsOf(c)[0].n
+        : '';
 const pic = (/** @type {string} */ id) =>
-  skillPic(id === 'wind' ? 'r:wind' : id.startsWith('m:') ? id : 'p:' + id);
+  skillPic(id === 'wind' ? 'r:wind' : 'mh'.includes(id[0]) && id[1] === ':' ? id : 'p:' + id);
 /** The table row of whatever stands in a place. @param {Champion} c @param {string} id @returns {any} */
 const rowOf = (c, id) =>
   id === 'wind'
     ? { ...TANK_SKILLS.wind, job: 'wind', lv: 0 }
-    : id.startsWith('m:')
-      ? { ...spellsOf(c)[0], job: 'spell', lv: 0 }
-      : PATH_SKILLS[id];
+    : id === 'h:chorus'
+      ? { ...HEAL_SKILLS.chorus, job: 'choir', lv: 0 }
+      : id.startsWith('m:')
+        ? { ...spellsOf(c)[0], job: 'spell', lv: 0 }
+        : PATH_SKILLS[id];
 // The six places: the five chosen, then the ultimate or what stands there before it.
 const places = (/** @type {Champion} */ c) => [...pathSlots(c), ultimateOf(c) || before(c)];
 // The skill a mastery changes: the one it needs, else the basic attack.
