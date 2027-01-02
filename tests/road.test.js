@@ -47,18 +47,14 @@ module.exports = {
         if (!raidAggro().length) throw Error('pack asleep');
         R.speed = 0;
         R.lead.hp -= 10;
-        R.lead.mp -= 3;
         for (const u of R.units) Object.assign(u, R.map.circle);
         raidStep(0.02);
         if (roadTravel(true) || !roadOpen(0)) throw Error('travel in combat');
-        return [R.road.seed, R.lead.hp, R.lead.mp];
+        return [R.road.seed, R.lead.hp];
       });
       await page.goto(page.url().split('?')[0]);
       await started(page);
-      eq(
-        JSON.stringify(await page.evaluate(() => [R.road.seed, R.lead.hp, R.lead.mp])),
-        JSON.stringify(seed),
-      );
+      eq(JSON.stringify(await page.evaluate(() => [R.road.seed, R.lead.hp])), JSON.stringify(seed));
       ok(await page.evaluate(() => raidAggro().length > 0 && !roadTravel(true) && roadOpen(0)));
       await page.evaluate(() => {
         for (const g of R.gobs) g.dead = true;

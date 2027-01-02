@@ -28,7 +28,6 @@ interface Consumable {
   n: string;
   d?: string;
   heal?: number;
-  mana?: number;
   ward?: number;
   bomb?: number;
   range?: number;

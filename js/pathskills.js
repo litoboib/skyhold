@@ -184,7 +184,7 @@ const JOB = {
   last(u, K, id, { force }) {
     const W = TANK_SKILLS.wind;
     if (!force && (u.hp / u.max >= W.at || !worthIt(u, raidAggro()))) return false;
-    // (Second Wind once, as it is for every Guardian: its mana and wait are this skill's.)
+    // (Second Wind once, as it is for every Guardian: its wait is this skill's.)
     windBlows(u, W, raidAggro());
     if (K.takes) u.firm = { id, left: K.last, takes: K.takes };
     if (K.undo) clearDebt(u, debtOf(u) * K.undo);
@@ -228,13 +228,10 @@ export const pathWait = (u, id) =>
  * @param {number} [dir] */
 export function castPath(u, id, force, dir) {
   const K = PATH_SKILLS[id];
-  if ((K.shield && !hasShield(u)) || pathWait(u, id) > 0.05 || u.mp < K.mp) return false;
+  if ((K.shield && !hasShield(u)) || pathWait(u, id) > 0.05) return false;
   if (!(K.spell ? castSpell(u, id, force, colorOf(u)) : JOB[K.job](u, K, id, { force, dir })))
     return false;
-  if (K.job !== 'taunt') {
-    u.mp -= K.mp;
-    u.hcd[id] = K.cd;
-  }
+  if (K.job !== 'taunt') u.hcd[id] = K.cd;
   if (K.job !== 'guard') u.calm = 0;
   u.tag = K.n;
   u.tagT = 1.2;
@@ -299,7 +296,7 @@ export const pathAbilities = u =>
         },
       ring = spell || (r ? { r, col: colorOf(u), ...(K.arc && { arc: K.arc }) } : null);
     return {
-      ...{ id: 'p:' + id, e: SIGN[K.job], n: K.n, d: K.d, mp: K.mp, cd: K.cd, breaks: !!K.breaks },
+      ...{ id: 'p:' + id, e: SIGN[K.job], n: K.n, d: K.d, cd: K.cd, breaks: !!K.breaks },
       ring: ring || (K.job === 'last' ? windRing(u) : undefined),
       lacks: () =>
         K.shield && !hasShield(u)

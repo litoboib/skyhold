@@ -267,8 +267,7 @@ module.exports = {
           gap = () => Math.hypot(R.lead.x - c.x, R.lead.y - c.y),
           away = () => {
             const to = { x: c.x, y: c.y + 300 };
-            for (const u of R.units)
-              Object.assign(u, { ...to, home: { ...to }, hp: u.max, mp: u.mmax });
+            for (const u of R.units) Object.assign(u, { ...to, home: { ...to }, hp: u.max });
             R.dest = null;
           },
           walk = secs => {

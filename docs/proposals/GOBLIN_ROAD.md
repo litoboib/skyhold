@@ -4,7 +4,7 @@
 
 Add `?road=goblins` to the web game’s address. Finish the usual opening. Choose **Town → South Gate → Set out**, or walk south from the fountain. The route now runs through **Old Furrow Fields → Briarhook Wood → goblin town**. The Woods exit at J1 opens the last circle outside the level 1 battle.
 
-**Deaths are permanent.** This trial uses your town. Removing the address option during a fight resumes that fight, including wounds, mana, enemies and loot. It leaves the gate closed to new departures once you return home. Earlier saves keep the circles at the Fields and Wood and any unlocked goblin town circle. A party already on a retired test strip finishes that strip on its saved terrain.
+**Deaths are permanent.** This trial uses your town. Removing the address option during a fight resumes that fight, including wounds, enemies and loot. It leaves the gate closed to new departures once you return home. Earlier saves keep the circles at the Fields and Wood and any unlocked goblin town circle. A party already on a retired test strip finishes that strip on its saved terrain.
 
 ![The three stops at South Gate](../looks/furrow-map.png)
 

@@ -38,16 +38,15 @@ module.exports = {
           hurt = R.units.find(o => o !== u),
           k = HEAL_SKILLS.grace;
         u.c.heals = ['grace'];
-        u.mp = u.mmax = 200;
         hurt.hp = 1;
         const no = raidCast(u, 'h:grace'),
-          paid = 200 - u.mp;
+          waits = u.hcd.grace;
         let n = 0;
         while (u.cast && n < 1000) {
           raidStep(0.02);
           n++;
         }
-        return [no, paid === k.mp, Math.abs(n * 0.02 - k.cast) < 0.05, R.healed > 0];
+        return [no, waits === k.cd, Math.abs(n * 0.02 - k.cast) < 0.05, R.healed > 0];
       });
       eq(r, ['', true, true, true], 'the heal');
     }),
@@ -163,7 +162,7 @@ module.exports = {
       ok(new Set(r.sizes).size >= 2, `pack sizes across the level: ${r.sizes}`);
     }),
 
-  'the healer saves mana for allies who are really hurt': () =>
+  'the healer keeps the heals for allies who are really hurt': () =>
     withGame(async game => {
       const r = await game.evaluate(party => {
         eval('(' + party + ')')(1, 2);
@@ -180,7 +179,6 @@ module.exports = {
             ally.x = h.x + 40;
             ally.y = h.y;
             ally.hp = ally.max * share;
-            h.mp = h.mmax || 300;
             h.cd = 0;
             h.hcd = {};
             return raidHeal(h, alive, []);
@@ -226,7 +224,6 @@ module.exports = {
         g.x = mage.x + 60;
         g.y = mage.y;
         for (let i = 0; i < 200; i++) {
-          mage.mp = 999;
           mage.hcd = {};
           mage.scd = 0;
           const hp0 = g.hp;
@@ -272,7 +269,7 @@ module.exports = {
         const u = R.units[0],
           g = R.gobs[0];
         Object.assign(u.c, { role: 'damage', cls: 'Mage', el: 'fire' });
-        Object.assign(u, { mp: 999, scd: 0, hcd: {} });
+        Object.assign(u, { scd: 0, hcd: {} });
         Object.assign(g, { x: u.x + 60, y: u.y, hp: 1e6, max: 1e6, agi: -1000 });
         R.txt = [];
         const sp = magePath(u.c).find(x => x.known),
@@ -330,9 +327,9 @@ module.exports = {
               for (const g of R.gobs) if (g !== boss) Object.assign(g, { dead: true, hp: 0 });
               R.map.camps.forEach(k => (k.freed = k.i !== boss.camp));
               Object.assign(boss, { x: 279, y: 491 });
-              // (Skills reach further, but by then their mana is long spent.)
+              // (Skills reach further: it is their plain blows that are counted.)
               R.units.forEach((u, i) => {
-                Object.assign(u, { x: spots[i][0], y: spots[i][1], mp: 0, hp: 1e5, max: 1e5 });
+                Object.assign(u, { x: spots[i][0], y: spots[i][1], hp: 1e5, max: 1e5 });
                 if (order) u.order = { k: 'attack', g: boss };
               });
               raidHurtGob(boss, 1, R.units[0], '');
@@ -379,7 +376,7 @@ module.exports = {
         for (const g of R.gobs) if (g !== boss) Object.assign(g, { dead: true, hp: 0 });
         raidHurtGob(boss, 1, u, '');
         const blow = isBoss => {
-          R.units.forEach(o => Object.assign(o, { hp: 1e6, max: 1e6, def: 0, cd: 99, mp: 0 }));
+          R.units.forEach(o => Object.assign(o, { hp: 1e6, max: 1e6, def: 0, cd: 99 }));
           Object.assign(boss, { x: u.x + 30, y: u.y, atk: 1000, boss: isBoss, weak: 0 });
           boss.windup = { target: u, x: u.x, y: u.y, radius: 40, end: R.t };
           raidStep(0.05);
@@ -415,7 +412,6 @@ module.exports = {
                   hp: 1e6,
                   max: 1e6,
                   cd: 99,
-                  mp: 0,
                   ails: [],
                   x: boss.x - 400,
                   y: boss.y,

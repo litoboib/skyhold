@@ -25,7 +25,7 @@ const stage = `(${party})(1, 1);
     R.lead = R.units[0];
     return R.units[2];
   };
-  globalThis.used = u => { const was = u.mp; raidSupportCast(u, raidAggro()); return was > u.mp; };`;
+  globalThis.used = u => !!raidSupportCast(u, raidAggro());`;
 
 module.exports = {
   'stars say how many skills they know, all different; a hero begins with their own choice': () =>
@@ -121,31 +121,28 @@ module.exports = {
           lit: true,
           already: false,
         },
-        'when they spend mana',
+        'when they use a skill',
       );
     }),
 
-  'four skills each have their own wait and cost, and none heals or gives mana': () =>
+  'four skills each have their own wait, and none heals': () =>
     withGame({ seed: 'waits' }, async game => {
       const r = await game.evaluate(stage => {
         eval(stage);
         const bad = [];
         for (const role of ['enhancer', 'sabotager']) {
           const u = help(role, SKILLS[role]);
-          R.units.forEach(o => Object.assign(o, { hp: o.max * 0.5, mp: 1000, mmax: 2000 }));
+          R.units.forEach(o => Object.assign(o, { hp: o.max * 0.5 }));
           R.lead = u; // (so that nothing is used but what is tapped)
           R.units[0].wcd = R.units[0].kcd = R.units[0].rcd = 999;
           R.units[1].c.heals = [];
           for (const k of SKILLS[role]) {
-            const hp = R.units.map(o => o.hp),
-              mp = R.units.map(o => o.mp);
+            const hp = R.units.map(o => o.hp);
             R.units.forEach(o => Object.assign(o, { calm: 0, scd: o === u ? 0 : 99 }));
             if (raidCast(u, 's:' + k) !== '') bad.push(k + ' was not used');
             if (u.hcd[k] !== SUPPORT_USE[k].cd) bad.push(k + ' waits ' + u.hcd[k]);
             for (let i = 0; i < 60; i++) raidStep(0.05);
             if (R.units.some((o, i) => o.hp > hp[i])) bad.push(k + ' heals');
-            const spent = R.units.map((o, i) => Math.round(mp[i] - o.mp));
-            if (spent[2] !== SUPPORT_USE[k].mp || spent[0] || spent[1]) bad.push(k + ' ' + spent);
           }
         }
         return bad;

@@ -51,25 +51,25 @@ export const SUPPORT = {
   Wither: 1.25, // monsters take this much more damage
   Snare: 2.5, // seconds a monster in it is held
 };
-// Using them. mp: mana cost, of the RAID.mana they start with. cd: seconds before the same one can be
+// Using them. cd: seconds before the same one can be
 // used again. time: seconds it lasts (Vigor's shield stays until it is used up). They work on the
 // whole party, or on every monster, except for the two laid on the ground: r is how far those reach,
 // most how many monsters the snare holds. breaks: ends monsters' casts (js/raidcasts.js).
-/** @type {Record<string, {mp: number, cd: number, time: number, r?: number, most?: number, breaks?: boolean, aim?: string}>} */
+/** @type {Record<string, {cd: number, time: number, r?: number, most?: number, breaks?: boolean, aim?: string}>} */
 export const SUPPORT_USE = {
-  Vigor: { mp: 20, cd: 12, time: 0 },
-  Fury: { mp: 20, cd: 12, time: 10 },
-  Haste: { mp: 20, cd: 12, time: 10 },
-  Ward: { mp: 20, cd: 12, time: 10 },
-  Focus: { mp: 20, cd: 12, time: 10 },
-  Edge: { mp: 20, cd: 12, time: 10 },
-  Pierce: { mp: 20, cd: 12, time: 10 },
-  'War Banner': { mp: 15, cd: 14, time: 10, r: 110 },
-  Slow: { mp: 20, cd: 12, time: 10 },
-  Hex: { mp: 20, cd: 12, time: 10 },
-  Silence: { mp: 20, cd: 12, time: 10, breaks: true },
-  Wither: { mp: 20, cd: 12, time: 10 },
-  Snare: { mp: 15, cd: 10, time: 8, r: 45, most: 3, aim: 'ground' },
+  Vigor: { cd: 12, time: 0 },
+  Fury: { cd: 12, time: 10 },
+  Haste: { cd: 12, time: 10 },
+  Ward: { cd: 12, time: 10 },
+  Focus: { cd: 12, time: 10 },
+  Edge: { cd: 12, time: 10 },
+  Pierce: { cd: 12, time: 10 },
+  'War Banner': { cd: 14, time: 10, r: 110 },
+  Slow: { cd: 12, time: 10 },
+  Hex: { cd: 12, time: 10 },
+  Silence: { cd: 12, time: 10, breaks: true },
+  Wither: { cd: 12, time: 10 },
+  Snare: { cd: 10, time: 8, r: 45, most: 3, aim: 'ground' },
 };
 // The picture (ICONS.buffs in icons.js) on every champion's portrait while an enhancer's skill
 // works on the party; wall: the tank's Shield Wall, on the tank; wind and leech: health of their own
@@ -95,7 +95,7 @@ export const BUFF_ICON = {
 //   cleanse: takes one ailment (AILMENTS in js/monsters.js) off one ally
 // now: a heal over time that also heals this much at once.
 // pow scales the healer's base heal (RAID.healBase + attack x RAID.healAtk).
-// mp: mana cost. cd: seconds before the same spell can be used again.
+// cd: seconds before the same spell can be used again.
 // range: how far the healer can reach an ally; for group heals, the radius around the healer.
 // icon: the spell's own picture (ICONS.spells in icons.js); none yet.
 // buff: for heal-over-time spells, the picture on the portrait of the ally it heals while it
@@ -105,7 +105,6 @@ export const HEAL_SKILLS = {
   mend: {
     n: 'Mending Light',
     type: 'instant',
-    mp: 18,
     cd: 1.5,
     pow: 1,
     range: 260,
@@ -114,17 +113,15 @@ export const HEAL_SKILLS = {
   balm: {
     n: 'Quick Balm',
     type: 'instant',
-    mp: 10,
     cd: 0.8,
     pow: 0.55,
     range: 200,
-    d: 'A fast, cheap touch that heals a little.',
+    d: 'A fast, light touch that heals a little.',
   },
   renew: {
     n: 'Verdant Renewal',
     type: 'hot',
     buff: 'heal-over-time',
-    mp: 20,
     cd: 3,
     pow: 0.3,
     dur: 6,
@@ -135,7 +132,6 @@ export const HEAL_SKILLS = {
     n: 'Spring Bloom',
     type: 'hot',
     buff: 'heal-over-time',
-    mp: 32,
     cd: 8,
     now: 0.4,
     pow: 0.22,
@@ -146,7 +142,6 @@ export const HEAL_SKILLS = {
   grace: {
     n: 'Sunlit Grace',
     type: 'cast',
-    mp: 35,
     cd: 5,
     pow: 3,
     cast: 1.8,
@@ -156,7 +151,6 @@ export const HEAL_SKILLS = {
   radiance: {
     n: 'Dawnbreak Radiance',
     type: 'cast',
-    mp: 55,
     cd: 12,
     pow: 5.5,
     cast: 3,
@@ -166,7 +160,6 @@ export const HEAL_SKILLS = {
   chorus: {
     n: 'Choir of Dawn',
     type: 'group',
-    mp: 45,
     cd: 10,
     pow: 1,
     range: 220,
@@ -175,7 +168,6 @@ export const HEAL_SKILLS = {
   tide: {
     n: 'Gentle Tide',
     type: 'group',
-    mp: 28,
     cd: 6,
     pow: 0.65,
     range: 160,
@@ -184,7 +176,6 @@ export const HEAL_SKILLS = {
   cleanse: {
     n: 'Cleanse',
     type: 'cleanse',
-    mp: 15,
     cd: 8,
     range: 260,
     d: 'Takes one bleed, poison, chill or weakness off an ally.',
@@ -206,7 +197,6 @@ export const DPS_SKILLS = {
     n: 'Bleed',
     type: 'bleed',
     for: ['Assassin'],
-    mp: 25,
     cd: 7,
     pow: 0.5,
     dur: 6,
@@ -216,7 +206,6 @@ export const DPS_SKILLS = {
     n: 'Cleave',
     type: 'cleave',
     for: ['Brawler'],
-    mp: 30,
     cd: 6,
     pow: 1,
     range: 45,
@@ -226,7 +215,6 @@ export const DPS_SKILLS = {
     n: 'Whirlwind',
     type: 'spin',
     for: ['Brawler'],
-    mp: 45,
     cd: 12,
     pow: 0.6,
     range: 70,
@@ -237,7 +225,6 @@ export const DPS_SKILLS = {
     n: 'Volley',
     type: 'volley',
     for: ['Archer'],
-    mp: 40,
     cd: 10,
     pow: 1.4,
     range: 60,
@@ -248,7 +235,6 @@ export const DPS_SKILLS = {
     n: 'Barrage',
     type: 'rain',
     for: ['Archer'],
-    mp: 55,
     cd: 14,
     pow: 0.6,
     range: 80,
@@ -260,7 +246,6 @@ export const DPS_SKILLS = {
     n: 'Blood Thirst',
     type: 'leech',
     for: ['melee'],
-    mp: 35,
     cd: 15,
     hit: 1.5,
     pow: 0.35,
@@ -283,7 +268,6 @@ Object.assign(DPS_SKILLS, {
     n: 'Vanish',
     type: 'vanish',
     for: ['Assassin'],
-    mp: 30,
     cd: 14,
     pow: 2,
     dur: 3,
@@ -293,7 +277,6 @@ Object.assign(DPS_SKILLS, {
     n: 'Shadow Step',
     type: 'step',
     for: ['Assassin'],
-    mp: 25,
     cd: 8,
     pow: 1.5,
     reach: 320,
@@ -306,7 +289,6 @@ Object.assign(DPS_SKILLS, {
     n: 'Shadow Clone',
     type: 'clone',
     for: ['Assassin'],
-    mp: 45,
     cd: 18,
     pow: 0.5,
     reach: 150,
@@ -337,13 +319,12 @@ export const TANK_SWINGS = {
 // js/dungeons.js). star: from which star on (learnTank in js/units.js).
 //   regen: pow of their full health comes back every second for `dur` seconds; on their own they
 //          use it below `at` of their health, in a real fight (js/selfheal.js)
-/** @type {Record<string, { n: string, type: 'regen', star: number, mp: number, cd: number, pow: number, dur: number, at: number, d: string }>} */
+/** @type {Record<string, { n: string, type: 'regen', star: number, cd: number, pow: number, dur: number, at: number, d: string }>} */
 export const TANK_SKILLS = {
   wind: {
     n: 'Second Wind',
     type: 'regen',
     star: 1,
-    mp: 30,
     cd: 40,
     pow: 0.02,
     dur: 8,
@@ -370,7 +351,6 @@ export const MAGE_SPELLS = {
       n: 'Ember Bolt',
       type: 'dot',
       lv: 1,
-      mp: 20,
       cd: 5,
       pow: 0.4,
       dur: 5,
@@ -380,7 +360,6 @@ export const MAGE_SPELLS = {
       n: 'Fireball',
       type: 'volley',
       lv: 20,
-      mp: 40,
       cd: 9,
       pow: 1.6,
       range: 60,
@@ -392,7 +371,6 @@ export const MAGE_SPELLS = {
       n: 'Inferno',
       type: 'volley',
       lv: 45,
-      mp: 70,
       cd: 16,
       pow: 2.8,
       range: 95,
@@ -405,7 +383,6 @@ export const MAGE_SPELLS = {
       n: 'Frost Shard',
       type: 'slow',
       lv: 1,
-      mp: 20,
       cd: 6,
       pow: 1,
       range: 25,
@@ -416,7 +393,6 @@ export const MAGE_SPELLS = {
       n: 'Tidal Crash',
       type: 'slow',
       lv: 20,
-      mp: 45,
       cd: 10,
       pow: 1.3,
       range: 70,
@@ -428,7 +404,6 @@ export const MAGE_SPELLS = {
       n: 'Maelstrom',
       type: 'slow',
       lv: 45,
-      mp: 70,
       cd: 16,
       pow: 2.2,
       range: 100,
@@ -442,7 +417,6 @@ export const MAGE_SPELLS = {
       n: 'Stone Spike',
       type: 'volley',
       lv: 1,
-      mp: 20,
       cd: 6,
       pow: 1.5,
       range: 25,
@@ -453,7 +427,6 @@ export const MAGE_SPELLS = {
       n: 'Quake',
       type: 'volley',
       lv: 20,
-      mp: 45,
       cd: 11,
       pow: 1.2,
       range: 75,
@@ -465,7 +438,6 @@ export const MAGE_SPELLS = {
       n: 'Landslide',
       type: 'volley',
       lv: 45,
-      mp: 75,
       cd: 17,
       pow: 3,
       range: 90,
@@ -478,7 +450,6 @@ export const MAGE_SPELLS = {
       n: 'Gale Blade',
       type: 'chain',
       lv: 1,
-      mp: 20,
       cd: 5,
       pow: 0.9,
       jumps: 2,
@@ -489,7 +460,6 @@ export const MAGE_SPELLS = {
       n: 'Cyclone',
       type: 'volley',
       lv: 20,
-      mp: 40,
       cd: 10,
       pow: 1,
       range: 80,
@@ -501,7 +471,6 @@ export const MAGE_SPELLS = {
       n: 'Tempest',
       type: 'chain',
       lv: 45,
-      mp: 65,
       cd: 14,
       pow: 1.6,
       jumps: 6,
@@ -513,7 +482,6 @@ export const MAGE_SPELLS = {
       n: 'Spark',
       type: 'chain',
       lv: 1,
-      mp: 20,
       cd: 5,
       pow: 1,
       jumps: 2,
@@ -524,7 +492,6 @@ export const MAGE_SPELLS = {
       n: 'Chain Lightning',
       type: 'chain',
       lv: 20,
-      mp: 45,
       cd: 10,
       pow: 1.4,
       jumps: 4,
@@ -534,7 +501,6 @@ export const MAGE_SPELLS = {
       n: 'Thunderstorm',
       type: 'volley',
       lv: 45,
-      mp: 75,
       cd: 17,
       pow: 3,
       range: 100,

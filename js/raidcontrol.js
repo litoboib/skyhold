@@ -271,10 +271,8 @@ export function raidSelHud() {
     if (!b) return;
     const w = a.wait();
     b.classList.toggle('now', !!caster && !!a.breaks && raidCantCast(u, a) === '');
-    const dry = w <= 0.05 && u.mp < a.mp;
     // (Idle: nothing for it to do, as with no fallen monster to raise. Ripe: a weak one to finish.)
-    b.classList.toggle('off', w > 0.05 || dry || !!u.cast || !!a.lacks?.() || !!a.ring?.idle?.());
-    b.classList.toggle('dry', dry);
+    b.classList.toggle('off', w > 0.05 || !!u.cast || !!a.lacks?.() || !!a.ring?.idle?.());
     b.classList.toggle('ripe', !!a.ring?.ripe?.() && raidCantCast(u, a) === '');
     // The dark part shrinks as the ability comes back (a sweep round a bubble).
     /** @type {HTMLElement} */ (b.querySelector('.rcd')).style.setProperty(
@@ -283,13 +281,7 @@ export function raidSelHud() {
     );
     raidSay(
       /** @type {HTMLElement} */ (b.querySelector('em')),
-      a.lacks?.()
-        ? t('raid.needsShield')
-        : w > 0.05
-          ? w.toFixed(1) + 's'
-          : dry
-            ? t('raid.needs', { n: a.mp })
-            : '',
+      a.lacks?.() ? t('raid.needsShield') : w > 0.05 ? w.toFixed(1) + 's' : '',
     );
   });
 }

@@ -265,14 +265,14 @@ module.exports = {
           ),
         );
         // (Their blow is not ready: only the skill can fell it.)
-        Object.assign(u, { cd: 1e9, scd: 0, mp: u.mmax, order: { k: 'attack', g: near[0] } });
+        Object.assign(u, { cd: 1e9, scd: 0, order: { k: 'attack', g: near[0] } });
         const did = raidOrder(u, near, [u], true, 0.05),
-          first = { did, dead: !!near[0].dead, order: u.order, spent: u.mp < u.mmax };
+          first = { did, dead: !!near[0].dead, order: u.order, waits: u.scd > 0 };
         // Told to go for one that is dead already, they act on their own at once.
         u.order = { k: 'attack', g: near[0] };
         return { first, again: raidOrder(u, near, [u], true, 0.05), order: u.order };
       });
-      eq(r.first, { did: true, dead: true, order: null, spent: true }, 'felled by the skill');
+      eq(r.first, { did: true, dead: true, order: null, waits: true }, 'felled by the skill');
       eq([r.again, r.order], [false, null], 'an order to attack the dead');
     }),
 
@@ -338,7 +338,7 @@ module.exports = {
               goal: null,
             });
             Object.assign(m, { resting: false, sleepUntil: 0, contract: null });
-            for (const u of r.units) Object.assign(u, { hp: u.max, mp: u.mmax });
+            for (const u of r.units) Object.assign(u, { hp: u.max });
             withBattle(r, () => tripMind(r, 0));
             return [m.doing === 'camp' || m.sleepUntil > 0, m.kits];
           };

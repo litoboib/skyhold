@@ -69,7 +69,7 @@ export const BLD = {
     cat: 'make',
     e: '⚗️',
     n: 'Apothecary',
-    d: 'Brewers make the healing and mana potions you order',
+    d: 'Brewers make the healing potions you order',
     c: { wood: 25, stone: 10, crystals: 100 },
   },
   watch: {
@@ -168,7 +168,6 @@ export const TOWER = {
       live: true,
       d: 'Apprentices inscribe elemental runes on gear from the stash.',
     },
-    { k: 'well', e: '💧', n: 'Mana well', lv: 7, d: 'Distill mana potions for champion bags.' },
     {
       k: 'scry',
       e: '🔭',

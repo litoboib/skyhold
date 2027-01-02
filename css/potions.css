@@ -1,9 +1,14 @@
 /* Potions: the Apothecary's order (js/brewview.js), packing them (js/invview.js) and the potion
-   button in a fight (js/potionwheel.js). Healing is edged in red, mana in blue. */
+   button in a fight (js/potionwheel.js). They are edged in red. */
 .bpots {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
+}
+/* (Brought into view, they stop clear of the screen's edge.) */
+#brewGo,
+#brewPack {
+  scroll-margin: 8px;
 }
 .bpot {
   display: grid;
@@ -128,9 +133,6 @@
   height: calc(2 * var(--r));
   margin: calc(-1 * var(--r)) 0 0 calc(-1 * var(--r));
 }
-.rwb.pot.manas {
-  border-color: #3f7ae0;
-}
 .rwb.pot .iart {
   width: 26px;
   height: 26px;
@@ -195,9 +197,6 @@
   font-size: min(12px * var(--ts, 1), 15px);
   line-height: 1;
   cursor: pointer;
-}
-.rpk.manas {
-  border-color: #2f5aa6;
 }
 .rpk.on {
   border-color: #ffd34d;

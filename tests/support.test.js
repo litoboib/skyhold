@@ -62,7 +62,7 @@ module.exports = {
             `the wheel at ${width}x${height}`,
           );
           for (const k of FOUR[role]) {
-            await page.evaluate(() => Object.assign(R.lead, { mp: 150, scd: 0 }));
+            await page.evaluate(() => Object.assign(R.lead, { scd: 0 }));
             await page.waitForSelector(`#rwheel [data-ra="s:${k}"]:not(.off)`, { timeout: LONG });
             const box = await page.locator(`#rwheel [data-ra="s:${k}"]`).boundingBox();
             await tapsAt(page, box.x + box.width / 2, box.y + box.height / 2, 1);

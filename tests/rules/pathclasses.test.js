@@ -13,7 +13,7 @@ const invent = () => {
     const id = k + '_test';
     PATH_CLASSES[k] = { n: k, role, cls, wants: { break: 'no_interrupt' }, turn: ['break'] };
     PATHS[id] = { ...B, of: k, hp: 1.5, takes: 0.5, masteries: {} };
-    const far = { mp: 20, cd: 8, r: 220, breaks: true, pow: 1, lv: 15 };
+    const far = { cd: 8, r: 220, breaks: true, pow: 1, lv: 15 };
     Object.assign(PATH_SKILLS, {
       [id + '_bolt']: { n: 'B', job: 'strike', bank: 'primary', lv: 15, slot: 1, pow: 2, every: 3 },
       [id + '_own']: { ...far, n: 'O', job: 'break', bank: 'signature', slot: 2 },
@@ -121,7 +121,7 @@ module.exports = {
           R.gobs = [g, Object.assign(far, { threat: new Map() })];
           Object.assign(g, { x: u.x + 150, y: u.y, hp: 1e6, max: 1e6, def: 0, atk: 0, tgt: u });
           Object.assign(g, { aggro: true, k: 'goblin', family: undefined, captain: false, spd: 0 });
-          Object.assign(u, { scd: 0, def: 0, mp: 150 });
+          Object.assign(u, { scd: 0, def: 0 });
           RAID.crit.chance = -1;
           R.buff.Focus = 99; // (no shot misses; it also hits harder: raidBuffMul)
           const lost = f => {
@@ -142,7 +142,7 @@ module.exports = {
           u.hp = u.max = 1e5;
           raidHurtUnit(u, 1000, g);
           out[id] = {
-            ...{ ab, bolt, bells, idle, hit, broken: !g.cast, mp: u.mp, pace: paceOf(u) },
+            ...{ ab, bolt, bells, idle, hit, broken: !g.cast, pace: paceOf(u) },
             ...{ hp: +(hp[1] / hp[0]).toFixed(1), took: 1e5 - u.hp, tank: drawn > 20 },
           };
           raidForget();
@@ -151,7 +151,7 @@ module.exports = {
       });
       const want = {
         ...{ ab: ['O', 'X', 'Y', 'Z'], bolt: 200, bells: 1, idle: false, hit: 100 },
-        ...{ broken: true, mp: 130, pace: 3, hp: 1.5, took: 500, tank: false },
+        ...{ broken: true, pace: 3, hp: 1.5, took: 500, tank: false },
       };
       // (A Mage keeps the strongest spell of their element until the path's ultimate.)
       eq(r.mage_test.ab.splice(4).length, 1, 'their own great spell');

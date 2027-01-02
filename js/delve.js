@@ -249,8 +249,10 @@ function delveChest(c) {
   emit('loot', c, n);
   if (rand() < DELVE.chestItem) {
     const it = newConsumable();
-    stashAdd(it);
-    found.push(CONSUMABLE[it.k].e + ' ' + CONSUMABLE[it.k].n);
+    if (it) {
+      stashAdd(it);
+      found.push(CONSUMABLE[it.k].e + ' ' + CONSUMABLE[it.k].n);
+    }
   }
   const got = found.join(' + ') || t('raid.chestEmpty');
   R.chests.push(got);

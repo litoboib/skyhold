@@ -1,5 +1,5 @@
-// Potions, the party's costly second lifeline: healing and mana, each in three sizes (every amount
-// is in POTION, js/gear.js). The Apothecary brews what the player orders there: an order is paid
+// Potions, the party's costly second lifeline: they heal, in three sizes (every amount is
+// in POTION, js/gear.js). The Apothecary brews what the player orders there: an order is paid
 // whole when it is made and never renews itself, so a town cannot find its crystals gone into
 // potions nobody asked for. They wait in the town's store (S.res, by kind) until packed.
 import { BAG, BREW, POTION } from './gear.js';
@@ -99,18 +99,16 @@ const carries = (/** @type {Champion} */ c, /** @type {string} */ k) => bagCount
  * @param {Champion} c @param {number} share
  */
 export function sipAlone(c, share) {
-  const heals = POTIONS.filter(k => POTION[k].heal && carries(c, k)),
+  const heals = POTIONS.filter(k => carries(c, k)),
     k = heals.filter(k => (POTION[k].below || 0) > share).pop() || heals[0];
   return k && c.inv ? c.inv.findIndex(it => it?.k === k) : -1;
 }
 /**
  * The kind of potion the player's button drinks: the one they chose (`want`) while any is left;
- * then the smallest that does the same; then the smallest of the others. '' without any.
+ * then the smallest. '' without any.
  * @param {Champion} c @param {string} [want]
  */
 export function potionReady(c, want) {
   const has = POTIONS.filter(k => carries(c, k));
-  if (want && has.includes(want)) return want;
-  const same = has.find(k => want && !POTION[k].heal === !POTION[want]?.heal);
-  return same || has[0] || '';
+  return want && has.includes(want) ? want : has[0] || '';
 }

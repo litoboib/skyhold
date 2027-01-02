@@ -17,7 +17,7 @@ const stage = `(${party})(1, 1);
   SET.taught = { 'raid.teach.lead': 1 };
   R.msgT = 0;
   R.units.forEach((u, i) =>
-    Object.assign(u, { x: 450 + i * 30, y: 1960, hp: 1e6, max: 1e6, def: 0, cd: 1e9, mp: 0, scd: 1e9 }),
+    Object.assign(u, { x: 450 + i * 30, y: 1960, hp: 1e6, max: 1e6, def: 0, cd: 1e9, scd: 1e9 }),
   );
   var foe = (k, x, y, how) => {
     const g = spare.pop();
@@ -528,7 +528,7 @@ module.exports = {
         eq(r.beside, false, 'not beside another');
       }),
 
-  'an area skill lands where it is aimed, no further than it reaches, and costs nothing on nobody':
+  'an area skill lands where it is aimed, no further than it reaches, and is not used up on nobody':
     () =>
       withGame({ seed: 'aimed' }, async game => {
         const r = await game.evaluate(stage => {
@@ -543,13 +543,17 @@ module.exports = {
           raidStep(0.01);
           const cast = (id, at) => {
             for (const g of R.gobs) g.hp = 1e6;
-            Object.assign(third, { mp: 150, scd: 0, hcd: {}, cast: null });
+            Object.assign(third, { scd: 0, hcd: {}, cast: null });
             put(third, 450, 1960);
             const why = raidCast(third, id, undefined, undefined, at);
             // (A spell does its work as its bolt arrives.)
             for (const l of R.landing || []) l.at = R.t;
             raidLand();
-            return [why === '', 150 - third.mp, ...[near, a, b, far].map(g => g.hp < 1e6)];
+            return [
+              why === '',
+              Object.values(third.hcd).some(s => s > 0),
+              ...[near, a, b, far].map(g => g.hp < 1e6),
+            ];
           };
           const spot = { x: 575, y: 1805 };
           const aimable = raidAbilities(third)
@@ -571,11 +575,11 @@ module.exports = {
             !r.aimable.includes('Ember Bolt'),
           'which can be aimed: ' + r.aimable,
         );
-        eq(r.tap, [true, 40, true, false, false, false], 'a tap: the nearest');
-        eq(r.volley, [true, 40, false, true, true, false], 'aimed: those there, asleep or not');
-        eq(r.fireball, [true, 40, false, true, true, false], 'a spell too');
-        eq(r.empty, [false, 0, false, false, false, false], 'nobody there: nothing spent');
-        eq(r.beyond.slice(0, 2), [true, 40], 'beyond its reach');
+        eq(r.tap, [true, true, true, false, false, false], 'a tap: the nearest');
+        eq(r.volley, [true, true, false, true, true, false], 'aimed: those there, asleep or not');
+        eq(r.fireball, [true, true, false, true, true, false], 'a spell too');
+        eq(r.empty, [false, false, false, false, false, false], 'nobody there: nothing spent');
+        eq(r.beyond.slice(0, 2), [true, true], 'beyond its reach');
         eq(r.left, null, 'and the next tap aims itself');
       }),
 
