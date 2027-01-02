@@ -1,0 +1,195 @@
+# The Archer's and the Assassin's paths: how the package fits our game
+
+Status: **a plan, nothing is built. It waits for your answers (section 1)** and for the game without mana to
+be merged (2 January 2027). The package is
+[archer-assassin-package/](archer-assassin-package/README.md): three Archer paths (Stillstring, Rainwright,
+Gatekite) and three Assassin paths (Stitchknife, Gloamstep, Hushsteel), by ChatGPT. This page says what
+becomes what, as [MAGE_HEALER_FIT.md](MAGE_HEALER_FIT.md) does for the Mage. Names of skills are the package's.
+
+**In short.** It keeps your rules, and our game can already do much of it. Four things need care:
+
+- **The Assassin's numbers are too low.** An Assassin of today who knows only Bleed hurts one monster
+  more than a Gloamstep or a Hushsteel would, so taking a path could be a step down. They must go up (section 3).
+- **A Hushsteel finds little to do against the warchief**, who never strikes an ordinary blow (question 5).
+- **A Stillstring led by the computer would hardly ever be "settled"** unless it learns to stand still (section 2).
+- **Getting behind a monster** is new to our rules: today a monster has no back.
+
+## 1. Your decisions
+
+What I recommend comes first in each. 1 to 4 are ChatGPT's own questions, the rest are mine.
+
+1. **Should monsters' armor let at least 40% of every blow through, as champions' armor does now?** Our handoff to
+   ChatGPT said so by mistake. That rule is only about monsters' blows on champions.
+   - **A. No. Leave it as it is.** No path needs it. ChatGPT recommends the same.
+   - B. Yes, for every class. Everybody would hit armored monsters harder, so all balance is measured again.
+2. **An Archer's weapon changes their shot: a bow looses two arrows, a double crossbow three bolts. Should it
+   change their skills too?**
+   - **A. No, only the plain shot, as today.** A skill is one hit, whatever the weapon.
+   - B. Yes. A double crossbow would then fire three of everything, and every skill needs four sets of numbers.
+3. **What becomes of the skills a champion already knows when they take a path?**
+   - **A. The path's six buttons take their place. The champion still knows them, but does not use them while on a path.** As with
+     the Guardian and the Mage.
+   - B. They stay as extra buttons beside the path's. Stronger, and more than six buttons.
+4. **A Gloamstep's Lantern Out hides them for 3 seconds. What if they are alone?** Your rule: no retreat.
+   - **A. Allowed. The monsters stay awake, remember them, and stand still until they are seen again.** The fight
+     is never over by it: 3 seconds hidden, then 11 in the open before it can be done again. Resting takes 8 seconds
+     of calm, so nobody heals by hiding. Today's Vanish hides them just so, and even makes monsters forget them.
+   - B. No hiding for one who is alone: the button waits until a friend stands.
+5. **A Hushsteel strikes harder just after a monster has struck. The warchief never strikes an ordinary blow,
+   only his red circles. Do those count?** The package says no. Then the whole path rests on his two horn calls.
+   - **A. Yes, for bosses: once a red circle has gone off, he is open for 1.5 seconds.** It rewards stepping out of the
+     circle and straight back in.
+   - B. No, as the package says. Then the path is for shamans and packs, and weak against bosses.
+6. **Waxed Cord (a Stitchknife, level 22) gives its user back 3% of their own health.** It is the only healing in the
+   whole package. It works only below half health and on a monster they have sewn, once in 16 seconds.
+   - **A. Yes, as written.** Your rule allows a champion's own class skill to heal themselves. It is about 4 health for
+     a 1-star Assassin of level 30, where one Mending Light gives 36.
+   - B. No healing on any path. It becomes a plain skill.
+7. **Until level 30 the package leaves the sixth button empty.** A Guardian has Second Wind there and a Mage their
+   strongest spell.
+   - **A. Leave it empty.** An Archer or Assassin learns their skills by chance, so there is none that everybody has, and
+     five new buttons are more than most have now.
+   - B. The strongest of the skills they know stays there until 30.
+8. **When can they choose a path?** Still open for the Guardian and the Mage, and all classes should have one answer.
+   The package counts levels alone, as the game does now, so hardly anybody gets there today.
+   - **A. Each star above the first counts as ten levels,** as for a Mage's spells. A 3-star champion can choose from the
+     first day, and level 1 must be measured again.
+   - B. By levels alone. _(Now.)_
+   - C. Sooner for everyone: path at 5, ultimate at 10, mastery at 15.
+
+**As for the Mage, unless you object:** the names and waits are ChatGPT's, but I may change how hard things hit
+until the measurements are right. Nobody gets a path by themselves, paths are changed at home for free, and the
+pictures come from you.
+
+## 2. What the game can do today, and what it cannot
+
+| The package wants                                                      | In our game                                                                                                                                                                                                       |
+| ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Shared:** hits on one, on an area, in a cone; a slow; a broken cast  | Have, from the Mage's and Guardian's paths                                                                                                                                                                        |
+| The Archer's weapons in a path's plain shot                            | **Small change.** A bow's or crossbow's shot takes a way of its own through the code, past everything a path does to a plain blow. There are four: bow, longbow, heavy and double crossbow                        |
+| Pin a monster                                                          | Have (Pinning Arrow). Bosses tear free                                                                                                                                                                            |
+| Push a monster away from the friend it hunts                           | Have a push, which stops at walls and spares bosses. Ours moves **big monsters half as far**; I would keep that. **New:** knowing that a wall stopped it (Long Rope)                                              |
+| A second fall of arrows, harder on those hit by the first (Rainwright) | Have: the Veilweaver's Last Bloom does just this. **New:** it as a passive for every such skill, and "is this monster under my next rain?"                                                                        |
+| How long the shooter has stood still, and how far off (Stillstring)    | **New,** small: a clock that any step sets back                                                                                                                                                                   |
+| Ignore a share of armor for one hit                                    | **New,** small. Hardly seen on level 1, where a goblin's armor is 2 and a level 30 champion's attack about 36 to 40                                                                                               |
+| A wound of its own for each Assassin (Stitchknife)                     | **New.** Today a monster remembers only the last Assassin who cut it, so two would spoil each other's sure critical                                                                                               |
+| The back of a monster (Gloamstep)                                      | **New.** Our monsters have no facing in the rules: they are drawn looking at whom they hunt, and turn at once. I would use that: **its back is the side away from whom it hunts.** With nobody, it keeps its last |
+| Hidden, but not forgotten (Lantern Out)                                | Near: Vanish hides too, but wipes the monsters' memory. Here only the hiding is used                                                                                                                              |
+| Land behind a monster, or not at all (Quay Crossing)                   | Near: Shadow Step lands beside or in front if a wall is behind. Here it must refuse instead                                                                                                                       |
+| The moment after a monster's blow (Hushsteel)                          | **New,** small: each ordinary blow is one place in the code                                                                                                                                                       |
+| A guard for oneself, for one hit or 3 seconds                          | Near: the Brawler's Grit, the Guardian's guards                                                                                                                                                                   |
+| Running effects kept when the game closes in a fight                   | Have: on a trip the whole fight is saved, pending strikes included. Each new effect gets a test for it                                                                                                            |
+| One second between two skills; the computer sees a cast a second late  | Have both, with the same numbers                                                                                                                                                                                  |
+
+**What level 1 has to offer them.** I watched 80 battles in the goblin town with an Archer, and 80 with an Assassin, on
+no path, beside a tank and a healer, at levels 15 and 30 against goblins 2 and 3 times as strong. The computer played
+them:
+
+| Path        | What it lives on                                         | How often it was there                                                         |
+| ----------- | -------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Stillstring | 1.2 seconds still, and 6 metres off                      | 22 of 100 shots. With Range Stake and its mastery (0.4 seconds, 3 metres) 48   |
+| Rainwright  | A pack that stays for the second fall, 1.5 seconds later | 68 of 100 monsters were alive and still there. About 3 stood in the first fall |
+| Gatekite    | A monster within 2.5 metres of whom it hunts             | 68 of 100 shots                                                                |
+| Stitchknife | A monster that lives 6 seconds after the first cut       | 18 of 100 monsters they had cut and that fell                                  |
+| Gloamstep   | A monster's back                                         | 15 of 100 blows, without trying. 40 of 100 were on a monster hunting them      |
+| Hushsteel   | 1.5 seconds after a monster's ordinary blow              | 69 of 100 blows. The warchief: never                                           |
+| Hushsteel   | A cast to break                                          | 7 in a battle, nearly all by shamans                                           |
+
+What follows from it, for the building:
+
+- **A Stillstring by themselves** must learn to stand: a place some 7 metres off (ours stand at 6, just on the edge)
+  and no small steps while nothing is near. Otherwise the path is only for the player's own hand.
+- **A Gloamstep by themselves** must learn to walk round behind. Our fighters already do so round a shield goblin.
+- **A Stitchknife** must sew only what will last: a boss, a captain, or the one with the most health.
+- **A Gatekite's** extra hit would come by itself whenever it is ready. The choice is in its skills, not in its passive.
+
+## 3. The numbers
+
+ChatGPT knew our waits and our plain attacks this time, so its numbers are ours already: an Archer's shot every 1.2
+seconds, an Assassin's blow every 0.9, one metre is 20 of our units. No translating is needed. **But it was not told how
+hard our skills hit, and there it guessed too low for the Assassin.**
+
+Damage to one monster, each second, as a share of attack. Worked out, not played: everything lands, no armor, critical
+hits by chance counted in, every skill used whenever it is ready and always at its best moment. In a real fight all of
+these are lower. I checked the "no skill" and "Bleed" rows of the Assassin in the game against a monster that stands
+still: 153 and 235.
+
+| Archer                                         | Share | Assassin                               | Share |
+| ---------------------------------------------- | ----- | -------------------------------------- | ----- |
+| No path, plain shots only                      | 105   | No path, plain blows only              | 158   |
+| No path, the best skill (1 star knows one)     | 125   | No path, Bleed (1 star knows one)      | 232   |
+| No path, the two best (2 and 3 stars)          | 142   | No path, Bleed and Shadow Clone        | 276   |
+| No path, all four (6 stars)                    | 165   | No path, the four best (6 stars)       | 310   |
+| Stillstring, always settled                    | 188   | Stitchknife                            | 253   |
+| Stillstring, never settled                     | 172   | Gloamstep, always from behind          | 215   |
+| Gatekite, on a goblin near its prey            | 166   | Gloamstep, alone and so from the front | 173   |
+| Rainwright, one that stays for the second fall | 147   | Hushsteel, with an opening every 2 s   | 221   |
+|                                                |       | Hushsteel, against the warchief        | 182   |
+
+- **The Archer's are about right.** The Rainwright is low against one and meant to be: it is for packs.
+- **The Assassin's are not.** Two reasons: Bleed is very strong (a plain blow, half their attack each second for 6
+  seconds, a sure critical hit, and all that every 7 seconds), and the package's skills never strike critically, while
+  a third of an Assassin's plain blows do. A Stitchknife's own wound does less than the Bleed it replaces.
+- **What I would do:** keep every rule and wait, and raise the plain blow and the signature first, then the skills, until
+  each path wins clearly more than no path. Not the ultimates: with the Mage, great blows at the start of a fight made
+  a healer matter less.
+- **A Seam's ticks would pass armor by,** as today's Bleed does. The package takes the armor off each of its six small
+  ticks, which would eat most of them on deeper levels.
+- **Distances, lengths and waits** stay the package's. So do the two ranks and the masteries.
+
+## 4. Your rules, one by one
+
+| Your rule                                              | What in the package touches it                                                                                                                       | What we do                                                                                                                        |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| No healing or shielding of friends                     | **Kept.** I went through all 54 skills and the 12 masteries: none does. Gatekite's two circles lie round a friend, but only hurt and hold monsters   | A test will hold that no health but the user's own ever goes up                                                                   |
+| Healing only from healers, potions, own skill and gear | Waxed Cord, on its user alone                                                                                                                        | **Question 6**                                                                                                                    |
+| A healer stays worth more                              | The paths slow, pin, push and break casts, so less is hurt and less is healed. Against that, whoever gives up Blood Thirst heals themselves far less | Measured with a healer and with someone else in their place, as the Mage's were                                                   |
+| No retreat, nothing that ends a fight                  | Lantern Out hides. Dark Sleeve and Crossguard only lessen blows                                                                                      | **Question 4.** A test will hold that the monsters stay awake and remember                                                        |
+| Nobody is brought back, no death refused               | **Kept.** Nothing does                                                                                                                               | Wounds, rains and openings end with whoever made them                                                                             |
+| The dash stays as it is                                | **Kept.** No skill starts, shortens or uses it. Quay Crossing is a jump of its own, as Shadow Step is today                                          | A test will hold that no path changes its wait or length                                                                          |
+| Six buttons                                            | **Kept.** Attack, signature, three chosen, ultimate. Every count and eye sits on a button that is there already                                      | Dash stays where it is, as for the other paths                                                                                    |
+| No mana, no new bar                                    | **Kept.** Waits and moments only                                                                                                                     | Built on top of the game without mana                                                                                             |
+| Flashes only on the monster struck                     | **Kept**                                                                                                                                             | The rain's closing ring and a monster's "open" sign are small marks on the ground or over its head                                |
+| A newer version never makes a kept town easier         | A path makes its champion stronger                                                                                                                   | Nobody is given one: it has to be reached and chosen. Under 8A a kept 3-star champion may choose at once: say so with your answer |
+| Tests stay on dungeon level 1                          | Paths belong to level 15 and up                                                                                                                      | Measured on level 1's goblins made stronger, as `npm run paths` does. What ignores armor cannot be judged there                   |
+
+## 5. What must change in the code
+
+**The save:** nothing new in shape, `path: { id, slots, mastery }` as now. Each path's name is one word, as the code likes
+it. One save step that gives nobody anything, so that an older copy of the game leaves the town alone.
+
+**New files,** so that none grows past 600 lines: one each for the Archer's and the Assassin's rules, and a second table,
+since `js/pathtables.js` would become about twice as long with these.
+
+**Room.** The one-file game may be 3,150 KB, and that limit is not to be raised. The three Mage paths took about 40 KB.
+I expect 50 to 60 KB for these six, and the three healer paths come on top. If a step does not fit, I say so and stop. The
+painted pictures are counted apart. The phone app would need 54 new ones, for the skills; until then the drawn signs do.
+
+**The Godot version** gets the same rules later, by whoever moves them there. Nothing here is hard for it.
+
+## 6. The order of building
+
+Each step can be merged alone, and the game is whole after each. The sizes are against the Mage's paths: a small step is
+like the Veilweaver's own rules, a large one like the Storm Thief with all its tests.
+
+| Step                                                                                                                                       | Size   |
+| ------------------------------------------------------------------------------------------------------------------------------------------ | ------ |
+| **A. What they share:** paths for the two classes, a weapon's shot on a path, armor ignored for a hit, a second table. Nobody can reach it | Medium |
+| **B. Rainwright:** the simplest, most of it is there                                                                                       | Small  |
+| **C. Gatekite:** the gap, the push away from a friend, circles round a friend                                                              | Medium |
+| **D. Stillstring:** standing still, the feather, and a computer that holds its ground                                                      | Medium |
+| **E. The Archer's three measured and mended,** with and without a healer                                                                   | Medium |
+| **F. Stitchknife:** a wound for each Assassin                                                                                              | Medium |
+| **G. Hushsteel:** openings, the one-hit guard, a sign on the monster                                                                       | Medium |
+| **H. Gloamstep,** last: a monster's back, hiding without being forgotten, and a computer that walks round behind                           | Large  |
+| **I. The Assassin's three measured and mended.** Their numbers must go up, so this is not a formality                                      | Large  |
+
+The Archer's (B to E) and the Assassin's (F to I) need A but not each other, so two can build at once. **Not before**
+the game without mana is merged and questions 1 to 7 are answered. 8 can wait: it is one number.
+
+## 7. How far to trust this
+
+- Nothing has been built or played. Section 2's shares are from battles on dungeon level 1, by the computer, with champions
+  **on no path**: one who plays for the moment will find it more often.
+- Section 3's table is arithmetic. It compares the paths with each other and with today, and says nothing of who wins.
+- The battles were watched on the game that still has mana. I did not count them again without it.
