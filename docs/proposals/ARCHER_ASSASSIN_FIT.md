@@ -244,6 +244,22 @@ One lone monster that stands still, 80 seconds, by the computer, with a bow (dam
 | A goblin, on the Archer | 1.09 | 0.95       | 1.09     | 1.53        |
 | A goblin, on the tank   | 1.08 | 0.94       | 1.25     | 1.43        |
 
+A real boss with nobody beside him, a whole party (tank, healer, Archer) of that level, goblins as strong as in the first table, 60
+fights a row (a separate measurement, 2 January 2027). Every fight was won; seconds until he fell:
+
+| Level and boss        | None | Rainwright | Gatekite | Stillstring |
+| --------------------- | ---- | ---------- | -------- | ----------- |
+| 15, the warchief      | 46   | 44         | 40       | 36          |
+| 30, the warchief      | 48   | 46         | 40       | 36          |
+| 40, the warchief      | 47   | 45         | 39       | 35          |
+| 15, the Granary Troll | 24   | 24         | 22       | 21          |
+| 30, the Granary Troll | 25   | 24         | 21       | 21          |
+| 40, the Granary Troll | 24   | 23         | 20       | 21          |
+
+So the Stillstring is the quickest against the warchief (about a quarter less time than no path), and level with the Gatekite against
+the troll. Against a warchief three times stronger still, all three paths always won and an Archer on none hardly ever at levels 30
+and 40: a path's arrow breaks his war horn, a plain Archer's does not.
+
 - **Each has its own place:** the Rainwright for crowds, the Gatekite for keeping the party alive, the Stillstring for a boss.
 - **Goblins come in crowds, so here the Stillstring is no better than no path.** Whether that is right for the deeper levels, with
   their bosses, is not measured: tests stay on level 1.
