@@ -425,8 +425,7 @@ const GUARD := {
 }
 ## Which skill has which move. true: its blow lands as an ordinary one does (Fx.look()).
 const MOVES := {
-	"p:potionS": ["drink"], "p:potion": ["drink"], "p:potionL": ["drink"], "p:tonicS": ["drink"], "p:tonic": ["drink"],
-	"p:tonicL": ["drink"], "p:stoneskin": ["drink"], "p:firebomb": ["hurl"],
+	"p:potionS": ["drink"], "p:potion": ["drink"], "p:potionL": ["drink"], "p:stoneskin": ["drink"], "p:firebomb": ["hurl"],
 	"t:taunt": ["dare"], "w:wall": ["brace"], "k:bash": ["ram", true], "r:wind": ["breath"], "b:bubble": ["point"], "d:volley": ["volley", true],
 	"d:barrage": ["barrage"], "d:pin": ["pin", true], "d:longshot": ["snipe", true], "d:cleave": ["cleave", true],
 	"d:grit": ["steel"], "d:thirst": ["raise"], "d:vanish": ["hide"], "d:shadowstep": ["stab", true],

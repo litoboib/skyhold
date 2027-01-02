@@ -1,8 +1,8 @@
 # One round button of a battle: the great one, a skill, a potion. What a finger on it means is the
 # wheel's to say (wheel.gd).
 # o: { kind: "big" "skill" "pot" "more" "none", pic (a drawing's name) or sign (an emoji), name,
-#   wait (how much of its rest is left, 0 to 1), say (over it: seconds, or the mana it needs),
-#   off, dry, now, ripe, thru, count, mana }
+#   wait (how much of its rest is left, 0 to 1), say (over it: seconds),
+#   off, now, ripe, thru, count }
 extends Control
 
 const Iron := preload("res://ui/look/iron.gd")
@@ -40,7 +40,7 @@ func put(to: Dictionary) -> void:
 	o = to
 	tooltip_text = o.get("name", "")
 	sign = said(sign, o.get("sign", ""), {size = 39 * size.x / 87 if o.kind == "big" else 24 * size.x / 51})
-	words = said(words, o.get("say", ""), {kind = "bold", size = 13, col = Color("a9d2ff") if o.get("dry") else Color.WHITE, shade = true})
+	words = said(words, o.get("say", ""), {kind = "bold", size = 13, col = Color.WHITE, shade = true})
 	count = said(count, str(int(o.count)) if o.get("count") else "", {kind = "bold", size = 13, shade = true})
 	for l: Label in [sign, words]:
 		if l:
@@ -53,7 +53,7 @@ func put(to: Dictionary) -> void:
 	if count:
 		count.set_meta("over", true)
 		count.set_anchors_and_offsets_preset(PRESET_BOTTOM_RIGHT, PRESET_MODE_MINSIZE, 3)
-	var c := Color(0.62, 0.62, 0.62) if o.get("off") and not o.get("dry") else Color.WHITE
+	var c := Color(0.62, 0.62, 0.62) if o.get("off") else Color.WHITE
 	c.a = 0.45 if o.get("thru") else (0.8 if o.kind == "none" else 1.0)
 	modulate = c
 	queue_redraw()
@@ -109,9 +109,7 @@ func _draw() -> void:
 	elif o.kind == "none":
 		ring = Color("45433d")
 	elif o.kind == "pot":
-		ring = Iron.BLUE if o.get("mana") else Iron.RED
-	if o.get("dry"):
-		ring = Color("3f7fd6")
+		ring = Iron.RED
 	var halo := Color.TRANSPARENT
 	if off_call:
 		ring = Color("ff7a5c")
@@ -150,7 +148,7 @@ func _draw() -> void:
 		var t := Art.painted(o.pic, high, true) if full else Art.get_pic(o.pic, high)
 		if t:
 			var part := t.get_size() * (high / t.get_size().y)
-			draw_texture_rect(t, Rect2(mid - part / 2, part), false, Color(1, 1, 1, 0.3 if o.get("dry") else 1.0))
+			draw_texture_rect(t, Rect2(mid - part / 2, part), false, Color.WHITE)
 	# The rim over it all: light above, dark below, a dark line inside it, and a gloss on the upper half of the well.
 	var wide := w * 100 / size.x
 	var metal := ["#" + ring.lightened(0.5).to_html(false), "#" + ring.to_html(false), "#" + ring.darkened(0.6).to_html(false)]

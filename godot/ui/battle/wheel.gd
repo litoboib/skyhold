@@ -1,8 +1,8 @@
 # The right thumb's buttons, bottom right: the great attack button with four skills in an arc round it
 # (black where none is learned), the potion above and the way to choose another, and a row beside them
 # for whatever is more. (js/raidwheel.js, aimview.js, slidedash.js, fireview.js, potionwheel.js.)
-#   put(state): { big: { pic, name }, skills: [ { id, pic or sign, name, aim, reach, wait, say, off, dry, now,
-#     ripe, thru } ], potion: { k, pic, name, size, count, mana }, potions: [ the same ], more: [ { id or slot,
+#   put(state): { big: { pic, name }, skills: [ { id, pic or sign, name, aim, reach, wait, say, off, now,
+#     ripe, thru } ], potion: { k, pic, name, size, count }, potions: [ the same ], more: [ { id or slot,
 #     ... as a skill } ], pick: id of the skill waiting for an ally, dash: "ready" "wait" "none",
 #     full (how far the dash is back, 0 to 1), danger, lesson }
 #     aim: "arc" turns with the thumb; "spot" slides out over the ground; none: finds its own.
@@ -207,7 +207,7 @@ func lay_pots() -> void:
 			l.add_theme_font_size_override("font_size", mini(15, Iron.px(12)))
 		var b := K.card(in_it, choose.bind(p.k), "on" if on else "btn", 3)
 		var look := Iron.look("on" if on else "btn", 3)
-		look.edge = Iron.RING if on else (Iron.BLUE if p.get("mana") else Iron.RED)
+		look.edge = Iron.RING if on else Iron.RED
 		look.wide = 2.0
 		for s: String in ["normal", "hover", "pressed", "hover_pressed"]:
 			b.add_theme_stylebox_override(s, look)
