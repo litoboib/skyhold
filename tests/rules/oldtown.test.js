@@ -66,8 +66,16 @@ function meant(s, now, classSkills) {
   eq(said.sort(), told.sort(), 'the player is told of every skill that changed');
   if (now.relearned) s.relearned = now.relearned;
   if (s.v < 14) s.mode = 'hardcore'; // (every town there was: js/mode.js)
-  // Mana potions went with mana, for nothing (js/oldmana.js).
+  // Mana potions went with mana, for their usual price (the owner's word, 2 January 2027; js/oldmana.js).
+  // (These towns hold none but the regular one, at 400.)
   if (s.v < 16) {
+    const bags = people(s).flatMap(c => c.inv || []),
+      paid =
+        400 *
+        bags
+          .filter(it => it?.k === 'tonic')
+          .reduce((n, it) => n + (it.q ?? 1), Math.floor(s.res.tonic || 0));
+    if (paid) Object.assign(s, { manaPaid: paid, manaCrystals: s.manaCrystals + paid });
     delete s.res.tonic;
     for (const c of people(s)) c.inv &&= c.inv.map(it => (it?.k === 'tonic' ? null : it));
   }

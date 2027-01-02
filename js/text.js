@@ -439,6 +439,8 @@ export const TEXT = {
 
   'save.relearned': 'Skills moved between the classes: {list}.',
   'save.relearned.one': '{name} gave up {was} and learned {now}',
+  'save.manaPaid':
+    'Skills no longer need mana, so mana potions are gone. Your town was paid their usual price: {n} mana crystals.',
   'save.fell': '{names} fell before the game closed. The town remembers them.',
   'save.fell.normal': '{names} fell before the game closed, and woke at the inn, hurt.',
 

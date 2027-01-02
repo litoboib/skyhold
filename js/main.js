@@ -139,6 +139,11 @@ if (S.relearned) {
   if (list.length) lobbyNote(t('save.relearned', { list: list.join('; ') }));
   delete S.relearned;
 }
+// What the town was paid for its mana potions (js/oldmana.js): told once.
+if (S.manaPaid) {
+  lobbyNote(t('save.manaPaid', { n: S.manaPaid }));
+  delete S.manaPaid;
+}
 S.report = S.report || '';
 S.clearedAt = S.clearedAt || (S.champs.length ? worldNow() : 0);
 byId('tt').onclick = () => {

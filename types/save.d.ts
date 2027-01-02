@@ -505,6 +505,8 @@ interface Save {
   slain?: ({ n: string; soft?: number } & Death)[];
   /** skills an upgrade swapped, until the player is told (js/relearn.js) */
   relearned?: { n: string; was: string; now: string }[];
+  /** crystals an upgrade paid for the mana potions there were, until the player is told (js/oldmana.js) */
+  manaPaid?: number;
   legendNew?: boolean;
   /** from before the Wildgate closed: the team out there, and its last report (js/gatehome.js) */
   exp?: Expedition | null;

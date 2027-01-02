@@ -1,5 +1,5 @@
 // Upgrading an older save (SAVE_STEPS in js/core.js) must never make the game easier (the owner's
-// rule; the one gift, 11 → 12, was the owner's word). For a town of every older version: whatever its
+// rule; the two gifts, 11 → 12 and 15 → 16, were the owner's word). For a town of every older version: whatever its
 // steps change is written down here, and all the rest must come out just as it was, so a step that
 // gives anything else is caught. What 5 → 6 does to the money is in upgrade.test.js, real saves on the
 // page in tests/saves.test.js.
@@ -104,15 +104,17 @@ function want(s, now) {
         delete c.skill;
       }
   if (v < 10) for (const c of people(w)) if (c.role === 'tank') c.tskills ||= [];
-  // (The one gift there is, by the owner's word: a shield for a tank who has none.)
+  // (The first of two gifts, by the owner's word: a shield for a tank who has none.)
   if (v < 12)
     for (const c of people(w))
       if (c.role === 'tank' && c.eq.off?.k !== 'shield') c.eq.off = { ...SHIELD };
   // (12 → 13 and 14 → 15 give nobody a path: they choose it themselves.)
   // (Every town there was is Hardcore: the fallen never return.)
   if (v < 14) w.mode = 'hardcore';
-  // (Mana potions went with mana, and nothing is paid for them: js/oldmana.js.)
+  // (Mana potions went with mana, for their usual price, by the owner's word: js/oldmana.js.)
   if (v < 16) {
+    const paid = tonics(w);
+    if (paid) Object.assign(w, { manaPaid: paid, manaCrystals: w.manaCrystals + paid });
     delete w.res.tonic;
     w.stash = w.stash.filter(it => it.k !== 'tonic');
     for (const c of people(w)) if (c.inv) c.inv = c.inv.map(it => (it?.k === 'tonic' ? null : it));
@@ -122,6 +124,19 @@ function want(s, now) {
   people(w).forEach((c, i) => (c.id ??= people(now)[i]?.id));
   return w;
 }
+// What the mana potions of a save are worth. (Of whoever fell as the app was closed: nothing.)
+const PRICE = { tonicS: 150, tonic: 400, tonicL: 1000 };
+const tonics = s => {
+  const fell = (s.slain || []).filter(d => !d.soft).map(d => d.n),
+    bags = people(s).flatMap(c => (fell.includes(c.name) ? [] : c.inv || []));
+  return Object.entries(PRICE).reduce(
+    (sum, [k, p]) =>
+      bags
+        .concat(s.stash || [], { k, q: s.res[k] || 0 })
+        .reduce((n, it) => n + (it?.k === k ? p * (it.q ?? 1) : 0), sum),
+    0,
+  );
+};
 const SHIELD = { k: 'shield', p: 2, n: 'Worn Buckler', b: 'buckler' };
 const VERSIONS = 16; // the versions there are steps from: a new step needs its line above
 
@@ -197,6 +212,7 @@ module.exports = {
           eq(r.problem, null, say + 'it opens');
           const now = JSON.parse(r.text),
             w = want(s, now);
+          eq(now.manaPaid, v < 16 ? tonics(s) : undefined, say + 'paid for its mana potions');
           // 7 → 8 trades a skill their class has lost for one it has: one for one, and says so.
           if (v < 8) {
             const c = people(now).find(c => c.cls === 'Archer' && c.dskills),
@@ -294,8 +310,9 @@ module.exports = {
         eq(differ(rest(old), rest(now)), [], f + ': the town');
         const crystals = s => (s.manaCrystals || 0) + (s.portal?.held || 0);
         ok(
-          crystals(now) <= (old.v >= 6 ? crystals(old) : Math.floor((old.res.gold || 0) * 2.5)),
-          f + ': no more crystals',
+          crystals(now) <=
+            (old.v >= 6 ? crystals(old) : Math.floor((old.res.gold || 0) * 2.5)) + tonics(old),
+          f + ': no more crystals than it had and its mana potions cost',
         );
       }
     }),

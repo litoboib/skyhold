@@ -337,6 +337,10 @@ without: no path 18, 20, 28, then 42, 33, 45 (levels 15, 30, 40); Vanguard 52, 6
 then 60, 75, 77; Gravewarden 33, 77, 72, then 47, 77, 75. Each is still ahead of none. With an Archer in the healer's place
 they win 7 to 43. On the road the harder blows show: the Gravewarden falls from 48 and 42 to 22 and 20 (levels 30 and 40).
 
+**Mana potions a kept town still had** are paid for at their usual price, 150, 400 and 1,000 crystals for a small, regular and large
+one, found ones too (your word, 2 January 2027). Of our saved test towns the one that had played 120 days held 61 regular ones: 24,400
+crystals, beside the 215,910 it had. An order still brewing is stopped, and what its unfinished potions cost comes back.
+
 **The guild's warning before a trip** was fitted again on 900 new trips of the game without mana, then tried on 180 others:
 somebody died on 7 of the 109 it called "Safe", on 20 of the 45 "Dangerous" and on 20 of the 26 "They will likely die".
 

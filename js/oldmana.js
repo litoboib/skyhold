@@ -1,17 +1,17 @@
 // The one time mana potions left a kept town (SAVE_STEPS 15 → 16 in js/core.js), part of the game's
 // rules (docs/PORTING.md). There is no mana since 1 January 2027, by the owner's word.
 
-/** What each kind was worth, in crystals, at the Apothecary. @type {Record<string, number>} */
+/** What each kind cost at the Apothecary, in crystals. The town gets that for each one it still had,
+ * found ones too: "Yes, pay the usual price" (the owner, 2 January 2027). @type {Record<string, number>} */
 export const MANA_POTIONS = { tonicS: 150, tonic: 400, tonicL: 1000 };
-/** The share of that the town gets for each one it still had: 0, they are gone for nothing; 1, their
- * whole price. (The owner has yet to choose: this one line is all there is to change.) */
-const PAYS = 0;
 
 /** Save s without mana potions: in the town's store, the stash and every bag. An order for some that is
  * still at the Apothecary is stopped, and gives back what the unfinished ones cost, as Stop does.
- * @param {any} s */
+ * s.manaPaid: what to tell the player (js/main.js). @param {any} s */
 export function dropMana(s) {
   let worth = 0;
+  // (Whoever fell in the battle the app was closed in takes their bag along: js/burial.js.)
+  const fell = (s.slain || []).filter((/** @type {any} */ d) => !d.soft);
   const gone = (/** @type {any} */ it) => {
     if (!Object.hasOwn(MANA_POTIONS, it?.k)) return false;
     worth += MANA_POTIONS[it.k] * (it.q ?? 1);
@@ -23,8 +23,13 @@ export function dropMana(s) {
   }
   if (s.stash) s.stash = s.stash.filter((/** @type {any} */ it) => !gone(it));
   for (const c of (s.champs || []).concat(s.bench || []))
-    if (c.inv) c.inv = c.inv.map((/** @type {any} */ it) => (gone(it) ? null : it));
-  let crystals = Math.floor(worth * PAYS);
+    if (c.inv) {
+      const had = worth;
+      c.inv = c.inv.map((/** @type {any} */ it) => (gone(it) ? null : it));
+      if (fell.some((/** @type {any} */ d) => d.n === c.name)) worth = had;
+    }
+  if (worth) s.manaPaid = (s.manaPaid || 0) + worth;
+  let crystals = worth;
   for (const p of s.plots || []) {
     const b = p?.brew;
     if (!b || !Object.hasOwn(MANA_POTIONS, b.k)) continue;
