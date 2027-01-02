@@ -28,6 +28,14 @@ const asMage = ([lv, path]) => {
   delete c.path;
   if (path) choosePath(c, path);
 };
+// Run in the page: makes the hero a healer of this level and path.
+const asHealer = ([lv, path]) => {
+  const c = S.champs[0];
+  Object.assign(c, { role: 'healer', heals: ['mend', 'renew'], lv, fl: lv - 1 });
+  for (const k of ['cls', 'el', 'dskills', 'tskills', 'path']) delete c[k];
+  c.eq.off = null;
+  if (path) choosePath(c, path);
+};
 // (Two taps on one spot within half a second are a double tap, and the second does nothing: js/dom.js.)
 const tap = async (page, sel) => {
   await page.waitForTimeout(550);
@@ -37,6 +45,39 @@ const slots = page => page.evaluate(() => S.champs[0].path?.slots.map(s => s.spl
 const text = (page, sel) => page.textContent('#pathdlg ' + sel);
 
 module.exports = {
+  'a healer takes the Sun Cantor’s path, with Choir of Dawn in the sixth place, and heals with it in a battle':
+    () =>
+      withPage(phone(640, 360), async page => {
+        await newGame(page);
+        await page.evaluate(asHealer, [22, '']);
+        await page.evaluate(show => {
+          Object.assign(UI, show);
+          draw();
+        }, SHOW);
+        await page.tap('#units [data-paths]');
+        await tap(page, '[data-path=sun_cantor]');
+        eq(
+          await page.$$eval('#pathdlg [data-place]', bs => bs.map(b => b.ariaLabel)),
+          [
+            ...['Brass Chime', 'Mercy Verse', 'Silence Break', 'Procession', 'Candle Circle'],
+            'Choir of Dawn',
+          ].map((n, i) => `${i + 1}: ${n}`),
+        );
+        await tap(page, '[data-place="6"]');
+        ok(/Choir of Dawn.*Always in place 6/s.test(await text(page, '.pskill')));
+        await tap(page, '[data-do=close]');
+        await page.evaluate(() => {
+          SET.lead = 'tap';
+          startDungeon(1);
+          R.units[0].hp = 20;
+          raidHud();
+        });
+        const b = '#rwheel [data-ra="p:sun_cantor_mercy_verse"]';
+        await page.waitForSelector(b);
+        await page.tap(b);
+        await page.waitForFunction(() => R.units[0].hp > 20 && R.units[0].bar > 0);
+      }),
+
   'the owner’s first example: Shield Rush for Crushing Bash, Reprisal, and all of it there when the game opens again':
     () =>
       withPage(phone(640, 360), async page => {
@@ -262,6 +303,19 @@ module.exports = {
           await page.evaluate(asMage, [40, '']);
           await page.evaluate(() => openPaths(S.champs[0]));
           all.mage = await look();
+          for (const path of await page.evaluate(() => pathsFor(S.champs[0]))) {
+            await page.evaluate(p => {
+              choosePath(S.champs[0], p);
+              openPaths(S.champs[0]);
+            }, path);
+            all[path] = await look();
+            await tap(page, '[data-view=passives]');
+            all[path + ' passives'] = await look();
+            await tap(page, '[data-do=close]');
+          }
+          await page.evaluate(asHealer, [40, '']);
+          await page.evaluate(() => openPaths(S.champs[0]));
+          all.healer = await look();
           for (const path of await page.evaluate(() => pathsFor(S.champs[0]))) {
             await page.evaluate(p => {
               choosePath(S.champs[0], p);

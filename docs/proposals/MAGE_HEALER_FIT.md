@@ -1,7 +1,6 @@
 # The Mage's and the healer's paths: how the package fits our game
 
-Status: **the three Mage paths are built and measured; the healers' are a plan, and some
-of your answers are still needed (section 1)** (1 January 2027). The package is [mage-healer-package/](mage-healer-package/README.md): three Mage paths
+Status: **all six are built and measured, the three Mage paths and the three healers'** (2 January 2027). The package is [mage-healer-package/](mage-healer-package/README.md): three Mage paths
 (Hellbinder, Veilweaver, Storm Thief) and three healer paths (Briarsage, Sun Cantor, Red Doctor). It
 was written without sight of our game, as the Guardian's was ([SKILLS_FIT.md](SKILLS_FIT.md)), so this
 page says what becomes what. Names of skills are the package's.
@@ -242,11 +241,12 @@ Each step can be merged alone, and the game is whole after each.
 - **E. Storm Thief.** The seeking bolts. _(Built, 1 January 2027: `js/stormname.js`.)_
 - **F. The three Mage paths measured** beside a Mage on none, with and without a healer. Numbers mended.
   _(Done, 1 January 2027: section 7.)_
-- **G. Sun Cantor**, the nearest to today's healer.
-- **H. Briarsage.** Buds.
-- **I. Red Doctor**, last: the most new rules, and the one your answer to 5 decides.
+- **G. Sun Cantor**, the nearest to today's healer. _(Built, 2 January 2027: `js/pathheals.js`, its rows in
+  `js/pathtables3.js`; measured in section 8.)_
+- **H. Briarsage.** Buds. _(Built, 2 January 2027: `js/buds.js`; measured in section 9.)_
+- **I. Red Doctor**, last: the most new rules, and the one your answer to 5 decides. _(Built, 2 January 2027: `js/reddoctor.js`.)_
 - **J. The three healer paths measured**, by health given and by battles won, against today's healer and
-  against everything but a healer.
+  against everything but a healer. _(By battles won, 2 January 2027: section 10.)_
 
 Healers (G to I) need A and B but not C to F, so two can build at once.
 
@@ -290,3 +290,89 @@ on no path changed.
 
 **Not measured:** each element by itself, the second masteries and the skills of level 18 to 26, and a player who leads the
 Mage.
+
+## 8. Sun Cantor, as built and measured
+
+- **Mercy Verse** heals one friend for 0.8 of a plain heal every 3 seconds, and its **Held Note** is a barrier of 0.27 (level 20: 0.4)
+  of one for 2 seconds. It goes to the most hurt, or to a friend about to take a great blow, even one at full health.
+- **Candle Circle** takes 15% off each blow, not the package's 20. **The Great Peal** comes every 30 seconds.
+- **Procession** hurries the whole party and halves what slows them. **Clear Voice** takes one ailment off.
+- Until level 30 the sixth place is Choir of Dawn, whichever spells the healer was summoned with. The bubble
+  and their other healing spells give way to the path; leave the path and they are back.
+- Nothing revives, and nothing here heals the dead.
+
+`npm run paths -- healer hard`, 2 January 2027, goblin town 100 each, road 60 each: how many of 100 were won (up to 10 off
+by luck in the town, 13 on the road), everybody acting by themselves, all three of the party at the level:
+
+| Where, goblins    | Level | Today's healer | Sun Cantor | An Archer in their place |
+| ----------------- | ----- | -------------- | ---------- | ------------------------ |
+| Goblin town, x2.5 | 15    | 1              | 2          | 0                        |
+|                   | 30    | 31             | 51         | 0                        |
+|                   | 40    | 55             | 73         | 9                        |
+| Goblin road, x2.1 | 15    | 0              | 0          | 0                        |
+|                   | 30    | 13             | 43         | 0                        |
+|                   | 40    | 90             | 100        | 70                       |
+
+Level 15 says nothing here: such goblins are too strong for anybody of that level. With goblins twice as strong, before the
+numbers were lowered, it was 18 against 58.
+
+**What was wrong before.** With the package's numbers (0.93 of a heal every 1.5 seconds, the Peal every 20) the Sun Cantor won
+30 to 46 more of 100 than today's healer in the goblin town, far more than "a little". How often Mercy Verse comes decides most of it.
+
+**Still to watch:** on the road a Sun Cantor gives more than in the town. There the fights are short, and the note, the circle and the
+march all count from the first blow. At one strength of goblins (x2.5, level 40), before the last two trims, it was 15 against 80.
+
+**Not measured:** Answering Choir, Choir Bell, Clear Voice and High Noon in whole battles (each has its own test), and a player
+who leads the healer.
+
+## 9. Briarsage, as built and measured
+
+- Every third plain hit plants a **Sleeping Bud** on the friend most monsters are on. At the next wound (lost health, not a blow a
+  barrier took) it opens and gives 0.4 of a plain heal (level 20: 0.5) in four parts, one a second. One bud or flower to a friend.
+- **Green Stitch** heals one friend for 0.9 every 3 seconds and brings out what their open bud still holds. **Orchard Row** heals the
+  healer and all in a line for 0.6. **Briar Snare** holds monsters for 2 seconds, never a boss.
+- A planted bud no longer needs its healer: it opens even if they have fallen. It is gone with whoever wears it.
+- By themselves they use the row when two are hurt and nobody is near death, else the heal for one.
+
+`npm run paths -- healer hard`, 2 January 2027, the same fights as in section 8:
+
+| Where, goblins    | Level | Today's healer | Briarsage | Sun Cantor | An Archer in their place |
+| ----------------- | ----- | -------------- | --------- | ---------- | ------------------------ |
+| Goblin town, x2   | 15    | 26             | 26        | 37         | 0                        |
+| Goblin town, x2.5 | 30    | 31             | 40        | 51         | 0                        |
+|                   | 40    | 55             | 72        | 73         | 9                        |
+| Goblin road, x2.1 | 30    | 13             | 23        | 43         | 0                        |
+|                   | 40    | 90             | 100       | 100        | 70                       |
+
+A Briarsage of level 15 is no stronger than a healer on no path, only different. With the first numbers (buds 0.28 and 0.4, Green
+Stitch 0.8) they were weaker than one at levels 15 and 30.
+
+## 10. Red Doctor, as built, and the three healer paths side by side
+
+- **Vital Exchange:** what one shot or cast of theirs takes from monsters heals the most hurt friend: a hit as strong as their plain attack gives
+  0.21 of a plain heal (level 20: 0.25), and no cast more than 0.45. Nothing for what a shield took, for more health than the monster had
+  left, or for harm that comes later by itself.
+- **Open Vein** marks one monster for 6 seconds: once a second each champion's plain blow on it heals the most hurt friend, by
+  at most 0.1 of a plain heal (Redline: 0.13). One vein for each Red Doctor.
+- **Last Dose** (0.9, every 5 seconds) needs no monster. By themselves they keep it, and **Heartseeker**, for a friend below 40% health.
+- **Glass Heart** heals everybody three times like the other two, and beats five times on the monsters near.
+
+`npm run paths -- healer hard`, 2 January 2027, town 100 each, road 60 each, everybody acting by themselves: how many of 100 were won
+
+| Where, goblins    | Level | Today's healer | Sun Cantor | Briarsage | Red Doctor | An Archer in their place |
+| ----------------- | ----- | -------------- | ---------- | --------- | ---------- | ------------------------ |
+| Goblin town, x2   | 15    | 26             | 37         | 26        | 20         | 0                        |
+|                   | 30    | 73             | 79         | 81        | 73         | 26                       |
+|                   | 40    | 93             | 95         | 93        | 90         | 62                       |
+| Goblin town, x2.5 | 30    | 31             | 51         | 40        | 39         | 0                        |
+|                   | 40    | 55             | 73         | 72        | 65         | 9                        |
+| Goblin road, x2.1 | 30    | 13             | 43         | 23        | 35         | 0                        |
+|                   | 40    | 90             | 100        | 100       | 100        | 70                       |
+
+- **From level 30, where it is hard, each path is a step up from today's healer:** 8 to 20 more of 100 in the town, 10 to 30 on the road.
+  Where it is easy they are equal, and at level 15 only the Sun Cantor is ahead.
+- **Every healer is worth far more than an Archer in their place**, by 28 to 73 of 100 in the town from level 30.
+- **The Red Doctor's fights are the shortest**, for they strike as they heal.
+
+**Not measured:** the health each gives, counted by itself (only battles won); the second masteries; the skills of level 18 to 26; a player who leads the
+healer; two healers in one party.

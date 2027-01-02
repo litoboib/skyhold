@@ -7,6 +7,7 @@
 //   spell: 'one'  one monster: one that casts (if it `breaks`), then the one told to attack, then the
 //                 nearest. 'area': all within `r` of a spot. 'self': all within `r` of the champion.
 //          'chains': all in the champion's chains, which snap.
+//          'cone': all within `r` in an arc `arc` before the champion.
 //          'line': all in a strip, `wide` to each side, as far as a shot flies. 'ward': no monster: a
 //          `barrier` (a share of health) on the champion for `last` seconds.
 //   pow: the hit at once (none: nothing at once). late: [[seconds, pow], ...]: the same again, later,
@@ -16,6 +17,9 @@
 //   binds: chains on it and those near it. chained: so much more on a monster in chains (js/chains.js).
 //   seeks: a name that lights up on it. lit: so much more on who bears it (js/stormname.js).
 //   across: an area's hit only in a strip so wide to each side, across the way it was cast.
+//   veins, doubles, cures: the Red Doctor's (js/reddoctor.js): it opens a vein; twice the healing for a friend
+//   below this share of health; an ailment goes from whom it heals.
+//   blooms: so much more for each open flower of theirs, `upTo` so many (js/buds.js).
 //   cracked: so much more on a monster about to crumble. crumbles: all it hits do (js/crumble.js).
 // A basic attack's: most: how many monsters a shot takes, in a fan `arc` wide. pierces: every so many
 // shots one goes through all in its way, `wide` to each side.
@@ -38,6 +42,9 @@ import { countHit, cracked, crumble } from './crumble.js';
 import { bind, bound, ripe, sealsBroken } from './chains.js';
 import { nameIt, named } from './stormname.js';
 import { daze, spellGround } from './classskills.js';
+import { openBuds } from './buds.js';
+import { openVein } from './reddoctor.js';
+import { noteAnswers } from './pathheals.js';
 
 // One strike takes no more monsters than this (the package's rule).
 const MOST = 6;
@@ -154,6 +161,16 @@ export function spellTakes(u, K, force, way = aimedAt(u)) {
       .slice(0, MOST);
     return worth({ ...p, hit }, force);
   }
+  if (K.spell === 'cone') {
+    const near = round(u, K.r, 0, 0, !!way),
+      swept = (/** @type {number} */ a) =>
+        near.filter(g => Math.abs(turn(a, angle(u, g))) <= K.arc / 2);
+    if (way) return { at: u, a: angle(u, way), hit: swept(angle(u, way)) };
+    const best = near
+      .map(g => ({ at: u, a: angle(u, g), hit: swept(angle(u, g)) }))
+      .sort((p, q) => q.hit.length - p.hit.length)[0];
+    return best ? worth(best, force) : null;
+  }
   if (K.spell === 'self') return worth({ at: u, hit: round(u, K.r) }, force);
   if (K.spell === 'area' && way) {
     const a = angle(u, way);
@@ -189,28 +206,35 @@ const worth = (
   /** @type {boolean} */ force,
 ) => (p.hit.length >= (force || p.hit.some(g => g.boss) ? 1 : 2) ? p : null);
 /** Champion u casts their path's spell id. True if there was somebody for it.
- * @param {any} u @param {string} id @param {boolean} force @param {string} col */
-export function castSpell(u, id, force, col) {
+ * @param {any} u @param {string} id @param {boolean} force @param {string} col
+ * @param {number} [dir] the way a cone was aimed */
+export function castSpell(u, id, force, col, dir) {
   if (u.scd > 0.05) return false;
   const K = PATH_SKILLS[id],
-    p = spellTakes(u, K, force);
-  if (!p) return false;
+    aim = dir == null ? undefined : { x: u.x + Math.cos(dir) * 40, y: u.y + Math.sin(dir) * 40 },
+    p = spellTakes(u, K, force, aim || undefined);
+  if (!p || (aim && !p.hit.length)) return false;
   // (A mastery of this very spell, which makes its later part wider and harder on those hit twice.)
   const M = masteryOf(u.c),
     wide = M?.needs === id && M.again ? M : null;
-  u.face = p.at === u ? u.face : angle(u, p.at);
+  u.face = p.at === u ? (K.arc ? (p.a ?? u.face) : u.face) : angle(u, p.at);
   if (p.at !== u) R.fx.push({ k: 'bolt', x: u.x, y: u.y, x2: p.at.x, y2: p.at.y, t: 0.25, col });
   const a = angle(u, p.at),
     all = K.spell === 'area' && !!aimedAt(u);
-  if (K.r) shown(p.at, K.r, col, K.across, a);
+  if (K.arc) R.fx.push({ k: 'sweep', x: u.x, y: u.y, a: u.face, r: K.r, arc: K.arc, t: 0.35 });
+  else if (K.r) shown(p.at, K.r, col, K.across, a);
   const { x, y } = p.at;
   if (K.barrier) barrier(u, K.barrier, K.last, id);
   const snap = K.spell === 'chains',
-    pow = (K.pow || 0) + (snap ? sealsBroken(u) : 0),
+    pow =
+      (K.pow || 0) +
+      (snap ? sealsBroken(u) : 0) +
+      (K.blooms ? K.blooms * Math.min(K.upTo, openBuds(u)) : 0),
     hit = p.hit.filter(g => !pow || spellHit(u, g, pow, K));
   for (const g of hit) touch(g, K);
   if (snap) u.chains = null;
   if (K.binds && hit.length) bind(u, hit[0], K.binds);
+  if (K.veins && hit.length) openVein(u, hit[0], K);
   if (K.seeks && p.g) nameIt(u, p.g, K.seeks);
   if (K.burns) spellGround(u, { ground: { dur: K.burns }, range: K.r }, { x, y });
   // (What it does besides hitting it does once, at the first.)
@@ -247,7 +271,7 @@ export function alsoShot(u, g, K) {
     const through = takes(u, { type: 'line', wide: K.wide }, raidAggro(), g, true);
     return (through?.hit || [])
       .filter((/** @type {any} */ o) => o !== g && o.aggro)
-      .slice(0, MOST - 1);
+      .slice(0, (K.most || MOST) - 1);
   }
   if (!(K?.most > 1)) return [];
   const way = angle(u, g);
@@ -270,5 +294,7 @@ export function alsoShot(u, g, K) {
 export function wardBroke(o) {
   const B = o.barBurst;
   o.barBurst = null;
-  if (B) strikeLater(B.u, { x: o.x, y: o.y, r: B.r, pow: B.pow, col: '#ffe08a' }, 0);
+  if (!B) return;
+  strikeLater(B.u, { x: o.x, y: o.y, r: B.r, pow: B.pow, col: '#ffe08a' }, 0);
+  noteAnswers(B);
 }

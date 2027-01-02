@@ -113,7 +113,7 @@ module.exports = {
         return [saveProblem, s.v, s.manaCrystals, s.res.herbs, s.plots.slice(0, 2).map(p => p.brew)]; // prettier-ignore
       });
       const kept = { k: 'potionS', n: 2, h: 3, paid: { crystals: 105, herbs: 2 } };
-      eq(r, [null, 16, 650, 11, [null, kept]], 'the town as it opens');
+      eq(r, [null, 17, 650, 11, [null, kept]], 'the town as it opens');
     }),
 
   'what a party carries of them on a trip is paid for once as the town opens, as what the town holds is':
