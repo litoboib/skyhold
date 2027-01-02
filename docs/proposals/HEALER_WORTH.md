@@ -129,6 +129,9 @@ A 4-star leader with two 1-star companions and no healer is told the same as the
 **Parties nobody steers feel it most** (`npm run balance`, 180 battles each, luck up to 7 points): they
 win the goblin town 48, 54 and 68 times of 100 at 1, 2 and 3 stars, where they won 70, 86 and 90.
 
+**Since mana went** (below; 2 January 2027) they win 96, 99 and 99 of 100: nobody had stopped to let their mana come
+back. No player can play that way; it is the computer's own row in the report.
+
 **For a party like the owner's** (level 8, a 4-star tank with 26 armour and 962 health): an average
 goblin's blow on the tank goes from 1 to 5, the warchief's from 5 to 14.
 
@@ -276,3 +279,62 @@ alone, luck can move the trips home by about 10 in 100.
   Blows hard enough to take that back would sink parties without a healer. The rule that an upgrade never
   makes the game easier speaks against it, so this is the owner's to allow, for kept towns too.
 - The computer plays both players. Nobody has tried any of this by hand or on a phone.
+
+## After it was built (2 January 2027)
+
+The game as it now is, beside the same game with mana. Goblin town: `npm run balance`, 180 battles each, luck up
+to 7 points. Led by a person who looks out / carelessly, won of 100, a 1-star tank, healer and third:
+
+| Third       | With mana | Without   |
+| ----------- | --------- | --------- |
+| Mage        | 99 / 84   | 100 / 96  |
+| Archer      | 95 / 56   | 94 / 83   |
+| Necromancer | 97 / 64   | 92 / 78   |
+| Assassin    | 91 / 39   | 92 / 72   |
+| Enhancer    | 89 / 37   | 92 / 67   |
+| Sabotager   | 87 / 39   | 92 / 78   |
+| Brawler     | 89 / 37   | 88 / 67   |
+
+- **A careful player wins as often as before. A careless one with a healer wins 12 to 39 more of 100.** That
+  is what you allowed.
+- **Single fights in the Mist** (`npm run balance:mist`): with a healer 78 to 99 won of 100 before, 84 to 99 now, led
+  well; careless 68 before, 79 now (an Assassin third). Without a healer 75 before, 74 now (careless 75 and 72).
+
+**The Mage's paths** (`npm run paths -- 100 mage hard`; everybody at the level, much stronger goblins; luck up to 10 points).
+Goblin town won of 100, with mana, then without:
+
+| Level, and who is beside them | No path | Hellbinder | Veilweaver | Storm Thief |
+| ----------------------------- | ------- | ---------- | ---------- | ----------- |
+| 15, a healer                  | 57, 70  | 66, 74     | 62, 86     | 75, 84      |
+| 15, an Archer                 | 20, 8   | 22, 27     | 25, 37     | 30, 38      |
+| 30, a healer                  | 58, 77  | 64, 75     | 72, 73     | 63, 76      |
+| 30, an Archer                 | 16, 22  | 34, 18     | 38, 29     | 29, 34      |
+| 40, a healer                  | 69, 80  | 74, 74     | 78, 84     | 71, 73      |
+| 40, an Archer                 | 25, 30  | 40, 23     | 34, 35     | 39, 31      |
+
+On the road, everybody alive at its end:
+
+| Level, and who is beside them | No path | Hellbinder | Veilweaver | Storm Thief |
+| ----------------------------- | ------- | ---------- | ---------- | ----------- |
+| 15, a healer                  | 76, 73  | 93, 82     | 94, 94     | 95, 90      |
+| 15, an Archer                 | 0, 0    | 42, 37     | 36, 44     | 51, 60      |
+| 30, a healer                  | 64, 65  | 79, 73     | 88, 77     | 86, 79      |
+| 30, an Archer                 | 4, 2    | 42, 13     | 55, 34     | 37, 20      |
+| 40, a healer                  | 65, 61  | 90, 81     | 95, 80     | 91, 74      |
+| 40, an Archer                 | 9, 7    | 41, 20     | 67, 48     | 45, 31      |
+
+- **A healer is worth more than an Archer beside every path, by 30 to 61 points** (with mana 28 to 58).
+- **The spells that cost 20 were held back by it, and come most often now** (used a minute beside a healer, level 15):
+  Draw the Veil 1.3, now 2.5; Last Bloom 1.6, now 2.8; Crosscurrent 1.2, now 2.4; Ball Lightning 1.7, now 2.9;
+  Foreclose 0.7, now 1.1. The others come a third to two thirds more often, the ultimates hardly (they wait 80 s). No wait
+  was changed: by the battles won, no path became too strong.
+- **But a Mage without a path gained as much or more.** Their Fireball was dear and comes half
+  as often again. In the goblin town at levels 30 and 40 a path now does no better than none (the Hellbinder is the
+  weakest); on the road every path still does. To look at together with the healers' paths; nothing is changed.
+
+**The Guardian's paths** (`npm run paths -- 60 hard`; luck up to 13 points), goblin town with a healer, won of 100 with mana, then
+without: no path 18, 20, 28, then 42, 33, 45 (levels 15, 30, 40); Vanguard 52, 68, 70, then 72, 78, 78; Revenant 48, 70, 80,
+then 60, 75, 77; Gravewarden 33, 77, 72, then 47, 77, 75. Each is still ahead of none. With an Archer in the healer's place
+they win 7 to 43. On the road the harder blows show: the Gravewarden falls from 48 and 42 to 22 and 20 (levels 30 and 40).
+
+**Not known:** how it feels by hand, or on a real phone. Nobody has tried it there.
