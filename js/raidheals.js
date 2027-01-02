@@ -8,7 +8,7 @@ import { raidAggro } from './raidfight.js';
 import { HEAL_SKILLS } from './skills.js';
 import { counted } from './fightkit.js';
 import { ailing, cleanse } from './classskills.js';
-import { walks } from './pathfight.js';
+import { healsOf } from './pathheals.js';
 
 // Healer: Shield Bubble on ally o (by default the most hurt one in reach). For RAID.bubble.time
 // seconds o soaks damage up to a share of their max health. Returns true if cast.
@@ -44,8 +44,8 @@ export const neediest = (a, b) =>
   a.hp / a.max - b.hp / b.max || +(b.beh === 'tank') - +(a.beh === 'tank');
 // Chooses and uses one of this healer's own spells. Returns true if a spell was used.
 export function raidHeal(u, alive, aggro, only) {
-  // (On a path, their heals are its skills: js/pathskills.js, in raidSkill.)
-  if (walks(u)) return false;
+  // (On a path, their heals are its skills: js/pathskills.js, in raidSkill. Choir of Dawn stays a while.)
+  if (!healsOf(u).length) return false;
   // A spell the player picks only waits for the short pause between spells, not for attacks.
   if (only ? (u.hgcd || 0) > 0 : u.cd > 0) return false;
   const base = RAID.healBase + u.atk * RAID.healAtk,
@@ -55,7 +55,7 @@ export function raidHeal(u, alive, aggro, only) {
     lowIn = k => k && inReach(k)[0],
     safe = !aggro.some(g => rdist(g, u) < RAID.kiteAt * 1.6),
     tank = alive.find(o => o.beh === 'tank');
-  const ready = (u.c.heals || ['mend'])
+  const ready = healsOf(u)
     .map(id => HEAL_SKILLS[id] && { id, ...HEAL_SKILLS[id] })
     .filter(k => k && (u.hcd[k.id] || 0) <= 0);
   const of = t => ready.find(k => k.type === t),

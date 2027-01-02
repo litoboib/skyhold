@@ -45,7 +45,7 @@ const withPaths = run =>
   });
 
 module.exports = {
-  'only a Guardian and a Mage have paths: nobody else can take one, and another class’s does nothing':
+  'only a Guardian, a Mage and a healer have paths: nobody else can take one, and another class’s does nothing':
     () =>
       withGame({ seed: 'pathclasses' }, async game => {
         const r = await game.evaluate(() => {
@@ -61,7 +61,11 @@ module.exports = {
             return [can, !!pathOf(c), pathSlots(c).length].join();
           });
         });
-        eq(r, ['true,true,5', 'false,false,0', 'true,false,0', ...Array(6).fill('false,false,0')]);
+        eq(r, [
+          'true,true,5',
+          ...['true,false,0', 'true,false,0'],
+          ...Array(6).fill('false,false,0'),
+        ]);
       }),
 
   'each class is offered its own paths and cannot take another’s, and its name may have two words':
@@ -84,7 +88,7 @@ module.exports = {
         });
         eq(r.offered, [
           ['hellbinder', 'veilweaver', 'storm_thief', 'mage_test'],
-          ['healer_test'],
+          ['sun_cantor', 'healer_test'],
           ['vanguard', 'revenant', 'gravewarden'],
           [],
         ]);
@@ -155,6 +159,7 @@ module.exports = {
       };
       // (A Mage keeps the strongest spell of their element until the path's ultimate.)
       eq(r.mage_test.ab.splice(4).length, 1, 'their own great spell');
+      eq(r.healer_test.ab.splice(4), ['Choir of Dawn'], 'a healer’s great one');
       eq(r.mage_test, want, 'the Mage');
       eq(r.healer_test, want, 'the healer');
     }),

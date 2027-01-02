@@ -1,7 +1,7 @@
 # The Mage's and the healer's paths: how the package fits our game
 
-Status: **the three Mage paths are built and measured; the healers' are a plan, and some
-of your answers are still needed (section 1)** (1 January 2027). The package is [mage-healer-package/](mage-healer-package/README.md): three Mage paths
+Status: **the three Mage paths and the first of the healers', Sun Cantor, are built and measured; the other two
+healers' are a plan** (2 January 2027). The package is [mage-healer-package/](mage-healer-package/README.md): three Mage paths
 (Hellbinder, Veilweaver, Storm Thief) and three healer paths (Briarsage, Sun Cantor, Red Doctor). It
 was written without sight of our game, as the Guardian's was ([SKILLS_FIT.md](SKILLS_FIT.md)), so this
 page says what becomes what. Names of skills are the package's.
@@ -242,7 +242,8 @@ Each step can be merged alone, and the game is whole after each.
 - **E. Storm Thief.** The seeking bolts. _(Built, 1 January 2027: `js/stormname.js`.)_
 - **F. The three Mage paths measured** beside a Mage on none, with and without a healer. Numbers mended.
   _(Done, 1 January 2027: section 7.)_
-- **G. Sun Cantor**, the nearest to today's healer.
+- **G. Sun Cantor**, the nearest to today's healer. _(Built, 2 January 2027: `js/pathheals.js`, its rows in
+  `js/pathtables3.js`; measured in section 8.)_
 - **H. Briarsage.** Buds.
 - **I. Red Doctor**, last: the most new rules, and the one your answer to 5 decides.
 - **J. The three healer paths measured**, by health given and by battles won, against today's healer and
@@ -290,3 +291,37 @@ on no path changed.
 
 **Not measured:** each element by itself, the second masteries and the skills of level 18 to 26, and a player who leads the
 Mage.
+
+## 8. Sun Cantor, as built and measured
+
+- **Mercy Verse** heals one friend for 0.8 of a plain heal every 3 seconds, and its **Held Note** is a barrier of 0.27 (level 20: 0.4)
+  of one for 2 seconds. It goes to the most hurt, or to a friend about to take a great blow, even one at full health.
+- **Candle Circle** takes 15% off each blow, not the package's 20. **The Great Peal** comes every 30 seconds.
+- **Procession** hurries the whole party and halves what slows them. **Clear Voice** takes one ailment off.
+- Until level 30 the sixth place is Choir of Dawn, whichever spells the healer was summoned with. The bubble
+  and their other healing spells give way to the path; leave the path and they are back.
+- Nothing revives, and nothing here heals the dead.
+
+`npm run paths -- healer hard`, 2 January 2027, goblin town 100 each, road 60 each: how many of 100 were won (up to 10 off
+by luck in the town, 13 on the road), everybody acting by themselves, all three of the party at the level:
+
+| Where, goblins    | Level | Today's healer | Sun Cantor | An Archer in their place |
+| ----------------- | ----- | -------------- | ---------- | ------------------------ |
+| Goblin town, x2.5 | 15    | 1              | 2          | 0                        |
+|                   | 30    | 31             | 51         | 0                        |
+|                   | 40    | 55             | 73         | 9                        |
+| Goblin road, x2.1 | 15    | 0              | 0          | 0                        |
+|                   | 30    | 13             | 43         | 0                        |
+|                   | 40    | 90             | 100        | 70                       |
+
+Level 15 says nothing here: such goblins are too strong for anybody of that level. With goblins twice as strong, before the
+numbers were lowered, it was 18 against 58.
+
+**What was wrong before.** With the package's numbers (0.93 of a heal every 1.5 seconds, the Peal every 20) the Sun Cantor won
+30 to 46 more of 100 than today's healer in the goblin town, far more than "a little". How often Mercy Verse comes decides most of it.
+
+**Still to watch:** on the road a Sun Cantor gives more than in the town. There the fights are short, and the note, the circle and the
+march all count from the first blow. At one strength of goblins (x2.5, level 40), before the last two trims, it was 15 against 80.
+
+**Not measured:** Answering Choir, Choir Bell, Clear Voice and High Noon in whole battles (each has its own test), and a player
+who leads the healer.

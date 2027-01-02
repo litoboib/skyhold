@@ -108,7 +108,7 @@ function want(s, now) {
   if (v < 12)
     for (const c of people(w))
       if (c.role === 'tank' && c.eq.off?.k !== 'shield') c.eq.off = { ...SHIELD };
-  // (12 → 13 and 14 → 15 give nobody a path: they choose it themselves.)
+  // (12 → 13, 14 → 15 and 16 → 17 give nobody a path: they choose it themselves.)
   // (Every town there was is Hardcore: the fallen never return.)
   if (v < 14) w.mode = 'hardcore';
   // (Mana potions went with mana, for their usual price, by the owner's word: js/oldmana.js.)
@@ -138,7 +138,7 @@ const tonics = s => {
   );
 };
 const SHIELD = { k: 'shield', p: 2, n: 'Worn Buckler', b: 'buckler' };
-const VERSIONS = 16; // the versions there are steps from: a new step needs its line above
+const VERSIONS = 17; // the versions there are steps from: a new step needs its line above
 
 module.exports = {
   'a tank of a kept town is handed one plain shield, once: on the arm, in the bag or in the store; nobody else is':

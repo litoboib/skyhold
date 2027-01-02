@@ -632,8 +632,9 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
     `docs/proposals/SKILLS_FIT.md`. The code serves any class (`PATH_CLASSES`). A **Mage** has three
     too: Hellbinder chains a pack together, so that a shot at one echoes on the others; under
     a Veilweaver every third hit on a monster bursts; and a Storm Thief's lightning seeks its prey. Until the ultimate they keep the strongest
-    spell of their element. What is planned for healers:
-    `docs/proposals/MAGE_HEALER_FIT.md`.
+    spell of their element. A **healer** has one so far, the Sun Cantor: a quick heal that leaves a short barrier on
+    the friend, a circle of candles, a march (`js/pathheals.js`); Choir of Dawn stays until the ultimate. What is
+    planned: `docs/proposals/MAGE_HEALER_FIT.md`.
   - **💨 Dash**: hold the big attack button and slide the thumb down (`js/slidedash.js`): the champion
     dashes at once the way the other thumb pushes the stick (or away from the nearest threat, or the way
     they face), and walks on if the stick is still held. Blocked, they go as far as is free, or slip along the
@@ -1356,13 +1357,15 @@ js/                 Game code, loaded in this order. Data and rules files never 
   townwalls.js      Rules: the goblin town's houses as closed ground; where one of a pack may stand
   classpick.js      Rules: whom such a skill would take now, asked by the skill and by its held button
   classtables.js    Data: the numbers of those skills
-  pathtables.js     Data: who has paths (so far a Guardian, three), their skills, passives and masteries
+  pathtables.js     Data: who has paths, their skills, passives and masteries
+  pathtables3.js    Data: the healer's rows of those tables
   guardpath.js      Rules: choosing a path, which skill may stand where, the mastery
   pathfight.js      Rules: the passives in a fight, barriers, wounds put off, who takes what of a blow
   pathspells.js     Rules: what paths that cast from afar share: later strikes, fans, a ward's burst
   crumble.js        Rules: the Veilweaver's every third hit on a monster, which bursts
   chains.js         Rules: the Hellbinder's pact: who is in chains, and what echoes in them
   stormname.js      Rules: the Storm Thief's False Name: the bolts that seek, and their sparks
+  pathheals.js      Rules: what a healer's paths do for friends: the heals, Held Note, the circle, the march
   pathskills.js     Rules: the paths' skills with a button (`npm run paths` sets the paths side by side)
   classskillsfx.js  How they look, in both views: the marks on the ground and the signs on a body
   classskillsover.js What stands or flies over those marks

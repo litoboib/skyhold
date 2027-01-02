@@ -1,6 +1,7 @@
 // Who stands where in a battle and who is near, part of the game's rules (docs/PORTING.md): waking a
 // pack, walking to a spot, the nearest monster and the one to go for first, where danger is about to
 // land, and a dash. The step that calls these is js/raidfight.js.
+import { marchPace } from './pathheals.js';
 import { RAID } from './dungeons.js';
 import { R, rdist } from './raid.js';
 import { raidAlive } from './raidfight.js';
@@ -52,7 +53,7 @@ export function raidMoveTo(o, tx, ty, spd, dt) {
   // (Their feet planted for a blow: js/freeshot.js. A dash is stronger than that.)
   if (R && o.stand > R.t && !o.dash) return false;
   if (R?.mist && o.c && !o.clone && loadInfo(R).heavy) spd *= 0.85;
-  if (o.ails && o.ails.length) spd *= raidAilMul(o, 'slow');
+  spd *= marchPace(o, o.ails?.length ? raidAilMul(o, 'slow') : 1);
   spd *= pace(o);
   if (R?.snares?.length && o.c && !o.clone) ({ x: tx, y: ty } = roundSnares(o, tx, ty));
   if (R && R.map.grid) return dMoveTo(o, tx, ty, spd, dt);

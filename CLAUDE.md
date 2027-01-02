@@ -110,7 +110,7 @@ npm run test:dist    # build dist/skyhold.html and test that
 npm run lint && npm run types && npm run format:check   # types: a value that may be missing must be checked first
 npm run balance      # seeded level 1 balance report; --save to update scripts/balance.json
 npm run road         # the goblin road by the rules alone: how often somebody falls in each area
-npm run paths        # a Guardian's three paths beside each other, on level 1's goblins (-- mage: a Mage's)
+npm run paths        # a Guardian's three paths beside each other, on level 1's goblins (-- mage, -- healer: theirs)
 npm run trips        # whole trips into the Mist by the rules alone: who comes home, with what
 npm run balance:mist # seeded report of single fights in the Mist; --save to update scripts/balancemist.json
 npm run soak         # the game plays itself for 120 days (fighting level 1), checking nothing impossible happens

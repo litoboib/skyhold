@@ -1,0 +1,124 @@
+// Data: the healer's paths (the first of three: Sun Cantor), from the owner's package
+// (docs/proposals/mage-healer-package/; how they were fitted to this game: docs/proposals/MAGE_HEALER_FIT.md).
+// Part of the tables of js/pathtables.js, which says what each field means; `mend` and what goes with it:
+// js/pathheals.js. What a healer gives is counted in their plain heal (oneHeal there): the package's Bind
+// Wounds, 1.5, is one of ours. They were measured to give a little more than a healer on no path (npm run
+// paths -- healer): what holds that is mostly how long their heals wait.
+
+/** @type {Record<string, { n: string, role: string, cls?: string, wants: Record<string, string>, turn: string[] }>} */
+export const HEALER_CLASS = {
+  healer: {
+    n: 'Healer',
+    role: 'healer',
+    wants: { break: 'no_interrupt' },
+    turn: ['heal', 'cleanse', 'last', 'break', 'circle', 'march', 'area'],
+  },
+};
+
+/** @type {Record<string, any>} */
+export const HEALER_PATHS = {
+  sun_cantor: {
+    n: 'Sun Cantor',
+    of: 'healer',
+    gear: 'Any staff or wand',
+    d: 'The last priest of a ruined chapel: holds one clear note between a friend and the next blow.',
+    weak: 'The note fades after 2 seconds. Sung too early, only the heal is left of it.',
+    hp: 1,
+    takes: 1,
+    speed: 1,
+    threat: 1,
+    signature: 'sun_cantor_mercy_verse',
+    passive: {
+      id: 'sun_cantor_held_note',
+      n: 'Held Note',
+      type: 'note',
+      holds: [0.27, 0.4],
+      last: 2,
+      pow: 0.7,
+      r: 60,
+      d: [
+        'Mercy Verse also gives a barrier of about a third of the heal for 2 seconds. If a blow breaks it, it does 70% damage to all monsters nearby.',
+        'Mercy Verse also gives a barrier of half the heal for 2 seconds. If a blow breaks it, it does 70% damage to all monsters nearby.',
+      ],
+    },
+    masteries: {
+      sun_cantor_long_measure: {
+        n: 'Long Measure',
+        needs: 'sun_cantor_mercy_verse',
+        last: 3,
+        d: 'Held Note lasts 3 seconds.',
+      },
+      sun_cantor_answering_choir: {
+        n: 'Answering Choir',
+        needs: 'sun_cantor_mercy_verse',
+        heal: 0.3,
+        d: 'When a blow breaks a Held Note, the most hurt friend is healed by about a third of Mercy Verse, once for each casting.',
+      },
+    },
+  },
+};
+
+/** @type {Record<string, any>} */
+export const HEALER_SKILLS = {
+  // ---------- Sun Cantor ----------
+  sun_cantor_brass_chime: {
+    ...{ n: 'Brass Chime', job: 'strike', bank: 'primary', lv: 15, slot: 1 },
+    pow: 1.2,
+    every: 1.33,
+    d: 'A clear note that hits one monster for 120% damage.',
+  },
+  sun_cantor_mercy_verse: {
+    ...{ n: 'Mercy Verse', job: 'heal', bank: 'signature', lv: 15, slot: 2 },
+    ...{ cd: 3, mend: 'one' },
+    heal: 0.8,
+    d: 'Heals the most hurt friend at once, or one about to take a great blow, and Held Note shelters them.',
+  },
+  sun_cantor_silence_break: {
+    ...{ n: 'Silence Break', job: 'break', bank: 'flex', lv: 15, slot: 3 },
+    ...{ cd: 8, spell: 'one', breaks: true },
+    pow: 1.1,
+    d: 'Hits one monster for 110% damage and breaks its cast.',
+  },
+  sun_cantor_procession: {
+    ...{ n: 'Procession', job: 'march', bank: 'flex', lv: 15, slot: 4 },
+    ...{ cd: 14, mend: 'march' },
+    faster: 0.25,
+    slows: 0.5,
+    last: 4,
+    d: 'The whole party walks 25% faster for 4 seconds, and whatever slows them does so half as much.',
+  },
+  sun_cantor_candle_circle: {
+    ...{ n: 'Candle Circle', job: 'circle', bank: 'flex', lv: 15, slot: 5 },
+    ...{ cd: 15, mend: 'circle', r: 80 },
+    takes: 0.85,
+    last: 4,
+    d: 'Candles light up round a friend. For 4 seconds everybody in the circle takes 15% less damage.',
+  },
+  sun_cantor_choir_bell: {
+    ...{ n: 'Choir Bell', job: 'strike', bank: 'primary', lv: 18, slot: 0 },
+    pow: 1.07,
+    every: 1.67,
+    ...{ pierces: 1, wide: 14, most: 4 },
+    d: 'Slower notes that go through up to 4 monsters in a line, for 107% damage each.',
+  },
+  sun_cantor_clear_voice: {
+    ...{ n: 'Clear Voice', job: 'cleanse', bank: 'flex', lv: 22, slot: 0 },
+    ...{ cd: 8, mend: 'cure' },
+    heal: 0.53,
+    d: 'Takes one bleed, poison, chill or weakness off a friend, and heals them by two thirds of Mercy Verse.',
+  },
+  sun_cantor_high_noon: {
+    ...{ n: 'High Noon', job: 'area', bank: 'flex', lv: 26, slot: 0 },
+    ...{ cd: 9, spell: 'cone', r: 120, arc: 1.3 },
+    pow: 1.2,
+    d: 'Sunlight sweeps the ground before the healer: 120% damage to all it reaches.',
+  },
+  sun_cantor_the_great_peal: {
+    ...{ n: 'The Great Peal', job: 'last', bank: 'ultimate', lv: 30, slot: 6 },
+    ...{ cd: 30, mend: 'peal' },
+    heal: 0.33,
+    times: 3,
+    every: 2,
+    d: 'Every bell rings: heals the whole party 3 times, every 2 seconds. The first time Held Note shelters them all.',
+  },
+};
