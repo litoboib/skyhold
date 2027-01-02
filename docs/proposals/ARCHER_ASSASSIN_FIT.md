@@ -1,6 +1,6 @@
 # The Archer's and the Assassin's paths: how the package fits our game
 
-Status: **a plan, nothing is built. It waits for your answers (section 1)** and for the game without mana to
+Status: **a plan, nothing is built. Questions 1 to 4 are decided, 5 to 8 wait for your answers (section 1)** and for the game without mana to
 be merged (2 January 2027). The package is
 [archer-assassin-package/](archer-assassin-package/README.md): three Archer paths (Stillstring, Rainwright,
 Gatekite) and three Assassin paths (Stitchknife, Gloamstep, Hushsteel), by ChatGPT. This page says what
@@ -16,25 +16,20 @@ becomes what, as [MAGE_HEALER_FIT.md](MAGE_HEALER_FIT.md) does for the Mage. Nam
 
 ## 1. Your decisions
 
-What I recommend comes first in each. 1 to 4 are ChatGPT's own questions, the rest are mine.
+**1 to 4, ChatGPT's own questions, are decided:** "Go with the recommendations" (the owner, in the main chat, 2 January 2027). 5 to 8 are mine and still open; what I recommend comes first in each.
 
 1. **Should monsters' armor let at least 40% of every blow through, as champions' armor does now?** Our handoff to
    ChatGPT said so by mistake. That rule is only about monsters' blows on champions.
-   - **A. No. Leave it as it is.** No path needs it. ChatGPT recommends the same.
-   - B. Yes, for every class. Everybody would hit armored monsters harder, so all balance is measured again.
+   - **Decided: no.** Monsters' armor stays as it is today.
 2. **An Archer's weapon changes their shot: a bow looses two arrows, a double crossbow three bolts. Should it
    change their skills too?**
-   - **A. No, only the plain shot, as today.** A skill is one hit, whatever the weapon.
-   - B. Yes. A double crossbow would then fire three of everything, and every skill needs four sets of numbers.
+   - **Decided: only the plain shot.** Every path skill is one hit, whatever the weapon.
 3. **What becomes of the skills a champion already knows when they take a path?**
-   - **A. The path's six buttons take their place. The champion still knows them, but does not use them while on a path.** As with
-     the Guardian and the Mage.
-   - B. They stay as extra buttons beside the path's. Stronger, and more than six buttons.
+   - **Decided: they are kept, but while on a path they have no button and are never used by themselves.** No second Bleed,
+     Vanish or Blood Thirst works beside the path's six.
 4. **A Gloamstep's Lantern Out hides them for 3 seconds. What if they are alone?** Your rule: no retreat.
-   - **A. Allowed. The monsters stay awake, remember them, and stand still until they are seen again.** The fight
-     is never over by it: 3 seconds hidden, then 11 in the open before it can be done again. Resting takes 8 seconds
-     of calm, so nobody heals by hiding. Today's Vanish hides them just so, and even makes monsters forget them.
-   - B. No hiding for one who is alone: the button waits until a friend stands.
+   - **Decided: allowed, and it never ends, escapes or resets a fight.** Monsters only fail to pick them as a target for
+     that short while; they stay awake and remember. Resting takes 8 seconds of calm, so nobody heals by hiding.
 5. **A Hushsteel strikes harder just after a monster has struck. The warchief never strikes an ordinary blow,
    only his red circles. Do those count?** The package says no. Then the whole path rests on his two horn calls.
    - **A. Yes, for bosses: once a red circle has gone off, he is open for 1.5 seconds.** It rewards stepping out of the
@@ -144,7 +139,7 @@ still: 153 and 235.
 | No healing or shielding of friends                     | **Kept.** I went through all 54 skills and the 12 masteries: none does. Gatekite's two circles lie round a friend, but only hurt and hold monsters   | A test will hold that no health but the user's own ever goes up                                                                   |
 | Healing only from healers, potions, own skill and gear | Waxed Cord, on its user alone                                                                                                                        | **Question 6**                                                                                                                    |
 | A healer stays worth more                              | The paths slow, pin, push and break casts, so less is hurt and less is healed. Against that, whoever gives up Blood Thirst heals themselves far less | Measured with a healer and with someone else in their place, as the Mage's were                                                   |
-| No retreat, nothing that ends a fight                  | Lantern Out hides. Dark Sleeve and Crossguard only lessen blows                                                                                      | **Question 4.** A test will hold that the monsters stay awake and remember                                                        |
+| No retreat, nothing that ends a fight                  | Lantern Out hides. Dark Sleeve and Crossguard only lessen blows                                                                                      | **Decided (4).** A test will hold that the monsters stay awake and remember                                                       |
 | Nobody is brought back, no death refused               | **Kept.** Nothing does                                                                                                                               | Wounds, rains and openings end with whoever made them                                                                             |
 | The dash stays as it is                                | **Kept.** No skill starts, shortens or uses it. Quay Crossing is a jump of its own, as Shadow Step is today                                          | A test will hold that no path changes its wait or length                                                                          |
 | Six buttons                                            | **Kept.** Attack, signature, three chosen, ultimate. Every count and eye sits on a button that is there already                                      | Dash stays where it is, as for the other paths                                                                                    |
@@ -185,7 +180,7 @@ like the Veilweaver's own rules, a large one like the Storm Thief with all its t
 | **I. The Assassin's three measured and mended.** Their numbers must go up, so this is not a formality                                      | Large  |
 
 The Archer's (B to E) and the Assassin's (F to I) need A but not each other, so two can build at once. **Not before**
-the game without mana is merged and questions 1 to 7 are answered. 8 can wait: it is one number.
+the game without mana is merged and questions 5 to 7 are answered. 8 can wait: it is one number.
 
 ## 7. How far to trust this
 
