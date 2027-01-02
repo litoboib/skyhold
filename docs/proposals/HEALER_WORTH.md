@@ -285,15 +285,15 @@ alone, luck can move the trips home by about 10 in 100.
 The game as it now is, beside the same game with mana. Goblin town: `npm run balance`, 180 battles each, luck up
 to 7 points. Led by a person who looks out / carelessly, won of 100, a 1-star tank, healer and third:
 
-| Third       | With mana | Without   |
-| ----------- | --------- | --------- |
-| Mage        | 99 / 84   | 100 / 96  |
-| Archer      | 95 / 56   | 94 / 83   |
-| Necromancer | 97 / 64   | 92 / 78   |
-| Assassin    | 91 / 39   | 92 / 72   |
-| Enhancer    | 89 / 37   | 92 / 67   |
-| Sabotager   | 87 / 39   | 92 / 78   |
-| Brawler     | 89 / 37   | 88 / 67   |
+| Third       | With mana | Without  |
+| ----------- | --------- | -------- |
+| Mage        | 99 / 84   | 100 / 96 |
+| Archer      | 95 / 56   | 94 / 83  |
+| Necromancer | 97 / 64   | 92 / 78  |
+| Assassin    | 91 / 39   | 92 / 72  |
+| Enhancer    | 89 / 37   | 92 / 67  |
+| Sabotager   | 87 / 39   | 92 / 78  |
+| Brawler     | 89 / 37   | 88 / 67  |
 
 - **A careful player wins as often as before. A careless one with a healer wins 12 to 39 more of 100.** That
   is what you allowed.
@@ -345,3 +345,49 @@ crystals, beside the 215,910 it had. An order still brewing is stopped, and what
 somebody died on 7 of the 109 it called "Safe", on 20 of the 45 "Dangerous" and on 20 of the 26 "They will likely die".
 
 **Not known:** how it feels by hand, or on a real phone. Nobody has tried it there.
+
+## What would make the goblin town hard again when nobody steers
+
+Measured on 2 January 2027; **nothing was changed.** Since mana went, a party nobody steers wins the goblin town nearly always. Before, with the
+harder goblins, it was 48, 54 and 68 of 100 at 1, 2 and 3 stars. Each line turns one thing (100 battles for each number, by the rules alone,
+`npm run balance -- 100 rules=1 set='...'`; luck up to 10 points). Careful and careless are players who lead a 1-star party: careful with an Archer, Assassin and Mage
+(the average of the three), careless with an Archer and Mage.
+
+| What is turned                                             | Nobody steers, 1 / 2 / 3 stars | Careful | Careless |
+| ---------------------------------------------------------- | ------------------------------ | ------- | -------- |
+| Nothing (today)                                            | 97 / 100 / 100                 | 96      | 89       |
+| Healing spells wait twice as long                          | 96 / 99 / 99                   | 94      | 78       |
+| ...three times                                             | 86 / 100 / 98                  | 89      | 65       |
+| ...four times                                              | 83 / 99 / 97                   | 87      | 52       |
+| Goblins hit 20% harder                                     | 89 / 99 / 99                   | 89      | 78       |
+| ...40%                                                     | 86 / 94 / 96                   | 85      | 63       |
+| ...60%                                                     | 71 / 85 / 88                   | 71      | 44       |
+| Waits twice as long and goblins 20% harder                 | 87 / 98 / 95                   | 84      | 47       |
+| Healers wait until friends are worse hurt (`healAt`): x0.7 | 92 / 97 / 99                   | 92      | 88       |
+| ...x0.45                                                   | 65 / 81 / 86                   | 92      | 78       |
+| ...**x0.35**                                               | **55 / 70 / 73**               | 90      | 74       |
+| ...x0.25                                                   | 35 / 57 / 52                   | 85      | 79       |
+
+- **Harder goblins and longer waits miss the mark:** they cost players who steer as much as the computer, or more.
+- **Only healing later comes near the old numbers,** at x0.35 (a healer then acts at about a quarter of health left, not three quarters). It is not free
+  for players: with an Assassin a careful one falls from 92 to 77, careless ones from 89 to 74, and a battle nobody steers lasts twice as long
+  (about 530 seconds, not 267). It also makes a healer look slow to help, and the healers of every party in the game would do it.
+- **The only way that leaves steered play wholly alone** is to have it count in battles nobody steers, and only there. The left column would
+  be the same and the other two stay as today. That needs a small new rule in the code, and was not built.
+- **Or leave it:** a player who steers meets today's numbers, and the left column says only how the computer does by itself.
+
+Not measured: the goblin road, whole trips, towns with a healer on a path, and a real player.
+
+## The Gravewarden takes a little less harm
+
+Your word, 2 January 2027: it takes 90% of each blow, as the Vanguard does, where it took 97.5%. Won of 100, goblins 1.8 times
+as strong (`npm run paths -- 60 hard foes=1.8`, luck up to 13 points), before, then after:
+
+| Where       | Level | With a healer | With an Archer in the healer's place |
+| ----------- | ----- | ------------- | ------------------------------------ |
+| Goblin road | 30    | 8, 38         | 0, 0                                 |
+|             | 40    | 85, 97        | 27, 67                               |
+| Goblin town | 30    | not measured  | 20, 32                               |
+|             | 40    | not measured  | 50, 62                               |
+
+At level 30 it still cannot hold the road without a healer against such goblins. A kept town's Gravewarden gets this too.
