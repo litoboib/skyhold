@@ -1,4 +1,4 @@
-// Old Furrow Fields and Briarhook Wood, and Greywatch Rise on trial (ROAD_TRIALS). Keep 'test' for later areas and
+// Old Furrow Fields and Briarhook Wood, and Greywatch Rise and Emberwick Heath on trial (ROAD_TRIALS). Keep 'test' for later areas and
 // earlier saves.
 // North first. One character = 100 steps. See docs/proposals/GOBLIN_ROAD.md.
 export const ROAD_LAYOUTS = {
@@ -400,6 +400,93 @@ export const ROAD_LAYOUTS = {
       horn: { readies: 4 },
     },
   },
+  // Emberwick Heath (a trial area; ChatGPT's design, checked square by square: docs/proposals/EMBERWICK_HEATH.md on the
+  // design branch). A burnt heath: at I24 the road splits three ways, and all meet again at K7. Every name and number
+  // here is a stand-in until the owner decides.
+  emberwick: {
+    daylight: true,
+    entrance: 'J30',
+    circle: 'I30',
+    exit: 'J1',
+    // The Fuse Road up the middle, and the Rutted Hollow that leaves it at I24 to the west and meets it again at K7.
+    roads: ['J30 J28 I24 L21 L15 J11 K7 K4 J1', 'I24 F23 D20 D16 F13 E10 H8 K7'],
+    width: 200,
+    fork: true,
+    names: ['scout', 'band.fuse', 'band.cart', 'band.cairn'],
+    words: { west: 'fuse', east: 'hollow', horn: 'hornHeath' },
+    blocks: [
+      ...[['trees', 'A1', 'H6'], ['rocks', 'A7', 'E8'], ['thicket', 'A9', 'C15'], ['bushes', 'D9', 'D9']], // prettier-ignore
+      ...[['trees', 'A16', 'A20'], ['cart', 'B18', 'B19'], ['rocks', 'A21', 'C23'], ['thicket', 'A24', 'E26']], // prettier-ignore
+      ...[['trees', 'A27', 'G30'], ['bushes', 'F25', 'G26'], ['rocks', 'H28', 'H30'], ['fence', 'H10', 'H12']], // prettier-ignore
+      ...[['thicket', 'G14', 'G15'], ['trees', 'F16', 'I20'], ['bushes', 'H13', 'I15'], ['fence', 'J15', 'J20']], // prettier-ignore
+      ...[['ruined', 'M1', 'P6'], ['rocks', 'Q1', 'T6'], ['bushes', 'N7', 'Q7'], ['fence', 'R7', 'T7']], // prettier-ignore
+      ...[['crates', 'Q8', 'Q12'], ['rocks', 'P9', 'P9'], ['trees', 'M11', 'M13'], ['bushes', 'N14', 'N17']], // prettier-ignore
+      ...[['fence', 'N18', 'N21'], ['rocks', 'O15', 'O20'], ['trees', 'S16', 'T21'], ['thicket', 'Q22', 'T24']], // prettier-ignore
+      ...[['bushes', 'P23', 'P24'], ['rocks', 'M25', 'O27'], ['trees', 'P25', 'T30'], ['thicket', 'L28', 'O30']], // prettier-ignore
+    ],
+    // (Powder goblins, the goblin town's keg carriers, stand on a road here for the first time.)
+    groups: [
+      [
+        ['powder_goblin', 'K27'],
+        ['goblin', 'L27'],
+      ],
+      // Old Sootwick's four, behind the rag line (K19 to M19).
+      [
+        ['powder_goblin', 'L16', { named: 'sootwick' }],
+        ['goblin', 'M16'],
+        ['goblin', 'M15'],
+        ['goblin_archer', 'L14'],
+      ],
+      // The Hauler's three by the tipped cart (the closed squares B18 and B19).
+      [
+        ['hobgoblin', 'D18', { named: 'hauler' }],
+        ['goblin', 'C17'],
+        ['goblin', 'D17'],
+      ],
+      [
+        ['goblin', 'K4'],
+        ['powder_goblin', 'J4'],
+        ['goblin', 'L4'],
+        ['goblin_shaman', 'L3'],
+        ['goblin_archer', 'K3'],
+      ],
+    ],
+    finds: [
+      ['purse', 'I29', -1],
+      ['stolenPouch', 'L13', 1],
+      ['harvestCart', 'D19', 2],
+      ['supply', 'K2', 3],
+    ],
+    // The Ragged Ridge: the east way round. Off it at Q15 the barred cut runs north to a dead end (open ground, not a
+    // way of the table: an area holds two roads and one side path), where Ironhat's three stand.
+    side: {
+      name: 'ridge',
+      road: 'I24 N23 Q20 Q15 O13 O10 K7',
+      width: 120,
+      groups: [
+        [
+          ['goblin_archer', 'Q18', { role: 'lookout' }],
+          ['goblin', 'P18'],
+          ['goblin', 'P19'],
+        ],
+        [
+          ['hobgoblin', 'S11', { named: 'ironhat' }],
+          ['goblin', 'R10'],
+          ['goblin_archer', 'S10'],
+        ],
+      ],
+      names: ['lookout', 'cut'],
+      finds: [
+        ['watchSupply', 'R18', 4],
+        ['denGoods', 'S9', 5],
+      ],
+      // The last horn: the archer on the ridge blows it unless felled first; then Ironhat's band is on its guard.
+      horn: { readies: 5 },
+      // The cold fuse: rags across the Fuse Road. Whoever crosses them finds Old Sootwick's band ready; who comes
+      // round by a side way finds them off their guard.
+      line: { zones: [['K19', 'M19']], readies: 1 },
+    },
+  },
   test: {
     rows: [
       '..........+.........',
@@ -447,6 +534,10 @@ export const ROAD_NAMED = {
   // Greywatch Rise's two (stand-ins): an archer with the horn, and a kobold as Sackfingers is.
   longeye: { hp: 1.4 / 0.65, atk: 1, size: 1.25 },
   deepnose: { hp: 1.4 / 0.6, atk: 1 / 0.7, size: 1.3 },
+  // Emberwick Heath's three (stand-ins), each of its kind's ordinary strength: a name and a size to know them by.
+  sootwick: { hp: 1, atk: 1, size: 1.2 },
+  hauler: { hp: 1, atk: 1, size: 1.15 },
+  ironhat: { hp: 1, atk: 1, size: 1.15 },
 };
 // The small events of the side paths. Distances in steps, times in seconds.
 export const ROAD_SIDE = {
@@ -493,4 +584,6 @@ export const ROADS = {
 // name and number of a trial is until the owner decides).
 export const ROAD_TRIALS = {
   greywatch: { layout: 'greywatch', foes: { hp: 1.4, atk: 1.8 } },
+  // (The owner, 2 January 2027: "Yes, build Emberwick Heath as a second trial area".)
+  emberwick: { layout: 'emberwick', foes: { hp: 1.4, atk: 1.8 } },
 };
