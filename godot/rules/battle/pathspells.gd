@@ -6,7 +6,11 @@
 ##   spell: "one"  one monster: one that casts (if it `breaks`), then the one told to attack, then the nearest. "area":
 ##          all within `r` of a spot. "self": all within `r` of the champion. "chains": all in the champion's chains,
 ##          which snap. "line": all in a strip, `wide` to each side, as far as a shot flies. "ward": no monster: a
-##          `barrier` (a share of health) on the champion for `last` seconds.
+##          `barrier` (a share of health) on the champion for `last` seconds. "cone": all within `r` in an arc `arc`
+##          before the champion.
+##   veins, doubles, cures: the Red Doctor's (reddoctor.gd): it opens a vein; twice the healing for a friend below this
+##   share of health; an ailment goes from whom it heals.
+##   blooms: so much more for each open flower of theirs, `upTo` so many (buds.gd).
 ##   pow: the hit at once (none: nothing at once). late: [[seconds, pow], ...]: the same again, later, where it was cast.
 ##        rides: the later ones go with the monster it was cast on, or strike where it fell.
 ##   slow, root, daze: a share and how long (`last`), or seconds. breaks: ends casts.
@@ -38,6 +42,8 @@ const PathFight := preload("res://rules/battle/pathfight.gd")
 const Crumble := preload("res://rules/battle/crumble.gd")
 const Chains := preload("res://rules/battle/chains.gd")
 const StormName := preload("res://rules/battle/stormname.gd")
+const Buds := preload("res://rules/battle/buds.gd")
+const RedDoctor := preload("res://rules/battle/reddoctor.gd")
 # One strike takes no more monsters than this (the package's rule).
 const MOST := 6
 
@@ -184,6 +190,15 @@ static func spell_takes(u: F.Body, K: Dictionary, force: bool, way: Variant = nu
 		var q: Dictionary = p.duplicate()
 		q.hit = Kit.by_key(p.hit, func(g: F.Body) -> float: return F.rdist(g, u)).slice(0, MOST)
 		return _worth(q, force)
+	if K.spell == "cone":
+		var near := _round(u, K.r, 0.0, 0.0, way != null)
+		var swept := func(a: float) -> Array:
+			return near.filter(func(g: F.Body) -> bool: return absf(Kit.turn(a, Kit.angle(u, g))) <= K.arc / 2)
+		if way:
+			return {at = u, a = Kit.angle(u, way), hit = swept.call(Kit.angle(u, way))}
+		var ways: Array = near.map(func(g: F.Body) -> Dictionary: return {at = u, a = Kit.angle(u, g), hit = swept.call(Kit.angle(u, g))})
+		ways = Kit.by_key(ways, func(p: Dictionary) -> float: return -float(p.hit.size()))
+		return _worth(ways[0], force) if ways else null
 	if K.spell == "self":
 		return _worth({at = u, hit = _round(u, K.r)}, force)
 	if K.spell == "area" and way:
@@ -215,31 +230,37 @@ static func spell_takes(u: F.Body, K: Dictionary, force: bool, way: Variant = nu
 
 
 ## Champion u casts their path's spell id. True if there was somebody for it.
-static func cast_spell(u: F.Body, id: String, force: bool, col: String) -> bool:
+## dir: the way a cone was aimed (NAN: it aims itself).
+static func cast_spell(u: F.Body, id: String, force: bool, col: String, dir := NAN) -> bool:
 	if u.scd > 0.05:
 		return false
 	var R := F.R
 	var K: Dictionary = GuardPath.skills()[id]
-	var p: Variant = spell_takes(u, K, force)
-	if not p:
+	var aimed := not is_nan(dir)
+	var p: Variant = spell_takes(u, K, force, {x = u.x + Num.cs(dir) * 40, y = u.y + Num.sn(dir) * 40}, true) if aimed else spell_takes(u, K, force)
+	if not p or (aimed and not p.hit):
 		return false
 	# (A mastery of this very spell, which makes its later part wider and harder on those hit twice.)
 	var M: Variant = GuardPath.mastery_of(u.c)
 	var wide: Variant = M if M and M.needs == id and M.get("again") else null
 	var own: bool = p.at is F.Body and p.at == u
+	if own and K.get("arc") and p.get("a") != null:
+		u.face = p.a
 	if not own:
 		u.face = Kit.angle(u, p.at)
 		R.fx.append({k = "bolt", x = u.x, y = u.y, x2 = p.at.x, y2 = p.at.y, t = 0.25, col = col})
 	var a := Kit.angle(u, p.at)
 	var all: bool = K.spell == "area" and Aim.aimed_at(u) != null
-	if K.get("r"):
+	if K.get("arc"):
+		R.fx.append({k = "sweep", x = u.x, y = u.y, a = u.face, r = K.r, arc = K.arc, t = 0.35})
+	elif K.get("r"):
 		_shown(p.at, K.r, col, K.get("across"), a)
 	var x: float = p.at.x
 	var y: float = p.at.y
 	if K.get("barrier"):
 		PathFight.barrier(u, K.barrier, K.last, id)
 	var snap: bool = K.spell == "chains"
-	var pow: float = K.get("pow", 0.0) + (Chains.seals_broken(u) if snap else 0.0)
+	var pow: float = K.get("pow", 0.0) + (Chains.seals_broken(u) if snap else 0.0) + (K.blooms * minf(K.upTo, Buds.open_buds(u)) if K.get("blooms") else 0.0)
 	var hit: Array = p.hit.filter(func(g: F.Body) -> bool: return not pow or spell_hit(u, g, pow, K))
 	for g: F.Body in hit:
 		_touch(g, K)
@@ -247,6 +268,8 @@ static func cast_spell(u: F.Body, id: String, force: bool, col: String) -> bool:
 		u.chains = null
 	if K.get("binds") and hit:
 		Chains.bind(u, hit[0], K.binds)
+	if K.get("veins") and hit:
+		RedDoctor.open_vein(u, hit[0], K)
 	if K.get("seeks") and p.get("g"):
 		StormName.name_it(u, p.g, K.seeks)
 	if K.get("burns"):
@@ -276,7 +299,7 @@ static func also_shot(u: F.Body, g: F.Body, K: Variant) -> Array:
 		if u.shots % int(K.pierces):
 			return []
 		var through: Variant = ClassPick.takes(u, {type = "line", wide = K.wide}, RaidFight.raid_aggro(), g, true)
-		return (through.hit if through else []).filter(func(o: F.Body) -> bool: return o != g and o.aggro).slice(0, MOST - 1)
+		return (through.hit if through else []).filter(func(o: F.Body) -> bool: return o != g and o.aggro).slice(0, int(K.get("most", MOST)) - 1)
 	if not K.get("most", 0.0) > 1:
 		return []
 	var way := Kit.angle(u, g)
@@ -296,5 +319,7 @@ static func also_shot(u: F.Body, g: F.Body, K: Variant) -> Array:
 static func ward_broke(o: F.Body) -> void:
 	var B: Variant = o.barBurst
 	o.barBurst = null
-	if B:
-		strike_later(B.u, {x = o.x, y = o.y, r = B.r, pow = B.pow, col = "#ffe08a"}, 0.0)
+	if not B:
+		return
+	strike_later(B.u, {x = o.x, y = o.y, r = B.r, pow = B.pow, col = "#ffe08a"}, 0.0)
+	load("res://rules/battle/pathheals.gd").note_answers(B)

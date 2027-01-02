@@ -69,8 +69,7 @@ static func raid_move_to(o: F.Body, tx: float, ty: float, spd: float, dt: float)
 	var hero := not o.c.is_empty() and not o.clone
 	if hero and R.mist and Pack.load_info(R).heavy:
 		spd *= 0.85
-	if o.ails:
-		spd *= RaidHits.raid_ail_mul(o, "slow")
+	spd *= load("res://rules/battle/pathheals.gd").march_pace(o, RaidHits.raid_ail_mul(o, "slow") if o.ails else 1.0)
 	spd *= ClassSkills.pace(o)
 	if hero and R.snares:
 		var p := GoblinTricks.round_snares(o, tx, ty)

@@ -25,14 +25,17 @@ const RaidSkills := preload("res://rules/battle/raidskills.gd")
 const SelfHeal := preload("res://rules/battle/selfheal.gd")
 const SupportPick := preload("res://rules/battle/supportpick.gd")
 const PathSpells := preload("res://rules/battle/pathspells.gd")
+const PathHeals := preload("res://rules/battle/pathheals.gd")
+const RedDoctor := preload("res://rules/battle/reddoctor.gd")
 const SPIN := PI * 2
 const COLOR := {
 	vanguard = "#ffd98a", revenant = "#ff6b6b", gravewarden = "#b9a8ff", veilweaver = "#c9d2dc", hellbinder = "#ff7a3c",
-	storm_thief = "#8fe3ff",
+	storm_thief = "#8fe3ff", sun_cantor = "#ffe08a", briarsage = "#8fdc7a", red_doctor = "#ff5a6e",
 }
 const SIGN := {
 	"taunt": "📣", "break": "💥", "area": "🗡️", "line": "🌫️", "focus": "⏳", "bind": "⛓️", "name": "⚡", "guard": "🛡️",
-	"last": "💚",
+	"last": "💚", "heal": "💚", "cleanse": "✨", "circle": "🕯️", "march": "👣", "row": "💚", "seed": "🌱", "vein": "🎯",
+	"rescue": "💚",
 }
 
 
@@ -274,7 +277,7 @@ static func rush_lands(u: F.Body, g: F.Body, id: String) -> void:
 ## Seconds until champion u can use skill id again (their taunt waits as every Taunt does).
 static func path_wait(u: F.Body, id: String) -> float:
 	var K: Dictionary = GuardPath.skills()[id]
-	return maxf(maxf(0, u.scd if K.job == "taunt" else u.hcd.get(id, 0.0)), u.scd if K.get("spell") else 0.0)
+	return maxf(maxf(maxf(0, u.scd if K.job == "taunt" else u.hcd.get(id, 0.0)), u.scd if K.get("spell") else 0.0), u.hgcd if K.get("mend") else 0.0)
 
 
 ## Champion u uses skill id of their path. force: the player asked for it; dir: the way they aimed a swing (NAN: it
@@ -283,10 +286,17 @@ static func cast_path(u: F.Body, id: String, force: bool, dir := NAN) -> bool:
 	var K: Dictionary = GuardPath.skills()[id]
 	if (K.get("shield") and not RaidCasts.has_shield(u)) or path_wait(u, id) > 0.05:
 		return false
+	if not force and not RedDoctor.called_for(u, K):
+		return false
 	var used := false
-	match "spell" if K.get("spell") else K.job:
+	match "mend" if K.get("mend") else "spell" if K.get("spell") else K.job:
+		"mend":
+			used = PathHeals.cast_mend(u, id, K, force)
 		"spell":
-			used = PathSpells.cast_spell(u, id, force, color_of(u))
+			# (A spell's harm may heal a friend: one cast, one heal, reddoctor.gd.)
+			var landed := RedDoctor.drawing(u, K)
+			used = PathSpells.cast_spell(u, id, force, color_of(u), dir)
+			landed.call()
 		"taunt":
 			used = _taunt(u, K, id, force)
 		"break":
@@ -314,7 +324,8 @@ static func path_turn(u: F.Body, aggro: Array) -> bool:
 	var bar := GuardPath.path_slots(u.c)
 	var last := GuardPath.ultimate_of(u.c)
 	for job: String in GuardPath.classes()[GuardPath.path_of(u.c).of].turn:
-		# (Until the ultimate, what stood in its place: a Guardian's Second Wind, a Mage's great spell.)
+		# (Until the ultimate, what stood in its place: a Guardian's Second Wind, a Mage's great spell. A healer's Choir
+		# of Dawn is cast with their heals: raidheals.gd.)
 		if job == "last":
 			if cast_path(u, last, false) if last else (SelfHeal.raid_wind(u, aggro) or RaidSkills.raid_mage(u, aggro)):
 				return true
@@ -364,7 +375,11 @@ static func path_abilities(u: F.Body) -> Array:
 		var spell: Variant = K.get("spell")
 		if spell == "ward" and PathSpells.walled(u, K):
 			a.lacks = Text.t("raid.ab.walled")
-		if spell and spell != "ward":
+		if K.get("mend"):
+			var ring: Variant = PathHeals.mend_ring(K, color_of(u))
+			if ring:
+				a.ring = ring
+		elif spell and not spell in ["ward", "cone"]:
 			a.ring = {r = K.r if spell == "self" else Tables.RAID.shootRange, col = color_of(u)}
 			if spell == "area":
 				a.ring.merge({area = K.r, spot = true, across = K.get("across")})

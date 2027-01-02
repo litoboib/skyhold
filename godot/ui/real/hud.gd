@@ -174,6 +174,11 @@ static func badges(u: F.Body, out: Dictionary) -> void:
 	for p: Variant in [u.fort, u.pact, u.firm, u.refuse]:
 		if p:
 			good.append([p.left, "skill:p:" + p.id])
+	# (A Briarsage's bud, asleep and open.)
+	if u.bud:
+		good.append([u.bud.left, "skill:p:briarsage_wild_graft"])
+	if u.bloom:
+		good.append([u.bloom.ticks, "skill:p:briarsage_green_stitch"])
 	if u.bar > 0 and u.barT > 0:
 		good.append([u.barT, "skill:p:" + str(u.barBy)])
 	if u.grit > 0:

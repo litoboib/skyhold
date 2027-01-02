@@ -189,6 +189,18 @@ static func picture() -> Array:
 		c += x.at + x["pow"]
 	for x: Dictionary in R.tolls:
 		c += x.at
+	# A healer's path: the march, buds and flowers, veins, candles, bells and beats to come (pathheals.gd).
+	for u in R.units:
+		c += (u.march.left if u.march else 0.0) + u.growth + (11 + u.bud.left if u.bud else 0.0)
+		c += u.bloom.amt + 3 * u.bloom.ticks + u.bloom.next if u.bloom else 0.0
+	for g in R.gobs:
+		c += 13 + g.vein.left + g.vein.paid.size() if g.vein else 0.0
+	for x: Dictionary in R.candles:
+		c += x.left + x.x
+	for x: Dictionary in R.peals:
+		c += x.left + x.next
+	for x: Dictionary in R.hearts:
+		c += x.left + x.next
 	return [a, b, c]
 
 

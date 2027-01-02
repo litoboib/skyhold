@@ -140,6 +140,13 @@ class Body:
 	var chains: Variant = null  # a Hellbinder's pact: {left, on, echoes} (chains.gd)
 	var lit: Variant = null  # a Storm Thief's name: {g, left, at, pow, every, hit} (stormname.gd)
 	var shots := 0  # plain shots made, towards the one that goes through all (pathspells.gd)
+	# of a healer's path
+	var march: Variant = null  # Pilgrim's March: {left, faster, slows} (pathheals.gd)
+	var bud: Variant = null  # a Briarsage's sleeping bud: {u, left} (buds.gd)
+	var bloom: Variant = null  # ... and open: {u, amt, ticks, next}
+	var growth := 0  # plain shots landed towards the next bud
+	var drew: Variant = null  # a Red Doctor's: the health one cast or shot has taken so far (reddoctor.gd)
+	var vein: Variant = null  # on a monster, an open vein: {u, left, K, paid}
 	var crumbs: Variant = null  # on a monster: hits towards crumbling, by champion (crumble.gd)
 	var fort: Variant = null  # Iron Fortress and its like: {id, left, takes, ally, r}
 	var firm: Variant = null  # an ultimate's own protection: {id, left, takes}
@@ -252,6 +259,10 @@ class Body:
 		gash = null
 		windup = null
 		aim = null
+		bud = null
+		bloom = null
+		vein = null
+		barBurst = null
 		charge = null
 		dots = []
 		ails = []
@@ -319,6 +330,9 @@ class Battle:
 	var side: Variant = null  # what has happened on its side path (roadside.gd): {line, arch, horn}
 	var strikes := []  # strikes of a path's spells still to come (pathspells.gd)
 	var tolls := []  # Last Toll's second strikes to come (pathfight.gd): {u, x, y, r, at, pow}
+	var candles := []  # circles where friends take less (pathheals.gd): {x, y, r, takes, left}
+	var peals := []  # heals of everybody still to come: {u, left, next, K, id, cast}
+	var hearts := []  # the Glass Heart's beats to come (reddoctor.gd): {u, left, next, P}
 	var roadTown := false  # the goblin town, come to on foot
 	var savedAt := 0.0  # when such a battle was last put into the save
 	var loot := []  # what lies on the ground of it, only to be seen: {x, y, at, n or gear}

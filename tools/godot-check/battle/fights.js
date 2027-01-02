@@ -196,6 +196,25 @@ const aTown = (seed, kind) => {
       c.path = { id, slots };
       if (lv >= 40 && n % 5) c.path.mastery = Object.keys(PATHS[id].masteries)[(n >> 3) % 2];
     });
+  // Healers on a path, the same way (two in three of them).
+  allC()
+    .filter(c => c.role === 'healer')
+    .forEach((c, i) => {
+      const n = (((seed * 69621) >>> 4) % 8192) + i;
+      if (n % 3 === 0) return;
+      const id = Object.keys(PATHS).filter(k => PATHS[k].of === 'healer')[(n >> 1) % 3],
+        lv = [15, 18, 22, 26, 30, 40][(n >> 2) % 6],
+        slots = pathStart(id);
+      c.lv = lv;
+      pathSkills(id).forEach((k, j) => {
+        const K = PATH_SKILLS[k],
+          p = placesOf(k);
+        if (K.lv <= lv && p.length && !slots.includes(k) && (n >> (4 + (j % 5))) & 1)
+          slots[p[(n + j) % p.length] - 1] = k;
+      });
+      c.path = { id, slots };
+      if (lv >= 40 && n % 5) c.path.mastery = Object.keys(PATHS[id].masteries)[(n >> 3) % 2];
+    });
   const all = allC();
   for (let i = 0; i < 6; i++) relAdd(pick(all).name, pick(all).name, rnd(140) - 30);
   S.formation = pick(['ranks', 'wedge', 'arc', 'none']);
@@ -461,6 +480,15 @@ const picture = () => {
   }
   for (const g of R.gobs) for (const n of g.crumbs?.values() || []) c += 7 * n;
   for (const x of R.strikes || []) c += x.at + x.pow;
+  // A healer's path: the march, buds and flowers, veins, candles, bells and beats to come (js/pathheals.js).
+  for (const u of R.units) {
+    c += (u.march?.left || 0) + (u.growth || 0) + (u.bud ? 11 + u.bud.left : 0);
+    c += u.bloom ? u.bloom.amt + 3 * u.bloom.ticks + u.bloom.next : 0;
+  }
+  for (const g of R.gobs) c += g.vein ? 13 + g.vein.left + g.vein.paid.size : 0;
+  for (const x of R.candles || []) c += x.left + x.x;
+  for (const x of R.peals || []) c += x.left + x.next;
+  for (const x of R.hearts || []) c += x.left + x.next;
   return [a, b, c];
 };
 /** What a trip has gathered and noted. */

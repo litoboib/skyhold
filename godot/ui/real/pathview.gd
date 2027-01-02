@@ -53,9 +53,11 @@ static func may(who: Dictionary) -> bool:
 	return lent.may.call() if lent else G.may_train(who)
 
 
-# What stands in the sixth place until the ultimate: a Guardian's Second Wind, if they know it ("wind"), or a Mage's
-# strongest spell ("m:" and its name).
+# What stands in the sixth place until the ultimate: a Guardian's Second Wind, if they know it ("wind"), a Mage's
+# strongest spell ("m:" and its name), or a healer's Choir of Dawn.
 static func before(who: Dictionary) -> String:
+	if who.get("role") == "healer":
+		return "h:chorus"
 	if SelfHeal.wind_of(who):
 		return "wind"
 	var spells := CoreUnits.spells_of(who)
@@ -63,13 +65,15 @@ static func before(who: Dictionary) -> String:
 
 
 static func pic(id: String) -> String:
-	return "skill:" + ("r:wind" if id == "wind" else id if id.begins_with("m:") else "p:" + id)
+	return "skill:" + ("r:wind" if id == "wind" else id if id.begins_with("m:") or id.begins_with("h:") else "p:" + id)
 
 
 ## The table row of whatever stands in a place.
 static func row_of(who: Dictionary, id: String) -> Dictionary:
 	if id == "wind":
 		return Tables.TANK_SKILLS.wind.merged({job = "wind", lv = 0.0})
+	if id == "h:chorus":
+		return Tables.HEAL_SKILLS.chorus.merged({job = "choir", lv = 0.0}, true)
 	if id.begins_with("m:"):
 		return CoreUnits.spells_of(who)[0].merged({job = "spell", lv = 0.0}, true)
 	return G.skills()[id]

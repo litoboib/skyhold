@@ -75,8 +75,9 @@ static func _first(list: Array) -> F.Body:
 static func raid_heal(u: F.Body, alive: Array, aggro: Array, only := "") -> bool:
 	var R := F.R
 	var RAID := Tables.RAID
-	# (On a path, their heals are its skills: pathskills.gd, in raid_skill.)
-	if load("res://rules/battle/pathfight.gd").walks(u) != null:
+	# (On a path, their heals are its skills: pathskills.gd, in raid_skill. Choir of Dawn stays a while.)
+	var mine: Array = load("res://rules/battle/pathheals.gd").heals_of(u)
+	if not mine:
 		return false
 	# A spell the player picks only waits for the short pause between spells, not for attacks.
 	if (u.hgcd if only else u.cd) > 0:
@@ -86,7 +87,7 @@ static func raid_heal(u: F.Body, alive: Array, aggro: Array, only := "") -> bool
 		var r := heal_reach(k)
 		return alive.filter(func(o: F.Body) -> bool: return not o.dead and F.rdist(o, u) < r)
 	var ready := []
-	for id: String in u.c.heals if u.c.get("heals") else ["mend"]:
+	for id: String in mine:
 		if Tables.HEAL_SKILLS.has(id) and u.hcd.get(id, 0.0) <= 0:
 			ready.append(Tables.HEAL_SKILLS[id])
 	if not ready:

@@ -27,6 +27,7 @@ const RaidSkills := preload("res://rules/battle/raidskills.gd")
 const SelfHeal := preload("res://rules/battle/selfheal.gd")
 const SupportPick := preload("res://rules/battle/supportpick.gd")
 const SupportSkills := preload("res://rules/battle/supportskills.gd")
+const PathHeals := preload("res://rules/battle/pathheals.gd")
 
 
 ## A healer's long heal: keeps casting, or is interrupted by a monster in reach (nd away).
@@ -182,8 +183,8 @@ static func raid_dps_ring(u: F.Body, k: Dictionary) -> Variant:
 ## The ring shown under a selected champion when no ability is being previewed, or null.
 static func raid_base_ring(u: F.Body) -> Variant:
 	if u.beh == "healer":
-		var r := 0.0
-		for id: String in u.c.heals if u.c.get("heals") else ["mend"]:
+		var r := RaidHeals.heal_reach({}) if PathFight.walks(u) != null else 0.0
+		for id: String in PathHeals.heals_of(u):
 			r = maxf(r, RaidHeals.heal_reach(Tables.HEAL_SKILLS.get(id, {})))
 		return {r = r, col = "#7dffa8", heal = 1}
 	return {r = Tables.RAID.shootRange, col = "#ffe9a8"} if u.beh == "ranged" else null
@@ -220,15 +221,17 @@ static func raid_abilities(u: F.Body) -> Array:
 	var path := PathFight.walks(u) != null
 	if path:
 		out.append_array(PathSkills.path_abilities(u))
-	match "" if path and c.role in ["healer", "enhancer", "sabotager"] else c.role:
+	match "" if path and c.role in ["enhancer", "sabotager"] else c.role:
 		"healer":
 			# The Shield Bubble comes first (always on the wheel): tap it, then an ally.
-			out.append({
+			if not path:
+				out.append({
 				id = "b:bubble", e = "💠", n = Text.t("raid.ab.bubble"), d = Text.t("raid.ab.bubbleNote"),
 				cd = RAID.bubble.cd, wait = _wait(u, "bcd"),
 				ring = {r = RAID.bubble.r, col = "#8fd8ff", heal = 1, pick = 1},
 			})
-			for id: String in c.heals if c.get("heals") else ["mend"]:
+			# (On a path only Choir of Dawn, until its ultimate.)
+			for id: String in PathHeals.heals_of(u):
 				if Tables.HEAL_SKILLS.has(id):
 					var k: Dictionary = Tables.HEAL_SKILLS[id]
 					out.append({
@@ -338,7 +341,8 @@ static func raid_cast(u: F.Body, id: String, dir := NAN, to: F.Body = null, at: 
 	var why := ClassSkills.class_why(id)
 	if not why:
 		why = SupportPick.rest_why(id)
-	return why if why else Text.t("raid.noAlly" if id[0] == "h" or id[0] == "b" else "raid.noMonster")
+	var mends: bool = id[0] == "p" and GuardPath.skills().get(k, {}).get("mend") != null
+	return why if why else Text.t("raid.noAlly" if id[0] == "h" or id[0] == "b" or mends else "raid.noMonster")
 
 
 ## Why champion u cannot cast ability a now ('' if they can; null if the battle is over).

@@ -23,6 +23,8 @@ const Pack := preload("res://rules/battle/pack.gd")
 const Mist := preload("res://rules/battle/mist.gd")
 const PathFight := preload("res://rules/battle/pathfight.gd")
 const Crumble := preload("res://rules/battle/crumble.gd")
+const Buds := preload("res://rules/battle/buds.gd")
+const RedDoctor := preload("res://rules/battle/reddoctor.gd")
 const RCOL := {tank = "#5b7fb8", healer = "#3fa86a", damage = "#c4553c", enhancer = "#d9a43a", sabotager = "#8a5bb8"}
 
 
@@ -62,6 +64,8 @@ static func raid_hurt_gob(g: F.Body, d: float, u: F.Body, kind: String) -> void:
 	if kind == "" or kind == "crit":
 		d = GoblinTricks.past_shield(g, d, u) * Troll.open_to(g)
 	SelfHeal.leech_hit(u, g, d, kind)
+	if kind == "" or kind == "crit":
+		RedDoctor.drew(u, minf(d, g.hp))
 	g.hp -= d
 	g.hitT = 0.15
 	if kind != "bleed":
@@ -229,6 +233,8 @@ static func raid_hurt_unit(u: F.Body, d: float, from: F.Body, kind := "") -> voi
 		d = PathFight.lands_now(u, d, from)
 	var had := u.hp
 	u.hp -= d
+	if d > 0 and u.bud:
+		Buds.bud_opens(u)
 	u.hitT = 0.15
 	if blow:
 		Hooks.emit("fx", "hit", u, from, "#e04a3a", d > u.max * 0.18 or (from != null and from.boss))
@@ -294,6 +300,7 @@ static func raid_shot_lands(u: F.Body, g: F.Body) -> bool:
 ## One attack from champion u against monster g. swung: it is under way already (freeshot.gd).
 static func raid_strike(u: F.Body, g: F.Body, swung := false) -> void:
 	var R := F.R
+	var landed := RedDoctor.drawing(u, {}, true)
 	var RAID := Tables.RAID
 	var B := R.buff
 	var cls: Variant = u.c.get("cls")
@@ -352,3 +359,4 @@ static func raid_strike(u: F.Body, g: F.Body, swung := false) -> void:
 		if cut:
 			mark.cut = cut
 		R.fx.append(mark)
+	landed.call()

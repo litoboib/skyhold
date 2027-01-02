@@ -12,7 +12,7 @@ static var RUN := {busy = false, hold = false, closed = false}
 static var SET := {master = 80.0, music = 60.0, sfx = 80.0, muted = false}
 ## For the checks only: skyAuto, a battle that nobody steers. Players never set one.
 static var flags := {}
-const SAVE_V := 16
+const SAVE_V := 17
 
 
 static func fresh() -> Dictionary:

@@ -587,7 +587,7 @@ static func class_why(id: String) -> String:
 			return Text.t("skill.no.more" if risen().size() >= Tables.RAID.risen.most else "skill.no.fallen")
 		"d:boneburst":
 			return Text.t("skill.no.risen")
-		"h:cleanse":
+		"h:cleanse", "p:sun_cantor_clear_voice", "p:briarsage_bitter_sap":
 			return Text.t("skill.no.ailing")
 		"r:wind":
 			return Text.t("skill.no.unhurt")

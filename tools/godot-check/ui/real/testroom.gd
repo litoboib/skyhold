@@ -136,23 +136,36 @@ func trying(room: CanvasLayer) -> void:
 				and ids.size() == 5 and room._panel.visible)
 		await shot("try " + id)
 		# A Mage's path: whoever walks it is a Mage, and each of its skills can be used on the dummy.
-		if P.of == "mage":
+		# A healer's too: hurt and ailing first, so that there is somebody for each heal.
+		if P.of != "guardian":
 			var m: RefCounted = g.F.R.units[0]
-			ok("%s is walked by a Mage: %s" % [P.n, m.name], m.c.get("cls") == "Mage" and m.c.role == "damage")
+			var row: Dictionary = G.classes()[P.of]
+			ok("%s is walked by a %s: %s" % [P.n, row.n, m.name], m.c.get("cls", "") == row.get("cls", "") and m.c.role == row.role)
 			for a: String in Orders.raid_abilities(m).map(func(x: Dictionary) -> String: return x.id):
 				# (Not before the last one is cast: a busy machine would have the next asked for in the middle of it.)
 				await walk_until(func() -> bool: return not m.cast, 30)
 				room.ready_again()
 				# (One that snaps the chains needs chains to snap, and they last 5 seconds: put on again just before.)
-				if G.skills()[a.trim_prefix("p:")].get("spell") == "chains":
+				if a.begins_with("p:") and G.skills()[a.trim_prefix("p:")].get("spell") == "chains":
 					for b: String in G.path_slots(m.c):
 						if G.skills()[b].get("binds"):
 							g._asked("cast", {id = "p:" + b})
 							await walk_until(func() -> bool: return m.chains != null, 5)
 							await walk_until(func() -> bool: return not m.cast, 30)
 				await game(0.1)
+				if P.of == "healer":
+					m.hp = m.max * 0.4
+					m.ails = [{id = "chill", left = 9.0, next = 99.0, amt = 0.0}]
+					m.bud = null
+					m.bloom = null
+					m.hgcd = 0.0
+				var had: float = m.hp
 				g._asked("cast", {id = a})
 				await walk_until(func() -> bool: return wait_of(m, a) > 0.5, 5)
+				if P.of == "healer" and (a.begins_with("h:") or G.skills()[a.trim_prefix("p:")].get("heal")):
+					# (The first heal of one that heals several times comes a little later.)
+					await walk_until(func() -> bool: return m.hp > had, 4)
+					ok("  %s heals them (%d to %d)" % [a, had, m.hp], m.hp > had)
 				ok("  %s is cast on the dummy (then waits %.1f s)" % [a, wait_of(m, a)], wait_of(m, a) > 0.5)
 			await game(4.0)  # (what strikes later, and the false name's bolts)
 			ok("  and the room stands", g.F.R == room.room and not m.dead)
@@ -166,7 +179,9 @@ func trying(room: CanvasLayer) -> void:
 			await shot("mage panel " + id)
 			await press(T.t("paths.tab.paths"))
 			var ways: Array = g.stage.over.state.ways.map(func(w: Dictionary) -> String: return w.id)
-			ok("  and offers a Mage's paths alone %s" % [ways], ways == G.paths_for(m.c) and ways.size() == 3 and ways.has(id))
+			ok("  and offers a %s's paths alone %s" % [row.n, ways], ways == G.paths_for(m.c) and ways.size() == 3 and ways.has(id))
+			if P.of == "healer":
+				ok("  the sixth place is %s" % page.places[5].id, page.places[5].id == (G.ultimate_of(m.c) if G.ultimate_of(m.c) else "h:chorus"))
 			await shot("mage paths " + id)
 			await press(T.t("paths.done"))
 			await rest(0.6)

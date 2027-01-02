@@ -84,6 +84,16 @@ const FAULTS = [
   ['town', 24, 'raidheals', '\tu.calm = 0.0\n\tu.hcd[k.id] = k.cd', '\tu.hcd[k.id] = k.cd'],
   ['town', 120, 'raidskills', '\tu.calm = 0.0\n\tu.scd = K.cd', '\tu.scd = K.cd'],
   ['town', 24, 'raidrest', '(u.max * RAID.hpRest)\n', '(u.max * RAID.hpRest) * 1.1\n'],
+  // A healer's paths (pathheals.gd, buds.gd, reddoctor.gd).
+  ['town', 40, 'pathheals', 'return [] if GuardPath.ultimate_of(u.c) else ["chorus"]', 'return []'],
+  ['town', 40, 'pathheals', 'm = minf(m, c.takes)', 'm = minf(m, c.takes * 0.9)'],
+  ['town', 40, 'pathheals', 'u.hgcd = 0.5\n', 'u.hgcd = 0.6\n'],
+  ['town', 40, 'buds', 'if u.growth < P.hits:', 'if u.growth < P.hits + 1:'],
+  ['town', 40, 'buds', 'next = F.R.t + 1}', 'next = F.R.t + 1.1}'],
+  ['town', 40, 'reddoctor', 'minf(lost / u.atk * part, most)', 'lost / u.atk * part'],
+  ['town', 40, 'reddoctor', 'V.paid[u] = F.R.t + 1\n', 'V.paid[u] = F.R.t + 0.5\n'],
+  ['town', 40, 'raidhits', 'RedDoctor.drew(u, minf(d, g.hp))', 'RedDoctor.drew(u, d)'],
+  ['town', 40, 'pathspells', '<= K.arc / 2)', '<= K.arc)'],
   ['mist', 16, 'tripmind', 'if hp < M.rest:', 'if hp < M.rest * 0.9:'],
   ['mist', '3 most=5000', 'camping', '1.4 if m.region == "frost"', '1.41 if m.region == "frost"'],
 ];

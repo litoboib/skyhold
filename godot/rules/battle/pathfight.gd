@@ -16,6 +16,8 @@ const PathSpells := preload("res://rules/battle/pathspells.gd")
 const Crumble := preload("res://rules/battle/crumble.gd")
 const Chains := preload("res://rules/battle/chains.gd")
 const StormName := preload("res://rules/battle/stormname.gd")
+const Buds := preload("res://rules/battle/buds.gd")
+const PathHeals := preload("res://rules/battle/pathheals.gd")
 
 
 static func front() -> float:
@@ -96,6 +98,7 @@ static func blow_landed(u: F.Body, g: F.Body) -> void:
 					barrier(o, K.third.barrier, K.third.last, GuardPath.path_slots(u.c)[0])
 	if _passive(u, "bells"):
 		ring(u)
+	Buds.bud_grows(u)
 	Crumble.count_hit(u, g)
 	Chains.echo(u, g)
 	var D: Variant = _passive(u, "debt")
@@ -179,7 +182,7 @@ static func path_takes(u: F.Body, from: F.Body) -> float:
 	for w: F.Body in F.R.units:
 		if w != u and not w.dead and w.fort and w.fort.ally and F.rdist(w, u) <= w.fort.r:
 			best = minf(best, w.fort.ally)
-	m *= best
+	m *= best * PathHeals.candled(u)
 	if from and from.cowed > 0 and from.cowedBy != u:
 		m *= from.cowedTo
 	m *= _braced(u, from)
@@ -328,6 +331,7 @@ static func path_step(dt: float) -> void:
 			for g: F.Body in Aim.in_area(x, x.r):
 				Kit.skill_blow(x.u, g, x.pow, "")
 			R.fx.append({k = "ring", x = x.x, y = x.y, r = x.r, t = 0.5, col = "#b9a8ff"})
+	PathHeals.mend_step(dt)
 	PathSpells.strike_step()
 	if R.tolls:
 		R.tolls = R.tolls.filter(func(x: Dictionary) -> bool: return R.t < x.at)
